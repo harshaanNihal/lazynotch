@@ -239,6 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
 
     private func startUpdater() {
         guard !updaterStarted else { return }
+        // This fork ships without a feed so Sparkle never replaces it with upstream.
+        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return }
 
         do {
             try updater.start()

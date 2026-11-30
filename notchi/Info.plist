@@ -2,18 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Notchi shows today's events in the Planner.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Notchi shows and completes your Reminders in the Planner.</string>
 	<key>SUBundleName</key>
 	<string>Notchi</string>
 	<key>SUEnableAutomaticChecks</key>
-	<true/>
+	<false/>
 	<key>SUAutomaticallyUpdate</key>
-	<true/>
+	<false/>
 	<key>SUScheduledCheckInterval</key>
 	<integer>86400</integer>
 	<key>SUScheduledImpatientCheckInterval</key>
 	<integer>90000</integer>
-	<key>SUFeedURL</key>
-	<string>https://updates.notchi.app/appcast.xml</string>
 	<key>SURequireSignedFeed</key>
 	<true/>
 	<key>SUShowReleaseNotes</key>
