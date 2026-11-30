@@ -31,6 +31,7 @@ struct ExpandedPanelView: View {
     @Binding var settingsPath: [SettingsScreen]
     @Binding var showingSessionActivity: Bool
     @Binding var showingUsageDetail: Bool
+    @Binding var showingPlanner: Bool
     @Binding var isActivityCollapsed: Bool
     @Binding var hoveredSessionId: String?
     @AppStorage(AppSettings.showGrassIslandKey) private var showGrassIsland = true
@@ -59,6 +60,7 @@ struct ExpandedPanelView: View {
         settingsPath: Binding<[SettingsScreen]>,
         showingSessionActivity: Binding<Bool>,
         showingUsageDetail: Binding<Bool>,
+        showingPlanner: Binding<Bool>,
         isActivityCollapsed: Binding<Bool>,
         hoveredSessionId: Binding<String?>
     ) {
@@ -72,6 +74,7 @@ struct ExpandedPanelView: View {
         _settingsPath = settingsPath
         _showingSessionActivity = showingSessionActivity
         _showingUsageDetail = showingUsageDetail
+        _showingPlanner = showingPlanner
         _isActivityCollapsed = isActivityCollapsed
         _hoveredSessionId = hoveredSessionId
     }
@@ -156,6 +159,10 @@ struct ExpandedPanelView: View {
 
     private var isShowingUsageDetail: Bool {
         showingUsageDetail && panelMode != .islandOnly
+    }
+
+    private var isShowingPlanner: Bool {
+        showingPlanner && panelMode != .islandOnly
     }
 
     private var hasActivity: Bool {
@@ -322,7 +329,10 @@ struct ExpandedPanelView: View {
                 if !showingSettings {
                     VStack(alignment: .leading, spacing: 0) {
                         ZStack {
-                            if isShowingUsageDetail {
+                            if isShowingPlanner {
+                                plannerContent(geometry: geometry)
+                                    .transition(primaryContentTransition)
+                            } else if isShowingUsageDetail {
                                 usageDetailContent(geometry: geometry)
                                     .transition(primaryContentTransition)
                             } else if shouldShowSessionPicker {
@@ -335,7 +345,7 @@ struct ExpandedPanelView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-                        if !isShowingUsageDetail {
+                        if !isShowingUsageDetail && !isShowingPlanner {
                             sharedUsageBar
                                 .padding(.horizontal, 12)
                                 .padding(.bottom, 5)
@@ -352,6 +362,7 @@ struct ExpandedPanelView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: showingSettings)
         .animation(.easeInOut(duration: 0.25), value: showingUsageDetail)
+        .animation(.easeInOut(duration: 0.25), value: showingPlanner)
         .animation(.easeInOut(duration: 0.25), value: shouldShowSessionPicker)
         .onChange(of: showingSettings) { _, isShowing in
             if !isShowing {
@@ -360,6 +371,7 @@ struct ExpandedPanelView: View {
             }
             if isShowing {
                 showingUsageDetail = false
+                showingPlanner = false
             }
         }
     }
@@ -447,6 +459,27 @@ struct ExpandedPanelView: View {
             .padding(.top, 8)
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    @ViewBuilder
+    private func plannerContent(geometry: GeometryProxy) -> some View {
+        let headerClearance: CGFloat = switch panelMode {
+        case .full: geometry.size.height * 0.3
+        case .compact: Self.compactHeaderClearance
+        case .islandOnly: 8
+        }
+        VStack(spacing: 0) {
+            Spacer()
+                .frame(height: headerClearance)
+                .allowsHitTesting(false)
+
+            PlannerView()
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

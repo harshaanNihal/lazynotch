@@ -82,6 +82,7 @@ struct NotchContentView: View {
     @State private var usageDetailProvider: AgentProvider?
     @State private var usageDetailClaudeAccountId: String?
     @State private var showingSessionActivity = false
+    @State private var showingPlanner = false
     // Sound pickers also write this key, so read it live rather than caching it at launch.
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
     @State private var isActivityCollapsed = false
@@ -398,6 +399,7 @@ struct NotchContentView: View {
 
     private var shouldShowBackButton: Bool {
         showingPanelSettings ||
+        (showingPlanner && panelMode != .islandOnly) ||
         (showingUsageDetail && panelMode != .islandOnly) ||
         (sessionStore.activeSessionCount >= 2 && showingSessionActivity)
     }
@@ -548,6 +550,7 @@ struct NotchContentView: View {
                 settingsPath = []
                 showingSessionActivity = false
                 showingUsageDetail = false
+                showingPlanner = false
                 usageDetailProvider = nil
                 hoveredSessionId = nil
             }
@@ -589,6 +592,7 @@ struct NotchContentView: View {
                         settingsPath: $settingsPath,
                         showingSessionActivity: $showingSessionActivity,
                         showingUsageDetail: $showingUsageDetail,
+                        showingPlanner: $showingPlanner,
                         isActivityCollapsed: $isActivityCollapsed,
                         hoveredSessionId: $hoveredSessionId
                     )
@@ -644,6 +648,13 @@ struct NotchContentView: View {
     private var headerButtons: some View {
         HStack(spacing: 8 * panelScale) {
             if !showingPanelSettings {
+                if panelMode != .islandOnly {
+                    PanelHeaderButton(
+                        sfSymbol: "checklist",
+                        label: String(localized: "Planner"),
+                        action: togglePlanner
+                    )
+                }
                 PanelHeaderButton(
                     sfSymbol: "gearshape",
                     label: String(localized: "Settings"),
@@ -651,6 +662,7 @@ struct NotchContentView: View {
                     action: {
                         haptics.playNavigationTap()
                         settingsPath = []
+                        showingPlanner = false
                         showingPanelSettings = true
                     }
                 )
@@ -687,6 +699,8 @@ struct NotchContentView: View {
             case .exitSettings:
                 showingPanelSettings = false
             }
+        } else if showingPlanner {
+            showingPlanner = false
         } else if showingUsageDetail {
             showingUsageDetail = false
             usageDetailProvider = nil
@@ -696,7 +710,18 @@ struct NotchContentView: View {
         }
     }
 
+    private func togglePlanner() {
+        haptics.playNavigationTap()
+        if !showingPlanner {
+            showingUsageDetail = false
+            usageDetailProvider = nil
+            showingSessionActivity = false
+        }
+        showingPlanner.toggle()
+    }
+
     private func selectGrassSession(_ sessionId: String) {
+        showingPlanner = false
         showingUsageDetail = false
         usageDetailProvider = nil
         guard sessionStore.activeSessionCount >= 2 else {
