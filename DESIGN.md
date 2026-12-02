@@ -156,7 +156,7 @@ The flock strip places up to five creatures on one shared baseline, each in a co
 Surfaces are flat and separate by tone: black band, night field, night well. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood. The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
 
 ### Named Rules
-**The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome.
+**The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms Firefly Lime from beneath (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel.
 
 **The Length Is Time Rule.** A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%.
 

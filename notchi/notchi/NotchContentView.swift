@@ -39,6 +39,9 @@ struct NotchContentView: View {
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.ring.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.latest.rawValue
     @State private var showingPanelSettings = false
+    @State private var showsWakeGlow = false
+    @State private var wakeGlowOpacity = 0.0
+    @MainActor private static var hasPlayedWakeGlow = false
     @State private var settingsPath: [SettingsScreen] = []
     @State private var showingUsageDetail = false
     @State private var usageDetailProvider: AgentProvider?
@@ -292,6 +295,19 @@ struct NotchContentView: View {
         Self.expandedPanelHeight(notchHeight: notchSize.height)
     }
 
+    /// Once per launch: the notch wakes with a short lime glow. Skipped with Reduce Motion.
+    private func playWakeGlow() async {
+        guard !Self.hasPlayedWakeGlow, !accessibilityReduceMotion else { return }
+        Self.hasPlayedWakeGlow = true
+        showsWakeGlow = true
+        try? await Task.sleep(for: .milliseconds(200))
+        withAnimation(.easeOut(duration: 0.6)) { wakeGlowOpacity = 1 }
+        try? await Task.sleep(for: .seconds(1.2))
+        withAnimation(.easeInOut(duration: 1.2)) { wakeGlowOpacity = 0 }
+        try? await Task.sleep(for: .seconds(1.2))
+        showsWakeGlow = false
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             notchLayout
@@ -312,6 +328,11 @@ struct NotchContentView: View {
             }
         }
         .clipShape(notchClipShape)
+        .overlay {
+            if showsWakeGlow && !isExpanded {
+                NotchWakeGlow(shape: notchClipShape, opacity: wakeGlowOpacity)
+            }
+        }
         .shadow(
             color: isExpanded
                 ? .black.opacity(0.7)
@@ -326,6 +347,7 @@ struct NotchContentView: View {
         .animation(.easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
         .animation(accessibilityReduceMotion ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
+        .task { await playWakeGlow() }
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
             if let activeSession, !activeSession.pendingQuestions.isEmpty {
                 sessionStore.cancelPendingQuestion(in: activeSession.sessionKey)
