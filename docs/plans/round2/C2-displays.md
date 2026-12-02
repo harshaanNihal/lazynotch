@@ -20,3 +20,11 @@ Docked MacBooks, Mac minis and Studios have no notch; today the app draws a fake
 ## Acceptance
 - `DisplayPolicyTests`: hysteresis (no move before 1.5 s, move after, never while expanded/pinned); pill frame math; `usesPill` false whenever `hasNotch` is true; fullscreen rule truth table.
 - Build passes; full suite no new failures.
+
+## Planner corrections (binding: these override anything above that conflicts)
+1. **Follow mode lives in `resolveSelectedScreen()`**: nothing observes `selectedScreen` directly; `ScreenPickerRow` posts `NSApplication.didChangeScreenParametersNotification` and `AppDelegate.repositionWindow` calls `refreshScreens()`. Resolve `.followActive` inside `resolveSelectedScreen()` (pointer screen with hysteresis state held in `ScreenSelector`), and when the followed screen changes, trigger the same notification post the picker uses. Own `AppDelegate.swift` for `repositionWindow` / `windowFrame` only.
+2. **Workspace notifications** come from `NSWorkspace.shared.notificationCenter`, not `NotificationCenter.default`.
+3. **Fullscreen hiding: default OFF**, detection behind an injected closure. Default detector: `CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)`; hide when some window of the frontmost app (not this app, layer 0) has bounds equal to the screen frame. Do NOT use `visibleFrame.maxY == frame.maxY` (true whenever the menu bar auto-hides). When an agent needs the user, simply don't hide.
+4. **A hidden notch must not react**: while hidden, the panel manager's collapsed hit rect (`activeCollapsedRect` or equivalent) returns `.zero` and `handleMouseDown` returns early; also make `NotchHitTestView` ignore hits (own it for that only).
+5. **Pill = one vertical offset** applied consistently to drawing (the content view's top padding), `notchRect`, the expanded `panelRect`, and `AppDelegate.windowFrame`. The expanded panel in pill mode uses the normal expanded shape, just offset. The closed pill shows exactly the same ear content as the notch.
+6. Pure helpers are `nonisolated`; register the two new default values in `AppSettings.registerDefaults` (pill = false, hide-in-fullscreen = false).

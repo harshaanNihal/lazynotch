@@ -28,3 +28,11 @@ New `ProcessDiscoveryService.swift`, `TerminalJumpService.swift` (visibility of 
 ## Acceptance
 - `ProcessDiscoveryTests`: executable matching (incl. node script path), mood threshold, Never-touch skip table (excluded explicit dir; unset env with default excluded; unreadable env → skip), `KERN_PROCARGS2` parsing on a synthetic buffer.
 - Build passes; full suite no new failures.
+
+## Planner corrections (binding: these override anything above that conflicts)
+1. **Listing**: use `/bin/ps -axo pid=,ppid=,tty=,comm=` (the kernel name for Claude is its version number, so `sysctl` names never match). Match the case-sensitive basename of `comm` against the list. Require a real tty (skip `??`), which drops daemons such as Codex app-server. Skip our own process and all descendants of our pid (Rewrite's `claude -p` children).
+2. **CPU time**: `PROC_PIDTASKINFO` times are Mach absolute-time ticks on Apple silicon; convert with `mach_timebase_info` (numer/denom) before comparing to the interval.
+3. **Never touch, fail closed**: read the target's environment with `KERN_PROCARGS2` and return ONLY the `CLAUDE_CONFIG_DIR` value as a tri-state: `.set(path)`, `.unset`, `.unreadable`. Never return or store any other environment variable. Skip when `.unreadable`; when `.set`, resolve relative paths against the process cwd and compare `ClaudeAccountStore.key(for:)` with the excluded keys; when `.unset`, the profile is plain `~/.claude` (NOT the app's "default" account) — skip if that key is excluded. Also skip any process whose ancestor is a skipped claude.
+4. **Duplicates**: also dedupe against hooked sessions by (cwd, provider) where provider maps claude→.claude, codex→.codex, devin→.devin, since `hostProcessId` arrives only on SessionStart/UserPromptSubmit.
+5. **Consent**: start scanning only when `AppSettings` setup is completed (`setupCompleted`, from B1) and the setting is on; register the setting default (on) in `registerDefaults`. Add a row to the Privacy page ("Lists running agent processes on this Mac (names and folders only): on/off") in `Views/PrivacySettingsView.swift` (from B2) — one row, owned for that only.
+6. Pure helpers are `nonisolated`.

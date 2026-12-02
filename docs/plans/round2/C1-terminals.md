@@ -40,3 +40,15 @@ The three hook scripts, `Models/HookEvent.swift`, the three provider adapters, `
 - Hook envelope decodes `terminal`.
 - tmux dispatch refuses tmux < 3.0 and excluded accounts (unit-test the decision function).
 - Build passes; full suite no new failures.
+
+## Planner corrections (binding: these override anything above that conflicts)
+1. **iTerm2 is appOnly** (no AppleScript): release builds lack the Apple Events entitlement and usage string. Remove the `iterm` case's AppleScript; iTerm sessions just activate iTerm as today.
+2. **Kitty: focus only, no reply** (`send-text` decodes escapes). Accept `KITTY_LISTEN_ON` only if it starts with `unix:` followed by an absolute path to an existing socket owned by the current user; otherwise treat as appOnly.
+3. **Validate when building `TerminalTarget`** (pure, tested): tmux pane `^%[0-9]+$`; tmux socket = absolute path, exists, is a socket (`S_ISSOCK`), owned by the current uid; kitty window id and wezterm pane `^[0-9]+$`; wezterm socket same checks as tmux. Anything invalid → appOnly. Herdr pane ids `^w[0-9]+:p[0-9]+$`.
+4. **Argument safety**: put `--` before free text wherever the CLI supports it (`tmux send-keys -t <pane> -l -- <text>`, `wezterm cli send-text --pane-id <pane> --no-paste -- <text>`); for tmux, if any argument (reply text, task, window label) ends with `;`, append a space; window label limited to `[A-Za-z0-9 _.-]{1,30}` (derive from the task, fallback "notchdeck"). For dispatch, if the task starts with `-`, prefix it with a space. Unit-test each argv.
+5. **Never block the main thread**: every backend operation runs inside `Task.detached(priority: .userInitiated)`; `TerminalJumpService.jump` keeps its synchronous host-activation part and fires the backend task without waiting. Add a small runner in `TerminalBackends.swift` that returns `(status: Int32, stdout: Data)` (use `Process` with `terminationStatus`, 3 s timeout) because `runProcessWithTimeout` doesn't report exit status; use status 0 to decide success.
+6. **tmux availability** is an `@Observable` flag on a small `TmuxService.shared` refreshed off-main every 30 s (`tmux -V` ≥ 3.0 and `tmux list-sessions` exit 0); views read the flag only, never run commands in a view body.
+7. **tmux focus raises the right terminal**: tmux-hosted agents are children of the tmux server, so after `select-window`/`select-pane`, run `tmux -S <socket> list-clients -F '#{client_pid} #{client_tty}'`, take the first client pid, and activate the terminal app found by walking that pid's ancestry (reuse `TerminalJumpService`'s ancestry helper; make it internal).
+8. **Hooks**: the hook's Python lives inside a bash double-quoted string; use single quotes only in any Python you add (no `"`, `$`, backticks or backslashes). Decode `terminal` with `try?` so a bad value never drops the event.
+9. **Keep B4's work**: `AgentReplyField` has a ⌘R focus hook from B4; keep it when generalising. `DispatchView` has B3's worktree checkbox; keep it.
+10. Own `SettingsGeneralView.swift` for one change only: the Dispatch toggle shows when Herdr OR tmux is available (read the flag).
