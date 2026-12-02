@@ -60,6 +60,7 @@ struct CodexProviderAdapter: AgentProviderAdapter {
             userPromptHasOtherAttachments: prompt.hasOtherAttachments,
             permissionMode: envelope.permissionMode,
             interactive: envelope.interactive ?? true,
+            herdrPaneId: envelope.herdrPaneId,
             codexProcessId: envelope.codexProcessId,
             codexOrigin: envelope.codexOrigin
         )

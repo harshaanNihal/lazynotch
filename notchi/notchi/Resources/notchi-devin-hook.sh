@@ -118,6 +118,11 @@ if hook_event in PROCESS_CONTEXT_EVENTS:
     if process_id:
         output['devin_process_id'] = process_id
 
+# The Herdr pane this agent runs in, so a click in the notch can focus that exact pane.
+herdr_pane_id = os.environ.get('HERDR_PANE_ID')
+if herdr_pane_id:
+    output['herdr_pane_id'] = herdr_pane_id
+
 if hook_event == 'UserPromptSubmit':
     prompt = input_data.get('prompt', '')
     if prompt:

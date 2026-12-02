@@ -56,6 +56,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         observeWakeNotifications()
         startProviderServices()
         startUpdater()
+        HerdrService.shared.startPolling()
+        openPageFromLaunchEnvironment()
+    }
+
+    /// `NOTCHDECK_OPEN=fleet|day|rewrite` opens and pins the panel on that tab, for screenshots.
+    private func openPageFromLaunchEnvironment() {
+        guard let page = ProcessInfo.processInfo.environment["NOTCHDECK_OPEN"] else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            NotchPanelManager.shared.expand()
+            if !NotchPanelManager.shared.isPinned { NotchPanelManager.shared.togglePin() }
+            NotificationCenter.default.post(name: .notchDeckOpenPage, object: page)
+        }
     }
 
     // WHY: launch preparation and hook installation can run shell probes with

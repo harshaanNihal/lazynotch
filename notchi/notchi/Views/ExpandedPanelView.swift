@@ -338,12 +338,11 @@ struct ExpandedPanelView: View {
                                 .transition(.opacity)
                         }
 
-                        if visibleAuxPage == nil && !isShowingUsageDetail && !sessionStore.sortedSessions.isEmpty {
+                        if visibleAuxPage == nil && !isShowingUsageDetail && !flockMembers.isEmpty {
                             FlockStrip(
-                                sessions: sessionStore.sortedSessions,
-                                title: { sessionStore.displayTitle(for: $0) },
-                                selectedSessionId: showingSessionActivity ? sessionStore.selectedSessionId : nil,
-                                onSelect: selectFlockSession
+                                members: flockMembers,
+                                selectedId: showingSessionActivity ? sessionStore.selectedSessionId : nil,
+                                onSelect: selectFlockMember
                             )
                             .padding(.horizontal, 12)
                             .transition(.opacity)
@@ -434,7 +433,7 @@ struct ExpandedPanelView: View {
 
     /// Guide words for the tab row: what the flock is doing right now.
     private var flockSummary: String? {
-        let moods = sessionStore.sortedSessions.map { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) }
+        let moods = flockMembers.map(\.mood)
         let needing = moods.filter { $0 == .needsYou }.count
         let busy = moods.filter { $0 == .working }.count
         let parts = [
@@ -442,6 +441,31 @@ struct ExpandedPanelView: View {
             busy > 0 ? String(localized: "\(busy) busy") : nil,
         ].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// Hooked sessions first, then agents Herdr knows about that have no hooks of their own.
+    private var flockMembers: [FlockMember] {
+        let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
+        let sessions = sessionStore.sortedSessions.map { session in
+            FlockMember(
+                id: session.id,
+                title: sessionStore.displayTitle(for: session),
+                mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
+                startedAt: session.sessionStartTime
+            )
+        }
+        let herdrOnly = HerdrService.shared.unhookedAgents
+            .filter { !hookedPanes.contains($0.paneId) }
+            .map { FlockMember(id: "herdr:\($0.paneId)", title: $0.title, mood: $0.mood, startedAt: nil) }
+        return sessions + herdrOnly
+    }
+
+    private func selectFlockMember(_ id: String) {
+        if id.hasPrefix("herdr:") {
+            HerdrService.shared.focus(paneId: String(id.dropFirst("herdr:".count)))
+        } else {
+            selectFlockSession(id)
+        }
     }
 
     private func selectFlockSession(_ sessionId: String) {
@@ -568,6 +592,11 @@ struct ExpandedPanelView: View {
                         workingSince: effectiveSession?.promptSubmitTime,
                         color: effectiveSession?.provider.accentColor ?? TerminalColors.claudeOrange
                     )
+                }
+
+                if let paneId = effectiveSession?.herdrPaneId, panelMode != .islandOnly {
+                    AgentReplyField(paneId: paneId)
+                        .padding(.top, 6)
                 }
             }
             .padding(.horizontal, 12)

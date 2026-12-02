@@ -357,6 +357,13 @@ final class SessionData: Identifiable {
         gitPullRequest = pullRequest
     }
 
+    /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
+    private(set) var herdrPaneId: String?
+
+    func updateHerdrPane(_ paneId: String?) {
+        if let paneId, !paneId.isEmpty { herdrPaneId = paneId }
+    }
+
     func updateClaudeAccount(configDir: String?, transcriptPath: String?) {
         guard provider == .claude else { return }
         claudeConfigDir = configDir

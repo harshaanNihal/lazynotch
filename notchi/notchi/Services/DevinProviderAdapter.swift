@@ -61,6 +61,7 @@ struct DevinProviderAdapter: AgentProviderAdapter {
             userPromptImageAttachments: prompt.imageAttachments,
             userPromptHasOtherAttachments: prompt.hasOtherAttachments,
             interactive: envelope.interactive,
+            herdrPaneId: envelope.herdrPaneId,
             devinProcessId: envelope.devinProcessId,
             lastAssistantMessage: envelope.lastAssistantMessage
         )

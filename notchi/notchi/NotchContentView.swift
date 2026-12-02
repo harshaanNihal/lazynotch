@@ -547,6 +547,13 @@ struct NotchContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
             showAskPage()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenPage)) { note in
+            switch note.object as? String {
+            case "rewrite": showAskPage()
+            case "day": showAskPage(); auxPage = .planner
+            default: auxPage = nil
+            }
+        }
         .onChange(of: isExpanded) { wasExpanded, expanded in
             startSpriteHandoff(
                 for: expanded,

@@ -69,6 +69,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
     let interactive: Bool?
     let claudeProcessId: Int?
     let claudeConfigDir: String?
+    let herdrPaneId: String?
     let codexProcessId: Int?
     let codexOrigin: CodexOrigin?
     let devinProcessId: Int?
@@ -88,6 +89,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case interactive
         case claudeProcessId = "claude_process_id"
         case claudeConfigDir = "claude_config_dir"
+        case herdrPaneId = "herdr_pane_id"
         case codexProcessId = "codex_process_id"
         case codexOrigin = "codex_origin"
         case devinProcessId = "devin_process_id"
@@ -113,6 +115,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         interactive = try container.decodeIfPresent(Bool.self, forKey: .interactive)
         claudeProcessId = try container.decodeIfPresent(Int.self, forKey: .claudeProcessId)
         claudeConfigDir = try container.decodeIfPresent(String.self, forKey: .claudeConfigDir)
+        herdrPaneId = try container.decodeIfPresent(String.self, forKey: .herdrPaneId)
         codexProcessId = try container.decodeIfPresent(Int.self, forKey: .codexProcessId)
         codexOrigin = try container.decodeIfPresent(CodexOrigin.self, forKey: .codexOrigin)
         devinProcessId = try container.decodeIfPresent(Int.self, forKey: .devinProcessId)
@@ -141,6 +144,7 @@ struct HookEvent: Sendable {
     let claudeProcessId: Int?
     /// Raw `CLAUDE_CONFIG_DIR` the Claude session ran with; nil for the default account.
     let claudeConfigDir: String?
+    let herdrPaneId: String?
     let codexProcessId: Int?
     let codexOrigin: CodexOrigin?
     let devinProcessId: Int?
@@ -174,6 +178,7 @@ struct HookEvent: Sendable {
         interactive: Bool? = nil,
         claudeProcessId: Int? = nil,
         claudeConfigDir: String? = nil,
+        herdrPaneId: String? = nil,
         codexProcessId: Int? = nil,
         codexOrigin: CodexOrigin? = nil,
         devinProcessId: Int? = nil,
@@ -198,6 +203,7 @@ struct HookEvent: Sendable {
         self.interactive = interactive
         self.claudeProcessId = claudeProcessId
         self.claudeConfigDir = claudeConfigDir
+        self.herdrPaneId = herdrPaneId
         self.codexProcessId = codexProcessId
         self.codexOrigin = codexOrigin
         self.devinProcessId = devinProcessId

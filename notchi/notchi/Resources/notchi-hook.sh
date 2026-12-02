@@ -56,6 +56,11 @@ claude_config_dir = os.environ.get('CLAUDE_CONFIG_DIR')
 if claude_config_dir:
     output['claude_config_dir'] = claude_config_dir
 
+# The Herdr pane this agent runs in, so a click in the notch can focus that exact pane.
+herdr_pane_id = os.environ.get('HERDR_PANE_ID')
+if herdr_pane_id:
+    output['herdr_pane_id'] = herdr_pane_id
+
 # Only these events read the process table; every other event skips ps and the subprocess import.
 PROCESS_CONTEXT_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PermissionRequest')
 PROCESS_ID_EVENTS = ('SessionStart', 'UserPromptSubmit')

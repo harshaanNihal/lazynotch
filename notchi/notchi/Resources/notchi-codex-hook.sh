@@ -196,6 +196,11 @@ if context:
     output['codex_process_id'] = context[0]
     output['codex_origin'] = context[1]
 
+# The Herdr pane this agent runs in, so a click in the notch can focus that exact pane.
+herdr_pane_id = os.environ.get('HERDR_PANE_ID')
+if herdr_pane_id:
+    output['herdr_pane_id'] = herdr_pane_id
+
 prompt = input_data.get('prompt')
 if prompt:
     output['user_prompt'] = prompt

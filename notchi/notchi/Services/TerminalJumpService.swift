@@ -31,6 +31,16 @@ struct TerminalJumpService {
 
     @discardableResult
     func jump(to session: SessionData) -> Bool {
+        let jumped = jumpToHost(of: session)
+        // The host app only gets you to the right window; Herdr then lands on the agent's own pane.
+        if let paneId = session.herdrPaneId {
+            HerdrService.shared.focus(paneId: paneId)
+            return true
+        }
+        return jumped
+    }
+
+    private func jumpToHost(of session: SessionData) -> Bool {
         if let processId = Self.hostBackedProcessId(for: session),
            let hostProcessId = terminalProcessID(hosting: processId) {
             return activateProcess(hostProcessId)

@@ -127,15 +127,22 @@ struct GlowPet: View {
     }
 }
 
+/// One creature in the flock: a hooked session or an agent seen only through Herdr.
+struct FlockMember: Identifiable {
+    let id: String
+    let title: String
+    let mood: PetMood
+    let startedAt: Date?
+}
+
 /// Every live agent as a creature on one baseline, the one that needs you larger and raised.
 struct FlockStrip: View {
-    let sessions: [SessionData]
-    let title: (SessionData) -> String
-    let selectedSessionId: String?
+    let members: [FlockMember]
+    let selectedId: String?
     let onSelect: (String) -> Void
 
     /// One name per agent per viewport: a lone session already titles the feed below.
-    private var showsNames: Bool { sessions.count > 1 }
+    private var showsNames: Bool { members.count > 1 }
 
     @Environment(\.panelScale) private var panelScale
 
@@ -143,13 +150,13 @@ struct FlockStrip: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            ForEach(sessions.prefix(Self.maxVisible), id: \.id) { session in
-                creature(session)
+            ForEach(members.prefix(Self.maxVisible)) { member in
+                creature(member)
             }
-            if sessions.count > Self.maxVisible {
-                Text("+\(sessions.count - Self.maxVisible)")
+            if members.count > Self.maxVisible {
+                Text("+\(members.count - Self.maxVisible)")
                     .panelFont(size: 11, weight: .semibold)
-                    .foregroundColor(NightPalette.slate)
+                    .foregroundColor(TerminalColors.secondaryText)
                     .padding(.bottom, 18 * panelScale)
             }
         }
@@ -158,14 +165,14 @@ struct FlockStrip: View {
         .padding(.bottom, 4 * panelScale)
     }
 
-    private func creature(_ session: SessionData) -> some View {
-        let mood = PetMood(task: session.state.task, isProcessing: session.isProcessing)
-        let isSelected = session.id == selectedSessionId
+    private func creature(_ member: FlockMember) -> some View {
+        let mood = member.mood
+        let isSelected = member.id == selectedId
         // Length is time: the shadow under a creature grows with how long its session has run.
-        let minutes = Date().timeIntervalSince(session.sessionStartTime) / 60
+        let minutes = member.startedAt.map { Date().timeIntervalSince($0) / 60 } ?? 0
         let shadowWidth = 8 + min(minutes / 120, 1) * 30
 
-        return Button(action: { onSelect(session.id) }) {
+        return Button(action: { onSelect(member.id) }) {
             VStack(spacing: 3 * panelScale) {
                 GlowPet(mood: mood, size: (mood == .needsYou ? 34 : 22) * panelScale)
                     .padding(.bottom, (mood == .needsYou ? 6 : 0) * panelScale)
@@ -180,7 +187,7 @@ struct FlockStrip: View {
                 }
                 VStack(spacing: 0) {
                     if showsNames {
-                        Text(title(session))
+                        Text(member.title)
                             .panelFont(size: 11, weight: .semibold)
                             .foregroundColor(mood == .needsYou ? NightPalette.needsYou : NightPalette.ink)
                     }
@@ -201,7 +208,7 @@ struct FlockStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title(session)), \(mood.label)")
+        .accessibilityLabel("\(member.title), \(mood.label)")
     }
 }
 
