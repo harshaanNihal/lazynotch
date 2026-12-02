@@ -832,11 +832,21 @@ struct NotchContentView: View {
     @ViewBuilder
     private func spriteSlot(content: HeaderSpriteContent?, side: NotchSide) -> some View {
         if let content {
+            let needsYouCount = sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
+            let showBrokenHookDot = side == .left && needsYouCount == 0 && HookHealthService.shared.hasBrokenProvider
             GlowPet(
                 mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),
                 size: 15,
-                needsYouCount: sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
+                needsYouCount: needsYouCount
             )
+            .overlay(alignment: .topLeading) {
+                if showBrokenHookDot {
+                    Circle()
+                        .fill(NightPalette.needsYou)
+                        .frame(width: 5, height: 5)
+                        .accessibilityHidden(true)
+                }
+            }
             .scaleEffect(content.scale)
             .offset(x: content.xOffset)
             .offset(x: spriteOffsetX(side: side))
