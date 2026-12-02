@@ -331,7 +331,11 @@ struct ExpandedPanelView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                if !showingSettings {
+                if !showingSettings && SetupState.shared.isSetupShowing {
+                    SetupView(sessionStore: sessionStore)
+                        .frame(width: geometry.size.width)
+                        .transition(primaryContentTransition)
+                } else if !showingSettings {
                     VStack(alignment: .leading, spacing: 0) {
                         if showsPageTabs {
                             pageTabsHeader(geometry: geometry)
@@ -395,6 +399,7 @@ struct ExpandedPanelView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: showingSettings)
+        .animation(.easeInOut(duration: 0.25), value: SetupState.shared.isSetupShowing)
         .animation(.easeInOut(duration: 0.25), value: showingUsageDetail)
         .animation(.easeInOut(duration: 0.25), value: auxPage)
         .animation(.easeInOut(duration: 0.25), value: shouldShowSessionPicker)

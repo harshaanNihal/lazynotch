@@ -44,8 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let shouldShowSetup = isRunningTests ? false : SetupState.configureInitialState()
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
+        SetupState.shared.isSetupShowing = shouldShowSetup
         LegacyCleanup.run()
 
         NSApplication.shared.setActivationPolicy(.accessory)
@@ -62,6 +64,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         // Clipboard history is Rewrite's; with Rewrite off the app never reads the clipboard.
         if UserDefaults.standard.bool(forKey: AppSettings.showRewriteSectionKey) {
             ClipboardHistory.shared.start()
+        }
+        if shouldShowSetup {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                NotchPanelManager.shared.expand()
+            }
         }
         openPageFromLaunchEnvironment()
     }
@@ -83,7 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
     private func startProviderServices() {
         Task.detached(priority: .utility) { [integrationCoordinator] in
             integrationCoordinator.prepareForLaunch()
-            integrationCoordinator.installHooksIfNeeded()
+            if SetupState.shouldInstallHooksAtLaunch() {
+                integrationCoordinator.installHooksIfNeeded()
+            }
             await MainActor.run {
                 NotificationCenter.default.post(name: .notchiLaunchHookInstallDidFinish, object: nil)
             }
