@@ -18,3 +18,7 @@ Skip anything the audit marked `keep`. Do not touch hook scripts.
 ## Acceptance
 - `PathHelpersTests` (home abbreviation boundary, canonical path), `ProcessRunnerTests` for the status variant (exit 0, exit 3, timeout → nil).
 - Existing tests unchanged in meaning; build passes; full suite passes.
+
+## Planner corrections (binding: these override anything above that conflicts)
+Read `docs/plans/round3/review-fable.md`: "Rules for all five plans" (G1 to G4) and the block "Planner corrections (E2)". Every numbered correction there is binding and overrides this plan.
+Also do the E1 follow-ups 1 to 4 in the block "Planner corrections (E1)" of the same file (D1 is merged, so follow-up 4 is allowed).

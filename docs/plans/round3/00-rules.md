@@ -23,7 +23,7 @@ Only these. Anything else will be denied.
 5. Keep changes minimal and in the existing code style. No new dependencies. No speculative abstractions. Prefer deleting to adding.
 6. Every new piece of logic gets one small XCTest class that would fail if the logic broke. Test behaviour, not implementation.
 7. Do not add entries to `Localizable.xcstrings` (the localization coverage test requires five languages per key). Use `String(localized:)` / `LocalizedStringKey` as the surrounding code does.
-8. The full suite passes before your change (1412 tests). Every test must still pass.
+8. The full suite passes before your change (1355 tests on planner after D1). Every test must still pass.
 9. Accessibility: every new control has an accessibility label; respect `accessibilityReduceMotion`.
 10. Touch only the files your plan lists as owned. If you must touch another file, make the smallest possible insertion and list it in your report. Other implementers are editing other files in parallel.
 

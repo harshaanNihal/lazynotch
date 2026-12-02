@@ -16,3 +16,6 @@ The files the audit lists for these rows, nothing in `Planner/`, `Clips/`, `Inte
 ## Acceptance
 - `rg -n "Color\.white|\.foregroundColor\(\.white\)|Color\(red: 0\.13" notchi/notchi` returns only intentional exceptions you list in the report.
 - `TerminalColorsTests` and any colour tests updated; build passes; full suite passes. Attach no screenshots (you can't run the app); list every visual change in the report so the planner can check it.
+
+## Planner corrections (binding: these override anything above that conflicts)
+Read `docs/plans/round3/review-fable.md`: "Rules for all five plans" (G1 to G4) and the block "Planner corrections (E3)". Every numbered correction there is binding and overrides this plan.

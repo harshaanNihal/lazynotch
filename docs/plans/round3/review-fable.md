@@ -1,6 +1,6 @@
 # Round 3 plan review (Fable)
 
-Scope: D1 to D5 checked against `notchi/notchi` on branch `planner`. Read-only: no builds or tests were run.
+Scope: D1 to D5 checked against `notchi/notchi` on branch `planner`. Read-only: no builds or tests were run. E1 to E3 are reviewed at the end of this file, under "Cleanup plans E1-E3".
 
 How to read this file:
 
@@ -94,11 +94,11 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 
 - b1 `[code]` `extend(by:)` must grow the run length too, or the progress bar breaks: it draws `1 - remaining / timer.currentDuration` (`PlannerView.swift:280`). A running timer also has to reschedule its completion task through `run(kind:endsAt:)` (`FocusTimer.swift:91-104`).
 - b2 `[code]` `.focusDone` needs a completion time. `complete` records none (`FocusTimer.swift:106-118`).
-- b3 `[code]` Ear priority. `resolve` returns focus before meetings (`AgendaEar.swift:10-14`). If paused and done copy that, a timer paused by sleep (it never auto-resumes) hides the amber "meeting in 5 minutes" ear, and the usage ring, until someone opens Day.
+- b3 `[code]` Ear priority. `resolve` returns focus before meetings (`AgendaEar.swift:10-14`). If paused and done copy that, a timer paused by sleep (it never auto-resumes) hides the amber "meeting in 5 minutes" ear, and the usage ring, until someone opens Day. Correction 5 fixes the meeting half. The paused label still replaces the usage ring until the timer is resumed or reset; that is accepted as the cue that a session is paused, and is the planner's call.
 - b4 `[code]` The ear's `label` helper takes only a string and uses a fixed system font, not `panelFont` (`AgendaEar.swift:51-59`).
 - b5 The sleep test needs an injectable notification centre, as `NotchPanelManager` does (`NotchPanelManager.swift:106`). The observer cannot be removed in deinit (G2).
 - b6 `[code]` KeepAwake has no trigger. The only session notification fires when the session count changes (`NotchPanelManager.swift:393-404`), not when a session starts or stops working. The 2-minute tail also needs a later re-check.
-- b7 `[code]` Stuck sessions. `isProcessing` is plain state set by hook events (`SessionData.swift:39`, `:275-278`). Dead processes are reaped (`reconcileProcessLiveness`, `NotchiStateMachine.swift:320`), but a session without a monitored pid can stay "working", and an unbounded assertion then keeps the Mac awake all night.
+- b7 `[code]` Stuck sessions. `isProcessing` is plain state set by hook events (`SessionData.swift:39`, `:275-278`). A session with a known agent pid is ended when that process dies (`monitoredProcessId`, `SessionData.swift:137-139`; `reconcileProcessLiveness`, `NotchiStateMachine.swift:320-361`). A session without one (no host pid, or an unmonitored Codex session) can stay "working" forever, and an unbounded assertion then keeps the Mac awake all night.
 - b8 The kernel releases power assertions when the process exits. No quit code is needed.
 
 **(c) Security and privacy**
@@ -118,7 +118,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 5. **`resolve`.** Add `focusCompletedAt: Date? = nil`, defaulted so `AttentionEarTests.swift:8-23` still compile. Order: running focus, meeting within the lookahead, paused, done (under 60 s), nil. Put the new cases in `AttentionEarTests`.
 6. **Ear rendering.** A small `HStack` of `Image(systemName:)` at 8 pt and the existing `label`. Keep the ear's fixed font. Add accessibility labels for both new states.
 7. **KeepAwake shape.** A `@MainActor final class` with `start()` and `stop()`. `start` runs a 30-second repeating `Timer` (pattern: `ClipboardHistory.swift:23-29`) that evaluates `shouldHold` and takes or releases the assertion; `stop` releases at once. The toggle action calls them (pattern: `SettingsGeneralView.swift:93-100`). `AppDelegate` calls `start()` at launch only if the key is true, after `LocalServiceMonitor.shared.start()` (`AppDelegate.swift:62`). No terminate code.
-8. **`anyWorking`.** Any `SessionStore.shared.sortedSessions` entry with `isProcessing || task == .working` whose `lastActivity` is within `KeepAwake.staleAfter` (60 minutes, a named constant). `.waiting` never holds. Agents without hooks are out of scope; say so in REPORT.
+8. **`anyWorking`.** Any `SessionStore.shared.sortedSessions` entry with `isProcessing || task == .working`. A session with a `monitoredProcessId` counts for as long as it is working, because a long silent build sends no hook events and must still hold the Mac awake. A session without one counts only while its `lastActivity` is within `KeepAwake.staleAfter` (60 minutes, a named constant); the trade-off is that such a session loses keep-awake during a silent tool call longer than that. `.waiting` never holds. Agents without hooks are out of scope; say so in REPORT.
 9. **Assertion.** Either the planned IOPM call or `ProcessInfo.processInfo.beginActivity(options: .idleSystemSleepDisabled, reason:)` with `endActivity`, which takes the same assertion without an IOKit import. `[platform]` Planner confirms with `pmset -g assertions`.
 10. **Settings.** In `AppSettings` add only the key constant, after `edgeFlashEnabledKey` (`AppSettings.swift:13`). Put the row after "Launch at Login" (`SettingsGeneralView.swift:111-116`) with an accessibility label and value like `:106-107`.
 11. **Tests.** New `FocusTimerTests` (extend while running and paused, length sets the next run, sleep through the injected centre), new `KeepAwakeTests` (decision table with the tail), ear cases as in 5.
@@ -149,7 +149,8 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 - b6 `[code]` The store's date-only convention is "no hour component" (`dueHasTime: components?.hour != nil`, `PlannerStore.swift:243`). The parser must produce components that match.
 - b7 The hint parses on every keystroke. Building an `NSDataDetector` is slow; build it once.
 - b8 `[platform]` `.onKeyPress` with Command inside a `TextEditor` in a non-activating panel cannot be tested by the implementer. Replacing the text in code can also move the caret.
-- b9 Every `addTask` caller gets date parsing with no opt-out ("review PR 12/3"). The hint only covers the typed path.
+- b9 Every `addTask` caller gets date parsing with no opt-out ("review PR 12/3"). The hint only covers the typed path. Accepted without a correction; the planner's call.
+- b10 `[code]` EventKit threading. The reminders fetch calls back on a background queue and deliberately lets only `Sendable` values leave it (`PlannerStore.swift:228-249`). Wrap-up must not pass an `EKReminder` out of that callback. Reading `notes` for the join link adds work to the synchronous main-thread event fetch (`fetchTodayEvents`, `:191-215`); that is fine for one day of events but must not grow into a wider date range.
 
 **(c) Security and privacy**
 
@@ -168,7 +169,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 3. **Parser tests.** Derive expectations from the real clock (tomorrow is `startOfDay(Date())` plus one day). No fixed dates. `[platform]` Record whatever the detector returns for "meet at 3" in a test, as the plan says.
 4. **Confirm a future task.** After an add whose due date is not today, show "Added for <due>" in the hint line for about 3 seconds.
 5. **Alarm.** `EKAlarm(absoluteDate:)` at the due time, for timed tasks only.
-6. **Wrap-up in the store.** `func rollUnfinishedToTomorrow() -> Int` and `func undoRoll()`. Candidates are `tasks` with a due date and not completed. Fetch each `EKReminder` by id (pattern: `toggleTask`, `PlannerStore.swift:128-131`); skip those with recurrence rules; snapshot `dueDateComponents` and absolute alarm dates; set the new components from `rolledToTomorrow`; shift absolute alarms by the same number of days; `save(_:commit: false)` each, then one `commit()`; on a throw call `eventStore.reset()` and return 0. Undo restores the snapshot. The view owns the 5-second timer.
+6. **Wrap-up in the store.** `func rollUnfinishedToTomorrow() -> Int` and `func undoRoll()`, both on the main actor. Candidates are `tasks` with a due date and not completed. Fetch each `EKReminder` by id with `calendarItem(withIdentifier:)` (pattern: `toggleTask`, `PlannerStore.swift:128-131`), never from the `fetchReminders` callback; skip those with recurrence rules; snapshot `dueDateComponents` and absolute alarm dates; set the new components from `rolledToTomorrow`; shift absolute alarms by the same number of days; `save(_:commit: false)` each, then one `commit()`; on a throw call `eventStore.reset()` and return 0. Undo restores the snapshot. The view owns the 5-second timer.
 7. **`joinURL`.** `var joinURL: URL? = nil` on `PlannerEvent`, so `PlannerEventDedupeTests.swift:23` still compiles. In `mergingDuplicates`, when a duplicate is dropped and the kept copy has no `joinURL`, take the duplicate's. Extract with one static link detector over `url`, `location`, `notes`, in that order.
 8. **Host tests.** Reject `notzoom.us`, `zoom.us.evil.com` and `http://zoom.us/j/1`; accept `us02web.zoom.us`.
 9. **Join pill.** A sibling of the row button (an `HStack` or a trailing overlay), not inside it. Accessibility label "Join <title>". Open with `NSWorkspace.shared.open`. Do not add a timer for its visibility; evaluating at render is enough.
@@ -259,7 +260,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 
 **(e) Cut**
 
-- The in-app `claude mcp add` runner. Show the command to copy instead. That removes b4, b5, b6 and the write half of c2, plus the resolver and process code. The audience lives in a terminal.
+- The in-app `claude mcp add` runner. Show the command to copy instead. That removes b5 and the resolver and process code, and the app no longer writes any profile's config itself. It does not remove b4 or the translocated path in b6: the copied command still runs in the user's shell and still embeds the app's path, so correction 10 handles both. The audience lives in a terminal.
 
 ### Planner corrections (D5)
 
@@ -273,7 +274,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
        }
    }
    ```
-   `AppDelegate` is not touched.
+   `AppDelegate` is not touched. `[platform]` This snippet was not compiled here; if the `App` type cannot lose `@main` this way, keep the same check as the first statement of a `main.swift`-style entry and record what was needed in REPORT.
 2. **Bridge I/O.** A `readLine()` loop. Write with `FileHandle.standardOutput` plus a newline. Diagnostics go to stderr. Exit 0 on stdin EOF. `initialize`, `tools/list` and `ping` never open the socket.
 3. **JSON-RPC with `JSONSerialization`.** Echo `id` as received. No reply to a message without `id`. Unknown request method: -32601. Unparseable input: -32700 with `id: null`. Unknown tool: -32602. A tool failure (app not running, validation, rate limit) is a result `{"content":[{"type":"text","text":…}],"isError":true}`. `initialize` returns the client's `protocolVersion` when it is one of `2024-11-05`, `2025-03-26`, `2025-06-18`, otherwise `2025-06-18`, with `capabilities: {"tools": {}}` and `serverInfo`. `[platform]` Planner verifies with a real Claude Code session.
 4. **Socket client.** Path from `SocketServer.socketPath`. Set `SO_NOSIGPIPE`. Write the request, `shutdown(fd, SHUT_WR)`, read to EOF with a 5-second limit. A failed connect returns "NotchDeck isn't running".
@@ -282,8 +283,8 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 7. **Rate limit.** Global per tool, 10 per minute for `notify` and for `add_task`, kept in the main-actor handler, with the clock injected for the test.
 8. **`notify`.** Wrap the arguments as `{"signal": …}` and call `Signal.decode` (`SignalStore.swift:28-41`). Tests assert its real behaviour: title cut to 80, non-http(s) URL dropped, empty title refused.
 9. **Other tools.** `add_task` refuses a title over 200 characters and replies with the due date from the `TaskPhrase` that D3's `addTask` returns; nil becomes an error text. `today` awaits `reloadInBackground()` and reuses D4's `IntentText.todaySummary`. `focus_status` reports `inFocus` only for a running focus kind.
-10. **Connect UI, replacing behaviour 4.** In `ClaudeAccountSettingsView`, after the Never touch row (`:48-55`), shown only when `agentToolsEnabled` is on and the account is NotchDeck-enabled and not excluded (`HerdrService.dispatchAccounts`, `HerdrService.swift:155-157`): the add command as selectable monospaced text with a Copy button, and the remove command below it. The command is `claude mcp add --scope user notchdeck -- '<Bundle.main.executablePath>' --mcp`, prefixed with `CLAUDE_CONFIG_DIR='<dir>' ` when `configDirEnvironment(for:home:)` is non-nil. A pure builder with `MCPInstallTests` (exact strings; an excluded account yields nothing). The app runs nothing and writes no Claude config.
-11. **If the planner keeps a run button instead of 10**, all of these apply: run off the main actor through `ClaudeAskRunner.run(_:input:timeout:)`; build the environment like `ClaudeAskRunner.environment` (`ClaudeAskRunner.swift:67-77`) and leave `CLAUDE_CONFIG_DIR` out when it is nil, never inherited; remove then add; refuse a path containing `/AppTranslocation/`; remove the entry before `setExcluded(true)` (`ClaudeAccountSettingsView.swift:49`); add removal for non-excluded accounts to `Uninstaller` (`Uninstaller.swift:121-129`).
+10. **Connect UI, replacing behaviour 4.** In `ClaudeAccountSettingsView`, after the Never touch row (`:48-55`), shown only when `agentToolsEnabled` is on and the account is NotchDeck-enabled and not excluded (`HerdrService.dispatchAccounts`, `HerdrService.swift:155-157`): the add command as selectable monospaced text with a Copy button, and the remove command below it. The command is `claude mcp add --scope user notchdeck -- '<Bundle.main.executablePath>' --mcp`. When `configDirEnvironment(for:home:)` is non-nil, prefix it with `CLAUDE_CONFIG_DIR='<dir>' `. When it is nil (the `~/.claude` account), prefix it with `env -u CLAUDE_CONFIG_DIR ` so a shell that exports the variable cannot send the entry to another profile. The remove command gets the same prefix. If the executable path contains `/AppTranslocation/`, show "Move NotchDeck to Applications first" instead of a command. A pure builder with `MCPInstallTests` (exact strings for both prefixes; an excluded account yields nothing; a translocated path yields nothing). The app runs nothing and writes no Claude config.
+11. **If the planner keeps a run button instead of 10**, all of these apply: run off the main actor through `ClaudeAskRunner.run(_:input:timeout:)`; build the environment like `ClaudeAskRunner.environment` (`ClaudeAskRunner.swift:67-77`) and leave `CLAUDE_CONFIG_DIR` out when it is nil, never inherited; remove then add; the same `/AppTranslocation/` refusal; remove the entry before `setExcluded(true)` (`ClaudeAccountSettingsView.swift:49`); add removal for non-excluded accounts to `Uninstaller` (`Uninstaller.swift:121-129`).
 12. **Uninstall.** With 10, add one line to the uninstall list (`PrivacySettingsView.swift:350-355`) telling the user to run the remove command.
 13. **Owned files.** `MCP/*`, `Services/SocketServer.swift`, `notchiApp.swift`, `Views/ClaudeAccountSettingsView.swift`, `Views/PrivacySettingsView.swift`, `Core/AppSettings.swift` (one key). Not `AppDelegate.swift`.
 
@@ -307,9 +308,252 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 
 **Merge order: D3, D2, D1, D4, D5.**
 
+The last table in this file extends this order to E1, E2 and E3 and records what is already merged.
+
 - D1, D2, D3 and D4 can be built in parallel from the current base.
 - D3 goes first because it owns the `addTask` contract.
 - D2 goes before D1 so D1 rebases onto the shared settings files once.
 - D4 is new files only; it merges after D2 and D3 so its final build runs against their real APIs.
 - D5 starts only after D3 and D4 are merged, and is built on the fully merged tree.
+- Run the full suite after each merge.
+
+---
+
+# Cleanup plans E1-E3
+
+Scope: `E1-remove-upstream-visuals.md`, `E2-dedupe.md` and `E3-design-pass.md`, checked against `notchi/notchi` on `planner` and against `audit-gemini.md`. Same method and tags as above. G1 to G4 apply to these plans too. No builds or tests were run.
+
+**The tree moved during this review.** `.git/logs/HEAD` shows four merges into `planner` after the D corrections were bound, in this order: `gem/d3`, `gem/d2`, `gem/d4`, `gem/e1`. D1, D5, E2 and E3 are not in the tree yet. That changes three things:
+
+- E1 is reviewed as merged code. Its corrections are follow-ups, not instructions for a build.
+- Line numbers in this section are from the tree after the `gem/e1` merge (`376937e`).
+- Line numbers in the D sections above predate those merges. Symbol names govern.
+
+## Verdicts (E1 to E3)
+
+| Plan | Verdict | What matters most |
+|---|---|---|
+| E1 Remove upstream visuals | go-with-corrections (already merged; five small follow-ups) | The Keychain test now asserts on a counter that nothing increments |
+| E2 Merge duplicated helpers | go-with-corrections | Three of the six items are not duplicates. One would put the home path back into copied diagnostics, and one sits on the Never-touch key |
+| E3 Design pass | go-with-corrections, and it runs last | The colour rules as written make the toggle knob invisible, two "borders" are the only selected-state cue, and the acceptance grep misses 7 of 35 sites |
+
+---
+
+## E1. Remove the upstream mascot, island and launch visuals
+
+### What the merge got right
+
+Checked in the merged tree, so none of these needs a correction:
+
+- `[code]` The two upgrade markers survive as literals (`AppSettings.swift:43-44`). The plan called them "literal strings", but they were constants, and deleting the constants alone would have broken the build.
+- `[code]` `.waving` is gone everywhere, `PetMood` included, and `NotchiState` is `task` plus `.idle` (`NotchiState.swift:3-11`).
+- `[code]` The settle timer kept its generation guard and its 220 ms delay (`updateHeaderSpriteSettledState`, `NotchContentView.swift:668-679`), and the live fade timings moved to `HeaderSpriteFadeTiming` (`:8-14`).
+- `[code]` `HeaderSpriteContent` no longer depends on the deleted `SpriteAnimationPhase` (`NotchContentView.swift:21-29`).
+- `[code]` `GitBranch` and `GitPullRequest` image sets survived. Both are live (`GitBranchLabel.swift:27`, `GitPullRequestLabel.swift:14`) and both were missing from the plan's KEEP list.
+- `[code]` The acceptance grep returns only the `"showGrassIsland"` literal.
+- `[code]` The names D1 builds against are intact: `visibleAuxPage` and `showsPageTabs` (`ExpandedPanelView.swift:155-161`), and the routing chain D1 extends (`:363-369`).
+
+### Findings
+
+**(a) Factual errors in the plan**
+
+- a1 `[code]` Item 10 contradicts itself: delete `saveString`, but keep `keychainWritesForTesting` and its test. `saveString` was the only code that incremented the counter. As merged, the counter is declared (`KeychainManager.swift:232`), reset (`:235`) and asserted (`KeychainManagerTests.swift:221-228`), and never incremented. `testCachingTheOAuthTokenLeavesTheKeychainAlone` now passes whatever `cacheOAuthToken` does.
+- a2 `[code]` Item 12 named only "grass island" and "sprite family". `README.md:40` and `:43` still describe "Animated Sprites" and "sprite animations".
+
+**(b) Traps left in the merged tree**
+
+- b1 `[code]` `LocalizationCoverageTests.sampleKeys` still samples "Neutral", "Happy", "Elated", "Sad", "Sob", "Show activity" and "Hide activity" (`LocalizationCoverageTests.swift:19`, `:22`). No Swift file uses those strings any more. The test passes only because the unused catalog entries are still there, so pruning the catalog later would fail it for no real reason.
+- b2 `[code]` `SessionStore.swift:146` has a comment about "the next launch wave", which no longer exists.
+- b3 `[code]` `headerClearanceSpacer` is a zero-height spacer with four call sites (`ExpandedPanelView.swift:45`, `:439-441`).
+- b4 The test baseline in `00-rules.md` (1412) is stale. E1 deleted ten test files; D2, D3 and D4 added at least five.
+- b5 `[platform]` Launch looks different: no glow and no wave. With "Show Agent When Idle" off, the ears are hidden from the first frame (`headerRow`, `NotchContentView.swift:560-574`). This is intended; the planner looks at one launch to confirm.
+
+**(c) Security and privacy**
+
+- c1 `[code]` The app now has no Keychain write path at all. Only reads and one `SecItemDelete` remain (`KeychainManager.swift:314`). That is why the counter in a1 is no longer needed.
+- c2 `[code]` Upgrade detection is intact (`hasPriorDefaults`, `AppSettings.swift:106`).
+
+**(e) Cut**
+
+- Nothing further. The Keychain item should not have been in a visuals plan, but it is merged and correct apart from a1.
+
+### Planner corrections (E1)
+
+Follow-ups on the merged code. All are small enough for the planner or the E2 worker.
+
+1. **Keychain.** Delete `keychainWritesForTesting` (`KeychainManager.swift:232`), its reset (`:235`) and `testCachingTheOAuthTokenLeavesTheKeychainAlone` (`KeychainManagerTests.swift:221-228`). The invariant is now structural: there is no write call left to count.
+2. **Localization sample.** Remove the seven keys in b1 from `sampleKeys`. Leave the catalog alone; pruning it is the planner's call.
+3. **Words.** `README.md:40` and `:43` say creatures, not sprites. Fix the comment at `SessionStore.swift:146`.
+4. **Optional, and only after D1 is merged.** Remove `headerClearanceSpacer` and `compactHeaderClearance`. D1 edits the same file.
+5. **Baseline.** Record the new test count in `00-rules.md`.
+
+**Verdict: go-with-corrections.** It is merged; nothing blocks the other plans.
+
+---
+
+## E2. Merge duplicated helpers
+
+### Findings
+
+**(a) Factual errors**
+
+- a1 `[code]` Item 4 points the wrong way. `diagnosticsReport` formats dates (`formatter.string(from:)`, `HookHealthService.swift:262`, `:294`). `ISO8601Timestamps.date(from:)` is a parser (`ISO8601Timestamps.swift:12-14`). The shared formatter with the same default options is `ISO8601Timestamps.plain` (`:10`).
+- a2 `[code]` Item 2, `HookHealthService`. The replace at `:299-301` is a redaction of the home path anywhere in a multi-line report, not an abbreviation of one path. A test pins it: the reason text carries `/Users/alice/.claude/settings.json` mid-line and the report must not contain `/Users/alice` (`HookHealthTests.swift:108-131`). The planned helper only replaces a leading home path, so here it would do nothing.
+- a3 `[code]` Item 2, `Uninstaller` (`:97-99`) and `ClaudeAccountSettingsView` (`:5-7`). Both already call Foundation's `abbreviatingWithTildeInPath`. A test pins the mid-path case (`ClaudeAccountSettingsViewTests.swift:12-17`). `[platform]` Its behaviour on a sibling prefix such as `/Users/alice2` is not pinned by any test here.
+- a4 `[code]` Item 2. The only raw string replace on a displayed path is `DispatchView.swift:41`.
+- a5 `[code]` Item 2, the signature. The existing helper is `SetupState.abbreviatingHome(_ url: URL, home: URL)` (`SetupState.swift:54-67`). It is already boundary-safe and has ten callers, one of them in `SetupView.swift:125`, which is not in the owned list. Moving it to a `String` extension rewrites all ten for no change in behaviour.
+- a6 `[code]` Item 3. `GitBranchReader` has no expression that is "literally the same". Line 23 standardizes only, line 32 resolves only, and lines 37-38 resolve first and standardize second. That order gives a different answer when a symlink is followed by `..`.
+- a7 `[code]` Item 3. The identical expressions are `HookInstaller.swift:139` and `:149` and `ClaudeAccountStore.key(for:)` (`:335-337`), all on URLs. `ProcessDiscoveryService.normalizePath` (`:446-448`) is the `String` form with an empty-string guard. A `String.canonicalPath` has one natural caller.
+- a8 `[code]` Item 1. "Status only when `terminationReason == .exit`" is `GitPullRequestResolver`'s rule (`:284-285`), there so that signal 4 cannot pass for `gh`'s exit status 4. `TerminalBackends.runProcess` returns `terminationStatus` whatever the reason (`:400`), and its callers only test `status == 0` (`:258`, `:306`, `:317`, `:493`, `:503`, `:569`, `:577`, `:597`).
+- a9 `[code]` Item 1. `currentDirectoryURL` would have no caller. Only `GitPullRequestResolver` sets a working directory, and the plan leaves it alone.
+- a10 `[code]` There are two types named `ProcessResult`: a top-level one with `status` and `output` (`GitPullRequestResolver.swift:26-29`) and a nested one with `status` and `stdout` (`TerminalBackends.swift:23`).
+
+**(b) Traps**
+
+- b1 `[code]` `runProcessWithTimeout` returns stdout whatever the exit status, and its callers include the Keychain CLI read (`KeychainManager.swift:110`), MergeGuard (`:285`, `:421`), process discovery (`ProcessDiscoveryService.swift:292`), hook health (`HookHealthService.swift:237`), Herdr (`HerdrService.swift:89`) and the CLI resolvers (`ProcessRunner.swift:84-90`). A "sibling" with a second copy of the body only moves the duplicate. A shared body must not change what those callers get.
+- b2 `[code]` `TerminalBackendsTests.swift:472-477` call `TerminalBackends.runProcess` by name.
+- b3 `[code]` G1. All three shared helpers are called from nonisolated code: `ClaudeUsageServiceDependencies.swift:174-189`, `ClaudeCostScanner.swift:119`, `CodexCostScanner.swift:173`.
+- b4 `[code]` The two JSON helper pairs are safe to merge. Both use a bare `JSONDecoder()` and `JSONEncoder()`, and both remove the key when the value is nil or cannot be encoded (`AppSettings.swift:455-467`, `ClaudeUsageServiceDependencies.swift:174-189`), so the stored bytes are the same.
+
+**(c) Security and privacy**
+
+- c1 Item 2 as written is a privacy regression (a2): copied diagnostics would carry the user's home path, and with it the account name.
+- c2 `[code]` `ClaudeAccountStore.key(for:)` produces the keys that Never touch is stored and compared by (`excludedKeys`, `ClaudeAccountStore.swift:269-275`; `isAccountExcluded`, `ClaudeUsageServiceDependencies.swift:152-168`). If its output changes for any path, a stored exclusion stops matching and NotchDeck touches a profile it was told not to. Item 3 saves two lines against that risk.
+
+**(e) Cut**
+
+- `String.abbreviatingHome` and the move out of `SetupState`.
+- `String.canonicalPath`, `Core/PathHelpers.swift` and `PathHelpersTests`.
+- The `.exit` rule and the `currentDirectoryURL` parameter.
+
+### Planner corrections (E2)
+
+1. **One runner body.** In `ProcessRunner.swift`, a new `nonisolated func runProcessWithStatus(executablePath:arguments:environment:commandTimeout:) -> (status: Int32, stdout: Data)?` takes over the existing body and returns `process.terminationStatus` as it is. `runProcessWithTimeout` keeps its signature and becomes `runProcessWithStatus(…)?.stdout`. No `.exit` rule and no `currentDirectoryURL`. `[platform]` Foundation reports the signal number as the status of a signalled child, so every `status == 0` caller already treats it as a failure.
+2. **TerminalBackends.** `runProcess` keeps its name, parameters and 3-second default and forwards to `runProcessWithStatus`. Delete its body, `ProcessOutputBuffer` (`:409-411`) and the nested `ProcessResult` (`:23`); return the tuple. Call sites and `TerminalBackendsTests.swift:472-477` stay as they are. Do not touch `GitPullRequestResolver.runProcess`, its `ProcessResult`, `ClaudeAskRunner` or `CodexHookStatusService`.
+3. **Home path: one edit.** `DispatchView.swift:41` uses `SetupState.abbreviatingHome(url)`. Leave `SetupState`, `Uninstaller`, `ClaudeAccountSettingsView` and `HookHealthService` alone. Add one case to `SetupStateTests`: `/Users/alice2` stays unchanged under home `/Users/alice`.
+4. **Canonical path: cut.** No helper, and no edits to `HookInstaller`, `ClaudeAccountStore`, `ProcessDiscoveryService` or `GitBranchReader`.
+5. **ISO 8601.** `HookHealthService.swift:262` becomes `let formatter = ISO8601Timestamps.plain`. The output does not change.
+6. **`intval`.** One file-level `nonisolated func intval(_ v: Any?) -> Int` in `Services/Cost/CostLogFiles.swift`. Delete both private copies. Call sites do not change.
+7. **UserDefaults JSON.** At the bottom of `AppSettings.swift`:
+   ```swift
+   extension UserDefaults {
+       nonisolated func decoded<Value: Decodable>(_ type: Value.Type, forKey key: String) -> Value? { … }
+       /// Removes the stored value when there is none to store or it can't be encoded.
+       nonisolated func setEncoded<Value: Encodable>(_ value: Value?, forKey key: String) { … }
+   }
+   ```
+   It replaces the four private helpers and their 14 call sites. `[platform]` This was not compiled here; if isolation diagnostics appear, record them in REPORT and do not change build settings. This item has the lowest priority: if it conflicts with D1's edits to `AppSettings.swift`, skip it and say so.
+8. **Tests.** `ProcessRunnerTests` gains the status variant: exit 0, exit 3 (`/bin/sh -c "exit 3"`), and timeout returning nil. No `PathHelpersTests`.
+9. **Owned files.** `Services/ProcessRunner.swift`, `Services/TerminalBackends.swift` (runner only), `Views/DispatchView.swift` (one line), `Services/HookHealthService.swift` (one line), `Services/Cost/ClaudeCostScanner.swift`, `Services/Cost/CodexCostScanner.swift`, `Services/Cost/CostLogFiles.swift`, `Core/AppSettings.swift` (JSON helpers only), `Services/ClaudeUsageServiceDependencies.swift`, `Tests/ProcessRunnerTests.swift`, `Tests/SetupStateTests.swift`. E2 may also take the E1 follow-ups 1 to 3.
+
+**Verdict: go-with-corrections.** After the cuts it is six small edits.
+
+---
+
+## E3. Bring the remaining upstream chrome onto the night palette
+
+### Findings
+
+**(a) Factual errors**
+
+- a1 `[code]` Half of item 4 is already true. `panelFont` defaults to `.rounded` (`PanelStyle.swift:54-61`). The audit's `PanelStyle.swift:70` is `PanelIconModifier`, which sizes SF Symbols. `[platform]` A rounded design there changes the shape of every icon.
+- a2 `[code]` "Owned files: the files the audit lists" does not match the acceptance grep, which runs over all of `notchi/notchi`. The audit rows omit `PrivacySettingsView.swift` (dividers at `:97`, `:121`, `:144`), `PanelSettingsView.swift` (`:143`, `:145`) and `LocalServicesSettingsView.swift`. They also list `PlannerView.swift`, which the plan then excludes.
+- a3 `[code]` The acceptance pattern misses the shorthand forms: `.white.opacity(…)` (`NotchContentView.swift:504`, `PanelHeaderButton.swift:18`, `MarkdownRenderer.swift:67`), a `.white` default argument (`MarkdownRenderer.swift:12`) and AppKit's `textColor = .white` (`QuestionPromptView.swift:34`). The pattern `\.white\b` finds 35 hits in 19 files; the plan's pattern finds 28 in 16.
+- a4 `[code]` The focus bar is already off `claudeOrange`; the D2 merge did it. One upstream green is left in `Planner/`: the `PlannerTaskRow` check colour (`PlannerView.swift:361`). The plan's "nothing in `Planner/`" would leave it behind.
+- a5 `[code]` `DESIGN.md` backs both colour moves. Amber is "reserved for an agent blocked on the owner" (`:109`, `:123`); red is "Errors only" (`:120`).
+- a6 `[code]` Item 5 costs no translation: "Show Agent When Idle" is not in the string catalog. The behaviour is what the plan says (`refreshIdleMode`, `NotchPanelManager.swift:350-352`). The row has no accessibility label or value, unlike its sibling (`SettingsAppearanceView.swift:46-47`).
+- a7 `[code]` One audit row has no owner in any plan: the "Mascot" labels (`NotchSlotContent.swift:16-21`, `CodexHookSetupView.swift:91`). "Devin Mascot" is in the catalog and sampled by `LocalizationCoverageTests.swift:12`, so renaming it needs catalog work, which G4 forbids for implementers.
+
+**(b) Traps**
+
+- b1 `[code]` The toggle. `ToggleSwitch` has an upstream-green on-track, a `Color.white.opacity(0.15)` off-track and a `Color.white` knob (`SettingsRowViews.swift:94-110`). The plan's rules ("fills become well", "green becomes glow") give a well knob on a well track. An ink knob is no better when on: ink is `#e6e8f2` and glow is `#e9f7a1` (`GlowPetView.swift:9`, `:13`), both close to white. Every settings toggle uses this view.
+- b2 `[code]` "Fills become `NightPalette.well`" is wrong for translucent white. `Color.white.opacity(0.06)` is a light tint over the panel; `well` is opaque `#161c36` (`GlowPetView.swift:8`). The rule would darken field backgrounds (`ClaudeAccountSettingsView.swift:77`), pill and recorder fills (`PanelPillButton.swift:21`, `ShortcutRecorderView.swift:77`), the code background (`MarkdownRenderer.swift:71`) and the shimmer stops (`WorkingIndicatorView.swift:131-133`).
+- b3 `[code]` Two of the "borders" are the only selected-state cue. The sleep chip has the same fill selected or not and differs only by its stroke (`SettingsGeneralView.swift:227-230`). The account colour swatch differs only by its ring (`ClaudeAccountSettingsView.swift:88-93`).
+- b4 `[code]` Question option rows change stroke and fill together by state (`QuestionPromptView.swift:528-570`). Without the stroke, a selected row differs from a resting one by 0.06 of fill opacity (0.28 against 0.22).
+- b5 `[code]` Amber cards. `deepAccentColor` has no amber counterpart, and the badge fill becomes amber at 0.92 to 1.0 opacity (`QuestionPromptView.swift:564`). The existing pattern for a label on a bright fill is `NightPalette.ground` (`HookHealthRow.swift:30-33`).
+- b6 `[code]` `TerminalColors.green` is also the user's "Green" account badge (`ClaudeAccount.swift:10`). Deleting the constant or changing its value changes badge colours, which the plan says to leave alone.
+- b7 `[code]` Closed-notch text has a fixed size on purpose: the `AgendaEar` label (already rounded), `UsageRingView` and `GlowPetView`. `panelFont` multiplies by the panel's font scale (`PanelStyle.swift:74-85`).
+- b8 `[code]` No test sees this plan. `TerminalColorsTests` covers only `usageColor` (`TerminalColorsTests.swift:7-20`). "Colour tests updated" will be a no-op, and a green build says nothing about the result.
+- b9 `[code]` Dividers group the long settings lists (`SettingsGeneralView.swift:57`, `:66`, `:110`; `SettingsAppearanceView.swift:17`, `:49`; the Privacy and Panel lines in a2). "Use spacing instead" needs a number, or the groups run together into one list.
+
+**(c) Security and privacy**
+
+- Nothing for security or privacy. b1, b3 and b4 are accessibility: state must stay visible.
+
+**(e) Cut**
+
+- The `PanelStyle.swift` change, and any rounded design on icons.
+- `panelFont` on closed-notch text.
+- Removing the two selection strokes in b3.
+- The folder exclusion: once E3 runs last, it has no purpose and leaves new code unswept.
+
+### Planner corrections (E3)
+
+Colour values below are `[platform]`: they follow the palette and the existing patterns, but nobody has looked at them on screen.
+
+1. **Run last.** Start only after D1, D5 and E2 are merged. No folder is excluded. Owned files are every file the greps in 11 hit, plus the files named below.
+2. **Amber to red.** In `HookHealthRow.swift` the broken text (`:20`), the pill fill (`:33`) and the light (`:47`) use `TerminalColors.red`; the pill label stays `NightPalette.ground`. The ear dot uses `TerminalColors.red` (`spriteSlot`, `NotchContentView.swift:650-656`).
+3. **Permission and question cards.** `accentColor` and `deepAccentColor` in `QuestionPromptView.swift:748-754` both return `NightPalette.needsYou`. Any label drawn on `badgeFill` uses `NightPalette.ground`. The risk chip stays red (`:252`).
+4. **White.** Apply this table, nothing looser:
+
+   | Found | Becomes |
+   |---|---|
+   | Opaque white text (`.white`, `Color.white`) | `TerminalColors.primaryText` |
+   | Translucent white, any use (`….white.opacity(a)`) | `NightPalette.ink.opacity(a)`, same `a` |
+   | AppKit `textColor = .white` (`QuestionPromptView.swift:34`) | `NSColor(NightPalette.ink)` |
+   | Tooltip fill `Color(red: 0.13, …)` (`CostDashboardView.swift:305`) | `NightPalette.well` |
+   | Opaque white fill | Only the toggle knob; see 5 |
+
+5. **Toggle.** Track: `isOn ? NightPalette.glow : NightPalette.slateDeep`. Knob: `isOn ? NightPalette.ground : NightPalette.ink`.
+6. **Green.** Every `TerminalColors.green` use site becomes `NightPalette.glow`, `PlannerView.swift:361` included. The exception is `ClaudeAccount.swift:10`. The constant stays, unchanged. A label or icon on a glow fill uses `NightPalette.ground`.
+7. **Borders.**
+   - Remove the card border (`QuestionPromptView.swift:190-193`) and the tooltip stroke (`CostDashboardView.swift:306`).
+   - Option rows keep their stroke when hovered, selected or pressed, and lose it at rest (resting `strokeOpacity` 0).
+   - Keep the chip stroke, recoloured to glow, and the swatch ring, recoloured to `NightPalette.ink`.
+   - Replace each `Divider().background(…)` with `Color.clear.frame(height: SettingsLayout.sectionSpacing)`.
+8. **Type.** Do not change `PanelStyle.swift`. Plain `.font(.system(size:…))` text inside the expanded panel becomes `.panelFont(size:weight:)`. Do not touch `AgendaEar.swift`, `UsageRingView`, `GlowPetView`, icons, or monospaced text (`MarkdownRenderer`, `FileChipText`, the folder path at `ClaudeAccountSettingsView.swift:42`).
+9. **Rename.** The row title becomes "Show ears when no agent is running" (`SettingsAppearanceView.swift:19-24`), with an accessibility label and value like `:46-47`. Same key, same behaviour, no catalog entry (G4). `NotchPanelManagerTests` are not touched.
+10. **Mascot labels.** Not in E3. Renaming them is the planner's job, with the catalog (a7).
+11. **Acceptance.**
+    - `rg -n "\.white\b|Color\(red: 0\.13" notchi/notchi` returns only the exceptions listed in REPORT.
+    - `rg -n "TerminalColors\.green" notchi/notchi` returns only `ClaudeAccount.swift`.
+    - `rg -n "needsYou" notchi/notchi/Views/HookHealthRow.swift` returns nothing.
+12. **REPORT.** List every changed view with the old and new token; that list is the only verification this plan has (b8). The planner then checks on screen: a toggle on and off, a permission card, question options at rest, hovered and selected, the sleep chips, the account swatches, the cost tooltip, the three settings pages, a broken-hook row and the ear dot.
+
+**Verdict: go-with-corrections.** It is last in the merge order.
+
+---
+
+## Conflicts and merge order for all eight plans
+
+State when this was written: D3, D2, D4 and E1 are merged. D1 is being built. D5, E2 and E3 have not started.
+
+Files that more than one remaining plan touches:
+
+| File | Still to touch it | Resolution |
+|---|---|---|
+| `Core/AppSettings.swift` | D1 (key after `showDispatchSectionKey`, `:21`, and the list entry, `:56`), D5 (one key), E2 (JSON helpers, `:455-467`, and their call sites) | Separate regions. E2 skips its item 7 if it conflicts. |
+| `Views/ExpandedPanelView.swift` | D1 (one branch in the `visibleAuxPage` chain, `:363-369`), E1 follow-up 4, E3 | D1 first. The E1 follow-up and E3 come after. |
+| `Views/SettingsGeneralView.swift` | D1 (one row), E3 (dividers `:57`, `:66`, `:110`; chip `:227-230`) | D1, then E3. |
+| `Views/PrivacySettingsView.swift` | D1 (one row), D5 (one row), E3 (dividers) | D1, D5, then E3. |
+| `Views/ClaudeAccountSettingsView.swift` | D5 (rows after Never touch, `:48-55`), E3 (`:77`, `:91`) | D5, then E3. E2 no longer touches it. |
+| `Views/PanelPageTabs.swift`, `Clips/*` | D1, then E3's sweep | D1, then E3. |
+| `Services/ProcessRunner.swift` | E2 only | D5 does not use it under D5 correction 10. Under correction 11 it uses `ClaudeAskRunner`, which E2 leaves alone. |
+| `Services/Uninstaller.swift` | D5, and only under correction 11 | E2 no longer touches it. |
+| `NotchContentView.swift` | E3 (ear dot at `:650-656`, white shorthand at `:504`) | E1 is merged; no conflict left. |
+| `Tests/KeychainManagerTests.swift`, `Tests/LocalizationCoverageTests.swift`, `README.md` | E1 follow-ups | No other plan touches them. |
+| `Info.plist` | D1 (one usage string) | No conflict; the file now holds two keys. |
+
+| Order | Plan | State | Why here |
+|---|---|---|---|
+| 1 | D3 | merged | Owned the `addTask` contract. |
+| 2 | D2 | merged | Shared settings files before D1. |
+| 3 | D4 | merged | New files only. It went in ahead of D1, which is harmless. |
+| 4 | E1 | merged | Follow-ups 1 to 3 can go in at any time; 4 waits for D1. |
+| 5 | D1 | in flight | Rebases onto the merged tree; its hunks do not overlap E1's. |
+| 6 | E2 | not started | Can be built now, in parallel with D1. Merge when ready; it overlaps nothing in D1 or D5 except `AppSettings.swift`. |
+| 7 | D5 | not started | Starts after D1 is merged (adjacent Privacy rows, `AppSettings.swift`). D3 and D4, which it depends on, are in. |
+| 8 | E3 | not started | A sweep across about 25 files. It starts only when everything else is merged. |
+
+- The relative order D3, D2, D1, D5 from the D section still holds.
 - Run the full suite after each merge.
