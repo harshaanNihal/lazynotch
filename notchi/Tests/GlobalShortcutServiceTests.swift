@@ -117,4 +117,22 @@ final class GlobalShortcutServiceTests: XCTestCase {
             )
         )
     }
+
+    func testNextBlockedHotkeyUsesStoredShortcutAndFallsBackToDefault() {
+        let previousRaw = UserDefaults.standard.string(forKey: AppSettings.nextBlockedShortcutKey)
+        defer {
+            if let previousRaw {
+                UserDefaults.standard.set(previousRaw, forKey: AppSettings.nextBlockedShortcutKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: AppSettings.nextBlockedShortcutKey)
+            }
+        }
+
+        UserDefaults.standard.removeObject(forKey: AppSettings.nextBlockedShortcutKey)
+        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut, .defaultNextBlocked)
+
+        let custom = GlobalShortcut(keyCode: UInt32(kVK_ANSI_B), modifiers: UInt32(cmdKey | shiftKey))
+        AppSettings.nextBlockedShortcut = custom
+        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut, custom)
+    }
 }

@@ -199,6 +199,21 @@ struct QuestionPromptView: View {
             guard let optionNumber = notification.object as? Int else { return }
             selectOption(index: optionNumber - 1)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
+            guard isPermissionRequest,
+                  permissionRisk?.risk != .danger,
+                  let index = current.options.firstIndex(where: { $0.label == PermissionRequestDecision.allowOnceLabel }) else {
+                return
+            }
+            selectOption(index: index)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckDenyPermission)) { _ in
+            guard isPermissionRequest,
+                  let index = current.options.firstIndex(where: { $0.label == PermissionRequestDecision.denyLabel }) else {
+                return
+            }
+            selectOption(index: index)
+        }
     }
 
     private var questionHeader: some View {
@@ -448,6 +463,17 @@ struct QuestionPromptView: View {
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(2)
                 }
+            }
+
+            if let shortcutSymbols = permissionShortcutSymbols(for: option.label) {
+                Spacer(minLength: 8)
+                HStack(spacing: 1) {
+                    ForEach(shortcutSymbols, id: \.self) { symbol in
+                        Image(systemName: symbol)
+                    }
+                }
+                .panelFont(size: 9, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
             }
         }
         .padding(.horizontal, 7)
@@ -729,6 +755,23 @@ struct QuestionPromptView: View {
 
     private var shouldRenderDisplayOnlyRowsHighlighted: Bool {
         provider == .codex
+    }
+
+    private var isPermissionRequest: Bool {
+        onSubmitAnswers != nil
+            && current.options.contains { $0.label == PermissionRequestDecision.allowOnceLabel }
+            && current.options.contains { $0.label == PermissionRequestDecision.denyLabel }
+    }
+
+    private func permissionShortcutSymbols(for optionLabel: String) -> [String]? {
+        guard isPermissionRequest else { return nil }
+        if optionLabel == PermissionRequestDecision.allowOnceLabel, permissionRisk?.risk != .danger {
+            return ["command", "return"]
+        }
+        if optionLabel == PermissionRequestDecision.denyLabel {
+            return ["command", "delete.left"]
+        }
+        return nil
     }
 }
 

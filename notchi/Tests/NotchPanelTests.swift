@@ -16,6 +16,14 @@ final class NotchPanelTests: XCTestCase {
         XCTAssertFalse(NotchPanel.isMiniaturizeShortcut(try keyEvent(keyCode: kVK_ANSI_N, modifiers: [.command, .option])))
     }
 
+    func testPanelShortcutsRequireExpandedKeyPanelWithoutTextFieldFocus() {
+        XCTAssertTrue(NotchPanel.canHandlePanelShortcut(isExpanded: true, isKeyWindow: true, firstResponder: nil))
+        XCTAssertFalse(NotchPanel.canHandlePanelShortcut(isExpanded: false, isKeyWindow: true, firstResponder: nil))
+        XCTAssertFalse(NotchPanel.canHandlePanelShortcut(isExpanded: true, isKeyWindow: false, firstResponder: nil))
+        XCTAssertFalse(NotchPanel.canHandlePanelShortcut(isExpanded: true, isKeyWindow: true, firstResponder: NSTextView()))
+        XCTAssertFalse(NotchPanel.canHandlePanelShortcut(isExpanded: true, isKeyWindow: true, firstResponder: NSTextField()))
+    }
+
     private func keyEvent(keyCode: Int, modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
         try XCTUnwrap(NSEvent.keyEvent(
             with: .keyDown,

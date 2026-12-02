@@ -17,7 +17,7 @@ final class GlobalShortcutService {
             switch self {
             case .togglePanel: AppSettings.panelToggleShortcut
             case .ask: AppSettings.askShortcut
-            case .nextBlocked: .defaultNextBlocked
+            case .nextBlocked: AppSettings.nextBlockedShortcut
             }
         }
 

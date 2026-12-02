@@ -9,6 +9,8 @@ struct AppSettings {
     static let expandOnHoverKey = "expandOnHover"
     static let panelToggleShortcutKey = "panelToggleShortcut"
     static let askShortcutKey = "askShortcut"
+    static let nextBlockedShortcutKey = "nextBlockedShortcut"
+    static let edgeFlashEnabledKey = "edgeFlashEnabled"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
     static let expandedPanelScaleKey = "expandedPanelScale"
@@ -164,16 +166,30 @@ struct AppSettings {
     }
 
     static var askShortcut: GlobalShortcut {
-        get {
-            guard let rawValue = UserDefaults.standard.string(forKey: askShortcutKey),
-                  let shortcut = GlobalShortcut(rawValue: rawValue) else {
-                return .defaultAsk
-            }
-            return shortcut
+        get { shortcut(forKey: askShortcutKey, default: .defaultAsk) }
+        set { setShortcut(newValue, forKey: askShortcutKey) }
+    }
+
+    static var nextBlockedShortcut: GlobalShortcut {
+        get { shortcut(forKey: nextBlockedShortcutKey, default: .defaultNextBlocked) }
+        set { setShortcut(newValue, forKey: nextBlockedShortcutKey) }
+    }
+
+    static var isEdgeFlashEnabled: Bool {
+        get { UserDefaults.standard.bool(forKey: edgeFlashEnabledKey) }
+        set { UserDefaults.standard.set(newValue, forKey: edgeFlashEnabledKey) }
+    }
+
+    private static func shortcut(forKey key: String, default fallback: GlobalShortcut) -> GlobalShortcut {
+        guard let rawValue = UserDefaults.standard.string(forKey: key),
+              let shortcut = GlobalShortcut(rawValue: rawValue) else {
+            return fallback
         }
-        set {
-            UserDefaults.standard.set(newValue.rawValue, forKey: askShortcutKey)
-        }
+        return shortcut
+    }
+
+    private static func setShortcut(_ shortcut: GlobalShortcut, forKey key: String) {
+        UserDefaults.standard.set(shortcut.rawValue, forKey: key)
     }
 
     static var lastUsedAgentProvider: AgentProvider {

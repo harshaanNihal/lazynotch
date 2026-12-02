@@ -91,7 +91,12 @@ final class NotchiStateMachine {
 
         let sessionStartTimeOverride = pendingSessionStartTimeOverride(for: event)
         let isNewSession = sessionStore.session(for: event.sessionKey) == nil
+        let wasWaiting = sessionStore.session(for: event.sessionKey)?.task == .waiting
         let session = sessionStore.process(event, sessionStartTimeOverride: sessionStartTimeOverride)
+        if AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: wasWaiting, nowWaiting: session.task == .waiting) {
+            AttentionAnnouncer.shared.recordWaiting(session: session)
+            EdgeFlashController.shared.flashIfNeeded(isInteractive: session.isInteractive)
+        }
         // A session that first appears mid-turn (revived after a dismissal, or seen after launch)
         // has no prompt event to start its transcript watcher.
         if isNewSession, session.isInteractive, let transcriptPath,
