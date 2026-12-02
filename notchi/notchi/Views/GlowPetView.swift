@@ -142,6 +142,7 @@ struct FlockMember: Identifiable {
     let title: String
     let mood: PetMood
     let startedAt: Date?
+    var collision: String? = nil
 }
 
 /// Every live agent as a creature on one baseline, the one that needs you larger and raised.
@@ -200,10 +201,20 @@ struct FlockStrip: View {
                             .panelFont(size: 11, weight: .semibold)
                             .foregroundColor(mood == .needsYou ? NightPalette.needsYou : NightPalette.ink)
                     }
-                    Text(minutes >= 1 ? "\(mood.label) · \(Int(minutes))m" : mood.label)
-                        .panelFont(size: 10)
-                        .foregroundColor(mood == .needsYou && !showsNames ? NightPalette.needsYou : TerminalColors.secondaryText)
-                        .monospacedDigit()
+                    if let collision = member.collision {
+                        HStack(spacing: 2 * panelScale) {
+                            Image(systemName: "link")
+                                .panelIcon(size: 9, weight: .semibold)
+                            Text(collision)
+                                .panelFont(size: 10, weight: .medium)
+                        }
+                        .foregroundColor(TerminalColors.red)
+                    } else {
+                        Text(minutes >= 1 ? "\(mood.label) · \(Int(minutes))m" : mood.label)
+                            .panelFont(size: 10)
+                            .foregroundColor(mood == .needsYou && !showsNames ? NightPalette.needsYou : TerminalColors.secondaryText)
+                            .monospacedDigit()
+                    }
                 }
                 .lineLimit(1)
                 .padding(.horizontal, 6 * panelScale)
@@ -217,7 +228,10 @@ struct FlockStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(member.title), \(mood.label)")
+        .accessibilityLabel(
+            member.collision.map { "\(member.title), \(mood.label), \($0)" }
+                ?? "\(member.title), \(mood.label)"
+        )
     }
 }
 

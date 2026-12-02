@@ -1,10 +1,55 @@
 import Foundation
 
+nonisolated struct GitRoots: Equatable, Sendable {
+    let repoRoot: String
+    let worktreeRoot: String
+}
+
 enum GitBranchReader {
     private nonisolated static let symbolicRefPrefix = "ref: refs/heads/"
     private nonisolated static let gitdirPrefix = "gitdir: "
     private nonisolated static let shortShaLength = 7
     private nonisolated static let originHeadPrefix = "ref: refs/remotes/origin/"
+    private nonisolated static let rootsCacheLock = NSLock()
+    private nonisolated(unsafe) static var rootsCache: [String: GitRoots] = [:]
+    private nonisolated static let maxCachedRoots = 128
+
+    nonisolated static func worktreeRoot(forRepositoryAt path: String) -> String? {
+        roots(forRepositoryAt: path)?.worktreeRoot
+    }
+
+    nonisolated static func roots(forRepositoryAt path: String) -> GitRoots? {
+        guard !path.isEmpty else { return nil }
+        let cacheKey = URL(fileURLWithPath: path).standardizedFileURL.path
+
+        rootsCacheLock.lock()
+        let cached = rootsCache[cacheKey]
+        rootsCacheLock.unlock()
+        if let cached, FileManager.default.fileExists(atPath: cached.worktreeRoot) {
+            return cached
+        }
+
+        let startURL = URL(fileURLWithPath: cacheKey).resolvingSymlinksInPath()
+        guard let location = findGitLocation(startingAt: startURL) else {
+            return nil
+        }
+
+        let worktreeRoot = location.worktreeRoot.resolvingSymlinksInPath().standardizedFileURL.path
+        let commonDir = commonDirectory(of: location.gitDirectory).resolvingSymlinksInPath().standardizedFileURL
+        let repoRoot = commonDir.lastPathComponent == ".git"
+            ? commonDir.deletingLastPathComponent().path
+            : commonDir.path
+        let resolved = GitRoots(repoRoot: repoRoot, worktreeRoot: worktreeRoot)
+
+        rootsCacheLock.lock()
+        if rootsCache.count >= maxCachedRoots {
+            rootsCache.removeAll()
+        }
+        rootsCache[cacheKey] = resolved
+        rootsCacheLock.unlock()
+
+        return resolved
+    }
 
     nonisolated static func branch(forRepositoryAt path: String) -> String? {
         guard !path.isEmpty, let gitDirectory = findGitDirectory(startingAt: URL(fileURLWithPath: path)) else {
@@ -46,12 +91,19 @@ enum GitBranchReader {
     }
 
     private nonisolated static func findGitDirectory(startingAt start: URL) -> URL? {
+        findGitLocation(startingAt: start)?.gitDirectory
+    }
+
+    private nonisolated static func findGitLocation(startingAt start: URL) -> (worktreeRoot: URL, gitDirectory: URL)? {
         var current = start.standardizedFileURL
         while true {
             let candidate = current.appendingPathComponent(".git")
             var isDirectory: ObjCBool = false
             if FileManager.default.fileExists(atPath: candidate.path, isDirectory: &isDirectory) {
-                return isDirectory.boolValue ? candidate : resolveGitdirFile(candidate, relativeTo: current)
+                if let gitDirectory = isDirectory.boolValue ? candidate : resolveGitdirFile(candidate, relativeTo: current) {
+                    return (current, gitDirectory)
+                }
+                return nil
             }
             guard current.pathComponents.count > 1 else { return nil }
             current = current.deletingLastPathComponent()

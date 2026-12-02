@@ -8,7 +8,9 @@ struct DispatchView: View {
     @State private var task = ""
     @State private var directory: URL?
     @State private var accountKey: String?
+    @State private var useNewWorktree = false
     @State private var status: String?
+    @State private var statusIsError = false
     @State private var isSending = false
 
     private var accounts: [ClaudeAccount] {
@@ -70,10 +72,16 @@ struct DispatchView: View {
             .panelFont(size: 12)
             .foregroundColor(TerminalColors.secondaryText)
 
+            Toggle(String(localized: "Use a new git worktree"), isOn: $useNewWorktree)
+                .toggleStyle(.checkbox)
+                .panelFont(size: 12)
+                .foregroundColor(TerminalColors.secondaryText)
+                .accessibilityLabel(String(localized: "Use a new git worktree"))
+
             if let status {
                 Text(status)
                     .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .foregroundColor(statusIsError ? TerminalColors.red : TerminalColors.secondaryText)
             }
 
             Text("Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
@@ -102,15 +110,31 @@ struct DispatchView: View {
     private func send() {
         guard let directory, let account = accounts.first(where: { $0.key == accountKey }) else { return }
         let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
+        let shouldCreateWorktree = useNewWorktree
         isSending = true
         status = nil
+        statusIsError = false
         Task {
             do {
-                try await Task.detached { try await HerdrService.dispatch(task: text, directory: directory, account: account) }.value
+                let targetDirectory = try await Task.detached { () -> URL in
+                    if shouldCreateWorktree {
+                        guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
+                        guard !ClaudeAccountStore.excludedKeys().contains(account.key) else {
+                            throw DispatchError.agentDidNotStart
+                        }
+                        return try MergeGuard.createWorktree(for: directory, task: text)
+                    }
+                    return directory
+                }.value
+                try await Task.detached {
+                    try await HerdrService.dispatch(task: text, directory: targetDirectory, account: account)
+                }.value
                 remember(directory)
                 task = ""
+                statusIsError = false
                 status = String(localized: "Started in a new Herdr tab. It joins the flock on its first event.")
             } catch {
+                statusIsError = true
                 status = error.localizedDescription
             }
             isSending = false

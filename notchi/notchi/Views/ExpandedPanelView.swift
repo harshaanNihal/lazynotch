@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum ActivityItem: Identifiable {
@@ -40,6 +41,7 @@ struct ExpandedPanelView: View {
     @Environment(\.panelScale) private var panelScale
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
     @State private var hooksInstalled: Bool?
+    @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
 
     static let compactHeaderClearance: CGFloat = 0
     static let compactFeedMaxHeight: CGFloat = 320
@@ -348,6 +350,14 @@ struct ExpandedPanelView: View {
                             .transition(.opacity)
                         }
 
+                        if visibleAuxPage == nil && !isShowingUsageDetail,
+                           let bannerCollision = MergeGuard.bannerCollisions(from: activeCollisions, mutedRepoRoots: mutedRepoRoots).first {
+                            collisionBanner(bannerCollision)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 4)
+                                .transition(.opacity)
+                        }
+
                         if visibleAuxPage == nil && !isShowingUsageDetail && !SignalStore.shared.signals.isEmpty {
                             SignalPills(signals: SignalStore.shared.signals)
                                 .padding(.horizontal, 12)
@@ -454,15 +464,92 @@ struct ExpandedPanelView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    private var activeCollisions: [MergeGuard.Collision] {
+        let snapshots: [MergeGuard.SessionSnapshot] = sessionStore.sortedSessions.map { session in
+            let roots = GitBranchReader.roots(forRepositoryAt: session.cwd)
+            return (
+                id: session.id,
+                repoRoot: roots?.repoRoot,
+                worktreeRoot: roots?.worktreeRoot,
+                touched: session.touchedFiles
+            )
+        }
+        return MergeGuard.collisions(sessions: snapshots, now: Date())
+    }
+
+    private func collisionCaption(for sessionId: String, in collisions: [MergeGuard.Collision]) -> String? {
+        if collisions.contains(where: { $0.severity == .file && $0.sessionIds.contains(sessionId) }) {
+            return String(localized: "same file")
+        }
+        if collisions.contains(where: { $0.severity == .tree && $0.sessionIds.contains(sessionId) }) {
+            return String(localized: "same tree")
+        }
+        return nil
+    }
+
+    private func collisionBanner(_ collision: MergeGuard.Collision) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "link")
+                .panelIcon(size: 10, weight: .semibold)
+                .foregroundColor(TerminalColors.red)
+            Text(MergeGuard.bannerTitle(for: collision))
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(TerminalColors.red)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 6)
+            Button(String(localized: "Show both")) {
+                showCollidingSessions(collision.sessionIds)
+            }
+            .panelFont(size: 10, weight: .semibold)
+            .foregroundColor(TerminalColors.primaryText)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(NightPalette.well))
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Show both"))
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(TerminalColors.red.opacity(0.12))
+        )
+        .contextMenu {
+            if let repoRoot = collision.repoRoot {
+                Button(String(localized: "Mute for this repo")) {
+                    MergeGuard.muteRepo(repoRoot)
+                    mutedRepoRoots.insert(repoRoot)
+                }
+            }
+        }
+    }
+
+    private func showCollidingSessions(_ sessionIds: [String]) {
+        let byId = Dictionary(uniqueKeysWithValues: sessionStore.sortedSessions.map { ($0.id, $0) })
+        let targets = sessionIds.compactMap { byId[$0] }
+        guard !targets.isEmpty else { return }
+        Task { @MainActor in
+            for (index, session) in targets.enumerated() {
+                if index > 0 {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                TerminalJumpService.shared.jump(to: session)
+            }
+        }
+    }
+
     /// Hooked sessions first, then agents Herdr knows about that have no hooks of their own.
     private var flockMembers: [FlockMember] {
+        let collisions = activeCollisions
         let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
         let sessions = sessionStore.sortedSessions.map { session in
             FlockMember(
                 id: session.id,
                 title: sessionStore.displayTitle(for: session),
                 mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
-                startedAt: session.sessionStartTime
+                startedAt: session.sessionStartTime,
+                collision: collisionCaption(for: session.id, in: collisions)
             )
         }
         let herdrOnly = HerdrService.shared.unhookedAgents
@@ -707,6 +794,24 @@ struct ExpandedPanelView: View {
 
                         if let session = effectiveSession, let mode = session.currentModeDisplay {
                             ModeBadgeView(mode: mode, rawMode: session.permissionMode)
+                        }
+
+                        if let session = effectiveSession, let diffSummary = session.diffSummary {
+                            Button {
+                                let folder = GitBranchReader.worktreeRoot(forRepositoryAt: session.cwd) ?? session.cwd
+                                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder, isDirectory: true)])
+                            } label: {
+                                Text(diffSummary.badgeText)
+                                    .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
+                                    .foregroundColor(TerminalColors.secondaryText)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(NightPalette.well))
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(diffSummary.badgeText)
                         }
 
                         if let session = effectiveSession,

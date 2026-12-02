@@ -279,6 +279,7 @@ final class SessionStore {
         case .preToolUse:
             let toolInput = event.toolInput?.mapValues { $0.value }
             session.recordPreToolUse(tool: event.tool, toolInput: toolInput, toolUseId: event.toolUseId)
+            if let path = MergeGuard.touchedFilePath(tool: event.tool, toolInput: toolInput, cwd: session.cwd) { session.noteTouchedFile(path) }
             if event.tool == "AskUserQuestion" {
                 session.updateTask(.waiting)
                 session.setPendingQuestions(
@@ -318,6 +319,7 @@ final class SessionStore {
 
         case .stop, .subagentStop:
             session.clearPendingQuestions()
+            if event.event == .stop, session.task != .idle { MergeGuard.refreshDiffIfNeeded(for: session) }
             session.updateTask(.idle)
 
         case .sessionEnded:
