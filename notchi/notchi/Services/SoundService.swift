@@ -41,6 +41,13 @@ final class SoundService {
         playSound(selection)
     }
 
+    /// A signal from a local script: the chosen sound unless muted, never while a terminal is focused.
+    func playSignalSound() {
+        let selection = AppSettings.notificationSoundSelection
+        guard selection != .system(.none), !TerminalFocusDetector.isTerminalFocused() else { return }
+        playSound(selection)
+    }
+
     func clearCooldown(for sessionKey: ProviderSessionKey) {
         lastSoundTimes.removeValue(forKey: sessionKey)
     }

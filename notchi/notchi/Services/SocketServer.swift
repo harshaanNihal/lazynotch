@@ -317,6 +317,11 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
 
         guard let allData = readClientPayload(from: clientSocket), !allData.isEmpty else { return }
 
+        if let signal = Signal.decode(allData) {
+            Task { @MainActor in SignalStore.shared.receive(signal) }
+            return
+        }
+
         guard let event = try? JSONDecoder().decode(AgentHookEnvelope.self, from: allData) else {
             logger.warning("Failed to parse event")
             return

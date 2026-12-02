@@ -83,3 +83,14 @@ Notchi is free and open source. If it's useful to you, you can [sponsor developm
 GPL-3.0-only. See [LICENSE](LICENSE).
 
 [dmg]: https://github.com/sk-ruban/notchi/releases/download/v1.3.2/Notchi-1.3.2.dmg
+
+## Signals from your own scripts
+
+Any local script can put a short message in the notch through NotchDeck's socket (it lives in a folder only your user can read):
+
+```sh
+printf '{"signal":{"title":"Build finished","url":"http://localhost:3000","level":"info"}}' \
+  | nc -U "$HOME/Library/Application Support/Notchi/notchi.sock"
+```
+
+`title` is required. `url` (http or https only) opens on click. `level` is `info` (default) or `alert`, which shows in amber. NotchDeck keeps the latest 4 signals for 30 minutes.

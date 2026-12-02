@@ -348,6 +348,13 @@ struct ExpandedPanelView: View {
                             .transition(.opacity)
                         }
 
+                        if visibleAuxPage == nil && !isShowingUsageDetail && !SignalStore.shared.signals.isEmpty {
+                            SignalPills(signals: SignalStore.shared.signals)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 4)
+                                .transition(.opacity)
+                        }
+
                         ZStack {
                             if visibleAuxPage == .planner {
                                 auxPageContent { PlannerView() }
