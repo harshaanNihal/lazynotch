@@ -17,6 +17,8 @@ enum AgendaEarContent: Equatable {
 /// The closed-notch ear for focus and meetings; it shows `fallback` (the usage ring) when neither applies.
 struct AgendaEar<Fallback: View>: View {
     let fallback: Fallback
+    /// Shifts only the focus/meeting label; the fallback positions itself.
+    var labelOffset: CGFloat = 0
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -53,5 +55,6 @@ struct AgendaEar<Fallback: View>: View {
             .foregroundColor(color)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            .offset(x: labelOffset)
     }
 }

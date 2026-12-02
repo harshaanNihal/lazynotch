@@ -582,17 +582,32 @@ struct ExpandedPanelView: View {
         }
         let herdrOnly = HerdrService.shared.unhookedAgents
             .filter { !hookedPanes.contains($0.paneId) }
-            .map { FlockMember(id: "herdr:\($0.paneId)", title: $0.title, mood: $0.mood, startedAt: nil) }
+            .map { agent in
+                FlockMember(
+                    id: "herdr:\(agent.paneId)",
+                    title: Self.folderName(agent.cwd, fallback: agent.kind),
+                    mood: agent.mood,
+                    startedAt: nil,
+                    caption: "\(agent.kind) · \(agent.mood.label)"
+                )
+            }
         let discovered = ProcessDiscoveryService.shared.agents.map { agent in
             FlockMember(
                 id: "proc:\(agent.pid)",
-                title: agent.title,
+                title: Self.folderName(agent.cwd, fallback: agent.name),
                 mood: agent.mood,
                 startedAt: nil,
-                caption: "\(agent.mood.label) (no hooks)"
+                caption: agent.name,
+                isUnhooked: true
             )
         }
         return sessions + herdrOnly + discovered
+    }
+
+    /// A creature's label is its folder; the agent's name goes in the caption so labels fit.
+    static func folderName(_ cwd: String, fallback: String) -> String {
+        let folder = (cwd as NSString).lastPathComponent
+        return folder.isEmpty || folder == "/" ? fallback : folder
     }
 
     private func selectFlockMember(_ id: String) {
@@ -1022,8 +1037,13 @@ struct ExpandedPanelView: View {
         VStack(spacing: 8) {
             // onAppear runs before the first frame, so this is set by the time anything draws.
             if let hooksInstalled {
-                let title = hooksInstalled ? String(localized: "Waiting for activity") : String(localized: "Hooks not installed")
-                let subtitle = hooksInstalled
+                let presenceOnly = hooksInstalled && !flockMembers.isEmpty
+                let title = presenceOnly
+                    ? String(localized: "No hooked activity yet")
+                    : hooksInstalled ? String(localized: "Waiting for activity") : String(localized: "Hooks not installed")
+                let subtitle = presenceOnly
+                    ? String(localized: "Agents without hooks show presence only. Click one to jump to its terminal.")
+                    : hooksInstalled
                     ? String(localized: "Start Claude Code, Codex or Devin to begin tracking")
                     : String(localized: "Open settings to set up Claude Code, Codex or Devin integration")
 

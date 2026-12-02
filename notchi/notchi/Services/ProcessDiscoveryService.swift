@@ -15,11 +15,6 @@ struct DiscoveredAgent: Identifiable, Equatable, Sendable {
     let mood: PetMood
 
     var id: pid_t { pid }
-
-    var title: String {
-        let folder = (cwd as NSString).lastPathComponent
-        return folder.isEmpty ? name : "\(folder) · \(name)"
-    }
 }
 
 struct ProcessListEntry: Equatable, Sendable {

@@ -14,7 +14,8 @@ final class HerdrTests: XCTestCase {
         XCTAssertEqual(agents.map(\.paneId), ["w1:p2", "w1:p3"])
         XCTAssertEqual(agents[0].mood, .needsYou)
         XCTAssertEqual(agents[1].mood, .working)
-        XCTAssertEqual(agents[0].title, "app · agy")
+        XCTAssertEqual(ExpandedPanelView.folderName(agents[0].cwd, fallback: agents[0].kind), "app")
+        XCTAssertEqual(agents[0].kind, "agy")
     }
 
     func testGarbageYieldsNoAgents() {

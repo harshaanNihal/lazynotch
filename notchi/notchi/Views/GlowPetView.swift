@@ -69,6 +69,8 @@ struct GlowPet: View {
     var size: CGFloat = 22
     /// How many agents need you; above one, the badge shows the count instead of "!".
     var needsYouCount = 1
+    /// Glow radius as a fraction of size; the closed-notch ear uses a tighter glow so the notch edge doesn't cut it.
+    var glowSpread: CGFloat = 0.45
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -99,7 +101,7 @@ struct GlowPet: View {
             RoundedRectangle(cornerRadius: size * 0.46, style: .continuous)
                 .fill(mood.color)
                 .frame(width: size, height: size * 0.86)
-                .shadow(color: mood.color.opacity(glow), radius: size * 0.45, y: size * 0.14)
+                .shadow(color: mood.color.opacity(glow), radius: size * glowSpread, y: size * glowSpread * 0.3)
                 .overlay(eyes(closed: blinking || mood == .idle || mood == .asleep))
 
             if mood == .needsYou {
@@ -144,6 +146,8 @@ struct FlockMember: Identifiable {
     let startedAt: Date?
     var caption: String? = nil
     var collision: String? = nil
+    /// Found by process scan, so presence only: no activity, approvals or reply.
+    var isUnhooked = false
 }
 
 /// Every live agent as a creature on one baseline, the one that needs you larger and raised.
@@ -211,10 +215,17 @@ struct FlockStrip: View {
                         }
                         .foregroundColor(TerminalColors.red)
                     } else if let caption = member.caption {
-                        Text(caption)
-                            .panelFont(size: 10)
-                            .foregroundColor(TerminalColors.secondaryText)
-                            .monospacedDigit()
+                        HStack(spacing: 2 * panelScale) {
+                            if member.isUnhooked {
+                                Image(systemName: "bolt.horizontal.circle")
+                                    .panelIcon(size: 9, weight: .medium)
+                                    .help(String(localized: "No hooks: presence only"))
+                            }
+                            Text(caption)
+                                .panelFont(size: 10)
+                                .monospacedDigit()
+                        }
+                        .foregroundColor(TerminalColors.secondaryText)
                     } else {
                         Text(minutes >= 1 ? "\(mood.label) · \(Int(minutes))m" : mood.label)
                             .panelFont(size: 10)
@@ -235,8 +246,9 @@ struct FlockStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            member.collision.map { "\(member.title), \(mood.label), \($0)" }
-                ?? "\(member.title), \(mood.label)"
+            [member.title, mood.label, member.caption, member.isUnhooked ? String(localized: "no hooks") : nil, member.collision]
+                .compactMap { $0 }
+                .joined(separator: ", ")
         )
     }
 }

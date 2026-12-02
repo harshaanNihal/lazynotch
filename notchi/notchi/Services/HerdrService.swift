@@ -9,8 +9,6 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
     let cwd: String
 
     var id: String { paneId }
-    var title: String { "\((cwd as NSString).lastPathComponent) · \(kind)" }
-
     var mood: PetMood {
         switch status {
         case "blocked": .needsYou

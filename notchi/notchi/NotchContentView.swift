@@ -823,9 +823,8 @@ struct NotchContentView: View {
         case .ring:
             ringSlot(side: side)
         case .agenda:
-            AgendaEar(fallback: ringSlot(side: side))
+            AgendaEar(fallback: ringSlot(side: side), labelOffset: spriteOffsetX(side: side))
                 .frame(width: sideWidth)
-                .offset(x: spriteOffsetX(side: side))
         case .latest, .claude, .codex, .devin:
             spriteSlot(content: spriteContent(for: content, side: side), side: side)
                 .simultaneousGesture(collapsedSpriteGesture(for: content, side: side))
@@ -878,7 +877,8 @@ struct NotchContentView: View {
             GlowPet(
                 mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),
                 size: 15,
-                needsYouCount: needsYouCount
+                needsYouCount: needsYouCount,
+                glowSpread: 0.22
             )
             .overlay(alignment: .topLeading) {
                 if showBrokenHookDot {
