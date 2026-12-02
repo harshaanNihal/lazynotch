@@ -539,6 +539,9 @@ struct NotchContentView: View {
             }
             panelManager.collapse()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
+            showAskPage()
+        }
         .onChange(of: isExpanded) { wasExpanded, expanded in
             startSpriteHandoff(
                 for: expanded,
@@ -727,6 +730,18 @@ struct NotchContentView: View {
         usageDetailProvider = nil
         showingSessionActivity = false
         auxPage = page
+    }
+
+    private func showAskPage() {
+        showingPanelSettings = false
+        showingUsageDetail = false
+        usageDetailProvider = nil
+        showingSessionActivity = false
+        // Collapsed activity hides every aux page, so the shortcut brings it back.
+        isActivityCollapsed = false
+        auxPage = .ask
+        // The panel may already be open, in which case isExpanded doesn't change to make it key.
+        updateKeyboardFocus(for: true)
     }
 
     private func selectGrassSession(_ sessionId: String) {

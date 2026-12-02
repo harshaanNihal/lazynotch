@@ -6,6 +6,7 @@ private let logger = Logger(subsystem: "com.ruban.notchi", category: "SettingsGe
 
 struct SettingsGeneralView: View {
     @State private var panelToggleShortcut = AppSettings.panelToggleShortcut
+    @State private var askShortcut = AppSettings.askShortcut
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
 
@@ -20,6 +21,17 @@ struct SettingsGeneralView: View {
                     onCancelRecording: endPanelShortcutRecording,
                     onReset: resetPanelToggleShortcut,
                     onShortcutChange: updatePanelToggleShortcut
+                )
+            }
+
+            SettingsRowView(icon: "sparkles", title: "Ask Claude") {
+                ShortcutRecorderView(
+                    shortcut: askShortcut,
+                    defaultShortcut: .defaultAsk,
+                    onBeginRecording: beginPanelShortcutRecording,
+                    onCancelRecording: endPanelShortcutRecording,
+                    onReset: { updateAskShortcut(.defaultAsk) },
+                    onShortcutChange: updateAskShortcut
                 )
             }
 
@@ -46,6 +58,7 @@ struct SettingsGeneralView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
             panelToggleShortcut = AppSettings.panelToggleShortcut
+            askShortcut = AppSettings.askShortcut
         }
     }
 
@@ -78,6 +91,12 @@ struct SettingsGeneralView: View {
 
     private func resetPanelToggleShortcut() {
         updatePanelToggleShortcut(.defaultTogglePanel)
+    }
+
+    private func updateAskShortcut(_ shortcut: GlobalShortcut) {
+        askShortcut = shortcut
+        AppSettings.askShortcut = shortcut
+        GlobalShortcutService.shared.reloadShortcut()
     }
 }
 

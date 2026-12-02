@@ -8,18 +8,47 @@ private let globalShortcutLogger = Logger(subsystem: "com.ruban.notchi", categor
 final class GlobalShortcutService {
     static let shared = GlobalShortcutService()
 
-    static var togglePanelShortcut: GlobalShortcut { AppSettings.panelToggleShortcut }
-    nonisolated static let togglePanelHotKeyID = EventHotKeyID(signature: 0x4E544348, id: 1)
+    nonisolated enum Hotkey: UInt32, CaseIterable {
+        case togglePanel = 1
+        case ask = 2
+
+        @MainActor var shortcut: GlobalShortcut {
+            switch self {
+            case .togglePanel: AppSettings.panelToggleShortcut
+            case .ask: AppSettings.askShortcut
+            }
+        }
+
+        var hotKeyID: EventHotKeyID {
+            EventHotKeyID(signature: GlobalShortcutService.hotKeySignature, id: rawValue)
+        }
+    }
+
+    nonisolated static let hotKeySignature: OSType = 0x4E544348
+    nonisolated static let togglePanelHotKeyID = EventHotKeyID(signature: hotKeySignature, id: 1)
 
     private let togglePanel: @MainActor () -> Void
-    private var hotKeyRef: EventHotKeyRef?
+    private let openAsk: @MainActor () -> Void
+    private var hotKeyRefs: [Hotkey: EventHotKeyRef] = [:]
     private var eventHandlerRef: EventHandlerRef?
     private var settingsObserver: NSObjectProtocol?
-    private var lastAttemptedShortcut: GlobalShortcut?
+    private var lastAttemptedShortcuts: [Hotkey: GlobalShortcut] = [:]
     private var isShortcutSuspended = false
 
-    init(togglePanel: @escaping @MainActor () -> Void = { NotchPanelManager.shared.toggle() }) {
+    init(
+        togglePanel: @escaping @MainActor () -> Void = { NotchPanelManager.shared.toggle() },
+        openAsk: @escaping @MainActor () -> Void = { GlobalShortcutService.openAskWithClipboard() }
+    ) {
         self.togglePanel = togglePanel
+        self.openAsk = openAsk
+    }
+
+    /// Loads the clipboard into Ask and opens the panel on that page, ready to type.
+    static func openAskWithClipboard() {
+        AskStore.shared.loadClipboard()
+        AskStore.shared.requestFocus()
+        NotchPanelManager.shared.expand()
+        NotificationCenter.default.post(name: .notchiOpenAsk, object: nil)
     }
 
     func start() {
@@ -57,12 +86,12 @@ final class GlobalShortcutService {
             }
         }
 
-        registerCurrentShortcut()
+        registerShortcuts()
     }
 
     func stop() {
-        unregisterCurrentShortcut()
-        lastAttemptedShortcut = nil
+        unregisterShortcuts()
+        lastAttemptedShortcuts = [:]
         isShortcutSuspended = false
 
         if let eventHandlerRef {
@@ -76,55 +105,59 @@ final class GlobalShortcutService {
         }
     }
 
+    /// Unregisters every shortcut, so recording a new one in Settings can't trigger any of them.
     func suspendShortcut() {
         isShortcutSuspended = true
-        unregisterCurrentShortcut()
+        unregisterShortcuts()
     }
 
     func reloadShortcut() {
         guard eventHandlerRef != nil else { return }
         isShortcutSuspended = false
-        unregisterCurrentShortcut()
-        registerCurrentShortcut()
+        unregisterShortcuts()
+        registerShortcuts()
     }
 
     private func reloadShortcutIfNeeded() {
         guard eventHandlerRef != nil, !isShortcutSuspended else { return }
-        let shortcut = Self.togglePanelShortcut
-        guard shortcut != lastAttemptedShortcut else { return }
+        guard Hotkey.allCases.contains(where: { $0.shortcut != lastAttemptedShortcuts[$0] }) else { return }
         reloadShortcut()
     }
 
-    private func registerCurrentShortcut() {
-        let shortcut = Self.togglePanelShortcut
-        lastAttemptedShortcut = shortcut
-        var registeredHotKeyRef: EventHotKeyRef?
-        let registerStatus = RegisterEventHotKey(
-            shortcut.keyCode,
-            shortcut.modifiers,
-            Self.togglePanelHotKeyID,
-            GetApplicationEventTarget(),
-            0,
-            &registeredHotKeyRef
-        )
-        guard registerStatus == noErr else {
-            globalShortcutLogger.error("Failed to register global shortcut: \(registerStatus)")
-            return
+    private func registerShortcuts() {
+        for hotkey in Hotkey.allCases {
+            let shortcut = hotkey.shortcut
+            lastAttemptedShortcuts[hotkey] = shortcut
+            var registeredHotKeyRef: EventHotKeyRef?
+            let registerStatus = RegisterEventHotKey(
+                shortcut.keyCode,
+                shortcut.modifiers,
+                hotkey.hotKeyID,
+                GetApplicationEventTarget(),
+                0,
+                &registeredHotKeyRef
+            )
+            guard registerStatus == noErr, let registeredHotKeyRef else {
+                globalShortcutLogger.error("Failed to register \(String(describing: hotkey), privacy: .public) shortcut: \(registerStatus)")
+                continue
+            }
+            hotKeyRefs[hotkey] = registeredHotKeyRef
         }
-
-        hotKeyRef = registeredHotKeyRef
     }
 
-    private func unregisterCurrentShortcut() {
-        if let hotKeyRef {
+    private func unregisterShortcuts() {
+        for hotKeyRef in hotKeyRefs.values {
             UnregisterEventHotKey(hotKeyRef)
-            self.hotKeyRef = nil
         }
+        hotKeyRefs = [:]
     }
 
     func handleHotKey(signature: OSType, id: UInt32) {
-        guard Self.isTogglePanelHotKey(signature: signature, id: id) else { return }
-        togglePanel()
+        guard signature == Self.hotKeySignature, let hotkey = Hotkey(rawValue: id) else { return }
+        switch hotkey {
+        case .togglePanel: togglePanel()
+        case .ask: openAsk()
+        }
     }
 
     func handleHotKey(_ hotKeyID: EventHotKeyID) {

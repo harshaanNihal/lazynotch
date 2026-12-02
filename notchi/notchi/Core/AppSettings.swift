@@ -8,6 +8,7 @@ struct AppSettings {
     static let sleepRetirementKey = "sleepRetirement"
     static let expandOnHoverKey = "expandOnHover"
     static let panelToggleShortcutKey = "panelToggleShortcut"
+    static let askShortcutKey = "askShortcut"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
     static let expandedPanelScaleKey = "expandedPanelScale"
@@ -157,6 +158,19 @@ struct AppSettings {
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: panelToggleShortcutKey)
+        }
+    }
+
+    static var askShortcut: GlobalShortcut {
+        get {
+            guard let rawValue = UserDefaults.standard.string(forKey: askShortcutKey),
+                  let shortcut = GlobalShortcut(rawValue: rawValue) else {
+                return .defaultAsk
+            }
+            return shortcut
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: askShortcutKey)
         }
     }
 

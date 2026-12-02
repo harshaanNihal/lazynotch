@@ -86,5 +86,6 @@ struct PanelFontModifier: ViewModifier {
 
 extension Notification.Name {
     static let notchiShouldCollapse = Notification.Name("notchiShouldCollapse")
+    static let notchiOpenAsk = Notification.Name("notchiOpenAsk")
     static let notchiQuestionOptionShortcut = Notification.Name("notchiQuestionOptionShortcut")
 }

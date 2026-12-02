@@ -6,6 +6,7 @@ struct ShortcutRecorderView: View {
     private static let recordingPrompt = String(localized: "Press keys")
 
     let shortcut: GlobalShortcut
+    var defaultShortcut: GlobalShortcut = .defaultTogglePanel
     var onBeginRecording: () -> Void = {}
     var onCancelRecording: () -> Void = {}
     var onReset: () -> Void
@@ -17,7 +18,7 @@ struct ShortcutRecorderView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if shortcut != .defaultTogglePanel {
+            if shortcut != defaultShortcut {
                 Button(action: resetShortcut) {
                     Image(systemName: "arrow.counterclockwise")
                         .panelFont(size: 10, weight: .semibold)
