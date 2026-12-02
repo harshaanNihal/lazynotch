@@ -39,7 +39,6 @@ struct UsageDetailView: View {
     @State private var selectedTab: UsageTab
     @State private var selectedClaudeAccountId: String?
     @State private var isClaudeAccountsExpanded = false
-    private let showGrassIsland = false
     @Environment(\.panelScale) private var panelScale
 
     init(
@@ -292,16 +291,10 @@ struct UsageDetailView: View {
         return accounts + CostSeries.providers.filter { $0.key != CostProvider.claude.rawValue }
     }
 
-    static func chartHeight(showGrassIsland: Bool) -> CGFloat {
-        showGrassIsland ? CostDashboardView.defaultChartHeight : 150
-    }
-
-    static func sectionSpacing(showGrassIsland: Bool) -> CGFloat {
-        showGrassIsland ? 10 : 15
-    }
+    private static let chartHeight: CGFloat = 150
+    private static let sectionSpacing: CGFloat = 15
 
     @ViewBuilder private var costDashboard: some View {
-        let chartHeight = Self.chartHeight(showGrassIsland: showGrassIsland)
         switch resolvedTab {
         case .provider(let provider):
             CostDashboardView(
@@ -309,18 +302,14 @@ struct UsageDetailView: View {
                 sizingPeerReports: (costsByProvider.filter { $0.provider != provider }.map(\.report)
                     + [combinedReport]).compactMap { $0 },
                 series: provider == .claude && isShowingAllClaudeAccounts ? claudeAccountSeries : [],
-                chartHeight: chartHeight)
+                chartHeight: Self.chartHeight)
         case .all:
             CostDashboardView(
                 report: showsAllTab ? allTabCostReport(splittingClaudeAccounts: isSplittingClaudeAccounts) : nil,
                 sizingPeerReports: costsByProvider.compactMap(\.report),
                 series: allTabSeries,
-                chartHeight: chartHeight)
+                chartHeight: Self.chartHeight)
         }
-    }
-
-    static func usesTwoColumnLayout(rowCount: Int, showGrassIsland: Bool) -> Bool {
-        rowCount >= 3 && showGrassIsland
     }
 
     var showsUnlimitedCredits: Bool {
@@ -372,40 +361,23 @@ struct UsageDetailView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Self.sectionSpacing(showGrassIsland: showGrassIsland)) {
+        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
             header
                 .padding(.bottom, -4)
 
             costDashboard
-                .padding(.bottom, showGrassIsland ? -4 : 2)
+                .padding(.bottom, 2)
 
             switch resolvedTab {
             case .provider(.claude) where isShowingAllClaudeAccounts:
                 claudeAccountBreakdown
             case .provider:
-                usageGrid(rowCount: usageRowCount) { usageRows }
+                usageRows
             case .all:
                 providerBreakdown
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-
-    @ViewBuilder
-    private func usageGrid<Rows: View>(rowCount: Int, @ViewBuilder rows: () -> Rows) -> some View {
-        if Self.usesTwoColumnLayout(rowCount: rowCount, showGrassIsland: showGrassIsland) {
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 14, alignment: .topLeading),
-                    GridItem(.flexible(), alignment: .topLeading),
-                ],
-                spacing: 12
-            ) {
-                rows()
-            }
-        } else {
-            rows()
-        }
     }
 
     private static let accountDotSize: CGFloat = 8

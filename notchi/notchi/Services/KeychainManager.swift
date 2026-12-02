@@ -304,54 +304,6 @@ nonisolated enum KeychainManager {
 
     // MARK: - Generic Keychain Helpers
 
-    // Even own-service keychain items can trigger a Security dialog when the app's
-    // code signature changes between Xcode rebuilds, invalidating prior "Always Allow".
-    private static func readString(service: String, account: String, allowInteraction: Bool) -> String? {
-        var query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
-
-        if !allowInteraction {
-            query[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUISkip
-        }
-
-        var result: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-
-        guard status == errSecSuccess,
-              let data = result as? Data,
-              let string = String(data: data, encoding: .utf8) else {
-            return nil
-        }
-
-        return string
-    }
-
-    private static func saveString(_ value: String, service: String, account: String) -> Bool {
-        #if DEBUG
-        keychainWritesForTesting += 1
-        #endif
-        let data = Data(value.utf8)
-
-        // Try to update existing item first
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
-        ]
-        let update: [String: Any] = [kSecValueData as String: data]
-        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
-        guard status == errSecItemNotFound else { return status == errSecSuccess }
-
-        var addQuery = query
-        addQuery[kSecValueData as String] = data
-        return SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
-    }
-
     @discardableResult
     static func deleteItem(service: String, account: String) -> Bool {
         let query: [String: Any] = [

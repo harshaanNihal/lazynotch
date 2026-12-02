@@ -33,9 +33,7 @@ struct ExpandedPanelView: View {
     @Binding var showingSessionActivity: Bool
     @Binding var showingUsageDetail: Bool
     @Binding var auxPage: AuxPage?
-    @Binding var isActivityCollapsed: Bool
     @Binding var hoveredSessionId: String?
-    private let showGrassIsland = false
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var mainUsageBarPeriodRaw = MainUsageBarPeriod.session.rawValue
     @Environment(\.panelScale) private var panelScale
@@ -46,10 +44,9 @@ struct ExpandedPanelView: View {
 
     static let compactHeaderClearance: CGFloat = 0
     static let compactFeedMaxHeight: CGFloat = 320
-    static let defaultFeedMaxHeight: CGFloat = 200
 
-    static func feedMaxHeight(mode: ExpandedPanelMode, panelScale: CGFloat) -> CGFloat {
-        (mode == .compact ? compactFeedMaxHeight : defaultFeedMaxHeight) * panelScale
+    static func feedMaxHeight(panelScale: CGFloat) -> CGFloat {
+        compactFeedMaxHeight * panelScale
     }
 
     init(
@@ -64,7 +61,6 @@ struct ExpandedPanelView: View {
         showingSessionActivity: Binding<Bool>,
         showingUsageDetail: Binding<Bool>,
         auxPage: Binding<AuxPage?>,
-        isActivityCollapsed: Binding<Bool>,
         hoveredSessionId: Binding<String?>
     ) {
         self.sessionStore = sessionStore
@@ -78,15 +74,7 @@ struct ExpandedPanelView: View {
         _showingSessionActivity = showingSessionActivity
         _showingUsageDetail = showingUsageDetail
         _auxPage = auxPage
-        _isActivityCollapsed = isActivityCollapsed
         _hoveredSessionId = hoveredSessionId
-    }
-
-    private var panelMode: ExpandedPanelMode {
-        NotchContentView.panelMode(
-            showGrassIsland: showGrassIsland,
-            isActivityCollapsed: isActivityCollapsed
-        )
     }
 
     private var effectiveSession: SessionData? {
@@ -161,16 +149,16 @@ struct ExpandedPanelView: View {
     }
 
     private var isShowingUsageDetail: Bool {
-        showingUsageDetail && panelMode != .islandOnly
+        showingUsageDetail
     }
 
     private var visibleAuxPage: AuxPage? {
-        panelMode == .islandOnly ? nil : auxPage
+        auxPage
     }
 
-    /// The tabs sit over the sessions feed and the aux pages; usage detail and island-only have no room for them.
+    /// The tabs sit over the sessions feed and the aux pages; usage detail has no room for them.
     private var showsPageTabs: Bool {
-        panelMode != .islandOnly && (visibleAuxPage != nil || !isShowingUsageDetail)
+        visibleAuxPage != nil || !isShowingUsageDetail
     }
 
     private var hasActivity: Bool {
@@ -342,7 +330,7 @@ struct ExpandedPanelView: View {
                 } else if !showingSettings {
                     VStack(alignment: .leading, spacing: 0) {
                         if showsPageTabs {
-                            pageTabsHeader(geometry: geometry)
+                            pageTabsHeader
                                 .transition(.opacity)
                         }
 
@@ -382,13 +370,13 @@ struct ExpandedPanelView: View {
                                 auxPageContent { DispatchView() }
                                     .transition(primaryContentTransition)
                             } else if isShowingUsageDetail {
-                                usageDetailContent(geometry: geometry)
+                                usageDetailContent
                                     .transition(primaryContentTransition)
                             } else if shouldShowSessionPicker {
-                                sessionPickerContent(geometry: geometry)
+                                sessionPickerContent
                                     .transition(primaryContentTransition)
                             } else {
-                                activityContent(geometry: geometry)
+                                activityContent
                                     .transition(primaryContentTransition)
                             }
                         }
@@ -449,30 +437,15 @@ struct ExpandedPanelView: View {
         }
     }
 
-    @ViewBuilder
-    private func headerClearanceSpacer(geometry: GeometryProxy) -> some View {
-        switch panelMode {
-        case .full:
-            Spacer()
-                .frame(height: geometry.size.height * 0.3)
-                .allowsHitTesting(false)
-        case .compact:
-            Spacer()
-                .frame(height: Self.compactHeaderClearance)
-                .allowsHitTesting(false)
-        case .islandOnly:
-            Spacer()
-                .allowsHitTesting(false)
-        }
+    private var headerClearanceSpacer: some View {
+        Spacer()
+            .frame(height: Self.compactHeaderClearance)
+            .allowsHitTesting(false)
     }
 
-    private func pageTabsHeader(geometry: GeometryProxy) -> some View {
+    private var pageTabsHeader: some View {
         VStack(alignment: .leading, spacing: 0) {
-            headerClearanceSpacer(geometry: geometry)
-
-            if panelMode == .full {
-                Divider().background(Color.white.opacity(0.08))
-            }
+            headerClearanceSpacer
 
             PanelPageTabs(selection: visibleAuxPage, summary: flockSummary, onSelect: selectPage)
                 .padding(.horizontal, 12)
@@ -639,33 +612,31 @@ struct ExpandedPanelView: View {
     }
 
     @ViewBuilder
-    private func sessionPickerContent(geometry: GeometryProxy) -> some View {
+    private var sessionPickerContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !showsPageTabs {
-                headerClearanceSpacer(geometry: geometry)
+                headerClearanceSpacer
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                if panelMode != .islandOnly {
-                    approveAllSafeButton
-                    SessionListView(
-                        sessions: sessionStore.sortedSessions,
-                        titleForSession: { session in
-                            sessionStore.displayTitle(for: session)
-                        },
-                        selectedSessionId: sessionStore.selectedSessionId,
-                        hoveredSessionId: $hoveredSessionId,
-                        onSelectSession: { sessionId in
-                            if let session = sessionStore.selectSession(matchingStableId: sessionId) {
-                                TerminalJumpService.shared.jump(to: session)
-                            }
-                            showingSessionActivity = true
-                        },
-                        onDeleteSession: { sessionId in
-                            NotchiStateMachine.shared.dismissSession(matchingStableId: sessionId)
+                approveAllSafeButton
+                SessionListView(
+                    sessions: sessionStore.sortedSessions,
+                    titleForSession: { session in
+                        sessionStore.displayTitle(for: session)
+                    },
+                    selectedSessionId: sessionStore.selectedSessionId,
+                    hoveredSessionId: $hoveredSessionId,
+                    onSelectSession: { sessionId in
+                        if let session = sessionStore.selectSession(matchingStableId: sessionId) {
+                            TerminalJumpService.shared.jump(to: session)
                         }
-                    )
-                }
+                        showingSessionActivity = true
+                    },
+                    onDeleteSession: { sessionId in
+                        NotchiStateMachine.shared.dismissSession(matchingStableId: sessionId)
+                    }
+                )
 
                 Spacer()
             }
@@ -675,16 +646,9 @@ struct ExpandedPanelView: View {
     }
 
     @ViewBuilder
-    private func usageDetailContent(geometry: GeometryProxy) -> some View {
-        let headerClearance: CGFloat = switch panelMode {
-        case .full: geometry.size.height * 0.3
-        case .compact: Self.compactHeaderClearance
-        case .islandOnly: 8
-        }
+    private var usageDetailContent: some View {
         VStack(spacing: 0) {
-            Spacer()
-                .frame(height: headerClearance)
-                .allowsHitTesting(false)
+            headerClearanceSpacer
 
             UsageDetailView(
                 claudeUsage: usageService,
@@ -717,28 +681,23 @@ struct ExpandedPanelView: View {
     }
 
     @ViewBuilder
-    private func activityContent(geometry: GeometryProxy) -> some View {
+    private var activityContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !showsPageTabs {
-                headerClearanceSpacer(geometry: geometry)
+                headerClearanceSpacer
             }
 
             VStack(alignment: .leading, spacing: 0) {
                 if hasActivity {
-                    if panelMode != .compact && !showsPageTabs {
-                        Divider().background(Color.white.opacity(0.08))
-                    }
                     activitySection
-                } else if panelMode != .islandOnly {
+                } else {
                     Spacer()
                     emptyState
                 }
 
-                if panelMode != .islandOnly {
-                    Spacer()
-                }
+                Spacer()
 
-                if showIndicator && panelMode != .islandOnly {
+                if showIndicator {
                     WorkingIndicatorView(
                         state: state,
                         workingVerb: currentSpinnerVerb,
@@ -748,8 +707,7 @@ struct ExpandedPanelView: View {
                 }
 
                 // Subagents inherit their parent's pane, so a shared pane can't tell who a reply is for.
-                if panelMode != .islandOnly,
-                   let target = TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) {
+                if let target = TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) {
                     AgentReplyField(target: target)
                         .padding(.top, 6)
                 }
@@ -784,7 +742,7 @@ struct ExpandedPanelView: View {
                 label: state.label,
                 resetLabelPrefix: sharedUsageResetLabelPrefix,
                 paceKey: state.provider == .claude ? UsagePaceStore.claudeKey(for: claudeUsageService) : state.provider.rawValue,
-                compact: !shouldShowSessionPicker && panelMode == .islandOnly,
+                compact: false,
                 isEnabled: state.isProviderSpecific
                     ? Self.sharedUsageBarIsEnabled(
                         provider: state.provider,
@@ -797,7 +755,6 @@ struct ExpandedPanelView: View {
                 onRetry: state.provider == .claude && state.isProviderSpecific ? { claudeUsageService.retryNow() } : nil,
                 onOpenDetail: hasUsageDetailData ? {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                        isActivityCollapsed = false
                         showingUsageDetail = true
                     }
                 } : nil
@@ -844,9 +801,8 @@ struct ExpandedPanelView: View {
 
     private var activitySection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if panelMode != .islandOnly {
-                let activityItems = unifiedActivityItems
-                VStack(alignment: .leading, spacing: 0) {
+            let activityItems = unifiedActivityItems
+            VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         if let session = effectiveSession {
                             MorphingText(
@@ -973,7 +929,7 @@ struct ExpandedPanelView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxHeight: Self.feedMaxHeight(mode: panelMode, panelScale: panelScale))
+                        .frame(maxHeight: Self.feedMaxHeight(panelScale: panelScale))
                         .onAppear {
                             if effectiveSession?.pendingQuestions.isEmpty == false {
                                 scrollToQuestionPrompt(proxy: proxy)
@@ -997,7 +953,6 @@ struct ExpandedPanelView: View {
 
                 }
                 .transition(.opacity)
-            }
         }
     }
 
