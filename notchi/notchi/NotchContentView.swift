@@ -47,6 +47,7 @@ struct NotchContentView: View {
         let repeatsAnimation: Bool
         let scale: CGFloat
         let xOffset: CGFloat
+        let isProcessing: Bool
 
         init(
             state: NotchiState,
@@ -54,8 +55,10 @@ struct NotchContentView: View {
             startedAt: Date = SpriteAnimationPhase.sharedLoopAnchor,
             repeatsAnimation: Bool = true,
             scale: CGFloat = 1,
-            xOffset: CGFloat = 0
+            xOffset: CGFloat = 0,
+            isProcessing: Bool = false
         ) {
+            self.isProcessing = isProcessing
             self.state = state
             self.mirrorSeed = mirrorSeed
             self.startedAt = startedAt
@@ -86,7 +89,7 @@ struct NotchContentView: View {
     // Sound pickers also write this key, so read it live rather than caching it at launch.
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
     @State private var isActivityCollapsed = false
-    @AppStorage(AppSettings.showGrassIslandKey) private var showGrassIsland = true
+    private let showGrassIsland = false
     @State private var hoveredSessionId: String?
     @State private var spriteHandoff: SpriteHandoff?
     @State private var spriteHandoffProgress: CGFloat = 0
@@ -130,7 +133,7 @@ struct NotchContentView: View {
     private func spriteContent(for content: NotchSlotContent, side: NotchSide) -> HeaderSpriteContent? {
         let excluded = (side == .left ? rightContent : leftContent).spriteProvider
         if let session = sessionForSprite(content, excluding: excluded) {
-            return HeaderSpriteContent(state: session.state, mirrorSeed: session.id)
+            return HeaderSpriteContent(state: session.state, mirrorSeed: session.id, isProcessing: session.isProcessing)
         }
         if let launchWave,
            contentAcceptsSprite(content, spriteFamily: launchWave.state.spriteFamily, excluding: excluded) {
@@ -443,6 +446,9 @@ struct NotchContentView: View {
         .background {
             ZStack(alignment: .top) {
                 Color.black
+                if isExpanded {
+                    NightPalette.panelBackground
+                }
                 if shouldRenderGrassIsland {
                     GrassIslandView(
                         sessions: sessionStore.islandSessions,
@@ -809,16 +815,10 @@ struct NotchContentView: View {
     @ViewBuilder
     private func spriteSlot(content: HeaderSpriteContent?, side: NotchSide) -> some View {
         if let content {
-            SessionSpriteView(
-                state: content.state,
-                isPrimarySprite: true,
-                mirrorSeed: content.mirrorSeed,
-                animationStartDate: content.startedAt,
-                repeatsAnimation: content.repeatsAnimation
-            )
-            .scaleEffect(collapsedHeaderSpriteScale * content.scale, anchor: .bottom)
+            GlowPet(mood: PetMood(task: content.state.task, isProcessing: content.isProcessing), size: 15)
+            .scaleEffect(content.scale)
             .offset(x: content.xOffset)
-            .offset(x: spriteOffsetX(side: side), y: collapsedHeaderSpriteOffsetY)
+            .offset(x: spriteOffsetX(side: side))
             .frame(width: sideWidth)
             .opacity(collapsedHeaderSpriteVisuals.opacity)
             .blur(radius: collapsedHeaderSpriteVisuals.blur)

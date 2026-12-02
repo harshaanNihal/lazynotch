@@ -4,7 +4,7 @@
 # framework under library validation; it only matters for notarized distribution.
 #
 #   scripts/build-local.sh            build into build/
-#   scripts/build-local.sh --install  also replace /Applications/Notchi.app and relaunch
+#   scripts/build-local.sh --install  also replace /Applications/NotchDeck.app and relaunch
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 app="$root/build/Build/Products/Release/notchi.app"
@@ -18,9 +18,10 @@ echo "built $app"
 
 [ "${1:-}" = --install ] || exit 0
 osascript -e 'tell application id "com.ruban.notchi" to quit' 2>/dev/null || true
-while pgrep -f "/Applications/Notchi.app/Contents/MacOS" >/dev/null; do sleep 0.5; done
-rm -rf /Applications/Notchi.app
-ditto "$app" /Applications/Notchi.app
+while pgrep -f "/Applications/(Notchi|NotchDeck).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
+# The fork was installed as Notchi.app before the rename to NotchDeck.
+rm -rf /Applications/Notchi.app /Applications/NotchDeck.app
+ditto "$app" /Applications/NotchDeck.app
 # Notchi hooks the profile named by CLAUDE_CONFIG_DIR; this keeps it on the personal profile.
-open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchi.app
-echo "installed and launched /Applications/Notchi.app"
+open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/NotchDeck.app
+echo "installed and launched /Applications/NotchDeck.app"

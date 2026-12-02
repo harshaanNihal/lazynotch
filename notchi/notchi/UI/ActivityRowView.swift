@@ -33,8 +33,8 @@ struct ActivityRowView: View {
 
     private var bulletColor: Color {
         switch event.status {
-        case .running: return TerminalColors.amber
-        case .success: return TerminalColors.green
+        case .running: return NightPalette.glow
+        case .success: return NightPalette.slate
         case .error: return TerminalColors.red
         }
     }
@@ -49,6 +49,6 @@ struct ActivityRowView: View {
         let isSuccess = event.status == .success
         return Text(isSuccess ? String(localized: "Completed") : String(localized: "Failed"))
             .panelFont(size: 12)
-            .foregroundColor(isSuccess ? TerminalColors.green : TerminalColors.red)
+            .foregroundColor(isSuccess ? TerminalColors.secondaryText : TerminalColors.red)
     }
 }

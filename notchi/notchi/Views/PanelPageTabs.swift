@@ -1,29 +1,43 @@
 import SwiftUI
 
-/// Switches the expanded panel between the sessions feed and the auxiliary pages.
+/// Switches the expanded panel between the fleet feed and the optional sections.
 struct PanelPageTabs: View {
     static let height: CGFloat = 26
 
-    private static let tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [
-        (nil, "Sessions"),
-        (.planner, "Planner"),
-        (.ask, "Ask"),
-    ]
-
     let selection: AuxPage?
+    var summary: String? = nil
     let onSelect: (AuxPage?) -> Void
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @Environment(\.panelScale) private var panelScale
+
+    private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
+        var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
+        if showDay { tabs.append((.planner, "Day")) }
+        if showRewrite { tabs.append((.ask, "Rewrite")) }
+        return tabs
+    }
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(Self.tabs, id: \.page) { tab in
+            ForEach(tabs, id: \.page) { tab in
                 PanelPageTab(title: tab.title, isSelected: tab.page == selection) {
                     onSelect(tab.page)
                 }
             }
             Spacer(minLength: 0)
+            if let summary {
+                Text(summary)
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(summary.contains(String(localized: "needs you")) ? NightPalette.needsYou : TerminalColors.secondaryText)
+                    .lineLimit(1)
+            }
         }
         .frame(height: Self.height * panelScale)
+        // A section switched off while it's open falls back to the fleet.
+        .onChange(of: tabs.map(\.page)) { _, pages in
+            if !pages.contains(selection) { onSelect(nil) }
+        }
     }
 }
 
@@ -42,7 +56,7 @@ private struct PanelPageTab: View {
                 .lineLimit(1)
                 .padding(.horizontal, 10)
                 .frame(height: 22 * panelScale)
-                .background(Capsule().fill(isSelected ? TerminalColors.hoverBackground : .clear))
+                .background(Capsule().fill(isSelected ? NightPalette.well : .clear))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

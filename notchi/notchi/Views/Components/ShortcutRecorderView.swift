@@ -70,11 +70,11 @@ struct ShortcutRecorderView: View {
     }
 
     private var buttonForeground: Color {
-        isRecording ? TerminalColors.amber : TerminalColors.primaryText
+        isRecording ? NightPalette.glow : TerminalColors.primaryText
     }
 
     private var buttonBackground: Color {
-        isRecording ? TerminalColors.amber.opacity(0.15) : Color.white.opacity(0.09)
+        isRecording ? NightPalette.glow.opacity(0.15) : Color.white.opacity(0.09)
     }
 
     private func beginRecording() {

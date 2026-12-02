@@ -17,7 +17,7 @@ struct AssistantTextRowView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Circle()
-                .fill(TerminalColors.iMessageBlue)
+                .fill(NightPalette.slate)
                 .frame(width: 5, height: 5)
                 .padding(.top, 6)
 
@@ -54,7 +54,7 @@ struct AssistantTextRowView: View {
     private var inlineMarkdownText: some View {
         Text(FileChipText.inlineAttributed(truncatedText))
             .panelFont(size: 13)
-            .foregroundColor(.white)
+            .foregroundColor(TerminalColors.primaryText)
             .lineLimit(2)
             .multilineTextAlignment(.leading)
     }

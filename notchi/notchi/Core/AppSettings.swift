@@ -13,6 +13,8 @@ struct AppSettings {
     static let notchRightContentKey = "notchRightContent"
     static let expandedPanelScaleKey = "expandedPanelScale"
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"
+    static let showDaySectionKey = "showDaySection"
+    static let showRewriteSectionKey = "showRewriteSection"
 
     private static let notificationSoundKey = "notificationSound"
     private static let notificationSoundSelectionKey = "notificationSoundSelection"
@@ -113,6 +115,8 @@ struct AppSettings {
             showSpriteWhenIdleKey: true,
             showGrassIslandKey: true,
             showGitBranchAndPullRequestKey: true,
+            showDaySectionKey: true,
+            showRewriteSectionKey: true,
         ])
     }
 

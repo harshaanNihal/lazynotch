@@ -34,7 +34,7 @@ struct ExpandedPanelView: View {
     @Binding var auxPage: AuxPage?
     @Binding var isActivityCollapsed: Bool
     @Binding var hoveredSessionId: String?
-    @AppStorage(AppSettings.showGrassIslandKey) private var showGrassIsland = true
+    private let showGrassIsland = false
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var mainUsageBarPeriodRaw = MainUsageBarPeriod.session.rawValue
     @Environment(\.panelScale) private var panelScale
@@ -338,6 +338,17 @@ struct ExpandedPanelView: View {
                                 .transition(.opacity)
                         }
 
+                        if visibleAuxPage == nil && !isShowingUsageDetail && !sessionStore.sortedSessions.isEmpty {
+                            FlockStrip(
+                                sessions: sessionStore.sortedSessions,
+                                title: { sessionStore.displayTitle(for: $0) },
+                                selectedSessionId: showingSessionActivity ? sessionStore.selectedSessionId : nil,
+                                onSelect: selectFlockSession
+                            )
+                            .padding(.horizontal, 12)
+                            .transition(.opacity)
+                        }
+
                         ZStack {
                             if visibleAuxPage == .planner {
                                 auxPageContent { PlannerView() }
@@ -415,10 +426,31 @@ struct ExpandedPanelView: View {
                 Divider().background(Color.white.opacity(0.08))
             }
 
-            PanelPageTabs(selection: visibleAuxPage, onSelect: selectPage)
+            PanelPageTabs(selection: visibleAuxPage, summary: flockSummary, onSelect: selectPage)
                 .padding(.horizontal, 12)
                 .padding(.top, 4)
         }
+    }
+
+    /// Guide words for the tab row: what the flock is doing right now.
+    private var flockSummary: String? {
+        let moods = sessionStore.sortedSessions.map { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) }
+        let needing = moods.filter { $0 == .needsYou }.count
+        let busy = moods.filter { $0 == .working }.count
+        let parts = [
+            needing > 0 ? String(localized: "\(needing) needs you") : nil,
+            busy > 0 ? String(localized: "\(busy) busy") : nil,
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func selectFlockSession(_ sessionId: String) {
+        auxPage = nil
+        showingUsageDetail = false
+        if let session = sessionStore.selectSession(matchingStableId: sessionId) {
+            TerminalJumpService.shared.jump(to: session)
+        }
+        showingSessionActivity = true
     }
 
     private func selectPage(_ page: AuxPage?) {

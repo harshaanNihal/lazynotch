@@ -54,7 +54,7 @@ extension View {
     func panelFont(
         size: CGFloat,
         weight: Font.Weight = .regular,
-        design: Font.Design = .default,
+        design: Font.Design = .rounded,
         transform: @escaping (Font) -> Font = { $0 }
     ) -> some View {
         modifier(PanelFontModifier(size: size, weight: weight, design: design, transform: transform))

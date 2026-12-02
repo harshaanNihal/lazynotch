@@ -4,9 +4,9 @@ import XCTest
 
 @MainActor
 final class TerminalColorsTests: XCTestCase {
-    func testUsageColorIsGreenBelowFiftyPercent() {
-        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 0), TerminalColors.green)
-        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 49), TerminalColors.green)
+    func testUsageColorIsNightGlowBelowFiftyPercent() {
+        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 0), NightPalette.glow)
+        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 49), NightPalette.glow)
     }
 
     func testUsageColorIsAmberFromFiftyToBelowEightyPercent() {

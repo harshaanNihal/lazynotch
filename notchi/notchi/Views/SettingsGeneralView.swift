@@ -9,6 +9,8 @@ struct SettingsGeneralView: View {
     @State private var askShortcut = AppSettings.askShortcut
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -24,7 +26,7 @@ struct SettingsGeneralView: View {
                 )
             }
 
-            SettingsRowView(icon: "sparkles", title: "Ask Claude") {
+            SettingsRowView(icon: "sparkles", title: "Rewrite") {
                 ShortcutRecorderView(
                     shortcut: askShortcut,
                     defaultShortcut: .defaultAsk,
@@ -45,6 +47,24 @@ struct SettingsGeneralView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            Divider().background(Color.white.opacity(0.08))
+
+            Button(action: { showDay.toggle() }) {
+                SettingsRowView(icon: "calendar", title: "Day section") {
+                    ToggleSwitch(isOn: showDay)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button(action: { showRewrite.toggle() }) {
+                SettingsRowView(icon: "text.redaction", title: "Rewrite section") {
+                    ToggleSwitch(isOn: showRewrite)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Divider().background(Color.white.opacity(0.08))
 
             Button(action: toggleLaunchAtLogin) {
                 SettingsRowView(icon: "power", title: "Launch at Login") {

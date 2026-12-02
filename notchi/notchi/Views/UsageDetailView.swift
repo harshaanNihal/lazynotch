@@ -39,7 +39,7 @@ struct UsageDetailView: View {
     @State private var selectedTab: UsageTab
     @State private var selectedClaudeAccountId: String?
     @State private var isClaudeAccountsExpanded = false
-    @AppStorage(AppSettings.showGrassIslandKey) private var showGrassIsland = true
+    private let showGrassIsland = false
     @Environment(\.panelScale) private var panelScale
 
     init(
