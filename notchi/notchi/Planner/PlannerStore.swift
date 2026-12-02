@@ -14,6 +14,7 @@ nonisolated struct PlannerEvent: Identifiable, Equatable, Sendable {
     let end: Date
     let isAllDay: Bool
     let color: Color
+    var joinURL: URL? = nil
 }
 
 nonisolated struct PlannerTask: Identifiable, Equatable, Sendable {
@@ -58,10 +59,17 @@ final class PlannerStore {
     private(set) var events: [PlannerEvent] = []
     private(set) var tasks: [PlannerTask] = []
 
+    private struct RolledReminderSnapshot {
+        let id: String
+        let dueDateComponents: DateComponents?
+        let alarmDates: [Date?]
+    }
+
     private let eventStore = EKEventStore()
     // Completed reminders drop out of the incomplete-reminders fetch; these keep them on screen,
     // struck through, until the next explicit refresh.
     private var completedTasks: [String: PlannerTask] = [:]
+    private var lastRollSnapshot: [RolledReminderSnapshot] = []
     private var changeObserver: NSObjectProtocol?
 
     private init() {
@@ -106,23 +114,104 @@ final class PlannerStore {
         await reload()
     }
 
-    func addTask(title: String) {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, remindersAccess == .granted else { return }
+    @discardableResult
+    func addTask(title: String) -> TaskPhrase? {
+        let phrase = TaskPhrase.parse(title)
+        guard !phrase.title.isEmpty, remindersAccess == .granted else { return nil }
         guard let calendar = eventStore.defaultCalendarForNewReminders() else {
             logger.error("No default Reminders list to add a task to")
-            return
+            return nil
         }
         let reminder = EKReminder(eventStore: eventStore)
-        reminder.title = trimmed
+        reminder.title = phrase.title
         reminder.calendar = calendar
+        reminder.dueDateComponents = phrase.due
+        if phrase.hasTime, let due = phrase.due, let dueDate = Calendar.current.date(from: due) {
+            reminder.addAlarm(EKAlarm(absoluteDate: dueDate))
+        }
         do {
             try eventStore.save(reminder, commit: true)
         } catch {
             logger.error("Failed to save reminder: \(error.localizedDescription, privacy: .public)")
-            return
+            return nil
         }
         scheduleReload()
+        return phrase
+    }
+
+    func rollUnfinishedToTomorrow() -> Int {
+        guard remindersAccess == .granted else { return 0 }
+        let now = Date()
+        let calendar = Calendar.current
+        let candidates = tasks.filter { !$0.isCompleted && $0.due != nil }
+        guard !candidates.isEmpty else { return 0 }
+
+        var snapshots: [RolledReminderSnapshot] = []
+        do {
+            for task in candidates {
+                guard let reminder = eventStore.calendarItem(withIdentifier: task.id) as? EKReminder else { continue }
+                guard reminder.recurrenceRules?.isEmpty ?? true else { continue }
+
+                let oldComponents = reminder.dueDateComponents
+                let alarmDates = (reminder.alarms ?? []).map(\.absoluteDate)
+                snapshots.append(RolledReminderSnapshot(
+                    id: task.id,
+                    dueDateComponents: oldComponents,
+                    alarmDates: alarmDates
+                ))
+
+                let newComponents = Self.rolledToTomorrow(oldComponents, now: now, calendar: calendar)
+                reminder.dueDateComponents = newComponents
+
+                if let oldDate = oldComponents.flatMap({ calendar.date(from: $0) }),
+                   let newDate = calendar.date(from: newComponents) {
+                    let oldDay = calendar.startOfDay(for: oldDate)
+                    let newDay = calendar.startOfDay(for: newDate)
+                    let dayDelta = calendar.dateComponents([.day], from: oldDay, to: newDay).day ?? 0
+                    if dayDelta != 0 {
+                        for alarm in reminder.alarms ?? [] {
+                            if let absDate = alarm.absoluteDate,
+                               let shifted = calendar.date(byAdding: .day, value: dayDelta, to: absDate) {
+                                alarm.absoluteDate = shifted
+                            }
+                        }
+                    }
+                }
+
+                try eventStore.save(reminder, commit: false)
+            }
+
+            guard !snapshots.isEmpty else { return 0 }
+            try eventStore.commit()
+            lastRollSnapshot = snapshots
+            scheduleReload()
+            return snapshots.count
+        } catch {
+            logger.error("Failed to roll reminders to tomorrow: \(error.localizedDescription, privacy: .public)")
+            eventStore.reset()
+            return 0
+        }
+    }
+
+    func undoRoll() {
+        guard !lastRollSnapshot.isEmpty else { return }
+        let snapshots = lastRollSnapshot
+        do {
+            for snapshot in snapshots {
+                guard let reminder = eventStore.calendarItem(withIdentifier: snapshot.id) as? EKReminder else { continue }
+                reminder.dueDateComponents = snapshot.dueDateComponents
+                for (alarm, previousDate) in zip(reminder.alarms ?? [], snapshot.alarmDates) {
+                    alarm.absoluteDate = previousDate
+                }
+                try eventStore.save(reminder, commit: false)
+            }
+            try eventStore.commit()
+            lastRollSnapshot = []
+            scheduleReload()
+        } catch {
+            logger.error("Failed to undo roll to tomorrow: \(error.localizedDescription, privacy: .public)")
+            eventStore.reset()
+        }
     }
 
     func toggleTask(id: String) {
@@ -204,7 +293,8 @@ final class PlannerStore {
                     start: event.startDate,
                     end: event.endDate,
                     isAllDay: event.isAllDay,
-                    color: event.calendar.map { Color(cgColor: $0.cgColor) } ?? TerminalColors.secondaryText
+                    color: event.calendar.map { Color(cgColor: $0.cgColor) } ?? TerminalColors.secondaryText,
+                    joinURL: Self.joinURL(url: event.url, location: event.location, notes: event.notes)
                 )
             }
         return Self.mergingDuplicates(events)
@@ -221,8 +311,71 @@ final class PlannerStore {
             let start: Date
             let end: Date
         }
-        var seen = Set<Key>()
-        return events.filter { seen.insert(Key(title: $0.title, start: $0.start, end: $0.end)).inserted }
+        var result: [PlannerEvent] = []
+        var indexByKey: [Key: Int] = [:]
+        for event in events {
+            let key = Key(title: event.title, start: event.start, end: event.end)
+            if let existingIndex = indexByKey[key] {
+                if result[existingIndex].joinURL == nil, let joinURL = event.joinURL {
+                    result[existingIndex].joinURL = joinURL
+                }
+            } else {
+                indexByKey[key] = result.count
+                result.append(event)
+            }
+        }
+        return result
+    }
+
+    private nonisolated static let linkDetector: NSDataDetector? = {
+        try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+    }()
+
+    nonisolated static func joinURL(url: URL?, location: String?, notes: String?) -> URL? {
+        if let url, isAllowedJoinURL(url) {
+            return url
+        }
+        for field in [location, notes] {
+            guard let text = field, !text.isEmpty, let detector = linkDetector else { continue }
+            let range = NSRange(text.startIndex..<text.endIndex, in: text)
+            for match in detector.matches(in: text, options: [], range: range) {
+                if let found = match.url, isAllowedJoinURL(found) {
+                    return found
+                }
+            }
+        }
+        return nil
+    }
+
+    private nonisolated static func isAllowedJoinURL(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased()
+        else { return false }
+
+        switch host {
+        case "zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com", "whereby.com", "around.co":
+            return true
+        default:
+            return host.hasSuffix(".zoom.us") || host.hasSuffix(".webex.com")
+        }
+    }
+
+    nonisolated static func rolledToTomorrow(
+        _ components: DateComponents?,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> DateComponents {
+        let startOfToday = calendar.startOfDay(for: now)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday
+        var result = calendar.dateComponents([.year, .month, .day], from: tomorrow)
+        if let components, let hour = components.hour {
+            result.hour = hour
+            result.minute = components.minute
+            if let second = components.second {
+                result.second = second
+            }
+        }
+        return result
     }
 
     // EventKit calls back on a background queue, so only Sendable values leave it.
