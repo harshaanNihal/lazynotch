@@ -71,7 +71,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertTrue(service.isUsageStale)
     }
 
-    func testSuccessfulFetchReenablesUsageFlag() async throws {
+    func testSuccessfulFetchDoesNotAutoEnableUsageWhenDisabled() async throws {
         usageSettings.isUsageEnabled = false
         let dependencies = makeDependencies(
             scheduler: PollSchedulerSpy(),
@@ -85,7 +85,7 @@ extension ClaudeUsageServiceTests {
 
         await service.performFetch(with: "token")
 
-        XCTAssertTrue(usageSettings.isUsageEnabled)
+        XCTAssertFalse(usageSettings.isUsageEnabled)
     }
 
     func testSuccessfulFetchPublishesModelUsageFromSevenDaySonnet() async throws {
@@ -280,6 +280,7 @@ extension ClaudeUsageServiceTests {
         recorder.assertMixed(["/api/oauth/usage", "/v1/messages"])
 
         recorder.reset()
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -314,6 +315,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -348,6 +350,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -375,6 +378,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -411,6 +415,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -444,6 +449,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -552,6 +558,7 @@ extension ClaudeUsageServiceTests {
                 (Data(), self.makeResponse(statusCode: 200, url: self.messagesURL))
             }
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -586,6 +593,7 @@ extension ClaudeUsageServiceTests {
                 }
             )
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -629,6 +637,7 @@ extension ClaudeUsageServiceTests {
                 }
             )
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -703,6 +712,7 @@ extension ClaudeUsageServiceTests {
             )
         )
 
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -747,6 +757,7 @@ extension ClaudeUsageServiceTests {
                 )
             }
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -778,6 +789,7 @@ extension ClaudeUsageServiceTests {
                 )
             }
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -816,6 +828,7 @@ extension ClaudeUsageServiceTests {
                 return (Data(), self.makeResponse(statusCode: 200, url: self.messagesURL))
             }
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -857,6 +870,7 @@ extension ClaudeUsageServiceTests {
                 }
             )
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -902,6 +916,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()

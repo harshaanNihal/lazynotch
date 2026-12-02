@@ -47,6 +47,8 @@ struct CodexUsageServiceDependencies {
     var loadAuth: @Sendable () -> CodexAuthRead
     var fetchAPIUsage: @Sendable (CodexAPIAuth) async -> CodexAPIUsage?
     var now: @Sendable () -> Date
+    var isUsageEnabled: () -> Bool = { true }
+    var setUsageEnabled: (Bool) -> Void = { _ in }
     var schedulePoll: (TimeInterval, @escaping @MainActor () -> Void) -> any UsagePollTimer = { interval, action in
         LiveUsagePollTimer(timer: Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
             Task { @MainActor in action() }
@@ -56,7 +58,9 @@ struct CodexUsageServiceDependencies {
     static let live = CodexUsageServiceDependencies(
         loadAuth: { CodexUsageAPI.loadAuth() },
         fetchAPIUsage: { await CodexUsageAPIClient.fetchLive(auth: $0) },
-        now: { Date() }
+        now: { Date() },
+        isUsageEnabled: { AppSettings.isCodexUsageEnabled },
+        setUsageEnabled: { AppSettings.isCodexUsageEnabled = $0 }
     )
 }
 
@@ -116,7 +120,20 @@ final class CodexUsageService {
         self.dependencies = dependencies
     }
 
+    var isUsageEnabled: Bool {
+        dependencies.isUsageEnabled()
+    }
+
+    func connectAndStartPolling() {
+        dependencies.setUsageEnabled(true)
+        startPolling()
+    }
+
     func startPolling() {
+        guard dependencies.isUsageEnabled() else {
+            stopPolling()
+            return
+        }
         stopPolling()
         pollTimer = dependencies.schedulePoll(Self.apiUsageRefreshInterval) { [weak self] in
             Task { await self?.refreshFromAPI() }
@@ -130,6 +147,7 @@ final class CodexUsageService {
     }
 
     func refreshFromAPI() async {
+        guard dependencies.isUsageEnabled() else { return }
         let auth: CodexAPIAuth
         switch dependencies.loadAuth() {
         case let .authenticated(value):

@@ -374,6 +374,7 @@ extension ClaudeUsageServiceTests {
                 return (Data(), self.makeResponse(statusCode: 200, url: self.messagesURL))
             }
         )
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()

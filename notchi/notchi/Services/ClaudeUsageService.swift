@@ -120,6 +120,7 @@ final class ClaudeUsageService {
 
     func connectAndStartPolling() {
         dependencies.setUsageEnabled(true)
+        guard dependencies.isUsageEnabled() else { return }
         clearTransientState()
         clearOAuthBackoffState()
         restorePersistedExtraUsageObservationIfNeeded()
@@ -183,6 +184,7 @@ final class ClaudeUsageService {
     }
 
     func startPolling(afterSystemWake: Bool = false) {
+        guard dependencies.isUsageEnabled() else { return }
         stopPolling()
         let generation = pollScheduleGeneration
 
@@ -212,7 +214,9 @@ final class ClaudeUsageService {
                 return
             }
 
-            dependencies.setUsageEnabled(true)
+            if dependencies.isUsageEnabled() {
+                dependencies.setUsageEnabled(true)
+            }
             cachedToken = resolution.token
 
             restorePersistedExtraUsageObservationIfNeeded()
@@ -668,7 +672,9 @@ final class ClaudeUsageService {
             consecutiveRateLimits = 0
             clearOAuthBackoffState()
             isConnected = true
-            dependencies.setUsageEnabled(true)
+            if dependencies.isUsageEnabled() {
+                dependencies.setUsageEnabled(true)
+            }
             preferHeadersFallback = false
             clearTransientState()
             currentUsage = usageResponse.fiveHour

@@ -137,6 +137,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -176,6 +177,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -364,6 +366,7 @@ extension ClaudeUsageServiceTests {
         )
 
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
         service.startPolling()
         await Task.yield()
         await Task.yield()
@@ -1125,6 +1128,7 @@ extension ClaudeUsageServiceTests {
         )
         dependencies.getOAuthCredentials = { _ in await gate.read() }
         let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
 
         service.startPolling()
         await gate.waitForHeldReads(Self.oneHeldRead)
