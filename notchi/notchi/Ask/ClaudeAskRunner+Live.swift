@@ -8,10 +8,9 @@ nonisolated extension ClaudeAskRunner {
     }
 
     private static func liveInvocation(systemPrompt: String) throws -> ClaudeAskInvocation {
-        let home = FileManager.default.homeDirectoryForCurrentUser
         guard let configDirectory = configDirectory(
             accountsWithNotchi: ClaudeAccountStore.accountDirectoriesWithNotchi(),
-            home: home
+            excludedKeys: ClaudeAccountStore.excludedKeys()
         ) else {
             throw ClaudeAskError.noAccount
         }
@@ -28,7 +27,7 @@ nonisolated extension ClaudeAskRunner {
         return invocation(
             executablePath: executablePath,
             systemPrompt: systemPrompt,
-            home: home.path,
+            home: FileManager.default.homeDirectoryForCurrentUser.path,
             userName: userName(),
             configDirectory: configDirectory,
             workingDirectory: workingDirectory

@@ -44,6 +44,15 @@ struct ClaudeAccountSettingsView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
+
+                let isExcluded = ClaudeAccountStore.shared.isExcluded(account)
+                Button(action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) }) {
+                    SettingsRowView(icon: "hand.raised", title: "Never touch") {
+                        ToggleSwitch(isOn: isExcluded)
+                    }
+                }
+                .buttonStyle(.plain)
+                .help("NotchDeck won't add hooks to this account's settings or run Rewrite with it.")
             } else {
                 Text("This account is no longer on this Mac.")
                     .panelFont(size: 11)

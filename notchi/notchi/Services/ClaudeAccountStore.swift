@@ -14,6 +14,7 @@ final class ClaudeAccountStore {
 
     nonisolated private static let preferencesKey = "claudeAccountPreferences"
     nonisolated private static let accountsWithNotchiKey = "claudeAccountsWithNotchi"
+    nonisolated static let excludedAccountsKey = "claudeAccountsExcluded"
     nonisolated private static let accountFolderPrefix = ".claude"
     // A real config dir holds transcripts or its own login state; other `.claude*` folders
     // (MCP servers and the like) have neither.
@@ -247,6 +248,7 @@ final class ClaudeAccountStore {
     /// Returns false when the account's settings didn't end up as asked, e.g. they can't be parsed or written.
     @discardableResult
     func setNotchiEnabled(_ enabled: Bool, for account: ClaudeAccount) -> Bool {
+        if enabled, isExcluded(account) { return false }
         if enabled {
             guard addHooks(account.directory) else { return false }
         } else {
@@ -261,6 +263,24 @@ final class ClaudeAccountStore {
         if accountsOn.isEmpty { removeSharedScript() }
         setClaudeHooksEnabled(!accountsOn.isEmpty)
         return true
+    }
+
+    /// Accounts marked "Never touch": notchi never installs hooks in them or runs Rewrite under them.
+    nonisolated static func excludedKeys(in defaults: UserDefaults = .standard) -> Set<String> {
+        Set(defaults.stringArray(forKey: excludedAccountsKey) ?? [])
+    }
+
+    func isExcluded(_ account: ClaudeAccount) -> Bool {
+        Self.excludedKeys(in: defaults).contains(account.key)
+    }
+
+    /// Excluding an account switches notchi off in it first, so its settings file loses notchi's hooks.
+    func setExcluded(_ excluded: Bool, for account: ClaudeAccount) {
+        if excluded, account.isNotchiEnabled { setNotchiEnabled(false, for: account) }
+        var keys = Self.excludedKeys(in: defaults)
+        if excluded { keys.insert(account.key) } else { keys.remove(account.key) }
+        defaults.set(keys.sorted(), forKey: Self.excludedAccountsKey)
+        refresh()
     }
 
     /// Accounts running notchi as of the last switch or launch; the launch install keeps them that way.
@@ -282,9 +302,12 @@ final class ClaudeAccountStore {
         migrated: [URL],
         in defaults: UserDefaults = .standard
     ) -> [URL] {
-        trackDefaultAccountIfNeeded(defaultDirectory, in: defaults)
-        rememberAccountsWithNotchi(migrated, in: defaults)
-        return accountDirectoriesWithNotchi(in: defaults)
+        let excluded = excludedKeys(in: defaults)
+        if !excluded.contains(key(for: defaultDirectory)) {
+            trackDefaultAccountIfNeeded(defaultDirectory, in: defaults)
+        }
+        rememberAccountsWithNotchi(migrated.filter { !excluded.contains(key(for: $0)) }, in: defaults)
+        return accountDirectoriesWithNotchi(in: defaults).filter { !excluded.contains(key(for: $0)) }
     }
 
     /// Whether an account other than `directory` runs notchi, as of the last switch or launch.

@@ -41,9 +41,9 @@ nonisolated enum ClaudeAskRunner {
     private static let terminationGrace: TimeInterval = 5
 
     /// The first account running notchi, never `~/.claude`: that profile is off limits to these calls.
-    static func configDirectory(accountsWithNotchi: [URL], home: URL) -> URL? {
-        let excluded = home.appendingPathComponent(".claude", isDirectory: true).standardizedFileURL.resolvingSymlinksInPath().path
-        return accountsWithNotchi.first { $0.standardizedFileURL.resolvingSymlinksInPath().path != excluded }
+    /// The first account running notchi that the user hasn't marked "Never touch".
+    static func configDirectory(accountsWithNotchi: [URL], excludedKeys: Set<String>) -> URL? {
+        accountsWithNotchi.first { !excludedKeys.contains(ClaudeAccountStore.key(for: $0)) }
     }
 
     static func workingDirectory(in temporaryDirectory: URL) -> URL {
