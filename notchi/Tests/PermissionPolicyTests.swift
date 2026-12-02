@@ -261,3 +261,25 @@ final class PermissionPolicyTests: XCTestCase {
         return session
     }
 }
+
+final class PermissionPolicySymlinkTests: XCTestCase {
+    func testSymlinkInsideProjectToOutsideIsNotSafe() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("nd-symlink-\(UUID().uuidString)")
+        let project = root.appendingPathComponent("project")
+        let secret = root.appendingPathComponent("secret")
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: secret, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createSymbolicLink(at: project.appendingPathComponent("link"), withDestinationURL: secret)
+
+        let result = PermissionRisk.classify(
+            tool: "Read",
+            toolInput: ["file_path": project.appendingPathComponent("link/key").path],
+            cwd: project.path,
+            home: root.path
+        )
+        XCTAssertNotEqual(result.risk, .safe)
+        let inside = PermissionRisk.classify(tool: "Read", toolInput: ["file_path": project.appendingPathComponent("a.swift").path], cwd: project.path, home: root.path)
+        XCTAssertEqual(inside.risk, .safe)
+    }
+}

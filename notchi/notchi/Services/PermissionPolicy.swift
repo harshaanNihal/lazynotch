@@ -205,7 +205,22 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
             expanded = base + trimmed
         }
 
-        return URL(fileURLWithPath: expanded).standardized.path
+        // Follow symlinks so a link inside the project can't make ~/.ssh look like a project file.
+        return resolvingSymlinksOfExistingPrefix(URL(fileURLWithPath: expanded).standardized.path)
+    }
+
+    /// `resolvingSymlinksInPath` only works for paths that exist, so resolve the deepest existing
+    /// ancestor and re-append the rest (a file about to be created still gets its real parent).
+    private static func resolvingSymlinksOfExistingPrefix(_ path: String) -> String {
+        var existing = URL(fileURLWithPath: path)
+        var rest: [String] = []
+        while !FileManager.default.fileExists(atPath: existing.path), existing.path != "/" {
+            rest.insert(existing.lastPathComponent, at: 0)
+            existing.deleteLastPathComponent()
+        }
+        var resolved = existing.resolvingSymlinksInPath()
+        for component in rest { resolved.appendPathComponent(component) }
+        return resolved.path
     }
 
     static func isPathInsideCwd(_ rawPath: String, cwd: String, home: String) -> Bool {
