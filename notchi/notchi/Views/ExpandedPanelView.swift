@@ -31,7 +31,7 @@ struct ExpandedPanelView: View {
     @Binding var settingsPath: [SettingsScreen]
     @Binding var showingSessionActivity: Bool
     @Binding var showingUsageDetail: Bool
-    @Binding var showingPlanner: Bool
+    @Binding var auxPage: AuxPage?
     @Binding var isActivityCollapsed: Bool
     @Binding var hoveredSessionId: String?
     @AppStorage(AppSettings.showGrassIslandKey) private var showGrassIsland = true
@@ -60,7 +60,7 @@ struct ExpandedPanelView: View {
         settingsPath: Binding<[SettingsScreen]>,
         showingSessionActivity: Binding<Bool>,
         showingUsageDetail: Binding<Bool>,
-        showingPlanner: Binding<Bool>,
+        auxPage: Binding<AuxPage?>,
         isActivityCollapsed: Binding<Bool>,
         hoveredSessionId: Binding<String?>
     ) {
@@ -74,7 +74,7 @@ struct ExpandedPanelView: View {
         _settingsPath = settingsPath
         _showingSessionActivity = showingSessionActivity
         _showingUsageDetail = showingUsageDetail
-        _showingPlanner = showingPlanner
+        _auxPage = auxPage
         _isActivityCollapsed = isActivityCollapsed
         _hoveredSessionId = hoveredSessionId
     }
@@ -161,8 +161,8 @@ struct ExpandedPanelView: View {
         showingUsageDetail && panelMode != .islandOnly
     }
 
-    private var isShowingPlanner: Bool {
-        showingPlanner && panelMode != .islandOnly
+    private var visibleAuxPage: AuxPage? {
+        panelMode == .islandOnly ? nil : auxPage
     }
 
     private var hasActivity: Bool {
@@ -329,8 +329,8 @@ struct ExpandedPanelView: View {
                 if !showingSettings {
                     VStack(alignment: .leading, spacing: 0) {
                         ZStack {
-                            if isShowingPlanner {
-                                plannerContent(geometry: geometry)
+                            if visibleAuxPage == .planner {
+                                auxPageContent(geometry: geometry) { PlannerView() }
                                     .transition(primaryContentTransition)
                             } else if isShowingUsageDetail {
                                 usageDetailContent(geometry: geometry)
@@ -345,7 +345,7 @@ struct ExpandedPanelView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-                        if !isShowingUsageDetail && !isShowingPlanner {
+                        if !isShowingUsageDetail && visibleAuxPage == nil {
                             sharedUsageBar
                                 .padding(.horizontal, 12)
                                 .padding(.bottom, 5)
@@ -362,7 +362,7 @@ struct ExpandedPanelView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: showingSettings)
         .animation(.easeInOut(duration: 0.25), value: showingUsageDetail)
-        .animation(.easeInOut(duration: 0.25), value: showingPlanner)
+        .animation(.easeInOut(duration: 0.25), value: auxPage)
         .animation(.easeInOut(duration: 0.25), value: shouldShowSessionPicker)
         .onChange(of: showingSettings) { _, isShowing in
             if !isShowing {
@@ -371,7 +371,7 @@ struct ExpandedPanelView: View {
             }
             if isShowing {
                 showingUsageDetail = false
-                showingPlanner = false
+                auxPage = nil
             }
         }
     }
@@ -464,7 +464,10 @@ struct ExpandedPanelView: View {
     }
 
     @ViewBuilder
-    private func plannerContent(geometry: GeometryProxy) -> some View {
+    private func auxPageContent<Content: View>(
+        geometry: GeometryProxy,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
         let headerClearance: CGFloat = switch panelMode {
         case .full: geometry.size.height * 0.3
         case .compact: Self.compactHeaderClearance
@@ -475,7 +478,7 @@ struct ExpandedPanelView: View {
                 .frame(height: headerClearance)
                 .allowsHitTesting(false)
 
-            PlannerView()
+            content()
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
                 .padding(.bottom, 12)
