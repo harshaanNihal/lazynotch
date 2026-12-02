@@ -130,6 +130,7 @@ struct QuestionPromptView: View {
     let questions: [PendingQuestion]
     let provider: AgentProvider
     let responseHint: String?
+    let permissionRisk: (risk: PermissionRisk, reason: String)?
     let onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)?
     @State private var currentIndex = 0
     @State private var selectedOptionIndexesByQuestion: [Int: Int] = [:]
@@ -145,11 +146,13 @@ struct QuestionPromptView: View {
         questions: [PendingQuestion],
         provider: AgentProvider = .claude,
         responseHint: String? = nil,
+        permissionRisk: (risk: PermissionRisk, reason: String)? = nil,
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil
     ) {
         self.questions = questions
         self.provider = provider
         self.responseHint = responseHint
+        self.permissionRisk = permissionRisk
         self.onSubmitAnswers = onSubmitAnswers
     }
 
@@ -199,7 +202,7 @@ struct QuestionPromptView: View {
     }
 
     private var questionHeader: some View {
-        HStack {
+        HStack(spacing: 6) {
             if let header = current.header {
                 Text(header)
                     .panelFont(size: 10, weight: .semibold)
@@ -216,10 +219,39 @@ struct QuestionPromptView: View {
 
             Spacer()
 
+            riskChipView
+
             if hasMultipleQuestions {
                 paginationControls
             }
         }
+    }
+
+    @ViewBuilder
+    private var riskChipView: some View {
+        if let permissionRisk {
+            switch permissionRisk.risk {
+            case .safe:
+                riskChip(text: String(localized: "Read-only"), color: NightPalette.glow)
+            case .danger:
+                riskChip(text: permissionRisk.reason, color: TerminalColors.red)
+            case .review:
+                EmptyView()
+            }
+        }
+    }
+
+    private func riskChip(text: String, color: Color) -> some View {
+        Text(text)
+            .panelFont(size: 10, weight: .medium)
+            .foregroundColor(color)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(color.opacity(0.15))
+            .clipShape(Capsule())
+            .accessibilityLabel(text)
     }
 
     private var paginationControls: some View {

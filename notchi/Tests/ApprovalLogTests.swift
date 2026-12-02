@@ -1,0 +1,281 @@
+import XCTest
+@testable import notchi
+
+final class ApprovalLogTests: XCTestCase {
+    private var tempDirectory: URL!
+    private var createdSessionKeys: [ProviderSessionKey] = []
+
+    override func setUpWithError() throws {
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ApprovalLogTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws {
+        await MainActor.run {
+            let store = SessionStore.shared
+            store.setApprovalLogForTesting(.shared)
+            for key in createdSessionKeys {
+                _ = store.process(HookEvent(
+                    provider: key.provider,
+                    rawSessionId: key.rawSessionId,
+                    transcriptPath: nil,
+                    cwd: "/tmp/project",
+                    event: .sessionEnded,
+                    status: "ended"
+                ))
+            }
+            createdSessionKeys.removeAll()
+        }
+        try? FileManager.default.removeItem(at: tempDirectory)
+    }
+
+    func testSharedLogIsNoOpUnderXCTest() {
+        XCTAssertNil(ApprovalLog.shared.fileURL)
+        ApprovalLog.shared.append(makeRecord(summary: "Bash: git status", secondsOffset: 0))
+        XCTAssertEqual(ApprovalLog.shared.recent(limit: 50), [])
+    }
+
+    func testAppendAndReadLastNNewestFirst() {
+        let logURL = tempDirectory.appendingPathComponent("approvals.jsonl")
+        let log = ApprovalLog(fileURL: logURL)
+
+        for index in 1...60 {
+            log.append(makeRecord(summary: "Read: file-\(index).swift", secondsOffset: TimeInterval(index)))
+        }
+
+        let recent = log.recent(limit: 50)
+        XCTAssertEqual(recent.count, 50)
+        XCTAssertEqual(recent.first?.summary, "Read: file-60.swift")
+        XCTAssertEqual(recent.last?.summary, "Read: file-11.swift")
+    }
+
+    func testRotationAtSizeLimitKeepsOneBackup() throws {
+        let logURL = tempDirectory.appendingPathComponent("approvals.jsonl")
+        let backupURL = URL(fileURLWithPath: logURL.path + ".1")
+        let tinyLimit: UInt64 = 450
+        let log = ApprovalLog(fileURL: logURL, maxFileSizeBytes: tinyLimit)
+
+        for index in 1...8 {
+            log.append(makeRecord(summary: "Bash: git status \(index)", secondsOffset: TimeInterval(index)))
+        }
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: logURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: backupURL.path))
+
+        let activeAttributes = try FileManager.default.attributesOfItem(atPath: logURL.path)
+        let activeSize = try XCTUnwrap(activeAttributes[.size] as? UInt64)
+        XCTAssertLessThanOrEqual(activeSize, tinyLimit)
+
+        let recent = log.recent(limit: 5)
+        XCTAssertEqual(recent.first?.summary, "Bash: git status 8")
+        XCTAssertGreaterThanOrEqual(recent.count, 2)
+    }
+
+    func testMakeSummaryCapsDetailAt120AndNeverIncludesFileContents() {
+        let longCommand = String(repeating: "a", count: 200)
+        let bashSummary = ApprovalLog.makeSummary(tool: "Bash", toolInput: ["command": longCommand])
+        XCTAssertEqual(bashSummary, "Bash: " + String(repeating: "a", count: 120))
+
+        let writeSummary = ApprovalLog.makeSummary(
+            tool: "Write",
+            toolInput: [
+                "file_path": "/tmp/project/Secret.swift",
+                "content": "SUPER_SECRET_FILE_BODY",
+            ]
+        )
+        XCTAssertEqual(writeSummary, "Write: /tmp/project/Secret.swift")
+        XCTAssertFalse(writeSummary.contains("SUPER_SECRET_FILE_BODY"))
+    }
+
+    @MainActor
+    func testSessionStoreLogsDecisionsOnlyWhenBrokerSubmitsAndIncludesCollapseAndApproveAll() async throws {
+        let logURL = tempDirectory.appendingPathComponent("store-approvals.jsonl")
+        let log = ApprovalLog(fileURL: logURL)
+        let store = SessionStore.shared
+        store.setApprovalLogForTesting(log)
+        defer { store.setApprovalLogForTesting(.shared) }
+
+        let cwd = "/tmp/project"
+        let personalDir = tempDirectory.appendingPathComponent(".claude-personal", isDirectory: true)
+        let workDir = tempDirectory.appendingPathComponent(".claude-work", isDirectory: true)
+        let excludedKeys: Set<String> = [ClaudeAccountStore.key(for: workDir)]
+
+        // 1. User allow
+        let s1 = registerPermissionSession(
+            store: store,
+            cwd: cwd,
+            configDir: personalDir,
+            tool: "Bash",
+            toolInput: ["command": AnyCodable("npm test")]
+        )
+        let w1 = startBrokerWaiter(requestId: s1.requestId)
+        let r1 = await waitUntil { HookInteractionResponseBroker.shared.isWaitingForResponse(requestId: s1.requestId) }
+        XCTAssertTrue(r1)
+        XCTAssertTrue(store.answerPendingQuestions(in: s1.session.sessionKey, selectedOptionIndexesByQuestion: [0: 0]))
+        _ = await w1.value
+
+        // 2. User allow_remember
+        let s2 = registerPermissionSession(
+            store: store,
+            cwd: cwd,
+            configDir: personalDir,
+            tool: "Bash",
+            toolInput: ["command": AnyCodable("git push")],
+            permissionSuggestions: [
+                AnyCodable([
+                    "type": "addRules",
+                    "rules": [["toolName": "Bash", "ruleContent": "git push"]],
+                    "behavior": "allow",
+                    "destination": "localSettings",
+                ]),
+            ]
+        )
+        let w2 = startBrokerWaiter(requestId: s2.requestId)
+        let r2 = await waitUntil { HookInteractionResponseBroker.shared.isWaitingForResponse(requestId: s2.requestId) }
+        XCTAssertTrue(r2)
+        XCTAssertTrue(store.answerPendingQuestions(in: s2.session.sessionKey, selectedOptionIndexesByQuestion: [0: 1]))
+        _ = await w2.value
+
+        // 3. Collapsed cancel -> deny by collapsed
+        let s3 = registerPermissionSession(
+            store: store,
+            cwd: cwd,
+            configDir: personalDir,
+            tool: "Bash",
+            toolInput: ["command": AnyCodable("rm -rf build")]
+        )
+        let w3 = startBrokerWaiter(requestId: s3.requestId)
+        let r3 = await waitUntil { HookInteractionResponseBroker.shared.isWaitingForResponse(requestId: s3.requestId) }
+        XCTAssertTrue(r3)
+        XCTAssertTrue(store.cancelPendingQuestion(in: s3.session.sessionKey))
+        _ = await w3.value
+
+        // 4. Stale / no broker waiter -> must NOT log
+        let s4 = registerPermissionSession(
+            store: store,
+            cwd: cwd,
+            configDir: personalDir,
+            tool: "Read",
+            toolInput: ["file_path": AnyCodable("\(cwd)/stale.swift")]
+        )
+        XCTAssertFalse(store.answerPendingQuestions(in: s4.session.sessionKey, selectedOptionIndexesByQuestion: [0: 0]))
+
+        // 5. Approve all safe -> approves s5 (safe, personal), skips s6 (safe, excluded) and s7 (review, personal)
+        let s5 = registerPermissionSession(
+            store: store,
+            cwd: cwd,
+            configDir: personalDir,
+            tool: "Read",
+            toolInput: ["file_path": AnyCodable("\(cwd)/safe.swift")]
+        )
+        let s6 = registerPermissionSession(
+            store: store,
+            cwd: cwd,
+            configDir: workDir,
+            tool: "Read",
+            toolInput: ["file_path": AnyCodable("\(cwd)/excluded.swift")]
+        )
+        let s7 = registerPermissionSession(
+            store: store,
+            cwd: cwd,
+            configDir: personalDir,
+            tool: "Bash",
+            toolInput: ["command": AnyCodable("swift test")]
+        )
+        let w5 = startBrokerWaiter(requestId: s5.requestId)
+        let r5 = await waitUntil { HookInteractionResponseBroker.shared.isWaitingForResponse(requestId: s5.requestId) }
+        XCTAssertTrue(r5)
+
+        let approved = store.approveAllSafePermissionRequests(excludedAccountKeys: excludedKeys, home: "/Users/dev")
+        XCTAssertEqual(approved, 1)
+        _ = await w5.value
+        XCTAssertTrue(s5.session.pendingQuestions.isEmpty)
+        XCTAssertFalse(s6.session.pendingQuestions.isEmpty)
+        XCTAssertFalse(s7.session.pendingQuestions.isEmpty)
+
+        let entries = log.recent(limit: 10)
+        XCTAssertEqual(entries.count, 4)
+        XCTAssertEqual(entries[0].by, .approveAll)
+        XCTAssertEqual(entries[0].decision, .allow)
+        XCTAssertEqual(entries[0].risk, .safe)
+        XCTAssertEqual(entries[0].summary, "Read: \(cwd)/safe.swift")
+
+        XCTAssertEqual(entries[1].by, .collapsed)
+        XCTAssertEqual(entries[1].decision, .deny)
+        XCTAssertEqual(entries[1].risk, .danger)
+
+        XCTAssertEqual(entries[2].by, .user)
+        XCTAssertEqual(entries[2].decision, .allowRemember)
+        XCTAssertEqual(entries[2].risk, .review)
+
+        XCTAssertEqual(entries[3].by, .user)
+        XCTAssertEqual(entries[3].decision, .allow)
+        XCTAssertEqual(entries[3].risk, .review)
+    }
+
+    private func makeRecord(summary: String, secondsOffset: TimeInterval) -> ApprovalRecord {
+        ApprovalRecord(
+            time: Date(timeIntervalSince1970: 1_700_000_000 + secondsOffset),
+            provider: .claude,
+            sessionId: "sess-1",
+            cwd: "/tmp/project",
+            tool: "Bash",
+            risk: .safe,
+            decision: .allow,
+            by: .user,
+            summary: summary
+        )
+    }
+
+    @MainActor
+    private func registerPermissionSession(
+        store: SessionStore,
+        cwd: String,
+        configDir: URL,
+        tool: String,
+        toolInput: [String: AnyCodable],
+        permissionSuggestions: [AnyCodable]? = nil
+    ) -> (session: SessionData, requestId: String) {
+        let sessionId = "approval-log-test-\(UUID().uuidString)"
+        let requestId = HookInteractionRequest.id(
+            provider: .claude,
+            rawSessionId: sessionId,
+            hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
+            toolUseId: "tool-\(UUID().uuidString)"
+        )
+        let event = HookEvent(
+            provider: .claude,
+            rawSessionId: sessionId,
+            transcriptPath: configDir.appendingPathComponent("projects/p/\(sessionId).jsonl").path,
+            cwd: cwd,
+            event: .permissionRequest,
+            status: "waiting_for_input",
+            tool: tool,
+            toolInput: toolInput,
+            permissionSuggestions: permissionSuggestions,
+            interactive: true,
+            claudeConfigDir: configDir.path,
+            interactionRequestId: requestId
+        )
+        let session = store.process(event)
+        createdSessionKeys.append(session.sessionKey)
+        return (session, requestId)
+    }
+
+    private func startBrokerWaiter(requestId: String) -> Task<Data?, Never> {
+        HookInteractionResponseBroker.shared.registerRequest(requestId)
+        return Task.detached {
+            HookInteractionResponseBroker.shared.waitForResponse(requestId: requestId, timeout: 1)
+        }
+    }
+
+    private func waitUntil(timeout: TimeInterval = 1, condition: @escaping @Sendable () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        return condition()
+    }
+}
