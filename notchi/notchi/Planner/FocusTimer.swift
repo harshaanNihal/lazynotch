@@ -30,6 +30,8 @@ final class FocusTimer {
     /// The kind an idle timer starts with next.
     var selectedKind: FocusKind = .focus
     private(set) var completedFocusSessionsToday = 0
+    /// Set when a run was started with a length other than its kind's default.
+    private var customDuration: TimeInterval?
 
     private let defaults: UserDefaults
     private var completionTask: Task<Void, Never>?
@@ -46,9 +48,15 @@ final class FocusTimer {
         }
     }
 
-    func start(_ kind: FocusKind) {
+    /// The full length of the current run, for progress.
+    var currentDuration: TimeInterval {
+        phase == .idle ? selectedKind.duration : customDuration ?? currentKind.duration
+    }
+
+    func start(_ kind: FocusKind, duration: TimeInterval? = nil) {
         selectedKind = kind
-        run(kind: kind, endsAt: Date().addingTimeInterval(kind.duration))
+        customDuration = duration
+        run(kind: kind, endsAt: Date().addingTimeInterval(duration ?? kind.duration))
     }
 
     func pause() {

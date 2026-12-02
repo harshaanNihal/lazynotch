@@ -193,7 +193,7 @@ final class PlannerStore {
         let start = calendar.startOfDay(for: now)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
         let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
-        return eventStore.events(matching: predicate)
+        let events = eventStore.events(matching: predicate)
             .map { event in
                 let identifier = event.calendarItemIdentifier
                 return PlannerEvent(
@@ -207,10 +207,22 @@ final class PlannerStore {
                     color: event.calendar.map { Color(cgColor: $0.cgColor) } ?? TerminalColors.secondaryText
                 )
             }
+        return Self.mergingDuplicates(events)
             .sorted { lhs, rhs in
                 if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
                 return lhs.start < rhs.start
             }
+    }
+
+    /// The same meeting shows once per calendar it's on; keeps the first copy, and so its calendar's colour.
+    nonisolated static func mergingDuplicates(_ events: [PlannerEvent]) -> [PlannerEvent] {
+        struct Key: Hashable {
+            let title: String
+            let start: Date
+            let end: Date
+        }
+        var seen = Set<Key>()
+        return events.filter { seen.insert(Key(title: $0.title, start: $0.start, end: $0.end)).inserted }
     }
 
     // EventKit calls back on a background queue, so only Sendable values leave it.

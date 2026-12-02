@@ -68,6 +68,26 @@ final class NotchPanel: NSPanel {
         super.keyDown(with: event)
     }
 
+    // Cmd-modified keys reach the window as key equivalents, before (and often instead of) keyDown.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if isKeyWindow,
+           let index = Self.clipboardHistoryIndex(for: event),
+           AskStore.shared.loadHistoryEntry(at: index) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    /// Cmd+1…9 as a zero-based clipboard history index.
+    nonisolated static func clipboardHistoryIndex(for event: NSEvent) -> Int? {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard event.type == .keyDown, modifiers == [.command],
+              let character = event.charactersIgnoringModifiers?.first,
+              let number = character.wholeNumberValue, (1...9).contains(number)
+        else { return nil }
+        return number - 1
+    }
+
     nonisolated static func isMiniaturizeShortcut(_ event: NSEvent) -> Bool {
         guard event.keyCode == UInt16(kVK_ANSI_M) else { return false }
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])

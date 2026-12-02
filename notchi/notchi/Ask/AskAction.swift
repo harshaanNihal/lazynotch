@@ -63,3 +63,59 @@ extension ClaudeAskRequest {
         "<\(tag)>\n\(content)\n</\(tag)>"
     }
 }
+
+/// A chip the user adds in `rewrite-actions.json`, shown after the built-in ones.
+nonisolated struct RewriteChip: Decodable, Equatable, Sendable {
+    let title: String
+    let instruction: String
+
+    static let exampleFile = """
+    [
+      {"title": "Friendlier", "instruction": "Rewrite the text in a warmer, friendlier tone."}
+    ]
+
+    """
+
+    @MainActor static var fileURL: URL {
+        PlannerNotes.defaultFileURL.deletingLastPathComponent().appendingPathComponent("rewrite-actions.json")
+    }
+
+    /// A missing or malformed file gives no user chips, so the built-in ones still show.
+    static func decodeList(_ data: Data?) -> [RewriteChip] {
+        guard let data, let chips = try? JSONDecoder().decode([RewriteChip].self, from: data) else { return [] }
+        return chips.filter {
+            !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !$0.instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+}
+
+/// `> task <text>`, `> focus <minutes>` and `> open <url>` typed as the instruction.
+nonisolated enum RewriteCommand: Equatable, Sendable {
+    case task(String)
+    case focus(minutes: Int)
+    case open(URL)
+
+    /// Nil for anything that isn't a well-formed command, which then runs as an instruction.
+    init?(_ input: String) {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix(">") else { return nil }
+        let parts = trimmed.dropFirst().split(maxSplits: 1, whereSeparator: \.isWhitespace)
+        guard parts.count == 2 else { return nil }
+        let argument = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+        switch parts[0].lowercased() {
+        case "task":
+            self = .task(argument)
+        case "focus":
+            guard let minutes = Int(argument), (1...600).contains(minutes) else { return nil }
+            self = .focus(minutes: minutes)
+        case "open":
+            guard !argument.contains(where: \.isWhitespace) else { return nil }
+            let string = argument.contains("://") ? argument : "https://" + argument
+            guard let url = URL(string: string), url.host?.isEmpty == false else { return nil }
+            self = .open(url)
+        default:
+            return nil
+        }
+    }
+}

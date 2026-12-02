@@ -277,7 +277,7 @@ private struct PlannerFocusView: View {
                         .panelFont(size: 44, weight: .light, transform: { $0.monospacedDigit() })
                         .foregroundColor(TerminalColors.primaryText)
 
-                    progressBar(fraction: 1 - remaining / timer.currentKind.duration)
+                    progressBar(fraction: 1 - remaining / timer.currentDuration)
                 }
             }
 
