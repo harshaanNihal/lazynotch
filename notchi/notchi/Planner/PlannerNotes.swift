@@ -69,6 +69,32 @@ final class PlannerNotes {
         }
     }
 
+    nonisolated struct LineTaskExtraction: Equatable, Sendable {
+        let newText: String
+        let taskTitle: String
+        let newCaret: String.Index
+    }
+
+    nonisolated static func extractTaskFromLine(
+        in text: String,
+        at caret: String.Index
+    ) -> LineTaskExtraction? {
+        let clampedCaret = min(max(caret, text.startIndex), text.endIndex)
+        let lineRange = text.lineRange(for: clampedCaret..<clampedCaret)
+        let lineContent = String(text[lineRange]).trimmingCharacters(in: .newlines)
+        let trimmed = lineContent.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, !lineContent.hasPrefix("→ "), !trimmed.hasPrefix("→ ") else {
+            return nil
+        }
+
+        var updated = text
+        let prefix = "→ "
+        updated.insert(contentsOf: prefix, at: lineRange.lowerBound)
+        let offset = text.distance(from: text.startIndex, to: clampedCaret) + prefix.count
+        let newCaret = updated.index(updated.startIndex, offsetBy: offset)
+        return LineTaskExtraction(newText: updated, taskTitle: trimmed, newCaret: newCaret)
+    }
+
     private func scheduleSave() {
         saveTask?.cancel()
         saveTask = Task { [weak self] in

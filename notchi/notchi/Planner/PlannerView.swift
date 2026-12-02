@@ -56,6 +56,11 @@ struct PlannerView: View {
 private struct PlannerTodayView: View {
     let store: PlannerStore
     @State private var newTaskTitle = ""
+    @State private var parsedDueHint: String?
+    @State private var addedConfirmation: String?
+    @State private var confirmationTask: Task<Void, Never>?
+    @State private var rolledCount: Int?
+    @State private var undoDismissTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
@@ -79,7 +84,7 @@ private struct PlannerTodayView: View {
                 } else {
                     let now = Date()
                     ForEach(store.events) { event in
-                        PlannerEventRow(event: event, isPast: event.end < now) {
+                        PlannerEventRow(event: event, now: now) {
                             store.openInCalendar(event)
                         }
                     }
@@ -127,6 +132,14 @@ private struct PlannerTodayView: View {
                     }
                 }
                 addTaskField
+                if let hint = parsedDueHint ?? addedConfirmation {
+                    Text(hint)
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.leading, 6 + PlannerTaskRow.checkboxWidth * panelScale + 8)
+                        .padding(.trailing, 6)
+                }
+                wrapUpRow
             case .notDetermined:
                 PanelPillButton(title: "Allow Reminders", systemImage: "checklist") {
                     Task { await store.requestRemindersAccess() }
@@ -153,62 +166,182 @@ private struct PlannerTodayView: View {
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
                 .onSubmit(addTask)
+                .onChange(of: newTaskTitle) { _, updated in
+                    parsedDueHint = Self.duePreview(for: updated)
+                }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 5)
     }
 
+    @ViewBuilder
+    private var wrapUpRow: some View {
+        if let count = rolledCount {
+            HStack(spacing: 8) {
+                Text("Moved \(count) to tomorrow")
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+                Button("Undo") {
+                    undoDismissTask?.cancel()
+                    rolledCount = nil
+                    store.undoRoll()
+                }
+                .buttonStyle(.plain)
+                .panelFont(size: 11, weight: .semibold)
+                .foregroundColor(TerminalColors.primaryText)
+                .accessibilityLabel(String(localized: "Undo move to tomorrow"))
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+        } else if store.tasks.contains(where: { !$0.isCompleted && $0.due != nil }) {
+            Button(action: wrapUp) {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrow.turn.down.right")
+                        .panelIcon(size: 10)
+                    Text("Move unfinished to tomorrow")
+                        .panelFont(size: 11)
+                }
+                .foregroundColor(TerminalColors.secondaryText)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Move unfinished to tomorrow"))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+        }
+    }
+
     private func addTask() {
-        store.addTask(title: newTaskTitle)
+        let input = newTaskTitle
         newTaskTitle = ""
+        parsedDueHint = nil
+        guard let phrase = store.addTask(title: input) else { return }
+        if let due = phrase.due,
+           let date = Calendar.current.date(from: due),
+           !Calendar.current.isDateInToday(date) {
+            addedConfirmation = "Added for \(Self.formatDue(date, hasTime: phrase.hasTime))"
+            confirmationTask?.cancel()
+            confirmationTask = Task {
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled {
+                    addedConfirmation = nil
+                }
+            }
+        }
+    }
+
+    private func wrapUp() {
+        let count = store.rollUnfinishedToTomorrow()
+        guard count > 0 else { return }
+        rolledCount = count
+        undoDismissTask?.cancel()
+        undoDismissTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled {
+                rolledCount = nil
+            }
+        }
+    }
+
+    private static func duePreview(for text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let phrase = TaskPhrase.parse(trimmed)
+        guard let due = phrase.due, let date = Calendar.current.date(from: due) else { return nil }
+        return formatDue(date, hasTime: phrase.hasTime)
+    }
+
+    private static func formatDue(_ date: Date, hasTime: Bool) -> String {
+        let calendar = Calendar.current
+        let dayPart: String
+        if calendar.isDateInToday(date) {
+            dayPart = String(localized: "Today")
+        } else if calendar.isDateInTomorrow(date) {
+            dayPart = String(localized: "Tomorrow")
+        } else {
+            dayPart = date.formatted(.dateTime.month(.abbreviated).day())
+        }
+        guard hasTime else { return dayPart }
+        return "\(dayPart) \(date.formatted(date: .omitted, time: .shortened))"
     }
 }
 
 private struct PlannerEventRow: View {
     let event: PlannerEvent
-    let isPast: Bool
+    let now: Date
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
 
+    private var isPast: Bool { event.end < now }
+
+    private var showJoin: Bool {
+        event.joinURL != nil
+            && !event.isAllDay
+            && event.end > now
+            && event.start <= now.addingTimeInterval(10 * 60)
+    }
+
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(event.color)
-                    .frame(width: 6 * panelScale, height: 6 * panelScale)
+        HStack(spacing: 6) {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(event.color)
+                        .frame(width: 6 * panelScale, height: 6 * panelScale)
 
-                Group {
-                    if event.isAllDay {
-                        Text("All day")
-                    } else {
-                        Text(event.start, format: .dateTime.hour().minute())
+                    Group {
+                        if event.isAllDay {
+                            Text("All day")
+                        } else {
+                            Text(event.start, format: .dateTime.hour().minute())
+                        }
                     }
-                }
-                .panelFont(size: 11, transform: { $0.monospacedDigit() })
-                .foregroundColor(TerminalColors.secondaryText)
-                .lineLimit(1)
-                .frame(width: 58 * panelScale, alignment: .leading)
-
-                Text(event.title)
-                    .panelFont(size: 12)
-                    .foregroundColor(isPast ? TerminalColors.secondaryText : TerminalColors.primaryText)
+                    .panelFont(size: 11, transform: { $0.monospacedDigit() })
+                    .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
-                    .truncationMode(.tail)
+                    .frame(width: 58 * panelScale, alignment: .leading)
 
-                Spacer(minLength: 0)
+                    Text(event.title)
+                        .panelFont(size: 12)
+                        .foregroundColor(isPast ? TerminalColors.secondaryText : TerminalColors.primaryText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(isHovered ? TerminalColors.hoverBackground : .clear)
+                )
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(isHovered ? TerminalColors.hoverBackground : .clear)
-            )
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .help(String(localized: "Open in Calendar"))
+            .onHover { isHovered = $0 }
+
+            if let joinURL = event.joinURL, showJoin {
+                Button {
+                    NSWorkspace.shared.open(joinURL)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "video.fill")
+                            .panelIcon(size: 9, weight: .semibold)
+                        Text("Join")
+                            .panelFont(size: 10, weight: .semibold)
+                    }
+                    .foregroundColor(TerminalColors.primaryText)
+                    .padding(.horizontal, 8)
+                    .frame(height: 20 * panelScale)
+                    .background(Capsule().fill(TerminalColors.hoverBackground))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Join \(event.title)")
+            }
         }
-        .buttonStyle(.plain)
-        .help(String(localized: "Open in Calendar"))
-        .onHover { isHovered = $0 }
     }
 }
 
@@ -375,9 +508,10 @@ private struct PlannerFocusView: View {
 
 private struct PlannerNotesView: View {
     @Bindable private var notes = PlannerNotes.shared
+    @State private var selection: TextSelection?
 
     var body: some View {
-        TextEditor(text: $notes.text)
+        TextEditor(text: $notes.text, selection: $selection)
             .scrollContentBackground(.hidden)
             .panelFont(size: 12, design: .monospaced)
             .foregroundColor(TerminalColors.primaryText)
@@ -393,7 +527,27 @@ private struct PlannerNotesView: View {
                 }
             }
             .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
+            .onKeyPress(.return, phases: .down) { press in
+                guard press.modifiers.contains(.command) else { return .ignored }
+                return convertCurrentLineToTask() ? .handled : .ignored
+            }
             .onDisappear(perform: notes.saveNow)
+    }
+
+    private func convertCurrentLineToTask() -> Bool {
+        let caret: String.Index
+        if case .selection(let range) = selection?.indices {
+            caret = range.lowerBound
+        } else {
+            caret = notes.text.endIndex
+        }
+        guard let extraction = PlannerNotes.extractTaskFromLine(in: notes.text, at: caret) else {
+            return false
+        }
+        PlannerStore.shared.addTask(title: extraction.taskTitle)
+        notes.text = extraction.newText
+        selection = TextSelection(insertionPoint: extraction.newCaret)
+        return true
     }
 }
 

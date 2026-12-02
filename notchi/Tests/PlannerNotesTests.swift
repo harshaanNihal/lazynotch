@@ -1,0 +1,32 @@
+import XCTest
+@testable import notchi
+
+final class PlannerNotesTests: XCTestCase {
+    func testExtractTaskFromLinePrefixesArrowAndRestoresCaret() {
+        let text = "first line\ncall mom tomorrow at 5pm\nlast line"
+        let caret = text.index(text.startIndex, offsetBy: 15) // inside "call mom..."
+
+        let result = PlannerNotes.extractTaskFromLine(in: text, at: caret)
+
+        XCTAssertEqual(result?.taskTitle, "call mom tomorrow at 5pm")
+        XCTAssertEqual(result?.newText, "first line\n→ call mom tomorrow at 5pm\nlast line")
+        XCTAssertEqual(
+            result.map { $0.newText.distance(from: $0.newText.startIndex, to: $0.newCaret) },
+            17
+        )
+    }
+
+    func testExtractTaskFromLineReturnsNilForEmptyLine() {
+        let text = "first line\n   \nlast line"
+        let caret = text.index(text.startIndex, offsetBy: 12)
+
+        XCTAssertNil(PlannerNotes.extractTaskFromLine(in: text, at: caret))
+    }
+
+    func testExtractTaskFromLineReturnsNilWhenAlreadyConverted() {
+        let text = "→ buy milk"
+        let caret = text.endIndex
+
+        XCTAssertNil(PlannerNotes.extractTaskFromLine(in: text, at: caret))
+    }
+}
