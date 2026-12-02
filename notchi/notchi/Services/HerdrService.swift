@@ -99,9 +99,9 @@ final class HerdrService {
 
 import SwiftUI
 
-/// A one-line box that types a message into the agent's Herdr pane and submits it.
+/// A one-line box that types a message into the agent's terminal pane and submits it.
 struct AgentReplyField: View {
-    let paneId: String
+    let target: TerminalTarget
     @State private var text = ""
     @FocusState private var isFocused: Bool
 
@@ -133,7 +133,7 @@ struct AgentReplyField: View {
     }
 
     private func send() {
-        HerdrService.shared.prompt(paneId: paneId, text: text)
+        TerminalBackends.reply(to: target, text: text)
         text = ""
     }
 }

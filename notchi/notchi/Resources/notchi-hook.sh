@@ -61,6 +61,26 @@ herdr_pane_id = os.environ.get('HERDR_PANE_ID')
 if herdr_pane_id:
     output['herdr_pane_id'] = herdr_pane_id
 
+terminal = {
+    key: value
+    for key, value in (
+        (name, os.environ.get(name))
+        for name in (
+            'TERM_PROGRAM',
+            'TMUX',
+            'TMUX_PANE',
+            'ITERM_SESSION_ID',
+            'KITTY_WINDOW_ID',
+            'KITTY_LISTEN_ON',
+            'WEZTERM_PANE',
+            'WEZTERM_UNIX_SOCKET',
+        )
+    )
+    if value
+}
+if terminal:
+    output['terminal'] = terminal
+
 # Only these events read the process table; every other event skips ps and the subprocess import.
 PROCESS_CONTEXT_EVENTS = ('SessionStart', 'UserPromptSubmit', 'PermissionRequest')
 PROCESS_ID_EVENTS = ('SessionStart', 'UserPromptSubmit')

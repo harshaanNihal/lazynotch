@@ -80,7 +80,7 @@ struct SettingsGeneralView: View {
             }
             .buttonStyle(.plain)
 
-            if HerdrService.isAvailable {
+            if HerdrService.isAvailable || TmuxService.shared.isAvailable {
                 Button(action: { showDispatch.toggle() }) {
                     SettingsRowView(icon: "paperplane", title: "Dispatch section") {
                         ToggleSwitch(isOn: showDispatch)
