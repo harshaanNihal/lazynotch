@@ -45,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if UserDefaults.standard.bool(forKey: AppSettings.showRewriteSectionKey) {
             ClipboardHistory.shared.start()
         }
+        if UserDefaults.standard.bool(forKey: AppSettings.showClipsSectionKey) {
+            ClipStore.shared.start()
+        }
         if shouldShowSetup {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 NotchPanelManager.shared.expand()

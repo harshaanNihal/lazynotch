@@ -38,6 +38,7 @@ final class NotchPanelManager {
     private let hoverExpandDelay: Duration
     private let hoverCollapseDelay: Duration
     private let isTextEditingActive: @MainActor () -> Bool
+    private let isMouseButtonDown: @MainActor () -> Bool
     private let activeSessionCountProvider: @MainActor () -> Int
     private let collapsedRingVisibleProvider: @MainActor () -> Bool
     private let anyNeedsYouProvider: @MainActor () -> Bool
@@ -142,6 +143,9 @@ final class NotchPanelManager {
         isTextEditingActive: @escaping @MainActor () -> Bool = {
             (NSApp.keyWindow as? NotchPanel)?.firstResponder is NSTextView
         },
+        isMouseButtonDown: @escaping @MainActor () -> Bool = {
+            NSEvent.pressedMouseButtons & 1 != 0
+        },
         collapsedHoverEnterFeedback: @escaping @MainActor () -> Void = { HapticService.shared.playHoverClick() },
         pinToggleFeedback: @escaping @MainActor () -> Void = { HapticService.shared.playToggle() },
         startEventMonitors: Bool = true,
@@ -154,6 +158,7 @@ final class NotchPanelManager {
         self.hoverExpandDelay = hoverExpandDelay
         self.hoverCollapseDelay = hoverCollapseDelay
         self.isTextEditingActive = isTextEditingActive
+        self.isMouseButtonDown = isMouseButtonDown
         self.activeSessionCountProvider = activeSessionCountProvider
         self.collapsedRingVisibleProvider = collapsedRingVisibleProvider
         self.anyNeedsYouProvider = anyNeedsYouProvider
@@ -567,7 +572,7 @@ final class NotchPanelManager {
 
     private func collapseFromHoverIfStillEligible() {
         guard isExpandOnHoverEnabled, isExpanded, !isPinned else { return }
-        if isTextEditingActive() {
+        if isTextEditingActive() || isMouseButtonDown() {
             guard hoverCollapseDelay != .zero else { return }
             scheduleHoverCollapse()
             return

@@ -11,6 +11,7 @@ struct SettingsGeneralView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
@@ -71,6 +72,18 @@ struct SettingsGeneralView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            Button(action: {
+                showClips.toggle()
+                if showClips { ClipStore.shared.start() } else { ClipStore.shared.stop() }
+            }) {
+                SettingsRowView(icon: "photo.on.rectangle.angled", title: "Clips section") {
+                    ToggleSwitch(isOn: showClips)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Clips section"))
+            .accessibilityValue(showClips ? String(localized: "on") : String(localized: "off"))
 
             Button(action: {
                 showRewrite.toggle()

@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>NotchDeck shows today's events in Day. It never changes your calendar.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>NotchDeck shows recent screenshots from your screenshot folder in Clips.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>NotchDeck shows, adds and completes your Reminders in Day.</string>
 </dict>

@@ -44,6 +44,10 @@ final class NotchPanelManagerTests: XCTestCase {
         var value = false
     }
 
+    private final class MouseButtonDownBox {
+        var value = false
+    }
+
     private var defaultsSuiteNames: [String] = []
 
     override func tearDown() {
@@ -749,6 +753,33 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertFalse(manager.isExpanded)
     }
 
+    func testMouseButtonDownBlocksHoverCollapseAndResumesOnRelease() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.expandOnHoverKey)
+        let sessionCount = SessionCountBox(0)
+        let mouseDown = MouseButtonDownBox()
+        mouseDown.value = true
+        let manager = makeManager(
+            sessionCount: sessionCount,
+            defaults: defaults,
+            hoverCollapseDelay: .milliseconds(10),
+            isMouseButtonDown: { mouseDown.value }
+        )
+
+        configureGeometry(for: manager)
+        manager.expand()
+        manager.handleExpandedPanelHoverEntered()
+        manager.handleExpandedPanelHoverExited()
+
+        try? await Task.sleep(for: .milliseconds(40))
+        XCTAssertTrue(manager.isExpanded)
+
+        mouseDown.value = false
+        try? await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertFalse(manager.isExpanded)
+    }
+
     func testExpandAndCollapsePostExpansionChangeNotification() async {
         let defaults = makeDefaults()
         let sessionCount = SessionCountBox(0)
@@ -806,7 +837,8 @@ final class NotchPanelManagerTests: XCTestCase {
         ringVisible: RingVisibleBox? = nil,
         hoverFeedback: HoverFeedbackBox? = nil,
         pinFeedback: PinFeedbackBox? = nil,
-        isTextEditingActive: @escaping @MainActor () -> Bool = { false }
+        isTextEditingActive: @escaping @MainActor () -> Bool = { false },
+        isMouseButtonDown: @escaping @MainActor () -> Bool = { false }
     ) -> NotchPanelManager {
         NotchPanelManager(
             notificationCenter: notificationCenter,
@@ -818,6 +850,7 @@ final class NotchPanelManagerTests: XCTestCase {
             collapsedRingVisibleProvider: { ringVisible?.value ?? true },
             mouseLocationProvider: { mouseLocation?.value ?? .zero },
             isTextEditingActive: isTextEditingActive,
+            isMouseButtonDown: isMouseButtonDown,
             collapsedHoverEnterFeedback: {
                 hoverFeedback?.count += 1
             },

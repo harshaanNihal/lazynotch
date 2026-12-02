@@ -375,6 +375,9 @@ struct ExpandedPanelView: View {
                             if visibleAuxPage == .planner {
                                 auxPageContent { PlannerView() }
                                     .transition(primaryContentTransition)
+                            } else if visibleAuxPage == .clips {
+                                auxPageContent { ClipsView() }
+                                    .transition(primaryContentTransition)
                             } else if visibleAuxPage == .ask {
                                 auxPageContent { AskView() }
                                     .transition(primaryContentTransition)
