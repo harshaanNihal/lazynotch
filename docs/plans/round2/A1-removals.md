@@ -19,18 +19,28 @@ Delete these files and every reference to them:
 - Tests that only cover the deleted code: `EmotionAnalyzerTests`, `EmotionAnalysisCredentialsTests`, `EmotionAnalysisSettingsViewTests`, `EmotionAnalysisBaseURLTests`, `OpenAIResponseHandlingTests`, `CustomEndpointScopingTests`, `ModelCatalogTests`, `APIErrorMessageTests` (check each: delete only if it tests deleted code; otherwise remove just the affected test methods).
 - In `NotchiStateMachine.swift`, `SessionData.swift`, `AppSettings.swift`, `SettingsScreen.swift`, `PanelSettingsView.swift`: remove the calls into the analyzer, the settings keys (`emotionAnalysis*`), the settings screen case and its row.
 - Keep the `NotchiEmotion` type and `NotchiState.emotion` if removing them would cascade into the sprite engine; emotion simply stays `.neutral`. Do not delete the sprite engine (`SessionSpriteView`, `SpriteSheetView`, sprite assets) in this workstream.
-- Remove any Keychain item writes for emotion API keys. Add a one-time cleanup on launch that deletes previously stored emotion API keys from the Keychain and removes the old `emotionAnalysis*` UserDefaults keys (find the service/account names in `EmotionAnalysisCredentials.swift` before deleting it). Put the cleanup in a small `LegacyCleanup` enum with a `static func run()` called from `AppDelegate.applicationDidFinishLaunching` after the tests guard, guarded by a UserDefaults flag so it runs once.
+- Also remove `supportsPromptEmotionAnalysis` (and its uses) from `Models/AgentProvider.swift`, and update `NotchiStateMachineTests`, `AgentProviderAdapterTests`, `SettingsScreenTests` for the removed code.
+- The Keychain service/account names for the emotion API keys are in `notchi/notchi/Services/KeychainManager.swift` (around lines 16-18). Remove those constants and their read/write functions. Add a one-time cleanup on launch that deletes the previously stored emotion API key items from the Keychain and removes the old `emotionAnalysis*` UserDefaults keys. Put the cleanup in a small `LegacyCleanup` enum with a `static func run()` called from `AppDelegate.applicationDidFinishLaunching` after the tests guard, guarded by a UserDefaults flag so it runs once. `LegacyCleanup.run(defaults:deleteKeychainItem:)` takes the defaults and a delete closure as parameters (defaulting to the real ones) so the test injects both and never touches the real Keychain.
 
 ### 2. Remove leftover island settings UI
 - Remove the island background picker (`IslandBackgroundSettingsView` and its row in `SettingsAppearanceView.swift`) and the "Show Sprite When Idle" row if it only affects the retired island (check `showSpriteWhenIdleKey` usages; if it also gates the closed-notch ear creature, keep it and rename its title to "Show Agent When Idle").
 - Do not delete `IslandBackground.swift` or `GrassIslandView.swift` if other code still compiles against them; just remove the settings UI. List what you left and why.
 
 ### 3. One name
-- README: the product is **NotchDeck** everywhere a user reads it. Keep one sentence: "NotchDeck is a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban (GPL-3.0)." Remove the sentiment-analysis install step and screenshot reference, the "Auto-updates via Sparkle" bullet, and the "click Always Allow" keychain instruction (replace with: "NotchDeck asks for Keychain access only if you turn on live Claude quota in Settings."). Do not touch `LICENSE`.
-- Do not rename the bundle ID, the Swift module (`notchi`), the socket path, or file names.
+- README: replace the title and the product name in prose with **NotchDeck**. Directly under the title add: "NotchDeck is a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban (GPL-3.0)."
+- Replace the whole "## Install" section (and remove the download badge/link line(s) that point at upstream's DMG or releases, e.g. the `[![Download for macOS]...][dmg]` line and the `[dmg]:` reference) with:
+  ```
+  ## Install
+  NotchDeck has no signed release yet. Build it from source:
+
+      scripts/build-local.sh --install
+  ```
+- Remove the sentiment-analysis step and its screenshot, the "Analyzes prompt sentiment" and "Auto-updates via Sparkle" bullets, and the keychain-popup step with its screenshot. Do not add any sentence about Keychain behaviour.
+- Do not touch `LICENSE`. Do not rename the bundle ID, the Swift module (`notchi`), the socket path, or file names.
 
 ## Owned files
-Everything listed above, plus `README.md`, `AppDelegate.swift` (one call), new `notchi/notchi/Services/LegacyCleanup.swift`.
+Everything listed above, plus `README.md`, `KeychainManager.swift`, `Models/AgentProvider.swift`, the three test files named above, `AppDelegate.swift` (one call, placed as the FIRST line after the `isRunningTests` guard), new `notchi/notchi/Services/LegacyCleanup.swift`. When removing the Emotion row/case from `PanelSettingsView.swift` and `Models/SettingsScreen.swift`, delete only those lines; don't reorder anything else.
+Never edit `Localizable.xcstrings`, even if the acceptance grep finds emotion strings there (leave them; report them).
 
 ## Acceptance
 - `grep -ri "emotionanaly\|openai" notchi/notchi` returns nothing (except unrelated provider names, e.g. Codex being OpenAI's; list any remaining hits and why).

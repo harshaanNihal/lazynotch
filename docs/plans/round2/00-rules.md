@@ -29,5 +29,5 @@ Only these. Anything else will be denied.
 
 ## Finish
 1. Build succeeds; your new tests pass; full suite has no new failures.
-2. Commit on your branch: message `<type>(<scope>): <summary>` with a short body. One or a few focused commits.
+2. Commit on your branch: message `<type>(<scope>): <summary>` with a short body. One or a few focused commits. Stage files by explicit path (`git add path/one path/two`), never `git add -A` or `git add .`, and never stage `build/` or `REPORT.md`.
 3. Write `REPORT.md` in the worktree root (do NOT commit it) containing: commit hashes, files changed, what each acceptance criterion's status is (done / partial / not done + why), exact test counts (passed/failed, which failed), and anything the planner must know (deviations, risks, follow-ups).

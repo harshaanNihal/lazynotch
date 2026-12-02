@@ -15,11 +15,11 @@ Roles: Claude Opus plans, orchestrates, merges and verifies. Fable advises (revi
 | Gemini "cut Day and Rewrite" | Conflicts with the owner's request; replaced by O6 (new installs start lean). |
 
 ## Waves (merge order matters; each wave branches from the merged result of the previous one)
-### Wave A — independent foundations
+### Wave A — independent foundations (merge order: A1, A4, A2, A3)
 - A1 removals: sentiment analysis, leftover island settings, one name (medium)
 - A2 Connection Doctor (O2 + F3 health) (medium)
-- A3 risk cards, opt-in auto-allow, audit log, approve-all-safe (G3 + F2) (high)
-- A4 loop / burn / cache guardrails (G6) (low)
+- A3 risk cards, approve-all-read-only (user click), audit log (G3 + F2) (high). Automatic approval is deferred until the classifier has been used and reviewed.
+- A4 burn-pace and prompt-cache guardrails (G6) (low). Loop detection cut: Claude/Devin hooks don't report tool failures.
 
 ### Wave B — trust, setup and triage
 - B1 consent-first onboarding with live test + lean defaults (O1 + O6) (medium)

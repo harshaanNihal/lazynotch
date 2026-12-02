@@ -1,4 +1,4 @@
-# A4. Stuck-loop, burn-pace and prompt-cache guardrails
+# A4. Burn-pace and prompt-cache guardrails
 
 Tier: Gemini 4 Hydrogen low. Worktree: `.claude/worktrees/gem-a4`, branch `gem/a4-guardrails`.
 
@@ -6,25 +6,19 @@ Tier: Gemini 4 Hydrogen low. Worktree: `.claude/worktrees/gem-a4`, branch `gem/a
 Agents silently loop on a failing command and burn quota; users miss the prompt-cache window and pay more to resume.
 
 ## Behaviour
-1. **Loop detection**: when a session's last 3 completed tool events are the same tool with the same input summary and all 3 failed (`SessionEvent` status `.error`), mark the session `isLooping` with a reason like "Bash failed 3× in a row". Clear it on the next successful tool event or a new user prompt.
-   - Flock strip (`notchi/notchi/Views/GlowPetView.swift`, `FlockStrip`): the creature's caption shows "looping" in `TerminalColors.red` instead of the mood label, and the session header in the feed shows the reason.
-   - Play the alert sound once when a session starts looping (`SoundService.shared.playAlertSound()` exists).
-   - Per-session snooze: a small "Ignore" button next to the reason hides it until the loop clears.
-2. **Burn pace**: in the usage bar (`notchi/notchi/Views/UsageBarView.swift`), when the 5-hour usage percentage is known and rising, show "~Xh Ym left at this pace" computed from the last 15 minutes of samples (linear rate). Hide when the rate is zero/negative, when fewer than 3 samples exist, or when the projection is beyond the reset time (then show nothing new).
-3. **Prompt-cache countdown**: for a Claude session whose agent stopped (task idle, not processing), show a small "cache warm 4:12" countdown in the session header for 5 minutes after the last activity (`SessionData.lastActivity`), then hide it. Use `TerminalColors.secondaryText`; under 60 s left, use `NightPalette.glow`. No sound.
+(Loop detection is cut: Claude and Devin hooks never report tool failures, so it could not fire for them.)
+1. **Burn pace**: in the usage bar (`notchi/notchi/Views/UsageBarView.swift`), when the 5-hour usage percentage for the account shown is rising, show "~Xh Ym left at this pace" computed from the last 15 minutes of samples (linear rate). Hide when the rate is zero/negative, when fewer than 3 samples exist in the window, or when the projected time-to-100% is after the reset time.
+   - Samples live in a long-lived store, not the view: new `@MainActor final class UsagePaceStore { static let shared; func record(key: String, percent: Double, at: Date); func minutesLeft(key: String, now: Date, resetsAt: Date?) -> Double? }`, ring buffer of the last 60 samples per key. Key = provider raw value + ":" + account identifier (use whatever identifies the Claude usage account in `ClaudeUsageServices`; for Codex/Devin the provider alone).
+   - Record a sample wherever each usage service stores a freshly fetched 5-hour usage value (find the setter of `currentUsage` in `ClaudeUsageService.swift`, `CodexUsageService.swift`, `DevinUsageService.swift`): one line each.
+2. **Prompt-cache countdown**: for a Claude session that is idle (task idle and not processing), show "cache warm m:ss" in the session header for 5 minutes after `SessionData.lastActivity`, then hide it. `TerminalColors.secondaryText`; under 60 s, `NightPalette.glow`. No sound. Use a `TimelineView(.periodic(from: .now, by: 1))` only while visible.
 
 ## Design
-- Pure, unit-tested helpers in a new `notchi/notchi/Services/Guardrails.swift`:
-  - `static func loopReason(recent: [(tool: String, inputSummary: String, failed: Bool)]) -> String?`
-  - `static func minutesLeft(samples: [(date: Date, percent: Double)], now: Date) -> Double?`
-  - `static func cacheSecondsLeft(lastActivity: Date, now: Date, window: TimeInterval = 300) -> Int?`
-- Store `isLooping`, `loopReason`, `loopSnoozed` on `SessionData` (owned by this workstream: add properties and one update method only).
-- Call the loop check where tool events are recorded in `SessionStore` (find `recordPreToolUse` / post-tool handling) — one minimal insertion.
-- Usage samples: keep a small in-memory ring buffer (last 30 samples) in the usage bar's state owner; do not persist.
+- New `notchi/notchi/Services/Guardrails.swift` with pure helpers: `static func minutesLeft(samples: [(date: Date, percent: Double)], now: Date, resetsAt: Date?) -> Double?` and `static func cacheSecondsLeft(lastActivity: Date, now: Date, window: TimeInterval = 300) -> Int?`. `UsagePaceStore` in the same file.
+- Session header: it is inline in `notchi/notchi/Views/ExpandedPanelView.swift` (the header block of the activity feed, roughly lines 680-710, where the session title and git branch are shown). Add the countdown as one trailing element in that HStack. This is your only edit to `ExpandedPanelView.swift`.
 
 ## Owned files
-New `Guardrails.swift`, `SessionData.swift` (additive only), `UsageBarView.swift`, `GlowPetView.swift` (`FlockStrip` caption only), minimal insertions in `SessionStore.swift` and the session header view.
+New `Guardrails.swift`; `UsageBarView.swift`; one-line insertions in the three usage services; the single insertion in `ExpandedPanelView.swift` described above. Do not edit `SessionData.swift`, `SessionStore.swift`, or `GlowPetView.swift`.
 
 ## Acceptance
-- `GuardrailsTests`: loop needs 3 identical failures (2 → nil, 3 → reason, mixed success → nil, different inputs → nil); pace math (rising, flat, falling, too few samples); cache countdown (inside window, expired → nil).
+- `GuardrailsTests`: pace math (rising, flat, falling, too few samples, projection past reset → nil, samples older than 15 min ignored); cache countdown (inside window, expired → nil); `UsagePaceStore` keeps at most 60 samples per key and keys don't mix.
 - Build passes; full suite no new failures.
