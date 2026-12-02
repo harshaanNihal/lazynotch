@@ -17,3 +17,6 @@ Tier: Gemini 4 Hydrogen medium. Worktree `.claude/worktrees/gem-d2`, branch `gem
 - `AgendaEarContentTests`: paused and done states, done expires after 60 s.
 - `KeepAwakeTests`: decision table incl. the 2-minute tail.
 - Build passes; full suite passes.
+
+## Planner corrections (binding: these override anything above that conflicts)
+Read `docs/plans/round3/review-fable.md`: the section "Rules for all five plans" (G1 to G4) and the block "Planner corrections (D2)". Every numbered correction there is binding. Also honour the merge-order table at the end of that file.

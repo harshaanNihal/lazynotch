@@ -28,3 +28,6 @@ New `Clips/ClipStore.swift`, `Clips/ClipsView.swift`, `Models/AuxPage.swift` (on
 ## Acceptance
 - `ClipStoreTests`: folder resolution (custom location with `~`, missing → Desktop), merge order (dropped first, then found newest first), dedupe by URL, hidden items excluded, limit 12.
 - Build passes; full suite passes.
+
+## Planner corrections (binding: these override anything above that conflicts)
+Read `docs/plans/round3/review-fable.md`: the section "Rules for all five plans" (G1 to G4) and the block "Planner corrections (D1)". Every numbered correction there is binding. Also honour the merge-order table at the end of that file.

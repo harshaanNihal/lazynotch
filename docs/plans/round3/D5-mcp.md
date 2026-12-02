@@ -32,3 +32,6 @@ New `MCP/*`, `Services/SocketServer.swift` (one branch + reply write), `notchiAp
 ## Risks for the reviewer
 - Any local process that can reach the socket can already post signals; this adds add_task and read-only today/focus. Acceptable only with the limits above.
 - `--mcp` early exit must not run any app startup side effect (hook install, migrations, LegacyCleanup).
+
+## Planner corrections (binding: these override anything above that conflicts)
+Read `docs/plans/round3/review-fable.md`: the section "Rules for all five plans" (G1 to G4) and the block "Planner corrections (D5)". Every numbered correction there is binding. Also honour the merge-order table at the end of that file.

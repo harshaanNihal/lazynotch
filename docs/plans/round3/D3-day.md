@@ -15,3 +15,6 @@ Tier: Gemini 4 Hydrogen medium. Worktree `.claude/worktrees/gem-d3`, branch `gem
 - `TaskPhraseTests`: "call mom tomorrow at 5pm" → title "call mom", tomorrow 17:00, hasTime; "pay rent on friday" → date-only; "buy milk" → no due; "meet at 3" style ambiguity documented by a test of whatever NSDataDetector returns.
 - `PlannerStoreTests` (extend): `rolledToTomorrow` keeps time, date-only stays date-only, overdue from last week lands tomorrow; `joinURL` precedence and host allow-list (rejects http and unknown hosts).
 - Build passes; full suite passes.
+
+## Planner corrections (binding: these override anything above that conflicts)
+Read `docs/plans/round3/review-fable.md`: the section "Rules for all five plans" (G1 to G4) and the block "Planner corrections (D3)". Every numbered correction there is binding. Also honour the merge-order table at the end of that file.

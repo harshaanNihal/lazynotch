@@ -21,3 +21,6 @@ New `Intents/NotchDeckIntents.swift`, new `Intents/IntentText.swift`. Nothing el
 ## Acceptance
 - `IntentTextTests`: summary with 0/1/3+ events and 0/N tasks; agents phrase for 0/1/2/4 (singular/plural).
 - Build passes; full suite passes.
+
+## Planner corrections (binding: these override anything above that conflicts)
+Read `docs/plans/round3/review-fable.md`: the section "Rules for all five plans" (G1 to G4) and the block "Planner corrections (D4)". Every numbered correction there is binding. Also honour the merge-order table at the end of that file.

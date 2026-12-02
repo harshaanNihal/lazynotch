@@ -27,3 +27,6 @@ Everything listed above plus `NotchContentView.swift`, `ExpandedPanelView.swift`
 ## Acceptance
 - `rg -n "GrassIsland|IslandBackground|SpriteSheet|EmotionState|NotchiEmotion|LaunchIridescent|launchWave|SpriteHandoff|showGrassIsland" notchi` returns nothing (except the `priorInstallMarkerKeys` literals).
 - Build passes; full suite passes. Report lines deleted (`git diff --stat`).
+
+## Parallel work (do not touch)
+Other implementers are editing `Views/AgendaEar.swift`, `Planner/*`, `Intents/*` right now. Stay out of them.
