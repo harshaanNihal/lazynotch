@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         observePanelExpansionChanges()
         observeWakeNotifications()
         startProviderServices()
+        LocalServiceMonitor.shared.start()
         startUpdater()
     }
 

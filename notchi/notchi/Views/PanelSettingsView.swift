@@ -127,6 +127,8 @@ struct PanelSettingsView: View {
             SettingsAppearanceView()
         case .emotionAnalysis:
             EmotionAnalysisSettingsView()
+        case .localServices:
+            LocalServicesSettingsView()
         case .claudeAccount(let id):
             ClaudeAccountSettingsView(accountId: id)
         }
@@ -138,6 +140,7 @@ struct PanelSettingsView: View {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
+                    navigationRow(icon: "network", title: "Local Services", screen: .localServices)
                     Divider().background(Color.white.opacity(0.08))
                     integrationsSection
                     Divider().background(Color.white.opacity(0.08))

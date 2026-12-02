@@ -45,6 +45,13 @@ final class SoundService {
         lastSoundTimes.removeValue(forKey: sessionKey)
     }
 
+    /// For alerts not tied to a session, such as a watched local service going down. Silent when muted.
+    func playAlertSound() {
+        let selection = AppSettings.notificationSoundSelection
+        guard !AppSettings.isMuted, selection != .system(.none) else { return }
+        playSound(selection)
+    }
+
     func previewSound(_ selection: NotificationSoundSelection) {
         playSound(selection)
     }
