@@ -1,0 +1,65 @@
+import Foundation
+
+nonisolated enum AskAction: String, CaseIterable, Identifiable, Sendable {
+    case fixGrammar, clearer, shorter, formal, bullets, markdown
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .fixGrammar: String(localized: "Fix grammar")
+        case .clearer: String(localized: "Clearer")
+        case .shorter: String(localized: "Shorter")
+        case .formal: String(localized: "Formal")
+        case .bullets: String(localized: "Bullets")
+        case .markdown: String(localized: "Markdown")
+        }
+    }
+
+    var systemPrompt: String {
+        let task = switch self {
+        case .fixGrammar:
+            "Fix the spelling, grammar and punctuation of the text. Change nothing else: keep its wording, tone and formatting."
+        case .clearer:
+            "Rewrite the text so it is clearer and easier to read. Keep its meaning and tone."
+        case .shorter:
+            "Rewrite the text to be more concise while keeping every important point. Keep its tone."
+        case .formal:
+            "Rewrite the text in a formal, professional tone. Keep its meaning."
+        case .bullets:
+            "Turn the text into a concise bulleted list of its key points, one point per line, each line starting with \"- \"."
+        case .markdown:
+            "Format the text as clean Markdown, adding headings, lists, emphasis and code blocks where the content calls for them. Keep its wording."
+        }
+        return """
+        The user's message is a piece of text inside <text> tags. \(task) \
+        Write in the same language as the text. \
+        Reply with ONLY the resulting text: no preamble, no explanation, no quotes and no <text> tags. \
+        Don't wrap the reply in a code fence unless the format needs one.
+        """
+    }
+}
+
+extension ClaudeAskRequest {
+    nonisolated static let customInstructionSystemPrompt = "Follow the instruction about the provided text. Reply with only the result."
+    nonisolated static let questionSystemPrompt = "Answer concisely. Plain text."
+
+    nonisolated static func action(_ action: AskAction, source: String) -> ClaudeAskRequest {
+        ClaudeAskRequest(systemPrompt: action.systemPrompt, userMessage: tagged("text", source))
+    }
+
+    /// With no source text the instruction is asked as a plain question.
+    nonisolated static func custom(instruction: String, source: String) -> ClaudeAskRequest {
+        guard !source.isEmpty else {
+            return ClaudeAskRequest(systemPrompt: questionSystemPrompt, userMessage: instruction)
+        }
+        return ClaudeAskRequest(
+            systemPrompt: customInstructionSystemPrompt,
+            userMessage: tagged("instruction", instruction) + "\n\n" + tagged("text", source)
+        )
+    }
+
+    private nonisolated static func tagged(_ tag: String, _ content: String) -> String {
+        "<\(tag)>\n\(content)\n</\(tag)>"
+    }
+}

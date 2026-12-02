@@ -1,0 +1,230 @@
+import Foundation
+
+nonisolated struct ClaudeAskRequest: Equatable, Sendable {
+    let systemPrompt: String
+    let userMessage: String
+}
+
+nonisolated enum ClaudeAskError: LocalizedError, Equatable {
+    case noAccount
+    case cliNotFound
+    case launchFailed(String)
+    case timedOut
+    case exited(status: Int32, message: String)
+    case emptyResult
+
+    var errorDescription: String? {
+        switch self {
+        case .noAccount: String(localized: "No Claude account is set up in Notchi")
+        case .cliNotFound: String(localized: "Couldn't find the claude command")
+        case .launchFailed(let reason): String(localized: "Couldn't start claude: \(reason)")
+        case .timedOut: String(localized: "Claude took too long to answer")
+        case .exited(_, let message): message
+        case .emptyResult: String(localized: "Claude returned an empty reply")
+        }
+    }
+}
+
+nonisolated struct ClaudeAskInvocation: Equatable, Sendable {
+    let executablePath: String
+    let arguments: [String]
+    let environment: [String: String]
+    let workingDirectory: URL
+}
+
+/// Runs one-shot `claude -p` calls for the Ask page.
+nonisolated enum ClaudeAskRunner {
+    static let timeout: TimeInterval = 90
+    static let model = "haiku"
+    static let searchPath = "/usr/bin:/bin:/usr/sbin:/sbin"
+    static let failureMessageLimit = 300
+    private static let terminationGrace: TimeInterval = 5
+
+    /// The first account running notchi, never `~/.claude`: that profile is off limits to these calls.
+    static func configDirectory(accountsWithNotchi: [URL], home: URL) -> URL? {
+        let excluded = home.appendingPathComponent(".claude", isDirectory: true).standardizedFileURL.resolvingSymlinksInPath().path
+        return accountsWithNotchi.first { $0.standardizedFileURL.resolvingSymlinksInPath().path != excluded }
+    }
+
+    static func workingDirectory(in temporaryDirectory: URL) -> URL {
+        temporaryDirectory.appendingPathComponent("notchi-ask", isDirectory: true)
+    }
+
+    static func arguments(systemPrompt: String) -> [String] {
+        [
+            "-p",
+            "--model", model,
+            // No setting sources means no user hooks, notchi's own included, fire for these calls.
+            "--setting-sources", "",
+            "--tools", "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--system-prompt", systemPrompt,
+        ]
+    }
+
+    /// Built from scratch so nothing the app inherited, like its own `CLAUDE_CONFIG_DIR`, reaches the CLI.
+    static func environment(home: String, userName: String, configDirectory: URL) -> [String: String] {
+        [
+            "HOME": home,
+            // Without these the CLI can't find its Keychain login and reports "Not logged in".
+            "USER": userName,
+            "LOGNAME": userName,
+            "PATH": searchPath,
+            "CLAUDE_CONFIG_DIR": configDirectory.path,
+        ]
+    }
+
+    static func invocation(
+        executablePath: String,
+        systemPrompt: String,
+        home: String,
+        userName: String,
+        configDirectory: URL,
+        workingDirectory: URL
+    ) -> ClaudeAskInvocation {
+        ClaudeAskInvocation(
+            executablePath: executablePath,
+            arguments: arguments(systemPrompt: systemPrompt),
+            environment: environment(home: home, userName: userName, configDirectory: configDirectory),
+            workingDirectory: workingDirectory
+        )
+    }
+
+    /// Sends `input` on stdin and returns trimmed stdout. Cancelling the task terminates the process.
+    @concurrent
+    static func run(_ invocation: ClaudeAskInvocation, input: String, timeout: TimeInterval) async throws -> String {
+        let handle = ProcessHandle()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    continuation.resume(with: Result {
+                        try runBlocking(invocation, input: input, timeout: timeout, handle: handle)
+                    })
+                }
+            }
+        } onCancel: {
+            handle.cancel()
+        }
+    }
+
+    static func failureMessage(status: Int32, stderr: String, stdout: String) -> String {
+        let output = [stderr, stdout]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
+        guard let output else {
+            return String(localized: "claude exited with status \(Int(status))")
+        }
+        guard output.count > failureMessageLimit else { return output }
+        return String(output.prefix(failureMessageLimit)).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+    }
+
+    private static func runBlocking(
+        _ invocation: ClaudeAskInvocation,
+        input: String,
+        timeout: TimeInterval,
+        handle: ProcessHandle
+    ) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: invocation.executablePath)
+        process.arguments = invocation.arguments
+        process.environment = invocation.environment
+        process.currentDirectoryURL = invocation.workingDirectory
+
+        let stdinPipe = Pipe()
+        let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
+        process.standardInput = stdinPipe
+        process.standardOutput = stdoutPipe
+        process.standardError = stderrPipe
+        // A CLI that exits before reading its input would otherwise kill the app with SIGPIPE.
+        _ = fcntl(stdinPipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
+
+        do {
+            guard try handle.launch(process) else { throw CancellationError() }
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            throw ClaudeAskError.launchFailed(error.localizedDescription)
+        }
+
+        // Both pipes drain while the process runs, since a full 64 KB pipe would stall it.
+        let drained = DispatchGroup()
+        let stdout = DataBox()
+        let stderr = DataBox()
+        for (pipe, box) in [(stdoutPipe, stdout), (stderrPipe, stderr)] {
+            DispatchQueue.global(qos: .userInitiated).async(group: drained) {
+                box.data = pipe.fileHandleForReading.readDataToEndOfFile()
+            }
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let writer = stdinPipe.fileHandleForWriting
+            try? writer.write(contentsOf: Data(input.utf8))
+            try? writer.close()
+        }
+
+        var didTimeOut = false
+        if exited.wait(timeout: .now() + timeout) == .timedOut {
+            didTimeOut = true
+            process.terminate()
+            if exited.wait(timeout: .now() + terminationGrace) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+                exited.wait()
+            }
+        }
+        drained.wait()
+
+        if handle.isCancelled { throw CancellationError() }
+        if didTimeOut { throw ClaudeAskError.timedOut }
+
+        let output = String(decoding: stdout.data, as: UTF8.self)
+        guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+            throw ClaudeAskError.exited(
+                status: process.terminationStatus,
+                message: failureMessage(
+                    status: process.terminationStatus,
+                    stderr: String(decoding: stderr.data, as: UTF8.self),
+                    stdout: output
+                )
+            )
+        }
+        let result = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !result.isEmpty else { throw ClaudeAskError.emptyResult }
+        return result
+    }
+}
+
+/// Lets a cancel from any thread reach the process, including one that hasn't launched yet.
+nonisolated private final class ProcessHandle: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancelled = false
+
+    var isCancelled: Bool { lock.withLock { cancelled } }
+
+    /// Returns false, without launching, when the run was already cancelled.
+    func launch(_ process: Process) throws -> Bool {
+        try lock.withLock {
+            guard !cancelled else { return false }
+            try process.run()
+            self.process = process
+            return true
+        }
+    }
+
+    func cancel() {
+        lock.withLock {
+            cancelled = true
+            if let process, process.isRunning { process.terminate() }
+        }
+    }
+}
+
+/// Written by one drain before the group signals, and read only after that.
+nonisolated private final class DataBox: @unchecked Sendable {
+    var data = Data()
+}

@@ -42,26 +42,40 @@ nonisolated enum ClaudeCLIResolver {
     }
 
     private static func lookUpUserAgent(testHooks: TestHooks) -> String? {
+        firstExecutable(testHooks: testHooks) { path in
+            resolveVersion(at: path, testHooks: testHooks).map { "claude-code/\($0)" }
+        }
+    }
+
+    /// The claude executable to run: the first known install location or `PATH` entry, else the shell lookup.
+    static func resolveExecutablePath() -> String? {
+        firstExecutable(testHooks: testHooks) { $0 }
+    }
+
+    /// Asks `answer` about each executable claude in turn and returns the first thing it returns.
+    private static func firstExecutable<Answer>(
+        testHooks: TestHooks,
+        _ answer: (_ path: String) -> Answer?
+    ) -> Answer? {
         let environment = testHooks.environment()
         var triedPaths: Set<String> = []
-        func userAgent(trying paths: [String]) -> String? {
+        func firstAnswer(trying paths: [String]) -> Answer? {
             for path in paths where path.hasPrefix("/") && !triedPaths.contains(path) {
                 guard testHooks.isExecutableFile(path) else { continue }
                 triedPaths.insert(path)
-                guard let version = resolveVersion(at: path, testHooks: testHooks) else { continue }
-                return "claude-code/\(version)"
+                if let result = answer(path) { return result }
             }
             return nil
         }
 
-        if let userAgent = userAgent(trying: knownExecutablePaths(environment: environment)) {
-            return userAgent
+        if let result = firstAnswer(trying: knownExecutablePaths(environment: environment)) {
+            return result
         }
         // The shell lookup spawns login and interactive shells, so it only runs when no known path answers.
         guard let shellResolvedPath = resolveCommandPathViaShell(environment: environment, testHooks: testHooks) else {
             return nil
         }
-        return userAgent(trying: [shellResolvedPath])
+        return firstAnswer(trying: [shellResolvedPath])
     }
 
     static func resetTestingHooks() {
