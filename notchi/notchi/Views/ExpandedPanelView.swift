@@ -733,9 +733,9 @@ struct ExpandedPanelView: View {
                 }
 
                 // Subagents inherit their parent's pane, so a shared pane can't tell who a reply is for.
-                if let paneId = effectiveSession?.herdrPaneId, panelMode != .islandOnly,
-                   sessionStore.sortedSessions.filter({ $0.herdrPaneId == paneId }).count == 1 {
-                    AgentReplyField(paneId: paneId)
+                if panelMode != .islandOnly,
+                   let target = TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) {
+                    AgentReplyField(target: target)
                         .padding(.top, 6)
                 }
             }

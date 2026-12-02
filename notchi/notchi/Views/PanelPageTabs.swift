@@ -16,7 +16,7 @@ struct PanelPageTabs: View {
         var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
         if showDay { tabs.append((.planner, "Day")) }
         if showRewrite { tabs.append((.ask, "Rewrite")) }
-        if showDispatch, HerdrService.isAvailable { tabs.append((.dispatch, "Dispatch")) }
+        if showDispatch, HerdrService.isAvailable || TmuxService.shared.isAvailable { tabs.append((.dispatch, "Dispatch")) }
         return tabs
     }
 

@@ -220,6 +220,7 @@ final class SessionStore {
         session.updateClaudeRuntime(processId: event.claudeProcessId)
         session.updateClaudeAccount(configDir: event.claudeConfigDir, transcriptPath: event.transcriptPath)
         session.updateHerdrPane(event.herdrPaneId)
+        session.updateTerminal(event.terminal)
         if event.provider == .claude {
             noteClaudeAccountSession(session.claudeConfigDirectory, session.claudeConfigDir)
         }

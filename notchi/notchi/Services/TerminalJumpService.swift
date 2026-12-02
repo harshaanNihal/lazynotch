@@ -14,27 +14,30 @@ struct TerminalJumpService {
     private let bundleIdentifierForProcess: @MainActor (pid_t) -> String?
     private let activateProcess: @MainActor (pid_t) -> Bool
     private let activateApplication: @MainActor (String) -> Bool
+    private let focusBackend: @MainActor (TerminalTarget) -> Void
 
     init(
         openURL: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
         processSnapshot: @escaping @MainActor (pid_t) -> ProcessSnapshot? = Self.defaultProcessSnapshot,
         bundleIdentifierForProcess: @escaping @MainActor (pid_t) -> String? = Self.defaultBundleIdentifier,
         activateProcess: @escaping @MainActor (pid_t) -> Bool = Self.defaultActivateProcess,
-        activateApplication: @escaping @MainActor (String) -> Bool = Self.defaultActivateApplication
+        activateApplication: @escaping @MainActor (String) -> Bool = Self.defaultActivateApplication,
+        focusBackend: @escaping @MainActor (TerminalTarget) -> Void = TerminalBackends.focus
     ) {
         self.openURL = openURL
         self.processSnapshot = processSnapshot
         self.bundleIdentifierForProcess = bundleIdentifierForProcess
         self.activateProcess = activateProcess
         self.activateApplication = activateApplication
+        self.focusBackend = focusBackend
     }
 
     @discardableResult
     func jump(to session: SessionData) -> Bool {
         let jumped = jumpToHost(of: session)
-        // The host app only gets you to the right window; Herdr then lands on the agent's own pane.
-        if let paneId = session.herdrPaneId {
-            HerdrService.shared.focus(paneId: paneId)
+        let target = TerminalBackends.target(herdrPaneId: session.herdrPaneId, terminal: session.terminal)
+        if target != .appOnly {
+            focusBackend(target)
             return true
         }
         return jumped
@@ -62,7 +65,12 @@ struct TerminalJumpService {
     }
 
     @discardableResult
+    /// Raises the terminal app hosting `processId` (used for agents found without hooks).
     func jump(toProcess processId: pid_t) -> Bool {
+        activateTerminal(hosting: processId)
+    }
+
+    func activateTerminal(hosting processId: pid_t) -> Bool {
         guard let hostProcessId = terminalProcessID(hosting: processId) else {
             return false
         }
@@ -87,7 +95,7 @@ struct TerminalJumpService {
         return URL(string: "codex://threads/\(encodedThreadId)")
     }
 
-    private func terminalProcessID(hosting processId: pid_t) -> pid_t? {
+    func terminalProcessID(hosting processId: pid_t) -> pid_t? {
         var currentProcessId = processId
         var visitedProcessIds = Set<pid_t>()
 

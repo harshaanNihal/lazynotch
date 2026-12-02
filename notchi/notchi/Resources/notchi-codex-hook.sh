@@ -201,6 +201,26 @@ herdr_pane_id = os.environ.get('HERDR_PANE_ID')
 if herdr_pane_id:
     output['herdr_pane_id'] = herdr_pane_id
 
+terminal = {
+    key: value
+    for key, value in (
+        (name, os.environ.get(name))
+        for name in (
+            'TERM_PROGRAM',
+            'TMUX',
+            'TMUX_PANE',
+            'ITERM_SESSION_ID',
+            'KITTY_WINDOW_ID',
+            'KITTY_LISTEN_ON',
+            'WEZTERM_PANE',
+            'WEZTERM_UNIX_SOCKET',
+        )
+    )
+    if value
+}
+if terminal:
+    output['terminal'] = terminal
+
 prompt = input_data.get('prompt')
 if prompt:
     output['user_prompt'] = prompt

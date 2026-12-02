@@ -61,6 +61,7 @@ struct CodexProviderAdapter: AgentProviderAdapter {
             permissionMode: envelope.permissionMode,
             interactive: envelope.interactive ?? true,
             herdrPaneId: envelope.herdrPaneId,
+            terminal: envelope.terminal,
             codexProcessId: envelope.codexProcessId,
             codexOrigin: envelope.codexOrigin
         )

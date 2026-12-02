@@ -366,6 +366,13 @@ final class SessionData: Identifiable {
         if let paneId, !paneId.isEmpty { herdrPaneId = paneId }
     }
 
+    /// Terminal environment metadata captured by hooks; kept once known.
+    private(set) var terminal: [String: String]?
+
+    func updateTerminal(_ terminal: [String: String]?) {
+        if let terminal, !terminal.isEmpty { self.terminal = terminal }
+    }
+
     func updateClaudeAccount(configDir: String?, transcriptPath: String?) {
         guard provider == .claude else { return }
         claudeConfigDir = configDir

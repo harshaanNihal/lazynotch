@@ -84,7 +84,9 @@ struct DispatchView: View {
                     .foregroundColor(statusIsError ? TerminalColors.red : TerminalColors.secondaryText)
             }
 
-            Text("Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
+            Text(HerdrService.isAvailable
+                ? "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task."
+                : "Opens a tmux window in the folder, starts Claude under the profile, and sends the task.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
             Spacer(minLength: 0)
@@ -111,6 +113,7 @@ struct DispatchView: View {
         guard let directory, let account = accounts.first(where: { $0.key == accountKey }) else { return }
         let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
         let shouldCreateWorktree = useNewWorktree
+        let useHerdr = HerdrService.isAvailable
         isSending = true
         status = nil
         statusIsError = false
@@ -118,7 +121,11 @@ struct DispatchView: View {
             do {
                 let targetDirectory = try await Task.detached { () -> URL in
                     if shouldCreateWorktree {
-                        guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
+                        if useHerdr {
+                            guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
+                        } else {
+                            guard TmuxService.checkAvailability() else { throw TmuxDispatchError.noRunningServer }
+                        }
                         guard !ClaudeAccountStore.excludedKeys().contains(account.key) else {
                             throw DispatchError.agentDidNotStart
                         }
@@ -127,12 +134,18 @@ struct DispatchView: View {
                     return directory
                 }.value
                 try await Task.detached {
-                    try await HerdrService.dispatch(task: text, directory: targetDirectory, account: account)
+                    if useHerdr {
+                        try await HerdrService.dispatch(task: text, directory: targetDirectory, account: account)
+                    } else {
+                        try TmuxService.dispatch(task: text, directory: targetDirectory, account: account)
+                    }
                 }.value
                 remember(directory)
                 task = ""
                 statusIsError = false
-                status = String(localized: "Started in a new Herdr tab. It joins the flock on its first event.")
+                status = useHerdr
+                    ? String(localized: "Started in a new Herdr tab. It joins the flock on its first event.")
+                    : String(localized: "Started in a new tmux window. It joins the flock on its first event.")
             } catch {
                 statusIsError = true
                 status = error.localizedDescription
