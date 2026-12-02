@@ -11,6 +11,7 @@ struct AppSettings {
     static let askShortcutKey = "askShortcut"
     static let nextBlockedShortcutKey = "nextBlockedShortcut"
     static let edgeFlashEnabledKey = "edgeFlashEnabled"
+    static let keepAwakeWhileAgentsWorkKey = "keepAwakeWhileAgentsWork"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"

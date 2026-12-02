@@ -26,19 +26,49 @@ final class FocusTimer {
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
+    static let defaultFocusMinutes = 25
+    nonisolated static let focusLengthMinutesKey = "focusLengthMinutes"
+    nonisolated static let allowedFocusMinutes = [15, 25, 45, 60]
+
     private(set) var phase: FocusPhase = .idle
     /// The kind an idle timer starts with next.
     var selectedKind: FocusKind = .focus
+    var focusMinutes: Int {
+        didSet {
+            let clamped = Self.allowedFocusMinutes.contains(focusMinutes) ? focusMinutes : Self.defaultFocusMinutes
+            if focusMinutes != clamped {
+                focusMinutes = clamped
+                return
+            }
+            defaults.set(focusMinutes, forKey: Self.focusLengthMinutesKey)
+        }
+    }
     private(set) var completedFocusSessionsToday = 0
+    private(set) var lastFocusCompletedAt: Date?
     /// Set when a run was started with a length other than its kind's default.
     private var customDuration: TimeInterval?
 
     private let defaults: UserDefaults
     private var completionTask: Task<Void, Never>?
+    private var sleepObserver: NSObjectProtocol?
 
-    init(defaults: UserDefaults = .standard) {
+    init(
+        defaults: UserDefaults = .standard,
+        workspaceNotificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter
+    ) {
         self.defaults = defaults
+        let storedMinutes = defaults.integer(forKey: Self.focusLengthMinutesKey)
+        self.focusMinutes = Self.allowedFocusMinutes.contains(storedMinutes) ? storedMinutes : Self.defaultFocusMinutes
         refreshCompletedCount()
+        sleepObserver = workspaceNotificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.pause()
+            }
+        }
     }
 
     var currentKind: FocusKind {
@@ -50,13 +80,14 @@ final class FocusTimer {
 
     /// The full length of the current run, for progress.
     var currentDuration: TimeInterval {
-        phase == .idle ? selectedKind.duration : customDuration ?? currentKind.duration
+        phase == .idle ? duration(for: selectedKind) : customDuration ?? duration(for: currentKind)
     }
 
     func start(_ kind: FocusKind, duration: TimeInterval? = nil) {
         selectedKind = kind
         customDuration = duration
-        run(kind: kind, endsAt: Date().addingTimeInterval(duration ?? kind.duration))
+        lastFocusCompletedAt = nil
+        run(kind: kind, endsAt: Date().addingTimeInterval(duration ?? self.duration(for: kind)))
     }
 
     func pause() {
@@ -70,16 +101,38 @@ final class FocusTimer {
         run(kind: kind, endsAt: Date().addingTimeInterval(remaining))
     }
 
+    func extend(by delta: TimeInterval) {
+        guard delta > 0 else { return }
+        switch phase {
+        case .idle:
+            return
+        case .running(let kind, let endsAt):
+            customDuration = currentDuration + delta
+            run(kind: kind, endsAt: endsAt.addingTimeInterval(delta))
+        case .paused(let kind, let remaining):
+            customDuration = currentDuration + delta
+            phase = .paused(kind: kind, remaining: remaining + delta)
+        }
+    }
+
     func reset() {
         completionTask?.cancel()
+        customDuration = nil
         phase = .idle
     }
 
     func remaining(at date: Date) -> TimeInterval {
         switch phase {
-        case .idle: selectedKind.duration
+        case .idle: duration(for: selectedKind)
         case .running(_, let endsAt): max(0, endsAt.timeIntervalSince(date))
         case .paused(_, let remaining): remaining
+        }
+    }
+
+    private func duration(for kind: FocusKind) -> TimeInterval {
+        switch kind {
+        case .focus: TimeInterval(focusMinutes * 60)
+        case .rest: kind.duration
         }
     }
 
@@ -105,9 +158,11 @@ final class FocusTimer {
 
     private func complete(_ kind: FocusKind) {
         phase = .idle
+        customDuration = nil
         NSSound(named: "Glass")?.play()
         switch kind {
         case .focus:
+            lastFocusCompletedAt = Date()
             let key = Self.countKey(for: Date())
             defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
             refreshCompletedCount()

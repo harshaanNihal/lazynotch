@@ -270,6 +270,10 @@ private struct PlannerFocusView: View {
         VStack(spacing: 12) {
             kindPicker
 
+            if isIdle && timer.selectedKind == .focus {
+                lengthPicker
+            }
+
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let remaining = timer.remaining(at: context.date)
                 VStack(spacing: 8) {
@@ -302,11 +306,38 @@ private struct PlannerFocusView: View {
 
     private var kindPicker: some View {
         HStack(spacing: 6) {
-            kindChip(.focus, title: "Focus · 25m")
+            kindChip(.focus, title: LocalizedStringKey("Focus · \(timer.focusMinutes)m"))
             kindChip(.rest, title: "Break · 5m")
         }
         .disabled(!isIdle)
         .opacity(isIdle ? 1 : 0.5)
+    }
+
+    private var lengthPicker: some View {
+        HStack(spacing: 6) {
+            ForEach(FocusTimer.allowedFocusMinutes, id: \.self) { minutes in
+                lengthChip(minutes)
+            }
+        }
+    }
+
+    private func lengthChip(_ minutes: Int) -> some View {
+        let isSelected = timer.focusMinutes == minutes
+        return Button(action: { timer.focusMinutes = minutes }) {
+            Text("\(minutes)m")
+                .panelFont(size: 10, weight: .semibold)
+                .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.dimmedText)
+                .padding(.horizontal, 8)
+                .frame(height: 20 * panelScale)
+                .background(
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(isSelected ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "\(minutes) minutes"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func kindChip(_ kind: FocusKind, title: LocalizedStringKey) -> some View {
@@ -357,9 +388,17 @@ private struct PlannerFocusView: View {
                 }
             case .running:
                 PanelPillButton(title: "Pause", systemImage: "pause.fill", action: timer.pause)
+                PanelPillButton(title: "+5", systemImage: "plus") {
+                    timer.extend(by: 5 * 60)
+                }
+                .accessibilityLabel(String(localized: "Add 5 minutes"))
                 PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
             case .paused:
                 PanelPillButton(title: "Resume", systemImage: "play.fill", action: timer.resume)
+                PanelPillButton(title: "+5", systemImage: "plus") {
+                    timer.extend(by: 5 * 60)
+                }
+                .accessibilityLabel(String(localized: "Add 5 minutes"))
                 PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
             }
         }

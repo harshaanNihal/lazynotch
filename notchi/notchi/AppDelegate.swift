@@ -60,6 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         observeWakeNotifications()
         startProviderServices()
         LocalServiceMonitor.shared.start()
+        if UserDefaults.standard.bool(forKey: AppSettings.keepAwakeWhileAgentsWorkKey) {
+            KeepAwake.shared.start()
+        }
         startUpdater()
         HerdrService.shared.startPolling()
         ProcessDiscoveryService.shared.start()
