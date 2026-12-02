@@ -87,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
                 NotificationCenter.default.post(name: .notchiLaunchHookInstallDidFinish, object: nil)
             }
             integrationCoordinator.start { event in
+                HookHealthService.shared.noteEvent(from: event.provider)
                 NotchiStateMachine.shared.handleEvent(event)
             }
             await ClaudeUsageService.shared.startPolling()
@@ -97,6 +98,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
             await CostHistoryStore.shared.start()
             await CostHistoryStore.sharedCodex.start()
             await CostHistoryStore.sharedDevin.start()
+            await MainActor.run {
+                HookHealthService.shared.start()
+            }
         }
     }
 

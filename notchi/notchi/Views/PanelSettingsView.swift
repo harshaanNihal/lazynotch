@@ -204,8 +204,18 @@ struct PanelSettingsView: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(ClaudeAccountStore.shared.accounts) { account in
                 claudeAccountRow(account)
+                if let healthItem = HookHealthService.shared.item(forClaudeAccountKey: account.key) {
+                    HookHealthRow(item: healthItem) {
+                        reconnectHook(healthItem)
+                    }
+                }
             }
             hookProviderRow(for: .codex, status: codexHooksStatus)
+            if let codexHealth = HookHealthService.shared.item(for: .codex) {
+                HookHealthRow(item: codexHealth) {
+                    reconnectHook(codexHealth)
+                }
+            }
             if codexHooksStatus == .installed, codexSetup?.readiness != .approved {
                 CodexHookSetupView(
                     setup: codexSetup,
@@ -215,6 +225,12 @@ struct PanelSettingsView: View {
                 )
             }
             hookProviderRow(for: .devin, status: devinHooksStatus)
+            if let devinHealth = HookHealthService.shared.item(for: .devin) {
+                HookHealthRow(item: devinHealth) {
+                    reconnectHook(devinHealth)
+                }
+            }
+            HookDiagnosticsCopyButton()
         }
         .padding(.vertical, SettingsLayout.pickerInset)
         .background(TerminalColors.subtleBackground)
@@ -330,6 +346,12 @@ struct PanelSettingsView: View {
         }
         claudeHooksEnabled = AppSettings.areHooksEnabled(for: .claude)
         claudeHooksStatus = IntegrationCoordinator.shared.installStatus(for: .claude)
+        HookHealthService.shared.refresh()
+    }
+
+    private func reconnectHook(_ item: HookHealthItem) {
+        HookHealthService.shared.reconnect(item)
+        refreshHookStatuses()
     }
 
     private var emotionAnalysisRow: some View {
