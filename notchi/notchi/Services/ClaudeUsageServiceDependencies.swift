@@ -49,7 +49,8 @@ extension ClaudeUsageServiceDependencies {
         setGlobalUsageEnabled: @escaping (Bool) -> Void = { AppSettings.isUsageEnabled = $0 },
         hasOtherAccountsWithNotchi: @escaping () -> Bool = {
             ClaudeAccountStore.hasAccountsWithNotchi(besides: ClaudeConfigDirectoryResolver.resolveWithoutProbing())
-        }
+        },
+        defaultAccountDirectory: @escaping () -> URL = { ClaudeConfigDirectoryResolver.resolveWithoutProbing() }
     ) -> Self {
         let service = account.credentialsService
         let snapshotKey = storageKey(recoverySnapshotKey, for: account)
@@ -130,7 +131,9 @@ extension ClaudeUsageServiceDependencies {
         let disabledKey = account.storageSuffix ?? defaultAccountDisabledKey
         let disabledAccounts = { Set(defaults.stringArray(forKey: usageDisabledAccountsKey) ?? []) }
         dependencies.isUsageEnabled = {
-            isGlobalUsageEnabled() && !disabledAccounts().contains(disabledKey)
+            !isAccountExcluded(account, defaultDirectory: defaultAccountDirectory, defaults: defaults)
+                && isGlobalUsageEnabled()
+                && !disabledAccounts().contains(disabledKey)
         }
         dependencies.setUsageEnabled = { enabled in
             var disabled = disabledAccounts()
@@ -144,6 +147,24 @@ extension ClaudeUsageServiceDependencies {
             }
         }
         return dependencies
+    }
+
+    nonisolated static func isAccountExcluded(
+        _ account: ClaudeUsageAccount,
+        defaultDirectory: () -> URL = { ClaudeConfigDirectoryResolver.resolveWithoutProbing() },
+        defaults: UserDefaults = .standard
+    ) -> Bool {
+        let excludedKeys = ClaudeAccountStore.excludedKeys(in: defaults)
+        guard !excludedKeys.isEmpty else { return false }
+        if account.storageSuffix == nil {
+            return excludedKeys.contains(ClaudeAccountStore.key(for: defaultDirectory()))
+        }
+        let preferences = ClaudeAccountStore.preferences(in: defaults)
+        return excludedKeys.contains { key in
+            let configDir = preferences[key]?.configDir ?? key
+            return ClaudeAccountStore.storageSuffix(for: key + "\n" + configDir) == account.storageSuffix
+                || KeychainManager.claudeCredentialsService(forConfigDir: configDir) == account.credentialsService
+        }
     }
 
     nonisolated private static func storageKey(_ base: String, for account: ClaudeUsageAccount) -> String {

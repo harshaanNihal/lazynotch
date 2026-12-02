@@ -69,6 +69,7 @@ struct PanelSettingsView: View {
     @State private var isCheckingCodex = false
     @State private var codexCheckRevision = 0
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
+    @State private var showingUsageConfirmation = false
     @ObservedObject private var updateManager = UpdateManager.shared
     private var usageConnected: Bool { ClaudeUsageServices.shared.isAnyAccountConnected }
 
@@ -126,6 +127,8 @@ struct PanelSettingsView: View {
             ClaudeAccountSettingsView(accountId: id)
         case .approvals:
             ApprovalsSettingsView()
+        case .privacy:
+            PrivacySettingsView()
         }
     }
 
@@ -137,6 +140,7 @@ struct PanelSettingsView: View {
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "network", title: "Local Services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
+                    navigationRow(icon: "lock.shield", title: "What NotchDeck touches", screen: .privacy)
                     Divider().background(Color.white.opacity(0.08))
                     integrationsSection
                     Divider().background(Color.white.opacity(0.08))
@@ -191,6 +195,19 @@ struct PanelSettingsView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            if showingUsageConfirmation {
+                LiveQuotaConfirmationCard(
+                    provider: .claude,
+                    onConfirm: {
+                        showingUsageConfirmation = false
+                        ClaudeUsageServices.shared.connectAndStartPolling()
+                    },
+                    onCancel: {
+                        showingUsageConfirmation = false
+                    }
+                )
+            }
         }
     }
 
@@ -456,7 +473,11 @@ struct PanelSettingsView: View {
     }
 
     private func connectUsage() {
-        ClaudeUsageServices.shared.connectAndStartPolling()
+        if AppSettings.isUsageEnabled {
+            ClaudeUsageServices.shared.connectAndStartPolling()
+        } else {
+            showingUsageConfirmation.toggle()
+        }
     }
 
     private func toggleHooksExpanded() {

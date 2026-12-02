@@ -18,13 +18,23 @@ final class ClaudeUsageServicesTests: XCTestCase {
     private var credentialReads: [ClaudeUsageAccount] = []
 
     private func makeRegistry(isUsageEnabled: Bool = false) -> ClaudeUsageServices {
-        defaultService = ClaudeUsageService(dependencies: Self.inertDependencies())
+        var enabled = isUsageEnabled
+        defaultService = ClaudeUsageService(dependencies: Self.inertDependencies(
+            isUsageEnabled: { enabled },
+            setUsageEnabled: { enabled = $0 }
+        ))
         return ClaudeUsageServices(
             defaultService: defaultService,
-            isUsageEnabled: { isUsageEnabled },
+            isUsageEnabled: { enabled },
+            isAccountExcluded: { _ in false },
             makeService: { [unowned self] account in
                 createdAccounts.append(account)
-                return ClaudeUsageService(dependencies: Self.inertDependencies { [unowned self] in credentialReads.append(account) })
+                return ClaudeUsageService(dependencies: Self.inertDependencies(
+                    isUsageEnabled: { enabled },
+                    setUsageEnabled: { enabled = $0 }
+                ) { [unowned self] in
+                    credentialReads.append(account)
+                })
             }
         )
     }
@@ -36,7 +46,11 @@ final class ClaudeUsageServicesTests: XCTestCase {
 
     private static let settleYields = 20
 
-    private static func inertDependencies(onCredentialRead: @escaping () -> Void = {}) -> ClaudeUsageServiceDependencies {
+    private static func inertDependencies(
+        isUsageEnabled: @escaping () -> Bool = { false },
+        setUsageEnabled: @escaping (Bool) -> Void = { _ in },
+        onCredentialRead: @escaping () -> Void = {}
+    ) -> ClaudeUsageServiceDependencies {
         ClaudeUsageServiceDependencies(
             fetchUsage: { _ in throw URLError(.notConnectedToInternet) },
             getOAuthTokenFromEnvironment: { nil },
@@ -52,8 +66,8 @@ final class ClaudeUsageServicesTests: XCTestCase {
             pollJitter: { 0 },
             now: { Date() },
             schedulePoll: { _, _ in InertPollTimer() },
-            isUsageEnabled: { false },
-            setUsageEnabled: { _ in },
+            isUsageEnabled: isUsageEnabled,
+            setUsageEnabled: setUsageEnabled,
             loadExtraUsageObservation: { nil },
             saveExtraUsageObservation: { _ in }
         )

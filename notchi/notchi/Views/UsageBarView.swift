@@ -16,6 +16,7 @@ struct UsageBarView: View {
     var paceKey: String? = nil
     var compact: Bool = false
     var isEnabled: Bool = AppSettings.isUsageEnabled
+    var connectPrompt: LocalizedStringKey = "Tap to show Claude usage"
     var onConnect: (() -> Void)?
     var onRetry: (() -> Void)?
     var onOpenDetail: (() -> Void)?
@@ -38,6 +39,7 @@ struct UsageBarView: View {
         paceKey: String? = nil,
         compact: Bool = false,
         isEnabled: Bool = AppSettings.isUsageEnabled,
+        connectPrompt: LocalizedStringKey = "Tap to show Claude usage",
         onConnect: (() -> Void)? = nil,
         onRetry: (() -> Void)? = nil,
         onOpenDetail: (() -> Void)? = nil
@@ -57,6 +59,7 @@ struct UsageBarView: View {
         self.paceKey = paceKey
         self.compact = compact
         self.isEnabled = isEnabled
+        self.connectPrompt = connectPrompt
         self.onConnect = onConnect
         self.onRetry = onRetry
         self.onOpenDetail = onOpenDetail
@@ -150,13 +153,14 @@ struct UsageBarView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "lock.shield")
                         .panelFont(size: 10)
-                    Text("Tap to show Claude usage")
+                    Text(connectPrompt)
                         .panelFont(size: 11, weight: .medium)
                 }
                 .foregroundColor(TerminalColors.dimmedText)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(connectPrompt))
             .padding(.top, 3)
             .padding(.leading, 2)
             .padding(.bottom, -7)

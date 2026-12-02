@@ -1,0 +1,296 @@
+import Foundation
+
+struct UninstallReport: Equatable, Sendable {
+    var removedItems: [String] = []
+    var errors: [String] = []
+
+    var succeeded: Bool { errors.isEmpty }
+}
+
+struct Uninstaller {
+    typealias HookAccountAction = @MainActor (ClaudeAccount) throws -> Void
+    typealias StepAction = @MainActor () throws -> Void
+    typealias KeychainDeleteAction = @MainActor (_ service: String, _ account: String) throws -> Bool
+    typealias DirectoryDeleteAction = @MainActor (_ url: URL) throws -> Void
+
+    struct Dependencies {
+        var refreshClaudeAccounts: @MainActor () -> [ClaudeAccount]
+        var excludedAccountKeys: @MainActor () -> Set<String>
+        var isClaudeHookInstalled: @MainActor (URL) -> Bool
+        var removeClaudeHooks: HookAccountAction
+        var sharedHookScriptURL: () -> URL
+        var fileExists: (URL) -> Bool
+        var removeFile: (URL) throws -> Void
+        var setClaudeHooksDisabled: @MainActor () -> Void
+
+        var isCodexInstalled: @MainActor () -> Bool
+        var uninstallCodex: StepAction
+        var isDevinInstalled: @MainActor () -> Bool
+        var uninstallDevin: StepAction
+
+        var stopServices: StepAction
+        var deleteKeychainItem: KeychainDeleteAction
+        var applicationSupportDirectory: () -> URL?
+        var cachesDirectory: () -> URL?
+        var homeDirectory: () -> URL
+        var deleteDirectory: DirectoryDeleteAction
+        var bundleIdentifier: () -> String?
+        var removeUserDefaultsDomain: @MainActor (String) throws -> Void
+
+        @MainActor static var live: Dependencies {
+            Dependencies(
+                refreshClaudeAccounts: {
+                    ClaudeAccountStore.shared.refresh()
+                    return ClaudeAccountStore.shared.accounts
+                },
+                excludedAccountKeys: { ClaudeAccountStore.excludedKeys() },
+                isClaudeHookInstalled: { HookInstaller.isHookInstalled(inAccount: $0) },
+                removeClaudeHooks: { account in
+                    if !ClaudeAccountStore.shared.setNotchiEnabled(false, for: account) {
+                        throw UninstallError.stepFailed("Failed to remove hooks from \(Self.abbreviate(account.directory.appendingPathComponent("settings.json")))")
+                    }
+                },
+                sharedHookScriptURL: { HookInstaller.sharedHookScriptURL() },
+                fileExists: { FileManager.default.fileExists(atPath: $0.path) },
+                removeFile: { try FileManager.default.removeItem(at: $0) },
+                setClaudeHooksDisabled: { AppSettings.setHooksEnabled(false, for: .claude) },
+                isCodexInstalled: { IntegrationCoordinator.shared.isInstalled(for: .codex) },
+                uninstallCodex: {
+                    CodexHookInstaller.uninstall()
+                    CodexHookInstaller.removeAddedFeatureFlagIfNeeded()
+                    AppSettings.setHooksEnabled(false, for: .codex)
+                },
+                isDevinInstalled: { IntegrationCoordinator.shared.isInstalled(for: .devin) },
+                uninstallDevin: {
+                    DevinHookInstaller.uninstall()
+                    AppSettings.setHooksEnabled(false, for: .devin)
+                },
+                stopServices: {
+                    IntegrationCoordinator.shared.stop()
+                    ClaudeUsageService.shared.stopPolling()
+                    ClaudeUsageServices.shared.stopPolling()
+                    CodexUsageService.shared.stopPolling()
+                    DevinUsageService.shared.stopPolling()
+                    ClipboardHistory.shared.stop()
+                    CostHistoryStore.shared.stop()
+                    CostHistoryStore.sharedCodex.stop()
+                    CostHistoryStore.sharedDevin.stop()
+                },
+                deleteKeychainItem: { service, account in
+                    KeychainManager.deleteItem(service: service, account: account)
+                },
+                applicationSupportDirectory: {
+                    FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+                },
+                cachesDirectory: {
+                    FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+                },
+                homeDirectory: { FileManager.default.homeDirectoryForCurrentUser },
+                deleteDirectory: { try FileManager.default.removeItem(at: $0) },
+                bundleIdentifier: { Bundle.main.bundleIdentifier },
+                removeUserDefaultsDomain: { domain in
+                    UserDefaults.standard.removePersistentDomain(forName: domain)
+                }
+            )
+        }
+
+        static func abbreviate(_ url: URL) -> String {
+            (url.path as NSString).abbreviatingWithTildeInPath
+        }
+    }
+
+    enum UninstallError: LocalizedError {
+        case stepFailed(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .stepFailed(let message): message
+            }
+        }
+    }
+
+    private let dependencies: Dependencies
+
+    @MainActor
+    init(dependencies: Dependencies = .live) {
+        self.dependencies = dependencies
+    }
+
+    @MainActor
+    @discardableResult
+    func removeAllHooks() -> UninstallReport {
+        var report = UninstallReport()
+        performHookRemoval(into: &report)
+        return report
+    }
+
+    @MainActor
+    @discardableResult
+    func uninstall() -> UninstallReport {
+        var report = UninstallReport()
+
+        // 1. Remove hooks only from non-excluded accounts and providers that have NotchDeck hooks.
+        performHookRemoval(into: &report)
+
+        // 2. Delete NotchDeck's own Keychain items only (never "Claude Code-credentials").
+        performKeychainCleanup(into: &report)
+
+        // 3. Stop socket server and delete ~/Library/Application Support/Notchi/, ~/Library/Caches/CostUsage/, ~/.notchi/.
+        runStep(label: "Stop background services", into: &report) {
+            try dependencies.stopServices()
+        }
+        performDirectoryCleanup(into: &report)
+
+        // 4. Remove the app's UserDefaults domain.
+        if let bundleID = dependencies.bundleIdentifier(), !bundleID.isEmpty {
+            runStep(
+                label: "Remove preferences (\(bundleID))",
+                removedItem: String(localized: "Preferences (\(bundleID))"),
+                into: &report
+            ) {
+                try dependencies.removeUserDefaultsDomain(bundleID)
+            }
+        }
+
+        return report
+    }
+
+    @MainActor
+    private func performHookRemoval(into report: inout UninstallReport) {
+        let excluded = dependencies.excludedAccountKeys()
+        let accounts = dependencies.refreshClaudeAccounts()
+        for account in accounts where !excluded.contains(account.key) {
+            guard dependencies.isClaudeHookInstalled(account.directory) else { continue }
+            let settingsPath = Dependencies.abbreviate(account.directory.appendingPathComponent("settings.json"))
+            runStep(label: "Remove Claude hooks (\(settingsPath))", removedItem: settingsPath, into: &report) {
+                try dependencies.removeClaudeHooks(account)
+            }
+        }
+
+        let sharedScript = dependencies.sharedHookScriptURL()
+        if dependencies.fileExists(sharedScript) {
+            let scriptPath = Dependencies.abbreviate(sharedScript)
+            runStep(label: "Remove shared hook script (\(scriptPath))", removedItem: scriptPath, into: &report) {
+                try dependencies.removeFile(sharedScript)
+            }
+        }
+        dependencies.setClaudeHooksDisabled()
+
+        if dependencies.isCodexInstalled() {
+            let codexPath = Dependencies.abbreviate(CodexHookInstaller.hooksJSONURL)
+            runStep(label: "Remove Codex hooks (\(codexPath))", removedItem: codexPath, into: &report) {
+                try dependencies.uninstallCodex()
+            }
+        }
+
+        if dependencies.isDevinInstalled() {
+            let devinPath = Dependencies.abbreviate(DevinHookInstaller.configURL)
+            runStep(label: "Remove Devin hooks (\(devinPath))", removedItem: devinPath, into: &report) {
+                try dependencies.uninstallDevin()
+            }
+        }
+    }
+
+    @MainActor
+    private func performKeychainCleanup(into report: inout UninstallReport) {
+        let service = LegacyCleanup.legacyKeychainService
+        var removedAny = false
+        for account in LegacyCleanup.legacyKeychainAccounts {
+            if runStep(label: "Delete Keychain item (\(service): \(account))", into: &report, {
+                let ok = try dependencies.deleteKeychainItem(service, account)
+                if !ok {
+                    throw UninstallError.stepFailed("Keychain delete failed for \(account)")
+                }
+            }) {
+                removedAny = true
+            }
+        }
+        if removedAny {
+            report.removedItems.append(String(localized: "Keychain items (\(service))"))
+        }
+    }
+
+    @MainActor
+    private func performDirectoryCleanup(into report: inout UninstallReport) {
+        let targets = [
+            Self.validatedApplicationSupportNotchiURL(in: dependencies.applicationSupportDirectory()),
+            Self.validatedCachesCostUsageURL(in: dependencies.cachesDirectory()),
+            Self.validatedFallbackNotchiURL(in: dependencies.homeDirectory()),
+        ].compactMap { $0 }
+
+        for url in targets where dependencies.fileExists(url) {
+            let displayPath = Dependencies.abbreviate(url)
+            runStep(label: "Delete \(displayPath)", removedItem: displayPath, into: &report) {
+                try dependencies.deleteDirectory(url)
+            }
+        }
+    }
+
+    @MainActor
+    @discardableResult
+    private func runStep(
+        label: String,
+        removedItem: String? = nil,
+        into report: inout UninstallReport,
+        _ work: () throws -> Void
+    ) -> Bool {
+        do {
+            try work()
+            if let removedItem {
+                report.removedItems.append(removedItem)
+            }
+            return true
+        } catch {
+            report.errors.append("\(label): \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    // MARK: - Path Validation
+
+    nonisolated static func validatedApplicationSupportNotchiURL(in applicationSupport: URL?) -> URL? {
+        validatedChildURL(named: "Notchi", in: applicationSupport)
+    }
+
+    nonisolated static func validatedCachesCostUsageURL(in caches: URL?) -> URL? {
+        validatedChildURL(named: "CostUsage", in: caches)
+    }
+
+    nonisolated static func validatedFallbackNotchiURL(in home: URL) -> URL? {
+        validatedChildURL(named: ".notchi", in: home)
+    }
+
+    nonisolated private static func validatedChildURL(named name: String, in parent: URL?) -> URL? {
+        guard let parent else { return nil }
+        let candidate = parent.appendingPathComponent(name, isDirectory: true)
+        guard candidate.lastPathComponent == name,
+              candidate.deletingLastPathComponent().standardizedFileURL == parent.standardizedFileURL else {
+            return nil
+        }
+        return candidate
+    }
+
+    /// Config files on this Mac that currently contain NotchDeck hooks (abbreviated with `~`).
+    @MainActor
+    static func installedHookConfigPaths(
+        accounts: [ClaudeAccount] = ClaudeAccountStore.shared.accounts,
+        excludedKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
+        isClaudeHookInstalled: (URL) -> Bool = { HookInstaller.isHookInstalled(inAccount: $0) },
+        isCodexInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .codex) },
+        isDevinInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .devin) }
+    ) -> [String] {
+        var paths: [String] = []
+        for account in accounts where !excludedKeys.contains(account.key) {
+            if isClaudeHookInstalled(account.directory) {
+                paths.append(Dependencies.abbreviate(account.directory.appendingPathComponent("settings.json")))
+            }
+        }
+        if isCodexInstalled() {
+            paths.append(Dependencies.abbreviate(CodexHookInstaller.hooksJSONURL))
+        }
+        if isDevinInstalled() {
+            paths.append(Dependencies.abbreviate(DevinHookInstaller.configURL))
+        }
+        return paths
+    }
+}

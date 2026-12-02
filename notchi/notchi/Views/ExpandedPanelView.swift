@@ -40,6 +40,7 @@ struct ExpandedPanelView: View {
     @Environment(\.panelScale) private var panelScale
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
     @State private var hooksInstalled: Bool?
+    @State private var pendingLiveQuotaConfirmation: LiveQuotaProvider?
 
     static let compactHeaderClearance: CGFloat = 0
     static let compactFeedMaxHeight: CGFloat = 320
@@ -294,7 +295,8 @@ struct ExpandedPanelView: View {
             codex: codex,
             devin: devin,
             lastUsedProvider: AppSettings.lastUsedAgentProvider,
-            claudeUsageEnabled: claudeUsageService.isUsageEnabled
+            claudeUsageEnabled: claudeUsageService.isUsageEnabled,
+            codexUsageEnabled: codexUsageService.isUsageEnabled
         )
     }
 
@@ -380,9 +382,29 @@ struct ExpandedPanelView: View {
 
                         if !isShowingUsageDetail && visibleAuxPage == nil {
                             LocalServiceLightsView()
-                            sharedUsageBar
+                            if let confirmation = pendingLiveQuotaConfirmation {
+                                LiveQuotaConfirmationCard(
+                                    provider: confirmation,
+                                    onConfirm: {
+                                        pendingLiveQuotaConfirmation = nil
+                                        switch confirmation {
+                                        case .claude:
+                                            ClaudeUsageServices.shared.connectAndStartPolling()
+                                        case .codex:
+                                            CodexUsageService.shared.connectAndStartPolling()
+                                        }
+                                    },
+                                    onCancel: {
+                                        pendingLiveQuotaConfirmation = nil
+                                    }
+                                )
                                 .padding(.horizontal, 12)
-                                .padding(.bottom, 5)
+                                .padding(.bottom, 6)
+                            } else {
+                                sharedUsageBar
+                                    .padding(.horizontal, 12)
+                                    .padding(.bottom, 5)
+                            }
                         }
                     }
                 }
@@ -407,6 +429,7 @@ struct ExpandedPanelView: View {
             if isShowing {
                 showingUsageDetail = false
                 auxPage = nil
+                pendingLiveQuotaConfirmation = nil
             }
         }
     }
@@ -645,11 +668,14 @@ struct ExpandedPanelView: View {
                 paceKey: state.provider == .claude ? UsagePaceStore.claudeKey(for: claudeUsageService) : state.provider.rawValue,
                 compact: !shouldShowSessionPicker && panelMode == .islandOnly,
                 isEnabled: state.isProviderSpecific
-                    ? Self.sharedUsageBarIsEnabled(provider: state.provider, appUsageEnabled: claudeUsageService.isUsageEnabled)
+                    ? Self.sharedUsageBarIsEnabled(
+                        provider: state.provider,
+                        appUsageEnabled: claudeUsageService.isUsageEnabled,
+                        codexUsageEnabled: codexUsageService.isUsageEnabled
+                    )
                     : true,
-                onConnect: state.provider == .claude && state.isProviderSpecific ? {
-                    ClaudeUsageServices.shared.connectAndStartPolling()
-                } : nil,
+                connectPrompt: state.provider == .codex ? "Tap to show Codex usage" : "Tap to show Claude usage",
+                onConnect: connectHandler(for: state),
                 onRetry: state.provider == .claude && state.isProviderSpecific ? { claudeUsageService.retryNow() } : nil,
                 onOpenDetail: hasUsageDetailData ? {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
@@ -658,6 +684,30 @@ struct ExpandedPanelView: View {
                     }
                 } : nil
             )
+        }
+    }
+
+    private func connectHandler(for state: SharedUsageBarState) -> (() -> Void)? {
+        guard state.isProviderSpecific else { return nil }
+        switch state.provider {
+        case .claude:
+            return {
+                if AppSettings.isUsageEnabled {
+                    ClaudeUsageServices.shared.connectAndStartPolling()
+                } else {
+                    pendingLiveQuotaConfirmation = .claude
+                }
+            }
+        case .codex:
+            return {
+                if AppSettings.isCodexUsageEnabled {
+                    CodexUsageService.shared.connectAndStartPolling()
+                } else {
+                    pendingLiveQuotaConfirmation = .codex
+                }
+            }
+        case .devin:
+            return nil
         }
     }
 

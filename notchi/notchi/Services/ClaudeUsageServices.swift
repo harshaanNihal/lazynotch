@@ -8,6 +8,7 @@ final class ClaudeUsageServices {
 
     private let defaultService: ClaudeUsageService
     private let isUsageEnabled: () -> Bool
+    private let isAccountExcluded: (ClaudeUsageAccount) -> Bool
     private let makeService: @MainActor (ClaudeUsageAccount) -> ClaudeUsageService
     private var services: [ClaudeUsageAccount: ClaudeUsageService] = [:]
     /// Accounts with notchi on; a view can still look up a switched-off account, but it isn't polled.
@@ -16,12 +17,16 @@ final class ClaudeUsageServices {
     init(
         defaultService: ClaudeUsageService = .shared,
         isUsageEnabled: @escaping () -> Bool = { AppSettings.isUsageEnabled },
+        isAccountExcluded: @escaping (ClaudeUsageAccount) -> Bool = {
+            ClaudeUsageServiceDependencies.isAccountExcluded($0)
+        },
         makeService: @escaping @MainActor (ClaudeUsageAccount) -> ClaudeUsageService = {
             ClaudeUsageService(dependencies: .live(for: $0))
         }
     ) {
         self.defaultService = defaultService
         self.isUsageEnabled = isUsageEnabled
+        self.isAccountExcluded = isAccountExcluded
         self.makeService = makeService
     }
 
@@ -42,7 +47,7 @@ final class ClaudeUsageServices {
     }
 
     func sync(with accounts: [ClaudeUsageAccount]) {
-        let wanted = Set(accounts).subtracting([.default])
+        let wanted = Set(accounts).subtracting([.default]).filter { !isAccountExcluded($0) }
         for (account, service) in services where !wanted.contains(account) {
             service.stopPolling()
             services[account] = nil
@@ -61,7 +66,8 @@ final class ClaudeUsageServices {
     /// The usage service for a Claude session's account, or the most recently active account when
     /// there's no Claude session; nil for the default account, whose service callers already hold.
     func service(forSession session: SessionData?, accounts: ClaudeAccountStore = .shared) -> ClaudeUsageService? {
-        guard let account = account(forSession: session, accounts: accounts) else { return nil }
+        guard let account = account(forSession: session, accounts: accounts),
+              !accounts.isExcluded(account) else { return nil }
         let usageAccount = accounts.usageAccount(for: account)
         return usageAccount == .default ? nil : service(for: usageAccount)
     }

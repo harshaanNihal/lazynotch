@@ -47,7 +47,14 @@ struct CodexHookInstaller {
             logger: codexHookLogger
         ) else { return false }
 
-        return updateHookConfigs(hooksJSONAt: hooksJSONURL, configAt: configURL, command: hookCommand)
+        let hadFeatureFlag = isFeatureEnabled(in: try? String(contentsOf: configURL, encoding: .utf8))
+        guard updateHookConfigs(hooksJSONAt: hooksJSONURL, configAt: configURL, command: hookCommand) else {
+            return false
+        }
+        if !hadFeatureFlag, isFeatureEnabled(in: try? String(contentsOf: configURL, encoding: .utf8)) {
+            AppSettings.setCodexAddedHooksFeatureFlag(true)
+        }
+        return true
     }
 
     nonisolated static func updateHookConfigs(hooksJSONAt hooksURL: URL, configAt configURL: URL, command: String) -> Bool {
@@ -103,6 +110,7 @@ struct CodexHookInstaller {
     private nonisolated static let legacyKeyLinePattern = #"(?m)^[ \t]*codex_hooks[ \t]*=[^\r\n]*\r?\n?"#
     private nonisolated static let featuresHeaderPattern = #"(?m)^\[features\][ \t]*(#[^\r\n]*)?\r?$"#
     private nonisolated static let enabledPattern = #"(?m)^[ \t]*hooks[ \t]*=[ \t]*true[ \t]*(#[^\r\n]*)?\r?$"#
+    private nonisolated static let enabledLinePattern = #"(?m)^[ \t]*hooks[ \t]*=[ \t]*true[ \t]*(#[^\r\n]*)?(\r?\n|$)"#
 
     nonisolated static func upsertFeatureFlag(in existingContents: String?) -> String {
         var text = existingContents ?? ""
@@ -125,6 +133,67 @@ struct CodexHookInstaller {
         }
         text.replaceSubrange(section, with: body)
         return text
+    }
+
+    nonisolated static func removeFeatureFlag(in existingContents: String) -> String {
+        var text = existingContents
+        guard text.range(of: featuresHeaderPattern, options: .regularExpression) != nil,
+              let section = featuresSectionBodyRange(in: &text),
+              let flagRange = text[section].range(of: enabledLinePattern, options: .regularExpression) else {
+            return existingContents
+        }
+
+        text.removeSubrange(flagRange)
+
+        // If NotchDeck's [features] section is now empty, drop the header too.
+        if let updatedHeader = text.range(of: featuresHeaderPattern, options: .regularExpression),
+           let updatedSection = featuresSectionBodyRange(in: &text),
+           text[updatedSection].allSatisfy({ $0.isWhitespace }) {
+            var removeStart = updatedHeader.lowerBound
+            let removeEnd = updatedSection.upperBound
+            if removeStart > text.startIndex {
+                let before = text[..<removeStart]
+                if before == "\r\n" || before == "\n" {
+                    removeStart = text.startIndex
+                } else if before.hasSuffix("\r\n\r\n") {
+                    removeStart = text.index(removeStart, offsetBy: -2)
+                } else if before.hasSuffix("\n\n") {
+                    removeStart = text.index(removeStart, offsetBy: -1)
+                }
+            }
+            text.removeSubrange(removeStart..<removeEnd)
+        }
+        return text
+    }
+
+    nonisolated static func hasAnyHooks(in hooksData: Data?) -> Bool {
+        guard let hooksData,
+              let json = try? JSONSerialization.jsonObject(with: hooksData) as? [String: Any],
+              let hooks = json["hooks"] as? [String: Any] else {
+            return false
+        }
+        return !hooks.isEmpty
+    }
+
+    nonisolated static func removeAddedFeatureFlagIfNeeded(
+        defaults: UserDefaults = .standard,
+        hooksJSONAt hooksURL: URL = hooksJSONURL,
+        configAt configURL: URL = configURL
+    ) {
+        guard AppSettings.codexAddedHooksFeatureFlag(in: defaults) else { return }
+        defer { AppSettings.setCodexAddedHooksFeatureFlag(false, in: defaults) }
+        guard !hasAnyHooks(in: try? Data(contentsOf: hooksURL)),
+              let existingContents = try? String(contentsOf: configURL, encoding: .utf8),
+              isFeatureEnabled(in: existingContents) else {
+            return
+        }
+        let updated = removeFeatureFlag(in: existingContents)
+        guard updated != existingContents else { return }
+        do {
+            try HookFile.writeConfig(Data(updated.utf8), to: configURL)
+        } catch {
+            codexHookLogger.error("Failed to clean up Codex config.toml: \(error.localizedDescription)")
+        }
     }
 
     private nonisolated static func featuresSectionBodyRange(in text: inout String) -> Range<String.Index>? {

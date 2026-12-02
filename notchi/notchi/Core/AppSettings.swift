@@ -25,9 +25,42 @@ struct AppSettings {
     private static let previousSoundKey = "previousNotificationSound"
     private static let previousSoundSelectionKey = "previousNotificationSoundSelection"
     private static let isUsageEnabledKey = "isUsageEnabled"
+    static let isCodexUsageEnabledKey = "isCodexUsageEnabled"
+    nonisolated static let codexAddedHooksFeatureFlagKey = "codexAddedHooksFeatureFlag"
     private static let claudeExtraUsageObservationKey = "claudeExtraUsageObservation"
     private static let lastUsedAgentProviderKey = "lastUsedAgentProvider"
     nonisolated private static let agentHooksDisabledProvidersKey = "agentHooksDisabledProviders"
+
+    private static let priorInstallMarkerKeys: [String] = [
+        LegacyCleanup.completedKey,
+        isUsageEnabledKey,
+        showSpriteWhenIdleKey,
+        islandBackgroundKey,
+        showGrassIslandKey,
+        showGitBranchAndPullRequestKey,
+        sleepRetirementKey,
+        expandOnHoverKey,
+        panelToggleShortcutKey,
+        askShortcutKey,
+        notchLeftContentKey,
+        notchRightContentKey,
+        expandedPanelScaleKey,
+        mainUsageBarPeriodKey,
+        showDaySectionKey,
+        showRewriteSectionKey,
+        showDispatchSectionKey,
+        localServicesKey,
+        notificationSoundKey,
+        notificationSoundSelectionKey,
+        customNotificationSoundsKey,
+        isMutedKey,
+        claudeExtraUsageObservationKey,
+        lastUsedAgentProviderKey,
+        agentHooksDisabledProvidersKey,
+        "claudeAccountsWithNotchi",
+        "claudeAccountPreferences",
+        ClaudeAccountStore.excludedAccountsKey,
+    ]
 
     nonisolated static func areHooksEnabled(for provider: AgentProvider) -> Bool {
         let disabledProviders = UserDefaults.standard.stringArray(forKey: agentHooksDisabledProvidersKey) ?? []
@@ -47,6 +80,45 @@ struct AppSettings {
     static var isUsageEnabled: Bool {
         get { UserDefaults.standard.bool(forKey: isUsageEnabledKey) }
         set { UserDefaults.standard.set(newValue, forKey: isUsageEnabledKey) }
+    }
+
+    /// Absent on fresh installs defaults to false; absent on upgrades with prior defaults keeps true.
+    static func isCodexUsageEnabled(
+        in defaults: UserDefaults,
+        domainName: String? = Bundle.main.bundleIdentifier
+    ) -> Bool {
+        if defaults.object(forKey: isCodexUsageEnabledKey) != nil {
+            return defaults.bool(forKey: isCodexUsageEnabledKey)
+        }
+        return hasPriorDefaults(in: defaults, domainName: domainName)
+    }
+
+    static var isCodexUsageEnabled: Bool {
+        get { isCodexUsageEnabled(in: .standard) }
+        set { UserDefaults.standard.set(newValue, forKey: isCodexUsageEnabledKey) }
+    }
+
+    static func hasPriorDefaults(
+        in defaults: UserDefaults,
+        domainName: String? = Bundle.main.bundleIdentifier
+    ) -> Bool {
+        guard let domainName, !domainName.isEmpty,
+              let persisted = defaults.persistentDomain(forName: domainName) else {
+            return false
+        }
+        return priorInstallMarkerKeys.contains { persisted[$0] != nil }
+    }
+
+    nonisolated static func codexAddedHooksFeatureFlag(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: codexAddedHooksFeatureFlagKey)
+    }
+
+    nonisolated static func setCodexAddedHooksFeatureFlag(_ added: Bool, in defaults: UserDefaults = .standard) {
+        if added {
+            defaults.set(true, forKey: codexAddedHooksFeatureFlagKey)
+        } else {
+            defaults.removeObject(forKey: codexAddedHooksFeatureFlagKey)
+        }
     }
 
     static var notchLeftContent: NotchSlotContent {
@@ -107,7 +179,14 @@ struct AppSettings {
         set { UserDefaults.standard.set(newValue.rawValue, forKey: expandedPanelScaleKey) }
     }
 
-    static func registerDefaults(in defaults: UserDefaults = .standard) {
+    static func registerDefaults(
+        in defaults: UserDefaults = .standard,
+        domainName: String? = Bundle.main.bundleIdentifier
+    ) {
+        // Materialize before registering volatile defaults so fresh installs aren't mistaken for upgrades.
+        if defaults.object(forKey: isCodexUsageEnabledKey) == nil {
+            defaults.set(hasPriorDefaults(in: defaults, domainName: domainName), forKey: isCodexUsageEnabledKey)
+        }
         defaults.register(defaults: [
             showSpriteWhenIdleKey: true,
             showGrassIslandKey: true,
