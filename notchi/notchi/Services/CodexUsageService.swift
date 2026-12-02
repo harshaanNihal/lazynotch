@@ -182,6 +182,7 @@ final class CodexUsageService {
 
         let observedAt = dependencies.now()
         currentUsage = unexpiredOnly(fetched.session, now: observedAt)
+        if let sessionUsage = currentUsage { UsagePaceStore.shared.record(key: AgentProvider.codex.rawValue, percent: Double(sessionUsage.usagePercentage), at: observedAt) }
         currentWeeklyUsage = unexpiredOnly(fetched.weekly, now: observedAt)
         currentReviewsUsage = unexpiredOnly(fetched.reviews, now: observedAt)
         hasUnlimitedCredits = fetched.hasUnlimitedCredits

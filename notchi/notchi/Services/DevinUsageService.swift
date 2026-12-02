@@ -68,6 +68,7 @@ final class DevinUsageService {
         let usage = await Task.detached(priority: .utility) { readUsage(observedAt) }.value
 
         currentUsage = usage?.daily
+        if let daily = currentUsage { UsagePaceStore.shared.record(key: AgentProvider.devin.rawValue, percent: Double(daily.usagePercentage), at: observedAt) }
         currentWeeklyUsage = usage?.weekly
         planName = usage?.planName
         hasNoQuota = usage?.hasNoQuota ?? false

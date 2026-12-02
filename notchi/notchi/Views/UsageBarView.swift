@@ -13,6 +13,7 @@ struct UsageBarView: View {
     let recoveryAction: ClaudeUsageRecoveryAction
     let label: String
     var resetLabelPrefix: String?
+    var paceKey: String? = nil
     var compact: Bool = false
     var isEnabled: Bool = AppSettings.isUsageEnabled
     var onConnect: (() -> Void)?
@@ -34,6 +35,7 @@ struct UsageBarView: View {
         recoveryAction: ClaudeUsageRecoveryAction,
         label: String = String(localized: "Claude Usage"),
         resetLabelPrefix: String? = nil,
+        paceKey: String? = nil,
         compact: Bool = false,
         isEnabled: Bool = AppSettings.isUsageEnabled,
         onConnect: (() -> Void)? = nil,
@@ -52,6 +54,7 @@ struct UsageBarView: View {
         self.recoveryAction = recoveryAction
         self.label = label
         self.resetLabelPrefix = resetLabelPrefix
+        self.paceKey = paceKey
         self.compact = compact
         self.isEnabled = isEnabled
         self.onConnect = onConnect
@@ -184,6 +187,18 @@ struct UsageBarView: View {
                             Text("• \(statusMessage)")
                                 .panelFont(size: 10)
                                 .foregroundColor(Color.white.opacity(0.35))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        } else if !isStale,
+                                  let paceKey,
+                                  let minutesLeft = UsagePaceStore.shared.minutesLeft(
+                                      key: paceKey,
+                                      now: Date(),
+                                      resetsAt: usage.resetDate
+                                  ) {
+                            Text("• \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
+                                .panelFont(size: 10)
+                                .foregroundColor(TerminalColors.secondaryText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         }
