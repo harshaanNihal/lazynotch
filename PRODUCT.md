@@ -7,13 +7,13 @@
 macos (native SwiftUI, AppKit panel anchored to the MacBook notch; not iOS, not web)
 
 ## Users
-One person: the owner, a developer who runs many coding agents in parallel (Claude Code across several profiles, Antigravity, the Herdr terminal multiplexer) and keeps their day in macOS Calendar and Reminders. The notch is glanced at constantly while working in other apps, and opened for a few seconds at a time.
+Developers on notched MacBooks who run several coding agents at once (Claude Code, Codex, Devin; optionally inside the Herdr terminal multiplexer, which also surfaces agents like Antigravity) and keep their day in macOS Calendar and Reminders. The notch is glanced at constantly while working in other apps, and opened for a few seconds at a time. It started as one developer's personal fork and is planned to ship to others (2026-12-02), so nothing may assume one person's setup.
 
 ## Product Purpose
 A personal command surface in the notch. It shows what the agent fleet is doing and what it needs, holds today's plan and focus, and rewrites clipboard text on demand. Success: the owner rarely has to switch to a terminal to know whether an agent is blocked, and never loses track of the day.
 
 ## Positioning
-Built for one person's setup, not a general notch utility: hooked directly into the owner's agent CLIs and profiles, scoped to their personal Claude profile only, with sections the owner turns on and off.
+An agent-first notch: hooked directly into the user's agent CLIs and Claude profiles (with per-profile "Never touch"), Herdr-aware when Herdr is present, with optional sections the user turns on and off. Not a general media/clipboard notch utility.
 
 ## Operating Context
 - Lives in the ~185pt-wide MacBook notch. The closed state has only small side ears; the expanded panel drops down below it.
@@ -22,11 +22,11 @@ Built for one person's setup, not a general notch utility: hooked directly into 
 - Local, ad-hoc signed builds via `scripts/build-local.sh --install`; TCC prompts recur after each rebuild.
 
 ## Capabilities and Constraints
-- Sections (confirmed, 2026-12-02): **Agent fleet** (sessions, activity, permission requests, usage/cost), **Day & focus** (calendar, reminders, focus timer, notes), **Rewrite** (formerly "Ask"/writing helper: clipboard rewrite chips + custom instruction, global shortcut Opt-Cmd-R).
+- Sections: **Fleet** (agents as creatures, activity, permission requests, usage/cost, signals, local service lights), **Day** (calendar, reminders, focus timer, notes), **Rewrite** (clipboard rewrite chips incl. user chips, clipboard history, `>` commands; Opt-Cmd-R), **Dispatch** (start a Claude agent in a Herdr tab; only with Herdr).
 - Sections must be **customizable**: each can be enabled or disabled in Settings; disabled sections disappear from the panel.
-- Markets/Project A integration was not selected.
 - Bundle identifier stays `com.ruban.notchi` (preferences and hook scoping depend on it).
-- Must never touch the work Claude profile `~/.claude`.
+- Profiles marked "Never touch" never get hooks, Rewrite or Dispatch. (The original owner's `~/.claude` work profile is one.)
+- Shipping requires its own bundle ID, Developer ID signing and notarization, and GPL-3.0 compliance (the upstream license).
 - No auto-update (Sparkle disabled); no App Store.
 
 ## Brand Commitments
@@ -38,6 +38,6 @@ Built for one person's setup, not a general notch utility: hooked directly into 
 
 ## Product Principles
 1. Glanceable first: the closed notch must answer "does anything need me?" without opening.
-2. One person's tool: favour the owner's actual workflow over general-purpose options.
+2. General by default: anything specific to one setup (ports, profiles, tools) is a user setting, never hard-coded.
 3. Sections are optional: nothing in the panel the owner hasn't chosen to keep.
 4. Quiet until it matters: attention is spent only on blocked agents, permission requests, and imminent events.

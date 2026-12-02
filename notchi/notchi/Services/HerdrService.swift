@@ -148,9 +148,17 @@ enum DispatchError: LocalizedError {
 }
 
 extension HerdrService {
-    /// Profiles a dispatch may run under: never one marked "Never touch".
+    /// Profiles a dispatch may run under: only ones the user switched NotchDeck on for, never one marked "Never touch".
     nonisolated static func dispatchAccounts(_ accounts: [ClaudeAccount], excludedKeys: Set<String>) -> [ClaudeAccount] {
-        accounts.filter { !excludedKeys.contains($0.key) }
+        accounts.filter { $0.isNotchiEnabled && !excludedKeys.contains($0.key) }
+    }
+
+    /// The CLAUDE_CONFIG_DIR a dispatched agent gets. "Default" only means the profile NotchDeck itself
+    /// launched with, which may not be ~/.claude, so every other folder is passed explicitly; ~/.claude
+    /// stays unset because Claude Code keys its login to the exact variable.
+    nonisolated static func configDirEnvironment(for directory: URL, home: URL) -> String? {
+        let plainDefault = ClaudeAccountStore.key(for: home.appendingPathComponent(".claude", isDirectory: true))
+        return ClaudeAccountStore.key(for: directory) == plainDefault ? nil : directory.path
     }
 
     nonisolated static func rootPaneId(fromTabCreate data: Data) -> String? {
@@ -165,7 +173,9 @@ extension HerdrService {
         guard executablePath != nil else { throw DispatchError.herdrMissing }
         guard !excludedKeys().contains(account.key) else { throw DispatchError.agentDidNotStart }
         var create = ["tab", "create", "--cwd", directory.path, "--label", String(task.prefix(24)), "--no-focus"]
-        if !account.isDefault { create += ["--env", "CLAUDE_CONFIG_DIR=\(account.directory.path)"] }
+        if let configDir = configDirEnvironment(for: account.directory, home: FileManager.default.homeDirectoryForCurrentUser) {
+            create += ["--env", "CLAUDE_CONFIG_DIR=\(configDir)"]
+        }
         guard let paneId = run(create, timeout: 5).flatMap(rootPaneId(fromTabCreate:)) else {
             throw DispatchError.tabNotCreated
         }

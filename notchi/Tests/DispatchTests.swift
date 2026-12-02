@@ -27,6 +27,18 @@ final class DispatchTests: XCTestCase {
         } catch {}
     }
 
+    func testProfilesWithoutNotchDeckAreNotOffered() {
+        let off = ClaudeAccount(key: "/tmp/nd/.claude-work", directory: URL(fileURLWithPath: "/tmp/nd/.claude-work"),
+                                isDefault: false, name: "Work", color: .allCases[0], isNotchiEnabled: false)
+        XCTAssertTrue(HerdrService.dispatchAccounts([off], excludedKeys: []).isEmpty)
+    }
+
+    func testDefaultLaunchProfileStillGetsAnExplicitConfigDir() {
+        let home = URL(fileURLWithPath: "/tmp/nd-home", isDirectory: true)
+        XCTAssertEqual(HerdrService.configDirEnvironment(for: home.appendingPathComponent(".claude-personal"), home: home), "/tmp/nd-home/.claude-personal")
+        XCTAssertNil(HerdrService.configDirEnvironment(for: home.appendingPathComponent(".claude"), home: home))
+    }
+
     func testReadsRootPaneFromTabCreate() {
         let json = #"{"result":{"root_pane":{"pane_id":"w7:p3"},"tab":{"tab_id":"w7:t2"},"type":"tab_created"}}"#
         XCTAssertEqual(HerdrService.rootPaneId(fromTabCreate: Data(json.utf8)), "w7:p3")
