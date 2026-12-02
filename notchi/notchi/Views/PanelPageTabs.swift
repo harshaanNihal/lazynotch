@@ -8,6 +8,7 @@ struct PanelPageTabs: View {
     var summary: String? = nil
     let onSelect: (AuxPage?) -> Void
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @Environment(\.panelScale) private var panelScale
@@ -15,6 +16,7 @@ struct PanelPageTabs: View {
     private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
         var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
         if showDay { tabs.append((.planner, "Day")) }
+        if showClips { tabs.append((.clips, "Clips")) }
         if showRewrite { tabs.append((.ask, "Rewrite")) }
         if showDispatch, HerdrService.isAvailable || TmuxService.shared.isAvailable { tabs.append((.dispatch, "Dispatch")) }
         return tabs
@@ -23,7 +25,11 @@ struct PanelPageTabs: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(tabs, id: \.page) { tab in
-                PanelPageTab(title: tab.title, isSelected: tab.page == selection) {
+                PanelPageTab(
+                    title: tab.title,
+                    isSelected: tab.page == selection,
+                    showsDot: tab.page == .clips && ClipStore.shared.hasUnseen
+                ) {
                     onSelect(tab.page)
                 }
             }
@@ -33,6 +39,7 @@ struct PanelPageTabs: View {
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(summary.contains(String(localized: "needs you")) ? NightPalette.needsYou : TerminalColors.secondaryText)
                     .lineLimit(1)
+                    .layoutPriority(-1)
             }
         }
         .frame(height: Self.height * panelScale)
@@ -46,23 +53,33 @@ struct PanelPageTabs: View {
 private struct PanelPageTab: View {
     let title: LocalizedStringKey
     let isSelected: Bool
+    var showsDot = false
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                .lineLimit(1)
-                .padding(.horizontal, 10)
-                .frame(height: 22 * panelScale)
-                .background(Capsule().fill(isSelected ? NightPalette.well : .clear))
-                .contentShape(Capsule())
+            HStack(spacing: 4) {
+                Text(title)
+                    .panelFont(size: 11, weight: .semibold)
+                    .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .lineLimit(1)
+                if showsDot {
+                    Circle()
+                        .fill(NightPalette.glow)
+                        .frame(width: 5 * panelScale, height: 5 * panelScale)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 22 * panelScale)
+            .background(Capsule().fill(isSelected ? NightPalette.well : .clear))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityValue(showsDot ? String(localized: "new") : "")
     }
 }

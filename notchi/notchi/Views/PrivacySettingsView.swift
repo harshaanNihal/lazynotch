@@ -63,6 +63,7 @@ struct PrivacySettingsView: View {
     @State private var isCodexUsageEnabled = AppSettings.isCodexUsageEnabled
     @State private var pendingQuotaConfirmation: LiveQuotaProvider?
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @State private var showingUninstallConfirmation = false
@@ -115,6 +116,7 @@ struct PrivacySettingsView: View {
             }
 
             clipboardRow
+            clipsRow
             calendarRow
             processDiscoveryRow
 
@@ -242,6 +244,22 @@ struct PrivacySettingsView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "Reads the clipboard every second"))
         .accessibilityValue(showRewrite ? String(localized: "on") : String(localized: "off"))
+    }
+
+    private var clipsRow: some View {
+        Button(action: toggleClips) {
+            SettingsRowView(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only)") {
+                HStack(spacing: 6) {
+                    Text(showClips ? "on" : "off")
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    ToggleSwitch(isOn: showClips)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Reads your screenshot folder"))
+        .accessibilityValue(showClips ? String(localized: "on") : String(localized: "off"))
     }
 
     private var calendarRow: some View {
@@ -537,6 +555,15 @@ struct PrivacySettingsView: View {
             ClipboardHistory.shared.start()
         } else {
             ClipboardHistory.shared.stop()
+        }
+    }
+
+    private func toggleClips() {
+        showClips.toggle()
+        if showClips {
+            ClipStore.shared.start()
+        } else {
+            ClipStore.shared.stop()
         }
     }
 

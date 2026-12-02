@@ -19,6 +19,7 @@ struct AppSettings {
     static let showDaySectionKey = "showDaySection"
     static let showRewriteSectionKey = "showRewriteSection"
     static let showDispatchSectionKey = "showDispatchSection"
+    static let showClipsSectionKey = "showClipsSection"
     static let showHooklessAgentsKey = "showHooklessAgents"
     static let setupCompletedKey = "setupCompleted"
     private static let localServicesKey = "localServices"
@@ -54,6 +55,7 @@ struct AppSettings {
         showDaySectionKey,
         showRewriteSectionKey,
         showDispatchSectionKey,
+        showClipsSectionKey,
         localServicesKey,
         notificationSoundKey,
         notificationSoundSelectionKey,

@@ -1,0 +1,175 @@
+import AppKit
+import Foundation
+import Observation
+
+nonisolated struct Clip: Identifiable, Equatable, Sendable {
+    let url: URL
+    let name: String
+    let createdAt: Date
+
+    var id: URL { url }
+}
+
+/// Watches the user's screenshot folder via Spotlight and holds the newest clips in memory.
+@MainActor
+@Observable
+final class ClipStore {
+    static let shared = ClipStore()
+
+    nonisolated static let limit = 12
+
+    // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
+    nonisolated deinit {}
+
+    private(set) var clips: [Clip] = []
+    private(set) var hasUnseen = false
+
+    @ObservationIgnored var isPageVisible = false
+    @ObservationIgnored private var hidden: Set<URL> = []
+    @ObservationIgnored private var knownURLs: Set<URL> = []
+    @ObservationIgnored private var hasCompletedInitialGather = false
+    @ObservationIgnored private var query: NSMetadataQuery?
+    @ObservationIgnored private var observerTokens: [NSObjectProtocol] = []
+
+    /// Resolves the macOS screenshot folder from com.apple.screencapture's `location`, falling back to `~/Desktop`.
+    nonisolated static func screenshotFolder(defaultsLocation: String?, home: String) -> URL {
+        let homeURL = URL(fileURLWithPath: home, isDirectory: true).standardizedFileURL
+        guard let raw = defaultsLocation?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return homeURL.appendingPathComponent("Desktop", isDirectory: true)
+        }
+        if raw == "~" {
+            return homeURL
+        }
+        if raw.hasPrefix("~/") {
+            let relative = String(raw.dropFirst(2))
+            return homeURL.appendingPathComponent(relative, isDirectory: true).standardizedFileURL
+        }
+        let expanded = raw.hasPrefix("~") ? (raw as NSString).expandingTildeInPath : raw
+        return URL(fileURLWithPath: expanded, isDirectory: true).standardizedFileURL
+    }
+
+    /// Returns newest-first clips, deduped by URL, excluding session-hidden URLs, capped at `limit`.
+    nonisolated static func merged(found: [Clip], hidden: Set<URL>, limit: Int = limit) -> [Clip] {
+        guard limit > 0 else { return [] }
+        let sorted = found.sorted { $0.createdAt > $1.createdAt }
+        var seen = Set<URL>()
+        var result: [Clip] = []
+        result.reserveCapacity(min(sorted.count, limit))
+        for clip in sorted {
+            guard !hidden.contains(clip.url), seen.insert(clip.url).inserted else { continue }
+            result.append(clip)
+            if result.count == limit { break }
+        }
+        return result
+    }
+
+    nonisolated static func relativeTime(from date: Date, to now: Date = Date()) -> String {
+        let seconds = max(0, Int(now.timeIntervalSince(date)))
+        if seconds < 60 { return String(localized: "now") }
+        let minutes = seconds / 60
+        if minutes < 60 { return "\(minutes)m" }
+        let hours = minutes / 60
+        if hours < 24 { return "\(hours)h" }
+        let days = hours / 24
+        return "\(days)d"
+    }
+
+    /// Starts the live Spotlight query on the main thread. Safe to call repeatedly.
+    func start() {
+        guard query == nil else { return }
+        let folder = Self.screenshotFolder(
+            defaultsLocation: UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"),
+            home: NSHomeDirectory()
+        )
+
+        let metadataQuery = NSMetadataQuery()
+        metadataQuery.predicate = NSPredicate(format: "kMDItemIsScreenCapture == 1")
+        metadataQuery.sortDescriptors = [NSSortDescriptor(key: kMDItemFSCreationDate as String, ascending: false)]
+        metadataQuery.searchScopes = [folder]
+        metadataQuery.operationQueue = .main
+
+        let finishToken = NotificationCenter.default.addObserver(
+            forName: .NSMetadataQueryDidFinishGathering,
+            object: metadataQuery,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.readQueryResults(isInitialGather: true)
+            }
+        }
+        let updateToken = NotificationCenter.default.addObserver(
+            forName: .NSMetadataQueryDidUpdate,
+            object: metadataQuery,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.readQueryResults(isInitialGather: false)
+            }
+        }
+
+        observerTokens = [finishToken, updateToken]
+        query = metadataQuery
+        metadataQuery.start()
+    }
+
+    /// Stops the Spotlight query and clears every clip from memory.
+    func stop() {
+        if let query {
+            query.stop()
+            self.query = nil
+        }
+        for token in observerTokens {
+            NotificationCenter.default.removeObserver(token)
+        }
+        observerTokens.removeAll()
+        clips = []
+        hidden.removeAll()
+        knownURLs.removeAll()
+        hasCompletedInitialGather = false
+        hasUnseen = false
+    }
+
+    func hide(_ clip: Clip) {
+        hidden.insert(clip.url)
+        clips.removeAll { $0.url == clip.url }
+    }
+
+    func markSeen() {
+        hasUnseen = false
+    }
+
+    func applyQueryResults(_ found: [Clip], isInitialGather: Bool) {
+        let next = Self.merged(found: found, hidden: hidden, limit: Self.limit)
+        if isInitialGather {
+            hasCompletedInitialGather = true
+        } else if hasCompletedInitialGather, !isPageVisible {
+            if next.contains(where: { !knownURLs.contains($0.url) }) {
+                hasUnseen = true
+            }
+        }
+        knownURLs.formUnion(found.map(\.url))
+        clips = next
+    }
+
+    private func readQueryResults(isInitialGather: Bool) {
+        guard let query else { return }
+        query.disableUpdates()
+        defer { query.enableUpdates() }
+
+        let scanLimit = min(query.resultCount, Self.limit + hidden.count + 12)
+        var found: [Clip] = []
+        found.reserveCapacity(scanLimit)
+
+        for index in 0..<scanLimit {
+            guard let item = query.result(at: index) as? NSMetadataItem,
+                  let path = item.value(forAttribute: kMDItemPath as String) as? String else {
+                continue
+            }
+            let url = URL(fileURLWithPath: path)
+            let createdAt = (item.value(forAttribute: kMDItemFSCreationDate as String) as? Date) ?? .distantPast
+            found.append(Clip(url: url, name: url.lastPathComponent, createdAt: createdAt))
+        }
+
+        applyQueryResults(found, isInitialGather: isInitialGather)
+    }
+}
