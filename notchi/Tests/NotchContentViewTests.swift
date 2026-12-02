@@ -316,94 +316,12 @@ final class NotchContentViewTests: XCTestCase {
         )
     }
 
-    func testGrassIslandRendersOnlyForExpandedActivityView() {
-        XCTAssertTrue(
-            NotchContentView.shouldRenderGrassIsland(
-                isExpanded: true,
-                showingPanelSettings: false,
-                mode: .full
-            )
-        )
-    }
-
-    func testGrassIslandStaysRenderedDuringCollapseHandoff() {
-        XCTAssertTrue(
-            NotchContentView.shouldRenderGrassIsland(
-                isExpanded: false,
-                showingPanelSettings: false,
-                mode: .full,
-                keepsGrassIslandRenderedForHandoff: true
-            )
-        )
-    }
-
-    func testGrassIslandDoesNotRenderWhenCollapsedWithoutHandoffOrShowingSettings() {
-        XCTAssertFalse(
-            NotchContentView.shouldRenderGrassIsland(
-                isExpanded: false,
-                showingPanelSettings: false,
-                mode: .full
-            )
-        )
-        XCTAssertFalse(
-            NotchContentView.shouldRenderGrassIsland(
-                isExpanded: true,
-                showingPanelSettings: true,
-                mode: .full
-            )
-        )
-    }
-
-    func testGrassIslandHiddenInCompactMode() {
-        XCTAssertFalse(
-            NotchContentView.shouldShowGrassIsland(
-                isExpanded: true,
-                showingPanelSettings: false,
-                mode: .compact
-            )
-        )
-        XCTAssertTrue(
-            NotchContentView.shouldShowGrassIsland(
-                isExpanded: true,
-                showingPanelSettings: false,
-                mode: .full
-            )
-        )
-        XCTAssertTrue(
-            NotchContentView.shouldShowGrassIsland(
-                isExpanded: true,
-                showingPanelSettings: false,
-                mode: .islandOnly
-            )
-        )
-    }
-
-    func testPanelSettingsHidesGrassInEveryMode() {
-        for mode in ExpandedPanelMode.allCases {
-            XCTAssertFalse(
-                NotchContentView.shouldShowGrassIsland(
-                    isExpanded: true,
-                    showingPanelSettings: true,
-                    mode: mode
-                )
-            )
-        }
-    }
-
-    func testExpandedPanelHeightPerMode() {
+    func testExpandedPanelHeightMatchesContentHeight() {
         let notchHeight: CGFloat = 38
         let fullHeight = NotchConstants.expandedPanelSize.height - notchHeight - 24
         XCTAssertEqual(
-            NotchContentView.expandedPanelHeight(mode: .full, notchHeight: notchHeight),
+            NotchContentView.expandedPanelHeight(notchHeight: notchHeight),
             fullHeight
-        )
-        XCTAssertEqual(
-            NotchContentView.expandedPanelHeight(mode: .compact, notchHeight: notchHeight),
-            fullHeight
-        )
-        XCTAssertEqual(
-            NotchContentView.expandedPanelHeight(mode: .islandOnly, notchHeight: notchHeight),
-            NotchContentView.islandOnlyPanelHeight
         )
     }
 
@@ -420,31 +338,13 @@ final class NotchContentViewTests: XCTestCase {
     }
 
     func testFeedGrowsWithPanelSoTheGapAboveTheSpinnerStaysProportional() {
-        let standard = ExpandedPanelView.feedMaxHeight(mode: .full, panelScale: 1)
-        let large = ExpandedPanelView.feedMaxHeight(mode: .full, panelScale: 1.25)
+        let standard = ExpandedPanelView.feedMaxHeight(panelScale: 1)
+        let large = ExpandedPanelView.feedMaxHeight(panelScale: 1.25)
 
-        XCTAssertEqual(standard, ExpandedPanelView.defaultFeedMaxHeight)
-        XCTAssertEqual(large, 250)
+        XCTAssertEqual(standard, ExpandedPanelView.compactFeedMaxHeight)
+        XCTAssertEqual(large, 400)
     }
 
-    func testCompactFeedAlsoGrowsWithPanel() {
-        XCTAssertEqual(
-            ExpandedPanelView.feedMaxHeight(mode: .compact, panelScale: 1.25),
-            400
-        )
-    }
-
-    func testUsageRowsUseTwoColumnsWithThreeOrMoreRows() {
-        XCTAssertTrue(UsageDetailView.usesTwoColumnLayout(rowCount: 3, showGrassIsland: true))
-    }
-
-    func testUsageRowsStackInOneColumnWithTwoRows() {
-        XCTAssertFalse(UsageDetailView.usesTwoColumnLayout(rowCount: 2, showGrassIsland: true))
-    }
-
-    func testUsageRowsStackInOneColumnWithoutTheGrassIsland() {
-        XCTAssertFalse(UsageDetailView.usesTwoColumnLayout(rowCount: 4, showGrassIsland: false))
-    }
     func testAutomaticPicksStandardOnBuiltInLaptopHeights() {
         XCTAssertEqual(
             ExpandedPanelScale.automatic.resolved(visibleScreenHeight: VisibleScreenHeight.macBookAir15),
@@ -486,18 +386,6 @@ final class NotchContentViewTests: XCTestCase {
             ExpandedPanelScale.automatic.resolved(visibleScreenHeight: VisibleScreenHeight.lgSDQHD).multiplier,
             1.25
         )
-    }
-
-    func testSpritesStayAtNativeSizeWhenPanelIsNotEnlarged() {
-        XCTAssertEqual(SpriteLayout.spriteScale(panelScale: 1), 1)
-    }
-
-    func testEnlargedSpriteSizeLandsOnWholePointsOnBothBackingScales() {
-        let size = SpriteLayout.size * SpriteLayout.spriteScale(panelScale: 1.25)
-
-        XCTAssertEqual(size, 72)
-        XCTAssertEqual(size.truncatingRemainder(dividingBy: 1), 0)
-        XCTAssertEqual((size * 2).truncatingRemainder(dividingBy: 1), 0)
     }
 
     func testHeaderRowIsTallEnoughForTheButtonItContains() {

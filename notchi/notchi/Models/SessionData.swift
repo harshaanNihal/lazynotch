@@ -28,13 +28,11 @@ final class SessionData: Identifiable {
     let sessionKey: ProviderSessionKey
     let cwd: String
     let sessionStartTime: Date
-    let spriteXPosition: CGFloat
-    let spriteYOffset: CGFloat
     let isInteractive: Bool
 
     private(set) var task: NotchiTask = .idle
     var state: NotchiState {
-        NotchiState(task: task, emotion: .neutral, spriteFamily: provider.spriteFamily)
+        NotchiState(task: task)
     }
     private(set) var isProcessing: Bool = false
     private(set) var lastActivity: Date
@@ -153,21 +151,10 @@ final class SessionData: Identifiable {
         }
     }
 
-    // Sprite positioning constants (normalized 0..1 range for X, points for Y)
-    private static let xPositionMin: CGFloat = 0.05
-    private static let xPositionRange: CGFloat = 0.90
-    private static let xMinSeparation: CGFloat = 0.15
-    private static let xCollisionRetries = 10
-    private static let xNudgeStep: CGFloat = 0.23
-
-    private static let yOffsetBase: CGFloat = -5.0
-    private static let yOffsetRange: UInt = 51
-
     init(
         sessionKey: ProviderSessionKey,
         cwd: String,
         isInteractive: Bool = true,
-        existingXPositions: [CGFloat] = [],
         sessionStartTime: Date = Date()
     ) {
         self.id = sessionKey.stableId
@@ -179,10 +166,6 @@ final class SessionData: Identifiable {
         self.sessionStartTime = sessionStartTime
         self.lastActivity = sessionStartTime
         self.currentSpinnerVerb = SpinnerVerbs.providerVerb(for: sessionKey.provider)
-
-        let hash = UInt(bitPattern: sessionKey.stableId.hashValue)
-        self.spriteXPosition = Self.resolveXPosition(hash: hash, existingPositions: existingXPositions)
-        self.spriteYOffset = Self.resolveYOffset(hash: hash)
     }
 
     nonisolated deinit {}
@@ -192,59 +175,14 @@ final class SessionData: Identifiable {
         provider: AgentProvider = .claude,
         cwd: String,
         isInteractive: Bool = true,
-        existingXPositions: [CGFloat] = [],
         sessionStartTime: Date = Date()
     ) {
         self.init(
             sessionKey: ProviderSessionKey(provider: provider, rawSessionId: sessionId),
             cwd: cwd,
             isInteractive: isInteractive,
-            existingXPositions: existingXPositions,
             sessionStartTime: sessionStartTime
         )
-    }
-
-    private static func resolveXPosition(hash: UInt, existingPositions: [CGFloat]) -> CGFloat {
-        let initialCandidate = xPositionMin + CGFloat(hash % 900) / 1000.0
-        var bestCandidate = initialCandidate
-        var bestMinimumSeparation = minimumSeparation(for: initialCandidate, existingPositions: existingPositions)
-
-        for attempt in 0...xCollisionRetries {
-            let candidate = wrappedXPosition(initialCandidate + (CGFloat(attempt) * xNudgeStep))
-            let minimumSeparation = minimumSeparation(for: candidate, existingPositions: existingPositions)
-
-            if minimumSeparation >= xMinSeparation {
-                return candidate
-            }
-
-            if minimumSeparation > bestMinimumSeparation {
-                bestCandidate = candidate
-                bestMinimumSeparation = minimumSeparation
-            }
-        }
-
-        return bestCandidate
-    }
-
-    private static func wrappedXPosition(_ value: CGFloat) -> CGFloat {
-        let offset = (value - xPositionMin).truncatingRemainder(dividingBy: xPositionRange)
-        let normalizedOffset = offset >= 0 ? offset : offset + xPositionRange
-        return normalizedOffset + xPositionMin
-    }
-
-    private static func minimumSeparation(for candidate: CGFloat, existingPositions: [CGFloat]) -> CGFloat {
-        existingPositions.map { abs($0 - candidate) }.min() ?? .greatestFiniteMagnitude
-    }
-
-#if DEBUG
-    static func resolveXPositionForTesting(hash: UInt, existingPositions: [CGFloat]) -> CGFloat {
-        resolveXPosition(hash: hash, existingPositions: existingPositions)
-    }
-#endif
-
-    private static func resolveYOffset(hash: UInt) -> CGFloat {
-        let yBits = (hash >> 8) & 0xFF
-        return yOffsetBase - CGFloat(yBits % yOffsetRange)
     }
 
     func updateTask(_ newTask: NotchiTask) {

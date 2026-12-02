@@ -39,7 +39,7 @@ enum PetMood: Equatable {
         case .waiting: self = .needsYou
         case .working, .compacting: self = .working
         case .sleeping: self = .asleep
-        case .idle, .waving: self = .idle
+        case .idle: self = .idle
         }
     }
 

@@ -5,23 +5,12 @@ private let cornerRadiusInsets = (
     closed: (top: CGFloat(6), bottom: CGFloat(14))
 )
 
-private enum SpriteHandoffTiming {
-    static let expandAnimationDuration = 0.2
-    static let collapseAnimationDuration = 0.16
-    static let cleanupBufferDuration = 0.02
-    // Must end within the expand cleanup delay, which is when the hidden header sprite pauses.
+private enum HeaderSpriteFadeTiming {
+    // Must outlast the header sprite fade-out (0.05s delay + 0.14s duration) before pausing timelines.
+    static let expandSettleDelay: Duration = .milliseconds(220)
     static let headerSpriteFadeOutDelay = 0.05
     static let headerSpriteFadeOutDuration = 0.14
     static let headerSpriteFadeInDuration = 0.16
-
-    static func animationDuration(for expanded: Bool) -> Double {
-        expanded ? expandAnimationDuration : collapseAnimationDuration
-    }
-
-    static func cleanupDelay(for expanded: Bool) -> Duration {
-        let totalMilliseconds = Int(((animationDuration(for: expanded) + cleanupBufferDuration) * 1000).rounded())
-        return .milliseconds(totalMilliseconds)
-    }
 }
 
 struct NotchContentView: View {
@@ -29,42 +18,13 @@ struct NotchContentView: View {
         case left, right
     }
 
-    private struct SpriteHandoff {
-        enum Direction {
-            case expanding
-            case collapsing
-        }
-
-        let direction: Direction
-        let sessionId: String
-        let keepsGrassIslandRendered: Bool
-    }
-
     struct HeaderSpriteContent: Equatable {
         let state: NotchiState
-        let mirrorSeed: String
-        let startedAt: Date
-        let repeatsAnimation: Bool
-        let scale: CGFloat
-        let xOffset: CGFloat
         let isProcessing: Bool
 
-        init(
-            state: NotchiState,
-            mirrorSeed: String,
-            startedAt: Date = SpriteAnimationPhase.sharedLoopAnchor,
-            repeatsAnimation: Bool = true,
-            scale: CGFloat = 1,
-            xOffset: CGFloat = 0,
-            isProcessing: Bool = false
-        ) {
-            self.isProcessing = isProcessing
+        init(state: NotchiState, isProcessing: Bool = false) {
             self.state = state
-            self.mirrorSeed = mirrorSeed
-            self.startedAt = startedAt
-            self.repeatsAnimation = repeatsAnimation
-            self.scale = scale
-            self.xOffset = xOffset
+            self.isProcessing = isProcessing
         }
     }
 
@@ -87,18 +47,10 @@ struct NotchContentView: View {
     @State private var auxPage: AuxPage?
     // Sound pickers also write this key, so read it live rather than caching it at launch.
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
-    @State private var isActivityCollapsed = false
-    private let showGrassIsland = false
     @State private var hoveredSessionId: String?
-    @State private var spriteHandoff: SpriteHandoff?
-    @State private var spriteHandoffProgress: CGFloat = 0
-    @State private var spriteHandoffGeneration = 0
+    @State private var headerSettleGeneration = 0
     // Set once the expanded panel has finished fading out the collapsed header sprites.
     @State private var hasExpandedPanelSettled = false
-    @State var launchGlowVisible = false
-    @State var launchGlowProgress: Double = 0
-    @State var isLaunchWavePreparing = false
-    @State var launchWave: LaunchWave?
 
     private var sessionStore: SessionStore {
         stateMachine.sessionStore
@@ -106,15 +58,6 @@ struct NotchContentView: View {
 
     private var activeSession: SessionData? {
         sessionStore.effectiveSession
-    }
-
-    static func panelMode(showGrassIsland: Bool, isActivityCollapsed: Bool) -> ExpandedPanelMode {
-        if !showGrassIsland { return .compact }
-        return isActivityCollapsed ? .islandOnly : .full
-    }
-
-    private var panelMode: ExpandedPanelMode {
-        Self.panelMode(showGrassIsland: showGrassIsland, isActivityCollapsed: isActivityCollapsed)
     }
 
     private var notchSize: CGSize { panelManager.notchSize }
@@ -132,18 +75,7 @@ struct NotchContentView: View {
     private func spriteContent(for content: NotchSlotContent, side: NotchSide) -> HeaderSpriteContent? {
         let excluded = (side == .left ? rightContent : leftContent).spriteProvider
         if let session = sessionForSprite(content, excluding: excluded) {
-            return HeaderSpriteContent(state: session.state, mirrorSeed: session.id, isProcessing: session.isProcessing)
-        }
-        if let launchWave,
-           contentAcceptsSprite(content, spriteFamily: launchWave.state.spriteFamily, excluding: excluded) {
-            return HeaderSpriteContent(
-                state: launchWave.state,
-                mirrorSeed: "launch-wave-\(launchWave.state.spriteFamily.rawValue)",
-                startedAt: launchWave.startedAt,
-                repeatsAnimation: false,
-                scale: LaunchWaveTiming.spriteScale,
-                xOffset: LaunchWaveTiming.horizontalOffset
-            )
+            return HeaderSpriteContent(state: session.state, isProcessing: session.isProcessing)
         }
         return nil
     }
@@ -156,55 +88,6 @@ struct NotchContentView: View {
         case .latest: sessionStore.latestSession(excluding: excluded)
         case .nothing, .ring, .agenda: nil
         }
-    }
-
-    private func contentAcceptsSprite(
-        _ content: NotchSlotContent,
-        spriteFamily: NotchiSpriteFamily,
-        excluding excluded: AgentProvider?
-    ) -> Bool {
-        switch content {
-        case .claude: spriteFamily == AgentProvider.claude.spriteFamily
-        case .codex: spriteFamily == AgentProvider.codex.spriteFamily
-        case .devin: spriteFamily == AgentProvider.devin.spriteFamily
-        case .latest: spriteFamily != excluded?.spriteFamily
-        case .nothing, .ring, .agenda: false
-        }
-    }
-
-    static func shouldRenderGrassIsland(
-        isExpanded: Bool,
-        showingPanelSettings: Bool,
-        mode: ExpandedPanelMode,
-        keepsGrassIslandRenderedForHandoff: Bool = false
-    ) -> Bool {
-        shouldShowGrassIsland(isExpanded: isExpanded, showingPanelSettings: showingPanelSettings, mode: mode)
-            || keepsGrassIslandRenderedForHandoff
-    }
-
-    static func shouldShowGrassIsland(
-        isExpanded: Bool,
-        showingPanelSettings: Bool,
-        mode: ExpandedPanelMode
-    ) -> Bool {
-        isExpanded && !showingPanelSettings && mode != .compact
-    }
-
-    private var shouldRenderGrassIsland: Bool {
-        Self.shouldRenderGrassIsland(
-            isExpanded: isExpanded,
-            showingPanelSettings: showingPanelSettings,
-            mode: panelMode,
-            keepsGrassIslandRenderedForHandoff: spriteHandoff?.keepsGrassIslandRendered == true
-        )
-    }
-
-    private var shouldShowGrassIsland: Bool {
-        Self.shouldShowGrassIsland(
-            isExpanded: isExpanded,
-            showingPanelSettings: showingPanelSettings,
-            mode: panelMode
-        )
     }
 
     private var collapsedHoverHorizontalInset: CGFloat {
@@ -255,8 +138,8 @@ struct NotchContentView: View {
 
     private var collapsedHeaderSpriteVisibilityAnimation: Animation {
         isExpanded
-            ? .easeOut(duration: SpriteHandoffTiming.headerSpriteFadeOutDuration).delay(SpriteHandoffTiming.headerSpriteFadeOutDelay)
-            : .easeOut(duration: SpriteHandoffTiming.headerSpriteFadeInDuration)
+            ? .easeOut(duration: HeaderSpriteFadeTiming.headerSpriteFadeOutDuration).delay(HeaderSpriteFadeTiming.headerSpriteFadeOutDelay)
+            : .easeOut(duration: HeaderSpriteFadeTiming.headerSpriteFadeInDuration)
     }
 
     private var collapsedHeaderSpriteScale: CGFloat {
@@ -302,26 +185,10 @@ struct NotchContentView: View {
         !isExpanded && panelManager.isCollapsedHovered ? 2 : -1
     }
 
-    private var isLaunchWaveActive: Bool {
-        launchWave != nil || isLaunchWavePreparing
-    }
-
     // The faded-out header sprite stays in the tree so collapsing fades it back in unchanged,
     // but its timelines would keep ticking at full rate, so pause them.
     private var isCollapsedHeaderSpriteAnimationPaused: Bool {
         animationVisibility.isPaused || (isExpanded && hasExpandedPanelSettled)
-    }
-
-    private var collapsedHeaderSpriteVisuals: (opacity: Double, blur: CGFloat) {
-        guard let activeSession, let spriteHandoff, spriteHandoff.sessionId == activeSession.id else {
-            return (opacity: isExpanded ? 0 : 1, blur: 0)
-        }
-
-        let isSource = spriteHandoff.direction == .expanding
-        return (
-            opacity: SpriteHandoffVisuals.opacity(for: spriteHandoffProgress, isSource: isSource),
-            blur: SpriteHandoffVisuals.blur(for: spriteHandoffProgress, isSource: isSource)
-        )
     }
 
     private var sideWidth: CGFloat {
@@ -403,41 +270,26 @@ struct NotchContentView: View {
         !isExpanded && panelManager.isHiddenForFullscreen
     }
 
-    private var grassHeight: CGFloat {
-        let contentHeight = NotchConstants.expandedContentHeight(notchHeight: notchSize.height)
-        return (contentHeight * 0.3 + notchSize.height) * panelManager.panelScale
-    }
-
     private var shouldShowBackButton: Bool {
         showingPanelSettings ||
-        (showingUsageDetail && panelMode != .islandOnly) ||
+        showingUsageDetail ||
         (sessionStore.activeSessionCount >= 2 && showingSessionActivity)
     }
 
-    static let islandOnlyPanelHeight: CGFloat = 155
     static let expandedHeaderTopPadding: CGFloat = 4
 
     static var expandedHeaderRowHeight: CGFloat {
         PanelHeaderButton.baseSize + expandedHeaderTopPadding
     }
 
-    static func expandedPanelHeight(mode: ExpandedPanelMode, notchHeight: CGFloat) -> CGFloat {
-        mode == .islandOnly
-            ? islandOnlyPanelHeight
-            : NotchConstants.expandedContentHeight(notchHeight: notchHeight)
+    static func expandedPanelHeight(notchHeight: CGFloat) -> CGFloat {
+        NotchConstants.expandedContentHeight(notchHeight: notchHeight)
     }
 
     private var panelScale: CGFloat { panelManager.panelScale }
 
     private var expandedPanelHeight: CGFloat {
-        Self.expandedPanelHeight(mode: panelMode, notchHeight: notchSize.height)
-    }
-
-    private static let islandBadgeLeadingInset: CGFloat = 30
-    private static let islandBadgeBottomInset: CGFloat = 6
-
-    private var grassIslandOpacityAnimation: Animation {
-        .easeOut(duration: SpriteHandoffTiming.collapseAnimationDuration)
+        Self.expandedPanelHeight(notchHeight: notchSize.height)
     }
 
     var body: some View {
@@ -457,79 +309,9 @@ struct NotchContentView: View {
                 if isExpanded {
                     NightPalette.panelBackground
                 }
-                if shouldRenderGrassIsland {
-                    GrassIslandView(
-                        sessions: sessionStore.islandSessions,
-                        selectedSessionId: sessionStore.selectedSessionId,
-                        hoveredSessionId: hoveredSessionId,
-                        handoffSessionId: spriteHandoff?.sessionId,
-                        handoffProgress: spriteHandoffProgress,
-                        isHandoffCollapsing: spriteHandoff?.direction == .collapsing
-                    )
-                    .environment(\.panelScale, panelScale)
-                    .frame(height: grassHeight, alignment: .bottom)
-                    .opacity(shouldShowGrassIsland ? 1 : 0)
-                    .animation(grassIslandOpacityAnimation, value: shouldShowGrassIsland)
-                }
-            }
-        }
-        .overlay(alignment: .top) {
-            if shouldShowGrassIsland {
-                GrassTapOverlay(
-                    sessions: sessionStore.islandSessions,
-                    hoveredSessionId: $hoveredSessionId,
-                    handoffSessionId: spriteHandoff?.sessionId,
-                    handoffProgress: spriteHandoffProgress,
-                    isHandoffCollapsing: spriteHandoff?.direction == .collapsing,
-                    onSelectSession: { sessionId in
-                        selectGrassSession(sessionId)
-                    }
-                )
-                .environment(\.panelScale, panelScale)
-                .frame(height: grassHeight, alignment: .bottom)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if shouldShowGrassIsland, sessionStore.hiddenIslandSessionCount > 0 {
-                IslandHiddenSessionsBadge(count: sessionStore.hiddenIslandSessionCount)
-                    .environment(\.panelScale, panelScale)
-                    // Mirrors the activity chevron's inset, clear of the notch's rounded edge.
-                    .padding(.leading, Self.islandBadgeLeadingInset)
-                    .padding(.bottom, Self.islandBadgeBottomInset)
-                    .frame(height: grassHeight, alignment: .bottom)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if shouldShowGrassIsland {
-                Button(action: {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                        isActivityCollapsed.toggle()
-                    }
-                }) {
-                    Image(systemName: isActivityCollapsed ? "chevron.down" : "chevron.up")
-                        .panelFont(size: 12, weight: .medium)
-                        .foregroundColor(.white.opacity(0.7))
-                        .padding(8 * panelScale)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isActivityCollapsed ? String(localized: "Show activity") : String(localized: "Hide activity"))
-                .offset(y: grassHeight - 30)
-                .padding(.trailing, 30)
             }
         }
         .clipShape(notchClipShape)
-        .overlay {
-            if !isExpanded && launchGlowVisible {
-                LaunchIridescentGlow(
-                    progress: launchGlowProgress,
-                    topCornerRadius: topCornerRadius,
-                    bottomCornerRadius: bottomCornerRadius,
-                    systemNotchPath: panelManager.systemNotchPath,
-                    reduceMotion: accessibilityReduceMotion
-                )
-                .padding(-LaunchIridescentGlow.bleed)
-            }
-        }
         .shadow(
             color: isExpanded
                 ? .black.opacity(0.7)
@@ -543,12 +325,7 @@ struct NotchContentView: View {
         .animation(panelAnimation, value: isExpanded)
         .animation(.easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
-        .animation(launchWavePreparationAnimation, value: isLaunchWavePreparing)
         .animation(accessibilityReduceMotion ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
-        .onAppear(perform: startLaunchGlow)
-        .task {
-            await startLaunchWave()
-        }
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
             if let activeSession, !activeSession.pendingQuestions.isEmpty {
                 sessionStore.cancelPendingQuestion(in: activeSession.sessionKey)
@@ -561,8 +338,7 @@ struct NotchContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenSession)) { note in
             guard let sessionId = note.object as? String else { return }
-            isActivityCollapsed = false
-            selectGrassSession(sessionId)
+            openSession(sessionId)
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
             guard let direction = note.object as? Int else { return }
@@ -590,11 +366,8 @@ struct NotchContentView: View {
             default: auxPage = nil
             }
         }
-        .onChange(of: isExpanded) { wasExpanded, expanded in
-            startSpriteHandoff(
-                for: expanded,
-                keepsGrassIslandRendered: wasExpanded && !showingPanelSettings
-            )
+        .onChange(of: isExpanded) { _, expanded in
+            updateHeaderSpriteSettledState(for: expanded)
             updateKeyboardFocus(for: expanded)
             if !expanded {
                 showingPanelSettings = false
@@ -644,7 +417,6 @@ struct NotchContentView: View {
                         showingSessionActivity: $showingSessionActivity,
                         showingUsageDetail: $showingUsageDetail,
                         auxPage: $auxPage,
-                        isActivityCollapsed: $isActivityCollapsed,
                         hoveredSessionId: $hoveredSessionId
                     )
                     .environment(\.panelScale, panelScale)
@@ -756,14 +528,12 @@ struct NotchContentView: View {
         showingUsageDetail = false
         usageDetailProvider = nil
         showingSessionActivity = false
-        // Collapsed activity hides every aux page, so the shortcut brings it back.
-        isActivityCollapsed = false
         auxPage = .ask
         // The panel may already be open, in which case isExpanded doesn't change to make it key.
         updateKeyboardFocus(for: true)
     }
 
-    private func selectGrassSession(_ sessionId: String) {
+    private func openSession(_ sessionId: String) {
         auxPage = nil
         showingUsageDetail = false
         usageDetailProvider = nil
@@ -788,7 +558,7 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private var headerRow: some View {
-        if isCompactIdle && launchWave == nil && !isLaunchWavePreparing {
+        if isCompactIdle {
             Color.clear
                 .frame(width: compactContentWidth)
         } else {
@@ -807,7 +577,7 @@ struct NotchContentView: View {
     private func slotView(_ content: NotchSlotContent, side: NotchSide) -> some View {
         if side == .left && SetupState.shared.isSetupShowing && sessionStore.sortedSessions.isEmpty {
             // Before setup finishes there are no agents yet: show a resting creature so the notch isn't empty.
-            spriteSlot(content: HeaderSpriteContent(state: .idle, mirrorSeed: "setup"), side: side)
+            spriteSlot(content: HeaderSpriteContent(state: .idle), side: side)
         } else {
             slotContentView(content, side: side)
         }
@@ -843,9 +613,9 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private func ringSlot(side: NotchSide) -> some View {
-        if let collapsedRingContent, !isLaunchWaveActive {
+        if let collapsedRingContent {
             UsageRingView(content: collapsedRingContent, isStale: ringIsStale)
-                .opacity(collapsedHeaderSpriteVisuals.opacity)
+                .opacity(isExpanded ? 0 : 1)
                 .animation(collapsedHeaderSpriteVisibilityAnimation, value: isExpanded)
                 .frame(width: sideWidth)
                 .contentShape(Rectangle())
@@ -853,7 +623,6 @@ struct NotchContentView: View {
                     DragGesture(minimumDistance: 0)
                         .onChanged { _ in
                             guard !isExpanded else { return }
-                            isActivityCollapsed = false
                             usageDetailProvider = ringProvider
                             usageDetailClaudeAccountId = ClaudeUsageServices.shared.account(forSession: collapsedSpriteSession ?? activeSession)?.id
                             showingUsageDetail = true
@@ -886,12 +655,9 @@ struct NotchContentView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .scaleEffect(content.scale)
-            .offset(x: content.xOffset)
             .offset(x: spriteOffsetX(side: side))
             .frame(width: sideWidth)
-            .opacity(collapsedHeaderSpriteVisuals.opacity)
-            .blur(radius: collapsedHeaderSpriteVisuals.blur)
+            .opacity(isExpanded ? 0 : 1)
             .animation(collapsedHeaderSpriteVisibilityAnimation, value: isExpanded)
             .environment(\.isAnimationPaused, isCollapsedHeaderSpriteAnimationPaused)
         } else {
@@ -899,34 +665,16 @@ struct NotchContentView: View {
         }
     }
 
-    private func startSpriteHandoff(for expanded: Bool, keepsGrassIslandRendered: Bool) {
-        spriteHandoffGeneration += 1
-        let generation = spriteHandoffGeneration
+    private func updateHeaderSpriteSettledState(for expanded: Bool) {
+        headerSettleGeneration += 1
+        let generation = headerSettleGeneration
         hasExpandedPanelSettled = false
-
-        if let activeSession, panelMode != .compact {
-            spriteHandoff = SpriteHandoff(
-                direction: expanded ? .expanding : .collapsing,
-                sessionId: activeSession.id,
-                keepsGrassIslandRendered: keepsGrassIslandRendered
-            )
-            spriteHandoffProgress = 0
-
-            withAnimation(.easeOut(duration: SpriteHandoffTiming.animationDuration(for: expanded))) {
-                spriteHandoffProgress = 1
-            }
-        } else {
-            spriteHandoff = nil
-            spriteHandoffProgress = 0
-        }
+        guard expanded else { return }
 
         Task { @MainActor in
-            // Also outlasts the header sprite's plain fade-out when there's no handoff.
-            try? await Task.sleep(for: SpriteHandoffTiming.cleanupDelay(for: expanded))
-            guard generation == spriteHandoffGeneration else { return }
-            spriteHandoff = nil
-            spriteHandoffProgress = 0
-            hasExpandedPanelSettled = expanded
+            try? await Task.sleep(for: HeaderSpriteFadeTiming.expandSettleDelay)
+            guard generation == headerSettleGeneration else { return }
+            hasExpandedPanelSettled = true
         }
     }
 
