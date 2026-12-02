@@ -1,16 +1,35 @@
 import SwiftUI
 
-/// What the agenda ear shows: a running focus timer wins, then a meeting starting soon.
-enum AgendaEarContent: Equatable {
+/// What the agenda ear shows: a running focus timer wins, then an imminent meeting, then paused or recently completed focus.
+nonisolated enum AgendaEarContent: Equatable {
     case focus(remaining: TimeInterval)
+    case focusPaused(remaining: TimeInterval)
+    case focusDone
     case meeting(minutesAway: Int)
 
     static let meetingLookahead: TimeInterval = 15 * 60
+    static let focusDoneDuration: TimeInterval = 60
 
-    static func resolve(focusPhase: FocusPhase, focusRemaining: TimeInterval, eventStarts: [Date], now: Date) -> AgendaEarContent? {
+    static func resolve(
+        focusPhase: FocusPhase,
+        focusRemaining: TimeInterval,
+        focusCompletedAt: Date? = nil,
+        eventStarts: [Date],
+        now: Date
+    ) -> AgendaEarContent? {
         if case .running = focusPhase { return .focus(remaining: focusRemaining) }
         let next = eventStarts.filter { $0 > now && $0.timeIntervalSince(now) <= meetingLookahead }.min()
-        return next.map { .meeting(minutesAway: max(1, Int(($0.timeIntervalSince(now) / 60).rounded(.up)))) }
+        if let next {
+            return .meeting(minutesAway: max(1, Int((next.timeIntervalSince(now) / 60).rounded(.up))))
+        }
+        if case .paused = focusPhase { return .focusPaused(remaining: focusRemaining) }
+        if let completedAt = focusCompletedAt {
+            let elapsed = now.timeIntervalSince(completedAt)
+            if elapsed >= 0 && elapsed < focusDoneDuration {
+                return .focusDone
+            }
+        }
+        return nil
     }
 }
 
@@ -26,12 +45,30 @@ struct AgendaEar<Fallback: View>: View {
             let content = AgendaEarContent.resolve(
                 focusPhase: timer.phase,
                 focusRemaining: timer.remaining(at: context.date),
+                focusCompletedAt: timer.lastFocusCompletedAt,
                 eventStarts: PlannerStore.shared.events.map(\.start),
                 now: context.date
             )
             switch content {
             case .focus(let remaining):
-                label(String(format: "%d:%02d", Int(remaining) / 60, Int(remaining) % 60), color: NightPalette.glow)
+                label(Self.timeString(remaining), color: NightPalette.glow)
+            case .focusPaused(let remaining):
+                let time = Self.timeString(remaining)
+                HStack(spacing: 3) {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundColor(TerminalColors.secondaryText)
+                    labelText(time, color: TerminalColors.secondaryText)
+                }
+                .offset(x: labelOffset)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(String(localized: "Focus paused, \(time) remaining"))
+            case .focusDone:
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(NightPalette.glow)
+                    .offset(x: labelOffset)
+                    .accessibilityLabel(String(localized: "Focus session complete"))
             case .meeting(let minutes):
                 // A meeting about to start needs you, so it takes the amber.
                 label("\(minutes)m", color: minutes <= 5 ? NightPalette.needsYou : TerminalColors.secondaryText)
@@ -48,13 +85,21 @@ struct AgendaEar<Fallback: View>: View {
         }
     }
 
+    private static func timeString(_ remaining: TimeInterval) -> String {
+        String(format: "%d:%02d", Int(remaining) / 60, Int(remaining) % 60)
+    }
+
     private func label(_ text: String, color: Color) -> some View {
+        labelText(text, color: color)
+            .offset(x: labelOffset)
+    }
+
+    private func labelText(_ text: String, color: Color) -> some View {
         Text(text)
             .font(.system(size: 11, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .foregroundColor(color)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .offset(x: labelOffset)
     }
 }

@@ -14,6 +14,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
+    @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -114,6 +115,22 @@ struct SettingsGeneralView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            Button(action: {
+                keepAwakeWhileAgentsWork.toggle()
+                if keepAwakeWhileAgentsWork {
+                    KeepAwake.shared.start()
+                } else {
+                    KeepAwake.shared.stop()
+                }
+            }) {
+                SettingsRowView(icon: "cup.and.saucer", title: "Keep Mac awake while agents work") {
+                    ToggleSwitch(isOn: keepAwakeWhileAgentsWork)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Keep Mac awake while agents work"))
+            .accessibilityValue(keepAwakeWhileAgentsWork ? String(localized: "on") : String(localized: "off"))
 
             SleepRetirementSettingsView()
         }

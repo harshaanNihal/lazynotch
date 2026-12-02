@@ -24,6 +24,42 @@ final class AttentionEarTests: XCTestCase {
         XCTAssertNil(later)
     }
 
+    func testPausedFocusAndDoneStatesAndPriority() {
+        let paused = AgendaEarContent.resolve(
+            focusPhase: .paused(kind: .focus, remaining: 420),
+            focusRemaining: 420,
+            eventStarts: [],
+            now: now
+        )
+        XCTAssertEqual(paused, .focusPaused(remaining: 420))
+
+        let meetingBeatsPaused = AgendaEarContent.resolve(
+            focusPhase: .paused(kind: .focus, remaining: 420),
+            focusRemaining: 420,
+            eventStarts: [now.addingTimeInterval(300)],
+            now: now
+        )
+        XCTAssertEqual(meetingBeatsPaused, .meeting(minutesAway: 5))
+
+        let doneFresh = AgendaEarContent.resolve(
+            focusPhase: .idle,
+            focusRemaining: 0,
+            focusCompletedAt: now.addingTimeInterval(-59),
+            eventStarts: [],
+            now: now
+        )
+        XCTAssertEqual(doneFresh, .focusDone)
+
+        let doneExpired = AgendaEarContent.resolve(
+            focusPhase: .idle,
+            focusRemaining: 0,
+            focusCompletedAt: now.addingTimeInterval(-60),
+            eventStarts: [],
+            now: now
+        )
+        XCTAssertNil(doneExpired)
+    }
+
     func testNextBlockedCyclesThroughWaitingSessions() {
         XCTAssertNil(GlobalShortcutService.nextBlockedId(blocked: [], current: nil))
         XCTAssertEqual(GlobalShortcutService.nextBlockedId(blocked: ["a", "b"], current: nil), "a")
