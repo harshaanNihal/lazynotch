@@ -1,0 +1,116 @@
+import Foundation
+
+nonisolated enum IntentText {
+    static let maxSummaryEvents = 3
+    static let defaultFocusMinutes = 25
+    static let focusMinutesRange = 1...180
+    static let focusLengthMinutesKey = "focusLengthMinutes"
+
+    static func upcomingEvents(
+        from events: [PlannerEvent],
+        now: Date,
+        limit: Int = maxSummaryEvents
+    ) -> [PlannerEvent] {
+        events
+            .filter { !$0.isAllDay && $0.end > now }
+            .sorted { $0.start < $1.start }
+            .prefix(limit)
+            .map { $0 }
+    }
+
+    static func openDueTaskCount(from tasks: [PlannerTask]) -> Int {
+        tasks.filter { !$0.isCompleted && $0.due != nil }.count
+    }
+
+    static func resolvedFocusMinutes(
+        requested: Int?,
+        storedDefault: Int
+    ) -> Int {
+        let base = requested ?? (storedDefault > 0 ? storedDefault : defaultFocusMinutes)
+        return min(max(base, focusMinutesRange.lowerBound), focusMinutesRange.upperBound)
+    }
+
+    static func todaySummary(
+        events: [PlannerEvent],
+        tasks: [PlannerTask],
+        now: Date = Date(),
+        locale: Locale = .current,
+        timeZone: TimeZone = .current
+    ) -> String {
+        todaySummary(
+            events: events,
+            openTaskCount: openDueTaskCount(from: tasks),
+            now: now,
+            locale: locale,
+            timeZone: timeZone
+        )
+    }
+
+    static func todaySummary(
+        events: [PlannerEvent],
+        openTaskCount: Int,
+        now: Date = Date(),
+        locale: Locale = .current,
+        timeZone: TimeZone = .current
+    ) -> String {
+        let upcoming = upcomingEvents(from: events, now: now)
+        let eventsPart: String
+        if upcoming.isEmpty {
+            eventsPart = "No upcoming events."
+        } else {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.timeZone = timeZone
+            formatter.dateStyle = .none
+            formatter.timeStyle = .short
+
+            let items = upcoming.map { event in
+                let trimmedTitle = event.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                let title = trimmedTitle.isEmpty ? "Untitled event" : trimmedTitle
+                return "\(formatter.string(from: event.start)) \(title)"
+            }
+            eventsPart = "Next: \(items.joined(separator: ", "))."
+        }
+
+        let count = max(0, openTaskCount)
+        let tasksPart: String
+        switch count {
+        case 0:
+            tasksPart = "No open tasks due today or overdue."
+        case 1:
+            tasksPart = "1 open task due today or overdue."
+        default:
+            tasksPart = "\(count) open tasks due today or overdue."
+        }
+
+        return "\(eventsPart) \(tasksPart)"
+    }
+
+    static func agentsNeedingYou(titles: [String]) -> String {
+        switch titles.count {
+        case 0:
+            return "No agent needs you."
+        case 1:
+            return "1 agent needs you: \(titles[0])"
+        default:
+            return "\(titles.count) agents need you: \(titles.joined(separator: ", "))"
+        }
+    }
+
+    @MainActor
+    static func waitingAgentTitles(
+        from sessions: [SessionData],
+        excludedAccountKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
+        label: (SessionData) -> String
+    ) -> [String] {
+        sessions.compactMap { session in
+            guard session.state.task == .waiting else { return nil }
+            if session.provider == .claude,
+               let configDirectory = session.claudeConfigDirectory,
+               excludedAccountKeys.contains(ClaudeAccountStore.key(for: configDirectory)) {
+                return nil
+            }
+            return label(session)
+        }
+    }
+}
