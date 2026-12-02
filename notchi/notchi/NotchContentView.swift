@@ -386,13 +386,22 @@ struct NotchContentView: View {
 
     /// Uses the system notch curve in collapsed mode when available.
     private var notchClipShape: AnyShape {
-        if !isExpanded, let systemPath = panelManager.systemNotchPath {
-            return AnyShape(SystemNotchShape(cgPath: systemPath))
+        if !isExpanded {
+            if panelManager.isPillMode {
+                return AnyShape(Capsule(style: .continuous))
+            }
+            if let systemPath = panelManager.systemNotchPath {
+                return AnyShape(SystemNotchShape(cgPath: systemPath))
+            }
         }
         return AnyShape(NotchShape(
             topCornerRadius: topCornerRadius,
             bottomCornerRadius: bottomCornerRadius
         ))
+    }
+
+    private var isHiddenForFullscreen: Bool {
+        !isExpanded && panelManager.isHiddenForFullscreen
     }
 
     private var grassHeight: CGFloat {
@@ -528,11 +537,15 @@ struct NotchContentView: View {
                 : (panelManager.isCollapsedHovered ? .black.opacity(0.3) : .clear),
             radius: 6
         )
+        .padding(.top, panelManager.pillTopOffset)
+        .opacity(isHiddenForFullscreen ? 0 : 1)
+        .allowsHitTesting(!isHiddenForFullscreen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(panelAnimation, value: isExpanded)
         .animation(.easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
         .animation(launchWavePreparationAnimation, value: isLaunchWavePreparing)
+        .animation(accessibilityReduceMotion ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
         .onAppear(perform: startLaunchGlow)
         .task {
             await startLaunchWave()

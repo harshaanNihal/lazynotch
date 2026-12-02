@@ -4,12 +4,15 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.edgeFlashEnabledKey) private var edgeFlashEnabled = false
+    @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             PanelSizeSettingsView()
 
             MainUsageBarSettingsView()
+
+            NotchlessShapeSettingsView()
 
             Divider().background(Color.white.opacity(0.08))
 
@@ -34,11 +37,54 @@ struct SettingsAppearanceView: View {
             }
             .buttonStyle(.plain)
 
+            Button(action: { hideInFullscreen.toggle() }) {
+                SettingsRowView(icon: "eye.slash", title: "Hide in fullscreen apps") {
+                    ToggleSwitch(isOn: hideInFullscreen)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Hide in fullscreen apps"))
+            .accessibilityValue(hideInFullscreen ? String(localized: "On") : String(localized: "Off"))
+
             Divider().background(Color.white.opacity(0.08))
 
             NotchLayoutSettingsView()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+private struct NotchlessShapeSettingsView: View {
+    @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsPickerHeader(
+                icon: "capsule",
+                title: "On screens without a notch",
+                value: usePill ? String(localized: "Pill") : String(localized: "Notch"),
+                isExpanded: isExpanded
+            ) {
+                isExpanded.toggle()
+            }
+            .accessibilityLabel(String(localized: "On screens without a notch"))
+            .accessibilityValue(usePill ? String(localized: "Pill") : String(localized: "Notch"))
+
+            if isExpanded {
+                SettingsPicker(rowCount: 2) {
+                    SettingsPickerOption(title: String(localized: "Notch"), isSelected: !usePill) {
+                        usePill = false
+                        isExpanded = false
+                    }
+                    SettingsPickerOption(title: String(localized: "Pill"), isSelected: usePill) {
+                        usePill = true
+                        isExpanded = false
+                    }
+                }
+            }
+        }
+        .animation(.spring(response: 0.3), value: isExpanded)
     }
 }
 
