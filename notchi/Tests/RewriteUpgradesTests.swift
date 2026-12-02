@@ -37,6 +37,7 @@ final class RewriteUpgradesTests: XCTestCase {
         XCTAssertEqual(RewriteCommand(">focus 45"), .focus(minutes: 45))
         XCTAssertEqual(RewriteCommand("> open example.com/a"), .open(URL(string: "https://example.com/a")!))
         XCTAssertNil(RewriteCommand("> focus soon"))
+        XCTAssertNil(RewriteCommand("> open the pod bay doors"))
         XCTAssertNil(RewriteCommand("> translate to French"))
         XCTAssertNil(RewriteCommand("make it shorter"))
     }

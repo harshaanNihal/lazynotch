@@ -110,6 +110,7 @@ nonisolated enum RewriteCommand: Equatable, Sendable {
             guard let minutes = Int(argument), (1...600).contains(minutes) else { return nil }
             self = .focus(minutes: minutes)
         case "open":
+            guard !argument.contains(where: \.isWhitespace) else { return nil }
             let string = argument.contains("://") ? argument : "https://" + argument
             guard let url = URL(string: string), url.host?.isEmpty == false else { return nil }
             self = .open(url)

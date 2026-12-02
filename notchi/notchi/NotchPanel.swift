@@ -70,7 +70,8 @@ final class NotchPanel: NSPanel {
 
     // Cmd-modified keys reach the window as key equivalents, before (and often instead of) keyDown.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if let index = Self.clipboardHistoryIndex(for: event),
+        if isKeyWindow,
+           let index = Self.clipboardHistoryIndex(for: event),
            AskStore.shared.loadHistoryEntry(at: index) {
             return true
         }
