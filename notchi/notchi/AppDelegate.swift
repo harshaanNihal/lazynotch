@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         startProviderServices()
         startUpdater()
         HerdrService.shared.startPolling()
+        ClipboardHistory.shared.start()
         openPageFromLaunchEnvironment()
     }
 
