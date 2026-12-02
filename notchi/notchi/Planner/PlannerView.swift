@@ -332,7 +332,7 @@ private struct PlannerFocusView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(TerminalColors.subtleBackground)
                 Capsule()
-                    .fill(timer.currentKind == .focus ? TerminalColors.claudeOrange : TerminalColors.green)
+                    .fill(timer.currentKind == .focus ? NightPalette.glow : TerminalColors.secondaryText)
                     .frame(width: geometry.size.width * min(max(fraction, 0), 1))
             }
         }

@@ -41,6 +41,7 @@ final class SessionStore {
     private var gitBranchGenerations: [ProviderSessionKey: Int] = [:]
     private var codexPermissionModeGenerations: [ProviderSessionKey: Int] = [:]
     private var claudeSessionNameGenerations: [ProviderSessionKey: Int] = [:]
+    private var promptBackfillAttempted: Set<ProviderSessionKey> = []
     private var noteClaudeAccountSession: @MainActor (URL?, String?) -> Void = { directory, configDir in
         ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
     }
@@ -185,6 +186,7 @@ final class SessionStore {
         )
         let isProcessing = Self.isProcessingStatus(event.status)
         session.updateProcessingState(isProcessing: isProcessing)
+        backfillPromptIfNeeded(for: session, event: event)
 
         if event.provider == .codex {
             refreshCodexPermissionMode(
@@ -436,6 +438,22 @@ final class SessionStore {
                       session.gitBranch == branch,
                       case .resolved(let pullRequest) = lookup else { return }
                 session.updateGitPullRequest(pullRequest)
+            }
+        }
+    }
+
+    private func backfillPromptIfNeeded(for session: SessionData, event: HookEvent) {
+        guard event.provider == .claude,
+              event.event != .userPromptSubmitted,
+              session.lastUserPrompt == nil,
+              let transcriptPath = event.transcriptPath, !transcriptPath.isEmpty,
+              promptBackfillAttempted.insert(event.sessionKey).inserted else { return }
+        let sessionKey = event.sessionKey
+        Task.detached(priority: .utility) {
+            guard let prompt = ClaudeLastPromptReader.lastPrompt(transcriptPath: transcriptPath) else { return }
+            await MainActor.run {
+                guard self.sessions[sessionKey] === session else { return }
+                session.backfillUserPrompt(prompt)
             }
         }
     }

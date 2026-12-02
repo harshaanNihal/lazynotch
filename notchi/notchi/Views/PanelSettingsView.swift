@@ -70,7 +70,6 @@ struct PanelSettingsView: View {
     @State private var codexCheckRevision = 0
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
     @State private var showingUsageConfirmation = false
-    @ObservedObject private var updateManager = UpdateManager.shared
     private var usageConnected: Bool { ClaudeUsageServices.shared.isAnyAccountConnected }
 
     init(
@@ -365,21 +364,15 @@ struct PanelSettingsView: View {
         refreshHookStatuses()
     }
 
+    /// NotchDeck has no update feed yet, so no update check; credit the upstream project it's built on.
     private var aboutSection: some View {
-        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            Button(action: handleUpdatesAction) {
-                SettingsRowView(icon: "arrow.triangle.2.circlepath", title: "Check for Updates") {
-                    updateStatusView
-                }
+        externalLinkRow(icon: "info.circle", title: "Based on Notchi (GPL-3.0)", action: openUpstreamRepo)
+            .overlay(alignment: .trailing) {
+                Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .padding(.trailing, 22)
             }
-            .buttonStyle(.plain)
-
-            externalLinkRow(icon: "ladybug", title: "Report an Issue", action: openIssueTracker)
-
-            externalLinkRow(icon: "star", title: "Star on GitHub", action: openGitHubRepo)
-
-            externalLinkRow(icon: "heart", title: "Sponsor", action: openSponsorPage)
-        }
     }
 
     private func externalLinkRow(
@@ -397,55 +390,8 @@ struct PanelSettingsView: View {
         .buttonStyle(.plain)
     }
 
-    private var reportedAgent: String {
-        let agents = [
-            (claudeHooksStatus, "Claude Code"),
-            (codexHooksStatus, "Codex"),
-            (devinHooksStatus, "Devin"),
-        ]
-        .filter { $0.0 != .providerUnavailable }
-        .map(\.1)
-
-        switch agents.count {
-        case 0: return "Not sure"
-        case 1: return agents[0]
-        default: return "Multiple"
-        }
-    }
-
-    private func openIssueTracker() {
-        guard var components = URLComponents(string: "https://github.com/sk-ruban/notchi/issues/new") else { return }
-        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
-        let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
-        let agent = reportedAgent
-        components.queryItems = [
-            URLQueryItem(name: "template", value: "bug_report.yml"),
-            URLQueryItem(name: "app-version", value: appVersion),
-            URLQueryItem(name: "macos-version", value: osVersion),
-            URLQueryItem(name: "agent", value: agent),
-            URLQueryItem(name: "body", value: """
-            **What went wrong?**
-
-
-            **Notchi version:** \(appVersion)
-            **macOS version:** \(osVersion)
-            **Agent:** \(agent)
-            """)
-        ]
-        guard let url = components.url else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    private func openGitHubRepo() {
+    private func openUpstreamRepo() {
         NSWorkspace.shared.open(URL(string: "https://github.com/sk-ruban/notchi")!)
-    }
-
-    private func openSponsorPage() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/sponsors/sk-ruban")!)
-    }
-
-    private func openLatestReleasePage() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/sk-ruban/notchi/releases/latest")!)
     }
 
     private var quitSection: some View {
@@ -455,7 +401,7 @@ struct PanelSettingsView: View {
             HStack {
                 Image(systemName: "xmark.circle")
                     .panelFont(size: 13)
-                Text("Quit Notchi")
+                Text("Quit NotchDeck")
                     .panelFont(size: 12, weight: .medium)
             }
             .foregroundColor(TerminalColors.red)
@@ -486,14 +432,6 @@ struct PanelSettingsView: View {
         }
         if areHooksExpanded {
             refreshHookStatuses()
-        }
-    }
-
-    private func handleUpdatesAction() {
-        if case .upToDate = updateManager.state {
-            openLatestReleasePage()
-        } else {
-            updateManager.checkForUpdates()
         }
     }
 
@@ -662,40 +600,6 @@ struct PanelSettingsView: View {
 
     private func statusBadge(_ status: StatusBadge) -> some View {
         statusBadge(status.text, color: status.color)
-    }
-
-    @ViewBuilder
-    private var updateStatusView: some View {
-        switch updateManager.state {
-        case .checking:
-            HStack(spacing: 4) {
-                ProgressView()
-                    .controlSize(.mini)
-                Text("Checking…")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
-        case .upToDate:
-            statusBadge(String(localized: "Up to date"), color: TerminalColors.green)
-        case .updateAvailable:
-            statusBadge(String(localized: "Update available"), color: TerminalColors.secondaryText)
-        case .downloading:
-            HStack(spacing: 4) {
-                ProgressView()
-                    .controlSize(.mini)
-                Text("Downloading...")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
-        case .readyToInstall:
-            statusBadge(String(localized: "Ready to install"), color: TerminalColors.green)
-        case .error(let failure):
-            statusBadge(failure.label, color: TerminalColors.red)
-        case .idle:
-            Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
-        }
     }
 }
 

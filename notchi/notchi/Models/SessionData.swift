@@ -296,6 +296,13 @@ final class SessionData: Identifiable {
         prompt.replacing(pastedContentTagPattern) { _ in " " }
     }
 
+    /// Fills the label from the transcript for a session first seen mid-flight; never overrides a live prompt.
+    func backfillUserPrompt(_ prompt: String) {
+        guard lastUserPrompt == nil else { return }
+        let normalized = provider == .claude ? Self.strippingPastedContentTags(prompt) : prompt
+        lastUserPrompt = String(normalized.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.storedPromptMaxLength))
+    }
+
     func recordUserPrompt(
         _ prompt: String?,
         hasAttachments: Bool = false,

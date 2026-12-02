@@ -296,7 +296,7 @@ struct SetupView: View {
                     Text("Codex hook approval")
                         .panelFont(size: 11, weight: .semibold)
                         .foregroundColor(TerminalColors.primaryText)
-                    Text("Open Codex in Terminal, run /hooks and approve all 3 Notchi hooks, then send a message in a new Codex chat.")
+                    Text("Open Codex in Terminal, run /hooks and approve all 3 NotchDeck hooks (notchi-codex-hook.sh), then send a message in a new Codex chat.")
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)

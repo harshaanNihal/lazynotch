@@ -8,7 +8,7 @@ struct ProcessingSpinner: View {
     private let symbols = ["·", "✢", "✳", "∗", "✻", "✽"]
     private let timer = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
 
-    init(color: Color = TerminalColors.claudeOrange) {
+    init(color: Color = NightPalette.glow) {
         self.color = color
     }
 

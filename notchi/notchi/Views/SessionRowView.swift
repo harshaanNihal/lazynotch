@@ -66,22 +66,16 @@ struct SessionRowView: View {
         .onHover(perform: onHover)
     }
 
+    /// Same colours as the session's creature: lime busy, amber needs you, slate resting.
     @ViewBuilder
     private var stateIndicator: some View {
-        if session.isProcessing {
-            ProcessingSpinner(color: providerAccentColor)
+        let mood = PetMood(task: session.state.task, isProcessing: session.isProcessing)
+        if session.isProcessing && mood != .needsYou {
+            ProcessingSpinner(color: mood.color)
         } else {
             Circle()
-                .fill(stateColor)
+                .fill(mood.color)
         }
-    }
-
-    private var stateColor: Color {
-        providerAccentColor
-    }
-
-    private var providerAccentColor: Color {
-        session.provider.accentColor
     }
 
     private var badgeAccount: ClaudeAccount? {
