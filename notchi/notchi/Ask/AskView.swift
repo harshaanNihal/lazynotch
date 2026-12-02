@@ -122,7 +122,7 @@ private struct AskChip: View {
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 7)
                 .frame(height: 22 * panelScale)
                 .background(
                     RoundedRectangle(cornerRadius: 5)

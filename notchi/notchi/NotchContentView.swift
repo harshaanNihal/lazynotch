@@ -399,7 +399,6 @@ struct NotchContentView: View {
 
     private var shouldShowBackButton: Bool {
         showingPanelSettings ||
-        (auxPage != nil && panelMode != .islandOnly) ||
         (showingUsageDetail && panelMode != .islandOnly) ||
         (sessionStore.activeSessionCount >= 2 && showingSessionActivity)
     }
@@ -625,13 +624,6 @@ struct NotchContentView: View {
                                 label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
                                 action: toggleMute
                             )
-                            if panelMode != .islandOnly {
-                                PanelHeaderButton(
-                                    sfSymbol: "sparkles",
-                                    label: String(localized: "Ask Claude"),
-                                    action: { toggleAuxPage(.ask) }
-                                )
-                            }
                         }
                         .padding(.leading, 12 * panelScale)
                     }
@@ -658,13 +650,6 @@ struct NotchContentView: View {
     private var headerButtons: some View {
         HStack(spacing: 8 * panelScale) {
             if !showingPanelSettings {
-                if panelMode != .islandOnly {
-                    PanelHeaderButton(
-                        sfSymbol: "checklist",
-                        label: String(localized: "Planner"),
-                        action: { toggleAuxPage(.planner) }
-                    )
-                }
                 PanelHeaderButton(
                     sfSymbol: "gearshape",
                     label: String(localized: "Settings"),
@@ -709,8 +694,6 @@ struct NotchContentView: View {
             case .exitSettings:
                 showingPanelSettings = false
             }
-        } else if auxPage != nil {
-            auxPage = nil
         } else if showingUsageDetail {
             showingUsageDetail = false
             usageDetailProvider = nil
@@ -718,18 +701,6 @@ struct NotchContentView: View {
             showingSessionActivity = false
             sessionStore.clearSelectedSession()
         }
-    }
-
-    private func toggleAuxPage(_ page: AuxPage) {
-        haptics.playNavigationTap()
-        guard auxPage != page else {
-            auxPage = nil
-            return
-        }
-        showingUsageDetail = false
-        usageDetailProvider = nil
-        showingSessionActivity = false
-        auxPage = page
     }
 
     private func showAskPage() {

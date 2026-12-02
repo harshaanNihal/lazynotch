@@ -165,6 +165,11 @@ struct ExpandedPanelView: View {
         panelMode == .islandOnly ? nil : auxPage
     }
 
+    /// The tabs sit over the sessions feed and the aux pages; usage detail and island-only have no room for them.
+    private var showsPageTabs: Bool {
+        panelMode != .islandOnly && (visibleAuxPage != nil || !isShowingUsageDetail)
+    }
+
     private var hasActivity: Bool {
         guard let session = effectiveSession else { return false }
         return !session.recentEvents.isEmpty ||
@@ -328,12 +333,17 @@ struct ExpandedPanelView: View {
             ZStack {
                 if !showingSettings {
                     VStack(alignment: .leading, spacing: 0) {
+                        if showsPageTabs {
+                            pageTabsHeader(geometry: geometry)
+                                .transition(.opacity)
+                        }
+
                         ZStack {
                             if visibleAuxPage == .planner {
-                                auxPageContent(geometry: geometry) { PlannerView() }
+                                auxPageContent { PlannerView() }
                                     .transition(primaryContentTransition)
                             } else if visibleAuxPage == .ask {
-                                auxPageContent(geometry: geometry) { AskView() }
+                                auxPageContent { AskView() }
                                     .transition(primaryContentTransition)
                             } else if isShowingUsageDetail {
                                 usageDetailContent(geometry: geometry)
@@ -367,6 +377,7 @@ struct ExpandedPanelView: View {
         .animation(.easeInOut(duration: 0.25), value: showingUsageDetail)
         .animation(.easeInOut(duration: 0.25), value: auxPage)
         .animation(.easeInOut(duration: 0.25), value: shouldShowSessionPicker)
+        .animation(.easeInOut(duration: 0.25), value: showsPageTabs)
         .onChange(of: showingSettings) { _, isShowing in
             if !isShowing {
                 settingsPath = []
@@ -396,17 +407,38 @@ struct ExpandedPanelView: View {
         }
     }
 
-    @ViewBuilder
-    private func sessionPickerContent(geometry: GeometryProxy) -> some View {
+    private func pageTabsHeader(geometry: GeometryProxy) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             headerClearanceSpacer(geometry: geometry)
 
+            if panelMode == .full {
+                Divider().background(Color.white.opacity(0.08))
+            }
+
+            PanelPageTabs(selection: visibleAuxPage, onSelect: selectPage)
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
+        }
+    }
+
+    private func selectPage(_ page: AuxPage?) {
+        guard page != auxPage else { return }
+        HapticService.shared.playNavigationTap()
+        if page != nil {
+            showingSessionActivity = false
+        }
+        auxPage = page
+    }
+
+    @ViewBuilder
+    private func sessionPickerContent(geometry: GeometryProxy) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !showsPageTabs {
+                headerClearanceSpacer(geometry: geometry)
+            }
+
             VStack(alignment: .leading, spacing: 0) {
                 if panelMode != .islandOnly {
-                    if panelMode != .compact {
-                        Divider().background(Color.white.opacity(0.08))
-                    }
-
                     SessionListView(
                         sessions: sessionStore.sortedSessions,
                         titleForSession: { session in
@@ -466,38 +498,25 @@ struct ExpandedPanelView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    @ViewBuilder
-    private func auxPageContent<Content: View>(
-        geometry: GeometryProxy,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        let headerClearance: CGFloat = switch panelMode {
-        case .full: geometry.size.height * 0.3
-        case .compact: Self.compactHeaderClearance
-        case .islandOnly: 8
-        }
-        VStack(spacing: 0) {
-            Spacer()
-                .frame(height: headerClearance)
-                .allowsHitTesting(false)
-
-            content()
-                .padding(.horizontal, 12)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    /// Aux pages only show beside the tabs, which already clear the header.
+    private func auxPageContent<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
     private func activityContent(geometry: GeometryProxy) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            headerClearanceSpacer(geometry: geometry)
+            if !showsPageTabs {
+                headerClearanceSpacer(geometry: geometry)
+            }
 
             VStack(alignment: .leading, spacing: 0) {
                 if hasActivity {
-                    if panelMode != .compact {
+                    if panelMode != .compact && !showsPageTabs {
                         Divider().background(Color.white.opacity(0.08))
                     }
                     activitySection
