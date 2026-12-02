@@ -3,6 +3,7 @@ enum SettingsScreen: Equatable {
     case appearance
     case localServices
     case claudeAccount(id: String)
+    case approvals
 }
 
 enum SettingsBackAction: Equatable {

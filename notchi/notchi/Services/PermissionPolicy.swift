@@ -1,0 +1,508 @@
+import Foundation
+import os
+
+private let approvalLogLogger = Logger(subsystem: "com.ruban.notchi", category: "ApprovalLog")
+
+nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
+    case safe
+    case review
+    case danger
+
+    private static let readOnlyFileTools: Set<String> = [
+        "Read", "Glob", "Grep", "LS", "NotebookRead",
+    ]
+    private static let writeFileTools: Set<String> = [
+        "Write", "Edit", "MultiEdit", "NotebookEdit",
+    ]
+    private static let allowedBashScalars = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _./:=@,+-"
+    )
+    private static let allowedLsFlags: Set<String> = ["-l", "-a", "-la", "-al", "-1", "-R"]
+    private static let allowedGitStatusFlags: Set<String> = ["-s", "--short", "-sb"]
+    private static let allowedGitDiffFlags: Set<String> = ["--stat", "--name-only", "--cached"]
+    private static let allowedGitBranchFlags: Set<String> = ["--list", "-a", "-v"]
+    private static let readCommandTools: Set<String> = ["cat", "head", "tail", "wc"]
+    private static let gitRevisionScalars = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._^~/-"
+    )
+    private static let envPattern = #/\.env(?:[^A-Za-z]|$)/#
+
+    private static let sensitiveSubstrings: [(pattern: String, reason: String, caseInsensitive: Bool)] = [
+        (".ssh", "Touches ~/.ssh", false),
+        ("id_rsa", "Touches SSH key", false),
+        ("id_ed25519", "Touches SSH key", false),
+        (".aws", "Touches ~/.aws", false),
+        (".gnupg", "Touches ~/.gnupg", false),
+        ("Keychains", "Touches Keychains", true),
+        (".netrc", "Touches ~/.netrc", false),
+        (".git/config", "Touches .git/config", false),
+    ]
+
+    private static let bashDangerSubstrings: [(pattern: String, reason: String)] = [
+        ("rm -rf", "Deletes files recursively"),
+        ("rm -fr", "Deletes files recursively"),
+        ("rm -r", "Deletes files recursively"),
+        ("rm -f", "Force-deletes files"),
+        ("sudo", "Runs as root (sudo)"),
+        ("| sh", "Pipes into shell"),
+        ("| bash", "Pipes into shell"),
+        ("|sh", "Pipes into shell"),
+        ("|bash", "Pipes into shell"),
+        ("chmod -R", "Changes permissions recursively"),
+        ("chown -R", "Changes ownership recursively"),
+        ("git push --force", "Force-pushes git history"),
+        ("git push -f", "Force-pushes git history"),
+        ("git reset --hard", "Resets git working tree"),
+        ("git clean -f", "Deletes untracked files"),
+        ("git clean -fd", "Deletes untracked files"),
+        ("mkfs", "Formats filesystem (mkfs)"),
+        ("diskutil erase", "Erases disk (diskutil)"),
+        ("launchctl", "Modifies launch agents"),
+        ("> /dev/", "Writes to /dev"),
+    ]
+
+    static func classify(
+        tool: String?,
+        toolInput: [String: Any]?,
+        cwd: String,
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path
+    ) -> (risk: PermissionRisk, reason: String) {
+        // Step 1: Danger first, for every tool.
+        if let reason = dangerReasonForStrings(in: toolInput) {
+            return (.danger, reason)
+        }
+
+        if tool == "Bash", let command = toolInput?["command"] as? String {
+            if let reason = bashDangerReason(for: command) {
+                return (.danger, reason)
+            }
+        }
+
+        if let tool, writeFileTools.contains(tool) {
+            let paths = extractPathArguments(from: toolInput, keys: ["file_path", "path", "notebook_path"])
+            if paths.contains(where: { !isPathInsideCwd($0, cwd: cwd, home: home) }) {
+                return (.danger, "Writes outside workspace")
+            }
+        }
+
+        // Step 2: Read-only file tools.
+        if let tool, readOnlyFileTools.contains(tool) {
+            let paths = extractPathArguments(from: toolInput, keys: ["file_path", "path", "notebook_path"])
+            let requiresExplicitPath = tool == "Read" || tool == "NotebookRead"
+            if cwd.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return (.review, "Unknown workspace")
+            }
+            if requiresExplicitPath && paths.isEmpty {
+                return (.review, "Missing file path")
+            }
+            if tool == "Glob", let pattern = toolInput?["pattern"] as? String, globPatternMayEscapeCwd(pattern, cwd: cwd, home: home) {
+                return (.review, "Accesses files outside workspace")
+            }
+            if paths.allSatisfy({ isPathInsideCwd($0, cwd: cwd, home: home) }) {
+                return (.safe, "Read-only")
+            }
+            return (.review, "Accesses files outside workspace")
+        }
+
+        // Step 3: Bash.
+        if tool == "Bash" {
+            if let command = toolInput?["command"] as? String,
+               isSafeBashCommand(command, cwd: cwd, home: home) {
+                return (.safe, "Read-only")
+            }
+            return (.review, "Shell command")
+        }
+
+        // Step 4: Everything else.
+        return (.review, "Needs review")
+    }
+
+    private static func dangerReasonForStrings(in toolInput: [String: Any]?) -> String? {
+        guard let toolInput else { return nil }
+        var strings: [String] = []
+        collectStrings(from: toolInput, into: &strings)
+
+        for value in strings {
+            if value.contains(envPattern) {
+                return "Touches .env"
+            }
+            for entry in sensitiveSubstrings {
+                let matched = entry.caseInsensitive
+                    ? value.localizedCaseInsensitiveContains(entry.pattern)
+                    : value.contains(entry.pattern)
+                if matched {
+                    return entry.reason
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func collectStrings(from value: Any, into result: inout [String]) {
+        if let str = value as? String {
+            result.append(str)
+        } else if let dict = value as? [String: Any] {
+            for key in dict.keys.sorted() {
+                if let child = dict[key] {
+                    collectStrings(from: child, into: &result)
+                }
+            }
+        } else if let array = value as? [Any] {
+            for element in array {
+                collectStrings(from: element, into: &result)
+            }
+        }
+    }
+
+    private static func bashDangerReason(for command: String) -> String? {
+        for entry in bashDangerSubstrings {
+            if command.contains(entry.pattern) {
+                return entry.reason
+            }
+        }
+        if (" " + command + " ").contains(" dd ") {
+            return "Writes raw blocks (dd)"
+        }
+        return nil
+    }
+
+    private static func extractPathArguments(from toolInput: [String: Any]?, keys: [String]) -> [String] {
+        guard let toolInput else { return [] }
+        return keys.compactMap { key in
+            guard let raw = toolInput[key] as? String else { return nil }
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+    }
+
+    private static func globPatternMayEscapeCwd(_ pattern: String, cwd: String, home: String) -> Bool {
+        if pattern.hasPrefix("~") {
+            return !isPathInsideCwd(pattern, cwd: cwd, home: home)
+        }
+        if pattern.hasPrefix("/") {
+            return !isPathInsideCwd(pattern, cwd: cwd, home: home)
+        }
+        return pattern.split(separator: "/").contains("..")
+    }
+
+    static func resolvePath(_ raw: String, cwd: String, home: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let expanded: String
+        if trimmed == "~" {
+            expanded = home
+        } else if trimmed.hasPrefix("~/") {
+            let trimmedHome = home.hasSuffix("/") ? String(home.dropLast()) : home
+            expanded = trimmedHome + String(trimmed.dropFirst())
+        } else if trimmed.hasPrefix("~") {
+            return nil
+        } else if trimmed.hasPrefix("/") {
+            expanded = trimmed
+        } else {
+            guard !cwd.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            let base = cwd.hasSuffix("/") ? cwd : cwd + "/"
+            expanded = base + trimmed
+        }
+
+        return URL(fileURLWithPath: expanded).standardized.path
+    }
+
+    static func isPathInsideCwd(_ rawPath: String, cwd: String, home: String) -> Bool {
+        guard !cwd.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let resolvedCwd = resolvePath(cwd, cwd: cwd, home: home),
+              let resolvedTarget = resolvePath(rawPath, cwd: resolvedCwd, home: home) else {
+            return false
+        }
+
+        if resolvedCwd == "/" {
+            return resolvedTarget.hasPrefix("/")
+        }
+        return resolvedTarget == resolvedCwd || resolvedTarget.hasPrefix(resolvedCwd + "/")
+    }
+
+    private static func isSafeBashCommand(_ command: String, cwd: String, home: String) -> Bool {
+        guard !cwd.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !command.isEmpty,
+              command.unicodeScalars.allSatisfy({ allowedBashScalars.contains($0) }) else {
+            return false
+        }
+
+        let words = command.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard let first = words.first, !first.contains("=") else {
+            return false
+        }
+
+        switch first {
+        case "pwd":
+            return words.count == 1
+        case "ls":
+            for arg in words.dropFirst() {
+                if arg.hasPrefix("-") {
+                    guard allowedLsFlags.contains(arg) else { return false }
+                } else {
+                    guard isPathInsideCwd(arg, cwd: cwd, home: home) else { return false }
+                }
+            }
+            return true
+        case "git":
+            return isSafeGitCommand(words: words, cwd: cwd, home: home)
+        case let cmd where readCommandTools.contains(cmd):
+            return isSafeReadCommand(words: words, cwd: cwd, home: home)
+        default:
+            return false
+        }
+    }
+
+    private static func isSafeGitCommand(words: [String], cwd: String, home: String) -> Bool {
+        guard words.count >= 2 else { return false }
+        let subcommand = words[1]
+        let args = Array(words.dropFirst(2))
+
+        switch subcommand {
+        case "status":
+            return args.allSatisfy { allowedGitStatusFlags.contains($0) }
+        case "diff":
+            for arg in args {
+                if arg.hasPrefix("-") {
+                    guard allowedGitDiffFlags.contains(arg) else { return false }
+                } else {
+                    guard isPathInsideCwd(arg, cwd: cwd, home: home) else { return false }
+                }
+            }
+            return true
+        case "log":
+            var idx = 0
+            while idx < args.count {
+                let arg = args[idx]
+                if arg == "--oneline" {
+                    idx += 1
+                } else if arg == "-n" {
+                    guard idx + 1 < args.count, isDigitsOnly(args[idx + 1]) else { return false }
+                    idx += 2
+                } else if arg.hasPrefix("-"), arg.count > 1, isDigitsOnly(String(arg.dropFirst())) {
+                    idx += 1
+                } else {
+                    return false
+                }
+            }
+            return true
+        case "show":
+            var revisionCount = 0
+            for arg in args {
+                if arg == "--stat" {
+                    continue
+                } else if arg.hasPrefix("-") {
+                    return false
+                } else {
+                    revisionCount += 1
+                    guard revisionCount <= 1,
+                          !arg.isEmpty,
+                          arg.unicodeScalars.allSatisfy({ gitRevisionScalars.contains($0) }) else {
+                        return false
+                    }
+                }
+            }
+            return true
+        case "branch":
+            return args.allSatisfy { allowedGitBranchFlags.contains($0) }
+        default:
+            return false
+        }
+    }
+
+    private static func isSafeReadCommand(words: [String], cwd: String, home: String) -> Bool {
+        var idx = 1
+        var pathCount = 0
+        while idx < words.count {
+            let arg = words[idx]
+            if arg == "-n" {
+                guard idx + 1 < words.count, isDigitsOnly(words[idx + 1]) else { return false }
+                idx += 2
+            } else if arg == "-l" || arg == "-c" {
+                idx += 1
+            } else if arg.hasPrefix("-") {
+                return false
+            } else {
+                guard isPathInsideCwd(arg, cwd: cwd, home: home) else { return false }
+                pathCount += 1
+                idx += 1
+            }
+        }
+        return pathCount > 0
+    }
+
+    private static func isDigitsOnly(_ string: String) -> Bool {
+        !string.isEmpty && string.unicodeScalars.allSatisfy { $0 >= "0" && $0 <= "9" }
+    }
+}
+
+nonisolated enum ApprovalDecision: String, Codable, Sendable, Equatable {
+    case allow
+    case allowRemember = "allow_remember"
+    case deny
+}
+
+nonisolated enum ApprovalActor: String, Codable, Sendable, Equatable {
+    case user
+    case approveAll = "approve_all"
+    case collapsed
+}
+
+nonisolated struct ApprovalRecord: Codable, Sendable, Equatable {
+    let time: Date
+    let provider: AgentProvider
+    let sessionId: String
+    let cwd: String
+    let tool: String?
+    let risk: PermissionRisk
+    let decision: ApprovalDecision
+    let by: ApprovalActor
+    let summary: String
+}
+
+nonisolated final class ApprovalLog: @unchecked Sendable {
+    static let defaultMaxFileSizeBytes: UInt64 = 5 * 1024 * 1024
+    static let defaultRecentLimit = 50
+    private static let summaryDetailMaxLength = 120
+
+    static let shared: ApprovalLog = {
+        if NSClassFromString("XCTestCase") != nil {
+            return ApprovalLog(fileURL: nil)
+        }
+        return ApprovalLog(fileURL: defaultFileURL())
+    }()
+
+    let fileURL: URL?
+    let maxFileSizeBytes: UInt64
+    private let queue = DispatchQueue(label: "com.ruban.notchi.approvals-log")
+
+    init(
+        fileURL: URL?,
+        maxFileSizeBytes: UInt64 = ApprovalLog.defaultMaxFileSizeBytes
+    ) {
+        self.fileURL = fileURL
+        self.maxFileSizeBytes = maxFileSizeBytes
+    }
+
+    static func defaultFileURL(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> URL {
+        home
+            .appendingPathComponent("Library/Application Support/Notchi", isDirectory: true)
+            .appendingPathComponent("approvals.jsonl", isDirectory: false)
+    }
+
+    static func makeSummary(tool: String?, toolInput: [String: Any]?) -> String {
+        let toolName = tool?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedTool = (toolName?.isEmpty == false) ? toolName! : "Tool"
+
+        let candidateKeys = ["command", "file_path", "notebook_path", "path", "url", "pattern"]
+        let detail = candidateKeys.compactMap { key -> String? in
+            guard let raw = toolInput?[key] as? String else { return nil }
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }.first
+
+        guard let detail else {
+            return resolvedTool
+        }
+
+        let cappedDetail = String(detail.prefix(summaryDetailMaxLength))
+        return "\(resolvedTool): \(cappedDetail)"
+    }
+
+    func append(_ record: ApprovalRecord) {
+        guard let fileURL else { return }
+
+        queue.sync {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            guard var lineData = try? encoder.encode(record) else { return }
+            lineData.append(0x0A)
+
+            let fileManager = FileManager.default
+            let parent = fileURL.deletingLastPathComponent()
+            do {
+                try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
+                rotateIfNeeded(beforeAppendingBytes: UInt64(lineData.count), at: fileURL, fileManager: fileManager)
+
+                if fileManager.fileExists(atPath: fileURL.path) {
+                    let handle = try FileHandle(forWritingTo: fileURL)
+                    defer { try? handle.close() }
+                    try handle.seekToEnd()
+                    try handle.write(contentsOf: lineData)
+                } else {
+                    try lineData.write(to: fileURL, options: .atomic)
+                }
+            } catch {
+                approvalLogLogger.error("Failed to append approval log: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    func recent(limit: Int = ApprovalLog.defaultRecentLimit) -> [ApprovalRecord] {
+        guard let fileURL, limit > 0 else { return [] }
+
+        return queue.sync {
+            var records = readRecordsNewestFirst(from: fileURL, limit: limit)
+            if records.count < limit {
+                let backupURL = Self.backupURL(for: fileURL)
+                let remaining = limit - records.count
+                records.append(contentsOf: readRecordsNewestFirst(from: backupURL, limit: remaining))
+            }
+            return records
+        }
+    }
+
+    private func rotateIfNeeded(
+        beforeAppendingBytes newBytes: UInt64,
+        at fileURL: URL,
+        fileManager: FileManager
+    ) {
+        guard maxFileSizeBytes > 0,
+              let attributes = try? fileManager.attributesOfItem(atPath: fileURL.path),
+              let existingSize = attributes[.size] as? UInt64,
+              existingSize > 0,
+              existingSize >= maxFileSizeBytes || existingSize + newBytes > maxFileSizeBytes else {
+            return
+        }
+
+        let backup = Self.backupURL(for: fileURL)
+        try? fileManager.removeItem(at: backup)
+        do {
+            try fileManager.moveItem(at: fileURL, to: backup)
+        } catch {
+            approvalLogLogger.error("Failed to rotate approval log: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private static func backupURL(for fileURL: URL) -> URL {
+        URL(fileURLWithPath: fileURL.path + ".1")
+    }
+
+    private func readRecordsNewestFirst(from url: URL, limit: Int) -> [ApprovalRecord] {
+        guard limit > 0,
+              let data = try? Data(contentsOf: url),
+              let content = String(data: data, encoding: .utf8) else {
+            return []
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        var parsed: [ApprovalRecord] = []
+        let lines = content.split(separator: "\n", omittingEmptySubsequences: true)
+        for line in lines.reversed() {
+            guard let lineData = String(line).data(using: .utf8),
+                  let record = try? decoder.decode(ApprovalRecord.self, from: lineData) else {
+                continue
+            }
+            parsed.append(record)
+            if parsed.count >= limit {
+                break
+            }
+        }
+        return parsed
+    }
+}

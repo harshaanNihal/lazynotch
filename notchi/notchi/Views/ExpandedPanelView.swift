@@ -506,6 +506,7 @@ struct ExpandedPanelView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 if panelMode != .islandOnly {
+                    approveAllSafeButton
                     SessionListView(
                         sessions: sessionStore.sortedSessions,
                         titleForSession: { session in
@@ -760,7 +761,11 @@ struct ExpandedPanelView: View {
 
                                 let questions = effectiveSession?.pendingQuestions ?? []
                                 if !questions.isEmpty {
+                                    approveAllSafeButton
                                     let questionProvider = effectiveSession?.provider ?? .claude
+                                    let permissionRisk = effectiveSession?.pendingQuestionResponseContext?.permissionRiskClassification(
+                                        fallbackCwd: effectiveSession?.cwd ?? ""
+                                    )
                                     let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? =
                                         effectiveSession?.pendingQuestionResponseContext == nil ? nil : { selectedOptionIndexesByQuestion, customAnswersByQuestion in
                                             guard let sessionKey = effectiveSession?.sessionKey else { return false }
@@ -774,6 +779,7 @@ struct ExpandedPanelView: View {
                                         questions: questions,
                                         provider: questionProvider,
                                         responseHint: Self.questionResponseHint(for: effectiveSession),
+                                        permissionRisk: permissionRisk,
                                         onSubmitAnswers: submitAnswers
                                     )
                                     .id("question-prompt")
@@ -806,6 +812,38 @@ struct ExpandedPanelView: View {
                 }
                 .transition(.opacity)
             }
+        }
+    }
+
+    private var approvableSafePermissionCount: Int {
+        SessionStore.approvableSafePermissionSessions(from: sessionStore.sortedSessions).count
+    }
+
+    @ViewBuilder
+    private var approveAllSafeButton: some View {
+        let count = approvableSafePermissionCount
+        if count > 0 {
+            Button {
+                let approved = sessionStore.approveAllSafePermissionRequests()
+                if approved > 0 {
+                    HapticService.shared.playNavigationTap()
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.shield")
+                        .panelIcon(size: 10, weight: .semibold)
+                    Text("Approve \(count) read-only")
+                        .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
+                }
+                .foregroundColor(NightPalette.glow)
+                .padding(.horizontal, 10)
+                .frame(height: 24 * panelScale)
+                .background(Capsule().fill(NightPalette.glow.opacity(0.14)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Approve \(count) read-only"))
+            .padding(.bottom, 6)
         }
     }
 

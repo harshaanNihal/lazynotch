@@ -53,6 +53,7 @@ final class SessionStore {
     private var gitRefreshTask: Task<Void, Never>?
     private var gitRefreshInterval: Duration = .seconds(30)
     private static let gitRefreshActivityWindow: TimeInterval = 900
+    private var approvalLog: ApprovalLog = .shared
 
     private init() {}
 
@@ -696,7 +697,8 @@ final class SessionStore {
     private func answerPermissionRequest(
         session: SessionData,
         context: PendingQuestionResponseContext,
-        selectedOptionIndexesByQuestion: [Int: Int]
+        selectedOptionIndexesByQuestion: [Int: Int],
+        by actor: ApprovalActor = .user
     ) -> Bool {
         guard selectedOptionIndexesByQuestion.count == 1,
               let optionIndex = selectedOptionIndexesByQuestion[0],
@@ -721,9 +723,72 @@ final class SessionStore {
             return false
         }
 
+        recordApprovalDecision(
+            session: session,
+            context: context,
+            decision: decision.approvalDecision,
+            by: actor
+        )
         session.clearPendingQuestions()
         session.updateTask(.working)
         return true
+    }
+
+    static func pendingPermissionSessions(from sessions: [SessionData]) -> [SessionData] {
+        sessions.filter { session in
+            !session.pendingQuestions.isEmpty &&
+            session.pendingQuestionResponseContext?.kind == .permissionRequest
+        }
+    }
+
+    static func approvableSafePermissionSessions(
+        from sessions: [SessionData],
+        excludedAccountKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path
+    ) -> [SessionData] {
+        let pending = pendingPermissionSessions(from: sessions)
+        guard pending.count >= 2 else { return [] }
+
+        return pending.filter { session in
+            guard let context = session.pendingQuestionResponseContext else { return false }
+            if session.provider == .claude {
+                guard let configDirectory = session.claudeConfigDirectory else { return false }
+                let accountKey = ClaudeAccountStore.key(for: configDirectory)
+                guard !excludedAccountKeys.contains(accountKey) else { return false }
+            }
+            let classification = context.permissionRiskClassification(fallbackCwd: session.cwd, home: home)
+            return classification?.risk == .safe
+        }
+    }
+
+    @discardableResult
+    func approveAllSafePermissionRequests(
+        excludedAccountKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path
+    ) -> Int {
+        let safeSessions = Self.approvableSafePermissionSessions(
+            from: sortedSessions,
+            excludedAccountKeys: excludedAccountKeys,
+            home: home
+        )
+        var approvedCount = 0
+        for session in safeSessions {
+            guard let context = session.pendingQuestionResponseContext,
+                  let allowOnceIndex = session.pendingQuestions.first?.options.firstIndex(where: {
+                      $0.label == PermissionRequestDecision.allowOnceLabel
+                  }) else {
+                continue
+            }
+            if answerPermissionRequest(
+                session: session,
+                context: context,
+                selectedOptionIndexesByQuestion: [0: allowOnceIndex],
+                by: .approveAll
+            ) {
+                approvedCount += 1
+            }
+        }
+        return approvedCount
     }
 
     @discardableResult
@@ -735,8 +800,9 @@ final class SessionStore {
 
         // .working only when the broker actually relays the deny back to the hook;
         // otherwise Claude isn't waiting on us, so drop to .idle.
+        let context = session.pendingQuestionResponseContext
         let denySubmitted: Bool
-        if let context = session.pendingQuestionResponseContext,
+        if let context,
            let responseData = Self.cancellationResponse(for: context) {
             denySubmitted = HookInteractionResponseBroker.shared.submitResponse(
                 responseData,
@@ -746,9 +812,45 @@ final class SessionStore {
             denySubmitted = false
         }
 
+        if denySubmitted, let context, context.kind == .permissionRequest {
+            recordApprovalDecision(
+                session: session,
+                context: context,
+                decision: .deny,
+                by: .collapsed
+            )
+        }
+
         session.clearPendingQuestions()
         session.updateTask(denySubmitted ? .working : .idle)
         return true
+    }
+
+    private func recordApprovalDecision(
+        session: SessionData,
+        context: PendingQuestionResponseContext,
+        decision: ApprovalDecision,
+        by actor: ApprovalActor
+    ) {
+        let effectiveCwd = context.cwd.isEmpty ? session.cwd : context.cwd
+        let rawInput = context.toolInput?.mapValues(\.value)
+        let risk = PermissionRisk.classify(
+            tool: context.tool,
+            toolInput: rawInput,
+            cwd: effectiveCwd
+        ).risk
+        let summary = ApprovalLog.makeSummary(tool: context.tool, toolInput: rawInput)
+        approvalLog.append(ApprovalRecord(
+            time: Date(),
+            provider: session.provider,
+            sessionId: session.rawSessionId,
+            cwd: effectiveCwd,
+            tool: context.tool,
+            risk: risk,
+            decision: decision,
+            by: actor,
+            summary: summary
+        ))
     }
 
     private static func cancellationResponse(for context: PendingQuestionResponseContext) -> Data? {
@@ -768,6 +870,10 @@ final class SessionStore {
     }
 
 #if DEBUG
+    func setApprovalLogForTesting(_ log: ApprovalLog) {
+        approvalLog = log
+    }
+
     func refreshCodexThreadMetadataForTesting() -> [SessionData] {
         let updates = Self.makeCodexThreadMetadataUpdates(
             requests: codexThreadMetadataRequests(),
@@ -964,8 +1070,10 @@ final class SessionStore {
         return PendingQuestionResponseContext(
             requestId: requestId,
             hookEventName: event.event.rawValue,
+            tool: event.tool,
             toolInput: event.toolInput,
             permissionSuggestions: event.permissionSuggestions,
+            cwd: event.cwd,
             kind: kind
         )
     }
@@ -1288,6 +1396,14 @@ nonisolated enum PermissionRequestDecision {
     case allowOnce
     case allowAndRemember
     case deny
+
+    var approvalDecision: ApprovalDecision {
+        switch self {
+        case .allowOnce: .allow
+        case .allowAndRemember: .allowRemember
+        case .deny: .deny
+        }
+    }
 
     init?(optionLabel: String) {
         switch optionLabel {

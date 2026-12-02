@@ -571,7 +571,41 @@ nonisolated struct PendingQuestionResponseContext: Sendable {
 
     let requestId: String
     let hookEventName: String
+    let tool: String?
     let toolInput: [String: AnyCodable]?
     let permissionSuggestions: [AnyCodable]?
+    let cwd: String
     let kind: Kind
+
+    init(
+        requestId: String,
+        hookEventName: String,
+        tool: String? = nil,
+        toolInput: [String: AnyCodable]?,
+        permissionSuggestions: [AnyCodable]?,
+        cwd: String = "",
+        kind: Kind
+    ) {
+        self.requestId = requestId
+        self.hookEventName = hookEventName
+        self.tool = tool
+        self.toolInput = toolInput
+        self.permissionSuggestions = permissionSuggestions
+        self.cwd = cwd
+        self.kind = kind
+    }
+
+    func permissionRiskClassification(
+        fallbackCwd: String = "",
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path
+    ) -> (risk: PermissionRisk, reason: String)? {
+        guard kind == .permissionRequest else { return nil }
+        let effectiveCwd = cwd.isEmpty ? fallbackCwd : cwd
+        return PermissionRisk.classify(
+            tool: tool,
+            toolInput: toolInput?.mapValues(\.value),
+            cwd: effectiveCwd,
+            home: home
+        )
+    }
 }

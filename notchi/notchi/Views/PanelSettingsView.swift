@@ -124,6 +124,8 @@ struct PanelSettingsView: View {
             LocalServicesSettingsView()
         case .claudeAccount(let id):
             ClaudeAccountSettingsView(accountId: id)
+        case .approvals:
+            ApprovalsSettingsView()
         }
     }
 
@@ -134,6 +136,7 @@ struct PanelSettingsView: View {
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "network", title: "Local Services", screen: .localServices)
+                    navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
                     Divider().background(Color.white.opacity(0.08))
                     integrationsSection
                     Divider().background(Color.white.opacity(0.08))
