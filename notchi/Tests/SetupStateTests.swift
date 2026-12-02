@@ -1,0 +1,109 @@
+import XCTest
+@testable import notchi
+
+@MainActor
+final class SetupStateTests: XCTestCase {
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+    private var tempRoot: URL!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "com.ruban.notchi.tests.setup.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notchi-setup-tests-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: tempRoot)
+        super.tearDown()
+    }
+
+    func testCleanInstallShowsSetupAndSetsLeanDefaults() {
+        let shouldShow = SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
+
+        XCTAssertTrue(shouldShow)
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.setupCompletedKey))
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.showDaySectionKey))
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.showRewriteSectionKey))
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.showDispatchSectionKey))
+        XCTAssertFalse(SetupState.shouldInstallHooksAtLaunch(in: defaults))
+    }
+
+    func testExistingInstallMarksSetupCompleted() {
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+
+        let shouldShow = SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
+
+        XCTAssertFalse(shouldShow)
+        XCTAssertTrue(defaults.bool(forKey: AppSettings.setupCompletedKey))
+        XCTAssertTrue(SetupState.shouldInstallHooksAtLaunch(in: defaults))
+    }
+
+    func testExistingSetupCompletedFlagIsPreserved() {
+        defaults.set(true, forKey: AppSettings.setupCompletedKey)
+        defaults.set(false, forKey: AppSettings.showDaySectionKey)
+
+        let shouldShow = SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
+
+        XCTAssertFalse(shouldShow)
+        XCTAssertTrue(defaults.bool(forKey: AppSettings.setupCompletedKey))
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.showDaySectionKey))
+    }
+
+    func testLaunchGateRequiresSetupCompleted() {
+        XCTAssertFalse(SetupState.shouldInstallHooksAtLaunch(setupCompleted: false))
+        XCTAssertTrue(SetupState.shouldInstallHooksAtLaunch(setupCompleted: true))
+    }
+
+    func testClaudePreviewDoesNotWriteFilesAndIncludesCommandAndEvents() {
+        let accountDir = tempRoot.appendingPathComponent(".claude", isDirectory: true)
+        let preview = SetupState.claudePreview(accountDirectory: accountDir, home: tempRoot)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.path))
+        XCTAssertEqual(preview.files, [
+            "~/.claude/settings.json",
+            "~/.claude/hooks/notchi-hook.sh",
+            "~/Library/Application Support/Notchi/hooks/notchi-hook.sh",
+        ])
+        XCTAssertTrue(HookInstaller.isHookInstalled(in: Data(preview.fragment.utf8)))
+        XCTAssertTrue(preview.fragment.contains("Library/Application Support/Notchi/hooks/notchi-hook.sh"))
+        for event in ["SessionStart", "PreToolUse", "PermissionRequest", "Stop"] {
+            XCTAssertTrue(preview.fragment.contains(event), "Missing \(event)")
+        }
+    }
+
+    func testCodexPreviewDoesNotWriteFilesAndIncludesCommandAndEvents() {
+        let preview = SetupState.codexPreview(home: tempRoot)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.path))
+        XCTAssertEqual(preview.files, [
+            "~/.codex/hooks.json",
+            "~/.codex/config.toml",
+            "~/.codex/hooks/notchi-codex-hook.sh",
+        ])
+        XCTAssertTrue(preview.fragment.contains("notchi-codex-hook.sh"))
+        XCTAssertTrue(preview.fragment.contains("[features]"))
+        XCTAssertTrue(preview.fragment.contains("hooks = true"))
+        for event in ["SessionStart", "UserPromptSubmit", "Stop"] {
+            XCTAssertTrue(preview.fragment.contains(event), "Missing \(event)")
+        }
+    }
+
+    func testDevinPreviewDoesNotWriteFilesAndIncludesCommandAndEvents() {
+        let preview = SetupState.devinPreview(home: tempRoot)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: tempRoot.path))
+        XCTAssertEqual(preview.files, [
+            "~/.config/devin/config.json",
+            "~/.config/devin/hooks/notchi-devin-hook.sh",
+        ])
+        XCTAssertTrue(preview.fragment.contains("notchi-devin-hook.sh"))
+        for event in DevinHookInstaller.supportedEvents {
+            XCTAssertTrue(preview.fragment.contains(event), "Missing \(event)")
+        }
+    }
+}

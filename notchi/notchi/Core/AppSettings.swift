@@ -16,6 +16,7 @@ struct AppSettings {
     static let showDaySectionKey = "showDaySection"
     static let showRewriteSectionKey = "showRewriteSection"
     static let showDispatchSectionKey = "showDispatchSection"
+    static let setupCompletedKey = "setupCompleted"
     private static let localServicesKey = "localServices"
 
     private static let notificationSoundKey = "notificationSound"
