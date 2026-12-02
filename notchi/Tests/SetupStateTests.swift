@@ -106,4 +106,11 @@ final class SetupStateTests: XCTestCase {
             XCTAssertTrue(preview.fragment.contains(event), "Missing \(event)")
         }
     }
+
+    func testAbbreviatingHomeDoesNotMatchSiblingPrefix() {
+        let home = URL(fileURLWithPath: "/Users/alice")
+        let sibling = URL(fileURLWithPath: "/Users/alice2/repo")
+
+        XCTAssertEqual(SetupState.abbreviatingHome(sibling, home: home), "/Users/alice2/repo")
+    }
 }

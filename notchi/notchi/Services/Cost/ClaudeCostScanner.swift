@@ -115,6 +115,4 @@ final class ClaudeCostScanner {
         buckets[dayKey] = dayModels
         return hasDedupKey ? dedupKey : nil
     }
-
-    nonisolated private func intval(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
 }

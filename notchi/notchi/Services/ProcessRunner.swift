@@ -1,12 +1,12 @@
 import Foundation
 
-/// Runs a command and returns what it wrote to stdout, or nil when it can't start or outlives `commandTimeout`.
-nonisolated func runProcessWithTimeout(
+/// Runs a command and returns its termination status and stdout, or nil when it can't start or outlives `commandTimeout`.
+nonisolated func runProcessWithStatus(
     executablePath: String,
     arguments: [String],
     environment: [String: String]? = nil,
     commandTimeout: TimeInterval
-) -> Data? {
+) -> (status: Int32, stdout: Data)? {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: executablePath)
     process.arguments = arguments
@@ -42,7 +42,22 @@ nonisolated func runProcessWithTimeout(
         process.terminate()
         return nil
     }
-    return output.data
+    return (process.terminationStatus, output.data)
+}
+
+/// Runs a command and returns what it wrote to stdout, or nil when it can't start or outlives `commandTimeout`.
+nonisolated func runProcessWithTimeout(
+    executablePath: String,
+    arguments: [String],
+    environment: [String: String]? = nil,
+    commandTimeout: TimeInterval
+) -> Data? {
+    runProcessWithStatus(
+        executablePath: executablePath,
+        arguments: arguments,
+        environment: environment,
+        commandTimeout: commandTimeout
+    )?.stdout
 }
 
 /// Written by the drain before it signals, and read only after that signal.

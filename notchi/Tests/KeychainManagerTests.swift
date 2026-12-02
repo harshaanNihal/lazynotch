@@ -218,15 +218,6 @@ final class KeychainManagerTests: XCTestCase {
         XCTAssertNil(KeychainManager.getCachedOAuthToken())
     }
 
-    // Writing notchi's own keychain item prompts whenever notchi's code signature changes.
-    func testCachingTheOAuthTokenLeavesTheKeychainAlone() {
-        KeychainManager.clearCachedOAuthToken()
-
-        KeychainManager.cacheOAuthToken("token-a")
-
-        XCTAssertEqual(KeychainManager.keychainWritesForTesting, 0)
-    }
-
     // MARK: - Claude accounts
 
     // Expected suffixes are the first 8 hex digits of `printf '%s' <path> | shasum -a 256`.

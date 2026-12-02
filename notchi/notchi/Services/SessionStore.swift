@@ -143,7 +143,7 @@ final class SessionStore {
 
     func process(_ event: HookEvent, sessionStartTimeOverride: Date? = nil) -> SessionData {
         let isInteractive = event.interactive ?? true
-        // Remember the active provider so the next launch wave uses the last mascot.
+        // Remember the active provider so idle usage defaults to the most recently used one.
         recordLastUsedProvider(event.provider)
         let session = getOrCreateSession(
             sessionKey: event.sessionKey,

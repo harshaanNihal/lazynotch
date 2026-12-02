@@ -259,7 +259,7 @@ final class HookHealthService {
         case false?: "no"
         case nil: "unknown"
         }
-        let formatter = ISO8601DateFormatter()
+        let formatter = ISO8601Timestamps.plain
         var lines: [String] = [
             "NotchDeck Hook Diagnostics",
             "App version: \(appVersion)",

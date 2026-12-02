@@ -37,10 +37,10 @@ Click **Open in Terminal**, enter `/hooks`, and approve the three NotchDeck hook
 ## How it works
 
 ```
-Claude Code / Codex --> Hooks (shell scripts) --> Unix Socket --> Event Parser --> State Machine --> Animated Sprites
+Claude Code / Codex --> Hooks (shell scripts) --> Unix Socket --> Event Parser --> State Machine --> Animated Creatures
 ```
 
-NotchDeck registers shell script hooks with Claude Code and Codex on launch. When either agent emits events (tool use, thinking, prompts, permission requests, compaction, session start/end), the hook script sends JSON payloads to a Unix socket. The app parses these events, runs them through a state machine that maps to sprite animations (idle, working, sleeping, compacting, waiting).
+NotchDeck registers shell script hooks with Claude Code and Codex on launch. When either agent emits events (tool use, thinking, prompts, permission requests, compaction, session start/end), the hook script sends JSON payloads to a Unix socket. The app parses these events, runs them through a state machine that maps to creature animations (idle, working, sleeping, compacting, waiting).
 
 Each session gets its own creature in the notch. Clicking expands the notch panel to show a live activity feed, session info, and Claude/Codex usage stats.
 

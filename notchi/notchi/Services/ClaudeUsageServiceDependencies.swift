@@ -91,10 +91,10 @@ extension ClaudeUsageServiceDependencies {
                 KeychainManager.clearCachedOAuthToken(service: service)
             },
             loadRecoverySnapshot: {
-                decoded(ClaudeUsageRecoverySnapshot.self, forKey: snapshotKey, in: defaults)
+                defaults.decoded(ClaudeUsageRecoverySnapshot.self, forKey: snapshotKey)
             },
             saveRecoverySnapshot: { snapshot in
-                store(snapshot, forKey: snapshotKey, in: defaults)
+                defaults.setEncoded(snapshot, forKey: snapshotKey)
             },
             clearRecoverySnapshot: {
                 defaults.removeObject(forKey: snapshotKey)
@@ -120,10 +120,10 @@ extension ClaudeUsageServiceDependencies {
             }
         )
         dependencies.loadExtraUsageObservation = {
-            decoded(ClaudeExtraUsageObservation.self, forKey: observationKey, in: defaults)
+            defaults.decoded(ClaudeExtraUsageObservation.self, forKey: observationKey)
         }
         dependencies.saveExtraUsageObservation = { observation in
-            store(observation, forKey: observationKey, in: defaults)
+            defaults.setEncoded(observation, forKey: observationKey)
         }
 
         // Connecting usage is one switch for every account; a failing login only turns its own account off,
@@ -169,22 +169,5 @@ extension ClaudeUsageServiceDependencies {
 
     nonisolated private static func storageKey(_ base: String, for account: ClaudeUsageAccount) -> String {
         account.storageSuffix.map { "\(base)-\($0)" } ?? base
-    }
-
-    nonisolated private static func decoded<Value: Decodable>(
-        _ type: Value.Type,
-        forKey key: String,
-        in defaults: UserDefaults
-    ) -> Value? {
-        guard let data = defaults.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
-    }
-
-    nonisolated private static func store<Value: Encodable>(_ value: Value?, forKey key: String, in defaults: UserDefaults) {
-        if let value, let data = try? JSONEncoder().encode(value) {
-            defaults.set(data, forKey: key)
-        } else {
-            defaults.removeObject(forKey: key)
-        }
     }
 }

@@ -42,7 +42,6 @@ struct ExpandedPanelView: View {
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
     @State private var pendingLiveQuotaConfirmation: LiveQuotaProvider?
 
-    static let compactHeaderClearance: CGFloat = 0
     static let compactFeedMaxHeight: CGFloat = 320
 
     static func feedMaxHeight(panelScale: CGFloat) -> CGFloat {
@@ -439,16 +438,8 @@ struct ExpandedPanelView: View {
         }
     }
 
-    private var headerClearanceSpacer: some View {
-        Spacer()
-            .frame(height: Self.compactHeaderClearance)
-            .allowsHitTesting(false)
-    }
-
     private var pageTabsHeader: some View {
         VStack(alignment: .leading, spacing: 0) {
-            headerClearanceSpacer
-
             PanelPageTabs(selection: visibleAuxPage, summary: flockSummary, onSelect: selectPage)
                 .padding(.horizontal, 12)
                 .padding(.top, 4)
@@ -616,10 +607,6 @@ struct ExpandedPanelView: View {
     @ViewBuilder
     private var sessionPickerContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !showsPageTabs {
-                headerClearanceSpacer
-            }
-
             VStack(alignment: .leading, spacing: 0) {
                 approveAllSafeButton
                 SessionListView(
@@ -650,8 +637,6 @@ struct ExpandedPanelView: View {
     @ViewBuilder
     private var usageDetailContent: some View {
         VStack(spacing: 0) {
-            headerClearanceSpacer
-
             UsageDetailView(
                 claudeUsage: usageService,
                 codexUsage: codexUsageService,
@@ -685,10 +670,6 @@ struct ExpandedPanelView: View {
     @ViewBuilder
     private var activityContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !showsPageTabs {
-                headerClearanceSpacer
-            }
-
             VStack(alignment: .leading, spacing: 0) {
                 if hasActivity {
                     activitySection
