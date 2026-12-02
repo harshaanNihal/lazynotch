@@ -8,11 +8,24 @@ struct AskView: View {
         VStack(alignment: .leading, spacing: 8) {
             AskSourceCard(store: store)
             AskActionChips(store: store)
-            instructionField
+            VStack(alignment: .leading, spacing: 3) {
+                instructionField
+                Text(verbatim: "> task <text>  ·  > focus <minutes>  ·  > open <url>")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .lineLimit(1)
+                    .padding(.horizontal, 8)
+            }
             AskResultArea(store: store)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .onAppear(perform: focusInstruction)
+        .onAppear {
+            store.isPageVisible = true
+            store.reloadUserChips()
+            ClipboardHistory.shared.start()
+            focusInstruction()
+        }
+        .onDisappear { store.isPageVisible = false }
         .onChange(of: store.focusRequest, focusInstruction)
     }
 
@@ -101,12 +114,21 @@ private struct AskActionChips: View {
     var body: some View {
         let isEnabled = !store.sourceText.isEmpty
         AskFlowLayout(spacing: 5) {
-            ForEach(AskAction.allCases) { action in
-                AskChip(title: action.title) { store.run(action: action) }
+            Group {
+                ForEach(AskAction.allCases) { action in
+                    AskChip(title: action.title) { store.run(action: action) }
+                }
+                // Offsets as ids, since the user's titles can repeat.
+                ForEach(Array(store.userChips.enumerated()), id: \.offset) { _, chip in
+                    AskChip(title: chip.title) { store.run(chip: chip) }
+                }
             }
+            .disabled(!isEnabled)
+            .opacity(isEnabled ? 1 : 0.4)
+
+            AskChip(title: String(localized: "Edit chips…"), action: store.editUserChips)
+                .help(String(localized: "Add your own chips in rewrite-actions.json"))
         }
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.4)
     }
 }
 
@@ -174,6 +196,62 @@ private struct AskFlowLayout: Layout {
     }
 }
 
+// MARK: - Clipboard history
+
+private struct AskClipboardHistoryList: View {
+    let store: AskStore
+    private let history = ClipboardHistory.shared
+
+    var body: some View {
+        if !history.entries.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Recent clipboard")
+                    .panelFont(size: 11, weight: .semibold)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .padding(.horizontal, 4)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
+                            AskHistoryRow(number: index + 1, text: entry) { store.setSource(entry) }
+                        }
+                    }
+                }
+                .scrollIndicators(.never)
+            }
+        }
+    }
+}
+
+private struct AskHistoryRow: View {
+    let number: Int
+    let text: String
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(verbatim: "⌘\(number)")
+                    .panelFont(size: 10, transform: { $0.monospacedDigit() })
+                    .foregroundColor(TerminalColors.dimmedText)
+                // One line per entry, so a multi-line copy doesn't take over the list.
+                Text(String(text.prefix(200)).replacingOccurrences(of: "\n", with: " "))
+                    .panelFont(size: 11)
+                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 5).fill(isHovered ? TerminalColors.hoverBackground : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+}
+
 // MARK: - Result
 
 private struct AskResultArea: View {
@@ -182,7 +260,7 @@ private struct AskResultArea: View {
     var body: some View {
         switch store.phase {
         case .idle:
-            EmptyView()
+            AskClipboardHistoryList(store: store)
         case .running:
             HStack(spacing: 8) {
                 ProcessingSpinner()

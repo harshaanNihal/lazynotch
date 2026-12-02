@@ -1,0 +1,65 @@
+import AppKit
+import XCTest
+@testable import notchi
+
+@MainActor
+final class RewriteUpgradesTests: XCTestCase {
+    func testUserChipsDecodeAndDropBlankEntries() {
+        let json = #"[{"title": "Friendlier", "instruction": "Be warm."}, {"title": " ", "instruction": "x"}]"#
+        XCTAssertEqual(RewriteChip.decodeList(Data(json.utf8)), [RewriteChip(title: "Friendlier", instruction: "Be warm.")])
+    }
+
+    func testMissingOrMalformedChipsFileFallsBackToNoUserChips() {
+        XCTAssertEqual(RewriteChip.decodeList(nil), [])
+        XCTAssertEqual(RewriteChip.decodeList(Data("not json".utf8)), [])
+        XCTAssertEqual(RewriteChip.decodeList(Data(#"{"title": "a", "instruction": "b"}"#.utf8)), [])
+        XCTAssertEqual(RewriteChip.decodeList(Data(RewriteChip.exampleFile.utf8)).count, 1)
+    }
+
+    func testClipboardHistorySkipsPasswordManagerEntries() {
+        let history = ClipboardHistory()
+        history.record("hunter2", types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"])
+        history.record("otp", types: ["public.utf8-plain-text", "org.nspasteboard.TransientType"])
+        history.record("hello", types: ["public.utf8-plain-text"])
+        XCTAssertEqual(history.entries, ["hello"])
+    }
+
+    func testClipboardHistoryKeepsNineDistinctNewestFirst() {
+        let history = ClipboardHistory()
+        for number in 1...10 { history.record("\(number)", types: []) }
+        history.record("5", types: [])
+        history.record("  ", types: [])
+        XCTAssertEqual(history.entries, ["5", "10", "9", "8", "7", "6", "4", "3", "2"])
+    }
+
+    func testQuickCommandsParse() {
+        XCTAssertEqual(RewriteCommand("> task buy milk"), .task("buy milk"))
+        XCTAssertEqual(RewriteCommand(">focus 45"), .focus(minutes: 45))
+        XCTAssertEqual(RewriteCommand("> open example.com/a"), .open(URL(string: "https://example.com/a")!))
+        XCTAssertNil(RewriteCommand("> focus soon"))
+        XCTAssertNil(RewriteCommand("> translate to French"))
+        XCTAssertNil(RewriteCommand("make it shorter"))
+    }
+
+    func testCommandDigitIsAHistoryShortcut() throws {
+        XCTAssertEqual(NotchPanel.clipboardHistoryIndex(for: try keyEvent("3", modifiers: [.command])), 2)
+        XCTAssertNil(NotchPanel.clipboardHistoryIndex(for: try keyEvent("3", modifiers: [])))
+        XCTAssertNil(NotchPanel.clipboardHistoryIndex(for: try keyEvent("0", modifiers: [.command])))
+        XCTAssertNil(NotchPanel.clipboardHistoryIndex(for: try keyEvent("3", modifiers: [.command, .shift])))
+    }
+
+    private func keyEvent(_ character: String, modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: modifiers,
+            timestamp: 0,
+            windowNumber: 0,
+            context: nil,
+            characters: character,
+            charactersIgnoringModifiers: character,
+            isARepeat: false,
+            keyCode: 0
+        ))
+    }
+}
