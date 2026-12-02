@@ -61,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         LocalServiceMonitor.shared.start()
         startUpdater()
         HerdrService.shared.startPolling()
+        ProcessDiscoveryService.shared.start()
         // Clipboard history is Rewrite's; with Rewrite off the app never reads the clipboard.
         if UserDefaults.standard.bool(forKey: AppSettings.showRewriteSectionKey) {
             ClipboardHistory.shared.start()

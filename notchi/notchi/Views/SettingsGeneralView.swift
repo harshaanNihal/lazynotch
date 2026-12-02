@@ -13,6 +13,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+    @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -88,6 +89,22 @@ struct SettingsGeneralView: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Button(action: {
+                showHooklessAgents.toggle()
+                if showHooklessAgents {
+                    ProcessDiscoveryService.shared.start()
+                } else {
+                    ProcessDiscoveryService.shared.stop()
+                }
+            }) {
+                SettingsRowView(icon: "eye", title: "Show agents without hooks") {
+                    ToggleSwitch(isOn: showHooklessAgents)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Show agents without hooks"))
+            .accessibilityValue(showHooklessAgents ? String(localized: "on") : String(localized: "off"))
 
             Divider().background(Color.white.opacity(0.08))
 

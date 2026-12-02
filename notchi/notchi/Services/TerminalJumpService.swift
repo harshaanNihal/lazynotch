@@ -61,6 +61,14 @@ struct TerminalJumpService {
         terminalProcessID(hosting: processId).flatMap(bundleIdentifierForProcess)
     }
 
+    @discardableResult
+    func jump(toProcess processId: pid_t) -> Bool {
+        guard let hostProcessId = terminalProcessID(hosting: processId) else {
+            return false
+        }
+        return activateProcess(hostProcessId)
+    }
+
     static func codexDesktopThreadURL(for session: SessionData) -> URL? {
         guard session.provider == .codex, session.codexOrigin == .desktop else {
             return nil

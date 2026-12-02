@@ -142,6 +142,7 @@ struct FlockMember: Identifiable {
     let title: String
     let mood: PetMood
     let startedAt: Date?
+    var caption: String? = nil
     var collision: String? = nil
 }
 
@@ -209,6 +210,11 @@ struct FlockStrip: View {
                                 .panelFont(size: 10, weight: .medium)
                         }
                         .foregroundColor(TerminalColors.red)
+                    } else if let caption = member.caption {
+                        Text(caption)
+                            .panelFont(size: 10)
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .monospacedDigit()
                     } else {
                         Text(minutes >= 1 ? "\(mood.label) · \(Int(minutes))m" : mood.label)
                             .panelFont(size: 10)

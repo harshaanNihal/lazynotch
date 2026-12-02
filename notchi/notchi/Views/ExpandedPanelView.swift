@@ -583,12 +583,23 @@ struct ExpandedPanelView: View {
         let herdrOnly = HerdrService.shared.unhookedAgents
             .filter { !hookedPanes.contains($0.paneId) }
             .map { FlockMember(id: "herdr:\($0.paneId)", title: $0.title, mood: $0.mood, startedAt: nil) }
-        return sessions + herdrOnly
+        let discovered = ProcessDiscoveryService.shared.agents.map { agent in
+            FlockMember(
+                id: "proc:\(agent.pid)",
+                title: agent.title,
+                mood: agent.mood,
+                startedAt: nil,
+                caption: "\(agent.mood.label) (no hooks)"
+            )
+        }
+        return sessions + herdrOnly + discovered
     }
 
     private func selectFlockMember(_ id: String) {
         if id.hasPrefix("herdr:") {
             HerdrService.shared.focus(paneId: String(id.dropFirst("herdr:".count)))
+        } else if id.hasPrefix("proc:"), let pid = pid_t(id.dropFirst("proc:".count)) {
+            TerminalJumpService.shared.jump(toProcess: pid)
         } else {
             selectFlockSession(id)
         }

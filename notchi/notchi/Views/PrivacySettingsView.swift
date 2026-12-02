@@ -64,6 +64,7 @@ struct PrivacySettingsView: View {
     @State private var pendingQuotaConfirmation: LiveQuotaProvider?
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @State private var showingUninstallConfirmation = false
     @State private var uninstallReport: UninstallReport?
     @State private var hookRemovalErrors: [String] = []
@@ -115,6 +116,7 @@ struct PrivacySettingsView: View {
 
             clipboardRow
             calendarRow
+            processDiscoveryRow
 
             Divider().background(Color.white.opacity(0.08))
 
@@ -256,6 +258,29 @@ struct PrivacySettingsView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "Reads Calendar and Reminders"))
         .accessibilityValue(showDay ? String(localized: "on") : String(localized: "off"))
+    }
+
+    private var processDiscoveryRow: some View {
+        Button(action: {
+            showHooklessAgents.toggle()
+            if showHooklessAgents {
+                ProcessDiscoveryService.shared.start()
+            } else {
+                ProcessDiscoveryService.shared.stop()
+            }
+        }) {
+            SettingsRowView(icon: "eye", title: "Lists running agent processes on this Mac (names and folders only)") {
+                HStack(spacing: 6) {
+                    Text(showHooklessAgents ? "on" : "off")
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    ToggleSwitch(isOn: showHooklessAgents)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Lists running agent processes on this Mac (names and folders only)"))
+        .accessibilityValue(showHooklessAgents ? String(localized: "on") : String(localized: "off"))
     }
 
     private func infoRow(icon: String, title: LocalizedStringKey, value: String) -> some View {
