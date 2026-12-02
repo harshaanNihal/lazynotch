@@ -1,0 +1,212 @@
+---
+name: NotchDeck
+description: A small glowing flock of agent creatures living in the notch at night.
+colors:
+  notch-black: "#000000"
+  night-field: "#0a0d1a"
+  night-lift: "#141a33"
+  night-well: "#161c36"
+  firefly-lime: "#e9f7a1"
+  needs-you-amber: "#ffb454"
+  dusk-slate: "#6d7499"
+  deep-slate: "#3a4266"
+  moon-ink: "#e6e8f2"
+  mist-ink: "#9ea6c7"
+  fault-red: "#ff4d4d"
+typography:
+  title:
+    fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+  body:
+    fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+  body-secondary:
+    fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+  label:
+    fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 600
+  caption:
+    fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
+    fontSize: "10px"
+    fontWeight: 400
+    fontFeature: "tnum"
+rounded:
+  well: "6px"
+  pill: "9999px"
+spacing:
+  hair: "2px"
+  xs: "4px"
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
+  xl: "12px"
+components:
+  tab-pill:
+    backgroundColor: "transparent"
+    textColor: "{colors.mist-ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0 10px"
+    height: "22px"
+  tab-pill-selected:
+    backgroundColor: "{colors.night-well}"
+    textColor: "{colors.moon-ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0 10px"
+    height: "22px"
+  flock-name-well-selected:
+    backgroundColor: "{colors.night-well}"
+    textColor: "{colors.moon-ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.well}"
+    padding: "2px 6px"
+  glow-pet-working:
+    backgroundColor: "{colors.firefly-lime}"
+    size: "22px"
+  glow-pet-needs-you:
+    backgroundColor: "{colors.needs-you-amber}"
+    size: "34px"
+  glow-pet-idle:
+    backgroundColor: "{colors.dusk-slate}"
+    size: "22px"
+  feed-bullet-running:
+    backgroundColor: "{colors.firefly-lime}"
+    rounded: "{rounded.pill}"
+    size: "5px"
+---
+
+# Design System: NotchDeck
+
+## Overview
+
+**Creative North Star: "The Firefly Jar"**
+
+Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.
+
+The system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the type is SF Pro Rounded throughout, so the chrome shares the creatures' soft silhouette. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.
+
+**Key Characteristics:**
+- Pure black band under the notch fading into a night-blue field.
+- One creature per agent session; mood is colour, glow, eyes and height.
+- Lime means alive, amber means needs you, slate means resting or done.
+- SF Pro Rounded everywhere, tabular numerals for times and costs.
+- Depth is glow, not elevation.
+
+## Colors
+
+A night palette: near-black blues for ground, two light sources (lime and amber), slate for everything at rest.
+
+### Primary
+- **Firefly Lime** (firefly-lime): the colour of a live agent. Working creatures, running-tool bullets in the feed, and the usage meter below 50%.
+
+### Secondary
+- **Needs-You Amber** (needs-you-amber): reserved for an agent blocked on the owner. The needs-you creature, its "!" badge, its name in the flock, and the guide-word summary when it contains "needs you".
+
+### Neutral
+- **Notch Black** (notch-black): the band that continues the hardware notch, the closed ears, and the top 8% of the expanded panel.
+- **Night Field** (night-field): the panel ground; also the ink of creature eyes and of the "!" glyph.
+- **Night Lift** (night-lift): the faint lift under the notch where the black band gives way (20% down the panel gradient).
+- **Night Well** (night-well): selected tab pill, selected flock name, hover rows; at 50% opacity, subtle row backgrounds.
+- **Dusk Slate** (dusk-slate): idle creatures, completed-tool bullets, assistant-message bullets, dimmed text, overflow count.
+- **Deep Slate** (deep-slate): asleep creatures; the flock baseline at 50% opacity.
+- **Moon Ink** (moon-ink): primary text.
+- **Mist Ink** (mist-ink): secondary text, unselected tabs, the non-amber summary, and Auto-mode indicators.
+- **Fault Red** (fault-red): failed tools and usage at 80% or more. Errors only.
+
+### Named Rules
+**The One Amber Rule.** Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue.
+
+**The Night Ink Rule.** Text and wells are tinted toward the night field. Pure white and neutral greys are off-system.
+
+**The Black Band Rule.** The top of every notch surface is pure black (#000000) so it reads as the hardware notch continuing; the night field starts below it.
+
+## Typography
+
+**Display Font:** none; the system has no display role.
+**Body Font:** SF Pro Rounded (system `.rounded` design; falls back to SF Pro).
+
+**Character:** One rounded family at small sizes, weighted for hierarchy. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard.
+
+### Hierarchy
+- **Title** (600, 13pt): tool names and row heads in the activity feed.
+- **Body** (400, 13pt): assistant message text, two lines when collapsed.
+- **Body Secondary** (400, 12pt): tool descriptions (italic, dimmed), status words such as Completed and Failed.
+- **Label** (600, 11pt; summary at 500): tab pills, creature names, overflow count, guide-word summary.
+- **Caption** (400, 10pt, tabular numerals): creature status line ("busy · 12m").
+
+All sizes scale by 1.125 when the panel is enlarged.
+
+### Named Rules
+**The Tabular Time Rule.** Any time, duration, count or cost uses monospaced digits so values do not jitter as they tick.
+
+## Layout
+
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (26pt tall: Fleet, Day, Rewrite pills at left, guide words at right), then the flock strip, then the selected agent's feed or permission prompt.
+
+The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and shows "+N" beyond that. Names appear only when there is more than one session; a single session's name already heads the feed. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
+
+## Elevation & Depth
+
+Surfaces are flat and separate by tone: black band, night field, night well. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood. The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
+
+### Named Rules
+**The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome.
+
+**The Length Is Time Rule.** A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%.
+
+## Shapes
+
+Everything is soft. Creatures are continuous-corner rounded rectangles (corner radius 0.46 by size, height 0.86 by width) with two capsule eyes in night field; closed eyes collapse to a 1pt line. Tabs and bullets are full capsules and circles. The selected flock name sits in a 6pt continuous-corner well. The panel clips to the notch's own curved outline. Hard corners and hairline borders around content do not appear; the single 1pt flock baseline is the only rule line.
+
+## Components
+
+### Navigation (Tab Pills)
+- **Shape:** full capsule, 22pt tall, 10pt horizontal padding, 2pt gaps.
+- **Default:** transparent, Mist Ink label.
+- **Hover / Selected:** Moon Ink label; selected adds a Night Well fill.
+- **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, switching wholly to amber when anything needs you.
+- Disabled sections drop out of the row; if the open one is switched off, the panel falls back to Fleet.
+
+### Glow Pet (Signature)
+One agent as a creature. Four moods:
+- **Working:** Firefly Lime, eyes open, glow breathing between 25% and 85% on a 2.4s cycle.
+- **Needs you:** Needs-You Amber, 34pt instead of 22pt, raised 6pt, bobbing 2.5pt on a 1.2s cycle, glow 55% to 95% on 1.6s, an amber "!" disc at the top-right corner.
+- **Idle (resting):** Dusk Slate, eyes closed, glow barely breathing (12% to 24%, 5s).
+- **Asleep:** Deep Slate, eyes closed, glow fixed at 6%, no animation.
+- Open eyes blink for 0.12s every 4.3s. With Reduce Motion, or when animation is paused, every creature holds a still pose.
+- A session that is processing between tool calls reads as working, not idle.
+
+### Flock Strip
+- Creatures on a shared 1pt baseline (Deep Slate, 50%) with their time capsule.
+- Under each: name (Label, Moon Ink, or amber when it needs you) and status caption (Mist Ink).
+- Clicking a creature selects its session; the selected one's name sits in a Night Well.
+
+### Ear Creature
+The closed notch shows the active session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening.
+
+### Feed Rows
+- **Bullet:** 5pt circle. Lime while a tool runs, slate on success, red on failure; assistant messages use slate.
+- **Text:** Title for tool name, Body Secondary italic in Dusk Slate for description, Mist Ink for "Completed", Fault Red for "Failed".
+- **Expand:** truncated messages show a Mist Ink chevron that rotates 90 degrees (0.2s ease-in-out).
+
+## Do's and Don'ts
+
+### Do:
+- **Do** carry agent state on the creature (colour, glow, eyes, size, height), not on a separate dot or badge row.
+- **Do** keep the top of every notch surface pure black (#000000) and let the night field start below it.
+- **Do** use Firefly Lime for anything alive or running and slate for anything resting or finished.
+- **Do** use SF Pro Rounded for every panel string, with tabular numerals for times, counts and costs.
+- **Do** hold creatures still under Reduce Motion.
+
+### Don't:
+- **Don't** use amber, or any near-amber, for anything other than an agent that needs you.
+- **Don't** draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.
+- **Don't** use pure white or neutral grey text; use Moon Ink and Mist Ink.
+- **Don't** separate panel content with borders or cards; separate by tone.
+- **Don't** bring back the retired pixel mascots or grass island.

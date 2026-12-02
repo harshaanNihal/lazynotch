@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T11:21:54.286544+00:00",
+  "title": "Design System: NotchDeck",
+  "extensions": {
+    "colorMeta": {
+      "notch-black": {
+        "role": "neutral",
+        "displayName": "Notch Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7e7e7e",
+          "#9b9b9b",
+          "#b8b8b8",
+          "#d5d5d5",
+          "#f2f2f2"
+        ]
+      },
+      "night-field": {
+        "role": "neutral",
+        "displayName": "Night Field",
+        "canonical": "#0a0d1a",
+        "tonalRamp": [
+          "#1c2030",
+          "#2e3659",
+          "#3c4a85",
+          "#465bb5",
+          "#7483c2",
+          "#a1a9cf",
+          "#cacee0",
+          "#f0f1f5"
+        ]
+      },
+      "night-lift": {
+        "role": "neutral",
+        "displayName": "Night Lift",
+        "canonical": "#141a33",
+        "tonalRamp": [
+          "#1d2030",
+          "#2e3658",
+          "#3d4a85",
+          "#475cb4",
+          "#7583c1",
+          "#a1aacf",
+          "#cacee0",
+          "#f0f1f5"
+        ]
+      },
+      "night-well": {
+        "role": "neutral",
+        "displayName": "Night Well",
+        "canonical": "#161c36",
+        "tonalRamp": [
+          "#1d2030",
+          "#2f3758",
+          "#3e4b83",
+          "#495db2",
+          "#7684c0",
+          "#a2aace",
+          "#cbcfe0",
+          "#f0f1f5"
+        ]
+      },
+      "firefly-lime": {
+        "role": "primary",
+        "displayName": "Firefly Lime",
+        "canonical": "#e9f7a1",
+        "tonalRamp": [
+          "#333914",
+          "#5f6c1b",
+          "#8fa61b",
+          "#c5e715",
+          "#cce451",
+          "#d6e48c",
+          "#e3eac0",
+          "#f6f7ed"
+        ]
+      },
+      "needs-you-amber": {
+        "role": "secondary",
+        "displayName": "Needs-You Amber",
+        "canonical": "#ffb454",
+        "tonalRamp": [
+          "#3c2910",
+          "#744913",
+          "#b36b0e",
+          "#fa8d01",
+          "#f2a644",
+          "#ecbe84",
+          "#eed8bc",
+          "#f8f3ec"
+        ]
+      },
+      "dusk-slate": {
+        "role": "neutral",
+        "displayName": "Dusk Slate",
+        "canonical": "#6d7499",
+        "tonalRamp": [
+          "#22242a",
+          "#3b3e4c",
+          "#52576f",
+          "#686f94",
+          "#8b90aa",
+          "#afb2c1",
+          "#d1d2da",
+          "#f1f2f3"
+        ]
+      },
+      "deep-slate": {
+        "role": "neutral",
+        "displayName": "Deep Slate",
+        "canonical": "#3a4266",
+        "tonalRamp": [
+          "#20222c",
+          "#363b51",
+          "#4a5277",
+          "#5b68a0",
+          "#838cb3",
+          "#aaafc6",
+          "#ced1dc",
+          "#f1f1f4"
+        ]
+      },
+      "moon-ink": {
+        "role": "neutral",
+        "displayName": "Moon Ink",
+        "canonical": "#e6e8f2",
+        "tonalRamp": [
+          "#1f222d",
+          "#343953",
+          "#464f7b",
+          "#5663a5",
+          "#7f88b6",
+          "#a7adc8",
+          "#cdd0dd",
+          "#f0f1f4"
+        ]
+      },
+      "mist-ink": {
+        "role": "neutral",
+        "displayName": "Mist Ink",
+        "canonical": "#9ea6c7",
+        "tonalRamp": [
+          "#20232c",
+          "#363b50",
+          "#4a5377",
+          "#5c699f",
+          "#838db2",
+          "#aaafc6",
+          "#ced1dc",
+          "#f1f1f4"
+        ]
+      },
+      "fault-red": {
+        "role": "error",
+        "displayName": "Fault Red",
+        "canonical": "#ff4d4d",
+        "tonalRamp": [
+          "#3c1010",
+          "#741313",
+          "#b30e0e",
+          "#fa0101",
+          "#f24444",
+          "#ec8484",
+          "#eebcbc",
+          "#f8ecec"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Tool names and row heads in the activity feed."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Assistant message text, two lines when collapsed."
+      },
+      "body-secondary": {
+        "displayName": "Body Secondary",
+        "purpose": "Tool descriptions (italic, dimmed) and status words."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tab pills, creature names, overflow count, guide-word summary (500)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Creature status line with tabular numerals."
+      }
+    },
+    "shadows": [
+      {
+        "name": "creature-glow",
+        "value": "0 (0.14 x size) (0.45 x size) <mood colour at pulsing opacity>",
+        "purpose": "Offset soft glow under a creature in its own mood colour; the only lift in the system."
+      },
+      {
+        "name": "panel-drop",
+        "value": "0 0 6px rgba(0,0,0,0.7)",
+        "purpose": "Expanded panel over the desktop; 0.3 opacity on collapsed hover."
+      }
+    ],
+    "motion": [
+      {
+        "name": "breathe-working",
+        "value": "sine 2.4s, glow 25%-85%",
+        "purpose": "Working creature."
+      },
+      {
+        "name": "pulse-needs-you",
+        "value": "sine 1.6s, glow 55%-95%",
+        "purpose": "Needs-you creature glow."
+      },
+      {
+        "name": "bob-needs-you",
+        "value": "sine 1.2s, 2.5pt at 22pt (scales with size)",
+        "purpose": "Needs-you creature floats."
+      },
+      {
+        "name": "breathe-idle",
+        "value": "sine 5s, glow 12%-24%",
+        "purpose": "Resting creature."
+      },
+      {
+        "name": "blink",
+        "value": "0.12s every 4.3s",
+        "purpose": "Open-eyed creatures."
+      },
+      {
+        "name": "expand-row",
+        "value": "easeInOut 0.2s",
+        "purpose": "Assistant message expand chevron."
+      },
+      {
+        "name": "reduce-motion",
+        "value": "static pose",
+        "purpose": "Reduce Motion or paused animation holds every creature still; asleep is always still."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Tab Pill",
+      "kind": "nav",
+      "refersTo": "tab-pill",
+      "description": "Fleet / Day / Rewrite section switcher with guide words at right.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">Fleet</button><button class=\"ds-tab\">Day</button><button class=\"ds-tab\">Rewrite</button><span class=\"ds-guide ds-guide-amber\">1 needs you · 2 busy</span></div>",
+      "css": ".ds-tabs{display:flex;align-items:center;gap:2px;height:26px;width:380px;padding:0 8px;background:#0a0d1a;font-family:'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif} .ds-tab{height:22px;padding:0 10px;border:none;border-radius:9999px;background:transparent;color:#9ea6c7;font:600 11px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;cursor:pointer} .ds-tab:hover,.ds-tab:focus-visible{color:#e6e8f2;outline:none} .ds-tab-on{background:#161c36;color:#e6e8f2} .ds-guide{margin-left:auto;font:500 11px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#9ea6c7} .ds-guide-amber{color:#ffb454}"
+    },
+    {
+      "name": "Glow Pet",
+      "kind": "custom",
+      "refersTo": "glow-pet-working",
+      "description": "One agent as a creature; mood carried by colour, glow, eyes and height.",
+      "html": "<div class=\"ds-pets\"><span class=\"ds-pet ds-pet-need\"><i></i><i></i><b>!</b></span><span class=\"ds-pet ds-pet-work\"><i></i><i></i></span><span class=\"ds-pet ds-pet-idle ds-shut\"><i></i><i></i></span><span class=\"ds-pet ds-pet-sleep ds-shut\"><i></i><i></i></span></div>",
+      "css": ".ds-pets{display:flex;align-items:flex-end;gap:20px;padding:30px;background:#0a0d1a} .ds-pet{position:relative;display:flex;gap:4.4px;align-items:center;justify-content:center;width:22px;height:19px;border-radius:10px;background:var(--c);box-shadow:0 3px 10px color-mix(in srgb,var(--c) var(--g),transparent);animation:ds-breathe 2.4s ease-in-out infinite} .ds-pet i{width:3px;height:4.4px;border-radius:9999px;background:#0a0d1a;margin-top:-1px} .ds-shut i{height:1px} .ds-pet-work{--c:#e9f7a1;--g:70%} .ds-pet-need{--c:#ffb454;--g:85%;width:34px;height:29px;border-radius:15.6px;gap:6.8px;margin-bottom:6px;animation:ds-bob 1.2s ease-in-out infinite} .ds-pet-need i{width:4.4px;height:6.8px} .ds-pet-need b{position:absolute;top:-9px;right:-9px;width:18px;height:18px;border-radius:50%;background:#ffb454;color:#0a0d1a;font:900 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;display:grid;place-items:center} .ds-pet-idle{--c:#6d7499;--g:18%;animation-duration:5s} .ds-pet-sleep{--c:#3a4266;--g:6%;animation:none} @keyframes ds-breathe{50%{filter:brightness(1.08)}} @keyframes ds-bob{50%{transform:translateY(-2.5px)}} @media (prefers-reduced-motion:reduce){.ds-pet{animation:none}}"
+    },
+    {
+      "name": "Flock Strip",
+      "kind": "custom",
+      "refersTo": "flock-name-well-selected",
+      "description": "Every live agent on one baseline; the one that needs you is larger and raised.",
+      "html": "<div class=\"ds-flock\"><button class=\"ds-cr\"><span class=\"ds-blob\" style=\"--c:#ffb454;width:34px;height:29px;margin-bottom:6px\"></span><span class=\"ds-base\"><em style=\"width:20px;background:#ffb45459\"></em></span><span class=\"ds-nm\"><strong style=\"color:#ffb454\">notchi</strong><small>needs you · 14m</small></span></button><button class=\"ds-cr ds-sel\"><span class=\"ds-blob\" style=\"--c:#e9f7a1\"></span><span class=\"ds-base\"><em style=\"width:30px;background:#e9f7a159\"></em></span><span class=\"ds-nm\"><strong>api</strong><small>busy · 41m</small></span></button><button class=\"ds-cr\"><span class=\"ds-blob\" style=\"--c:#6d7499\"></span><span class=\"ds-base\"><em style=\"width:10px;background:#6d749959\"></em></span><span class=\"ds-nm\"><strong>docs</strong><small>resting · 3m</small></span></button></div>",
+      "css": ".ds-flock{display:flex;align-items:flex-end;justify-content:center;width:380px;padding:6px 12px 4px;background:#0a0d1a;font-family:'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif} .ds-cr{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;max-width:96px;background:none;border:none;cursor:pointer;padding:0} .ds-blob{width:22px;height:19px;border-radius:10px;background:var(--c);box-shadow:0 3px 10px color-mix(in srgb,var(--c) 70%,transparent)} .ds-base{position:relative;width:100%;height:2px;display:grid;place-items:center} .ds-base::before{content:'';position:absolute;inset:0.5px 0;background:#3a426680} .ds-base em{position:relative;height:2px;border-radius:9999px} .ds-nm{display:flex;flex-direction:column;align-items:center;padding:2px 6px;border-radius:6px} .ds-nm strong{font:600 11px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#e6e8f2} .ds-nm small{font:400 10px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#9ea6c7;font-variant-numeric:tabular-nums} .ds-sel .ds-nm,.ds-cr:hover .ds-nm,.ds-cr:focus-visible .ds-nm{background:#161c36} .ds-cr:focus-visible{outline:none}"
+    },
+    {
+      "name": "Feed Row",
+      "kind": "card",
+      "refersTo": "feed-bullet-running",
+      "description": "Activity feed row: 5pt bullet coloured by tool status, rounded type, no card.",
+      "html": "<div class=\"ds-feed\"><div class=\"ds-row\"><span class=\"ds-dot\" style=\"background:#e9f7a1\"></span><b>Bash</b></div><div class=\"ds-desc\">cd ~/workspace/notchi && swift build</div><div class=\"ds-row\"><span class=\"ds-dot\" style=\"background:#6d7499\"></span><b>Read</b><span class=\"ds-ok\">Completed</span></div><div class=\"ds-row\"><span class=\"ds-dot\" style=\"background:#ff4d4d\"></span><b>Edit</b><span class=\"ds-bad\">Failed</span></div></div>",
+      "css": ".ds-feed{width:380px;padding:8px 12px;background:#0a0d1a;font-family:'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif} .ds-row{display:flex;align-items:center;gap:8px;padding:4px 0} .ds-row:hover{background:#161c3680;border-radius:6px} .ds-dot{width:5px;height:5px;border-radius:50%} .ds-row b{font:600 13px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#e6e8f2} .ds-ok{font:400 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#9ea6c7} .ds-bad{font:400 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#ff4d4d} .ds-desc{padding-left:13px;font:italic 400 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#6d7499;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    },
+    {
+      "name": "Panel Ground",
+      "kind": "card",
+      "refersTo": "",
+      "description": "Expanded panel background: pure black under the notch fading into the night field.",
+      "html": "<div class=\"ds-panel\"></div>",
+      "css": ".ds-panel{width:300px;height:300px;border-radius:0 0 24px 24px;background:linear-gradient(to bottom,#000 0%,#000 8%,#141a33 20%,#0a0d1a 55%,#05060c 100%);box-shadow:0 0 6px rgba(0,0,0,0.7)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Firefly Jar",
+    "overview": "Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.\n\nThe system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the type is SF Pro Rounded throughout, so the chrome shares the creatures' soft silhouette. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.",
+    "keyCharacteristics": [
+      "Pure black band under the notch fading into a night-blue field.",
+      "One creature per agent session; mood is colour, glow, eyes and height.",
+      "Lime means alive, amber means needs you, slate means resting or done.",
+      "SF Pro Rounded everywhere, tabular numerals for times and costs.",
+      "Depth is glow, not elevation."
+    ],
+    "rules": [
+      {
+        "name": "The One Amber Rule",
+        "body": "Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Night Ink Rule",
+        "body": "Text and wells are tinted toward the night field. Pure white and neutral greys are off-system.",
+        "section": "colors"
+      },
+      {
+        "name": "The Black Band Rule",
+        "body": "The top of every notch surface is pure black (#000000) so it reads as the hardware notch continuing; the night field starts below it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "Any time, duration, count or cost uses monospaced digits so values do not jitter as they tick.",
+        "section": "typography"
+      },
+      {
+        "name": "The Offset Glow Rule",
+        "body": "Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Length Is Time Rule",
+        "body": "A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do carry agent state on the creature (colour, glow, eyes, size, height), not on a separate dot or badge row.",
+      "Do keep the top of every notch surface pure black (#000000) and let the night field start below it.",
+      "Do use Firefly Lime for anything alive or running and slate for anything resting or finished.",
+      "Do use SF Pro Rounded for every panel string, with tabular numerals for times, counts and costs.",
+      "Do hold creatures still under Reduce Motion."
+    ],
+    "donts": [
+      "Don't use amber, or any near-amber, for anything other than an agent that needs you.",
+      "Don't draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.",
+      "Don't use pure white or neutral grey text; use Moon Ink and Mist Ink.",
+      "Don't separate panel content with borders or cards; separate by tone.",
+      "Don't bring back the retired pixel mascots or grass island."
+    ]
+  }
+}
