@@ -23,7 +23,7 @@ enum PanelUsageBadgeState: Equatable {
         case .connected:
             TerminalColors.green
         case .setup:
-            TerminalColors.amber
+            TerminalColors.secondaryText
         }
     }
 
@@ -501,7 +501,7 @@ struct PanelSettingsView: View {
         let states = availableHookStates()
 
         guard !states.isEmpty else {
-            return StatusBadge(text: String(localized: "Unavailable"), color: TerminalColors.amber)
+            return StatusBadge(text: String(localized: "Unavailable"), color: TerminalColors.secondaryText)
         }
 
         let enabledStates = states.filter { $0 != .disabled }
@@ -523,10 +523,10 @@ struct PanelSettingsView: View {
         }
 
         if installedCount > 0 {
-            return StatusBadge(text: String(localized: "Partial"), color: TerminalColors.amber)
+            return StatusBadge(text: String(localized: "Partial"), color: TerminalColors.secondaryText)
         }
 
-        return StatusBadge(text: String(localized: "Set Up"), color: TerminalColors.amber)
+        return StatusBadge(text: String(localized: "Set Up"), color: TerminalColors.secondaryText)
     }
 
     private func availableHookStates() -> [AgentHookInstallStatus] {
@@ -540,9 +540,9 @@ struct PanelSettingsView: View {
         case .installed:
             StatusBadge(text: String(localized: "Installed"), color: TerminalColors.green)
         case .notInstalled:
-            StatusBadge(text: String(localized: "Install"), color: TerminalColors.amber)
+            StatusBadge(text: String(localized: "Install"), color: TerminalColors.secondaryText)
         case .providerUnavailable:
-            StatusBadge(text: String(localized: "Not Found"), color: TerminalColors.amber)
+            StatusBadge(text: String(localized: "Not Found"), color: TerminalColors.secondaryText)
         case .failed:
             StatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
         case .disabled:
@@ -564,14 +564,14 @@ struct PanelSettingsView: View {
         case .needsApproval:
             return StatusBadge(
                 text: includeProvider ? String(localized: "Codex Needs Approval") : String(localized: "Needs Approval"),
-                color: TerminalColors.amber
+                color: TerminalColors.secondaryText
             )
         case .disabled:
-            return StatusBadge(text: String(localized: "Disabled in Codex"), color: TerminalColors.amber)
+            return StatusBadge(text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
         case .notRegistered:
-            return StatusBadge(text: String(localized: "Set Up"), color: TerminalColors.amber)
+            return StatusBadge(text: String(localized: "Set Up"), color: TerminalColors.secondaryText)
         case .unverified:
-            return StatusBadge(text: String(localized: "Not Verified"), color: TerminalColors.amber)
+            return StatusBadge(text: String(localized: "Not Verified"), color: TerminalColors.secondaryText)
         }
     }
 
@@ -678,7 +678,7 @@ struct PanelSettingsView: View {
         case .upToDate:
             statusBadge(String(localized: "Up to date"), color: TerminalColors.green)
         case .updateAvailable:
-            statusBadge(String(localized: "Update available"), color: TerminalColors.amber)
+            statusBadge(String(localized: "Update available"), color: TerminalColors.secondaryText)
         case .downloading:
             HStack(spacing: 4) {
                 ProgressView()

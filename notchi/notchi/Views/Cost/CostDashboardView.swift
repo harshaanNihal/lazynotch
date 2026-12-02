@@ -15,7 +15,8 @@ enum CostStatFormatter {
     }()
 
     static func tokens(_ n: Int) -> String {
-        n.formatted(.number.notation(.compactName))
+        // Token counts read as K/M/B everywhere; en_IN would otherwise give "430Cr".
+        n.formatted(.number.notation(.compactName).locale(Locale(identifier: "en_US")))
     }
 
     static func usd(_ amount: Double) -> String {
@@ -84,7 +85,7 @@ struct CostDashboardView: View {
                     if report.entries.contains(where: { $0.requestCount > 0 && $0.pricedFraction < 1 }) {
                         Text("Some models lack pricing, so cost is partial")
                             .panelFont(size: 10)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(TerminalColors.secondaryText)
                             .padding(.bottom, -9)
                     }
                 }

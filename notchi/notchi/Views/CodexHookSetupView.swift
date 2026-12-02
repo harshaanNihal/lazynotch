@@ -55,7 +55,7 @@ struct CodexHookSetupView: View {
             if launchFailed {
                 Text("Couldn’t open Terminal. Copy the command and paste it into your terminal instead.")
                     .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.amber)
+                    .foregroundColor(TerminalColors.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

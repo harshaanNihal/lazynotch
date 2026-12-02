@@ -105,7 +105,7 @@ final class ProcessDiscoveryService {
         let hookedCwdProviders = Set(SessionStore.shared.sortedSessions.compactMap { session -> HookedCwdProvider? in
             let normalized = Self.normalizePath(session.cwd)
             guard !normalized.isEmpty else { return nil }
-            return HookedCwdProvider(cwd: normalized, provider: session.provider)
+            return HookedCwdProvider(cwd: normalized, provider: session.provider, pid: session.hostProcessId.flatMap { pid_t(exactly: $0) })
         })
         let herdrAgents = Set(HerdrService.shared.unhookedAgents.compactMap { agent -> HerdrCwdKind? in
             let normalized = Self.normalizePath(agent.cwd)
@@ -273,6 +273,7 @@ final class ProcessDiscoveryService {
     struct HookedCwdProvider: Hashable, Sendable {
         let cwd: String
         let provider: AgentProvider
+        var pid: pid_t? = nil
     }
 
     struct HerdrCwdKind: Hashable, Sendable {
@@ -386,14 +387,9 @@ final class ProcessDiscoveryService {
             }
 
             let normalizedCwd = normalizePath(cwd)
-            if !normalizedCwd.isEmpty {
-                if herdrAgents.contains(HerdrCwdKind(cwd: normalizedCwd, kind: candidate.agentName)) {
-                    continue
-                }
-                if let provider = agentProvider(for: candidate.agentName),
-                   hookedCwdProviders.contains(HookedCwdProvider(cwd: normalizedCwd, provider: provider)) {
-                    continue
-                }
+            if !normalizedCwd.isEmpty,
+               herdrAgents.contains(HerdrCwdKind(cwd: normalizedCwd, kind: candidate.agentName)) {
+                continue
             }
 
             let cpuSeconds = processCPUTimeSeconds(pid: pid)
@@ -415,7 +411,32 @@ final class ProcessDiscoveryService {
             ))
         }
 
-        return ScanResult(agents: discovered, cpuTimes: nextCPUTimes)
+        // Hooked sessions whose process we can't see by pid (pid not reported yet, or stale) each claim one match.
+        let unmatchedSessions = hookedCwdProviders.filter { session in
+            session.pid.map { parentByPid[$0] == nil } ?? true
+        }
+        return ScanResult(agents: unclaimed(discovered, by: Array(unmatchedSessions)), cpuTimes: nextCPUTimes)
+    }
+
+    /// Drops discovered agents that are really hooked sessions: each session claims at most one agent of the
+    /// same provider, first in the same folder, then in a parent or child folder (the agent may have changed
+    /// directory since launch). One-to-one, so a second, genuinely hookless agent in the same repo still shows.
+    nonisolated static func unclaimed(_ agents: [DiscoveredAgent], by sessions: [HookedCwdProvider]) -> [DiscoveredAgent] {
+        var remaining = agents.map { (agent: $0, cwd: normalizePath($0.cwd)) }
+        var openSessions = sessions.filter { !$0.cwd.isEmpty }
+        let isRelated: (String, String) -> Bool = { a, b in
+            a.hasPrefix(b.hasSuffix("/") ? b : b + "/") || b.hasPrefix(a.hasSuffix("/") ? a : a + "/")
+        }
+        for matches in [{ (a: String, b: String) in a == b }, isRelated] {
+            openSessions.removeAll { session in
+                guard let index = remaining.firstIndex(where: {
+                    !$0.cwd.isEmpty && agentProvider(for: $0.agent.name) == session.provider && matches($0.cwd, session.cwd)
+                }) else { return false }
+                remaining.remove(at: index)
+                return true
+            }
+        }
+        return remaining.map(\.agent)
     }
 
     nonisolated private static func agentProvider(for name: String) -> AgentProvider? {

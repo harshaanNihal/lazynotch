@@ -225,7 +225,7 @@ struct UsageBarView: View {
                         if shouldShowFastModeIndicator {
                             Text("Fast")
                                 .panelFont(size: 10, weight: .medium)
-                                .foregroundColor(TerminalColors.amber)
+                                .foregroundColor(TerminalColors.secondaryText)
                                 .lineLimit(1)
                         }
                         if shouldShowExtraUsageIndicator {

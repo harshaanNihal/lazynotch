@@ -16,7 +16,7 @@ struct ContextUsage: Equatable {
     }
 
     var tint: Color {
-        isNearlyFull ? TerminalColors.amber : TerminalColors.secondaryText
+        isNearlyFull ? NightPalette.ink : TerminalColors.secondaryText
     }
 
     var usedLabel: String {

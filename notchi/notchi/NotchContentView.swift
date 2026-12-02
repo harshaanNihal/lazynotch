@@ -807,6 +807,16 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private func slotView(_ content: NotchSlotContent, side: NotchSide) -> some View {
+        if side == .left && SetupState.shared.isSetupShowing && sessionStore.sortedSessions.isEmpty {
+            // Before setup finishes there are no agents yet: show a resting creature so the notch isn't empty.
+            spriteSlot(content: HeaderSpriteContent(state: .idle, mirrorSeed: "setup"), side: side)
+        } else {
+            slotContentView(content, side: side)
+        }
+    }
+
+    @ViewBuilder
+    private func slotContentView(_ content: NotchSlotContent, side: NotchSide) -> some View {
         switch content {
         case .nothing:
             Color.clear.frame(width: sideWidth)

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct TerminalColors {
     static let green = Color(red: 0.4, green: 0.75, blue: 0.45)
-    static let amber = Color(red: 1.0, green: 0.7, blue: 0.0)
     static let red = Color(red: 1.0, green: 0.3, blue: 0.3)
     static let claudeOrange = Color(red: 0.85, green: 0.47, blue: 0.34)
     static let claudeOrangeDeep = Color(red: 0.78, green: 0.36, blue: 0.19)
@@ -46,7 +45,7 @@ struct TerminalColors {
     static func usageColor(forPercentUsed percentUsed: Int) -> Color {
         switch percentUsed {
         case ..<50: return NightPalette.glow
-        case ..<80: return amber
+        case ..<80: return NightPalette.ink
         default: return red
         }
     }
