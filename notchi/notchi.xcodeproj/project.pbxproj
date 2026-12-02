@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		47C923A02F2CFA1F00EA1E18 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 47C923A12F2CFA1F00EA1E18 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -43,7 +42,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				47C923A02F2CFA1F00EA1E18 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -95,7 +93,6 @@
 			);
 			name = notchi;
 			packageProductDependencies = (
-				47C923A12F2CFA1F00EA1E18 /* Sparkle */,
 			);
 			productName = notchi;
 			productReference = 47C922822F2CFA1F00EA1E18 /* notchi.app */;
@@ -157,9 +154,6 @@
 			);
 			mainGroup = 47C922792F2CFA1F00EA1E18;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				47C923A22F2CFA1F00EA1E18 /* XCRemoteSwiftPackageReference "Sparkle" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 47C922832F2CFA1F00EA1E18 /* Products */;
 			projectDirPath = "";
@@ -506,24 +500,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		47C923A22F2CFA1F00EA1E18 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sparkle-project/Sparkle";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		47C923A12F2CFA1F00EA1E18 /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 47C923A22F2CFA1F00EA1E18 /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 47C9227A2F2CFA1F00EA1E18 /* Project object */;
 }

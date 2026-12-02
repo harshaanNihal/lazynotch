@@ -1,12 +1,11 @@
 import AppKit
 import os.log
-import Sparkle
 import SwiftUI
 
 private let logger = Logger(subsystem: "com.ruban.notchi", category: "AppDelegate")
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private var notchPanel: NotchPanel?
     private let windowHeightSlack: CGFloat = 50
     private var observedPanelScale = AppSettings.expandedPanelScale
@@ -17,29 +16,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
     private var minimizeShortcutMonitor: Any?
     private var defaultsObserverToken: NSObjectProtocol?
 
-    private var updaterStarted = false
-    private var temporarilyRegularForUpdateSession = false
-    private lazy var standardUserDriver = SPUStandardUserDriver(
-        hostBundle: .main,
-        delegate: self
-    )
-    private lazy var updateUserDriver = NotchiUpdateUserDriver(
-        standardUserDriver: standardUserDriver,
-        shouldHandleUpdaterErrorsInline: { UpdateManager.shared.shouldHandleUpdaterErrorInline },
-        didBeginUpdateCheck: { cancellation in
-            UpdateManager.shared.beginChecking(cancellation: cancellation)
-        },
-        didFinishCustomSession: { [weak self] in
-            UpdateManager.shared.finishUpdateSession()
-            self?.restoreAccessoryModeIfNeeded()
-        }
-    )
-    private lazy var updater = SPUUpdater(
-        hostBundle: .main,
-        applicationBundle: .main,
-        userDriver: updateUserDriver,
-        delegate: self
-    )
     private var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
@@ -63,7 +39,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         if UserDefaults.standard.bool(forKey: AppSettings.keepAwakeWhileAgentsWorkKey) {
             KeepAwake.shared.start()
         }
-        startUpdater()
         HerdrService.shared.startPolling()
         ProcessDiscoveryService.shared.start()
         // Clipboard history is Rewrite's; with Rewrite off the app never reads the clipboard.
@@ -282,124 +257,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
             height: windowHeight
         )
     }
-
-    private func startUpdater() {
-        guard !updaterStarted else { return }
-        // This fork ships without a feed so Sparkle never replaces it with upstream.
-        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return }
-
-        do {
-            try updater.start()
-        } catch {
-            logger.error("Failed to start Sparkle updater: \(error.localizedDescription, privacy: .public)")
-            return
-        }
-        UpdateManager.shared.setUpdater(updater)
-        updaterStarted = true
-    }
-
-    private func presentUpdateUIIfNeeded() {
-        guard NSApp.activationPolicy() != .regular else {
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-
-        temporarilyRegularForUpdateSession = true
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
-    private func restoreAccessoryModeIfNeeded() {
-        guard temporarilyRegularForUpdateSession else { return }
-        temporarilyRegularForUpdateSession = false
-        NSApp.setActivationPolicy(.accessory)
-    }
-
 }
 
 extension Notification.Name {
     static let notchiLaunchHookInstallDidFinish = Notification.Name("notchiLaunchHookInstallDidFinish")
-}
-
-// MARK: - SPUUpdaterDelegate
-
-extension AppDelegate {
-    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
-        UpdateManager.shared.updateFound(version: item.displayVersionString)
-    }
-
-    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: Error) {
-        UpdateManager.shared.noUpdateFound()
-    }
-
-    func updater(
-        _ updater: SPUUpdater,
-        userDidMake choice: SPUUserUpdateChoice,
-        forUpdate updateItem: SUAppcastItem,
-        state: SPUUserUpdateState
-    ) {
-        UpdateManager.shared.userMadeChoice(
-            choice,
-            stage: state.stage,
-            version: updateItem.displayVersionString
-        )
-    }
-
-    func updater(_ updater: SPUUpdater, willDownloadUpdate item: SUAppcastItem, with request: NSMutableURLRequest) {
-        UpdateManager.shared.downloadStarted()
-    }
-
-    func updater(_ updater: SPUUpdater, didDownloadUpdate item: SUAppcastItem) {
-        UpdateManager.shared.readyToInstall(version: item.displayVersionString)
-    }
-
-    func updater(
-        _ updater: SPUUpdater,
-        willInstallUpdateOnQuit item: SUAppcastItem,
-        immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
-    ) -> Bool {
-        UpdateManager.shared.readyToInstall(version: item.displayVersionString)
-        return false
-    }
-
-    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
-        UpdateManager.shared.finishUpdateSession()
-    }
-
-    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
-        let nsError = error as NSError
-
-        if UpdateManager.shouldIgnoreAbortError(nsError) {
-            return
-        }
-
-        logSparkleAbort(nsError)
-        UpdateManager.shared.updateError()
-    }
-
-    private func logSparkleAbort(_ error: NSError) {
-        let failureReason = error.localizedFailureReason ?? "nil"
-        let recoverySuggestion = error.localizedRecoverySuggestion ?? "nil"
-        let noUpdateReason = (error.userInfo[SPUNoUpdateFoundReasonKey] as? NSNumber)?.stringValue ?? "nil"
-        let latestVersion = (error.userInfo[SPULatestAppcastItemFoundKey] as? SUAppcastItem)?.displayVersionString ?? "nil"
-
-        logger.error(
-            """
-            Sparkle updater aborted. domain=\(error.domain, privacy: .public) code=\(error.code, privacy: .public) description=\(error.localizedDescription, privacy: .public) failureReason=\(failureReason, privacy: .public) recoverySuggestion=\(recoverySuggestion, privacy: .public) noUpdateReason=\(noUpdateReason, privacy: .public) latestAppcastVersion=\(latestVersion, privacy: .public)
-            """
-        )
-    }
-}
-
-// MARK: - SPUStandardUserDriverDelegate
-
-extension AppDelegate {
-    func standardUserDriverWillShowModalAlert() {
-        presentUpdateUIIfNeeded()
-    }
-
-    func standardUserDriverWillFinishUpdateSession() {
-        UpdateManager.shared.finishUpdateSession()
-        restoreAccessoryModeIfNeeded()
-    }
 }

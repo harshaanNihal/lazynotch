@@ -76,7 +76,6 @@ struct NotchContentView: View {
     var haptics: HapticService = .shared
     var animationVisibility: AnimationVisibility = .shared
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
-    @ObservedObject private var updateManager = UpdateManager.shared
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.ring.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.latest.rawValue
     @State private var showingPanelSettings = false
@@ -703,7 +702,6 @@ struct NotchContentView: View {
                 PanelHeaderButton(
                     sfSymbol: "gearshape",
                     label: String(localized: "Settings"),
-                    showsIndicator: updateManager.hasPendingUpdate,
                     action: {
                         haptics.playNavigationTap()
                         settingsPath = []

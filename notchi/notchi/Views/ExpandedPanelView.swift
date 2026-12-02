@@ -439,7 +439,6 @@ struct ExpandedPanelView: View {
         .onChange(of: showingSettings) { _, isShowing in
             if !isShowing {
                 settingsPath = []
-                UpdateManager.shared.clearTransientStatus()
             }
             if isShowing {
                 showingUsageDetail = false

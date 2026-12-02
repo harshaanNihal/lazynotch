@@ -27,7 +27,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 - Bundle identifier stays `com.ruban.notchi` (preferences and hook scoping depend on it).
 - Profiles marked "Never touch" never get hooks, Rewrite or Dispatch. (The original owner's `~/.claude` work profile is one.)
 - Shipping requires its own bundle ID, Developer ID signing and notarization, and GPL-3.0 compliance (the upstream license).
-- No auto-update (Sparkle disabled); no App Store.
+- No auto-update: Sparkle is removed (it carried upstream Notchi's signing key). Shipping needs its own feed and key, or a store; no App Store yet.
 
 ## Brand Commitments
 - Name must contain the word "notch" so it is findable. Working name: **NotchDeck** (sections are cards dealt into the deck).

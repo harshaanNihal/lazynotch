@@ -44,14 +44,18 @@ final class KeepAwake {
         return elapsed >= 0 && elapsed < tailDuration
     }
 
+    /// A session whose agent process is monitored counts while it works, even through a long silent build
+    /// (it ends when the process dies); one without a monitored process only within `staleAfter`.
     static func isSessionWorking(
         isProcessing: Bool,
         task: NotchiTask,
         lastActivity: Date,
+        hasMonitoredProcess: Bool = false,
         now: Date
     ) -> Bool {
         guard task != .waiting else { return false }
         guard isProcessing || task == .working else { return false }
+        if hasMonitoredProcess { return true }
         let elapsed = now.timeIntervalSince(lastActivity)
         return elapsed >= 0 && elapsed < staleAfter
     }
@@ -63,6 +67,7 @@ final class KeepAwake {
                 isProcessing: session.isProcessing,
                 task: session.task,
                 lastActivity: session.lastActivity,
+                hasMonitoredProcess: session.monitoredProcessId != nil,
                 now: now
             )
         }

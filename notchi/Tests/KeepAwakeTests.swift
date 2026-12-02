@@ -24,5 +24,8 @@ final class KeepAwakeTests: XCTestCase {
         XCTAssertFalse(KeepAwake.isSessionWorking(isProcessing: true, task: .waiting, lastActivity: now.addingTimeInterval(-10), now: now))
         XCTAssertFalse(KeepAwake.isSessionWorking(isProcessing: false, task: .idle, lastActivity: now.addingTimeInterval(-10), now: now))
         XCTAssertFalse(KeepAwake.isSessionWorking(isProcessing: true, task: .working, lastActivity: now.addingTimeInterval(-KeepAwake.staleAfter), now: now))
+        // A monitored process keeps a silent long-running session awake; it can't wait forever.
+        XCTAssertTrue(KeepAwake.isSessionWorking(isProcessing: true, task: .working, lastActivity: now.addingTimeInterval(-3 * KeepAwake.staleAfter), hasMonitoredProcess: true, now: now))
+        XCTAssertFalse(KeepAwake.isSessionWorking(isProcessing: true, task: .waiting, lastActivity: now, hasMonitoredProcess: true, now: now))
     }
 }
