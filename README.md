@@ -1,21 +1,19 @@
-# Notchi
+# NotchDeck
+
+NotchDeck is a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban (GPL-3.0).
 
 A macOS notch companion that reacts to Claude Code and Codex activity in real-time.
-
-[![Download for macOS](assets/download-macos.svg)][dmg]
 
 https://github.com/user-attachments/assets/e417bd40-cae8-47c0-998a-905166cf3513
 
 ## What it does
 
 - Reacts to Claude Code and Codex events in real-time (thinking, working, permission requests, compaction, errors, completions)
-- Analyzes prompt sentiment via Anthropic or OpenAI APIs to show emotions (happy, elated, sad, neutral, sob)
 - Click to expand and see session time and usage quota
 - Tracks daily cost and token usage over the last 30 days, per provider or combined
 - Supports multiple concurrent sessions, each with its own mascot from the Claude or Codex sprite family
 - Sound effects for events with support for importable custom sounds (optional, auto-muted when terminal is focused)
 - Available in English, 日本語, 简体中文 / 繁體中文, 한국어, and Tiếng Việt (follows your system language)
-- Auto-updates via Sparkle
 
 ## Requirements
 
@@ -24,30 +22,17 @@ https://github.com/user-attachments/assets/e417bd40-cae8-47c0-998a-905166cf3513
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and/or [Codex](https://openai.com/codex/) installed
 
 ## Install
+NotchDeck has no signed release yet. Build it from source:
 
-1. [Download the latest DMG][dmg] (all versions are on the [releases page](https://github.com/sk-ruban/notchi/releases))
-2. Open the DMG and drag Notchi to Applications
-3. Launch Notchi, it auto-installs Claude Code and Codex hooks on first launch (whichever are present)
-4. If a macOS keychain popup appears asking for access (used for API usage stats), click **Always Allow** so it won't prompt again
-
-   <img src="assets/keychain-popup.png" alt="Keychain access popup" width="450">
-
-5. *(Optional)* Click the notch to expand → open Settings → paste your Anthropic or OpenAI API key. This enables sentiment analysis of your prompts so the mascot reacts emotionally
-
-   <img src="assets/emotion-settings.png" alt="Emotion analysis settings" width="400">
-
-6. Start using Claude Code or Codex and watch Notchi react
-7. Track usage by clicking on the usage bar
-
-   <img src="assets/usage-dashboard.png" alt="Usage dashboard with cost chart and quota bars" width="450">
+    scripts/build-local.sh --install
 
 ### Finish Codex setup
 
 If Codex shows **Needs Approval**, open **Settings → Agent Hooks → Codex**.
 
-<img src="assets/codex-setup.png" alt="Codex hook approval setup in Notchi" width="400">
+<img src="assets/codex-setup.png" alt="Codex hook approval setup in NotchDeck" width="400">
 
-Click **Open in Terminal**, enter `/hooks`, and approve the three Notchi hooks. Then **start a new Codex chat and send a message**.
+Click **Open in Terminal**, enter `/hooks`, and approve the three NotchDeck hooks. Then **start a new Codex chat and send a message**.
 
 ## How it works
 
@@ -55,17 +40,17 @@ Click **Open in Terminal**, enter `/hooks`, and approve the three Notchi hooks. 
 Claude Code / Codex --> Hooks (shell scripts) --> Unix Socket --> Event Parser --> State Machine --> Animated Sprites
 ```
 
-Notchi registers shell script hooks with Claude Code and Codex on launch. When either agent emits events (tool use, thinking, prompts, permission requests, compaction, session start/end), the hook script sends JSON payloads to a Unix socket. The app parses these events, runs them through a state machine that maps to sprite animations (idle, working, sleeping, compacting, waiting), and uses Anthropic or OpenAI to analyze user prompt sentiment for emotional reactions.
+NotchDeck registers shell script hooks with Claude Code and Codex on launch. When either agent emits events (tool use, thinking, prompts, permission requests, compaction, session start/end), the hook script sends JSON payloads to a Unix socket. The app parses these events, runs them through a state machine that maps to sprite animations (idle, working, sleeping, compacting, waiting).
 
 Each session gets its own sprite on the grass island, drawn from the Claude or Codex sprite family depending on which agent it came from. Clicking expands the notch panel to show a live activity feed, session info, and Claude/Codex usage stats.
 
 ## Contributing
 
-If you have any bugs, ideas, or would like to contribute through pull requests, please check out [Contributing to Notchi](CONTRIBUTING.md).
+If you have any bugs, ideas, or would like to contribute through pull requests, please check out [Contributing to NotchDeck](CONTRIBUTING.md).
 
 ## Support
 
-Notchi is free and open source. If it's useful to you, you can [sponsor development](https://github.com/sponsors/sk-ruban), which helps cover the Apple Developer account that keeps builds signed and notarized.
+NotchDeck is free and open source. If it's useful to you, you can [sponsor development](https://github.com/sponsors/sk-ruban), which helps cover the Apple Developer account that keeps builds signed and notarized.
 
 ## Community Ports
 
@@ -81,8 +66,6 @@ Notchi is free and open source. If it's useful to you, you can [sponsor developm
 ## License
 
 GPL-3.0-only. See [LICENSE](LICENSE).
-
-[dmg]: https://github.com/sk-ruban/notchi/releases/download/v1.3.2/Notchi-1.3.2.dmg
 
 ## Signals from your own scripts
 

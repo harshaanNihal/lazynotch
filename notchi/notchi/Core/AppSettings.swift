@@ -26,11 +26,6 @@ struct AppSettings {
     private static let previousSoundSelectionKey = "previousNotificationSoundSelection"
     private static let isUsageEnabledKey = "isUsageEnabled"
     private static let claudeExtraUsageObservationKey = "claudeExtraUsageObservation"
-    private static let emotionAnalysisProviderKey = "emotionAnalysisProvider"
-    private static let emotionAnalysisClaudeModelKey = "emotionAnalysisClaudeModel"
-    private static let emotionAnalysisOpenAIModelKey = "emotionAnalysisOpenAIModel"
-    private static let emotionAnalysisClaudeBaseURLKey = "emotionAnalysisClaudeBaseURL"
-    private static let emotionAnalysisOpenAIBaseURLKey = "emotionAnalysisOpenAIBaseURL"
     private static let lastUsedAgentProviderKey = "lastUsedAgentProvider"
     nonisolated private static let agentHooksDisabledProvidersKey = "agentHooksDisabledProviders"
 
@@ -203,95 +198,6 @@ struct AppSettings {
     static var claudeExtraUsageObservation: ClaudeExtraUsageObservation? {
         get { decodedValue(ClaudeExtraUsageObservation.self, forKey: claudeExtraUsageObservationKey) }
         set { setEncodedValue(newValue, forKey: claudeExtraUsageObservationKey) }
-    }
-
-    static var emotionAnalysisProvider: EmotionAnalysisProvider {
-        get {
-            if let rawValue = UserDefaults.standard.string(forKey: emotionAnalysisProviderKey),
-               let provider = EmotionAnalysisProvider(rawValue: rawValue) {
-                return provider
-            }
-
-            let hasAnthropicKey = EmotionAnalysisCredentials.shared.apiKey(for: .claude)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .isEmpty == false
-            let hasOpenAIKey = EmotionAnalysisCredentials.shared.apiKey(for: .openAI)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .isEmpty == false
-
-            if hasOpenAIKey && !hasAnthropicKey {
-                return .openAI
-            }
-
-            return .claude
-        }
-        set {
-            UserDefaults.standard.set(newValue.rawValue, forKey: emotionAnalysisProviderKey)
-        }
-    }
-
-    static func apiKey(for provider: EmotionAnalysisProvider) -> String? {
-        EmotionAnalysisCredentials.shared.apiKey(for: provider, allowInteraction: true)
-    }
-
-    @discardableResult
-    static func setApiKey(_ key: String?, for provider: EmotionAnalysisProvider) -> Bool {
-        EmotionAnalysisCredentials.shared.setApiKey(key, for: provider)
-    }
-
-    static func apiBaseURL(for provider: EmotionAnalysisProvider, in defaults: UserDefaults = .standard) -> String? {
-        let value = defaults.string(forKey: apiBaseURLKey(for: provider))?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return value?.isEmpty == false ? value : nil
-    }
-
-    static func setApiBaseURL(
-        _ baseURL: String?,
-        for provider: EmotionAnalysisProvider,
-        in defaults: UserDefaults = .standard
-    ) {
-        let trimmed = baseURL?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let trimmed, !trimmed.isEmpty {
-            defaults.set(trimmed, forKey: apiBaseURLKey(for: provider))
-        } else {
-            defaults.removeObject(forKey: apiBaseURLKey(for: provider))
-        }
-    }
-
-    private static func apiBaseURLKey(for provider: EmotionAnalysisProvider) -> String {
-        switch provider {
-        case .claude:
-            emotionAnalysisClaudeBaseURLKey
-        case .openAI:
-            emotionAnalysisOpenAIBaseURLKey
-        }
-    }
-
-    static func selectedEmotionAnalysisModel(for provider: EmotionAnalysisProvider) -> EmotionAnalysisModel {
-        storedEmotionAnalysisModel(for: provider) ?? EmotionAnalysisModel.defaultModel(for: provider)
-    }
-
-    static func storedEmotionAnalysisModel(for provider: EmotionAnalysisProvider) -> EmotionAnalysisModel? {
-        guard let rawValue = UserDefaults.standard.string(forKey: emotionAnalysisModelKey(for: provider))?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-              !rawValue.isEmpty else {
-            return nil
-        }
-        return EmotionAnalysisModel.resolve(rawValue, for: provider)
-    }
-
-    static func setEmotionAnalysisModel(_ model: EmotionAnalysisModel, for provider: EmotionAnalysisProvider) {
-        guard model.provider == provider else { return }
-        UserDefaults.standard.set(model.rawValue, forKey: emotionAnalysisModelKey(for: provider))
-    }
-
-    private static func emotionAnalysisModelKey(for provider: EmotionAnalysisProvider) -> String {
-        switch provider {
-        case .claude:
-            emotionAnalysisClaudeModelKey
-        case .openAI:
-            emotionAnalysisOpenAIModelKey
-        }
     }
 
     static var notificationSoundSelection: NotificationSoundSelection {

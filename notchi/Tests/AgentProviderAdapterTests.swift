@@ -53,10 +53,6 @@ final class AgentProviderAdapterTests: XCTestCase {
         XCTAssertTrue(AgentProvider.codex.capabilities.supportsPermissionPrompts)
     }
 
-    func testCodexProviderCapabilitiesIncludePromptEmotionAnalysis() {
-        XCTAssertTrue(AgentProvider.codex.capabilities.supportsPromptEmotionAnalysis)
-    }
-
     @MainActor
     func testIntegrationCoordinatorDeliversCodexEventsInReceivedOrder() async throws {
         CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()

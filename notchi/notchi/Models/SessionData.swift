@@ -33,9 +33,8 @@ final class SessionData: Identifiable {
     let isInteractive: Bool
 
     private(set) var task: NotchiTask = .idle
-    let emotionState = EmotionState()
     var state: NotchiState {
-        NotchiState(task: task, emotion: emotionState.currentEmotion, spriteFamily: provider.spriteFamily)
+        NotchiState(task: task, emotion: .neutral, spriteFamily: provider.spriteFamily)
     }
     private(set) var isProcessing: Bool = false
     private(set) var lastActivity: Date

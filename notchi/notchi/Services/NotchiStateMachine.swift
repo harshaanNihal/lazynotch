@@ -11,13 +11,10 @@ final class NotchiStateMachine {
 
     let sessionStore = SessionStore.shared
 
-    private var emotionDecayTimer: Task<Void, Never>?
     private var sleepRetirementTimer: Task<Void, Never>?
-    private var emotionDecayInterval = EmotionState.decayInterval
     private var pendingSyncTasks: [ProviderSessionKey: Task<Void, Never>] = [:]
     private var pendingPositionMarks: [ProviderSessionKey: Task<Void, Never>] = [:]
     private var pendingSessionStartTimes: [ProviderSessionKey: Date] = [:]
-    private var emotionAnalysisTasks: [ProviderSessionKey: Task<Void, Never>] = [:]
     private var processMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorInterval: Duration?
@@ -34,9 +31,6 @@ final class NotchiStateMachine {
     }
     var isProcessAlive: (Int) -> Bool
     var sleepRetirementAge: () -> TimeInterval? = NotchiStateMachine.defaultSleepRetirementAge
-    var analyzeEmotion: @MainActor (String) async -> (emotion: String, intensity: Double)? = { prompt in
-        await EmotionAnalyzer.shared.analyze(prompt)
-    }
     var onCodexSessionsEnded: () -> Void = {
         Task { await CodexUsageService.shared.refreshFromAPI() }
     }
@@ -131,16 +125,6 @@ final class NotchiStateMachine {
                 startFileWatcher(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
             }
 
-            // A new turn retires the previous prompt's mood, even when this prompt isn't analyzed.
-            emotionAnalysisTasks.removeValue(forKey: event.sessionKey)?.cancel()
-            if session.isInteractive,
-               event.provider.capabilities.supportsPromptEmotionAnalysis,
-               let prompt = event.userPrompt,
-               !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-               !SessionStore.isLocalSlashCommand(prompt) {
-                analyzeEmotion(of: prompt, for: session)
-            }
-
             if session.isInteractive,
                event.provider.capabilities.supportsUsageResumeTriggers,
                !SessionStore.isLocalSlashCommand(event.userPrompt) {
@@ -205,18 +189,6 @@ final class NotchiStateMachine {
         }
 
         session.resetSleepTimer()
-    }
-
-    private func analyzeEmotion(of prompt: String, for session: SessionData) {
-        let sessionKey = session.sessionKey
-        emotionAnalysisTasks[sessionKey] = Task {
-            let result = await analyzeEmotion(prompt)
-            guard !Task.isCancelled else { return }
-            emotionAnalysisTasks.removeValue(forKey: sessionKey)
-            guard let result else { return }
-            session.emotionState.recordEmotion(result.emotion, intensity: result.intensity, prompt: prompt)
-            startEmotionDecayTimerIfNeeded()
-        }
     }
 
     private func scheduleFileSync(sessionKey: ProviderSessionKey, transcriptPath: String) {
@@ -421,7 +393,6 @@ final class NotchiStateMachine {
         stopFileWatcher(sessionKey: sessionKey)
         pendingSyncTasks.removeValue(forKey: sessionKey)?.cancel()
         pendingPositionMarks.removeValue(forKey: sessionKey)?.cancel()
-        emotionAnalysisTasks.removeValue(forKey: sessionKey)?.cancel()
         SoundService.shared.clearCooldown(for: sessionKey)
         if !keepingTranscriptPosition {
             Task { await ConversationParser.shared.resetState(for: sessionKey) }
@@ -464,27 +435,6 @@ final class NotchiStateMachine {
     private func stopFileWatcher(sessionKey: ProviderSessionKey) {
         guard let watcher = fileWatchers.removeValue(forKey: sessionKey) else { return }
         watcher.source.cancel()
-    }
-
-    private func startEmotionDecayTimerIfNeeded() {
-        guard emotionDecayTimer == nil else { return }
-        let interval = emotionDecayInterval
-        emotionDecayTimer = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: interval)
-                guard let self, !Task.isCancelled else { return }
-                var hasScoresLeft = false
-                for session in sessionStore.sessions.values {
-                    session.emotionState.decayAll()
-                    hasScoresLeft = hasScoresLeft || session.emotionState.hasScores
-                }
-                // Idle until the next recorded emotion restarts the timer.
-                guard hasScoresLeft else {
-                    emotionDecayTimer = nil
-                    return
-                }
-            }
-        }
     }
 
     private func startSleepRetirementTimerIfNeeded() {
@@ -690,16 +640,8 @@ final class NotchiStateMachine {
             ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
         }
         isProcessAlive = Self.defaultProcessAlive
-        analyzeEmotion = { prompt in
-            await EmotionAnalyzer.shared.analyze(prompt)
-        }
-        emotionAnalysisTasks.values.forEach { $0.cancel() }
-        emotionAnalysisTasks.removeAll()
-        emotionDecayTimer?.cancel()
-        emotionDecayTimer = nil
         sleepRetirementTimer?.cancel()
         sleepRetirementTimer = nil
-        emotionDecayInterval = EmotionState.decayInterval
         onCodexSessionsEnded = {
             Task { await CodexUsageService.shared.refreshFromAPI() }
         }
@@ -733,14 +675,6 @@ final class NotchiStateMachine {
 
     var codexThreadMetadataMonitorIntervalForTesting: Duration? {
         codexThreadMetadataMonitorInterval
-    }
-
-    var isEmotionDecayTimerRunningForTesting: Bool {
-        emotionDecayTimer != nil
-    }
-
-    func setEmotionDecayIntervalForTesting(_ interval: Duration) {
-        emotionDecayInterval = interval
     }
 
     func setCodexThreadMetadataAutoRefreshEnabledForTesting(_ enabled: Bool) {

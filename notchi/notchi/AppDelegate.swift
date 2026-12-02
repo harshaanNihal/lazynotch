@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
+        LegacyCleanup.run()
 
         NSApplication.shared.setActivationPolicy(.accessory)
         setupNotchWindow()

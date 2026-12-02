@@ -4,7 +4,7 @@ import XCTest
 final class SettingsScreenTests: XCTestCase {
     func testBackActionPopsWhenSubScreenIsPushed() {
         XCTAssertEqual(SettingsScreen.backAction(for: [.general]), .popScreen)
-        XCTAssertEqual(SettingsScreen.backAction(for: [.emotionAnalysis]), .popScreen)
+        XCTAssertEqual(SettingsScreen.backAction(for: [.appearance]), .popScreen)
     }
 
     func testBackActionExitsSettingsWhenOnMainPage() {

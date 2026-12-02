@@ -6,10 +6,6 @@ struct SettingsAppearanceView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            IslandBackgroundSettingsView()
-
-            Divider().background(Color.white.opacity(0.08))
-
             PanelSizeSettingsView()
 
             MainUsageBarSettingsView()
@@ -17,7 +13,7 @@ struct SettingsAppearanceView: View {
             Divider().background(Color.white.opacity(0.08))
 
             Button(action: { showSpriteWhenIdle.toggle() }) {
-                SettingsRowView(icon: "pip.exit", title: "Show Sprite When Idle") {
+                SettingsRowView(icon: "pip.exit", title: "Show Agent When Idle") {
                     ToggleSwitch(isOn: showSpriteWhenIdle)
                 }
             }
@@ -188,67 +184,4 @@ private struct NotchLayoutSettingsView: View {
         }
     }
 
-}
-
-private struct IslandBackgroundSettingsView: View {
-    @AppStorage(AppSettings.islandBackgroundKey) private var backgroundRaw = IslandBackground.grassland.rawValue
-
-    private var selection: IslandBackground { IslandBackground.resolve(backgroundRaw) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: SettingsLayout.pickerInset) {
-            SettingsRowView(icon: "photo", title: "Island Background") {
-                if selection == .automatic {
-                    Text("Cycles every 30 min")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .lineLimit(1)
-                }
-            }
-
-            HStack(spacing: 8) {
-                ForEach(IslandBackground.allCases) { option in
-                    Button(action: { AppSettings.islandBackground = option }) {
-                        preview(for: option)
-                            .frame(height: 48)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                            .padding(6)
-                            .frame(maxWidth: .infinity)
-                            .background(TerminalColors.subtleBackground)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(selection == option ? TerminalColors.green : .clear, lineWidth: 1)
-                            }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(NoHighlightButtonStyle())
-                    .frame(maxWidth: .infinity)
-                    .help(option.displayName)
-                    .accessibilityLabel(option.displayName)
-                    .accessibilityAddTraits(selection == option ? .isSelected : [])
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func preview(for option: IslandBackground) -> some View {
-        if option == .automatic {
-            HStack(spacing: 0) {
-                ForEach(IslandBackground.terrains) { terrain in
-                    IslandBackgroundView(background: terrain)
-                }
-            }
-            .overlay {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(5)
-                    .background(.black.opacity(0.55), in: Circle())
-            }
-        } else {
-            IslandBackgroundView(background: option)
-        }
-    }
 }
