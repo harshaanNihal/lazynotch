@@ -641,6 +641,7 @@ struct ExpandedPanelView: View {
                 recoveryAction: state.recoveryAction,
                 label: state.label,
                 resetLabelPrefix: sharedUsageResetLabelPrefix,
+                paceKey: state.provider == .claude ? UsagePaceStore.claudeKey(for: claudeUsageService) : state.provider.rawValue,
                 compact: !shouldShowSessionPicker && panelMode == .islandOnly,
                 isEnabled: state.isProviderSpecific
                     ? Self.sharedUsageBarIsEnabled(provider: state.provider, appUsageEnabled: claudeUsageService.isUsageEnabled)
@@ -705,6 +706,23 @@ struct ExpandedPanelView: View {
 
                         if let session = effectiveSession, let mode = session.currentModeDisplay {
                             ModeBadgeView(mode: mode, rawMode: session.permissionMode)
+                        }
+
+                        if let session = effectiveSession,
+                           session.provider == .claude,
+                           session.task == .idle,
+                           !session.isProcessing {
+                            TimelineView(.periodic(from: .now, by: 1)) { context in
+                                if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date) {
+                                    let mins = seconds / 60
+                                    let secs = seconds % 60
+                                    Text(String(format: "cache warm %d:%02d", mins, secs))
+                                        .panelFont(size: 10, weight: .medium, design: .monospaced)
+                                        .foregroundColor(seconds < 60 ? NightPalette.glow : TerminalColors.secondaryText)
+                                        .lineLimit(1)
+                                        .accessibilityLabel(Text("Prompt cache warm \(mins) minutes \(secs) seconds"))
+                                }
+                            }
                         }
                     }
                     .padding(.top, 8)

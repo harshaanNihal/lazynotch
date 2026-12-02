@@ -672,6 +672,9 @@ final class ClaudeUsageService {
             preferHeadersFallback = false
             clearTransientState()
             currentUsage = usageResponse.fiveHour
+            if let fiveHour = usageResponse.fiveHour {
+                UsagePaceStore.shared.record(key: UsagePaceStore.claudeKey(for: self), percent: Double(fiveHour.usagePercentage), at: Date())
+            }
             currentWeeklyUsage = usageResponse.sevenDay
             let modelWeekly = usageResponse.modelWeekly
             currentModelUsage = modelWeekly?.period
@@ -765,6 +768,7 @@ final class ClaudeUsageService {
             let usage = QuotaPeriod(utilization: (utilization * 100).rounded(), resetDate: resetDate)
             isConnected = true
             currentUsage = usage
+            UsagePaceStore.shared.record(key: UsagePaceStore.claudeKey(for: self), percent: Double(usage.usagePercentage), at: Date())
             reconcileExtraUsageStateForHeaders(using: usage)
 
             switch context {
