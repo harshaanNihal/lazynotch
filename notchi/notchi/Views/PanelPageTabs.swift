@@ -9,12 +9,14 @@ struct PanelPageTabs: View {
     let onSelect: (AuxPage?) -> Void
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @Environment(\.panelScale) private var panelScale
 
     private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
         var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
         if showDay { tabs.append((.planner, "Day")) }
         if showRewrite { tabs.append((.ask, "Rewrite")) }
+        if showDispatch, HerdrService.isAvailable { tabs.append((.dispatch, "Dispatch")) }
         return tabs
     }
 

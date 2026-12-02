@@ -362,6 +362,9 @@ struct ExpandedPanelView: View {
                             } else if visibleAuxPage == .ask {
                                 auxPageContent { AskView() }
                                     .transition(primaryContentTransition)
+                            } else if visibleAuxPage == .dispatch {
+                                auxPageContent { DispatchView() }
+                                    .transition(primaryContentTransition)
                             } else if isShowingUsageDetail {
                                 usageDetailContent(geometry: geometry)
                                     .transition(primaryContentTransition)

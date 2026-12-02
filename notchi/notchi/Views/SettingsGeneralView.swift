@@ -11,6 +11,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -63,6 +64,15 @@ struct SettingsGeneralView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            if HerdrService.isAvailable {
+                Button(action: { showDispatch.toggle() }) {
+                    SettingsRowView(icon: "paperplane", title: "Dispatch section") {
+                        ToggleSwitch(isOn: showDispatch)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
 
             Divider().background(Color.white.opacity(0.08))
 

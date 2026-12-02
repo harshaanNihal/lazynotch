@@ -81,6 +81,10 @@ final class HerdrService {
     }
 
     nonisolated private static func run(_ arguments: [String]) -> Data? {
+        run(arguments, timeout: 3)
+    }
+
+    nonisolated fileprivate static func run(_ arguments: [String], timeout: TimeInterval) -> Data? {
         guard let executablePath else { return nil }
         // Herdr finds its server from HOME; a GUI app's environment carries nothing else it needs.
         let environment = ["HOME": FileManager.default.homeDirectoryForCurrentUser.path, "PATH": "/usr/bin:/bin"]
@@ -88,7 +92,7 @@ final class HerdrService {
             executablePath: executablePath,
             arguments: arguments,
             environment: environment,
-            commandTimeout: 3
+            commandTimeout: timeout
         )
     }
 }
@@ -126,5 +130,53 @@ struct AgentReplyField: View {
     private func send() {
         HerdrService.shared.prompt(paneId: paneId, text: text)
         text = ""
+    }
+}
+
+// MARK: - Dispatch
+
+enum DispatchError: LocalizedError {
+    case herdrMissing, tabNotCreated, agentDidNotStart
+
+    var errorDescription: String? {
+        switch self {
+        case .herdrMissing: String(localized: "Herdr isn't installed.")
+        case .tabNotCreated: String(localized: "Herdr couldn't open a tab there.")
+        case .agentDidNotStart: String(localized: "Claude didn't start in the new tab.")
+        }
+    }
+}
+
+extension HerdrService {
+    /// Profiles a dispatch may run under: never one marked "Never touch".
+    nonisolated static func dispatchAccounts(_ accounts: [ClaudeAccount], excludedKeys: Set<String>) -> [ClaudeAccount] {
+        accounts.filter { !excludedKeys.contains($0.key) }
+    }
+
+    nonisolated static func rootPaneId(fromTabCreate data: Data) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let result = root["result"] as? [String: Any],
+              let pane = result["root_pane"] as? [String: Any] else { return nil }
+        return pane["pane_id"] as? String
+    }
+
+    /// Opens a Herdr tab in `directory`, starts Claude there under `account`, and hands it `task`.
+    nonisolated static func dispatch(task: String, directory: URL, account: ClaudeAccount) async throws {
+        guard executablePath != nil else { throw DispatchError.herdrMissing }
+        guard !excludedKeys().contains(account.key) else { throw DispatchError.agentDidNotStart }
+        var create = ["tab", "create", "--cwd", directory.path, "--label", String(task.prefix(24)), "--no-focus"]
+        if !account.isDefault { create += ["--env", "CLAUDE_CONFIG_DIR=\(account.directory.path)"] }
+        guard let paneId = run(create, timeout: 5).flatMap(rootPaneId(fromTabCreate:)) else {
+            throw DispatchError.tabNotCreated
+        }
+        let name = "notchdeck-\(Int(Date().timeIntervalSince1970))"
+        guard run(["agent", "start", name, "--kind", "claude", "--pane", paneId, "--timeout", "60000"], timeout: 65) != nil else {
+            throw DispatchError.agentDidNotStart
+        }
+        _ = run(["agent", "prompt", paneId, task], timeout: 10)
+    }
+
+    nonisolated private static func excludedKeys() -> Set<String> {
+        ClaudeAccountStore.excludedKeys()
     }
 }

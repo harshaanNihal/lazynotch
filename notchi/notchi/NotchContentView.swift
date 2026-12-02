@@ -556,6 +556,7 @@ struct NotchContentView: View {
             switch note.object as? String {
             case "rewrite": showAskPage()
             case "day": showAskPage(); auxPage = .planner
+            case "dispatch": showAskPage(); auxPage = .dispatch
             default: auxPage = nil
             }
         }

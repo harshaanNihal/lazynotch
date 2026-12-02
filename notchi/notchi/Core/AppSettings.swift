@@ -15,6 +15,7 @@ struct AppSettings {
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"
     static let showDaySectionKey = "showDaySection"
     static let showRewriteSectionKey = "showRewriteSection"
+    static let showDispatchSectionKey = "showDispatchSection"
 
     private static let notificationSoundKey = "notificationSound"
     private static let notificationSoundSelectionKey = "notificationSoundSelection"
@@ -117,6 +118,7 @@ struct AppSettings {
             showGitBranchAndPullRequestKey: true,
             showDaySectionKey: true,
             showRewriteSectionKey: true,
+            showDispatchSectionKey: true,
         ])
     }
 
