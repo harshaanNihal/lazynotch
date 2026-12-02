@@ -20,11 +20,6 @@ nonisolated enum TerminalTarget: Equatable, Sendable {
 }
 
 nonisolated enum TerminalBackends {
-    struct ProcessResult: Sendable {
-        let status: Int32
-        let stdout: Data
-    }
-
     private static let herdrPanePattern = /w[0-9]+:p[0-9]+/
     private static let tmuxPanePattern = /%[0-9]+/
     private static let numericIdPattern = /[0-9]+/
@@ -362,52 +357,19 @@ nonisolated enum TerminalBackends {
         arguments: [String],
         environment: [String: String]? = nil,
         commandTimeout: TimeInterval = 3
-    ) -> ProcessResult? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executablePath)
-        process.arguments = arguments
-        process.environment = environment
-
-        let stdoutPipe = Pipe()
-        process.standardOutput = stdoutPipe
-        process.standardError = FileHandle.nullDevice
-
-        let exited = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in
-            exited.signal()
-        }
-
-        do {
-            try process.run()
-        } catch {
-            return nil
-        }
-
-        let output = ProcessOutputBuffer()
-        let drained = DispatchSemaphore(value: 0)
-        DispatchQueue.global(qos: .utility).async {
-            output.data = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-            drained.signal()
-        }
-
-        let deadline = DispatchTime.now() + commandTimeout
-        guard exited.wait(timeout: deadline) == .success,
-              drained.wait(timeout: deadline) == .success else {
-            process.terminate()
-            return nil
-        }
-
-        return ProcessResult(status: process.terminationStatus, stdout: output.data)
+    ) -> (status: Int32, stdout: Data)? {
+        runProcessWithStatus(
+            executablePath: executablePath,
+            arguments: arguments,
+            environment: environment,
+            commandTimeout: commandTimeout
+        )
     }
 
     private static func nonEmpty(_ value: String?) -> String? {
         guard let value, !value.isEmpty else { return nil }
         return value
     }
-}
-
-nonisolated private final class ProcessOutputBuffer: @unchecked Sendable {
-    var data = Data()
 }
 
 nonisolated struct TmuxDispatchPlan: Equatable, Sendable {

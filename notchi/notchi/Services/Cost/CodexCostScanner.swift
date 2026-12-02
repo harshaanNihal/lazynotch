@@ -169,6 +169,4 @@ nonisolated final class CodexCostScanner {
         buckets[dayKey] = dayModels
         return dedupKey
     }
-
-    nonisolated private func intval(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
 }

@@ -164,3 +164,7 @@ nonisolated enum CostLogLine {
         return foundTimestamp
     }
 }
+
+nonisolated func intval(_ v: Any?) -> Int {
+    (v as? NSNumber)?.intValue ?? 0
+}

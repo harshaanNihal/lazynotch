@@ -49,4 +49,36 @@ final class ProcessRunnerTests: XCTestCase {
 
         XCTAssertNil(output)
     }
+
+    func testStatusVariantReturnsExitZeroAndStdout() {
+        let result = runProcessWithStatus(
+            executablePath: "/bin/sh",
+            arguments: ["-c", "printf 'ok'"],
+            commandTimeout: Self.commandTimeout
+        )
+
+        XCTAssertEqual(result?.status, 0)
+        XCTAssertEqual(result?.stdout, Data("ok".utf8))
+    }
+
+    func testStatusVariantReturnsNonZeroExitCode() {
+        let result = runProcessWithStatus(
+            executablePath: "/bin/sh",
+            arguments: ["-c", "exit 3"],
+            commandTimeout: Self.commandTimeout
+        )
+
+        XCTAssertEqual(result?.status, 3)
+        XCTAssertEqual(result?.stdout, Data())
+    }
+
+    func testStatusVariantOutlivingTheTimeoutReturnsNil() {
+        let result = runProcessWithStatus(
+            executablePath: "/bin/sleep",
+            arguments: [Self.longRunningSeconds],
+            commandTimeout: Self.shortTimeout
+        )
+
+        XCTAssertNil(result)
+    }
 }

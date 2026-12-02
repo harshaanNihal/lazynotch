@@ -229,10 +229,7 @@ nonisolated enum KeychainManager {
         taskNowOverride = override
     }
 
-    nonisolated(unsafe) static var keychainWritesForTesting = 0
-
     static func _resetCredentialResolutionStateForTesting() {
-        keychainWritesForTesting = 0
         cachedTokenLock.withLock { cachedTokens = [:] }
         credentialReadLock.lock()
         recentCredentialCacheEntries = [:]

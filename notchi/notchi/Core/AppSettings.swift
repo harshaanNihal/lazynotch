@@ -297,18 +297,18 @@ struct AppSettings {
 
     /// The watched local URLs, in display order. Only valid http(s) entries survive a load.
     static var localServices: [LocalService] {
-        get { (decodedValue([LocalService].self, forKey: localServicesKey) ?? []).filter { LocalService.isWatchable($0.url) } }
-        set { setEncodedValue(newValue, forKey: localServicesKey) }
+        get { (UserDefaults.standard.decoded([LocalService].self, forKey: localServicesKey) ?? []).filter { LocalService.isWatchable($0.url) } }
+        set { UserDefaults.standard.setEncoded(newValue, forKey: localServicesKey) }
     }
 
     static var claudeExtraUsageObservation: ClaudeExtraUsageObservation? {
-        get { decodedValue(ClaudeExtraUsageObservation.self, forKey: claudeExtraUsageObservationKey) }
-        set { setEncodedValue(newValue, forKey: claudeExtraUsageObservationKey) }
+        get { UserDefaults.standard.decoded(ClaudeExtraUsageObservation.self, forKey: claudeExtraUsageObservationKey) }
+        set { UserDefaults.standard.setEncoded(newValue, forKey: claudeExtraUsageObservationKey) }
     }
 
     static var notificationSoundSelection: NotificationSoundSelection {
         get {
-            if let selection = decodedValue(NotificationSoundSelection.self, forKey: notificationSoundSelectionKey) {
+            if let selection = UserDefaults.standard.decoded(NotificationSoundSelection.self, forKey: notificationSoundSelectionKey) {
                 return selection
             }
 
@@ -319,7 +319,7 @@ struct AppSettings {
             return .system(sound)
         }
         set {
-            setEncodedValue(newValue, forKey: notificationSoundSelectionKey)
+            UserDefaults.standard.setEncoded(newValue, forKey: notificationSoundSelectionKey)
             if case .system(let sound) = newValue {
                 UserDefaults.standard.set(sound.rawValue, forKey: notificationSoundKey)
             }
@@ -329,11 +329,11 @@ struct AppSettings {
 
     static var customNotificationSounds: [CustomNotificationSound] {
         get {
-            let sounds = decodedValue([CustomNotificationSound].self, forKey: customNotificationSoundsKey) ?? []
+            let sounds = UserDefaults.standard.decoded([CustomNotificationSound].self, forKey: customNotificationSoundsKey) ?? []
             return sounds.sorted { $0.createdAt > $1.createdAt }
         }
         set {
-            setEncodedValue(newValue.sorted { $0.createdAt > $1.createdAt }, forKey: customNotificationSoundsKey)
+            UserDefaults.standard.setEncoded(newValue.sorted { $0.createdAt > $1.createdAt }, forKey: customNotificationSoundsKey)
         }
     }
 
@@ -434,8 +434,8 @@ struct AppSettings {
     }
 
     private static var previousSoundSelection: NotificationSoundSelection? {
-        get { decodedValue(NotificationSoundSelection.self, forKey: previousSoundSelectionKey) }
-        set { setEncodedValue(newValue, forKey: previousSoundSelectionKey) }
+        get { UserDefaults.standard.decoded(NotificationSoundSelection.self, forKey: previousSoundSelectionKey) }
+        set { UserDefaults.standard.setEncoded(newValue, forKey: previousSoundSelectionKey) }
     }
 
     private static var previousSound: NotificationSound? {
@@ -453,18 +453,20 @@ struct AppSettings {
             UserDefaults.standard.set(newValue.rawValue, forKey: previousSoundKey)
         }
     }
+}
 
-    private static func decodedValue<Value: Decodable>(_ type: Value.Type, forKey key: String) -> Value? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+extension UserDefaults {
+    nonisolated func decoded<Value: Decodable>(_ type: Value.Type, forKey key: String) -> Value? {
+        guard let data = data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
 
     /// Removes the stored value when there is none to store or it can't be encoded.
-    private static func setEncodedValue<Value: Encodable>(_ value: Value?, forKey key: String) {
+    nonisolated func setEncoded<Value: Encodable>(_ value: Value?, forKey key: String) {
         if let value, let data = try? JSONEncoder().encode(value) {
-            UserDefaults.standard.set(data, forKey: key)
+            set(data, forKey: key)
         } else {
-            UserDefaults.standard.removeObject(forKey: key)
+            removeObject(forKey: key)
         }
     }
 }

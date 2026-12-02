@@ -38,7 +38,7 @@ struct DispatchView: View {
             HStack(spacing: 8) {
                 Menu {
                     ForEach(directories, id: \.path) { url in
-                        Button(url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")) { directory = url }
+                        Button(SetupState.abbreviatingHome(url)) { directory = url }
                     }
                     Divider()
                     Button(String(localized: "Choose folder…"), action: chooseFolder)
