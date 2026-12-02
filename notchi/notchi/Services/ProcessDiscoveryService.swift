@@ -270,22 +270,22 @@ final class ProcessDiscoveryService {
 
     // MARK: - Private Scanning
 
-    private struct HookedCwdProvider: Hashable, Sendable {
+    struct HookedCwdProvider: Hashable, Sendable {
         let cwd: String
         let provider: AgentProvider
     }
 
-    private struct HerdrCwdKind: Hashable, Sendable {
+    struct HerdrCwdKind: Hashable, Sendable {
         let cwd: String
         let kind: String
     }
 
-    private struct ScanResult: Sendable {
+    struct ScanResult: Sendable {
         let agents: [DiscoveredAgent]
         let cpuTimes: [pid_t: Double]
     }
 
-    nonisolated private static func performScan(
+    nonisolated static func performScan(
         previousCPUTimes: [pid_t: Double],
         interval: TimeInterval,
         hookedHostPids: Set<pid_t>,
