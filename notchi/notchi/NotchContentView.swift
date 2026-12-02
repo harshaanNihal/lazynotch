@@ -622,6 +622,13 @@ struct NotchContentView: View {
                                 label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
                                 action: toggleMute
                             )
+                            if panelMode != .islandOnly {
+                                PanelHeaderButton(
+                                    sfSymbol: "sparkles",
+                                    label: String(localized: "Ask Claude"),
+                                    action: { toggleAuxPage(.ask) }
+                                )
+                            }
                         }
                         .padding(.leading, 12 * panelScale)
                     }

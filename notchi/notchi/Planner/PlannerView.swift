@@ -85,7 +85,7 @@ private struct PlannerTodayView: View {
                     }
                 }
             case .notDetermined:
-                PlannerPillButton(title: "Allow Calendar", systemImage: "calendar") {
+                PanelPillButton(title: "Allow Calendar", systemImage: "calendar") {
                     Task { await store.requestCalendarAccess() }
                 }
                 .padding(.horizontal, 6)
@@ -128,7 +128,7 @@ private struct PlannerTodayView: View {
                 }
                 addTaskField
             case .notDetermined:
-                PlannerPillButton(title: "Allow Reminders", systemImage: "checklist") {
+                PanelPillButton(title: "Allow Reminders", systemImage: "checklist") {
                     Task { await store.requestRemindersAccess() }
                 }
                 .padding(.horizontal, 6)
@@ -352,15 +352,15 @@ private struct PlannerFocusView: View {
         HStack(spacing: 8) {
             switch timer.phase {
             case .idle:
-                PlannerPillButton(title: "Start", systemImage: "play.fill") {
+                PanelPillButton(title: "Start", systemImage: "play.fill") {
                     timer.start(timer.selectedKind)
                 }
             case .running:
-                PlannerPillButton(title: "Pause", systemImage: "pause.fill", action: timer.pause)
-                PlannerPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
+                PanelPillButton(title: "Pause", systemImage: "pause.fill", action: timer.pause)
+                PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
             case .paused:
-                PlannerPillButton(title: "Resume", systemImage: "play.fill", action: timer.resume)
-                PlannerPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
+                PanelPillButton(title: "Resume", systemImage: "play.fill", action: timer.resume)
+                PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
             }
         }
     }
@@ -444,37 +444,11 @@ private struct PlannerAccessDeniedView: View {
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            PlannerPillButton(title: "Open System Settings", systemImage: "gearshape") {
+            PanelPillButton(title: "Open System Settings", systemImage: "gearshape") {
                 guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(privacyAnchor)") else { return }
                 NSWorkspace.shared.open(url)
             }
         }
         .padding(.horizontal, 6)
-    }
-}
-
-private struct PlannerPillButton: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    let action: () -> Void
-    @State private var isHovered = false
-    @Environment(\.panelScale) private var panelScale
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: systemImage)
-                    .panelIcon(size: 10, weight: .semibold)
-                Text(title)
-                    .panelFont(size: 11, weight: .medium)
-            }
-            .foregroundColor(TerminalColors.primaryText)
-            .padding(.horizontal, 10)
-            .frame(height: 24 * panelScale)
-            .background(Capsule().fill(isHovered ? TerminalColors.hoverBackground : Color.white.opacity(0.06)))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
     }
 }
