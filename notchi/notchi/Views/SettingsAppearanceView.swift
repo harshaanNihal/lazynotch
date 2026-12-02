@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
+    @AppStorage(AppSettings.edgeFlashEnabledKey) private var edgeFlashEnabled = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -22,6 +23,13 @@ struct SettingsAppearanceView: View {
             Button(action: { showGitBranchAndPullRequest.toggle() }) {
                 SettingsRowView(icon: "arrow.triangle.branch", title: "Show Git Branch & PR") {
                     ToggleSwitch(isOn: showGitBranchAndPullRequest)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button(action: { edgeFlashEnabled.toggle() }) {
+                SettingsRowView(icon: "bolt", title: "Flash the screen edge") {
+                    ToggleSwitch(isOn: edgeFlashEnabled)
                 }
             }
             .buttonStyle(.plain)

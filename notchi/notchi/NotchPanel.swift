@@ -55,6 +55,22 @@ final class NotchPanel: NSPanel {
 
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         if modifiers.isEmpty,
+           Self.canHandlePanelShortcut(
+               isExpanded: NotchPanelManager.shared.isExpanded,
+               isKeyWindow: isKeyWindow,
+               firstResponder: firstResponder
+           ) {
+            if event.keyCode == UInt16(kVK_UpArrow) {
+                NotificationCenter.default.post(name: .notchDeckMoveSelection, object: -1)
+                return
+            }
+            if event.keyCode == UInt16(kVK_DownArrow) {
+                NotificationCenter.default.post(name: .notchDeckMoveSelection, object: 1)
+                return
+            }
+        }
+
+        if modifiers.isEmpty,
            let character = event.charactersIgnoringModifiers?.first,
            let optionNumber = Int(String(character)),
            optionNumber > 0 {
@@ -75,7 +91,43 @@ final class NotchPanel: NSPanel {
            AskStore.shared.loadHistoryEntry(at: index) {
             return true
         }
+
+        if event.type == .keyDown,
+           Self.canHandlePanelShortcut(
+               isExpanded: NotchPanelManager.shared.isExpanded,
+               isKeyWindow: isKeyWindow,
+               firstResponder: firstResponder
+           ),
+           event.modifierFlags.intersection([.command, .control, .option, .shift]) == [.command] {
+            switch event.keyCode {
+            case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter):
+                NotificationCenter.default.post(name: .notchDeckApprovePermission, object: nil)
+                return true
+            case UInt16(kVK_Delete):
+                NotificationCenter.default.post(name: .notchDeckDenyPermission, object: nil)
+                return true
+            case UInt16(kVK_ANSI_J):
+                if let session = SessionStore.shared.effectiveSession {
+                    TerminalJumpService.shared.jump(to: session)
+                }
+                return true
+            case UInt16(kVK_ANSI_R):
+                NotificationCenter.default.post(name: .notchDeckFocusReplyField, object: nil)
+                return true
+            default:
+                break
+            }
+        }
+
         return super.performKeyEquivalent(with: event)
+    }
+
+    nonisolated static func canHandlePanelShortcut(
+        isExpanded: Bool,
+        isKeyWindow: Bool,
+        firstResponder: AnyObject?
+    ) -> Bool {
+        isExpanded && isKeyWindow && !(firstResponder is NSTextView) && !(firstResponder is NSTextField)
     }
 
     /// Cmd+1…9 as a zero-based clipboard history index.
@@ -93,4 +145,11 @@ final class NotchPanel: NSPanel {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         return modifiers == [.command] || modifiers == [.command, .option]
     }
+}
+
+extension Notification.Name {
+    static let notchDeckMoveSelection = Notification.Name("notchDeckMoveSelection")
+    static let notchDeckApprovePermission = Notification.Name("notchDeckApprovePermission")
+    static let notchDeckDenyPermission = Notification.Name("notchDeckDenyPermission")
+    static let notchDeckFocusReplyField = Notification.Name("notchDeckFocusReplyField")
 }

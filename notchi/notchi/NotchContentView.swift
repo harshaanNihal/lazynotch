@@ -552,6 +552,24 @@ struct NotchContentView: View {
             isActivityCollapsed = false
             selectGrassSession(sessionId)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
+            guard let direction = note.object as? Int else { return }
+            let sessions = sessionStore.sortedSessions
+            guard !sessions.isEmpty else { return }
+            let currentIndex = sessions.firstIndex { $0.id == sessionStore.selectedSessionId }
+            let nextIndex: Int
+            if let currentIndex {
+                nextIndex = (currentIndex + direction + sessions.count) % sessions.count
+            } else {
+                nextIndex = direction >= 0 ? 0 : sessions.count - 1
+            }
+            auxPage = nil
+            showingUsageDetail = false
+            usageDetailProvider = nil
+            sessionStore.selectSession(sessions[nextIndex].sessionKey)
+            showingSessionActivity = true
+            haptics.playSessionSelection()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenPage)) { note in
             switch note.object as? String {
             case "rewrite": showAskPage()

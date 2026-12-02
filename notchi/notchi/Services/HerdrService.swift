@@ -103,6 +103,7 @@ import SwiftUI
 struct AgentReplyField: View {
     let paneId: String
     @State private var text = ""
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         HStack(spacing: 6) {
@@ -110,6 +111,7 @@ struct AgentReplyField: View {
                 .textFieldStyle(.plain)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
+                .focused($isFocused)
                 .onSubmit(send)
             Button(action: send) {
                 Image(systemName: "arrow.up")
@@ -125,6 +127,9 @@ struct AgentReplyField: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
+            isFocused = true
+        }
     }
 
     private func send() {

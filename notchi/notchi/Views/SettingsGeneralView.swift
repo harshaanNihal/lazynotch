@@ -7,6 +7,7 @@ private let logger = Logger(subsystem: "com.ruban.notchi", category: "SettingsGe
 struct SettingsGeneralView: View {
     @State private var panelToggleShortcut = AppSettings.panelToggleShortcut
     @State private var askShortcut = AppSettings.askShortcut
+    @State private var nextBlockedShortcut = AppSettings.nextBlockedShortcut
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
@@ -35,6 +36,17 @@ struct SettingsGeneralView: View {
                     onCancelRecording: endPanelShortcutRecording,
                     onReset: { updateAskShortcut(.defaultAsk) },
                     onShortcutChange: updateAskShortcut
+                )
+            }
+
+            SettingsRowView(icon: "bell.badge", title: "Next agent waiting") {
+                ShortcutRecorderView(
+                    shortcut: nextBlockedShortcut,
+                    defaultShortcut: .defaultNextBlocked,
+                    onBeginRecording: beginPanelShortcutRecording,
+                    onCancelRecording: endPanelShortcutRecording,
+                    onReset: { updateNextBlockedShortcut(.defaultNextBlocked) },
+                    onShortcutChange: updateNextBlockedShortcut
                 )
             }
 
@@ -92,6 +104,7 @@ struct SettingsGeneralView: View {
         .onAppear {
             panelToggleShortcut = AppSettings.panelToggleShortcut
             askShortcut = AppSettings.askShortcut
+            nextBlockedShortcut = AppSettings.nextBlockedShortcut
         }
     }
 
@@ -129,6 +142,12 @@ struct SettingsGeneralView: View {
     private func updateAskShortcut(_ shortcut: GlobalShortcut) {
         askShortcut = shortcut
         AppSettings.askShortcut = shortcut
+        GlobalShortcutService.shared.reloadShortcut()
+    }
+
+    private func updateNextBlockedShortcut(_ shortcut: GlobalShortcut) {
+        nextBlockedShortcut = shortcut
+        AppSettings.nextBlockedShortcut = shortcut
         GlobalShortcutService.shared.reloadShortcut()
     }
 }
