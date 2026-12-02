@@ -101,6 +101,11 @@ final class PlannerStore {
         await reload()
     }
 
+    /// Re-reads events and tasks without clearing tasks just ticked off (for the closed-notch ear).
+    func reloadInBackground() async {
+        await reload()
+    }
+
     func addTask(title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, remindersAccess == .granted else { return }

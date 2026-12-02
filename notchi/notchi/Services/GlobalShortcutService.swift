@@ -11,11 +11,13 @@ final class GlobalShortcutService {
     nonisolated enum Hotkey: UInt32, CaseIterable {
         case togglePanel = 1
         case ask = 2
+        case nextBlocked = 3
 
         @MainActor var shortcut: GlobalShortcut {
             switch self {
             case .togglePanel: AppSettings.panelToggleShortcut
             case .ask: AppSettings.askShortcut
+            case .nextBlocked: .defaultNextBlocked
             }
         }
 
@@ -41,6 +43,21 @@ final class GlobalShortcutService {
     ) {
         self.togglePanel = togglePanel
         self.openAsk = openAsk
+    }
+
+    /// Opens the next agent waiting on you; pressing again cycles through them.
+    static func openNextBlockedSession() {
+        let store = SessionStore.shared
+        let blocked = store.sortedSessions.filter { $0.state.task == .waiting }.map(\.id)
+        guard let next = nextBlockedId(blocked: blocked, current: store.selectedSessionId) else { return }
+        NotchPanelManager.shared.expand()
+        NotificationCenter.default.post(name: .notchDeckOpenSession, object: next)
+    }
+
+    nonisolated static func nextBlockedId(blocked: [String], current: String?) -> String? {
+        guard !blocked.isEmpty else { return nil }
+        guard let current, let index = blocked.firstIndex(of: current) else { return blocked[0] }
+        return blocked[(index + 1) % blocked.count]
     }
 
     /// Loads the clipboard into Ask and opens the panel on that page, ready to type.
@@ -158,6 +175,7 @@ final class GlobalShortcutService {
         switch hotkey {
         case .togglePanel: togglePanel()
         case .ask: openAsk()
+        case .nextBlocked: Self.openNextBlockedSession()
         }
     }
 

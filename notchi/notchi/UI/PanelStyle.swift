@@ -88,5 +88,6 @@ extension Notification.Name {
     static let notchiShouldCollapse = Notification.Name("notchiShouldCollapse")
     static let notchiOpenAsk = Notification.Name("notchiOpenAsk")
     static let notchDeckOpenPage = Notification.Name("notchDeckOpenPage")
+    static let notchDeckOpenSession = Notification.Name("notchDeckOpenSession")
     static let notchiQuestionOptionShortcut = Notification.Name("notchiQuestionOptionShortcut")
 }

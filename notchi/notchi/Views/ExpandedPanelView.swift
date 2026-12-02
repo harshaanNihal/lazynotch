@@ -590,11 +590,13 @@ struct ExpandedPanelView: View {
                         state: state,
                         workingVerb: currentSpinnerVerb,
                         workingSince: effectiveSession?.promptSubmitTime,
-                        color: effectiveSession?.provider.accentColor ?? TerminalColors.claudeOrange
+                        color: NightPalette.glow
                     )
                 }
 
-                if let paneId = effectiveSession?.herdrPaneId, panelMode != .islandOnly {
+                // Subagents inherit their parent's pane, so a shared pane can't tell who a reply is for.
+                if let paneId = effectiveSession?.herdrPaneId, panelMode != .islandOnly,
+                   sessionStore.sortedSessions.filter({ $0.herdrPaneId == paneId }).count == 1 {
                     AgentReplyField(paneId: paneId)
                         .padding(.top, 6)
                 }

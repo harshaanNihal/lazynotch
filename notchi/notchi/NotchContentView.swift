@@ -155,7 +155,7 @@ struct NotchContentView: View {
         case .codex: sessionStore.latestSession(for: .codex)
         case .devin: sessionStore.latestSession(for: .devin)
         case .latest: sessionStore.latestSession(excluding: excluded)
-        case .nothing, .ring: nil
+        case .nothing, .ring, .agenda: nil
         }
     }
 
@@ -169,7 +169,7 @@ struct NotchContentView: View {
         case .codex: spriteFamily == AgentProvider.codex.spriteFamily
         case .devin: spriteFamily == AgentProvider.devin.spriteFamily
         case .latest: spriteFamily != excluded?.spriteFamily
-        case .nothing, .ring: false
+        case .nothing, .ring, .agenda: false
         }
     }
 
@@ -547,6 +547,11 @@ struct NotchContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
             showAskPage()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenSession)) { note in
+            guard let sessionId = note.object as? String else { return }
+            isActivityCollapsed = false
+            selectGrassSession(sessionId)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenPage)) { note in
             switch note.object as? String {
             case "rewrite": showAskPage()
@@ -775,6 +780,10 @@ struct NotchContentView: View {
             Color.clear.frame(width: sideWidth)
         case .ring:
             ringSlot(side: side)
+        case .agenda:
+            AgendaEar(fallback: ringSlot(side: side))
+                .frame(width: sideWidth)
+                .offset(x: spriteOffsetX(side: side))
         case .latest, .claude, .codex, .devin:
             spriteSlot(content: spriteContent(for: content, side: side), side: side)
                 .simultaneousGesture(collapsedSpriteGesture(for: content, side: side))
@@ -822,7 +831,11 @@ struct NotchContentView: View {
     @ViewBuilder
     private func spriteSlot(content: HeaderSpriteContent?, side: NotchSide) -> some View {
         if let content {
-            GlowPet(mood: PetMood(task: content.state.task, isProcessing: content.isProcessing), size: 15)
+            GlowPet(
+                mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),
+                size: 15,
+                needsYouCount: sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
+            )
             .scaleEffect(content.scale)
             .offset(x: content.xOffset)
             .offset(x: spriteOffsetX(side: side))

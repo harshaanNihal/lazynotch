@@ -67,6 +67,8 @@ enum PetMood: Equatable {
 struct GlowPet: View {
     let mood: PetMood
     var size: CGFloat = 22
+    /// How many agents need you; above one, the badge shows the count instead of "!".
+    var needsYouCount = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -101,8 +103,15 @@ struct GlowPet: View {
                 .overlay(eyes(closed: blinking || mood == .idle || mood == .asleep))
 
             if mood == .needsYou {
-                Image(systemName: "exclamationmark")
-                    .font(.system(size: size * 0.36, weight: .black, design: .rounded))
+                Group {
+                    if needsYouCount > 1 {
+                        Text("\(min(needsYouCount, 9))")
+                            .font(.system(size: size * 0.4, weight: .black, design: .rounded))
+                    } else {
+                        Image(systemName: "exclamationmark")
+                            .font(.system(size: size * 0.36, weight: .black, design: .rounded))
+                    }
+                }
                     .foregroundStyle(NightPalette.ground)
                     .frame(width: size * 0.52, height: size * 0.52)
                     .background(Circle().fill(NightPalette.needsYou))

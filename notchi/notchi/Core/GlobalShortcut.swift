@@ -11,6 +11,12 @@ nonisolated struct GlobalShortcut: Equatable, Sendable {
         modifiers: UInt32(cmdKey | optionKey)
     )
 
+    /// Opt-Cmd-J: jump to the next agent waiting on you.
+    static let defaultNextBlocked = GlobalShortcut(
+        keyCode: UInt32(kVK_ANSI_J),
+        modifiers: UInt32(cmdKey | optionKey)
+    )
+
     static let defaultAsk = GlobalShortcut(
         keyCode: UInt32(kVK_ANSI_R),
         modifiers: UInt32(cmdKey | optionKey)
