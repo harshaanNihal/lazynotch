@@ -28,6 +28,14 @@ final class ClipboardHistory {
         }
     }
 
+    /// Stops polling and forgets every entry, e.g. when Rewrite is switched off.
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        entries = []
+        lastChangeCount = nil
+    }
+
     func record(_ text: String?, types: [String]) {
         guard Self.skippedTypes.isDisjoint(with: types),
               let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

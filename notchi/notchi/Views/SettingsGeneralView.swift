@@ -58,7 +58,10 @@ struct SettingsGeneralView: View {
             }
             .buttonStyle(.plain)
 
-            Button(action: { showRewrite.toggle() }) {
+            Button(action: {
+                showRewrite.toggle()
+                if showRewrite { ClipboardHistory.shared.start() } else { ClipboardHistory.shared.stop() }
+            }) {
                 SettingsRowView(icon: "text.redaction", title: "Rewrite section") {
                     ToggleSwitch(isOn: showRewrite)
                 }
