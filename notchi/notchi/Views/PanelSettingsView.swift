@@ -69,7 +69,6 @@ struct PanelSettingsView: View {
     @State private var isCheckingCodex = false
     @State private var codexCheckRevision = 0
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
-    @State private var emotionAnalysisStatus: StatusBadge?
     @ObservedObject private var updateManager = UpdateManager.shared
     private var usageConnected: Bool { ClaudeUsageServices.shared.isAnyAccountConnected }
 
@@ -105,11 +104,7 @@ struct PanelSettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
             refreshHookStatuses()
-            refreshEmotionAnalysisStatus()
         }
-        .onChange(of: path) { _, _ in refreshEmotionAnalysisStatus() }
-        // The emotion analysis screen saves its key as it closes, after the path has already changed.
-        .onChange(of: EmotionAnalysisCredentials.shared.revision) { _, _ in refreshEmotionAnalysisStatus() }
         .task(id: codexCheckRevision) {
             await checkCodexSetup()
         }
@@ -125,8 +120,6 @@ struct PanelSettingsView: View {
             SettingsGeneralView()
         case .appearance:
             SettingsAppearanceView()
-        case .emotionAnalysis:
-            EmotionAnalysisSettingsView()
         case .localServices:
             LocalServicesSettingsView()
         case .claudeAccount(let id):
@@ -195,8 +188,6 @@ struct PanelSettingsView: View {
                 }
             }
             .buttonStyle(.plain)
-
-            emotionAnalysisRow
         }
     }
 
@@ -330,22 +321,6 @@ struct PanelSettingsView: View {
         }
         claudeHooksEnabled = AppSettings.areHooksEnabled(for: .claude)
         claudeHooksStatus = IntegrationCoordinator.shared.installStatus(for: .claude)
-    }
-
-    private var emotionAnalysisRow: some View {
-        Button(action: { path.append(.emotionAnalysis) }) {
-            SettingsRowView(icon: "brain", title: "Emotion Analysis") {
-                HStack(spacing: 6) {
-                    if let emotionAnalysisStatus {
-                        statusBadge(emotionAnalysisStatus)
-                    }
-                    Image(systemName: "chevron.right")
-                        .panelFont(size: 9, weight: .semibold)
-                        .foregroundColor(TerminalColors.dimmedText)
-                }
-            }
-        }
-        .buttonStyle(.plain)
     }
 
     private var aboutSection: some View {
@@ -641,24 +616,6 @@ struct PanelSettingsView: View {
 
     private func statusBadge(_ status: StatusBadge) -> some View {
         statusBadge(status.text, color: status.color)
-    }
-
-    private func refreshEmotionAnalysisStatus() {
-        let provider = AppSettings.emotionAnalysisProvider
-        if hasStoredApiKey(for: provider) {
-            emotionAnalysisStatus = StatusBadge(text: provider.displayName, color: TerminalColors.green)
-        } else if provider == .claude,
-                  EmotionAnalysisCredentials.shared.claudeSettingsConfig() != nil {
-            emotionAnalysisStatus = StatusBadge(text: "Claude Code", color: TerminalColors.green)
-        } else {
-            emotionAnalysisStatus = StatusBadge(text: String(localized: "No Key"), color: TerminalColors.red)
-        }
-    }
-
-    private func hasStoredApiKey(for provider: EmotionAnalysisProvider) -> Bool {
-        AppSettings.apiKey(for: provider)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .isEmpty == false
     }
 
     @ViewBuilder

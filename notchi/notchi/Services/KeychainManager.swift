@@ -13,9 +13,6 @@ struct ClaudeOAuthCredentials: Equatable {
 nonisolated enum KeychainManager {
     private static let claudeCodeService = "Claude Code-credentials"
     private static let configDirHashLength = 8
-    private static let notchiService = "com.ruban.notchi"
-    private static let anthropicApiKeyAccount = "anthropicApiKey"
-    private static let openAIApiKeyAccount = "openAIApiKey"
     private static let recentCredentialCacheTTL: TimeInterval = 5
     private static let securityCLIBackoffInterval: TimeInterval = 60
     private static let securityCLITimeout: TimeInterval = 2
@@ -50,42 +47,6 @@ nonisolated enum KeychainManager {
         }
         cacheOAuthToken(credentials.accessToken, service: service)
         return credentials.accessToken
-    }
-
-    // MARK: - Anthropic API Key
-
-    static func getAnthropicApiKey(allowInteraction: Bool = false) -> String? {
-        readString(
-            service: notchiService,
-            account: anthropicApiKeyAccount,
-            allowInteraction: allowInteraction
-        )
-    }
-
-    /// Returns whether the Keychain accepted the change.
-    @discardableResult
-    static func setAnthropicApiKey(_ key: String?) -> Bool {
-        if let key, !key.isEmpty {
-            return saveString(key, service: notchiService, account: anthropicApiKeyAccount)
-        }
-        return deleteItem(service: notchiService, account: anthropicApiKeyAccount)
-    }
-
-    static func getOpenAIApiKey(allowInteraction: Bool = false) -> String? {
-        readString(
-            service: notchiService,
-            account: openAIApiKeyAccount,
-            allowInteraction: allowInteraction
-        )
-    }
-
-    /// Returns whether the Keychain accepted the change.
-    @discardableResult
-    static func setOpenAIApiKey(_ key: String?) -> Bool {
-        if let key, !key.isEmpty {
-            return saveString(key, service: notchiService, account: openAIApiKeyAccount)
-        }
-        return deleteItem(service: notchiService, account: openAIApiKeyAccount)
     }
 
     // MARK: - Cached OAuth Token
@@ -391,7 +352,8 @@ nonisolated enum KeychainManager {
         return SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
     }
 
-    private static func deleteItem(service: String, account: String) -> Bool {
+    @discardableResult
+    static func deleteItem(service: String, account: String) -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
