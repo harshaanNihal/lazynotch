@@ -379,6 +379,7 @@ struct ExpandedPanelView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
                         if !isShowingUsageDetail && visibleAuxPage == nil {
+                            LocalServiceLightsView()
                             sharedUsageBar
                                 .padding(.horizontal, 12)
                                 .padding(.bottom, 5)

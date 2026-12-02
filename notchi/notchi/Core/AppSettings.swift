@@ -16,6 +16,7 @@ struct AppSettings {
     static let showDaySectionKey = "showDaySection"
     static let showRewriteSectionKey = "showRewriteSection"
     static let showDispatchSectionKey = "showDispatchSection"
+    private static let localServicesKey = "localServices"
 
     private static let notificationSoundKey = "notificationSound"
     private static let notificationSoundSelectionKey = "notificationSoundSelection"
@@ -191,6 +192,12 @@ struct AppSettings {
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: lastUsedAgentProviderKey)
         }
+    }
+
+    /// The watched local URLs, in display order. Only valid http(s) entries survive a load.
+    static var localServices: [LocalService] {
+        get { (decodedValue([LocalService].self, forKey: localServicesKey) ?? []).filter { LocalService.isWatchable($0.url) } }
+        set { setEncodedValue(newValue, forKey: localServicesKey) }
     }
 
     static var claudeExtraUsageObservation: ClaudeExtraUsageObservation? {

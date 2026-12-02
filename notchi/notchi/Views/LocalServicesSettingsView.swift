@@ -1,0 +1,175 @@
+import SwiftUI
+
+/// The watch list behind the Fleet view's service lights: add, rename, reorder and remove local URLs.
+struct LocalServicesSettingsView: View {
+    private let monitor = LocalServiceMonitor.shared
+    @State private var newName = ""
+    @State private var newURL = ""
+    @State private var showsInvalidURL = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            Text("Watch local web services, such as dev servers. Each is checked every 30 seconds and shows as a light in the Fleet view.")
+                .panelFont(size: 11)
+                .foregroundColor(TerminalColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(monitor.services.enumerated()), id: \.element.id) { index, service in
+                        LocalServiceSettingsRow(
+                            service: service,
+                            status: monitor.status(of: service),
+                            canMoveUp: index > 0,
+                            canMoveDown: index < monitor.services.count - 1,
+                            rename: { name in rename(service, to: name) },
+                            move: { offset in move(from: index, by: offset) },
+                            remove: { monitor.services.removeAll { $0.id == service.id } }
+                        )
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+
+            addForm
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var addForm: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                field("Name", text: $newName)
+                    .frame(maxWidth: 110)
+                field("http://localhost:3000", text: $newURL)
+                PanelPillButton(title: "Add", systemImage: "plus", action: add)
+            }
+            if showsInvalidURL {
+                Text("Enter an http or https URL.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.red)
+            }
+        }
+        .onChange(of: newURL) { _, _ in showsInvalidURL = false }
+    }
+
+    private func field(_ prompt: LocalizedStringKey, text: Binding<String>) -> some View {
+        TextField("", text: text, prompt: Text(prompt).foregroundColor(TerminalColors.dimmedText))
+            .textFieldStyle(.plain)
+            .panelFont(size: 11)
+            .foregroundColor(TerminalColors.primaryText)
+            .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
+            .padding(.vertical, SettingsLayout.fieldVerticalPadding)
+            .background(Color.white.opacity(0.06))
+            .cornerRadius(6)
+            .onSubmit(add)
+    }
+
+    private func add() {
+        guard let url = LocalService.url(from: newURL) else {
+            showsInvalidURL = true
+            return
+        }
+        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        monitor.services.append(LocalService(name: name.isEmpty ? Self.defaultName(for: url) : name, url: url))
+        newName = ""
+        newURL = ""
+    }
+
+    private func rename(_ service: LocalService, to name: String) {
+        guard let index = monitor.services.firstIndex(where: { $0.id == service.id }) else { return }
+        monitor.services[index].name = name
+    }
+
+    private func move(from index: Int, by offset: Int) {
+        let target = index + offset
+        guard monitor.services.indices.contains(index), monitor.services.indices.contains(target) else { return }
+        monitor.services.swapAt(index, target)
+    }
+
+    /// "localhost:3000" for a service added without a name.
+    private static func defaultName(for url: URL) -> String {
+        let host = url.host ?? url.absoluteString
+        return url.port.map { "\(host):\($0)" } ?? host
+    }
+}
+
+private struct LocalServiceSettingsRow: View {
+    let service: LocalService
+    let status: LocalServiceStatus
+    let canMoveUp: Bool
+    let canMoveDown: Bool
+    let rename: (String) -> Void
+    let move: (Int) -> Void
+    let remove: () -> Void
+
+    @State private var nameInput = ""
+    @FocusState private var isNameFocused: Bool
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(LocalServiceLightsView.color(for: status))
+                .frame(width: 5 * panelScale, height: 5 * panelScale)
+
+            VStack(alignment: .leading, spacing: 1) {
+                TextField("", text: $nameInput)
+                    .textFieldStyle(.plain)
+                    .panelFont(size: 12)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .focused($isNameFocused)
+                    .onSubmit(saveName)
+                Text(verbatim: service.url.absoluteString)
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            Spacer(minLength: 0)
+
+            iconButton("chevron.up", label: "Move up", isEnabled: canMoveUp) { move(-1) }
+            iconButton("chevron.down", label: "Move down", isEnabled: canMoveDown) { move(1) }
+            iconButton("xmark", label: "Remove", isEnabled: true, action: remove)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(TerminalColors.subtleBackground)
+        .cornerRadius(6)
+        .onAppear { nameInput = service.name }
+        .onChange(of: service.name) { _, name in nameInput = name }
+        .onChange(of: isNameFocused) { _, focused in
+            if !focused { saveName() }
+        }
+        .onDisappear(perform: saveName)
+    }
+
+    private func iconButton(
+        _ systemImage: String,
+        label: LocalizedStringKey,
+        isEnabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .panelFont(size: 9, weight: .semibold)
+                .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
+                .frame(width: 18 * panelScale, height: 18 * panelScale)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .help(Text(label))
+        .accessibilityLabel(Text(label))
+    }
+
+    private func saveName() {
+        let trimmed = nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            nameInput = service.name
+        } else if trimmed != service.name {
+            rename(trimmed)
+        }
+    }
+}

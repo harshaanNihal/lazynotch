@@ -53,7 +53,7 @@ final class SignalStore {
 
     func receive(_ signal: Signal) {
         signals = Array(([signal] + signals.filter { Date().timeIntervalSince($0.receivedAt) < Self.lifetime }).prefix(Self.maxKept))
-        SoundService.shared.playSignalSound()
+        SoundService.shared.playAlertSound()
     }
 
     func dismiss(_ id: UUID) {
