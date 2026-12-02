@@ -69,10 +69,13 @@ final class SessionData: Identifiable {
     private(set) var codexArchived: Bool = false
     private(set) var hasResolvedCodexThread: Bool = false
     private(set) var codexCompactionSignal: CodexCompactionSignal?
+    private(set) var touchedFiles: [String: Date] = [:]
+    private(set) var diffSummary: MergeGuard.DiffSummary?
 
     private var sleepTimer: Task<Void, Never>?
 
     private static let maxEvents = 20
+    private static let maxTouchedFiles = 200
     private static let storedPromptMaxLength = 2000
     private static let maxAssistantMessages = 10
     private static let sleepDelay: Duration = .seconds(300)
@@ -500,6 +503,21 @@ final class SessionData: Identifiable {
         recentEvents.append(event)
         trimEvents()
         lastActivity = Date()
+    }
+
+    func noteTouchedFile(_ path: String, at date: Date = Date()) {
+        guard let resolved = MergeGuard.resolvePath(path, relativeTo: cwd) else { return }
+        touchedFiles[resolved] = date
+        if touchedFiles.count > Self.maxTouchedFiles {
+            let excess = touchedFiles.count - Self.maxTouchedFiles
+            for key in touchedFiles.sorted(by: { $0.value < $1.value }).prefix(excess).map(\.key) {
+                touchedFiles.removeValue(forKey: key)
+            }
+        }
+    }
+
+    func updateDiffSummary(_ summary: MergeGuard.DiffSummary?) {
+        diffSummary = summary
     }
 
     func recordPostToolUse(tool: String?, toolUseId: String?, success: Bool) {
