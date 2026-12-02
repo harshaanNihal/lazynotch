@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
     private var notchPanel: NotchPanel?
     private let windowHeightSlack: CGFloat = 50
     private var observedPanelScale = AppSettings.expandedPanelScale
+    private var observedUsePill = AppSettings.usePillOnNotchlessScreens
     private var observedExpandOnHover = AppSettings.expandOnHover
     private let integrationCoordinator = IntegrationCoordinator.shared
     private let globalShortcutService = GlobalShortcutService.shared
@@ -200,6 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.repositionWindowIfPanelScaleChanged()
+                self?.repositionWindowIfUsePillChanged()
                 self?.refreshPanelTrackingAreasIfExpandOnHoverChanged()
             }
         }
@@ -209,6 +211,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
         let scale = AppSettings.expandedPanelScale
         guard scale != observedPanelScale else { return }
         observedPanelScale = scale
+        repositionWindow()
+    }
+
+    private func repositionWindowIfUsePillChanged() {
+        let usePill = AppSettings.usePillOnNotchlessScreens
+        guard usePill != observedUsePill else { return }
+        observedUsePill = usePill
         repositionWindow()
     }
 
@@ -259,7 +268,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
 
     private func windowFrame(for screen: NSScreen) -> NSRect {
         let screenFrame = screen.frame
-        let windowHeight = NotchPanelManager.shared.panelRect.height + windowHeightSlack
+        let windowHeight = NotchPanelManager.shared.panelRect.height
+            + NotchPanelManager.shared.pillTopOffset
+            + windowHeightSlack
         return NSRect(
             x: screenFrame.origin.x,
             y: screenFrame.maxY - windowHeight,

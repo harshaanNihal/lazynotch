@@ -32,6 +32,7 @@ final class NotchPanelManager {
     }
 
     private let notificationCenter: NotificationCenter
+    private let workspaceNotificationCenter: NotificationCenter
     private let userDefaults: UserDefaults
     private let hoverExitDelay: Duration
     private let hoverExpandDelay: Duration
@@ -39,11 +40,16 @@ final class NotchPanelManager {
     private let isTextEditingActive: @MainActor () -> Bool
     private let activeSessionCountProvider: @MainActor () -> Int
     private let collapsedRingVisibleProvider: @MainActor () -> Bool
+    private let anyNeedsYouProvider: @MainActor () -> Bool
+    private let frontmostIsSelfProvider: @MainActor () -> Bool
+    private let fullscreenWindowDetector: @MainActor (NSScreen?) -> Bool
     private let mouseLocationProvider: @MainActor () -> CGPoint
     private let collapsedHoverEnterFeedback: @MainActor () -> Void
     private let pinToggleFeedback: @MainActor () -> Void
 
     private var observerTokens: [NSObjectProtocol] = []
+    private var workspaceObserverTokens: [NSObjectProtocol] = []
+    private var currentScreen: NSScreen?
     private var cachedShouldUseCompactIdle = false
     private var observedShowSpriteWhenIdle = false
     private var pendingHoverExitTask: Task<Void, Never>?
@@ -58,6 +64,11 @@ final class NotchPanelManager {
     private(set) var collapsedMode: CollapsedMode = .normalCollapsed
     private(set) var notchSize: CGSize = .zero
     private(set) var screenHasNotch = false
+    private(set) var isPillMode = false
+    private(set) var pillTopOffset: CGFloat = 0
+    private(set) var hasFullscreenWindowOnScreen = false
+    private(set) var frontmostAppIsSelf = false
+    private(set) var hideInFullscreenEnabled = false
     private(set) var notchRect: CGRect = .zero
     private(set) var compactNotchRect: CGRect = .zero
     private(set) var panelRect: CGRect = .zero
@@ -66,20 +77,33 @@ final class NotchPanelManager {
     /// The exact notch shape from the system bezel path, or nil if unavailable
     private(set) var systemNotchPath: CGPath?
 
+    var isHiddenForFullscreen: Bool {
+        _ = hideInFullscreenEnabled
+        return DisplayPolicy.shouldHideForFullscreen(
+            hasFullscreenWindow: hasFullscreenWindowOnScreen,
+            frontmostIsSelf: frontmostAppIsSelf,
+            anyNeedsYou: anyNeedsYouProvider(),
+            enabled: AppSettings.hideInFullscreen(in: userDefaults)
+        )
+    }
+
     private var collapsedBaseRect: CGRect {
         collapsedMode == .compactIdle ? compactNotchRect : notchRect
     }
 
     var activeCollapsedRect: CGRect {
-        isCollapsedHovered ? Self.makeCollapsedHoverRect(baseRect: collapsedBaseRect) : collapsedBaseRect
+        guard !isHiddenForFullscreen else { return .zero }
+        return isCollapsedHovered ? Self.makeCollapsedHoverRect(baseRect: collapsedBaseRect) : collapsedBaseRect
     }
 
     var collapsedTrackingRect: CGRect {
-        Self.makeCollapsedHoverRect(baseRect: notchRect)
+        guard !isHiddenForFullscreen else { return .zero }
+        return Self.makeCollapsedHoverRect(baseRect: notchRect)
     }
 
     init(
         notificationCenter: NotificationCenter = .default,
+        workspaceNotificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
         userDefaults: UserDefaults = .standard,
         hoverExitDelay: Duration = .zero,
         hoverExpandDelay: Duration = .milliseconds(300),
@@ -100,6 +124,20 @@ final class NotchPanelManager {
                 devinWeeklyUsage: DevinUsageService.shared.currentWeeklyUsage
             ) != nil
         },
+        anyNeedsYouProvider: @escaping @MainActor () -> Bool = {
+            SessionStore.shared.sortedSessions.contains { $0.state.task == .waiting }
+        },
+        frontmostIsSelfProvider: @escaping @MainActor () -> Bool = {
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier
+        },
+        fullscreenWindowDetector: @escaping @MainActor (NSScreen?) -> Bool = { screen in
+            guard let screen else { return false }
+            return DisplayPolicy.hasFullscreenWindow(
+                onScreenBounds: NotchPanelManager.cgBounds(for: screen),
+                frontmostPID: NSWorkspace.shared.frontmostApplication?.processIdentifier,
+                selfPID: ProcessInfo.processInfo.processIdentifier
+            )
+        },
         mouseLocationProvider: @escaping @MainActor () -> CGPoint = { NSEvent.mouseLocation },
         isTextEditingActive: @escaping @MainActor () -> Bool = {
             (NSApp.keyWindow as? NotchPanel)?.firstResponder is NSTextView
@@ -110,6 +148,7 @@ final class NotchPanelManager {
         observeExternalState: Bool = true
     ) {
         self.notificationCenter = notificationCenter
+        self.workspaceNotificationCenter = workspaceNotificationCenter
         self.userDefaults = userDefaults
         self.hoverExitDelay = hoverExitDelay
         self.hoverExpandDelay = hoverExpandDelay
@@ -117,10 +156,14 @@ final class NotchPanelManager {
         self.isTextEditingActive = isTextEditingActive
         self.activeSessionCountProvider = activeSessionCountProvider
         self.collapsedRingVisibleProvider = collapsedRingVisibleProvider
+        self.anyNeedsYouProvider = anyNeedsYouProvider
+        self.frontmostIsSelfProvider = frontmostIsSelfProvider
+        self.fullscreenWindowDetector = fullscreenWindowDetector
         self.mouseLocationProvider = mouseLocationProvider
         self.collapsedHoverEnterFeedback = collapsedHoverEnterFeedback
         self.pinToggleFeedback = pinToggleFeedback
         self.observedShowSpriteWhenIdle = AppSettings.showSpriteWhenIdle(in: userDefaults)
+        self.hideInFullscreenEnabled = AppSettings.hideInFullscreen(in: userDefaults)
 
         if startEventMonitors {
             setupEventMonitors()
@@ -129,19 +172,35 @@ final class NotchPanelManager {
             setupObservers()
         }
 
+        refreshFullscreenState()
         refreshIdleMode()
     }
 
     deinit {
         MainActor.assumeIsolated {
             observerTokens.forEach { notificationCenter.removeObserver($0) }
+            workspaceObserverTokens.forEach { workspaceNotificationCenter.removeObserver($0) }
             pendingHoverExitTask?.cancel()
             pendingHoverExpandTask?.cancel()
             pendingHoverCollapseTask?.cancel()
         }
     }
 
+    static func cgBounds(for screen: NSScreen) -> CGRect {
+        if let screenNumber = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID {
+            return CGDisplayBounds(screenNumber)
+        }
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? screen.frame.height
+        return CGRect(
+            x: screen.frame.origin.x,
+            y: primaryHeight - screen.frame.maxY,
+            width: screen.frame.width,
+            height: screen.frame.height
+        )
+    }
+
     func updateGeometry(for screen: NSScreen) {
+        currentScreen = screen
         let newNotchSize = screen.notchSize
         let screenFrame = screen.frame
 
@@ -149,16 +208,34 @@ final class NotchPanelManager {
         screenHasNotch = screen.hasNotch
         systemNotchPath = screen.notchPath
 
+        let usePill = DisplayPolicy.usesPill(
+            hasNotch: screen.hasNotch,
+            setting: AppSettings.usePillOnNotchlessScreens(in: userDefaults)
+        )
+        isPillMode = usePill
+        let topOffset = usePill
+            ? DisplayPolicy.pillTopOffset(screenFrame: screenFrame, visibleFrame: screen.visibleFrame)
+            : 0
+        pillTopOffset = topOffset
+
         let notchCenterX = screenFrame.origin.x + screenFrame.width / 2
         let sideWidth = max(0, newNotchSize.height - 12) + 24
         let notchTotalWidth = newNotchSize.width + sideWidth
 
-        notchRect = CGRect(
-            x: notchCenterX - notchTotalWidth / 2,
-            y: screenFrame.maxY - newNotchSize.height,
-            width: notchTotalWidth,
-            height: newNotchSize.height
-        )
+        if usePill {
+            notchRect = DisplayPolicy.pillFrame(
+                screenFrame: screenFrame,
+                visibleFrame: screen.visibleFrame,
+                size: CGSize(width: notchTotalWidth, height: newNotchSize.height)
+            )
+        } else {
+            notchRect = CGRect(
+                x: notchCenterX - notchTotalWidth / 2,
+                y: screenFrame.maxY - newNotchSize.height,
+                width: notchTotalWidth,
+                height: newNotchSize.height
+            )
+        }
 
         compactNotchRect = Self.makeCompactNotchRect(notchSize: newNotchSize, notchRect: notchRect)
 
@@ -171,11 +248,12 @@ final class NotchPanelManager {
         let panelSize = NotchConstants.panelSize(scale: panelScale)
         panelRect = CGRect(
             x: notchCenterX - panelSize.width / 2,
-            y: screenFrame.maxY - panelSize.height,
+            y: screenFrame.maxY - topOffset - panelSize.height,
             width: panelSize.width,
             height: panelSize.height
         )
 
+        refreshFullscreenState()
         refreshIdleMode()
     }
 
@@ -184,15 +262,20 @@ final class NotchPanelManager {
         notchSize: CGSize,
         notchRect: CGRect,
         panelRect: CGRect = .zero,
-        systemNotchPath: CGPath? = nil
+        systemNotchPath: CGPath? = nil,
+        isPillMode: Bool = false,
+        pillTopOffset: CGFloat = 0
     ) {
         self.notchSize = notchSize
         self.notchRect = notchRect
         self.panelRect = panelRect
         self.systemNotchPath = systemNotchPath
+        self.isPillMode = isPillMode
+        self.pillTopOffset = pillTopOffset
 
         compactNotchRect = Self.makeCompactNotchRect(notchSize: notchSize, notchRect: notchRect)
 
+        refreshFullscreenState()
         refreshIdleMode()
     }
 #endif
@@ -251,6 +334,10 @@ final class NotchPanelManager {
 
     func handleMouseLocationChanged(_ location: CGPoint) {
         guard !isExpanded else { return }
+        guard !isHiddenForFullscreen else {
+            setCollapsedHovered(false)
+            return
+        }
 
         let trackingRect = isCollapsedHovered ? activeCollapsedRect : collapsedBaseRect
         if trackingRect.contains(location) {
@@ -288,6 +375,21 @@ final class NotchPanelManager {
         refreshIdleMode()
     }
 
+    func refreshFullscreenState() {
+        frontmostAppIsSelf = frontmostIsSelfProvider()
+        hasFullscreenWindowOnScreen = fullscreenWindowDetector(currentScreen)
+        if isHiddenForFullscreen && isCollapsedHovered {
+            setCollapsedHovered(false)
+        }
+    }
+
+    private func refreshHideInFullscreenIfPreferenceChanged() {
+        let current = AppSettings.hideInFullscreen(in: userDefaults)
+        guard current != hideInFullscreenEnabled else { return }
+        hideInFullscreenEnabled = current
+        refreshFullscreenState()
+    }
+
     private func setupObservers() {
         observerTokens.append(
             notificationCenter.addObserver(
@@ -309,6 +411,31 @@ final class NotchPanelManager {
             ) { [weak self] _ in
                 Task { @MainActor [weak self] in
                     self?.refreshIdleModeIfShowSpritePreferenceChanged()
+                    self?.refreshHideInFullscreenIfPreferenceChanged()
+                }
+            }
+        )
+
+        workspaceObserverTokens.append(
+            workspaceNotificationCenter.addObserver(
+                forName: NSWorkspace.activeSpaceDidChangeNotification,
+                object: nil,
+                queue: nil
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.refreshFullscreenState()
+                }
+            }
+        )
+
+        workspaceObserverTokens.append(
+            workspaceNotificationCenter.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification,
+                object: nil,
+                queue: nil
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.refreshFullscreenState()
                 }
             }
         )
@@ -339,8 +466,11 @@ final class NotchPanelManager {
             if !isPinned && !panelRect.contains(location) {
                 collapse()
             }
-        } else if activeCollapsedRect.contains(location) {
-            expand()
+        } else {
+            guard !isHiddenForFullscreen else { return }
+            if activeCollapsedRect.contains(location) {
+                expand()
+            }
         }
     }
 
@@ -397,7 +527,7 @@ final class NotchPanelManager {
     }
 
     private func expandFromHoverIfStillEligible() {
-        guard isExpandOnHoverEnabled, !isExpanded, isCollapsedHovered else { return }
+        guard isExpandOnHoverEnabled, !isExpanded, !isHiddenForFullscreen, isCollapsedHovered else { return }
         guard activeCollapsedRect.contains(mouseLocationProvider()) else { return }
         expand()
     }

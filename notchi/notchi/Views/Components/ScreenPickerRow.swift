@@ -53,6 +53,16 @@ struct ScreenPickerRow: View {
                 collapseAfterDelay()
             }
 
+            screenOptionRow(
+                label: String(localized: "Follow active display"),
+                sublabel: String(localized: "Display under pointer"),
+                isSelected: screenSelector.selectionMode == .followActive
+            ) {
+                screenSelector.selectFollowActive()
+                triggerWindowRecreation()
+                collapseAfterDelay()
+            }
+
             ForEach(screenSelector.availableScreens, id: \.self) { screen in
                 screenOptionRow(
                     label: screen.localizedName,
@@ -114,10 +124,14 @@ struct ScreenPickerRow: View {
     }
 
     private var currentSelectionLabel: String {
-        if screenSelector.selectionMode == .automatic {
+        switch screenSelector.selectionMode {
+        case .automatic:
             return String(localized: "Auto")
+        case .followActive:
+            return String(localized: "Follow active display")
+        case .specificScreen:
+            return screenSelector.selectedScreen?.localizedName ?? String(localized: "Auto")
         }
-        return screenSelector.selectedScreen?.localizedName ?? String(localized: "Auto")
     }
 
     private func screenSublabel(for screen: NSScreen) -> String? {

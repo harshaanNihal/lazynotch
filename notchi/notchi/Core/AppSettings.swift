@@ -13,6 +13,8 @@ struct AppSettings {
     static let edgeFlashEnabledKey = "edgeFlashEnabled"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
+    static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
+    static let hideInFullscreenKey = "hideInFullscreen"
     static let expandedPanelScaleKey = "expandedPanelScale"
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"
     static let showDaySectionKey = "showDaySection"
@@ -118,7 +120,27 @@ struct AppSettings {
             showDaySectionKey: true,
             showRewriteSectionKey: true,
             showDispatchSectionKey: true,
+            usePillOnNotchlessScreensKey: false,
+            hideInFullscreenKey: false,
         ])
+    }
+
+    static func usePillOnNotchlessScreens(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: usePillOnNotchlessScreensKey)
+    }
+
+    static var usePillOnNotchlessScreens: Bool {
+        get { usePillOnNotchlessScreens(in: .standard) }
+        set { UserDefaults.standard.set(newValue, forKey: usePillOnNotchlessScreensKey) }
+    }
+
+    static func hideInFullscreen(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: hideInFullscreenKey)
+    }
+
+    static var hideInFullscreen: Bool {
+        get { hideInFullscreen(in: .standard) }
+        set { UserDefaults.standard.set(newValue, forKey: hideInFullscreenKey) }
     }
 
     static func sleepRetirement(fromRaw raw: String?) -> SleepRetirement {
