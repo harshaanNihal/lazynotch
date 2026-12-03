@@ -96,7 +96,7 @@ struct PrivacySettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             hooksSection
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             claudeUsageRow
             if pendingQuotaConfirmation == .claude {
@@ -122,7 +122,7 @@ struct PrivacySettingsView: View {
             processDiscoveryRow
             agentToolsRow
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             infoRow(
                 icon: "terminal",
@@ -145,7 +145,7 @@ struct PrivacySettingsView: View {
             filesRow
             networkRow
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             uninstallSection
         }

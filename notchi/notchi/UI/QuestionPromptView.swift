@@ -31,7 +31,7 @@ private struct InlineAnswerTextField: NSViewRepresentable {
         textField.focusRingType = .none
         textField.placeholderString = String(localized: "Type answer")
         textField.font = .systemFont(ofSize: scaledFontSize)
-        textField.textColor = .white
+        textField.textColor = NSColor(NightPalette.ink)
         textField.lineBreakMode = .byTruncatingTail
         textField.cell?.usesSingleLineMode = true
         textField.cell?.wraps = false
@@ -187,10 +187,6 @@ struct QuestionPromptView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TerminalColors.subtleBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(accentColor.opacity(0.3), lineWidth: 1)
-        )
         .padding(.vertical, 4)
         .onChange(of: questions.map(\.question)) {
             resetAnswerState()
@@ -370,7 +366,7 @@ struct QuestionPromptView: View {
         return HStack(alignment: .center, spacing: 9) {
             Text("\(index + 1)")
                 .panelFont(size: 9, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundColor(TerminalColors.primaryText.opacity(0.82))
+                .foregroundColor(NightPalette.ground)
                 .frame(width: 20, height: 20)
                 .background(
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -446,7 +442,7 @@ struct QuestionPromptView: View {
         return HStack(alignment: .center, spacing: 9) {
             Text("\(index + 1)")
                 .panelFont(size: 9, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundColor(TerminalColors.primaryText.opacity(0.82))
+                .foregroundColor(NightPalette.ground)
                 .frame(width: 20, height: 20)
                 .background(
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -552,7 +548,7 @@ struct QuestionPromptView: View {
         } else {
             rowFillOpacity = 0.22
             badgeFillOpacity = 0.92
-            strokeOpacity = 0.16
+            strokeOpacity = 0
             strokeWidth = 1
             shadowOpacity = 0
             shadowRadius = 0
@@ -746,11 +742,11 @@ struct QuestionPromptView: View {
     }
 
     private var accentColor: Color {
-        provider.accentColor
+        NightPalette.needsYou
     }
 
     private var deepAccentColor: Color {
-        provider.deepAccentColor
+        NightPalette.needsYou
     }
 
     private var shouldRenderDisplayOnlyRowsHighlighted: Bool {

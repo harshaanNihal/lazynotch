@@ -17,7 +17,7 @@ struct HookHealthRow: View {
 
             Text(reasonText)
                 .panelFont(size: 10)
-                .foregroundColor(item.state.isBroken ? NightPalette.needsYou : TerminalColors.secondaryText)
+                .foregroundColor(item.state.isBroken ? TerminalColors.red : TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -30,7 +30,7 @@ struct HookHealthRow: View {
                         .foregroundColor(NightPalette.ground)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(NightPalette.needsYou))
+                        .background(Capsule().fill(TerminalColors.red))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Reconnect hooks"))
@@ -44,7 +44,7 @@ struct HookHealthRow: View {
     private var lightColor: Color {
         switch item.state {
         case .healthy: NightPalette.glow
-        case .broken: NightPalette.needsYou
+        case .broken: TerminalColors.red
         case .unknown: NightPalette.slate
         }
     }

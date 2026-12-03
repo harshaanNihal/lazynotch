@@ -358,7 +358,7 @@ private struct PlannerTaskRow: View {
             Button(action: onToggle) {
                 Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                     .panelIcon(size: 13)
-                    .foregroundColor(task.isCompleted ? TerminalColors.green : TerminalColors.secondaryText)
+                    .foregroundColor(task.isCompleted ? NightPalette.glow : TerminalColors.secondaryText)
                     .frame(width: Self.checkboxWidth * panelScale)
                     .contentShape(Rectangle())
             }

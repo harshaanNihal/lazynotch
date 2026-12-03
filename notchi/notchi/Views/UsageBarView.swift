@@ -190,7 +190,7 @@ struct UsageBarView: View {
                         if let statusMessage {
                             Text("• \(statusMessage)")
                                 .panelFont(size: 10)
-                                .foregroundColor(Color.white.opacity(0.35))
+                                .foregroundColor(NightPalette.ink.opacity(0.35))
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         } else if !isStale,

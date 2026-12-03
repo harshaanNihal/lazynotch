@@ -55,7 +55,7 @@ struct SettingsGeneralView: View {
 
             ScreenPickerRow(screenSelector: ScreenSelector.shared)
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             Button(action: { expandOnHover.toggle() }) {
                 SettingsRowView(icon: "cursorarrow.motionlines", title: "Expand on Hover") {
@@ -64,7 +64,7 @@ struct SettingsGeneralView: View {
             }
             .buttonStyle(.plain)
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             Button(action: { showDay.toggle() }) {
                 SettingsRowView(icon: "calendar", title: "Day section") {
@@ -120,7 +120,7 @@ struct SettingsGeneralView: View {
             .accessibilityLabel(String(localized: "Show agents without hooks"))
             .accessibilityValue(showHooklessAgents ? String(localized: "on") : String(localized: "off"))
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             Button(action: toggleLaunchAtLogin) {
                 SettingsRowView(icon: "power", title: "Launch at Login") {
@@ -239,7 +239,7 @@ private struct SleepRetirementSettingsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: Self.chipCornerRadius))
                 .overlay {
                     RoundedRectangle(cornerRadius: Self.chipCornerRadius)
-                        .stroke(isSelected ? TerminalColors.green : .clear, lineWidth: 1)
+                        .stroke(isSelected ? NightPalette.glow : .clear, lineWidth: 1)
                 }
                 .contentShape(Rectangle())
         }

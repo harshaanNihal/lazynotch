@@ -21,7 +21,7 @@ enum PanelUsageBadgeState: Equatable {
     var color: Color {
         switch self {
         case .connected:
-            TerminalColors.green
+            NightPalette.glow
         case .setup:
             TerminalColors.secondaryText
         }
@@ -140,9 +140,9 @@ struct PanelSettingsView: View {
                     navigationRow(icon: "network", title: "Local Services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What NotchDeck touches", screen: .privacy)
-                    Divider().background(Color.white.opacity(0.08))
+                    Color.clear.frame(height: SettingsLayout.sectionSpacing)
                     integrationsSection
-                    Divider().background(Color.white.opacity(0.08))
+                    Color.clear.frame(height: SettingsLayout.sectionSpacing)
                     aboutSection
                 }
             }
@@ -457,7 +457,7 @@ struct PanelSettingsView: View {
 
         let installedCount = enabledStates.filter { $0 == .installed }.count
         if installedCount == enabledStates.count {
-            return StatusBadge(text: String(localized: "Installed"), color: TerminalColors.green)
+            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glow)
         }
 
         if installedCount > 0 {
@@ -476,7 +476,7 @@ struct PanelSettingsView: View {
     private func hookProviderStatus(_ status: AgentHookInstallStatus) -> StatusBadge {
         switch status {
         case .installed:
-            StatusBadge(text: String(localized: "Installed"), color: TerminalColors.green)
+            StatusBadge(text: String(localized: "Installed"), color: NightPalette.glow)
         case .notInstalled:
             StatusBadge(text: String(localized: "Install"), color: TerminalColors.secondaryText)
         case .providerUnavailable:
@@ -498,7 +498,7 @@ struct PanelSettingsView: View {
         }
         switch codexSetup.readiness {
         case .approved:
-            return StatusBadge(text: String(localized: "Installed"), color: TerminalColors.green)
+            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glow)
         case .needsApproval:
             return StatusBadge(
                 text: includeProvider ? String(localized: "Codex Needs Approval") : String(localized: "Needs Approval"),

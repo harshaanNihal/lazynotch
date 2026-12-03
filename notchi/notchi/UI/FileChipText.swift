@@ -7,8 +7,8 @@ enum ChipSurface {
 
     var chipForeground: Color {
         switch self {
-        case .userBubble: .white
-        case .panel: Color.white.opacity(0.92)
+        case .userBubble: TerminalColors.primaryText
+        case .panel: NightPalette.ink.opacity(0.92)
         }
     }
 }
