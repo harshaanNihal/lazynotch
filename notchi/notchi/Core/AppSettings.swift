@@ -21,6 +21,7 @@ struct AppSettings {
     static let showDispatchSectionKey = "showDispatchSection"
     static let showClipsSectionKey = "showClipsSection"
     static let showHooklessAgentsKey = "showHooklessAgents"
+    nonisolated static let agentToolsEnabledKey = "agentToolsEnabled"
     static let setupCompletedKey = "setupCompleted"
     private static let localServicesKey = "localServices"
 

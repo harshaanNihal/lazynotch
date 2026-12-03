@@ -4,6 +4,7 @@ import os.log
 nonisolated private let logger = Logger(subsystem: "com.ruban.notchi", category: "SocketServer")
 
 typealias AgentHookEnvelopeHandler = @Sendable (AgentHookEnvelope) -> Data?
+typealias MCPRequestDispatchHandler = @Sendable (MCPRequest) async -> Data
 
 nonisolated protocol AgentHookEventSource: AnyObject, Sendable {
     nonisolated func start(onEvent: @escaping AgentHookEnvelopeHandler)
@@ -41,13 +42,19 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
     private var ownsSocketPath = false
     private var acceptSource: DispatchSourceRead?
     private var eventHandler: AgentHookEnvelopeHandler?
+    private let mcpHandler: MCPRequestDispatchHandler?
     private var pendingStartRetry: DispatchWorkItem?
     private let serverQueue = DispatchQueue(label: "com.ruban.notchi.socket.server", qos: .userInitiated)
     private let clientQueue = DispatchQueue(label: "com.ruban.notchi.socket.client", qos: .userInitiated, attributes: .concurrent)
 
-    init(socketPath: String = SocketServer.socketPath, clientReadTimeout: TimeInterval = 0.5) {
+    init(
+        socketPath: String = SocketServer.socketPath,
+        clientReadTimeout: TimeInterval = 0.5,
+        mcpHandler: MCPRequestDispatchHandler? = nil
+    ) {
         self.socketPath = socketPath
         self.clientReadTimeout = clientReadTimeout
+        self.mcpHandler = mcpHandler
     }
 
     func start(onEvent: @escaping AgentHookEnvelopeHandler) {
@@ -322,6 +329,33 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             return
         }
 
+        switch MCPRequest.classify(allData) {
+        case .notMCP:
+            break
+        case .invalid:
+            writeResponse(MCPRequestHandler.errorData("Invalid MCP request"), to: clientSocket)
+            return
+        case .valid(let mcpRequest):
+            let semaphore = DispatchSemaphore(value: 0)
+            let box = MCPResponseBox()
+            let handler = self.mcpHandler
+            Task { @MainActor in
+                let response = if let handler {
+                    await handler(mcpRequest)
+                } else {
+                    await MCPRequestHandler.shared.handle(mcpRequest)
+                }
+                box.set(response)
+                semaphore.signal()
+            }
+            let waitResult = semaphore.wait(timeout: .now() + 5)
+            let response = waitResult == .success
+                ? (box.get() ?? MCPRequestHandler.errorData("No response from NotchDeck"))
+                : MCPRequestHandler.errorData("Timed out waiting for NotchDeck")
+            writeResponse(response, to: clientSocket)
+            return
+        }
+
         guard let event = try? JSONDecoder().decode(AgentHookEnvelope.self, from: allData) else {
             logger.warning("Failed to parse event")
             return
@@ -483,4 +517,21 @@ private enum ExistingSocketState {
     case stale
     case missing
     case failed(Int32)
+}
+
+nonisolated private final class MCPResponseBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: Data?
+
+    func set(_ data: Data) {
+        lock.lock()
+        storage = data
+        lock.unlock()
+    }
+
+    func get() -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
+    }
 }

@@ -66,6 +66,7 @@ struct PrivacySettingsView: View {
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
+    @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
     @State private var showingUninstallConfirmation = false
     @State private var uninstallReport: UninstallReport?
     @State private var hookRemovalErrors: [String] = []
@@ -119,6 +120,7 @@ struct PrivacySettingsView: View {
             clipsRow
             calendarRow
             processDiscoveryRow
+            agentToolsRow
 
             Divider().background(Color.white.opacity(0.08))
 
@@ -301,6 +303,22 @@ struct PrivacySettingsView: View {
         .accessibilityValue(showHooklessAgents ? String(localized: "on") : String(localized: "off"))
     }
 
+    private var agentToolsRow: some View {
+        Button(action: { agentToolsEnabled.toggle() }) {
+            SettingsRowView(icon: "wrench.and.screwdriver", title: "Lets agents add reminders and read today's agenda (any program running as you can use this)") {
+                HStack(spacing: 6) {
+                    Text(agentToolsEnabled ? "on" : "off")
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    ToggleSwitch(isOn: agentToolsEnabled)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Lets agents add reminders and read today's agenda (any program running as you can use this)"))
+        .accessibilityValue(agentToolsEnabled ? String(localized: "on") : String(localized: "off"))
+    }
+
     private func infoRow(icon: String, title: LocalizedStringKey, value: String) -> some View {
         SettingsRowView(icon: icon, title: title) {
             Text(value)
@@ -374,6 +392,11 @@ struct PrivacySettingsView: View {
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+
+                Text("If you connected NotchDeck tools to Claude Code, also run the remove command shown in Providers → Account.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text("Note: NotchDeck shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so this also removes upstream Notchi's settings if both were installed.")
                     .panelFont(size: 10)
