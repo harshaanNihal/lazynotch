@@ -37,7 +37,7 @@ struct AskView: View {
     }
 
     private var instructionField: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "sparkles")
                 .panelIcon(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
@@ -45,8 +45,11 @@ struct AskView: View {
             TextField(
                 "",
                 text: $store.instruction,
-                prompt: Text("Tell Claude what to do…").foregroundColor(TerminalColors.dimmedText)
+                prompt: Text("Tell Claude what to do…").foregroundColor(TerminalColors.dimmedText),
+                axis: .vertical
             )
+            // Wraps and grows with the instruction instead of scrolling sideways out of sight.
+            .lineLimit(1...6)
             .textFieldStyle(.plain)
             .panelFont(size: 12)
             .foregroundColor(TerminalColors.primaryText)
@@ -62,8 +65,8 @@ struct AskView: View {
 // MARK: - Source
 
 private struct AskSourceCard: View {
-    // Enough for the preview's few lines without laying out a 20k-character string.
-    private static let previewLength = 600
+    // Shows the whole source in practice while never laying out an unbounded string.
+    private static let previewLength = 20_000
 
     let store: AskStore
 
@@ -92,13 +95,16 @@ private struct AskSourceCard: View {
                     .accessibilityLabel(String(localized: "Clear source"))
                 }
 
-                Text(String(store.sourceText.prefix(Self.previewLength)))
-                    .panelFont(size: 12)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    // Shrinks once there's a result, which needs the room more.
-                    .lineLimit(store.phase == .idle ? 4 : 2)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                ScrollView {
+                    Text(String(store.sourceText.prefix(Self.previewLength)))
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // Shrinks once there's a result, which needs the room more.
+                .frame(maxHeight: store.phase == .idle ? 160 : 70)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
@@ -216,7 +222,7 @@ private struct AskClipboardHistoryList: View {
                         }
                     }
                 }
-                .scrollIndicators(.never)
+                .scrollIndicators(.automatic)
             }
         }
     }
@@ -230,15 +236,15 @@ private struct AskHistoryRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: "⌘\(number)")
                     .panelFont(size: 10, transform: { $0.monospacedDigit() })
                     .foregroundColor(TerminalColors.dimmedText)
-                // One line per entry, so a multi-line copy doesn't take over the list.
-                Text(String(text.prefix(200)).replacingOccurrences(of: "\n", with: " "))
+                // Two lines per entry, so a multi-line copy doesn't take over the list.
+                Text(String(text.prefix(400)).replacingOccurrences(of: "\n", with: " "))
                     .panelFont(size: 11)
                     .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
@@ -302,7 +308,7 @@ private struct AskResultArea: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(8)
         }
-        .scrollIndicators(.never)
+        .scrollIndicators(.automatic)
         .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
     }
 }
