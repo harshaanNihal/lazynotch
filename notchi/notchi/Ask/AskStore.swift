@@ -26,6 +26,10 @@ final class AskStore {
     var sourceText = ""
     var instruction = ""
     private(set) var phase: AskPhase = .idle
+    /// The chat so far. A new source or "New chat" starts it over.
+    private(set) var turns: [AskTurn] = []
+    /// What the running request asked, shown in the chat until its reply lands.
+    private(set) var pendingRequest: String?
     private(set) var isShowingCopied = false
     /// Bumped whenever the Ask page should take keyboard focus, even if it's already on screen.
     private(set) var focusRequest = 0
@@ -46,10 +50,8 @@ final class AskStore {
 
     var isRunning: Bool { phase == .running }
 
-    var result: String? {
-        guard case .done(let text) = phase else { return nil }
-        return text
-    }
+    /// The latest reply, which Copy, the chips and follow-ups work on.
+    var result: String? { turns.last?.reply }
 
     /// Takes the clipboard's text as the new source. Anything that isn't text leaves the source as it was.
     func loadClipboard() {
@@ -63,6 +65,7 @@ final class AskStore {
         guard truncated != sourceText else { return }
         cancel()
         sourceText = truncated
+        turns = []
         phase = .idle
     }
 
@@ -78,15 +81,18 @@ final class AskStore {
         focusRequest &+= 1
     }
 
+    /// Works on the latest reply once there is one, so a chip refines the chat's answer.
     func run(action: AskAction) {
-        guard !sourceText.isEmpty else { return }
-        start(.action(action, source: sourceText))
+        guard let text = result ?? nonEmptySource else { return }
+        start(.action(action, source: text), asking: action.title)
     }
 
     func run(chip: RewriteChip) {
-        guard !sourceText.isEmpty else { return }
-        start(.custom(instruction: chip.instruction, source: sourceText))
+        guard let text = result ?? nonEmptySource else { return }
+        start(.custom(instruction: chip.instruction, source: text), asking: chip.title)
     }
+
+    private var nonEmptySource: String? { sourceText.isEmpty ? nil : sourceText }
 
     func reloadUserChips() {
         userChips = RewriteChip.decodeList(try? Data(contentsOf: RewriteChip.fileURL))
@@ -120,7 +126,19 @@ final class AskStore {
             perform(command)
             return
         }
-        start(.custom(instruction: trimmed, source: sourceText))
+        let request: ClaudeAskRequest = turns.isEmpty
+            ? .custom(instruction: trimmed, source: sourceText)
+            : .followUp(instruction: trimmed, source: sourceText, turns: turns)
+        instruction = ""
+        start(request, asking: trimmed)
+    }
+
+    /// Clears the chat but keeps the source.
+    func newChat() {
+        cancel()
+        turns = []
+        phase = .idle
+        requestFocus()
     }
 
     private func perform(_ command: RewriteCommand) {
@@ -145,6 +163,7 @@ final class AskStore {
         runGeneration &+= 1
         runTask?.cancel()
         runTask = nil
+        pendingRequest = nil
         if phase == .running { phase = .idle }
     }
 
@@ -169,19 +188,22 @@ final class AskStore {
     func useResultAsSource() {
         guard let result else { return }
         sourceText = result
+        turns = []
         phase = .idle
     }
 
     func clearSource() {
         cancel()
         sourceText = ""
+        turns = []
         phase = .idle
     }
 
-    private func start(_ request: ClaudeAskRequest) {
+    private func start(_ request: ClaudeAskRequest, asking: String) {
         cancel()
         runGeneration &+= 1
         let generation = runGeneration
+        pendingRequest = asking
         phase = .running
         isShowingCopied = false
         let runner = runner
@@ -196,6 +218,10 @@ final class AskStore {
                 outcome = .failed(error.localizedDescription)
             }
             guard let self, self.runGeneration == generation, let outcome else { return }
+            if case .done(let reply) = outcome {
+                self.turns.append(AskTurn(request: asking, reply: reply))
+            }
+            self.pendingRequest = nil
             self.phase = outcome
             self.runTask = nil
         }

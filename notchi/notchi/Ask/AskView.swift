@@ -8,6 +8,9 @@ struct AskView: View {
         VStack(alignment: .leading, spacing: 8) {
             AskSourceCard(store: store)
             AskActionChips(store: store)
+            AskResultArea(store: store)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // At the bottom, like a chat, so a follow-up goes right under the reply it changes.
             VStack(alignment: .leading, spacing: 3) {
                 instructionField
                 Text(verbatim: "> task <text>  ·  > focus <minutes>  ·  > open <url>")
@@ -16,8 +19,6 @@ struct AskView: View {
                     .lineLimit(1)
                     .padding(.horizontal, 8)
             }
-            AskResultArea(store: store)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .onAppear {
             store.isPageVisible = true
@@ -45,7 +46,8 @@ struct AskView: View {
             TextField(
                 "",
                 text: $store.instruction,
-                prompt: Text("Tell Claude what to do…").foregroundColor(TerminalColors.dimmedText),
+                prompt: Text(store.turns.isEmpty ? "Tell Claude what to do…" : "Ask a follow-up or ask for changes…")
+                    .foregroundColor(TerminalColors.dimmedText),
                 axis: .vertical
             )
             // Wraps and grows with the instruction instead of scrolling sideways out of sight.
@@ -118,7 +120,7 @@ private struct AskActionChips: View {
     let store: AskStore
 
     var body: some View {
-        let isEnabled = !store.sourceText.isEmpty
+        let isEnabled = !store.sourceText.isEmpty || store.result != nil
         AskFlowLayout(spacing: 5) {
             Group {
                 ForEach(AskAction.allCases) { action in
@@ -264,51 +266,115 @@ private struct AskResultArea: View {
     let store: AskStore
 
     var body: some View {
-        switch store.phase {
-        case .idle:
+        if store.turns.isEmpty, store.pendingRequest == nil, !isFailed {
             AskClipboardHistoryList(store: store)
-        case .running:
-            HStack(spacing: 8) {
-                ProcessingSpinner()
-                Text("Asking Claude…")
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
-                Spacer(minLength: 0)
-                PanelPillButton(title: "Cancel", systemImage: "xmark", action: store.cancel)
-            }
-            .padding(.horizontal, 4)
-        case .done(let text):
-            VStack(alignment: .leading, spacing: 8) {
-                resultText(text, color: TerminalColors.primaryText)
-                HStack(spacing: 8) {
-                    PanelPillButton(
-                        title: store.isShowingCopied ? "Copied" : "Copy",
-                        systemImage: store.isShowingCopied ? "checkmark" : "doc.on.doc",
-                        action: store.copyResult
-                    )
-                    PanelPillButton(
-                        title: "Use as source",
-                        systemImage: "arrow.uturn.up",
-                        action: store.useResultAsSource
-                    )
-                    Spacer(minLength: 0)
-                }
-            }
-        case .failed(let message):
-            resultText(message, color: TerminalColors.red)
+        } else {
+            AskThread(store: store)
         }
     }
 
-    private func resultText(_ text: String, color: Color) -> some View {
-        ScrollView {
-            Text(text)
-                .panelFont(size: 12)
-                .foregroundColor(color)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
+    private var isFailed: Bool {
+        if case .failed = store.phase { return true }
+        return false
+    }
+}
+
+private struct AskThread: View {
+    private static let bottomID = "bottom"
+
+    let store: AskStore
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(store.turns.enumerated()), id: \.offset) { index, turn in
+                        AskRequestBubble(text: turn.request)
+                        AskReplyCard(text: turn.reply)
+                        if index == store.turns.count - 1, store.pendingRequest == nil {
+                            latestReplyActions
+                        }
+                    }
+                    if let pending = store.pendingRequest {
+                        AskRequestBubble(text: pending)
+                        runningRow
+                    }
+                    if case .failed(let message) = store.phase {
+                        Text(message)
+                            .panelFont(size: 12)
+                            .foregroundColor(TerminalColors.red)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Color.clear.frame(height: 1).id(Self.bottomID)
+                }
+                .padding(.vertical, 2)
+            }
+            .scrollIndicators(.automatic)
+            .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+            .onChange(of: store.turns.count) { scrollToBottom(proxy) }
+            .onChange(of: store.pendingRequest) { scrollToBottom(proxy) }
         }
-        .scrollIndicators(.automatic)
-        .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+    }
+
+    private var runningRow: some View {
+        HStack(spacing: 8) {
+            ProcessingSpinner()
+            Text("Asking Claude…")
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
+            Spacer(minLength: 0)
+            PanelPillButton(title: "Cancel", systemImage: "xmark", action: store.cancel)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private var latestReplyActions: some View {
+        HStack(spacing: 8) {
+            PanelPillButton(
+                title: store.isShowingCopied ? "Copied" : "Copy",
+                systemImage: store.isShowingCopied ? "checkmark" : "doc.on.doc",
+                action: store.copyResult
+            )
+            PanelPillButton(title: "Use as source", systemImage: "arrow.uturn.up", action: store.useResultAsSource)
+            Spacer(minLength: 0)
+            PanelPillButton(title: "New chat", systemImage: "plus.bubble", action: store.newChat)
+        }
+    }
+}
+
+/// What the user asked, right-aligned so the chat reads as a conversation.
+private struct AskRequestBubble: View {
+    let text: String
+
+    var body: some View {
+        HStack {
+            Spacer(minLength: 40)
+            Text(text)
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
+                .textSelection(.enabled)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.hoverBackground))
+        }
+    }
+}
+
+private struct AskReplyCard: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .panelFont(size: 12)
+            .foregroundColor(TerminalColors.primaryText)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
     }
 }

@@ -59,9 +59,34 @@ extension ClaudeAskRequest {
         )
     }
 
+    nonisolated static let followUpSystemPrompt = """
+    You are helping the user rework a piece of text, or answering their questions. \
+    The original text, if any, is in <text> tags, and each earlier exchange is in an <exchange> tag \
+    holding the user's <request> and your <reply>. Follow the user's latest <instruction>. \
+    When it asks for a change, reply with ONLY the revised text. When it asks a question, answer concisely in plain text. \
+    Never include the tags in your reply.
+    """
+
+    /// A follow-up in the Rewrite chat: the source, every earlier exchange, then the new instruction.
+    nonisolated static func followUp(instruction: String, source: String, turns: [AskTurn]) -> ClaudeAskRequest {
+        var parts: [String] = []
+        if !source.isEmpty { parts.append(tagged("text", source)) }
+        for turn in turns {
+            parts.append(tagged("exchange", tagged("request", turn.request) + "\n" + tagged("reply", turn.reply)))
+        }
+        parts.append(tagged("instruction", instruction))
+        return ClaudeAskRequest(systemPrompt: followUpSystemPrompt, userMessage: parts.joined(separator: "\n\n"))
+    }
+
     private nonisolated static func tagged(_ tag: String, _ content: String) -> String {
         "<\(tag)>\n\(content)\n</\(tag)>"
     }
+}
+
+/// One finished exchange in the Rewrite chat.
+nonisolated struct AskTurn: Equatable, Sendable {
+    let request: String
+    let reply: String
 }
 
 /// A chip the user adds in `rewrite-actions.json`, shown after the built-in ones.
