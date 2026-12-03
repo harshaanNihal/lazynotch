@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Name and color for one Claude account, opened from its row in Providers.
@@ -8,7 +9,9 @@ struct ClaudeAccountSettingsView: View {
 
     let accountId: String
 
+    @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
     @State private var nameInput = ""
+    @State private var copiedCommand: String?
     @FocusState private var isNameFocused: Bool
     @Environment(\.panelScale) private var panelScale
 
@@ -22,49 +25,124 @@ struct ClaudeAccountSettingsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            if let account {
-                SettingsRowView(icon: "person", title: "Name") {
-                    nameField
-                        .frame(maxWidth: Self.nameFieldMaxWidth * panelScale)
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+                if let account {
+                    SettingsRowView(icon: "person", title: "Name") {
+                        nameField
+                            .frame(maxWidth: Self.nameFieldMaxWidth * panelScale)
+                    }
 
-                SettingsRowView(icon: "paintpalette", title: "Color") {
-                    HStack(spacing: 8 * panelScale) {
-                        ForEach(ClaudeAccountColor.allCases, id: \.self) { color in
-                            swatch(color, isSelected: color == account.color, account: account)
+                    SettingsRowView(icon: "paintpalette", title: "Color") {
+                        HStack(spacing: 8 * panelScale) {
+                            ForEach(ClaudeAccountColor.allCases, id: \.self) { color in
+                                swatch(color, isSelected: color == account.color, account: account)
+                            }
                         }
                     }
-                }
 
-                SettingsRowView(icon: "folder", title: "Folder") {
-                    Text(Self.displayPath(for: account.directory))
-                        .panelFont(size: 10, design: .monospaced)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-
-                let isExcluded = ClaudeAccountStore.shared.isExcluded(account)
-                Button(action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) }) {
-                    SettingsRowView(icon: "hand.raised", title: "Never touch") {
-                        ToggleSwitch(isOn: isExcluded)
+                    SettingsRowView(icon: "folder", title: "Folder") {
+                        Text(Self.displayPath(for: account.directory))
+                            .panelFont(size: 10, design: .monospaced)
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
+
+                    let isExcluded = ClaudeAccountStore.shared.isExcluded(account)
+                    Button(action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) }) {
+                        SettingsRowView(icon: "hand.raised", title: "Never touch") {
+                            ToggleSwitch(isOn: isExcluded)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .help("NotchDeck won't add hooks to this account's settings or run Rewrite with it.")
+
+                    if agentToolsEnabled,
+                       !HerdrService.dispatchAccounts([account], excludedKeys: ClaudeAccountStore.excludedKeys()).isEmpty {
+                        agentToolsSection(for: account)
+                    }
+                } else {
+                    Text("This account is no longer on this Mac.")
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
                 }
-                .buttonStyle(.plain)
-                .help("NotchDeck won't add hooks to this account's settings or run Rewrite with it.")
-            } else {
-                Text("This account is no longer on this Mac.")
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
             }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+        .scrollIndicators(.never)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear { nameInput = account?.name ?? "" }
         .onChange(of: isNameFocused) { _, focused in
             if !focused { saveName() }
         }
         .onDisappear(perform: saveName)
+    }
+
+    @ViewBuilder
+    private func agentToolsSection(for account: ClaudeAccount) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SettingsRowView(icon: "wrench.and.screwdriver", title: "Claude Code tools") {
+                EmptyView()
+            }
+
+            if MCPInstallCommand.isTranslocated(executablePath: Bundle.main.executablePath) {
+                Text("Move NotchDeck to Applications first")
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+            } else if let commands = MCPInstallCommand.commands(
+                for: account,
+                excludedKeys: ClaudeAccountStore.excludedKeys(),
+                executablePath: Bundle.main.executablePath,
+                home: FileManager.default.homeDirectoryForCurrentUser
+            ) {
+                commandBlock(
+                    label: "Add",
+                    command: commands.add,
+                    accessibilityLabel: String(localized: "Copy add command")
+                )
+                commandBlock(
+                    label: "Remove",
+                    command: commands.remove,
+                    accessibilityLabel: String(localized: "Copy remove command")
+                )
+            }
+        }
+    }
+
+    private func commandBlock(label: LocalizedStringKey, command: String, accessibilityLabel: String) -> some View {
+        let isCopied = copiedCommand == command
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label)
+                    .panelFont(size: 10, weight: .semibold)
+                    .foregroundColor(TerminalColors.secondaryText)
+                Spacer()
+                PanelPillButton(
+                    title: isCopied ? "Copied" : "Copy",
+                    systemImage: isCopied ? "checkmark" : "doc.on.doc",
+                    action: { copyCommand(command) }
+                )
+                .accessibilityLabel(accessibilityLabel)
+            }
+
+            Text(verbatim: command)
+                .panelFont(size: 10, design: .monospaced)
+                .foregroundColor(TerminalColors.primaryText)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
+                .padding(.vertical, SettingsLayout.fieldVerticalPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(TerminalColors.subtleBackground)
+                .cornerRadius(6)
+        }
+    }
+
+    private func copyCommand(_ command: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(command, forType: .string)
+        copiedCommand = command
     }
 
     private var nameField: some View {
