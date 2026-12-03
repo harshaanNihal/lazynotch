@@ -62,6 +62,7 @@ final class NotchPanelManager {
     private(set) var isExpanded = false
     private(set) var isPinned = false
     private(set) var isCollapsedHovered = false
+    private var isPointerInHoverExpandZone = false
     private(set) var collapsedMode: CollapsedMode = .normalCollapsed
     private(set) var notchSize: CGSize = .zero
     private(set) var screenHasNotch = false
@@ -347,6 +348,7 @@ final class NotchPanelManager {
         let trackingRect = isCollapsedHovered ? activeCollapsedRect : collapsedBaseRect
         if trackingRect.contains(location) {
             handleCollapsedHoverEntered()
+            updateHoverExpandZone(location)
         } else {
             handleCollapsedHoverExited()
         }
@@ -533,8 +535,30 @@ final class NotchPanelManager {
 
     private func expandFromHoverIfStillEligible() {
         guard isExpandOnHoverEnabled, !isExpanded, !isHiddenForFullscreen, isCollapsedHovered else { return }
-        guard activeCollapsedRect.contains(mouseLocationProvider()) else { return }
+        let location = mouseLocationProvider()
+        guard activeCollapsedRect.contains(location), isInHoverExpandZone(location) else { return }
         expand()
+    }
+
+    /// Only the middle of the notch opens on hover. The ears (usage ring, creature) are buttons:
+    /// hovering them does nothing, so they can be clicked without the panel opening first.
+    nonisolated static func isInHoverExpandZone(_ location: CGPoint, notchMidX: CGFloat, notchWidth: CGFloat) -> Bool {
+        abs(location.x - notchMidX) <= notchWidth / 2
+    }
+
+    private func isInHoverExpandZone(_ location: CGPoint) -> Bool {
+        Self.isInHoverExpandZone(location, notchMidX: collapsedBaseRect.midX, notchWidth: notchSize.width)
+    }
+
+    private func updateHoverExpandZone(_ location: CGPoint) {
+        let inZone = isInHoverExpandZone(location)
+        guard inZone != isPointerInHoverExpandZone else { return }
+        isPointerInHoverExpandZone = inZone
+        if inZone {
+            scheduleHoverExpand()
+        } else {
+            cancelPendingHoverExpandTask()
+        }
     }
 
     private func cancelPendingHoverExpandTask() {
@@ -599,9 +623,10 @@ final class NotchPanelManager {
         guard isCollapsedHovered != newValue else { return }
         isCollapsedHovered = newValue
 
+        isPointerInHoverExpandZone = false
         if newValue {
             collapsedHoverEnterFeedback()
-            scheduleHoverExpand()
+            updateHoverExpandZone(mouseLocationProvider())
         } else {
             cancelPendingHoverExpandTask()
         }

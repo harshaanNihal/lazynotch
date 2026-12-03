@@ -499,6 +499,28 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertTrue(manager.isExpanded)
     }
 
+    func testHoveringAnEarDoesNotExpandButMovingToTheMiddleDoes() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.expandOnHoverKey)
+        let sessionCount = SessionCountBox(1)
+        let mouseLocation = MouseLocationBox(.zero)
+        let manager = makeManager(sessionCount: sessionCount, defaults: defaults, mouseLocation: mouseLocation)
+
+        configureGeometry(for: manager)
+        // The ear holding the usage ring sits outside the hardware notch's width.
+        let earPoint = CGPoint(x: manager.notchRect.maxX - 4, y: manager.notchRect.midY)
+        XCTAssertGreaterThan(abs(earPoint.x - manager.notchRect.midX), manager.notchSize.width / 2)
+        mouseLocation.value = earPoint
+        manager.handleMouseLocationChanged(earPoint)
+        XCTAssertTrue(manager.isCollapsedHovered)
+        XCTAssertFalse(manager.isExpanded)
+
+        let middle = CGPoint(x: manager.notchRect.midX, y: manager.notchRect.midY)
+        mouseLocation.value = middle
+        manager.handleMouseLocationChanged(middle)
+        XCTAssertTrue(manager.isExpanded)
+    }
+
     func testExpandOnHoverDoesNotExpandWhenSettingOff() async {
         let defaults = makeDefaults()
         defaults.set(false, forKey: AppSettings.expandOnHoverKey)
