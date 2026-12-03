@@ -128,9 +128,9 @@ private struct ShimmeringText: View {
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0),
-                    .init(color: Color.white.opacity(0.03), location: 0.3),
-                    .init(color: Color.white.opacity(0.42), location: 0.5),
-                    .init(color: Color.white.opacity(0.03), location: 0.7),
+                    .init(color: NightPalette.ink.opacity(0.03), location: 0.3),
+                    .init(color: NightPalette.ink.opacity(0.42), location: 0.5),
+                    .init(color: NightPalette.ink.opacity(0.03), location: 0.7),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .leading,

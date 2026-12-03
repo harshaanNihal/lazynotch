@@ -152,7 +152,7 @@ struct ClaudeAccountSettingsView: View {
             .foregroundColor(TerminalColors.primaryText)
             .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
             .padding(.vertical, SettingsLayout.fieldVerticalPadding)
-            .background(Color.white.opacity(0.06))
+            .background(NightPalette.ink.opacity(0.06))
             .cornerRadius(6)
             .focused($isNameFocused)
             .onSubmit(saveName)
@@ -166,7 +166,7 @@ struct ClaudeAccountSettingsView: View {
                 .overlay {
                     if isSelected {
                         Circle()
-                            .stroke(Color.white, lineWidth: Self.selectedRingWidth)
+                            .stroke(NightPalette.ink, lineWidth: Self.selectedRingWidth)
                             .padding(Self.selectedRingInset)
                     }
                 }

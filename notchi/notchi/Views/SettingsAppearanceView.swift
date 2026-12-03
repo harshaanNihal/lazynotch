@@ -14,14 +14,16 @@ struct SettingsAppearanceView: View {
 
             NotchlessShapeSettingsView()
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             Button(action: { showSpriteWhenIdle.toggle() }) {
-                SettingsRowView(icon: "pip.exit", title: "Show Agent When Idle") {
+                SettingsRowView(icon: "pip.exit", title: "Show ears when no agent is running") {
                     ToggleSwitch(isOn: showSpriteWhenIdle)
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Show ears when no agent is running"))
+            .accessibilityValue(showSpriteWhenIdle ? String(localized: "On") : String(localized: "Off"))
 
             Button(action: { showGitBranchAndPullRequest.toggle() }) {
                 SettingsRowView(icon: "arrow.triangle.branch", title: "Show Git Branch & PR") {
@@ -46,7 +48,7 @@ struct SettingsAppearanceView: View {
             .accessibilityLabel(String(localized: "Hide in fullscreen apps"))
             .accessibilityValue(hideInFullscreen ? String(localized: "On") : String(localized: "Off"))
 
-            Divider().background(Color.white.opacity(0.08))
+            Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             NotchLayoutSettingsView()
         }

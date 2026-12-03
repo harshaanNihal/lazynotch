@@ -18,7 +18,7 @@ struct PanelPillButton: View {
             .foregroundColor(TerminalColors.primaryText)
             .padding(.horizontal, 10)
             .frame(height: 24 * panelScale)
-            .background(Capsule().fill(isHovered ? TerminalColors.hoverBackground : Color.white.opacity(0.06)))
+            .background(Capsule().fill(isHovered ? TerminalColors.hoverBackground : NightPalette.ink.opacity(0.06)))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

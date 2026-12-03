@@ -60,7 +60,7 @@ struct LocalServicesSettingsView: View {
             .foregroundColor(TerminalColors.primaryText)
             .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
             .padding(.vertical, SettingsLayout.fieldVerticalPadding)
-            .background(Color.white.opacity(0.06))
+            .background(NightPalette.ink.opacity(0.06))
             .cornerRadius(6)
             .onSubmit(add)
     }

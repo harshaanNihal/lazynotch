@@ -31,10 +31,8 @@ struct MorphingText: View {
     }
 
     var body: some View {
-        let baseText: Text = Text(displayedText)
-            .font(.system(size: fontSize * PanelTypography.fontScale(panelScale: panelScale), weight: fontWeight))
-
-        return baseText
+        Text(displayedText)
+            .panelFont(size: fontSize, weight: fontWeight)
             .foregroundColor(color)
             .lineLimit(lineLimit)
             .multilineTextAlignment(alignment)

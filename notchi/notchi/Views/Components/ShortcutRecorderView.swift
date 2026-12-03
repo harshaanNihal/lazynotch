@@ -74,7 +74,7 @@ struct ShortcutRecorderView: View {
     }
 
     private var buttonBackground: Color {
-        isRecording ? NightPalette.glow.opacity(0.15) : Color.white.opacity(0.09)
+        isRecording ? NightPalette.glow.opacity(0.15) : NightPalette.ink.opacity(0.09)
     }
 
     private func beginRecording() {

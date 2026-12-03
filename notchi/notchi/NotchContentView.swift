@@ -523,7 +523,7 @@ struct NotchContentView: View {
                 Text("Back")
                     .panelFont(size: 12, weight: .medium)
             }
-            .foregroundColor(.white.opacity(0.7))
+            .foregroundColor(NightPalette.ink.opacity(0.7))
         }
         .buttonStyle(.plain)
     }
@@ -672,7 +672,7 @@ struct NotchContentView: View {
             .overlay(alignment: .topLeading) {
                 if showBrokenHookDot {
                     Circle()
-                        .fill(NightPalette.needsYou)
+                        .fill(TerminalColors.red)
                         .frame(width: 5, height: 5)
                         .accessibilityHidden(true)
                 }
