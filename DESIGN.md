@@ -126,6 +126,8 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 
 **The Black Band Rule.** The top of every notch surface is pure black (#000000) so it reads as the hardware notch continuing; the night field starts below it.
 
+**The Provider Tone Rule.** Charts and provider dots name agents by tone, never by brand orange or yellow (both sit too close to amber): Claude in Moon Ink tones (#c3c9e6, #8189b3, #4f5780), Codex in its blue, Devin in teal (#55c2d1, #2f8f9e).
+
 ## Typography
 
 **Display Font:** none; the system has no display role.
@@ -184,15 +186,15 @@ One agent as a creature. Four moods:
 
 ### Flock Strip
 - Creatures on a shared 1pt baseline (Deep Slate, 50%) with their time capsule.
-- Under each: name (Label, Moon Ink, or amber when it needs you) and status caption (Mist Ink).
+- Under each: name (Label, Moon Ink, or amber when it needs you) and status caption (Mist Ink). The name is the project, numbered only when two sessions share it, and long names lose their middle.
 - Clicking a creature selects its session; the selected one's name sits in a Night Well.
 
 ### Ear Creature
-The closed notch shows the active session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening.
+The closed notch shows one session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening. A session that needs you always leads, ahead of the latest or pinned one.
 
 ### Feed Rows
 - **Bullet:** 5pt circle. Lime while a tool runs, slate on success, red on failure; assistant messages use slate.
-- **Text:** Title for tool name, Body Secondary italic in Dusk Slate for description, Mist Ink for "Completed", Fault Red for "Failed".
+- **Text:** Title for tool name, Body Secondary italic in Dusk Slate for description (paths show the home folder as ~ and truncate in the middle), Mist Ink for "Completed", Fault Red for "Failed".
 - **Expand:** truncated messages show a Mist Ink chevron that rotates 90 degrees (0.2s ease-in-out).
 
 ## Do's and Don'ts
