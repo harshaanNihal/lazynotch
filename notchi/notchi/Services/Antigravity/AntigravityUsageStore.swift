@@ -63,15 +63,16 @@ nonisolated enum AntigravitySamples {
 
     /// Totals are cumulative per session, so each sample adds what grew since the session's previous one,
     /// on the sample's local day. A session's first sample is its baseline, since tokens from before the
-    /// relay was connected can't be dated, and a total that drops means the session restarted: it counts in full.
+    /// relay was connected can't be dated, and a total that drops means the session restarted: it starts a
+    /// new baseline and counts nothing for that sample.
     static func buckets(from samples: [Sample], calendar: Calendar) -> DayModelBuckets {
         var previous: [String: (input: Int, output: Int)] = [:]
         var buckets: DayModelBuckets = [:]
         for sample in samples.sorted(by: { $0.time < $1.time }) {
             defer { previous[sample.session] = (sample.input, sample.output) }
             guard let last = previous[sample.session] else { continue }
-            let input = sample.input >= last.input ? sample.input - last.input : sample.input
-            let output = sample.output >= last.output ? sample.output - last.output : sample.output
+            let input = sample.input >= last.input ? sample.input - last.input : 0
+            let output = sample.output >= last.output ? sample.output - last.output : 0
             guard input + output > 0 else { continue }
             let day = DailyCostReport.dayKey(Date(timeIntervalSince1970: sample.time), calendar: calendar)
             buckets[day, default: [:]][sample.model, default: ModelTokenTotals()] += ModelTokenTotals(
@@ -106,11 +107,13 @@ final class AntigravityUsageStore {
         self.statusline = statusline
         let samplesURL = statusline.samplesURL
         costStore = CostHistoryStore(calendar: calendar, provider: .antigravity, ledgerURL: ledgerURL) { _ in
-            // The older half of a rotated log comes first.
-            let data = [URL(fileURLWithPath: samplesURL.path + ".1"), samplesURL]
-                .compactMap { try? Data(contentsOf: $0) }
-                .reduce(into: Data()) { $0.append($1) }
-            return AntigravitySamples.buckets(from: AntigravitySamples.parse(data), calendar: calendar)
+            // Off the main actor: the log can be several MB. The older half of a rotated log comes first.
+            await Task.detached(priority: .utility) {
+                let data = [URL(fileURLWithPath: samplesURL.path + ".1"), samplesURL]
+                    .compactMap { try? Data(contentsOf: $0) }
+                    .reduce(into: Data()) { $0.append($1) }
+                return AntigravitySamples.buckets(from: AntigravitySamples.parse(data), calendar: calendar)
+            }.value
         }
         reload()
     }
@@ -157,7 +160,7 @@ final class AntigravityUsageStore {
         if connected {
             try statusline.install()
         } else {
-            try statusline.uninstall()
+            try statusline.disconnect()
         }
     }
 }

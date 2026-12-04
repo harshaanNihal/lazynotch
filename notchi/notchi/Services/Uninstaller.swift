@@ -68,8 +68,16 @@ struct Uninstaller {
                     DevinHookInstaller.uninstall()
                     AppSettings.setHooksEnabled(false, for: .devin)
                 },
-                isAntigravityConnected: { AntigravityStatusline().isInstalled },
-                disconnectAntigravity: { try AntigravityStatusline().uninstall() },
+                isAntigravityConnected: {
+                    let statusline = AntigravityStatusline()
+                    return statusline.isInstalled || FileManager.default.fileExists(atPath: statusline.backupURL.path)
+                },
+                disconnectAntigravity: {
+                    let statusline = AntigravityStatusline()
+                    try statusline.disconnect()
+                    // Only once the statusLine is back, so a failed restore keeps its safety copy.
+                    statusline.removeBackup()
+                },
                 stopServices: {
                     IntegrationCoordinator.shared.stop()
                     ClaudeUsageService.shared.stopPolling()
@@ -229,6 +237,7 @@ struct Uninstaller {
             Self.validatedApplicationSupportNotchiURL(in: dependencies.applicationSupportDirectory()),
             Self.validatedCachesCostUsageURL(in: dependencies.cachesDirectory()),
             Self.validatedFallbackNotchiURL(in: dependencies.homeDirectory()),
+            Self.validatedChildURL(named: ".notchdeck", in: dependencies.homeDirectory()),
         ].compactMap { $0 }
 
         for url in targets where dependencies.fileExists(url) {
