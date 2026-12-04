@@ -52,10 +52,11 @@ final class AntigravityStatuslineTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: statusline.backupURL), Data(#"{"theme":"dark"}"#.utf8))
         XCTAssertFalse(FileManager.default.fileExists(atPath: statusline.previousURL.path))
 
-        try statusline.uninstall()
+        try statusline.disconnect()
         XCTAssertEqual(try settings(), ["theme": "dark"] as NSDictionary)
         XCTAssertFalse(statusline.isInstalled)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: statusline.relayURL.path))
+        // The relay stays, in case agy writes its command back from memory.
+        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: statusline.relayURL.path))
     }
 
     func testInstallChainsToAPreviousStatuslineAndUninstallRestoresItExactly() throws {
@@ -70,8 +71,57 @@ final class AntigravityStatuslineTests: XCTestCase {
         let saved = try JSONSerialization.jsonObject(with: Data(contentsOf: statusline.previousURL)) as! NSDictionary
         XCTAssertEqual(saved, previous as NSDictionary)
 
-        try statusline.uninstall()
+        try statusline.disconnect()
         XCTAssertEqual(try settings(), ["statusLine": previous, "model": "x"] as NSDictionary)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: statusline.previousURL.path))
+    }
+
+    func testDisconnectRestoresOnlyTheCommandAndKeepsKeysSetWhileConnected() throws {
+        try JSONSerialization.data(withJSONObject: ["statusLine": previous]).write(to: statusline.settingsURL)
+        try statusline.install()
+        var edited = try settings() as! [String: Any]
+        var line = edited["statusLine"] as! [String: Any]
+        line["stack_with_default"] = true
+        line["padding"] = 2
+        edited["statusLine"] = line
+        try JSONSerialization.data(withJSONObject: edited).write(to: statusline.settingsURL)
+
+        try statusline.disconnect()
+
+        let restored = try XCTUnwrap((try settings())["statusLine"] as? [String: Any])
+        XCTAssertEqual(restored["command"] as? String, "/tmp/mine.py")
+        XCTAssertEqual(restored["stack_with_default"] as? Bool, true)
+        XCTAssertEqual(restored["padding"] as? Int, 2)
+    }
+
+    func testDisconnectLeavesAStatuslineTheUserPointedElsewhere() throws {
+        try writeSettings("{}")
+        try statusline.install()
+        let other = #"{"statusLine":{"command":"/tmp/other.py"}}"#
+        try writeSettings(other)
+        try statusline.disconnect()
+        XCTAssertEqual(try settings(), try JSONSerialization.jsonObject(with: Data(other.utf8)) as! NSDictionary)
+    }
+
+    func testInstallEnablesAPreviouslyDisabledStatuslineAndCreatesOwnerOnlyFolders() throws {
+        let disabled = ["type": "command", "command": "/tmp/mine.py", "enabled": false] as [String: Any]
+        try JSONSerialization.data(withJSONObject: ["statusLine": disabled]).write(to: statusline.settingsURL)
+        try statusline.install()
+
+        let line = try XCTUnwrap((try settings())["statusLine"] as? [String: Any])
+        XCTAssertEqual(line["enabled"] as? Bool, true)
+        for url in [statusline.supportDirectory, statusline.dataDirectory] {
+            let mode = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber
+            XCTAssertEqual(mode?.intValue, 0o700)
+        }
+    }
+
+    func testRemoveBackupDeletesTheSafetyCopy() throws {
+        try writeSettings("{}")
+        try statusline.install()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: statusline.backupURL.path))
+        statusline.removeBackup()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: statusline.backupURL.path))
     }
 
     func testReinstallKeepsTheOriginalBackupAndPreviousStatusline() throws {
@@ -84,7 +134,7 @@ final class AntigravityStatuslineTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: statusline.backupURL), original)
         let saved = try JSONSerialization.jsonObject(with: Data(contentsOf: statusline.previousURL)) as! NSDictionary
         XCTAssertEqual(saved, previous as NSDictionary)
-        try statusline.uninstall()
+        try statusline.disconnect()
         XCTAssertEqual(try settings(), ["statusLine": previous] as NSDictionary)
     }
 
@@ -130,12 +180,50 @@ final class AntigravityStatuslineTests: XCTestCase {
 
         XCTAssertEqual(result.status, 0)
         XCTAssertEqual(result.output, "")
-        XCTAssertEqual(try String(contentsOf: statusline.lastStatusURL, encoding: .utf8), body)
+        let stored = try JSONSerialization.jsonObject(with: Data(contentsOf: statusline.lastStatusURL)) as! [String: Any]
+        XCTAssertEqual(Set(stored.keys), ["session_id", "model", "context_window", "quota", "plan_tier"])
+        XCTAssertNotNil(AntigravityStatus(payload: try Data(contentsOf: statusline.lastStatusURL)))
         let samples = AntigravitySamples.parse(try Data(contentsOf: statusline.samplesURL))
         XCTAssertEqual(samples.map(\.input), [10])
         XCTAssertEqual(samples.first?.model, "Gemini Test")
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: statusline.dataDirectory.path)
-        XCTAssertEqual(Set(leftovers), ["last-status.json", "samples.jsonl"])
+        XCTAssertEqual(Set(leftovers), ["last-status.json", "samples.jsonl", "session-totals.json"])
+    }
+
+    func testRelayNeverStoresEmailCwdOrTranscriptPath() throws {
+        try statusline.install()
+        let body = #"{"session_id":"s1","email":"me@example.com","cwd":"/Users/me/secret","transcript_path":"/Users/me/t.jsonl","model":{"display_name":"G"},"context_window":{"total_input_tokens":1,"total_output_tokens":2}}"#
+        _ = try runRelay(stdin: body)
+
+        for url in [statusline.lastStatusURL, statusline.samplesURL] {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            XCTAssertFalse(text.isEmpty)
+            for secret in ["email", "cwd", "transcript_path", "me@example.com", "/Users/me"] {
+                XCTAssertFalse(text.contains(secret), "\(url.lastPathComponent) contains \(secret)")
+            }
+        }
+    }
+
+    func testRelayDedupesPerSessionWhenSessionsInterleave() throws {
+        try statusline.install()
+        _ = try runRelay(stdin: payload(session: "a", tokensIn: 10, tokensOut: 5))
+        _ = try runRelay(stdin: payload(session: "b", tokensIn: 99, tokensOut: 9))
+        _ = try runRelay(stdin: payload(session: "a", tokensIn: 10, tokensOut: 5))
+
+        let samples = AntigravitySamples.parse(try Data(contentsOf: statusline.samplesURL))
+        XCTAssertEqual(samples.map(\.session), ["a", "b"])
+    }
+
+    func testRelayDoesNotChainToItselfOrWhenAlreadyRelaying() throws {
+        let data = try JSONSerialization.data(withJSONObject: ["statusLine": ["type": "command", "command": "cat", "enabled": true]])
+        try data.write(to: statusline.settingsURL)
+        try statusline.install()
+        try JSONSerialization.data(withJSONObject: ["command": statusline.relayURL.path])
+            .write(to: statusline.previousURL)
+
+        let result = try runRelay(stdin: payload(tokensIn: 1, tokensOut: 1))
+        XCTAssertEqual(result.status, 0)
+        XCTAssertEqual(result.output, "")
     }
 
     func testRelaySkipsASampleWhenTheTokenTotalsDidNotChange() throws {
@@ -226,7 +314,7 @@ final class AntigravityUsageTests: XCTestCase {
         XCTAssertEqual(buckets["2026-03-01"]?["Flash"]?.input, 40)
     }
 
-    func testASessionWhoseTotalsDropIsRestartedAndCountsInFull() {
+    func testASessionWhoseTotalsDropStartsANewBaselineAndCountsNothingForThatSample() {
         let buckets = AntigravitySamples.buckets(from: [
             sample("2026-03-01T10:00:00Z", 1000),
             sample("2026-03-01T11:00:00Z", 2000),
@@ -234,7 +322,7 @@ final class AntigravityUsageTests: XCTestCase {
             sample("2026-03-01T13:00:00Z", 80),
         ], calendar: calendar)
 
-        XCTAssertEqual(buckets["2026-03-01"]?["G"]?.input, 1000 + 30 + 50)
+        XCTAssertEqual(buckets["2026-03-01"]?["G"]?.input, 1000 + 50)
     }
 
     func testParseSkipsMalformedLines() {

@@ -8,12 +8,14 @@ nonisolated struct AntigravityStatusline {
         case notAvailable
         case unreadableSettings
         case unexpectedStatusLine
+        case needsCommandLineTools
 
         var errorDescription: String? {
             switch self {
             case .notAvailable: "Antigravity CLI not found"
             case .unreadableSettings: "settings.json is not valid JSON"
             case .unexpectedStatusLine: "settings.json has an unexpected statusLine"
+            case .needsCommandLineTools: "Needs Xcode Command Line Tools"
             }
         }
     }
@@ -67,8 +69,29 @@ nonisolated struct AntigravityStatusline {
         return current["command"] as? String == relayCommand
     }
 
+    /// The relay runs on the system python3, which is only a stub until the Command Line Tools are installed.
+    private static var hasCommandLineTools: Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
+        process.arguments = ["-p"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return false }
+        process.waitUntilExit()
+        return process.terminationStatus == 0
+    }
+
+    /// Owner-only: the folders hold session ids and token counts.
+    private func createPrivateDirectories() throws {
+        for url in [supportDirectory, dataDirectory] {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        }
+    }
+
     func install() throws {
         guard isAvailable else { throw StatuslineError.notAvailable }
+        guard Self.hasCommandLineTools else { throw StatuslineError.needsCommandLineTools }
         var settings = try readSettings()
         let current = try currentStatusLine(in: settings)
         if current?["command"] as? String != relayCommand {
@@ -79,24 +102,33 @@ nonisolated struct AntigravityStatusline {
             }
             try savePrevious(current)
         }
-        try FileManager.default.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
+        try createPrivateDirectories()
         try HookFile.writeScriptIfNeeded(Data(Self.relayScript.utf8), to: relayURL)
-        var next = current ?? ["type": "command", "enabled": true, "stack_with_default": true]
+        var next = current ?? ["type": "command", "stack_with_default": true]
+        next["enabled"] = true
         next["command"] = relayCommand
         settings[Self.statusLineKey] = next
         try writeSettings(settings)
     }
 
-    /// Puts the saved `statusLine` back exactly, or removes the key when there was none.
-    func uninstall() throws {
-        if var settings = try? readSettings(), let current = try? currentStatusLine(in: settings),
-           current["command"] as? String == relayCommand {
-            settings[Self.statusLineKey] = loadPrevious()
-            try writeSettings(settings)
+    /// Puts back only `statusLine.command`, so keys the user set meanwhile survive; removes the key when there
+    /// was no statusLine. The relay and sidecar stay: agy may rewrite settings.json and bring the relay back,
+    /// and it then keeps chaining to the user's own command. Only a full uninstall deletes them.
+    func disconnect() throws {
+        var settings = try readSettings()
+        guard var current = try? currentStatusLine(in: settings), current["command"] as? String == relayCommand else { return }
+        if let previous = loadPrevious() {
+            current["command"] = previous["command"]
+            settings[Self.statusLineKey] = current
+        } else {
+            settings.removeValue(forKey: Self.statusLineKey)
         }
-        try? FileManager.default.removeItem(at: previousURL)
-        try? FileManager.default.removeItem(at: relayURL)
-        defaults.removeObject(forKey: Self.previousDefaultsKey)
+        try writeSettings(settings)
+    }
+
+    /// The pre-connect copy of settings.json; the caller removes it only after `disconnect` succeeded.
+    func removeBackup() {
+        try? FileManager.default.removeItem(at: backupURL)
     }
 
     // MARK: - settings.json
@@ -133,6 +165,7 @@ nonisolated struct AntigravityStatusline {
         let data = try JSONSerialization.data(withJSONObject: statusLine, options: Self.writingOptions)
         try FileManager.default.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
         try data.write(to: previousURL, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: previousURL.path)
         defaults.set(data, forKey: Self.previousDefaultsKey)
     }
 
@@ -144,42 +177,56 @@ nonisolated struct AntigravityStatusline {
     // MARK: - relay
 
     /// Never fails loudly: on any error it exits quietly and prints nothing of its own.
+    /// Stores only the fields NotchDeck reads, never the payload's email, cwd or transcript path.
     static let relayScript = #"""
         #!/usr/bin/python3 -I
-        # NotchDeck relay for the Antigravity CLI statusline. Turn Antigravity off in NotchDeck to remove it.
+        # NotchDeck relay for the Antigravity CLI statusline. Turning Antigravity off in NotchDeck stops recording;
+        # the script then stays as a harmless pass-through to your own statusline until NotchDeck is uninstalled.
         import json, os, subprocess, sys, time
 
+        os.umask(0o077)
         CAP = 5 * 1024 * 1024
         HERE = os.path.dirname(os.path.realpath(__file__))
         DATA = os.path.join(HERE, "antigravity")
 
-        def totals(p):
-            w = p.get("context_window") or {}
-            return (p.get("session_id"), w.get("total_input_tokens"), w.get("total_output_tokens"))
+        def write_atomic(path, data):
+            tmp = "%s.%d.tmp" % (path, os.getpid())
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, path)
 
         def record(raw):
             payload = json.loads(raw)
             if not isinstance(payload, dict):
                 return
-            os.makedirs(DATA, exist_ok=True)
-            last = os.path.join(DATA, "last-status.json")
+            window = payload.get("context_window") or {}
+            session = payload.get("session_id")
+            name = (payload.get("model") or {}).get("display_name")
+            tokens = [window.get("total_input_tokens"), window.get("total_output_tokens")]
+            os.makedirs(DATA, mode=0o700, exist_ok=True)
+            write_atomic(os.path.join(DATA, "last-status.json"), json.dumps({
+                "session_id": session, "model": {"display_name": name},
+                "context_window": {"total_input_tokens": tokens[0], "total_output_tokens": tokens[1]},
+                "quota": payload.get("quota"), "plan_tier": payload.get("plan_tier"),
+            }).encode())
+            # Last totals per session, so interleaved sessions don't defeat the skip below.
+            state = os.path.join(DATA, "session-totals.json")
             try:
-                with open(last, "rb") as f:
-                    old = json.loads(f.read())
+                with open(state, "rb") as f:
+                    seen = json.loads(f.read())
             except Exception:
-                old = None
-            tmp = os.path.join(DATA, ".last-status.%d.tmp" % os.getpid())
-            with open(tmp, "wb") as f:
-                f.write(raw)
-            os.replace(tmp, last)
-            if isinstance(old, dict) and totals(old) == totals(payload):
+                seen = {}
+            if not isinstance(seen, dict):
+                seen = {}
+            key = str(session)
+            if seen.get(key) == tokens:
                 return
-            session, tokens_in, tokens_out = totals(payload)
-            line = {
-                "t": int(time.time()), "session_id": session,
-                "model": (payload.get("model") or {}).get("display_name"),
-                "in": tokens_in, "out": tokens_out, "quota": payload.get("quota"),
-            }
+            seen.pop(key, None)
+            seen[key] = tokens
+            if len(seen) > 200:
+                seen = dict(list(seen.items())[-100:])
+            write_atomic(state, json.dumps(seen).encode())
+            line = {"t": int(time.time()), "session_id": session, "model": name, "in": tokens[0], "out": tokens[1]}
             samples = os.path.join(DATA, "samples.jsonl")
             try:
                 if os.path.getsize(samples) > CAP:
@@ -190,11 +237,13 @@ nonisolated struct AntigravityStatusline {
                 f.write(json.dumps(line, separators=(",", ":")) + "\n")
 
         def chain(raw):
+            if os.environ.get("NOTCHDECK_RELAY"):
+                return
             with open(os.path.join(HERE, "agy-statusline-previous.json")) as f:
                 command = json.load(f).get("command")
-            if command:
-                done = subprocess.run(command, shell=True, input=raw, stdout=subprocess.PIPE,
-                                      stderr=subprocess.DEVNULL, timeout=15)
+            if command and os.path.realpath(command.strip()) != os.path.realpath(__file__):
+                done = subprocess.run(command, shell=True, input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                      timeout=5, env=dict(os.environ, NOTCHDECK_RELAY="1"))
                 sys.stdout.buffer.write(done.stdout)
 
         try:

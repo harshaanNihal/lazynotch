@@ -44,6 +44,7 @@ final class UninstallerTests: XCTestCase {
                     appSupport.appendingPathComponent("Notchi").path,
                     caches.appendingPathComponent("CostUsage").path,
                     home.appendingPathComponent(".notchi").path,
+                    home.appendingPathComponent(".notchdeck").path,
                 ].contains(url.path)
             },
             removeFile: { url in
@@ -96,6 +97,7 @@ final class UninstallerTests: XCTestCase {
             "dir:Notchi",
             "dir:CostUsage",
             "dir:.notchi",
+            "dir:.notchdeck",
             "defaults:com.ruban.notchi",
         ])
     }

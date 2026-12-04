@@ -369,6 +369,10 @@ struct PrivacySettingsView: View {
                 .panelFont(size: 10, design: .monospaced)
                 .foregroundColor(TerminalColors.dimmedText)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: "~/.notchdeck/ (Antigravity relay and token log, only if connected)")
+                .panelFont(size: 10, design: .monospaced)
+                .foregroundColor(TerminalColors.dimmedText)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -407,7 +411,7 @@ struct PrivacySettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("• NotchDeck hooks from Claude, Codex, and Devin configs (never touches Never touch profiles or Claude Code logins)")
                     Text("• NotchDeck's own Keychain entries (com.ruban.notchi)")
-                    Text("• ~/Library/Application Support/Notchi/, ~/Library/Caches/CostUsage/, and ~/.notchi/ if present")
+                    Text("• ~/Library/Application Support/Notchi/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
                     Text("• App preferences (com.ruban.notchi)")
                 }
                 .panelFont(size: 10)
