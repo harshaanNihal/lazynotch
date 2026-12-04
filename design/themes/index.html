@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotchDeck theme packs</title>
+<meta name="description" content="Theme concept board for NotchDeck: four theme packs and a per-element Customize screen, drawn at true notch scale.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='6' y='9' width='20' height='17' rx='9' fill='%23e9f7a1'/%3E%3Crect x='11' y='14' width='2.4' height='5' rx='1.2' fill='%230a0d1a'/%3E%3Crect x='18.6' y='14' width='2.4' height='5' rx='1.2' fill='%230a0d1a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --page:#05060c;--rule:#141831;--pwell:#161c36;--pmoon:#e6e8f2;--pmist:#9ea6c7;--plime:#e9f7a1;--pamber:#ffb454;
+  --round:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--page);color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--page);color:var(--pmoon);font:16px/1.55 var(--round);-webkit-font-smoothing:antialiased}
+a{color:var(--pmoon);text-underline-offset:3px;text-decoration-color:#3a4266}
+a:hover{text-decoration-color:var(--plime)}
+:focus-visible{outline:2px solid var(--pmoon);outline-offset:3px}
+.skip{position:absolute;left:16px;top:-60px;background:var(--pmoon);color:#0a0d1a;padding:8px 14px;border-radius:99px;font-weight:600;z-index:20;text-decoration:none}
+.skip:focus{top:12px}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:32px}
+.tnum{font-variant-numeric:tabular-nums}
+.btn{font:600 13px/1 var(--round);color:var(--pmoon);background:var(--pwell);border:0;border-radius:99px;height:34px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .2s,transform .2s}
+.btn:hover{background:#232b52;transform:translateY(-2px)}
+
+header.hero{padding-block:88px 24px;display:grid;grid-template-columns:minmax(0,1fr) 470px;gap:48px;align-items:start}
+header.hero .layers{grid-column:1/-1}
+.hero-mock{display:grid;gap:12px;margin-top:6px}
+.eyebrow{color:var(--pmist);font-size:14px;font-weight:600;margin:0 0 14px}
+h1{font-size:52px;line-height:1.05;letter-spacing:-.02em;margin:0;max-width:17ch}
+h1 span{color:var(--plime)}
+.lead{color:var(--pmist);font-size:19px;max-width:62ch;margin:22px 0 0}
+.layers{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:40px 0 0;padding:0;list-style:none}
+.layers li{background:#0a0c16;transition:background .2s}
+.layers li:first-child{border-radius:14px 0 0 14px}.layers li:last-child{border-radius:0 14px 14px 0}
+.layers b{display:block;font-size:16px;margin-bottom:4px}
+.layers span{color:var(--pmist);font-size:14px}
+.layers a{text-decoration:none;display:block;padding:20px 22px;border-radius:inherit;height:100%}
+.layers a:focus-visible{outline-offset:-3px;border-radius:14px}
+.layers em{font-style:normal;color:var(--plime);font-size:13px;font-weight:600;display:block;width:max-content;margin-top:8px;transition:transform .2s}
+.layers li:hover em{transform:translateY(3px)}
+.layers li:hover{background:var(--pwell)}
+
+section.blk{padding-block:96px 0}
+.blk>h2,.blk .h2{font-size:30px;line-height:1.15;margin:0 0 10px;letter-spacing:-.01em}
+.blk .sub{color:var(--pmist);max-width:66ch;margin:0 0 36px}
+.k{color:var(--pmist);font-size:13px;font-weight:600;margin:0 0 8px}
+
+/* pack cards */
+.packs{display:grid;gap:28px}
+.pack{display:grid;grid-template-columns:270px minmax(0,1fr);gap:36px;padding:28px;background:#090b14;border-radius:18px}
+.pack h3{font-size:24px;margin:0 0 6px}
+.pack .tag{color:var(--pmist);margin:0 0 18px;font-size:15px}
+.attrs{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 20px;font-size:14px}
+.attrs dt{color:var(--pmist);font-weight:600;font-size:13px}
+.attrs dd{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.pmocks{display:grid;gap:14px;align-items:start}
+.pmocks .stk{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0;min-width:0}
+figcaption{color:var(--pmist);font-size:13px;margin-top:8px;line-height:1.45}
+figcaption b{color:var(--pmoon);font-weight:600}
+.ph{display:grid;place-items:center;text-align:center;border:1.5px dashed #2c3360;border-radius:12px;color:var(--pmist);font-size:14px;padding:16px;min-height:var(--mh,64px)}
+.ph b{display:block;color:var(--pmoon);font-size:15px;margin-bottom:4px}
+
+/* themed scope */
+.th{--glowpct:55%;--glowr:.45;font-family:var(--font)}
+.stage{position:relative;height:var(--h,64px);border-radius:12px;overflow:hidden;background:var(--desk)}
+.slice{position:absolute;top:0;left:50%;width:1512px;height:100%;transform:translateX(-50%)}
+.mb{height:32px;background:var(--mb);color:var(--mbInk);font:13px/32px var(--round)}
+.mb .l{position:absolute;right:calc(50% + 190px);display:flex;gap:18px}.mb .l b{font-weight:700}
+.mb .r{position:absolute;left:calc(50% + 190px)}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:275px;height:32px;background:#000;border-radius:0 0 11px 11px;display:flex;justify-content:space-between}
+.notch::before,.notch::after,.pnl::before,.pnl::after{content:"";position:absolute;top:0;width:10px;height:10px}
+.notch::before,.pnl::before{left:-10px;background:radial-gradient(circle at 0 100%,transparent 9.5px,#000 10px)}
+.notch::after,.pnl::after{right:-10px;background:radial-gradient(circle at 100% 100%,transparent 9.5px,#000 10px)}
+.ear{width:45px;height:32px;display:flex;align-items:center;justify-content:center}
+.ear .av.w,.pips .w{--c:var(--accRaw)}.ear .av.n,.pips .n{--c:#ffb454}.ear .av.i,.pips .i{--c:var(--idleDark)}
+.pips{display:flex;gap:4px}
+.pp{width:5px;height:5px;border-radius:var(--rpip);background:var(--c)}
+
+/* avatars: mood by shape as well as colour */
+.av{--s:22px;--c:var(--acc);position:relative;display:inline-block;flex:none;width:var(--s);height:var(--s)}
+.av.w{--c:var(--acc)}.av.n{--c:var(--amb)}.av.i{--c:var(--idle)}
+.glow{box-shadow:0 calc(var(--s)*.14) calc(var(--s)*var(--glowr)) color-mix(in srgb,var(--c) var(--glowpct),transparent)}
+/* creature */
+.av.cr{height:calc(var(--s)*.86);border-radius:calc(var(--s)*.46)/calc(var(--s)*.42);background:var(--c)}
+.av.cr::before,.av.cr::after{content:"";position:absolute;top:34%;width:calc(var(--s)*.11);height:calc(var(--s)*.26);border-radius:99px;background:#0a0d1a}
+.av.cr::before{left:29%}.av.cr::after{right:29%}
+.av.cr.i::before,.av.cr.i::after{height:1px;top:50%}
+.bang{position:absolute;top:calc(var(--s)*-.2);right:calc(var(--s)*-.2);width:calc(var(--s)*.44);height:calc(var(--s)*.44);border-radius:50%;background:#ffb454;box-shadow:0 0 0 2px #0a0d1a;display:grid;place-items:center;font:800 calc(var(--s)*.32)/1 var(--round);color:#0a0d1a;font-style:normal}
+/* orb */
+.av.orb{border-radius:50%;background:var(--c)}
+.av.orb.w::after{content:"";position:absolute;inset:calc(var(--s)*-.2);border-radius:50%;border:calc(var(--s)*.08) solid transparent;border-top-color:var(--c);border-right-color:var(--c)}
+.av.orb.n::after{content:"";position:absolute;inset:calc(var(--s)*-.22);border-radius:50%;border:calc(var(--s)*.08) solid var(--c)}
+.av.orb .ex{position:absolute;inset:0;display:grid;place-items:center;font:800 calc(var(--s)*.6)/1 var(--round);color:#0a0d1a;font-style:normal}
+.av.orb.i{background:transparent;box-shadow:inset 0 0 0 calc(var(--s)*.12) var(--c)}
+/* badge (monogram) */
+.av.bdg{border-radius:calc(var(--s)*.28);background:var(--c);display:grid;place-items:center}
+.av.bdg i{font:800 calc(var(--s)*.52)/1 var(--round);color:#0a0d1a;font-style:normal}
+.av.bdg.n{border-bottom-left-radius:0}
+.av.bdg.n::after{content:"";position:absolute;left:0;bottom:calc(var(--s)*-.26);border-left:calc(var(--s)*.3) solid var(--c);border-bottom:calc(var(--s)*.26) solid transparent}
+.av.bdg.i{background:transparent;box-shadow:inset 0 0 0 calc(var(--s)*.09) var(--c)}
+.av.bdg.i i{color:var(--mist)}
+.ear .av.bdg.i i{color:#9ea6c7}
+/* dot */
+.av.dot::before{content:"";position:absolute;inset:22%;border-radius:50%;background:var(--c)}
+.av.dot.n::before{inset:16%;border-radius:2px;transform:rotate(45deg)}
+.av.dot.i::before{background:transparent;box-shadow:inset 0 0 0 calc(var(--s)*.09) var(--c)}
+.av.dot.glow,.av.dot.n.glow{box-shadow:none}
+.av.dot.w.glow::before,.av.dot.n.glow::before{box-shadow:0 calc(var(--s)*.1) calc(var(--s)*var(--glowr)) color-mix(in srgb,var(--c) var(--glowpct),transparent)}
+
+/* motion feel */
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -2.5px}}
+@keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{box-shadow:0 calc(var(--s)*.14) calc(var(--s)*var(--glowr)) color-mix(in srgb,var(--c) 20%,transparent)}50%{box-shadow:0 calc(var(--s)*.14) calc(var(--s)*var(--glowr)) color-mix(in srgb,var(--c) var(--glowpct),transparent)}}
+@keyframes swell{0%,100%{scale:1}50%{scale:1.08}}
+@keyframes ring{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.5}}
+[data-motion=lively] .av.n{animation:bob 1.2s ease-in-out infinite}
+[data-motion=lively] .av.cr.w::before,[data-motion=lively] .av.cr.w::after,[data-motion=lively] .av.cr.n::before,[data-motion=lively] .av.cr.n::after{animation:blink 4.3s infinite}
+[data-motion=lively] .av.orb.w::after{animation:spin 1.4s linear infinite}
+[data-motion=lively] .av.orb.n::after{animation:ring 1.2s ease-in-out infinite}
+[data-motion=lively] .av.cr.w.glow,[data-motion=lively] .av.orb.w.glow,[data-motion=lively] .av.bdg.w.glow{animation:breathe 2.4s ease-in-out infinite}
+[data-motion=calm] .av.n{animation:swell 2.8s ease-in-out infinite}
+[data-motion=calm] .av.orb.w::after{animation:spin 4s linear infinite}
+
+/* panel slice */
+.pstage{position:relative;height:var(--h,300px);border-radius:12px;overflow:hidden;background:var(--desk)}
+.pnl{position:absolute;top:0;left:50%;transform:translateX(-50%);width:450px;background:var(--pbg);color:var(--ink);border-radius:0 0 var(--rp) var(--rp);box-shadow:0 6px 12px rgba(0,0,0,.5)}
+.pnl.full{height:450px}
+.band{height:36px;display:flex;align-items:center;gap:8px;padding:0 14px}
+.band .sp{flex:1}
+.hb{width:28px;height:28px;border-radius:50%;background:#171a28;display:grid;place-items:center;color:#a8aec4;font:600 13px/1 var(--round);border:0;padding:0}
+button.hb{cursor:pointer;transition:background .2s,transform .2s}
+button.hb:hover{background:#2a3050;transform:translateX(-2px)}
+.hb svg{width:13px;height:13px;stroke:#a8aec4;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:flex;align-items:center;gap:2px;padding:6px 12px 0;height:32px}
+.tab{height:22px;padding:0 10px;border-radius:var(--rpill);font-size:11px;font-weight:600;color:var(--mist);display:flex;align-items:center}
+.tab.on{background:var(--well);color:var(--ink)}
+.guide{margin-left:auto;font-size:11px;font-weight:600;color:var(--ambInk);padding-right:4px}
+.pb{padding:8px 24px 16px}
+.flock{display:flex;justify-content:space-around;align-items:flex-end;height:50px;position:relative}
+.flock::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--bar)}
+.flock>div{display:flex;flex-direction:column;align-items:center;padding-bottom:8px}
+.names{display:flex;justify-content:space-around;text-align:center;margin:6px 0 10px}
+.names div{display:flex;flex-direction:column;min-width:90px}
+.names b{font-size:11px;font-weight:600}.names span{font-size:10px;color:var(--mist)}
+.names .n b,.names .n span{color:var(--ambInk)}
+.names .sel b{background:var(--well);border-radius:var(--rw);padding:1px 6px;align-self:center}
+.frow{display:grid;grid-template-columns:5px auto 1fr auto;gap:8px;align-items:baseline;font-size:13px;padding:4px 0}
+.frow .bul{width:5px;height:5px;border-radius:var(--rpip);background:var(--acc);transform:translateY(-2px)}
+.frow b{font-weight:600}.frow em{font-size:12px;color:var(--mist)}.frow span{font-size:12px;color:var(--mist)}
+.use{display:flex;justify-content:space-between;font-size:12px;color:var(--mist);margin-top:10px}
+.use b{color:var(--accInk);font-weight:600}
+.ubar{height:5px;border-radius:var(--rpill);background:var(--bar);margin-top:6px;overflow:hidden}
+.ubar i{display:block;width:8%;height:100%;background:var(--acc);border-radius:var(--rpill)}
+
+/* settings panels */
+.ph2{padding:4px 22px 0}
+.crumb{font-size:11px;color:var(--mist);font-weight:600}
+.ptitle{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px}
+.ptitle b{font-size:16px;font-weight:700}
+.linkbtn{font:600 11px/1 var(--font);color:var(--ink);background:var(--well);border:0;border-radius:var(--rpill);height:24px;padding:0 10px;cursor:pointer}
+.linkbtn{transition:background .2s,color .2s}
+.linkbtn:hover{background:var(--ink);color:var(--field)}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pk{all:unset;box-sizing:border-box;display:block;border-radius:var(--rw);padding:6px;cursor:pointer;transition:background .2s}
+.pk{transition:background .2s,transform .2s}
+.pk:not(:disabled):hover{background:color-mix(in srgb,var(--well) 80%,transparent);transform:translateY(-3px)}
+.pk[aria-pressed=true]{background:var(--well)}
+.pk:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.pk:disabled{cursor:not-allowed}
+.mini{height:58px;border-radius:calc(var(--rw) - 2px);background:linear-gradient(180deg,#000 0 9px,var(--field) 9px);display:flex;align-items:center;justify-content:center;gap:12px;padding-top:9px}
+.mini.ph0{background:repeating-linear-gradient(135deg,#1a1f3a 0 6px,#121630 6px 12px);border-radius:6px;color:#c3c8dd;font-size:10px;font-weight:600;padding:9px 6px 0;text-align:center}
+.pk .nm{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:12px;font-weight:600}
+.pk .nm span{font-size:10px;color:var(--mist);font-weight:500}
+.pk .ds{font-size:10px;color:var(--mist);line-height:1.3;margin-top:1px}
+.crow{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;padding:9px 10px;border-radius:var(--rw);background:var(--well);cursor:pointer;gap:10px}
+.crow .chev{display:inline-block;transition:transform .2s}
+.crow:hover{filter:brightness(1.35)}
+.crow:hover .chev{transform:translateX(4px)}
+.crow:focus-visible{outline:2px solid var(--ink)}
+.crow b{font-size:12px}.crow span{font-size:10px;color:var(--mist);text-align:right;line-height:1.3}
+fieldset.opt{border:0;margin:0;padding:5px 0;display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px}
+fieldset.opt legend{float:left;font-size:11px;font-weight:600;color:var(--mist);padding:0;width:62px}
+.opts{display:flex;flex-wrap:wrap;gap:4px}
+.op{position:relative;height:24px;padding:0 9px;border-radius:var(--rpill);font-size:11px;font-weight:600;color:var(--mist);display:inline-flex;align-items:center;gap:5px;transition:background .2s,color .2s}
+.op:hover{color:var(--ink);background:color-mix(in srgb,var(--well) 55%,transparent)}
+.op:has(input:checked){background:var(--well);color:var(--ink)}
+.op input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;margin:0;border-radius:inherit;cursor:pointer}
+.op input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.op .sw{width:9px;height:9px;border-radius:50%;box-shadow:none}
+.pfoot{position:absolute;left:22px;right:22px;bottom:16px;font-size:10px;color:var(--mist);display:flex;gap:10px;flex-wrap:wrap}
+.pfoot i{font-style:normal;color:var(--ink)}
+
+.live{display:grid;grid-template-columns:450px minmax(0,1fr);gap:40px;align-items:start}
+.live .right{display:grid;gap:18px;position:sticky;top:24px}
+.cr{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;font-size:14px}
+.cr li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--rule);padding-top:6px}
+.cr li span{color:var(--pmist)}
+.cr .ok{color:var(--plime);font-weight:600}
+.cr .bad{color:#ff4d4d;font-weight:600}
+.panelwrap{position:relative;width:450px;height:486px;background:var(--desk);border-radius:14px;overflow:hidden}
+.panelwrap .mb{position:absolute;left:0;right:0;top:0;height:32px}
+.panelwrap .pnl{left:225px}
+.settings{display:grid;grid-template-columns:450px minmax(0,1fr);gap:48px;align-items:start}
+.flow{margin:0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:f}
+.flow li{counter-increment:f;display:grid;grid-template-columns:28px 1fr;gap:12px;font-size:15px;color:var(--pmist)}
+.flow li::before{content:counter(f);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--pwell);color:var(--pmoon);font-weight:700;font-size:13px}
+.flow b{color:var(--pmoon);font-weight:600}
+
+/* shapes + rules */
+.shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;border-radius:14px;overflow:hidden}
+.shapes>div{background:#0a0d1a;padding:18px;display:grid;gap:12px}
+.shapes h3{margin:0;font-size:15px}
+.shapes .row3{display:flex;justify-content:space-between;align-items:flex-end;min-height:44px;padding-top:6px}
+.shapes .row3 div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--pmist)}
+.shapes.grey{filter:grayscale(1)}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:0 0 36px;padding:0;list-style:none}
+.rules b{display:block;font-size:16px;margin-bottom:4px}
+.rules span{color:var(--pmist);font-size:15px}
+.inks{width:100%;border-collapse:collapse;font-size:14px}
+.inks th{text-align:left;color:var(--pmist);font-size:12px;font-weight:600;padding:0 10px 10px}
+.inks td{padding:9px 10px;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.inks .on-light{background:#eef2f9;color:#121a30;border-radius:6px;padding:4px 8px;font-weight:600;display:inline-flex;gap:8px;align-items:center}
+.inks .hx{color:var(--pmist);font-size:12px}
+
+.jt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.jt th,.jt td{padding:8px 10px;text-align:left;border-top:1px solid var(--rule)}
+.jt thead th{border-top:0;color:var(--pmist);font-size:12px;font-weight:600}
+.jt td:last-child,.jt th:last-child{text-align:right}
+.jt tr.sum td{font-weight:700}
+.jgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:48px;align-items:start}
+.fixes{margin:0;padding-left:22px;display:grid;gap:10px;font-size:14px;color:var(--pmist)}
+.fixes b{color:var(--pmoon);font-weight:600}
+.tg{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px;background:var(--pwell);color:var(--pmoon)}
+.tg.done{background:#2a3318}
+@media (max-width:980px){.jgrid{grid-template-columns:1fr}}
+footer{padding-block:96px 64px;color:var(--pmist);font-size:13px}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media (max-width:1100px){
+  header.hero{grid-template-columns:1fr}
+  .pack{grid-template-columns:1fr;gap:24px}
+  .live,.settings{grid-template-columns:1fr}
+  .live .right{position:static}
+}
+@media (max-width:980px){.pmocks .stk{grid-template-columns:1fr}.shapes{grid-template-columns:1fr 1fr}.rules{grid-template-columns:1fr}}
+@media (max-width:600px){
+  .wrap{padding-inline:16px}
+  header.hero{padding-block:48px 16px}
+  h1{font-size:36px}
+  .lead{font-size:17px}
+  .layers{grid-template-columns:1fr}.layers li{border-radius:0!important}
+  section.blk{padding-block:72px 0}
+  .pack{padding:16px}
+  .zoom{zoom:.74}
+  .zoom .op,.zoom .linkbtn{height:33px}
+  .zoom fieldset.opt{padding:3px 0}
+  .zoom .hb{width:34px;height:34px}
+  .pmocks>figure:first-child .pstage{width:auto}
+  .cr{grid-template-columns:1fr}
+  .shapes{grid-template-columns:1fr}
+  .inks thead,.inks td:nth-child(2){display:none}
+  .inks tr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule);padding:8px 0}
+  .inks td{border:0;padding:4px 6px}
+  .inks td:first-child{grid-column:1/-1}
+  .inks .on-light,.inks .hx{white-space:nowrap}
+  .inks td .hx{display:block;margin-top:4px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#packs">Skip to the packs</a>
+<main>
+  <header class="hero wrap">
+    <div>
+    <p class="eyebrow">NotchDeck · theme concept board · for approval</p>
+    <h1>Four packs, one <span>Customize</span> screen</h1>
+    <p class="lead">Theming in two layers. A pack sets everything at once: colours, type, avatar, corners, motion, voice and glow. Customize then lets you swap any single element on top of the pack you chose. Every combination keeps three rules, which the page checks live. Mocks are true size: a 185 × 32 pt notch with its ears, and the 450 pt panel.</p>
+    </div>
+    <div class="hero-mock th" id="heroMock" aria-hidden="true"></div>
+    <ul class="layers">
+      <li><a href="#packs"><b>Upper layer: theme packs</b><span>Night, Daylight, Minimal Mono, and Neo Mirai (awaiting its catalog world).</span><em>Jump to the packs ↓</em></a></li>
+      <li><a href="#customize"><b>Lower layer: Customize</b><span>Avatar, accent, font, corners, motion, voice and glow, one at a time. The toggles on this page work.</span><em>Jump to Customize ↓</em></a></li>
+    </ul>
+  </header>
+
+  <section class="blk wrap" id="packs" aria-labelledby="h-packs">
+    <h2 id="h-packs">Theme packs</h2>
+    <p class="sub">Each pack is shown three ways: the closed notch with one session that needs you, the closed notch with three sessions (one needs you), and the top of the Fleet panel. The ears stay black in every pack because they are the hardware notch.</p>
+    <div class="packs" id="packList"></div>
+  </section>
+
+  <section class="blk wrap" id="settings" aria-labelledby="h-set">
+    <h2 id="h-set">Where it lives: Settings › Appearance › Theme</h2>
+    <p class="sub">Both screens sit inside the 450 × 450 pt panel and are drawn in whatever theme is active, so they change as you pick.</p>
+    <div class="settings">
+      <figure>
+        <div class="panelwrap zoom" id="galWrap"></div>
+        <figcaption><b>Theme gallery.</b> Picking a pack applies it at once and clears your overrides. Neo Mirai stays disabled until its world is in the catalog.</figcaption>
+      </figure>
+      <ol class="flow">
+        <li><span><b>Settings › Appearance › Theme</b> opens the gallery: one card per pack, each drawn in its own colours and avatar.</span></li>
+        <li><span><b>Pick a pack.</b> It applies straight away to the notch, the panel and Settings. There is no Save button.</span></li>
+        <li><span><b>Customize</b> opens one section per element. Anything you change is listed on the Customize row ("Modified: Accent, Glow"), so you can always tell which parts of the look are yours.</span></li>
+        <li><span><b>Reset</b> on the Customize screen goes back to the pack's own choices.</span></li>
+        <li><span>Choices that would break a rule are never shown. The rules are listed further down.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="blk wrap" id="customize" aria-labelledby="h-cus">
+    <h2 id="h-cus">Customize, live</h2>
+    <p class="sub">The left panel is the real Customize screen with working toggles. The notch, the Fleet panel and the contrast check beside it follow every change.</p>
+    <div class="live">
+      <figure>
+        <div class="panelwrap zoom" id="cusWrap"></div>
+        <figcaption><b>Customize screen.</b> One section per element. Use the arrow keys inside a row.</figcaption>
+      </figure>
+      <div class="right">
+        <figure>
+          <div class="th" data-live id="prevNotch"></div>
+          <figcaption><b>Closed notch</b>, three sessions, api-server needs you.</figcaption>
+        </figure>
+        <figure>
+          <div class="th zoom" data-live id="prevSlice"></div>
+          <figcaption><b>Fleet panel</b>, top 270 pt.</figcaption>
+        </figure>
+        <div>
+          <p class="k">Contrast in this combination (needs 4.5:1)</p>
+          <ul class="cr" id="crList" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk wrap" id="shapes" aria-labelledby="h-sh">
+    <h2 id="h-sh">Mood by shape, not only colour</h2>
+    <p class="sub">Every avatar style tells working, needs you and resting apart by shape. Turn on greyscale to check that no state depends on colour alone.</p>
+    <p><button class="btn" id="greyBtn" aria-pressed="false">View in greyscale</button></p>
+    <div class="shapes th" id="shapeGrid"></div>
+  </section>
+
+  <section class="blk wrap" id="rules" aria-labelledby="h-ru">
+    <h2 id="h-ru">Rules every combination keeps</h2>
+    <ul class="rules">
+      <li><b>Amber means only "needs you".</b><span>It is never offered as an accent, and no accent hue sits within 30° of it.</span></li>
+      <li><b>The hardware edge stays black.</b><span>The ears and the top 36 pt of every panel are #000 in every pack, light ones included.</span></li>
+      <li><b>Text is 4.5:1 or more.</b><span>On a light field, the accent and amber each get a darker ink for text and a separate fill for shapes. Both are computed, not picked by hand.</span></li>
+    </ul>
+    <p class="k">Daylight fills and inks, computed against the cool field #eef2f9</p>
+    <table class="inks">
+      <thead><tr><th scope="col">Colour</th><th scope="col">On Night</th><th scope="col">Fill on Daylight (3:1 for shapes)</th><th scope="col">Ink on Daylight (4.5:1 for text)</th></tr></thead>
+      <tbody id="inkRows"></tbody>
+    </table>
+  </section>
+  <section class="blk wrap" id="jury" aria-labelledby="h-jury">
+    <h2 id="h-jury">Jury</h2>
+    <p class="sub">Estimate only, not affiliated with Awwwards. Scored with the jury skill by one blind critic on 4 Dec 2026, from screenshots and measurements of this page alone. The quick fixes below came after scoring and were checked in Chrome, but the page was not scored again. Jury estimate: about 7.5 (critic + 1.1). That offset was measured on two Site of the Day winners, so treat it loosely for a concept board.</p>
+    <div class="jgrid">
+      <table class="jt">
+        <thead><tr><th scope="col">Criterion</th><th scope="col">Score</th></tr></thead>
+        <tbody>
+          <tr><td>Design (40%)</td><td>6</td></tr><tr><td>Usability (30%)</td><td>7</td></tr>
+          <tr><td>Creativity (20%)</td><td>6</td></tr><tr><td>Content (10%)</td><td>7</td></tr>
+          <tr class="sum"><td>Critic overall</td><td>6.4</td></tr>
+          <tr><td>Semantics/SEO</td><td>8</td></tr><tr><td>Animations/Transitions</td><td>5</td></tr>
+          <tr><td>Accessibility</td><td>8</td></tr><tr><td>WPO</td><td>9</td></tr>
+          <tr><td>Responsive</td><td>7</td></tr><tr><td>Markup/Meta-data</td><td>7</td></tr>
+        </tbody>
+      </table>
+      <div>
+        <h3 style="font-size:16px;margin:0 0 12px">Fixes, most score first</h3>
+        <ol class="fixes">
+          <li><span class="tg done">done</span><b>Hovers barely reacted.</b> The back button slides, pack cards lift, Customize slides its chevron and Reset inverts.</li>
+          <li><span class="tg done">done</span><b>The first screen showed no product.</b> The hero now shows the Night notch and Fleet panel at true size.</li>
+          <li><span class="tg done">done</span><b>Neo Mirai placeholder text sat on its border</b>, and its copy now speaks to the owner. <span class="tg">open</span>The heading still says four packs, as the brief does.</li>
+          <li><span class="tg done">done</span><b>The colour table was cramped at 390 px.</b> It now stacks one colour per row.</li>
+          <li><span class="tg">open</span><b>Every section has the same rhythm.</b> The rules could become the page's one large composed moment.</li>
+          <li><span class="tg done">done</span><b>The "!" badge glyph was read aloud</b> in the gallery card names.</li>
+          <li><span class="tg">kept</span><b>"Secondary grey looks under 4.5:1."</b> Measured, #9ea6c7 on #05060c is about 8:1, so nothing changed.</li>
+          <li><span class="tg done">done</span><b>The layer cards didn't look like links.</b> They now have a jump cue and a focus ring that fits the card.</li>
+          <li><span class="tg done">done</span><b>The gallery panel had empty space at the bottom.</b> It now shows a Reduce Motion row (follows macOS).</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><p>NotchDeck theme concept board. Agent names, paths and numbers in the mocks are illustrative. Neo Mirai is a placeholder until its catalog world can be read.</p></footer>
+
+<script>
+(() => {
+  const AMBER = '#ffb454';
+  const ACC = { lime: ['Lime', '#e9f7a1'], mint: ['Mint', '#9df2c6'], glacier: ['Glacier', '#8fe6f5'], lilac: ['Lilac', '#d8b8ff'], orchid: ['Orchid', '#f5b0ec'] };
+  const FONTS = { rounded: ['Rounded', 'ui-rounded,"SF Pro Rounded",system-ui,sans-serif'], system: ['System', 'system-ui,-apple-system,"SF Pro Text","Segoe UI",sans-serif'], serif: ['Serif', 'ui-serif,"New York",Georgia,serif'], mono: ['Mono', 'ui-monospace,"SF Mono",Menlo,monospace'] };
+  const CORNERS = { round: ['Round', 26, 8, '999px', '50%'], soft: ['Soft', 16, 6, '8px', '50%'], square: ['Square', 3, 2, '3px', '1px'] };
+  const GLOW = { off: ['Off', '0%', .45], soft: ['Soft', '55%', .45], bright: ['Bright', '90%', .7] };
+  const AVATARS = { creature: 'Creature', orb: 'Orb', badge: 'Badge', dot: 'Dot' };
+  const AVATAR_LONG = { creature: 'Glow creature', orb: 'Orb', badge: 'Monogram badge', dot: 'Minimal dot' };
+  const MOTION = { lively: 'Lively', calm: 'Calm', still: 'Still' };
+  const VOICE = { friendly: 'Friendly', plain: 'Plain' };
+  const WORDS = {
+    friendly: { n: 'needs you', w: 'busy · 12m', i: 'resting', guide: '1 needs you · 1 busy' },
+    plain: { n: 'Waiting on you', w: 'Working · 12m', i: 'Idle', guide: '1 waiting · 1 working' },
+  };
+  const PACKS = {
+    night: { name: 'Night', tag: "Today's look, unchanged: glowing creatures in a night field.", light: false,
+      field: '#0a0d1a', pbg: 'linear-gradient(180deg,#000 0,#000 36px,#141a33 90px,#0a0d1a 190px,#080a14 100%)', well: '#161c36', ink: '#e6e8f2', mist: '#9ea6c7', idle: '#6d7499', idleDark: '#6d7499', bar: '#1b2140', desk: '#11131b', mb: '#0b0c12', mbInk: '#d6d9e6',
+      font: 'rounded', avatar: 'creature', accent: 'lime', corners: 'round', motion: 'lively', voice: 'friendly', glow: 'soft' },
+    daylight: { name: 'Daylight', tag: 'A cool light field under a black hardware band. Calm, crisp, for bright rooms.', light: true,
+      field: '#eef2f9', pbg: 'linear-gradient(180deg,#000 0,#000 36px,#eef2f9 36px)', well: '#dce3f0', ink: '#121a30', mist: '#465070', idle: '#7f88a6', idleDark: '#6d7499', bar: '#d3dae8', desk: '#d7dce6', mb: '#eceef3', mbInk: '#1b1e27',
+      font: 'rounded', avatar: 'orb', accent: 'lime', corners: 'soft', motion: 'calm', voice: 'friendly', glow: 'off' },
+    mono: { name: 'Minimal Mono', tag: 'Monochrome plus one accent. Dots, system type, square corners, plain words.', light: false,
+      field: '#0f1011', pbg: 'linear-gradient(180deg,#000 0,#000 36px,#0f1011 36px)', well: '#202123', ink: '#f1f1f1', mist: '#a9a9a9', idle: '#6e6e6e', idleDark: '#6e6e6e', bar: '#252628', desk: '#141414', mb: '#0c0c0c', mbInk: '#d9d9d9',
+      font: 'system', avatar: 'dot', accent: 'lime', corners: 'square', motion: 'calm', voice: 'plain', glow: 'off' },
+  };
+  const KEYS = ['avatar', 'accent', 'font', 'corners', 'motion', 'voice', 'glow'];
+
+  // contrast maths
+  const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const mix = (hex, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
+  const darken = (hex, bg, target) => { for (let t = 0; t <= 1; t += .01) { const c = mix(hex, t); if (ratio(c, bg) >= target) return c; } return '#000000'; };
+
+  const tokens = (cfg) => {
+    const p = PACKS[cfg.pack], raw = ACC[cfg.accent][1];
+    const acc = p.light ? darken(raw, p.field, 3) : raw, accInk = p.light ? darken(raw, p.field, 4.6) : raw;
+    const amb = p.light ? darken(AMBER, p.field, 3) : AMBER, ambInk = p.light ? darken(AMBER, p.field, 4.6) : AMBER;
+    return { p, raw, acc, accInk, amb, ambInk };
+  };
+  const apply = (el, cfg) => {
+    const { p, raw, acc, accInk, amb, ambInk } = tokens(cfg); const c = CORNERS[cfg.corners], g = GLOW[cfg.glow];
+    const v = { '--field': p.field, '--pbg': p.pbg, '--well': p.well, '--ink': p.ink, '--mist': p.mist, '--idle': p.idle, '--idleDark': p.idleDark, '--bar': p.bar, '--desk': p.desk, '--mb': p.mb, '--mbInk': p.mbInk,
+      '--acc': acc, '--accInk': accInk, '--accRaw': raw, '--amb': amb, '--ambInk': ambInk, '--font': FONTS[cfg.font][1],
+      '--rp': c[1] + 'px', '--rw': c[2] + 'px', '--rpill': c[3], '--rpip': c[4], '--glowpct': g[1], '--glowr': g[2] };
+    for (const k in v) el.style.setProperty(k, v[k]);
+    el.dataset.motion = cfg.motion;
+  };
+  const defaults = (pack) => { const p = PACKS[pack]; return { pack, avatar: p.avatar, accent: p.accent, font: p.font, corners: p.corners, motion: p.motion, voice: p.voice, glow: p.glow }; };
+
+  const av = (cfg, mood, s, letter = 'A') => {
+    const g = cfg.glow !== 'off' && mood !== 'i' ? ' glow' : '';
+    if (cfg.avatar === 'creature') return `<span class="av cr ${mood}${g}" style="--s:${s}px">${mood === 'n' ? '<i class="bang" aria-hidden="true">!</i>' : ''}</span>`;
+    if (cfg.avatar === 'orb') return `<span class="av orb ${mood}${g}" style="--s:${s * .8}px">${mood === 'n' ? '<i class="ex" aria-hidden="true">!</i>' : ''}</span>`;
+    if (cfg.avatar === 'badge') return `<span class="av bdg ${mood}${g}" style="--s:${s * .85}px"><i>${letter}</i></span>`;
+    return `<span class="av dot ${mood}${g}" style="--s:${s}px"></span>`;
+  };
+  const ICON = { pin: '<path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>' };
+  const hb = (k, label) => `<span class="hb" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
+  const mb = (time) => `<div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum">${time}</div></div>`;
+  const notch = (cfg, three, time = '14:32') => `<div class="stage" style="--h:64px"><div class="slice">${mb(time)}
+      <div class="notch"><div class="ear">${av(cfg, 'n', 15)}</div><div class="ear">${three ? '<span class="pips"><i class="pp n"></i><i class="pp w"></i><i class="pp i"></i></span>' : ''}</div></div></div></div>`;
+  const slice = (cfg) => {
+    const W = WORDS[cfg.voice];
+    const S = [['n', 'api-server', 'A', 30], ['w', 'web-app', 'W', 22], ['i', 'docs-site', 'D', 22]];
+    return `<div class="pstage" style="--h:296px"><div class="slice">${mb('14:32')}</div><div class="pnl">
+      <div class="band">${hb('pin')}${hb('bell')}<span class="sp"></span>${hb('gear')}${hb('x')}</div>
+      <div class="tabs"><span class="tab on">Fleet</span><span class="tab">Day</span><span class="tab">Clips</span><span class="tab">Rewrite</span><span class="guide">${W.guide}</span></div>
+      <div class="pb">
+        <div class="flock">${S.map(([m, , l, s]) => `<div>${av(cfg, m, s, l)}</div>`).join('')}</div>
+        <div class="names">${S.map(([m, n], i) => `<div class="${m}${i === 1 ? ' sel' : ''}"><b>${n}</b><span class="tnum">${W[m]}</span></div>`).join('')}</div>
+        <div class="frow"><i class="bul"></i><b>Bash</b><em>pnpm test billing</em><span>running</span></div>
+        <div class="frow"><i class="bul" style="background:var(--idle)"></i><b>Edit</b><em>src/routes/billing.ts</em><span>Completed</span></div>
+        <div class="use tnum"><span>Resets in 3h 4m</span><b>8%</b></div><div class="ubar"><i></i></div>
+      </div></div></div>`;
+  };
+
+  // pack cards
+  const list = document.getElementById('packList');
+  const sw = (c, t) => `<i class="sw" style="background:${c}" title="${t}"></i>`;
+  for (const id of ['night', 'daylight', 'mono']) {
+    const cfg = defaults(id), p = PACKS[id], t = tokens(cfg);
+    list.insertAdjacentHTML('beforeend', `<article class="pack" aria-labelledby="pk-${id}">
+      <div>
+        <h3 id="pk-${id}">${p.name}</h3><p class="tag">${p.tag}</p>
+        <dl class="attrs">
+          <dt>Colours</dt><dd>${sw(p.field, 'field')}${sw(p.ink, 'ink')}${sw(t.acc, 'accent fill')}${sw(t.amb, 'needs-you fill')}${p.light ? '<span style="color:var(--pmist);font-size:12px">separate fill and ink</span>' : ''}</dd>
+          <dt>Type</dt><dd style="font-family:${FONTS[cfg.font][1]}">${FONTS[cfg.font][0]} · Aa 0123</dd>
+          <dt>Avatar</dt><dd>${AVATAR_LONG[cfg.avatar]}</dd>
+          <dt>Corners</dt><dd>${CORNERS[cfg.corners][0]}</dd>
+          <dt>Motion</dt><dd>${MOTION[cfg.motion]}</dd>
+          <dt>Voice</dt><dd>${VOICE[cfg.voice]}: "${WORDS[cfg.voice].n}"</dd>
+          <dt>Glow</dt><dd>${GLOW[cfg.glow][0]}</dd>
+        </dl>
+        <button class="btn" data-use="${id}">Customize from ${p.name}</button>
+      </div>
+      <div class="pmocks th" data-pack="${id}" aria-hidden="true">
+        <div class="stk">
+          <figure>${notch(cfg, false)}<figcaption><b>1 session</b>, needs you</figcaption></figure>
+          <figure>${notch(cfg, true)}<figcaption><b>3 sessions</b>, one needs you</figcaption></figure>
+        </div>
+        <figure><div class="zoom">${slice(cfg)}</div><figcaption><b>Fleet panel</b>, top 270 pt, hanging from the notch</figcaption></figure>
+      </div></article>`);
+    apply(list.lastElementChild.querySelector('.th'), cfg);
+  }
+  list.insertAdjacentHTML('beforeend', `<article class="pack" aria-labelledby="pk-neo">
+    <div><h3 id="pk-neo">Neo Mirai</h3><p class="tag">Awaiting catalog world.</p>
+      <p style="color:var(--pmist);font-size:14px;margin:0">This pack comes from a world in the impeccable catalog. We can't read that world until you sign in to the catalog, so nothing here is drawn yet. Colours, type, avatar, corners, motion, voice and glow will all come from that world, not from a guess.</p></div>
+    <div class="pmocks"><div class="stk"><div class="ph"><div><b>1 session</b>awaiting catalog world</div></div><div class="ph"><div><b>3 sessions</b>awaiting catalog world</div></div></div>
+      <div class="ph" style="--mh:200px"><div><b>Fleet panel</b>awaiting catalog world</div></div></div></article>`);
+
+  { const h = document.getElementById('heroMock'), d = defaults('night'); h.innerHTML = notch(d, true) + `<div class="zoom">${slice(d)}</div>`; apply(h, d); }
+  // live state
+  let cfg = defaults('night');
+  const gal = document.getElementById('galWrap'), cus = document.getElementById('cusWrap');
+  gal.classList.add('th'); cus.classList.add('th'); gal.dataset.live = ''; cus.dataset.live = '';
+
+  const opt = (key, val, label, extra = '') => `<label class="op">${extra}<input type="radio" name="${key}" value="${val}"${extra ? ` aria-label="${label}"` : ''}><span${key === 'font' ? ` style="font-family:${FONTS[val][1]}"` : ''}>${label}</span></label>`;
+  cus.innerHTML = `${mb('14:32')}<div class="pnl full">
+    <div class="band"><button class="hb" id="cusBack" aria-label="Back to the theme gallery"><svg viewBox="0 0 24 24">${ICON.back}</svg></button><span class="sp"></span>${hb('x')}</div>
+    <div class="ph2"><div class="crumb">Settings › Appearance › Theme</div>
+      <div class="ptitle"><b id="cusTitle">Customize Night</b><button class="linkbtn" id="resetBtn">Reset</button></div>
+      <fieldset class="opt"><legend>Avatar</legend><div class="opts">${Object.entries(AVATARS).map(([v, l]) => opt('avatar', v, l)).join('')}</div></fieldset>
+      <fieldset class="opt"><legend>Accent</legend><div class="opts">${Object.entries(ACC).map(([v, [l, h]]) => opt('accent', v, l, `<i class="sw" style="background:${h}"></i>`)).join('')}</div></fieldset>
+      <fieldset class="opt"><legend>Font</legend><div class="opts">${Object.entries(FONTS).map(([v, [l]]) => opt('font', v, l)).join('')}</div></fieldset>
+      <fieldset class="opt"><legend>Corners</legend><div class="opts">${Object.entries(CORNERS).map(([v, [l]]) => opt('corners', v, l)).join('')}</div></fieldset>
+      <fieldset class="opt"><legend>Motion</legend><div class="opts">${Object.entries(MOTION).map(([v, l]) => opt('motion', v, l)).join('')}</div></fieldset>
+      <fieldset class="opt"><legend>Voice</legend><div class="opts">${opt('voice', 'friendly', 'Friendly')}${opt('voice', 'plain', 'Plain')}</div></fieldset>
+      <fieldset class="opt"><legend>Glow</legend><div class="opts">${Object.entries(GLOW).map(([v, [l]]) => opt('glow', v, l)).join('')}</div></fieldset>
+    </div>
+    <div class="pfoot" id="cusFoot"></div></div>`;
+  // the accent label is visible next to the dot; drop the duplicate aria-label so name = visible text
+  cus.querySelectorAll('input[name=accent]').forEach((i) => i.removeAttribute('aria-label'));
+
+  const renderGallery = () => {
+    const cards = ['night', 'daylight', 'mono'].map((id) => {
+      const d = defaults(id);
+      return `<button class="pk" data-pack="${id}" aria-pressed="${cfg.pack === id}"><div class="mini th" data-mini="${id}" aria-hidden="true">${av(d, 'n', 18, 'A')}${av(d, 'w', 14, 'W')}${av(d, 'i', 14, 'D')}</div>
+        <div class="nm">${PACKS[id].name}<span>${cfg.pack === id ? 'In use' : ''}</span></div><div class="ds">${AVATAR_LONG[d.avatar]} · ${CORNERS[d.corners][0].toLowerCase()} · ${VOICE[d.voice].toLowerCase()}</div></button>`;
+    }).join('') + `<button class="pk" disabled aria-disabled="true"><div class="mini ph0" aria-hidden="true">awaiting<br>catalog world</div><div class="nm">Neo Mirai<span>locked</span></div><div class="ds">Needs the owner to log in</div></button>`;
+    const mods = KEYS.filter((k) => cfg[k] !== PACKS[cfg.pack][k]);
+    gal.innerHTML = `${mb('14:32')}<div class="pnl full">
+      <div class="band">${hb('back')}<span class="sp"></span>${hb('x')}</div>
+      <div class="ph2"><div class="crumb">Settings › Appearance</div><div class="ptitle"><b>Theme</b></div>
+        <div class="gal">${cards}</div>
+        <button class="crow" id="toCus"><b>Customize</b><span>${mods.length ? 'Modified: ' + mods.map((k) => k[0].toUpperCase() + k.slice(1)).join(', ') : AVATAR_LONG[cfg.avatar] + ' · ' + ACC[cfg.accent][0] + ' · ' + FONTS[cfg.font][0] + ' · ' + MOTION[cfg.motion]} <i class="chev">›</i></span></button>
+        <div class="crow" style="cursor:default;background:transparent;padding:9px 10px 0"><b style="font-weight:600">Reduce Motion</b><span>Follows macOS. On, every pack holds still.</span></div>
+      </div></div>`;
+    gal.querySelectorAll('[data-mini]').forEach((m) => apply(m, defaults(m.dataset.mini)));
+  };
+
+  const render = () => {
+    document.querySelectorAll('[data-live]').forEach((el) => apply(el, cfg));
+    document.getElementById('prevNotch').innerHTML = notch(cfg, true);
+    document.getElementById('prevSlice').innerHTML = slice(cfg);
+    renderGallery();
+    for (const k of KEYS) { const i = cus.querySelector(`input[name=${k}][value=${cfg[k]}]`); if (i) i.checked = true; }
+    document.getElementById('cusTitle').textContent = 'Customize ' + PACKS[cfg.pack].name;
+    const t = tokens(cfg), p = t.p;
+    const checks = [
+      ['Body text on field', ratio(p.ink, p.field)], ['Secondary text on field', ratio(p.mist, p.field)],
+      ['Selected tab on well', ratio(p.ink, p.well)], ['Needs-you ink', ratio(t.ambInk, p.field)], ['Accent ink (usage %)', ratio(t.accInk, p.field)],
+      ['Ear text on black', ratio('#9ea6c7', '#000000')],
+    ];
+    const pass = checks.every(([, r]) => r >= 4.5);
+    document.getElementById('crList').innerHTML = checks.map(([n, r]) => `<li><span>${n}</span><b class="${r >= 4.5 ? 'ok' : 'bad'} tnum">${r.toFixed(1)}:1</b></li>`).join('')
+      + `<li><span>Hardware edge</span><b class="ok">#000</b></li><li><span>Amber used as accent</span><b class="ok">never</b></li>`;
+    document.getElementById('cusFoot').innerHTML = `<span><i>${pass ? '✓' : '✗'}</i> text 4.5:1 or more</span><span><i>✓</i> amber only for needs you</span><span><i>✓</i> black edge</span>`;
+  };
+
+  cus.addEventListener('change', (e) => { if (e.target.name) { cfg[e.target.name] = e.target.value; render(); } });
+  document.getElementById('resetBtn').addEventListener('click', () => { cfg = defaults(cfg.pack); render(); });
+  document.getElementById('cusBack').addEventListener('click', () => gal.scrollIntoView({ block: 'center' }));
+  gal.addEventListener('click', (e) => {
+    const b = e.target.closest('.pk[data-pack]'); if (b) { cfg = defaults(b.dataset.pack); render(); gal.querySelector(`.pk[data-pack=${cfg.pack}]`).focus(); return; }
+    if (e.target.closest('#toCus')) { cus.scrollIntoView({ block: 'center' }); cus.querySelector('input:checked').focus({ preventScroll: true }); }
+  });
+  document.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => { cfg = defaults(b.dataset.use); render(); document.getElementById('customize').scrollIntoView(); }));
+  const q = new URLSearchParams(location.search).get('pack'); if (q && PACKS[q]) cfg = defaults(q);
+  render();
+
+  // mood shapes
+  const grid = document.getElementById('shapeGrid'); const base = defaults('night');
+  grid.innerHTML = Object.entries(AVATAR_LONG).map(([k, n]) => {
+    const c = { ...base, avatar: k };
+    return `<div><h3>${n}</h3><div class="row3"><div>${av(c, 'w', 26, 'W')}working</div><div>${av(c, 'n', 34, 'A')}needs you</div><div>${av(c, 'i', 26, 'D')}resting</div></div></div>`;
+  }).join('');
+  apply(grid, base);
+  const gb = document.getElementById('greyBtn');
+  gb.addEventListener('click', () => { const on = gb.getAttribute('aria-pressed') !== 'true'; gb.setAttribute('aria-pressed', on); grid.classList.toggle('grey', on); gb.textContent = on ? 'Back to colour' : 'View in greyscale'; });
+
+  // daylight ink table
+  const F = PACKS.daylight.field;
+  document.getElementById('inkRows').innerHTML = [...Object.values(ACC), ['Amber (needs you)', AMBER]].map(([n, h]) => {
+    const fill = darken(h, F, 3), ink = darken(h, F, 4.6);
+    return `<tr><td>${n} <span class="hx">${h}</span></td><td><i class="sw" style="background:${h}"></i> <span class="hx">${ratio(h, '#0a0d1a').toFixed(1)}:1 on Night</span></td>
+      <td><span class="on-light"><i class="sw" style="background:${fill}"></i>${fill}</span> <span class="hx">${ratio(fill, F).toFixed(1)}:1</span></td>
+      <td><span class="on-light" style="color:${ink}">busy · 12m</span> <span class="hx">${ink} · ${ratio(ink, F).toFixed(1)}:1</span></td></tr>`;
+  }).join('');
+
+  // self-check: every combination keeps text at 4.5:1 (runs once, logs failures)
+  let bad = 0;
+  for (const pack in PACKS) for (const accent in ACC) { const t = tokens({ ...defaults(pack), accent }); for (const [a, b] of [[t.p.ink, t.p.field], [t.p.mist, t.p.field], [t.p.ink, t.p.well], [t.ambInk, t.p.field], [t.accInk, t.p.field]]) if (ratio(a, b) < 4.5) { bad++; console.warn('contrast', pack, accent, a, b, ratio(a, b).toFixed(2)); } }
+  document.documentElement.dataset.contrastFailures = bad;
+})();
+</script>
+</body>
+</html>

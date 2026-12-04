@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotchDeck design ideas</title>
+<meta name="description" content="Six design ideas for NotchDeck, the macOS notch app that shows what your coding agents are doing and what they need.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='6' y='9' width='20' height='17' rx='9' fill='%23e9f7a1'/%3E%3Crect x='11' y='14' width='2.4' height='5' rx='1.2' fill='%230a0d1a'/%3E%3Crect x='18.6' y='14' width='2.4' height='5' rx='1.2' fill='%230a0d1a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --black:#000;--field:#0a0d1a;--lift:#141a33;--well:#161c36;
+  --accent:#e9f7a1;--amber:#ffb454;--slate:#6d7499;--deep:#3a4266;
+  --moon:#e6e8f2;--mist:#9ea6c7;--red:#ff4d4d;
+  --page:#05060c;--desk:#11131b;--rule:#141831;
+  --round:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--page);color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--page);color:var(--moon);font:16px/1.55 var(--round);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--moon);text-underline-offset:3px;text-decoration-color:var(--deep)}
+a:hover{text-decoration-color:var(--accent)}
+:focus-visible{outline:2px solid var(--moon);outline-offset:3px;border-radius:6px}
+.tnum{font-variant-numeric:tabular-nums}
+.skip{position:absolute;left:16px;top:-60px;background:var(--moon);color:var(--field);padding:8px 14px;border-radius:99px;font-weight:600;z-index:20;text-decoration:none}
+.skip:focus{top:72px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:10;background:var(--page);box-shadow:0 1px 0 var(--rule)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
+.brand{outline-offset:6px;display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:700;font-size:15px;letter-spacing:.01em;text-decoration:none}
+.brand .pet{transition:translate .25s ease}
+.brand:hover .pet{translate:0 -3px}
+.brand small{color:var(--mist);font-weight:500;font-size:13px}
+.switch{display:flex;align-items:center;gap:6px;border:0;margin:0;padding:0}
+.switch legend{float:left;color:var(--mist);font-size:13px;margin-right:6px;padding:0}
+.sw{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;cursor:pointer;transition:background .2s}
+.sw:hover{background:var(--well)}
+.sw input{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;border-radius:50%;background:var(--c);cursor:pointer;transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
+.sw:hover input{transform:scale(1.15)}
+.sw input:checked{transform:scale(1.3);box-shadow:0 3px 8px color-mix(in srgb,var(--c) 55%,transparent)}
+.sw input:focus-visible{outline:2px solid var(--moon);outline-offset:4px}
+.sw .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cur{color:var(--moon);font-size:13px;min-width:4.5em}
+
+/* hero */
+.hero{padding-block:88px 40px}
+.eyebrow{color:var(--mist);font-size:14px;font-weight:600;letter-spacing:.02em;margin:0 0 14px}
+h1{font-size:52px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:0;max-width:16ch}
+h1 span{color:var(--accent);transition:color .4s}
+.lead{color:var(--mist);font-size:19px;max-width:60ch;margin:22px 0 0}
+.rules{display:flex;flex-wrap:wrap;gap:8px 22px;margin:26px 0 0;padding:0;list-style:none;color:var(--mist);font-size:14px}
+.rules li{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.hero-stage{margin-top:48px}
+
+/* index */
+.index{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:56px 0 0;padding:0;list-style:none;counter-reset:i}
+.index li{display:flex;scroll-margin-block:120px}
+.index a{flex:1;align-content:start;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;padding:18px 20px;text-decoration:none;background:#0a0c16;transition:background .2s}
+.index li:first-child a{border-radius:14px 0 0 0}.index li:nth-child(3) a{border-radius:0 14px 0 0}
+.index li:nth-child(4) a{border-radius:0 0 0 14px}.index li:last-child a{border-radius:0 0 14px 0}
+.index a:hover{background:var(--well)}
+.index a:hover .effort{background:var(--accent);color:var(--field)}
+.effort{transition:background .2s,color .2s}
+.index a:hover .n{color:var(--accent)}
+.index .t{transition:transform .25s ease}
+.index a:hover .t{transform:translateX(4px)}
+.index .n{color:var(--mist);font-size:13px;font-weight:600;padding-top:2px;transition:color .2s}
+.index .t{font-weight:600;font-size:16px}
+.index .d{grid-column:2;color:var(--mist);font-size:14px;line-height:1.45}
+.effort{display:inline-grid;place-items:center;min-width:26px;height:22px;padding:0 8px;border-radius:99px;background:var(--well);color:var(--moon);font-size:12px;font-weight:700}
+
+/* ideas */
+.idea{padding-block:104px 0}
+.idea-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:56px;align-items:start}
+.idea .num{color:var(--mist);font-size:14px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.idea h2{font-size:30px;line-height:1.15;letter-spacing:-.01em;margin:0 0 22px;font-weight:700}
+.idea dl{margin:0}
+.idea dt{color:var(--mist);font-size:13px;font-weight:600;letter-spacing:.02em;margin:18px 0 4px}
+.idea dt:first-child{margin-top:0}
+.idea dd{margin:0;font-size:16px;line-height:1.55}
+.idea dd.prob{font-size:17px}
+.idea dd kbd,.kbd{font:600 12px/1 var(--round);background:var(--well);color:var(--moon);padding:3px 6px;border-radius:5px;white-space:nowrap}
+.mocks{display:grid;gap:18px;min-width:0;position:sticky;top:84px}
+figure{margin:0;min-width:0}
+figcaption{color:var(--mist);font-size:13px;margin-top:10px;line-height:1.45}
+figcaption b{color:var(--moon);font-weight:600}
+
+/* stage: desktop + 1512pt menu bar, cropped not scaled */
+.stage{position:relative;background:var(--desk);border-radius:14px;overflow:hidden;height:var(--h,120px)}
+.slice{position:absolute;top:0;left:50%;width:1512px;height:100%;transform:translateX(-50%)}
+.mb{height:32px;background:#0b0c12;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px;color:#d6d9e6}
+.mb .l{display:flex;gap:20px;position:absolute;right:calc(50% + 190px)}.mb .l b{font-weight:700}
+.mb .r{display:flex;gap:16px;align-items:center;color:#d6d9e6;position:absolute;left:calc(50% + 190px)}
+.scale-note{display:none}
+.hero-loupe{position:absolute;top:62px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
+.hero-loupe .lz{zoom:3}
+.hero-loupe .cap{font-size:12px}
+
+/* notch surfaces */
+.notch,.drop,.panel{position:absolute;top:0;left:50%;transform:translateX(-50%);background:#000;color:var(--moon)}
+.notch::before,.notch::after,.drop::before,.drop::after,.panel::before,.panel::after{content:"";position:absolute;top:0;width:10px;height:10px}
+.notch::before,.drop::before,.panel::before{left:-10px;background:radial-gradient(circle at 0 100%,transparent 9.5px,#000 10px)}
+.notch::after,.drop::after,.panel::after{right:-10px;background:radial-gradient(circle at 100% 100%,transparent 9.5px,#000 10px)}
+.notch{width:275px;height:32px;border-radius:0 0 11px 11px;display:flex;justify-content:space-between}
+.ear{width:45px;height:32px;display:flex;align-items:center;justify-content:center;gap:5px}
+.ear-t{font-size:11px;font-weight:600;color:var(--mist)}
+.pips{display:grid;grid-template-columns:repeat(3,4px);gap:3px}
+.pip{width:4px;height:4px;border-radius:50%;background:var(--c,var(--accent))}
+.pip.a{--c:var(--amber)}.pip.s{--c:var(--slate)}.pip.w{--c:var(--accent)}
+.hold{width:5px;height:5px;border-radius:50%;background:var(--amber)}
+
+.drop{border-radius:0 0 22px 22px;background:linear-gradient(180deg,#000 0,#000 32px,#0e1328 60px,var(--field) 100px,#080a14 100%);box-shadow:0 6px 12px rgba(0,0,0,.7);padding:40px 18px 16px}
+.panel{width:450px;height:450px;border-radius:0 0 26px 26px;background:linear-gradient(180deg,#000 0,#000 8%,var(--lift) 20%,var(--field) 42%,#07090f 100%);box-shadow:0 6px 12px rgba(0,0,0,.7);overflow:visible}
+
+/* creatures (glow pets) */
+.pet{--s:22px;--c:var(--accent);position:relative;display:inline-block;flex:none;width:var(--s);height:calc(var(--s)*.86);border-radius:calc(var(--s)*.46)/calc(var(--s)*.42);background:var(--c);
+  box-shadow:0 calc(var(--s)*.14) calc(var(--s)*.45) color-mix(in srgb,var(--c) 60%,transparent);transition:background .4s,box-shadow .4s}
+.pet::before,.pet::after{content:"";position:absolute;top:34%;width:calc(var(--s)*.11);height:calc(var(--s)*.26);border-radius:99px;background:var(--field);transform-origin:50% 50%}
+.pet::before{left:29%}.pet::after{right:29%}
+.pet.idle{--c:var(--slate)}.pet.sleep{--c:var(--deep)}
+.pet.idle::before,.pet.idle::after,.pet.sleep::before,.pet.sleep::after{height:1px;top:50%}
+.pet.need{--c:var(--amber)}
+.bang{position:absolute;top:calc(var(--s)*-.2);right:calc(var(--s)*-.2);width:calc(var(--s)*.44);height:calc(var(--s)*.44);border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px var(--field);display:grid;place-items:center;font:800 calc(var(--s)*.32)/1 var(--round);color:var(--field)}
+@keyframes breathe{0%,100%{box-shadow:0 calc(var(--s)*.14) calc(var(--s)*.45) color-mix(in srgb,var(--c) 25%,transparent)}50%{box-shadow:0 calc(var(--s)*.14) calc(var(--s)*.45) color-mix(in srgb,var(--c) 85%,transparent)}}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -2.5px}}
+@keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.1)}}
+.pet:not(.idle):not(.sleep){animation:breathe 2.4s ease-in-out infinite}
+.pet:not(.idle):not(.sleep)::before,.pet:not(.idle):not(.sleep)::after{animation:blink 4.3s infinite}
+.pet.need{animation:breathe 1.6s ease-in-out infinite,bob 1.2s ease-in-out infinite}
+.pet.held{animation:none}
+
+/* loupe: ears only, magnified */
+.loupe{display:flex;flex-wrap:wrap;gap:20px 28px;padding:22px 24px;background:var(--desk);border-radius:14px}
+.loupe>div{display:flex;flex-direction:column;align-items:center;gap:10px}
+.lz{zoom:2;display:flex;background:#000;border-radius:0 0 9px 9px}
+.lz .gap{width:14px;background:repeating-linear-gradient(90deg,#000 0 2px,#0b0c12 2px 4px)}
+.loupe span.cap{font-size:12px}
+
+/* panel chrome */
+.p-head{display:flex;justify-content:space-between;padding:4px 14px 0;height:36px}
+.p-head div{display:flex;gap:8px}
+.hb{width:30px;height:30px;border-radius:50%;background:#141829;display:grid;place-items:center}
+.hb svg{width:14px;height:14px;stroke:var(--mist);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:flex;align-items:center;gap:2px;padding:4px 12px 0;height:30px}
+.tab{height:22px;padding:0 10px;border-radius:99px;font-size:11px;font-weight:600;color:var(--mist);display:flex;align-items:center}
+.tab.on{background:var(--well);color:var(--moon)}
+.guide{margin-left:auto;font-size:11px;font-weight:500;color:var(--mist);padding-right:4px}
+.guide.amber{color:var(--amber)}
+.pbody{padding:10px 24px 0}
+.lab{font-size:11px;font-weight:600;color:var(--mist)}
+.cap{font-size:10px;color:var(--mist);font-variant-numeric:tabular-nums}
+.flock{display:flex;justify-content:space-around;align-items:flex-end;height:46px;position:relative;margin:0 0 6px}
+.flock::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:color-mix(in srgb,var(--deep) 50%,transparent)}
+.flock>div{display:flex;flex-direction:column;align-items:center;padding-bottom:6px}
+.names{display:flex;justify-content:space-around;text-align:center;margin-bottom:12px}
+.names div{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:76px}
+.names .lab{color:var(--moon)}.names .sel .lab{background:var(--well);padding:1px 6px;border-radius:6px}
+.names .need .lab{color:var(--amber)}
+.row{display:grid;grid-template-columns:5px 1fr auto;gap:10px;align-items:baseline;padding:5px 0}
+.row .b{width:5px;height:5px;border-radius:50%;background:var(--slate);transform:translateY(-2px)}
+.row .b.run{background:var(--accent)}.row .b.fail{background:var(--red)}
+.row .h{font-size:13px;font-weight:600}
+.row .h em{font-weight:400;font-size:12px;color:var(--slate);font-style:italic;margin-left:6px}
+.row .st{font-size:12px;color:var(--mist)}
+.row .st.fail{color:var(--red)}
+
+/* drop contents */
+.ask{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.ask .who{font-size:11px;font-weight:600;color:var(--amber);transition:color .3s}
+.ask .what{font-size:13px;font-weight:600;line-height:1.3}
+.ask .wait{font-size:11px;color:var(--mist);align-self:start;padding-top:2px}
+.cmd{margin:10px 0 0;background:var(--well);border-radius:6px;padding:8px 10px;font-size:12.5px;line-height:1.4;color:var(--moon)}
+.cmd .why{display:block;color:var(--mist);font-size:11px;margin-top:3px}
+.keys{display:flex;gap:6px;margin-top:10px;flex-wrap:nowrap}
+.key{font:600 11px/1 var(--round);color:var(--moon);background:#121733;border:0;border-radius:99px;height:24px;padding:0 10px 0 4px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;transition:background .2s,transform .2s}
+.key kbd{font:600 10px/1 var(--round);background:var(--black);color:var(--mist);border-radius:99px;padding:4px 6px;min-width:18px;text-align:center}
+.key:hover{background:#26305e;transform:translateY(-2px)}
+.key:hover kbd{color:var(--moon)}
+.key.ghost{background:transparent;margin-left:auto}
+.key.ghost:hover{background:#121733}
+.opts{display:grid;gap:4px;margin-top:10px}
+.opt{display:flex;align-items:center;gap:8px;font-size:12.5px;background:#0f1430;border-radius:6px;padding:6px 8px}
+.opt kbd{font:600 10px/1 var(--round);background:#000;color:var(--mist);border-radius:4px;padding:3px 5px}
+.result{font-size:11px;color:var(--mist);margin-top:10px;min-height:14px}
+
+/* timeline */
+.axis{display:grid;grid-template-columns:96px 1fr;font-size:10px;color:var(--slate);margin:2px 0 4px}
+.axis div:last-child{display:flex;justify-content:space-between}
+.tl{display:grid;gap:7px}
+.tlr{display:grid;grid-template-columns:96px 1fr;align-items:center;height:36px}
+.tlr .who{display:flex;align-items:center;gap:7px;min-width:0}
+.tlr .who span{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.tlr .who .lab{color:var(--moon)}
+.tlr.need .who .lab{color:var(--amber)}
+.track{position:relative;height:30px}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:color-mix(in srgb,var(--deep) 60%,transparent)}
+.seg{position:absolute;top:50%;height:8px;transform:translateY(-50%);border-radius:99px}
+.seg.w{background:color-mix(in srgb,var(--accent) 88%,transparent)}
+.seg.a{background:var(--amber);height:10px}
+.seg.i{background:var(--slate);height:2px;opacity:.7}
+.tick{position:absolute;top:50%;width:2px;height:14px;transform:translate(-1px,-50%);background:var(--red);border-radius:1px}
+.now{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--mist);opacity:.55}
+.tip{position:absolute;top:26px;transform:translateX(-12%);background:#1a2040;color:var(--moon);font-size:11px;line-height:1.35;padding:6px 9px;border-radius:7px;white-space:nowrap;z-index:2;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.tip b{font-weight:600}.tip span{color:var(--mist)}
+.legend{display:flex;gap:14px;font-size:10px;color:var(--mist);margin-top:56px;align-items:center}
+.legend i{display:inline-block;width:12px;height:5px;border-radius:99px;margin-right:5px;vertical-align:middle}
+
+/* pace */
+.use{margin-top:14px;display:grid;gap:13px}
+.uh{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--moon);margin-bottom:5px}
+.uh span{color:var(--mist);font-weight:500}
+.bar{position:relative;height:6px;border-radius:99px;background:#151a33;overflow:visible}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}
+.proj{position:absolute;top:0;bottom:0;border-radius:0 99px 99px 0;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c,var(--accent)) 45%,transparent) 0 3px,transparent 3px 6px)}
+.pace{position:absolute;top:-4px;width:2px;height:14px;border-radius:1px;background:var(--moon)}
+.lim{position:absolute;right:-1px;top:-4px;width:2px;height:14px;background:var(--mist);border-radius:1px}
+.ut{font-size:11px;color:var(--mist);margin-top:5px}
+.ut b{color:var(--moon);font-weight:600}
+.ut .over{color:var(--red);font-weight:600}
+
+/* focus */
+.dg .dh{margin:0;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.dg .dh span{font-size:11px;font-weight:500;color:var(--mist)}
+.dg ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.dg li{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;font-size:12px}
+.dg li .s{color:var(--mist);font-size:11px}
+.dg .thru{margin-top:10px;font-size:11px;color:var(--mist);background:#0f1430;border-radius:6px;padding:7px 9px}
+
+/* accent */
+.hue{position:relative;height:14px;border-radius:99px;margin:20px 0 52px;background:linear-gradient(90deg,hsl(0 85% 72%),hsl(60 85% 72%),hsl(120 85% 72%),hsl(180 85% 72%),hsl(240 85% 72%),hsl(300 85% 72%),hsl(360 85% 72%))}
+.band{position:absolute;top:-6px;bottom:-6px;background:repeating-linear-gradient(135deg,rgba(5,6,12,.85) 0 4px,rgba(5,6,12,.55) 4px 8px);border-radius:4px}
+.band span{position:absolute;top:100%;margin-top:6px;font-size:11px;color:var(--mist);white-space:nowrap}
+.mark{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);background:var(--c);box-shadow:0 0 0 2px var(--page)}
+.mark.on{width:20px;height:20px;box-shadow:0 0 0 3px var(--moon)}
+.check{width:100%;border-collapse:collapse;font-size:14px}
+.check th{text-align:left;color:var(--mist);font-weight:600;font-size:12px;padding:0 10px 10px;letter-spacing:.02em}
+.check td{padding:0;border-top:1px solid var(--rule)}
+.check td>*{padding:10px}
+.check button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;cursor:pointer;width:100%;padding:10px;border-radius:8px;transition:background .2s}
+.check button:hover{background:var(--well)}
+.check button .dot{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.check button:hover .dot{transform:scale(1.35)}
+.check button:focus-visible{outline:2px solid var(--moon)}
+.check tr.on button{background:var(--well)}
+.check .hx{color:var(--mist);font-size:12px;font-variant-numeric:tabular-nums}
+.earcell{display:inline-flex;align-items:center;justify-content:center;width:45px;height:32px;background:#000;border-radius:0 0 8px 8px}
+.deg{font-variant-numeric:tabular-nums;color:var(--moon)}
+
+/* considered + jury */
+.later{padding-block:104px 0}
+.later h2,.jury h2{font-size:24px;margin:0 0 16px}
+.later ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.later li{color:var(--mist);font-size:15px}
+.later li b{display:block;color:var(--moon);margin-bottom:4px}
+.jury{padding-block:104px 0}
+.jury .note{color:var(--mist);font-size:14px;margin:0 0 24px;max-width:70ch}
+.jgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+.jt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.jt th,.jt td{padding:8px 10px;text-align:left;border-top:1px solid var(--rule)}
+.jt thead th{border-top:0;color:var(--mist);font-size:12px;font-weight:600}
+.jt td:nth-child(n+2),.jt th:nth-child(n+2){text-align:right}
+.jt tr.sum td{font-weight:700;color:var(--moon)}
+.jt .up{color:var(--accent)}
+.fixes{margin:0;padding-left:22px;display:grid;gap:10px;font-size:14px;color:var(--mist)}
+.fixes b{color:var(--moon);font-weight:600}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px;background:var(--well);color:var(--moon)}
+.tag.done{background:color-mix(in srgb,var(--accent) 22%,var(--well))}
+@media (max-width:980px){.jgrid{grid-template-columns:1fr}}
+footer{padding-block:96px 64px;color:var(--mist);font-size:13px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+@media (max-width:980px){
+  .idea-grid{grid-template-columns:1fr;gap:28px}
+  .mocks{position:static}
+  .index{grid-template-columns:1fr 1fr}
+  .index li a{border-radius:0!important}
+  .later ul{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  .wrap{padding:0 16px}
+  .top .wrap{height:56px}
+  .brand small,.cur{display:none}
+  .switch{gap:2px}
+  .sw{width:30px;height:30px}
+  .hero{padding-block:48px 24px}
+  h1{font-size:36px}
+  .lead{font-size:17px}
+  .index{grid-template-columns:1fr}
+  .idea,.later{padding-top:72px}
+  .idea h2{font-size:25px}
+  .zoom{zoom:.76}
+  .zoom .key{height:32px}
+  .scale-note{display:inline}
+  .check th:nth-child(3),.check td:nth-child(3){display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#ideas">Skip to the ideas</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="pet" style="--s:18px" aria-hidden="true"></span>NotchDeck <small>design ideas</small></a>
+    <fieldset class="switch" id="switch">
+      <legend>Accent</legend>
+    </fieldset>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap" aria-labelledby="h1">
+    <p class="eyebrow">NotchDeck · concept · December 2026</p>
+    <h1 id="h1">What more the notch can do for <span>your agents</span></h1>
+    <p class="lead">Six ideas that build on the night look and the creatures. None of them replaces either. Every mock is drawn at true size: a 185 × 32 pt hardware notch with its ears on a 1512 pt menu bar, and the 450 × 450 pt panel. Narrow screens crop the menu bar; only the panel is scaled down.</p>
+    <ul class="rules">
+      <li><i class="dot" style="background:var(--accent)"></i>Accent: alive, working (yours to choose)</li>
+      <li><i class="dot" style="background:var(--amber)"></i>Amber: an agent needs you, nothing else</li>
+      <li><i class="dot" style="background:var(--slate)"></i>Slate: resting or done</li>
+      <li><i class="dot" style="background:var(--red)"></i>Red: failures only</li>
+    </ul>
+
+    <figure class="hero-stage">
+      <div class="stage" style="--h:206px" aria-hidden="true">
+        <div class="slice">
+          <div class="mb"><div class="l"><b>Terminal</b><span>Shell</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></div><div class="r tnum"><span>Fri 4 Dec</span><span>14:32</span></div></div>
+          <div class="notch">
+            <div class="ear"><span class="pet need" style="--s:15px"><span class="bang">!</span></span></div>
+            <div class="ear"><span class="pips"><i class="pip a"></i><i class="pip a"></i><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip s"></i></span></div>
+          </div>
+          <div class="hero-loupe"><div class="lz"><div class="ear"><span class="pet need" style="--s:15px"><span class="bang">!</span></span></div><i class="gap"></i><div class="ear"><span class="pips"><i class="pip a"></i><i class="pip a"></i><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip s"></i></span></div></div><span class="cap">the same two ears at 3×</span></div>
+        </div>
+      </div>
+      <figcaption><b>Idea 1 in place.</b> Top: the closed notch at true size. Below: its ears magnified. Six sessions: two need you, three are working, one is resting. You can read that without opening the panel.</figcaption>
+    </figure>
+
+    <ol class="index" id="ideas">
+      <li><a href="#tally"><span class="n">01</span><span class="t">Fleet tally in the ear</span><span class="effort">S</span><span class="d">The closed notch counts every session, not just one.</span></a></li>
+      <li><a href="#answer"><span class="n">02</span><span class="t">Answer from the notch</span><span class="effort">M</span><span class="d">The ask drops out of the notch and you answer with one key.</span></a></li>
+      <li><a href="#timeline"><span class="n">03</span><span class="t">Fleet timeline</span><span class="effort">M</span><span class="d">The last hour of every agent, one row each.</span></a></li>
+      <li><a href="#pace"><span class="n">04</span><span class="t">Pace, not just percent</span><span class="effort">S</span><span class="d">Usage says when you will hit the limit, per provider.</span></a></li>
+      <li><a href="#focus"><span class="n">05</span><span class="t">Focus holds the interruptions</span><span class="effort">M</span><span class="d">Asks wait quietly while you focus, then arrive as one digest.</span></a></li>
+      <li><a href="#accent"><span class="n">06</span><span class="t">Night plus one accent</span><span class="effort">S</span><span class="d">Pick the working colour; amber can never be picked.</span></a></li>
+    </ol>
+  </section>
+
+  <!-- 01 -->
+  <section class="idea wrap" id="tally" aria-labelledby="t1">
+    <div class="idea-grid">
+      <div>
+        <p class="num">01 <span class="effort">S</span></p>
+        <h2 id="t1">Fleet tally in the ear</h2>
+        <dl>
+          <dt>Problem</dt>
+          <dd class="prob">The closed ear shows one creature, the active session. If another of your six agents is blocked, the closed notch can't tell you.</dd>
+          <dt>Idea</dt>
+          <dd>The creature ear shows the most urgent session's creature, followed by one pip per session: amber first, then working, then resting. Six pips fit in a 45 pt ear; past six, the last pip becomes a small count.</dd>
+          <dt>Why it matters</dt>
+          <dd>Anyone running several agents can tell "two blocked, three busy" from across the desk, which is the first product principle. It adds no new colour and no new surface.</dd>
+          <dt>Effort</dt>
+          <dd>S. The fleet state already exists; this is one view in the ear plus an ordering rule.</dd>
+        </dl>
+      </div>
+      <div class="mocks">
+        <figure>
+          <div class="stage" style="--h:64px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:32</span></div></div>
+            <div class="notch"><div class="ear"><span class="pet" style="--s:15px"></span></div><div class="ear"><span class="pips"><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip s"></i></span></div></div>
+          </div></div>
+          <figcaption><b>All working.</b> Five sessions: four working, one resting. The creature takes the colour of the busiest state.</figcaption>
+        </figure>
+        <figure>
+          <div class="stage" style="--h:64px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:36</span></div></div>
+            <div class="notch"><div class="ear"><span class="pet need" style="--s:15px"><span class="bang">!</span></span></div><div class="ear"><span class="pips"><i class="pip a"></i><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip s"></i></span></div></div>
+          </div></div>
+          <figcaption><b>One blocked.</b> Same five sessions. The ear switches to the amber creature, and its pip moves to the front of the row.</figcaption>
+        </figure>
+        <figure>
+          <div class="stage" style="--h:64px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>18:05</span></div></div>
+            <div class="notch"><div class="ear"><span class="pet idle" style="--s:15px"></span></div><div class="ear"><span class="pips"><i class="pip s"></i><i class="pip s"></i><i class="pip s"></i><i class="pip s"></i><i class="pip s"></i></span></div></div>
+          </div></div>
+          <figcaption><b>Evening.</b> All five have finished: five slate pips and a resting creature.</figcaption>
+        </figure>
+        <figure>
+          <div class="loupe" aria-hidden="true">
+            <div><div class="lz"><div class="ear"><span class="pet" style="--s:15px"></span></div><i class="gap"></i><div class="ear"><span class="pips"><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip s"></i></span></div></div><span class="cap">all working</span></div>
+            <div><div class="lz"><div class="ear"><span class="pet need" style="--s:15px"><span class="bang">!</span></span></div><i class="gap"></i><div class="ear"><span class="pips"><i class="pip a"></i><i class="pip w"></i><i class="pip w"></i><i class="pip w"></i><i class="pip s"></i></span></div></div><span class="cap">one blocked</span></div>
+            <div><div class="lz"><div class="ear"><span class="pet idle" style="--s:15px"></span></div><i class="gap"></i><div class="ear"><span class="pips"><i class="pip s"></i><i class="pip s"></i><i class="pip s"></i><i class="pip s"></i><i class="pip s"></i></span></div></div><span class="cap">evening</span></div>
+          </div>
+          <figcaption><b>The two ears at 2×</b>, with the hardware notch between them left out. The three mocks above are true size.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="idea wrap" id="answer" aria-labelledby="t2">
+    <div class="idea-grid">
+      <div>
+        <p class="num">02 <span class="effort">M</span></p>
+        <h2 id="t2">Answer from the notch</h2>
+        <dl>
+          <dt>Problem</dt>
+          <dd class="prob">To answer a blocked agent today, you open the panel and read a row truncated to one line ("project-a #1 - tighten the notch ed…"). The command you are approving is cut off.</dd>
+          <dt>Idea</dt>
+          <dd>Press <kbd>⌃⌥Space</kbd> or hover the amber ear and the oldest ask drops out of the notch. It shows who is asking, the whole command and why it is risky. <kbd>⏎</kbd> allows once, <kbd>⌥⏎</kbd> always allows it in this repo, <kbd>esc</kbd> denies. Questions get numbered options. Focus then returns to the app you were in.</dd>
+          <dt>Why it matters</dt>
+          <dd>Approving an agent becomes a two-second, keyboard-only action that never pulls you into a terminal. It works the same way for Claude Code, Codex and Devin.</dd>
+          <dt>Effort</dt>
+          <dd>M. The hook already waits for a reply and the risk rating already exists. New work: the drop state, a global hotkey and returning focus to the previous app.</dd>
+        </dl>
+      </div>
+      <div class="mocks">
+        <figure>
+          <div class="stage zoom" style="--h:226px"><div class="slice">
+            <div class="mb" aria-hidden="true"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:36</span></div></div>
+            <div class="drop" id="ask" tabindex="0" style="width:460px" role="group" aria-label="Permission request from api-server. Enter allows once, Option Enter always allows, Escape denies.">
+              <div class="ask">
+                <span class="pet need" id="askPet" style="--s:26px"><span class="bang">!</span></span>
+                <div><div class="who" id="askWho">api-server · Claude Code</div><div class="what">wants to run Bash</div></div>
+                <span class="wait tnum" id="askWait">waiting 0:42</span>
+              </div>
+              <div class="cmd">pnpm prisma migrate reset --force<span class="why">Rated danger: drops and recreates the dev database in apps/api</span></div>
+              <div class="keys">
+                <button class="key" data-act="allow"><kbd>⏎</kbd>Allow once</button>
+                <button class="key" data-act="always"><kbd>⌥⏎</kbd>Always in repo</button>
+                <button class="key" data-act="deny"><kbd>esc</kbd>Deny</button>
+                <button class="key ghost" data-act="jump"><kbd>⌘J</kbd>Terminal</button>
+              </div>
+              <div class="result" id="askResult" aria-live="polite">Try it: click a key, or focus this card and press Return or Esc.</div>
+            </div>
+          </div></div>
+          <figcaption><b>Permission.</b> The full command, the existing risk rating, and one key per answer. This card is live: try it.</figcaption>
+        </figure>
+        <figure>
+          <div class="stage zoom" style="--h:206px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:41</span></div></div>
+            <div class="drop" style="width:460px">
+              <div class="ask">
+                <span class="pet need held" style="--s:26px"><span class="bang">!</span></span>
+                <div><div class="who">docs-site · Codex</div><div class="what">Keep the /v1 redirects after the move to /docs?</div></div>
+                <span class="wait tnum">waiting 3:10</span>
+              </div>
+              <div class="opts">
+                <div class="opt"><kbd>1</kbd>Keep them for one release, then remove</div>
+                <div class="opt"><kbd>2</kbd>Remove them now and update the sitemap</div>
+                <div class="opt"><kbd>3</kbd><span style="color:var(--mist)">Type a reply…</span></div>
+              </div>
+            </div>
+          </div></div>
+          <figcaption><b>Question.</b> AskUserQuestion options become number keys; 3 opens a one-line reply field.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="idea wrap" id="timeline" aria-labelledby="t3">
+    <div class="idea-grid">
+      <div>
+        <p class="num">03 <span class="effort">M</span></p>
+        <h2 id="t3">Fleet timeline</h2>
+        <dl>
+          <dt>Problem</dt>
+          <dd class="prob">The flock shows each agent's state right now, and the feed shows one agent's recent tools. Neither shows the last hour: who was stuck, for how long, and who quietly finished.</dd>
+          <dt>Idea</dt>
+          <dd>A Timeline view in Fleet gives each session one row over the last 60 minutes. Accent bars show work, amber shows time spent waiting on you, red ticks show failed tools, and a slate line shows rest. Hover for the tool and time; click to open that point in the feed.</dd>
+          <dt>Why it matters</dt>
+          <dd>After a meeting you can see in one look what happened and what cost you time. Amber stretches are hours your agents spent blocked on you.</dd>
+          <dt>Effort</dt>
+          <dd>M. Hook events already arrive with timestamps; this needs an hour of history per session and one new view.</dd>
+        </dl>
+      </div>
+      <div class="mocks">
+        <figure>
+          <div class="stage zoom" style="--h:470px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:32</span></div></div>
+            <div class="panel">
+              <div class="p-head"><div><span class="hb"><svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></svg></span><span class="hb"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></span></div><div><span class="hb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></span><span class="hb"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div>
+              <div class="tabs"><span class="tab on">Fleet</span><span class="tab">Day</span><span class="tab">Clips</span><span class="tab">Rewrite</span><span class="tab">Dispatch</span><span class="guide amber">1 needs you · 3 busy</span></div>
+              <div class="pbody">
+                <div style="display:flex;gap:2px;margin:2px 0 12px"><span class="tab" style="height:20px">Flock</span><span class="tab on" style="height:20px">Timeline</span><span class="cap" style="margin-left:auto;align-self:center">last 60 min</span></div>
+                <div class="axis tnum"><div></div><div><span>13:35</span><span>13:50</span><span>14:05</span><span>14:20</span><span>now</span></div></div>
+                <div class="tl" id="tl"></div>
+                <div class="legend"><span><i style="background:var(--accent)"></i>working</span><span><i style="background:var(--amber)"></i>waiting on you</span><span><i style="background:var(--red);width:3px;height:10px"></i>failed tool</span><span><i style="background:var(--slate);height:2px"></i>resting</span></div>
+                <div class="cap" style="margin-top:12px;font-size:11px">Blocked on you this hour: <b style="color:var(--moon)" class="tnum">28 min</b> across 2 agents</div>
+              </div>
+            </div>
+          </div></div>
+          <figcaption><b>Timeline view</b> inside the Fleet tab. The tooltip under infra shows what hovering a bar reveals. <span class="scale-note">Shown at 76% to fit a phone.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="idea wrap" id="pace" aria-labelledby="t4">
+    <div class="idea-grid">
+      <div>
+        <p class="num">04 <span class="effort">S</span></p>
+        <h2 id="t4">Pace, not just percent</h2>
+        <dl>
+          <dt>Problem</dt>
+          <dd class="prob">The usage bar reads "8%, resets in 3h 4m". You can't tell whether that is fine, or whether you will run out at 3 pm in the middle of a refactor. Codex and Devin have limits of their own that the bar doesn't show.</dd>
+          <dt>Idea</dt>
+          <dd>Each provider gets one bar. The fill is what you've used, the hatched part is where you will be at reset at the current burn rate, and a tick marks where an even pace would put you. One line of text says what that means, for example "Hits the limit about 15:52, 18 min before reset".</dd>
+          <dt>Why it matters</dt>
+          <dd>Developers on capped plans can pace a long task, or switch work to Codex before Claude runs out, instead of finding out when a session stops.</dd>
+          <dt>Effort</dt>
+          <dd>S. Usage, cost and reset times are already polled for all three providers; this adds a projection and a layout.</dd>
+        </dl>
+      </div>
+      <div class="mocks">
+        <figure>
+          <div class="stage zoom" style="--h:470px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:32</span></div></div>
+            <div class="panel">
+              <div class="p-head"><div><span class="hb"><svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></svg></span><span class="hb"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></span></div><div><span class="hb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></span><span class="hb"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div>
+              <div class="tabs"><span class="tab on">Fleet</span><span class="tab">Day</span><span class="tab">Clips</span><span class="tab">Rewrite</span><span class="tab">Dispatch</span><span class="guide">3 busy</span></div>
+              <div class="pbody">
+                <div class="flock"><div><span class="pet"></span></div><div><span class="pet"></span></div><div><span class="pet"></span></div><div><span class="pet idle"></span></div></div>
+                <div class="names"><div class="sel"><span class="lab">web-app</span><span class="cap">busy · 34m</span></div><div><span class="lab">api-server</span><span class="cap">busy · 12m</span></div><div><span class="lab">mobile</span><span class="cap">busy · 6m</span></div><div><span class="lab">docs-site</span><span class="cap">done</span></div></div>
+                <div class="row"><i class="b run"></i><span class="h">Bash<em>pnpm test billing</em></span><span class="st">running</span></div>
+                <div class="row"><i class="b"></i><span class="h">Edit<em>src/routes/billing.ts</em></span><span class="st">Completed</span></div>
+                <div class="use">
+                  <div><div class="uh">Claude · 5-hour window <span class="tnum">41% · resets 16:10</span></div>
+                    <div class="bar"><div class="fill" style="width:41%"></div><div class="proj" style="left:41%;right:0;--c:var(--red)"></div><i class="pace" style="left:57%"></i></div>
+                    <div class="ut tnum"><span class="over">Hits the limit about 15:52</span>, 18 min before reset</div></div>
+                  <div><div class="uh">Codex · weekly <span class="tnum">18% · resets Mon</span></div>
+                    <div class="bar"><div class="fill" style="width:18%"></div><div class="proj" style="left:18%;width:28%"></div><i class="pace" style="left:52%"></i><i class="lim"></i></div>
+                    <div class="ut tnum">On pace for <b>46%</b> by Monday: room to hand it work</div></div>
+                  <div><div class="uh">Devin · today <span class="tnum">6.2 of 25 ACUs · $13.64</span></div>
+                    <div class="bar"><div class="fill" style="width:25%"></div><div class="proj" style="left:25%;width:17%"></div><i class="pace" style="left:60%"></i><i class="lim"></i></div>
+                    <div class="ut tnum">On pace for <b>10.5 ACUs</b> by midnight</div></div>
+                </div>
+              </div>
+            </div>
+          </div></div>
+          <figcaption><b>Fleet footer</b> with one pace bar per provider. The white tick marks even pace. Red appears only when the projection crosses the limit, which matches the existing 80%-and-up rule. <span class="scale-note">Panel scaled to 76% on this screen.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="idea wrap" id="focus" aria-labelledby="t5">
+    <div class="idea-grid">
+      <div>
+        <p class="num">05 <span class="effort">M</span></p>
+        <h2 id="t5">Focus holds the interruptions</h2>
+        <dl>
+          <dt>Problem</dt>
+          <dd class="prob">The focus timer and the agents ignore each other. During a 25-minute focus block, every ask still grows, bobs and plays a sound, and every finished session still announces itself.</dd>
+          <dt>Idea</dt>
+          <dd>While focus runs (the Day timer, or a macOS Focus you pick), asks are held. The ear shows one still amber pip: no growth, no bob, no sound. Finishes are silent. When focus ends, the notch drops one digest you clear with the keys from idea 2. You decide what may break through.</dd>
+          <dt>Why it matters</dt>
+          <dd>Developers can run agents during deep work without being pulled out every few minutes, and still lose nothing. The amber pip stays true: an agent does need you, it just waits.</dd>
+          <dt>Effort</dt>
+          <dd>M. The focus state and the ask queue already exist. New work: a hold policy, the digest drop and a macOS Focus filter.</dd>
+        </dl>
+      </div>
+      <div class="mocks">
+        <figure>
+          <div class="stage" style="--h:64px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:18</span></div></div>
+            <div class="notch"><div class="ear"><span class="pet held" style="--s:15px"></span><i class="hold"></i></div><div class="ear"><span class="ear-t tnum">18:42</span></div></div>
+          </div></div>
+          <figcaption><b>During focus.</b> The left ear holds a still creature and one amber pip (api-server is waiting). The right ear is the existing focus countdown.</figcaption>
+        </figure>
+        <figure>
+          <div class="stage zoom" style="--h:296px" aria-hidden="true"><div class="slice">
+            <div class="mb"><div class="l"><b>Code</b><span>File</span><span>Edit</span></div><div class="r tnum"><span>14:37</span></div></div>
+            <div class="drop dg" style="width:460px">
+              <p class="dh">Focus done <span class="tnum">25 min · 14:12 to 14:37</span></p>
+              <ul>
+                <li><span class="pet need held" style="--s:15px"></span><span><b style="font-weight:600;color:var(--amber)">api-server</b> wants to run Bash: pnpm prisma migrate reset --force</span><span class="s tnum">14 min</span></li>
+                <li><span class="pet need held" style="--s:15px"></span><span><b style="font-weight:600;color:var(--amber)">docs-site</b> asks: keep the /v1 redirects?</span><span class="s tnum">3 min</span></li>
+                <li><span class="pet idle" style="--s:15px"></span><span>web-app, infra finished · 9 files changed</span><span class="s tnum">14:29</span></li>
+                <li><span style="display:grid;place-items:center"><i class="dot" style="background:var(--red);width:6px;height:6px"></i></span><span>mobile · Bash pnpm test ios <span style="color:var(--red)">2 failing</span></span><span class="s tnum">14:33</span></li>
+              </ul>
+              <div class="keys"><span class="key"><kbd>⏎</kbd>Answer first ask</span><span class="key"><kbd>⌘J</kbd>Open mobile</span><span class="key ghost"><kbd>esc</kbd>Later</span></div>
+              <div class="thru">Breaks through focus: asks waiting over 15 min · meetings in 5 min · agents you star</div>
+            </div>
+          </div></div>
+          <figcaption><b>When focus ends.</b> One digest replaces eleven interruptions: asks first, oldest first, then finishes and failures.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="idea wrap" id="accent" aria-labelledby="t6">
+    <div class="idea-grid">
+      <div>
+        <p class="num">06 <span class="effort">S</span></p>
+        <h2 id="t6">Night plus one accent</h2>
+        <dl>
+          <dt>Problem</dt>
+          <dd class="prob">Lime is hard-coded. Developers who ship to others want the notch to match their setup, but open-ended theming would break the One Amber Rule within a day.</dd>
+          <dt>Idea</dt>
+          <dd>Night stays the only theme. You choose one accent: the colour of a working agent, a running tool and low usage. Lime is the default, with Mint, Glacier, Lilac and Orchid as alternatives. Hues near amber or fault red, and the low-saturation blues next to idle slate, can't be picked. The switcher at the top of this page retints every mock here.</dd>
+          <dt>Why it matters</dt>
+          <dd>Developers get personal choice without losing meaning: amber still means "needs you" on every Mac that runs NotchDeck. The working, idle and needs-you states also stay easy to tell apart at 15 pt.</dd>
+          <dt>Effort</dt>
+          <dd>S. One colour token is already used everywhere; this adds a setting with five values.</dd>
+        </dl>
+      </div>
+      <div class="mocks">
+        <figure>
+          <div class="hue" id="hue" aria-hidden="true">
+            <div class="band" style="left:0;width:16.7%"><span>amber &amp; red: reserved</span></div>
+            <div class="band" style="left:94.4%;right:0"></div>
+            <div class="band" style="left:58.9%;width:10%"><span>slate: idle</span></div>
+          </div>
+          <table class="check">
+            <thead><tr><th scope="col">Accent</th><th scope="col">Working · idle · needs you, at 15 pt in the ear</th><th scope="col">From amber</th></tr></thead>
+            <tbody id="checkRows"></tbody>
+          </table>
+          <figcaption><b>The three-state check.</b> Each accent sits on the real ear beside an idle and a needs-you creature. Pick one; the needs-you creature never changes.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="later wrap" aria-labelledby="tl2">
+    <h2 id="tl2">Considered, not picked</h2>
+    <ul>
+      <li><b>First-run</b>"Connect your agents" already exists. The next step would be a live check that waits for the first hook event and shows the first creature appear. Worth doing; smaller than these six.</li>
+      <li><b>Ordering the flock by urgency</b>Ideas 1 and 2 already cover it. In the panel, the creatures would follow the same order as the pips.</li>
+      <li><b>Sound themes and more themes</b>Left out on purpose. A second palette weakens the night identity, and sound breaks focus more than it helps.</li>
+    </ul>
+  </section>
+  <section class="jury wrap" id="jury" aria-labelledby="tj">
+    <h2 id="tj">Jury</h2>
+    <p class="note">Estimate only, not affiliated with Awwwards. Scored with the jury skill by two separate blind critics on 4 Dec 2026, one page each time, from screenshots and measurements only. Pass 2 came after the pass 1 fixes. Jury estimate: about 8.2 (critic + 1.1). That offset was measured on two Site of the Day winners, so it is loose for a concept page.</p>
+    <div class="jgrid">
+      <table class="jt">
+        <thead><tr><th scope="col">Criterion</th><th scope="col">Pass 1</th><th scope="col">Pass 2</th></tr></thead>
+        <tbody>
+          <tr><td>Design (40%)</td><td>6.5</td><td class="up">7</td></tr>
+          <tr><td>Usability (30%)</td><td>6.5</td><td class="up">7</td></tr>
+          <tr><td>Creativity (20%)</td><td>7</td><td>7</td></tr>
+          <tr><td>Content (10%)</td><td>8</td><td>8</td></tr>
+          <tr class="sum"><td>Critic overall</td><td>6.75</td><td class="up">7.1</td></tr>
+          <tr><td>Semantics/SEO</td><td>7</td><td class="up">8</td></tr>
+          <tr><td>Animations/Transitions</td><td>5</td><td class="up">6</td></tr>
+          <tr><td>Accessibility</td><td>6</td><td class="up">8</td></tr>
+          <tr><td>WPO</td><td>9</td><td>9</td></tr>
+          <tr><td>Responsive</td><td>6</td><td class="up">7</td></tr>
+          <tr><td>Markup/Meta-data</td><td>7</td><td class="up">8</td></tr>
+        </tbody>
+      </table>
+      <div>
+        <h3 style="font-size:16px;margin:0 0 12px">Fixes from pass 2, most score first</h3>
+        <ol class="fixes">
+          <li><span class="tag">open</span><b>Index card hover.</b> The probe saw no change on the first card. In a direct test the fill and title do change; the probe pointer landed below the fold.</li>
+          <li><span class="tag done">done</span><b>Dead right column.</b> The mock column is now sticky beside its text.</li>
+          <li><span class="tag">open</span><b>Hero right half is empty</b> at 1440.</li>
+          <li><span class="tag done">done</span><b>Menu bars cut mid-word.</b> The bars now show whole items only.</li>
+          <li><span class="tag done">done</span><b>Phone ask card clipped</b> its last key; it now scales like the panels.</li>
+          <li><span class="tag done">done</span><b>Focus digest clipped</b> at the bottom of its frame.</li>
+          <li><span class="tag done">done</span><b>Phone header lost the "Accent" label.</b></li>
+          <li><span class="tag done">done</span><b>Tally pip counts changed between states</b> (now five in each), and the date said Thursday for a Friday.</li>
+          <li><span class="tag">open</span><b>Timeline tooltip is a still.</b> It could be made live like the ask card.</li>
+          <li><span class="tag">open</span><b>Slate captions in the mocks are 10 to 11 px at about 4.3:1.</b> That comes from the Dusk Slate token itself, so it is a design-system fix.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>NotchDeck design ideas. A concept page; every agent, path and number in the mocks is illustrative.</p>
+</footer>
+
+<script>
+(() => {
+  const ACCENTS = [
+    { id: 'lime', name: 'Lime', hex: '#e9f7a1' },
+    { id: 'mint', name: 'Mint', hex: '#9df2c6' },
+    { id: 'glacier', name: 'Glacier', hex: '#8fe6f5' },
+    { id: 'lilac', name: 'Lilac', hex: '#d8b8ff' },
+    { id: 'orchid', name: 'Orchid', hex: '#f5b0ec' },
+  ];
+  const hue = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    if (!d) return 0;
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  const AMBER = hue('#ffb454');
+  const dist = (a, b) => { const x = Math.abs(a - b) % 360; return Math.min(x, 360 - x); };
+
+  const sw = document.getElementById('switch');
+  const rows = document.getElementById('checkRows');
+  const hueBar = document.getElementById('hue');
+  const cur = document.createElement('span'); cur.className = 'cur';
+
+  ACCENTS.forEach((a) => {
+    sw.insertAdjacentHTML('beforeend',
+      `<label class="sw" style="--c:${a.hex}" title="${a.name}"><input type="radio" name="accent" value="${a.id}" aria-label="${a.name}"></label>`);
+    rows.insertAdjacentHTML('beforeend',
+      `<tr data-id="${a.id}"><td><button type="button" data-id="${a.id}"><i class="dot" style="background:${a.hex};width:12px;height:12px"></i><span>${a.name}</span><span class="hx">${a.hex}</span></button></td>
+       <td><div style="display:flex;gap:6px;align-items:center"><span class="earcell"><span class="pet" style="--s:15px;--c:${a.hex}"></span></span><span class="earcell"><span class="pet idle" style="--s:15px"></span></span><span class="earcell"><span class="pet need" style="--s:15px"><span class="bang">!</span></span></span></div></td>
+       <td><span class="deg">${Math.round(dist(hue(a.hex), AMBER))}°</span></td></tr>`);
+    hueBar.insertAdjacentHTML('beforeend', `<i class="mark" data-id="${a.id}" style="left:${(hue(a.hex) / 360) * 100}%;--c:${a.hex}"></i>`);
+  });
+  sw.appendChild(cur);
+
+  const set = (id) => {
+    const a = ACCENTS.find((x) => x.id === id) || ACCENTS[0];
+    document.documentElement.style.setProperty('--accent', a.hex);
+    sw.querySelector(`input[value="${a.id}"]`).checked = true;
+    cur.textContent = a.name;
+    rows.querySelectorAll('tr').forEach((tr) => tr.classList.toggle('on', tr.dataset.id === a.id));
+    rows.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === a.id));
+    hueBar.querySelectorAll('.mark').forEach((m) => m.classList.toggle('on', m.dataset.id === a.id));
+    try { localStorage.setItem('notchdeck-accent', a.id); } catch {}
+  };
+  sw.addEventListener('change', (e) => set(e.target.value));
+  rows.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) set(b.dataset.id); });
+  let saved = null; try { saved = localStorage.getItem('notchdeck-accent'); } catch {}
+  set(new URLSearchParams(location.search).get('accent') || saved || 'lime');
+
+  // Fleet timeline: minutes 0..60 from 13:35; now = 57.
+  const SESS = [
+    { n: 'api-server', a: 'Claude Code', m: 'need', segs: [['w', 0, 27], ['a', 27, 41], ['w', 41, 50], ['a', 50, 57]], },
+    { n: 'web-app', a: 'Claude Code', m: '', segs: [['w', 2, 18], ['i', 18, 21], ['w', 21, 57]], ticks: [44, 47] },
+    { n: 'mobile', a: 'Codex', m: '', segs: [['i', 0, 30], ['w', 30, 57]], ticks: [52] },
+    { n: 'docs-site', a: 'Codex', m: 'idle', segs: [['w', 10, 24], ['i', 24, 57]] },
+    { n: 'infra', a: 'Devin', m: '', segs: [['w', 5, 12], ['a', 12, 15], ['w', 15, 57]], tip: [13.5, '<b>13:47 to 13:50</b> · waited 3 min<br><span>Asked: which AWS region for the staging bucket?</span>'] },
+  ];
+  const pct = (m) => (m / 60) * 100;
+  document.getElementById('tl').innerHTML = SESS.map((s) => `
+    <div class="tlr ${s.m}"><div class="who"><span class="pet ${s.m}" style="--s:14px">${s.m === 'need' ? '<span class="bang">!</span>' : ''}</span><span><span class="lab">${s.n}</span><span class="cap">${s.a}</span></span></div>
+    <div class="track">${s.segs.map(([t, a, b]) => `<i class="seg ${t}" style="left:${pct(a)}%;width:${pct(b - a)}%"></i>`).join('')}
+      ${(s.ticks || []).map((t) => `<i class="tick" style="left:${pct(t)}%"></i>`).join('')}
+      <i class="now" style="left:${pct(57)}%"></i>
+      ${s.tip ? `<div class="tip" style="left:${pct(s.tip[0])}%">${s.tip[1]}</div>` : ''}</div></div>`).join('');
+
+  // Live ask card
+  const ask = document.getElementById('ask'), pet = document.getElementById('askPet');
+  const who = document.getElementById('askWho'), res = document.getElementById('askResult'), wait = document.getElementById('askWait');
+  const MSG = {
+    allow: 'Allowed once. api-server is working again.',
+    always: 'Allowed. pnpm prisma migrate will run without asking in api-server.',
+    deny: 'Denied. Claude Code was told no and will try another way.',
+    jump: 'Opened the api-server tab in your terminal.',
+  };
+  let timer;
+  const act = (k) => {
+    clearTimeout(timer);
+    res.textContent = MSG[k];
+    if (k !== 'jump') {
+      pet.classList.remove('need'); pet.querySelector('.bang').hidden = true;
+      if (k === 'deny') pet.classList.add('idle');
+      who.style.color = 'var(--mist)'; wait.textContent = 'answered';
+    }
+    timer = setTimeout(() => {
+      pet.className = 'pet need'; pet.querySelector('.bang').hidden = false;
+      who.style.color = ''; wait.textContent = 'waiting 0:42';
+      res.textContent = 'Try it: click a key, or focus this card and press Return or Esc.';
+    }, 3200);
+  };
+  ask.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); });
+  ask.addEventListener('keydown', (e) => {
+    if (e.target.closest('button') && e.key === 'Enter') return;
+    if (e.key === 'Enter') { e.preventDefault(); act(e.altKey ? 'always' : 'allow'); }
+    else if (e.key === 'Escape') { e.preventDefault(); act('deny'); }
+  });
+})();
+</script>
+</body>
+</html>
