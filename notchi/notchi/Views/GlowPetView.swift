@@ -146,6 +146,7 @@ struct FlockMember: Identifiable {
     let startedAt: Date?
     var caption: String? = nil
     var collision: String? = nil
+    var helperCount: Int = 0
     /// Found by process scan, so presence only: no activity, approvals or reply.
     var isUnhooked = false
 }
@@ -365,7 +366,7 @@ struct FlockStrip: View {
                         }
                         .foregroundColor(TerminalColors.secondaryText)
                     } else {
-                        Text(minutes >= 1 ? "\(mood.label) · \(Int(minutes))m" : mood.label)
+                        Text(Self.sessionCaption(mood: mood, minutes: minutes, helperCount: member.helperCount))
                             .panelFont(size: 10)
                             .foregroundColor(mood == .needsYou && !showsNames ? NightPalette.needsYou : TerminalColors.secondaryText)
                             .monospacedDigit()
@@ -387,10 +388,36 @@ struct FlockStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            [member.title, mood.label, member.caption, member.isUnhooked ? String(localized: "no hooks") : nil, member.collision]
+            [
+                member.title,
+                mood.label,
+                member.caption,
+                member.helperCount > 0 ? Self.helperAccessibilityLabel(count: member.helperCount) : nil,
+                member.isUnhooked ? String(localized: "no hooks") : nil,
+                member.collision,
+            ]
                 .compactMap { $0 }
                 .joined(separator: ", ")
         )
+    }
+
+    static func helperCaptionSuffix(count: Int, bundle: Bundle = .main) -> String {
+        String(localized: "+\(count)", bundle: bundle)
+    }
+
+    static func helperAccessibilityLabel(count: Int, bundle: Bundle = .main) -> String {
+        String(localized: "\(count) helpers running", bundle: bundle)
+    }
+
+    static func sessionCaption(
+        mood: PetMood,
+        minutes: Double,
+        helperCount: Int = 0,
+        bundle: Bundle = .main
+    ) -> String {
+        let base = minutes >= 1 ? "\(mood.label) · \(Int(minutes))m" : mood.label
+        guard helperCount > 0 else { return base }
+        return "\(base) · \(helperCaptionSuffix(count: helperCount, bundle: bundle))"
     }
 }
 

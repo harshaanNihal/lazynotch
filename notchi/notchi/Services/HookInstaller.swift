@@ -105,13 +105,17 @@ struct HookInstaller {
     @discardableResult
     nonisolated static func migrateOtherAccounts(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
-        excluding primaryDirectory: URL
+        excluding primaryDirectory: URL,
+        in defaults: UserDefaults = .standard
     ) -> [URL] {
-        otherAccountSettingsURLs(home: home, excluding: primaryDirectory).map { settings in
-            let account = settings.deletingLastPathComponent()
-            addAccountHooks(to: account)
-            return account
-        }
+        let excluded = ClaudeAccountStore.excludedKeys(in: defaults)
+        return otherAccountSettingsURLs(home: home, excluding: primaryDirectory, in: defaults)
+            .compactMap { settings in
+                let account = settings.deletingLastPathComponent()
+                guard !excluded.contains(ClaudeAccountStore.key(for: account)) else { return nil }
+                addAccountHooks(to: account)
+                return account
+            }
     }
 
     nonisolated static func removeFromOtherAccounts(
@@ -133,10 +137,12 @@ struct HookInstaller {
     /// typically copied from the main account. Only these are touched; adding accounts is opt-in.
     nonisolated static func otherAccountSettingsURLs(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
-        excluding primaryDirectory: URL
+        excluding primaryDirectory: URL,
+        in defaults: UserDefaults = .standard
     ) -> [URL] {
         let fileManager = FileManager.default
         let primaryPath = primaryDirectory.standardizedFileURL.resolvingSymlinksInPath().path
+        let excluded = ClaudeAccountStore.excludedKeys(in: defaults)
         let names = (try? fileManager.contentsOfDirectory(atPath: home.path)) ?? []
 
         return names
@@ -147,6 +153,7 @@ struct HookInstaller {
                 return fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
             }
             .filter { $0.standardizedFileURL.resolvingSymlinksInPath().path != primaryPath }
+            .filter { !excluded.contains(ClaudeAccountStore.key(for: $0)) }
             .map { $0.appendingPathComponent(settingsFileName) }
             .filter { isHookInstalled(in: try? Data(contentsOf: $0)) }
             .sorted { $0.path < $1.path }
@@ -174,6 +181,7 @@ struct HookInstaller {
             ("PermissionRequest", withMatcher),
             ("PreCompact", preCompactConfig),
             ("Stop", withoutMatcher),
+            ("SubagentStart", withoutMatcher),
             ("SubagentStop", withoutMatcher),
             ("SessionEnd", withoutMatcher),
         ]

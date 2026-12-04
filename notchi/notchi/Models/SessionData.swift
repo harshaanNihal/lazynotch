@@ -69,6 +69,7 @@ final class SessionData: Identifiable {
     private(set) var codexCompactionSignal: CodexCompactionSignal?
     private(set) var touchedFiles: [String: Date] = [:]
     private(set) var diffSummary: MergeGuard.DiffSummary?
+    private(set) var runningHelpers: Set<String> = []
 
     private var sleepTimer: Task<Void, Never>?
 
@@ -507,6 +508,20 @@ final class SessionData: Identifiable {
         recentEvents = []
     }
 
+    func insertRunningHelper(_ id: String) {
+        runningHelpers.insert(id)
+        lastActivity = Date()
+    }
+
+    func removeRunningHelper(_ id: String) {
+        runningHelpers.remove(id)
+        lastActivity = Date()
+    }
+
+    func clearRunningHelpers() {
+        runningHelpers.removeAll()
+    }
+
     func resetSleepTimer() {
         sleepTimer?.cancel()
         sleepTimer = Task {
@@ -524,6 +539,7 @@ final class SessionData: Identifiable {
         sleepTimer?.cancel()
         sleepTimer = nil
         isProcessing = false
+        clearRunningHelpers()
     }
 
     private func trimEvents() {
