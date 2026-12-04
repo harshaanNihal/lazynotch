@@ -413,7 +413,11 @@ final class AntigravityUsageTests: XCTestCase {
                 let items = CostDashboardView.statItems(
                     report, selected: selected, range: range, now: Date(timeIntervalSince1970: now), calendar: calendar)
                 for item in items {
-                    XCTAssertFalse((item.title + item.value + (item.subtitle ?? "")).contains("$"), "\(range)")
+                    // Values are tokens; a dollar figure only ever appears as the labelled API-price estimate.
+                    XCTAssertFalse((item.title + item.value).contains("$"), "\(range)")
+                    if let subtitle = item.subtitle, subtitle.contains("$") {
+                        XCTAssertTrue(subtitle.hasPrefix("≈ ") && subtitle.hasSuffix("at API prices"), subtitle)
+                    }
                 }
             }
             for segment in report.entries.flatMap(\.segments) {
@@ -468,5 +472,15 @@ final class AntigravityUsageTests: XCTestCase {
 
     func testModelNameDropsTheEffortLevel() {
         XCTAssertEqual(CostStatFormatter.modelName("Gemini 4 Hydrogen (High)"), "Gemini 4 Hydrogen")
+    }
+
+    func testLongGptNamesKeepTheirPrefixWhereThereIsRoom() {
+        XCTAssertEqual(CostStatFormatter.modelName("gpt-6.1-sol"), "6.1-sol")
+        XCTAssertEqual(CostStatFormatter.modelName("gpt-6.1-sol", compact: false), "GPT-6.1-sol")
+    }
+
+    func testTheFiveHourWindowIsCalledASessionLikeClaudes() {
+        let status = AntigravityStatus(payload: Data(#"{"quota":{"gemini-5h":{"remaining_fraction":0.5},"gemini-weekly":{"remaining_fraction":0.5}}}"#.utf8))
+        XCTAssertEqual(Set(status?.quotas.map(\.title) ?? []), ["Session", "Weekly"])
     }
 }

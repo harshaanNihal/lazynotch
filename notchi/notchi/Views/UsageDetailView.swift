@@ -430,6 +430,12 @@ struct UsageDetailView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
             }
+        } else if antigravity?.isConnected == true {
+            // Connected, but agy hasn't refreshed its statusline since: say what fills this in.
+            Text("Open agy to load your quota. It updates whenever agy refreshes its status line.")
+                .panelFont(size: 11)
+                .foregroundColor(TerminalColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -636,7 +642,7 @@ struct UsageDetailView: View {
             parts.insert("≈ " + CostStatFormatter.usd(report.windowCostUSD), at: 0)
         }
         if let topModel = report.topModel {
-            parts.append(CostStatFormatter.modelName(topModel))
+            parts.append(CostStatFormatter.modelName(topModel, compact: false))
         }
         return parts.joined(separator: " · ")
     }

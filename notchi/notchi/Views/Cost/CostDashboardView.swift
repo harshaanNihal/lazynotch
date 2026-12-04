@@ -26,7 +26,8 @@ enum CostStatFormatter {
     private static let gptPrefix = "GPT-"
     private static let longestPrefixedGptName = "GPT-5.5"
 
-    static func modelName(_ raw: String) -> String {
+    /// `compact`: drop "GPT-" from long GPT names so they fit a stat column; rows with room pass false.
+    static func modelName(_ raw: String, compact: Bool = true) -> String {
         var s = raw
         if let slash = s.lastIndex(of: "/") { s = String(s[s.index(after: slash)...]) }
         // Antigravity names carry the effort level ("Gemini 4 Hydrogen (High)"); the stat needs only the model.
@@ -35,7 +36,7 @@ enum CostStatFormatter {
         }
         if s.lowercased().hasPrefix("gpt") {
             let named = "GPT" + s.dropFirst(3)
-            guard named.count > longestPrefixedGptName.count, named.hasPrefix(gptPrefix) else {
+            guard compact, named.count > longestPrefixedGptName.count, named.hasPrefix(gptPrefix) else {
                 return named
             }
             return String(named.dropFirst(gptPrefix.count))
@@ -267,16 +268,16 @@ struct CostDashboardView: View {
                 (
                     selected.map { df.string(from: $0.date) } ?? String(localized: "Today"),
                     tokenOnly ? selectedTokens : CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD),
-                    tokenOnly ? String(localized: "Tokens") : String(localized: "\(selectedTokens) tokens")
+                    tokenOnly ? apiEstimate(selected?.costUSD ?? r.todayCostUSD) : String(localized: "\(selectedTokens) tokens")
                 ),
                 (
                     windowTitle,
                     tokenOnly ? windowTokens : CostStatFormatter.usd(r.windowCostUSD),
-                    tokenOnly ? String(localized: "Tokens") : String(localized: "\(windowTokens) tokens")
+                    tokenOnly ? apiEstimate(r.windowCostUSD) : String(localized: "\(windowTokens) tokens")
                 ),
                 (
                     String(localized: "Top model"),
-                    (selected.map(\.topModel) ?? r.topModel).map(CostStatFormatter.modelName) ?? "—",
+                    (selected.map(\.topModel) ?? r.topModel).map { CostStatFormatter.modelName($0) } ?? "—",
                     nil
                 ),
             ]
@@ -290,7 +291,7 @@ struct CostDashboardView: View {
                     (String(localized: "Tokens"), CostStatFormatter.tokens(selected.totalTokens), nil),
                     (
                         String(localized: "Top model"),
-                        selected.topModel.map(CostStatFormatter.modelName) ?? "—",
+                        selected.topModel.map { CostStatFormatter.modelName($0) } ?? "—",
                         nil
                     ),
                 ]
@@ -313,12 +314,17 @@ struct CostDashboardView: View {
                 (String(localized: "Tokens"), CostStatFormatter.tokens(r.windowTokens), nil),
                 (
                     String(localized: "Top model"),
-                    r.topModel.map(CostStatFormatter.modelName) ?? "—",
+                    r.topModel.map { CostStatFormatter.modelName($0) } ?? "—",
                     nil
                 ),
             ]
             return tokenOnly ? [(title, items[1].value, nil), items[2]] : items
         }
+    }
+
+    /// A token-based provider's subtitle: what the tokens would cost at API prices, never presented as spend.
+    static func apiEstimate(_ usd: Double) -> String {
+        String(localized: "≈ \(CostStatFormatter.usd(usd)) at API prices")
     }
 
     private static let modelSizingReference = "Opus 4.8"

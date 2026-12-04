@@ -8972,6 +8972,76 @@
         }
       }
     },
+    "Open agy to load your quota. It updates whenever agy refreshes its status line." : {
+      "comment" : "Antigravity usage tab, connected but no reading yet. 'agy' is the Antigravity CLI command; keep it untranslated.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quota を読み込むには agy を開いてください。agy がステータスラインを更新するたびに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "할당량을 불러오려면 agy를 여세요. agy가 상태 표시줄을 새로 고칠 때마다 업데이트됩니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở agy để tải hạn mức. Mục này cập nhật mỗi khi agy làm mới dòng trạng thái."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 agy 以加载配额。每当 agy 刷新状态栏时都会更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 agy 以載入配額。每當 agy 重新整理狀態列時都會更新。"
+          }
+        }
+      }
+    },
+    "≈ %@ at API prices" : {
+      "comment" : "Antigravity usage: an estimate of what the tokens would cost at Gemini API prices, e.g. '≈ $0.02 at API prices'.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@（API 価格換算）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@ (API 가격 기준)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@ theo giá API"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@（按 API 价格）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@（按 API 價格）"
+          }
+        }
+      }
+    },
     "Customizations reset" : {
       "localizations" : {
         "ja" : {

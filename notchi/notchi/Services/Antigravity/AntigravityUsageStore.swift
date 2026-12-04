@@ -10,6 +10,7 @@ nonisolated struct AntigravityStatus: Equatable, Sendable {
 
         var title: String {
             let key = name.hasPrefix("gemini-") ? String(name.dropFirst("gemini-".count)) : name
+            if key == "5h" { return String(localized: "Session") }  // same window Claude calls a session
             if let hours = Int(key.dropLast()), key.hasSuffix("h") {
                 return String(localized: "\(hours)-hour")
             }
