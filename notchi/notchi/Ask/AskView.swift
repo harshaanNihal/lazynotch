@@ -132,7 +132,8 @@ private struct AskActionChips: View {
                 }
             }
             .disabled(!isEnabled)
-            .opacity(isEnabled ? 1 : 0.4)
+            // Readable while waiting for a source: they show what Rewrite can do.
+            .opacity(isEnabled ? 1 : 0.55)
 
             AskChip(title: String(localized: "Edit chips…"), action: store.editUserChips)
                 .help(String(localized: "Add your own chips in rewrite-actions.json"))

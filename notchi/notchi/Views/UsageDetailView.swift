@@ -543,7 +543,7 @@ struct UsageDetailView: View {
     private static func breakdownDetail(_ report: DailyCostReport) -> String {
         var parts = [
             CostStatFormatter.usd(report.windowCostUSD),
-            String(localized: "\(CostStatFormatter.tokens(report.windowTokens)) toks"),
+            String(localized: "\(CostStatFormatter.tokens(report.windowTokens)) tokens"),
         ]
         if let topModel = report.topModel {
             parts.append(CostStatFormatter.modelName(topModel))

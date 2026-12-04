@@ -113,7 +113,7 @@ struct CostDashboardView: View {
                 CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD)
             ),
             (
-                selected.map { dayTokensTitle(dayLabel: dayFormatter.string(from: $0.date)) } ?? String(localized: "Today's tokens"),
+                selected.map { dayTokensTitle(dayLabel: dayFormatter.string(from: $0.date)) } ?? String(localized: "Tokens"),
                 CostStatFormatter.tokens(selected?.totalTokens ?? r.todayTokens)
             ),
             (String(localized: "30d"), CostStatFormatter.usd(r.windowCostUSD)),
@@ -206,7 +206,7 @@ struct CostDashboardView: View {
     nonisolated static func dayTokensTitle(dayLabel: String, bundle: Bundle = .main) -> String {
         String(
             localized: "cost.dayTokensTitle",
-            defaultValue: "\(dayLabel) toks",
+            defaultValue: "\(dayLabel) tokens",
             bundle: bundle,
             comment: "Token column title for a hovered day. Translations may omit the date: the column beside it already shows it."
         )

@@ -204,6 +204,7 @@ struct FlockStrip: View {
                     if showsNames {
                         Text(member.title)
                             .panelFont(size: 11, weight: .semibold)
+                            .truncationMode(.middle)
                             .foregroundColor(mood == .needsYou ? NightPalette.needsYou : NightPalette.ink)
                     }
                     if let collision = member.collision {

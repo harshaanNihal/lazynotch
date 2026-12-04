@@ -132,7 +132,7 @@ final class LocalizationCoverageTests: XCTestCase {
     func testHoveredDayTokenTitleShowsTheDateInEnglishAndOmitsItInTranslations() throws {
         let dayLabel = "Dec 28"
         let expectedTitles = [
-            "en": "Dec 28 toks",
+            "en": "Dec 28 tokens",
             "ja": "トークン",
             "ko": "토큰",
             "vi": "Token",

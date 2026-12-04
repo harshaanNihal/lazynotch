@@ -501,7 +501,7 @@ struct PanelSettingsView: View {
             return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glow)
         case .needsApproval:
             return StatusBadge(
-                text: includeProvider ? String(localized: "Codex Needs Approval") : String(localized: "Needs Approval"),
+                text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),
                 color: TerminalColors.secondaryText
             )
         case .disabled:
