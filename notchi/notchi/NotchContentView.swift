@@ -85,10 +85,10 @@ struct NotchContentView: View {
 
     private func sessionForSprite(_ content: NotchSlotContent, excluding excluded: AgentProvider?) -> SessionData? {
         switch content {
-        case .claude: sessionStore.latestSession(for: .claude)
-        case .codex: sessionStore.latestSession(for: .codex)
-        case .devin: sessionStore.latestSession(for: .devin)
-        case .latest: sessionStore.latestSession(excluding: excluded)
+        case .claude: sessionStore.leadSession(for: .claude)
+        case .codex: sessionStore.leadSession(for: .codex)
+        case .devin: sessionStore.leadSession(for: .devin)
+        case .latest: sessionStore.leadSession(excluding: excluded)
         case .nothing, .ring, .agenda: nil
         }
     }
@@ -385,6 +385,16 @@ struct NotchContentView: View {
             case "rewrite": showAskPage()
             case "day": showAskPage(); auxPage = .planner
             case "dispatch": showAskPage(); auxPage = .dispatch
+            #if DEBUG
+            // Screenshots only: the usage dashboard and settings have no tab of their own.
+            case "usage":
+                auxPage = nil
+                usageDetailProvider = .claude
+                showingUsageDetail = true
+            case "settings":
+                auxPage = nil
+                showingPanelSettings = true
+            #endif
             default: auxPage = nil
             }
         }

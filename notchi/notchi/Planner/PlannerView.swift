@@ -552,13 +552,13 @@ private struct PlannerNotesView: View {
     var body: some View {
         TextEditor(text: $notes.text, selection: $selection)
             .scrollContentBackground(.hidden)
-            .panelFont(size: 12, design: .monospaced)
+            .panelFont(size: 13)
             .foregroundColor(TerminalColors.primaryText)
             .padding(6)
             .overlay(alignment: .topLeading) {
                 if notes.text.isEmpty {
                     Text("Jot something down")
-                        .panelFont(size: 12, design: .monospaced)
+                        .panelFont(size: 13)
                         .foregroundColor(TerminalColors.dimmedText)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)

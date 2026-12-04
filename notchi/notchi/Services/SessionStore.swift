@@ -94,6 +94,16 @@ final class SessionStore {
         sortedSessions.first { $0.provider == provider }
     }
 
+    /// The session a closed-notch creature should show: one that needs you always wins over the latest,
+    /// so a blocked agent is never hidden behind a busy one (Product Principle 1).
+    func leadSession(for provider: AgentProvider) -> SessionData? {
+        sortedSessions.first { $0.provider == provider && $0.task == .waiting } ?? latestSession(for: provider)
+    }
+
+    func leadSession(excluding provider: AgentProvider?) -> SessionData? {
+        sortedSessions.first { $0.provider != provider && $0.task == .waiting } ?? latestSession(excluding: provider)
+    }
+
     func latestSession(excluding provider: AgentProvider?) -> SessionData? {
         if let pinned = pinnedSelectedSession, pinned.provider != provider {
             return pinned
@@ -317,6 +327,15 @@ final class SessionStore {
         }
         let isShared = sessions.values.contains { $0 !== session && $0.claudeSessionName == name }
         return isShared ? "\(name) #\(number)" : name
+    }
+
+    /// A short name for tight places (the flock strip): the number only when another session shares the name.
+    func shortLabel(for session: SessionData) -> String {
+        let name = session.claudeSessionName ?? session.projectName
+        let isShared = sessions.values.contains { other in
+            other !== session && (other.claudeSessionName ?? other.projectName) == name
+        }
+        return isShared ? "\(name) #\(displaySessionNumber(for: session))" : name
     }
 
     func displayTitle(for session: SessionData) -> String {

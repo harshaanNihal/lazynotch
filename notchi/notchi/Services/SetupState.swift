@@ -51,6 +51,11 @@ final class SetupState {
         shouldInstallHooksAtLaunch(setupCompleted: defaults.bool(forKey: AppSettings.setupCompletedKey))
     }
 
+    /// Any occurrence of the home folder in free text (an activity line) shown as "~".
+    nonisolated static func abbreviatingHomeInText(_ text: String, home: String = NSHomeDirectory()) -> String {
+        text.replacingOccurrences(of: home, with: "~")
+    }
+
     nonisolated static func abbreviatingHome(
         _ url: URL,
         home: URL = FileManager.default.homeDirectoryForCurrentUser

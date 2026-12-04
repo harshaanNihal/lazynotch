@@ -469,7 +469,7 @@ struct UsageDetailView: View {
                         } label: {
                             providerBreakdownRow(
                                 name: entry.provider.displayName,
-                                color: TerminalColors.claudeOrangeDeep,
+                                color: TerminalColors.claudeTone,
                                 report: entry.report,
                                 isExpanded: isClaudeAccountsExpanded)
                                 .contentShape(Rectangle())
@@ -484,7 +484,7 @@ struct UsageDetailView: View {
                     } else {
                         providerBreakdownRow(
                             name: entry.provider.displayName,
-                            color: entry.provider == .claude ? TerminalColors.claudeOrangeDeep : entry.provider.accentColor,
+                            color: entry.provider.accentColor,
                             report: entry.report)
                     }
                 }

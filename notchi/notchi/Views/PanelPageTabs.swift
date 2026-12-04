@@ -35,11 +35,15 @@ struct PanelPageTabs: View {
             }
             Spacer(minLength: 0)
             if let summary {
-                Text(summary)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(summary.contains(String(localized: "needs you")) ? NightPalette.needsYou : TerminalColors.secondaryText)
-                    .lineLimit(1)
-                    .layoutPriority(-1)
+                let color = summary.contains(String(localized: "needs you")) ? NightPalette.needsYou : TerminalColors.secondaryText
+                ViewThatFits(in: .horizontal) {
+                    Text(summary)
+                    Text(summary.components(separatedBy: " · ").first ?? summary)
+                }
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(color)
+                .lineLimit(1)
+                .layoutPriority(-1)
             }
         }
         .frame(height: Self.height * panelScale)

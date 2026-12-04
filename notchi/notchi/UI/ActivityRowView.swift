@@ -14,11 +14,11 @@ struct ActivityRowView: View {
             }
 
             if let description = event.description {
-                Text(description)
+                Text(SetupState.abbreviatingHomeInText(description))
                     .panelFont(size: 12) { $0.italic() }
                     .foregroundColor(TerminalColors.dimmedText)
                     .lineLimit(1)
-                    .truncationMode(.tail)
+                    .truncationMode(.middle)
                     .padding(.leading, 13)
             }
         }

@@ -2379,6 +2379,35 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(store.latestSession(excluding: nil)?.id, second.id)
     }
 
+    func testLeadSessionShowsTheOneThatNeedsYouOverTheLatest() {
+        let store = SessionStore.shared
+        let waiting = store.process(makeEvent(sessionId: "lead-waiting", cwd: "/tmp/alpha", event: .userPromptSubmitted, status: "processing"))
+        store.process(makeEvent(sessionId: "lead-waiting", cwd: "/tmp/alpha", event: .permissionRequest, status: "waiting_for_input", tool: "Bash"))
+        let busy = store.process(makeEvent(sessionId: "lead-busy", cwd: "/tmp/beta", event: .userPromptSubmitted, status: "processing"))
+
+        XCTAssertEqual(store.latestSession(excluding: nil)?.id, busy.id, "the busy one is the latest")
+        XCTAssertEqual(store.leadSession(excluding: nil)?.id, waiting.id, "but the one that needs you leads the closed notch")
+        XCTAssertEqual(store.leadSession(for: .claude)?.id, waiting.id)
+    }
+
+    func testShortLabelNumbersOnlySessionsThatShareAName() {
+        let store = SessionStore.shared
+        let solo = store.process(makeEvent(sessionId: "label-solo", cwd: "/tmp/solo-project", event: .userPromptSubmitted, status: "processing", userPrompt: "a long prompt that must not appear in the label"))
+        let first = store.process(makeEvent(sessionId: "label-a", cwd: "/tmp/twin", event: .userPromptSubmitted, status: "processing"))
+        let second = store.process(makeEvent(sessionId: "label-b", cwd: "/tmp/twin", event: .userPromptSubmitted, status: "processing"))
+
+        XCTAssertEqual(store.shortLabel(for: solo), "solo-project")
+        XCTAssertTrue(store.shortLabel(for: first).hasPrefix("twin #"))
+        XCTAssertNotEqual(store.shortLabel(for: first), store.shortLabel(for: second))
+    }
+
+    func testHomeFolderInActivityTextShowsAsTilde() {
+        XCTAssertEqual(
+            SetupState.abbreviatingHomeInText("Editing /Users/dev/code/app/View.swift", home: "/Users/dev"),
+            "Editing ~/code/app/View.swift"
+        )
+    }
+
     private func makeEvent(
         sessionId: String,
         provider: AgentProvider = .claude,

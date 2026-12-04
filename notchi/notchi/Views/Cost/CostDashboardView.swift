@@ -113,11 +113,11 @@ struct CostDashboardView: View {
                 CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD)
             ),
             (
-                selected.map { dayTokensTitle(dayLabel: dayFormatter.string(from: $0.date)) } ?? String(localized: "Today's toks"),
+                selected.map { dayTokensTitle(dayLabel: dayFormatter.string(from: $0.date)) } ?? String(localized: "Today's tokens"),
                 CostStatFormatter.tokens(selected?.totalTokens ?? r.todayTokens)
             ),
             (String(localized: "30d"), CostStatFormatter.usd(r.windowCostUSD)),
-            (String(localized: "30d toks"), CostStatFormatter.tokens(r.windowTokens)),
+            (String(localized: "30d tokens"), CostStatFormatter.tokens(r.windowTokens)),
             (
                 String(localized: "Top model"),
                 (selected.map(\.topModel) ?? r.topModel).map(CostStatFormatter.modelName) ?? "—"
@@ -179,7 +179,7 @@ struct CostDashboardView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).panelFont(size: 10).foregroundStyle(TerminalColors.secondaryText)
                 .lineLimit(1)
-            Text(value).panelFont(size: valueSize, weight: .semibold)
+            Text(value).panelFont(size: valueSize, weight: .semibold) { $0.monospacedDigit() }
                 .foregroundStyle(TerminalColors.primaryText)
                 .lineLimit(1)
         }
@@ -373,8 +373,8 @@ struct CostSeries: Equatable {
     let color: Color
 
     static let providers: [CostSeries] = [
-        CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: TerminalColors.claudeOrangeDeep),
+        CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: TerminalColors.claudeTone),
         CostSeries(key: CostProvider.codex.rawValue, name: AgentProvider.codex.displayName, color: TerminalColors.codexAccent),
-        CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: TerminalColors.devinAccent),
+        CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: TerminalColors.devinTone),
     ]
 }

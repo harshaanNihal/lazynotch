@@ -31,10 +31,11 @@ struct SessionRowView: View {
                     }
 
                     if let preview = session.activityPreview {
-                        Text(preview)
+                        Text(SetupState.abbreviatingHomeInText(preview))
                             .panelFont(size: 10)
                             .foregroundColor(TerminalColors.dimmedText)
                             .lineLimit(1)
+                            .truncationMode(.middle)
                     }
                 }
 
@@ -47,7 +48,8 @@ struct SessionRowView: View {
                 Button(action: onDelete) {
                     Image(systemName: "trash")
                         .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.dimmedText.opacity(isTrashHovered ? 1 : 0.9))
+                        .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
+                        .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0)
                         .frame(width: 20, height: 20)
                         .contentShape(Rectangle())
                 }

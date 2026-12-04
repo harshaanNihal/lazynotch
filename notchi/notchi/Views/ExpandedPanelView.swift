@@ -540,7 +540,7 @@ struct ExpandedPanelView: View {
         let sessions = sessionStore.sortedSessions.map { session in
             FlockMember(
                 id: session.id,
-                title: sessionStore.displayTitle(for: session),
+                title: sessionStore.shortLabel(for: session),
                 mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
                 startedAt: session.sessionStartTime,
                 collision: collisionCaption(for: session.id, in: collisions)
