@@ -11,7 +11,7 @@ You are implementing one workstream of NotchDeck, a macOS SwiftUI app that lives
 ## Commands you may run
 Only these. Anything else will be denied.
 - Build: `xcodebuild -project notchi/notchi.xcodeproj -scheme notchi -configuration Release -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO build`
-- Tests: `xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi -derivedDataPath build -only-testing:Tests/<ClassName> CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO` (repeat `-only-testing:` per class). Run the full suite (no `-only-testing`) once at the end.
+- Tests: `xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi -derivedDataPath build -only-testing:Tests/<ClassName> CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO` (repeat `-only-testing:` per class). Run only the test classes for your area (`-only-testing:`), plus `LocalizationCoverageTests` if you touched strings. The planner runs the full suite after merging.
 - Read-only helpers: `ls`, `cat`, `head`, `tail`, `grep`, `rg`, `find`, `wc`, `sed -n`.
 - Git: read-only only (`git status`, `git diff`, `git log`). Do NOT `git add`, `git commit`, `git rm` or `git mv` (your sandbox cannot write git metadata; the planner reviews and commits your work). Delete files with your file tools instead of `git rm`. Never `git push` or touch remotes.
 
@@ -28,6 +28,6 @@ Only these. Anything else will be denied.
 10. Touch only the files your plan lists as owned. If you must touch another file, make the smallest possible insertion and list it in your report. Other implementers are editing other files in parallel.
 
 ## Finish
-1. Build succeeds; your new tests pass; full suite has no new failures.
+1. Build succeeds; your new tests and the test classes for your area pass (the planner runs the full suite).
 2. Do not commit. Leave your changes in the working tree; the planner reviews the diff and commits.
 3. Write `REPORT.md` in the worktree root (do NOT commit it) containing: a proposed commit message (`<type>(<scope>): <summary>` plus a short body), files changed, what each acceptance criterion's status is (done / partial / not done + why), exact test counts (passed/failed, which failed), and anything the planner must know (deviations, risks, follow-ups).
