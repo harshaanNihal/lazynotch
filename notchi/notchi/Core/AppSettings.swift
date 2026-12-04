@@ -16,6 +16,7 @@ struct AppSettings {
     static let hideInFullscreenKey = "hideInFullscreen"
     static let expandedPanelScaleKey = "expandedPanelScale"
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"
+    static let costRangeKey = "costRange"
     static let showDaySectionKey = "showDaySection"
     static let showRewriteSectionKey = "showRewriteSection"
     static let showDispatchSectionKey = "showDispatchSection"
@@ -177,6 +178,19 @@ struct AppSettings {
 
     static func mainUsageBarPeriod(fromRaw raw: String?) -> MainUsageBarPeriod {
         MainUsageBarPeriod(rawValue: raw ?? "") ?? .session
+    }
+
+    static func costRange(in defaults: UserDefaults = .standard) -> CostRange {
+        CostRange(kindRawValue: defaults.string(forKey: costRangeKey)) ?? .last30
+    }
+
+    static func setCostRange(_ range: CostRange, in defaults: UserDefaults = .standard) {
+        defaults.set(range.kind.rawValue, forKey: costRangeKey)
+    }
+
+    static var costRange: CostRange {
+        get { costRange(in: .standard) }
+        set { setCostRange(newValue, in: .standard) }
     }
 
     static func expandedPanelScale(in defaults: UserDefaults) -> ExpandedPanelScale {

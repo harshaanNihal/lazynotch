@@ -63,12 +63,19 @@ struct CostDashboardView: View {
     /// When set, each bar segment is one of these series (a provider, a Claude account, …) instead of a model.
     var series: [CostSeries] = []
     var chartHeight: CGFloat = Self.defaultChartHeight
+    var range: CostRange = .last30
+    var calendar: Calendar = .autoupdatingCurrent
+    var now: Date = Date()
+    var onRangeChange: ((CostRange) -> Void)? = nil
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: DailyCostReport.DayEntry?
 
     private var scaledChartHeight: CGFloat { chartHeight * panelScale }
-    private var scaledStatRowHeight: CGFloat { Self.statRowHeight * panelScale }
+    private var scaledStatRowHeight: CGFloat {
+        (range.showsToday ? Self.pairedStatRowHeight : Self.statRowHeight) * panelScale
+    }
 
     private func currentEntry(_ r: DailyCostReport) -> DailyCostReport.DayEntry? {
         selected.flatMap { s in r.entries.first { $0.id == s.id } }
@@ -78,10 +85,21 @@ struct CostDashboardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+            if let onRangeChange {
+                rangeHeader(onRangeChange: onRangeChange)
+            }
             if let report {
                 statsRow(report)
                 VStack(alignment: .leading, spacing: 5) {
-                    chart(report)
+                    if Self.isEmpty(report) {
+                        Text(Self.emptyRangeMessage(range: range, now: now, calendar: calendar))
+                            .panelFont(size: 11)
+                            .foregroundStyle(TerminalColors.secondaryText)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: scaledChartHeight)
+                    } else {
+                        chart(report)
+                    }
                     if report.entries.contains(where: { $0.requestCount > 0 && $0.pricedFraction < 1 }) {
                         Text("Some models lack pricing, so cost is partial")
                             .panelFont(size: 10)
@@ -97,59 +115,226 @@ struct CostDashboardView: View {
                     .frame(height: scaledStatRowHeight + Self.sectionSpacing + scaledChartHeight)
             }
         }
+        .onChange(of: range) { _, _ in
+            selected = nil
+        }
     }
 
-    private static let statColumnWeights: [CGFloat] = [0.20, 0.19, 0.23, 0.19, 0.19]
+    @ViewBuilder
+    private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 2) {
+                ForEach(CostRange.Kind.allCases, id: \.self) { kind in
+                    RangePill(
+                        title: Self.rangeKindTitle(kind),
+                        accessibilityLabel: kind == .allTime ? String(localized: "All time") : nil,
+                        isSelected: range.kind == kind
+                    ) {
+                        if range.kind != kind {
+                            onRangeChange(CostRange.fromKind(kind))
+                        }
+                    }
+                }
+            }
+            if range.showsStepper {
+                stepperRow(onRangeChange: onRangeChange)
+            }
+        }
+    }
+
+    private static let stepperLabelWidth: CGFloat = 116
+
+    private func stepperRow(onRangeChange: @escaping (CostRange) -> Void) -> some View {
+        let isMonth = range.kind == .month
+        let prevLabel = isMonth ? String(localized: "Previous month") : String(localized: "Previous year")
+        let nextLabel = isMonth ? String(localized: "Next month") : String(localized: "Next year")
+        return HStack(spacing: 6) {
+            Button {
+                onRangeChange(range.stepped(by: -1))
+            } label: {
+                Image(systemName: "chevron.left")
+                    .panelIcon(size: 10, weight: .semibold)
+                    .foregroundStyle(TerminalColors.secondaryText)
+                    .frame(width: 20 * panelScale, height: 18 * panelScale)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(prevLabel)
+
+            Text(Self.periodLabel(range: range, now: now, calendar: calendar))
+                .panelFont(size: 11, weight: .semibold) { $0.monospacedDigit() }
+                .foregroundStyle(TerminalColors.primaryText)
+                .lineLimit(1)
+                .frame(width: Self.stepperLabelWidth * panelScale)
+
+            Button {
+                onRangeChange(range.stepped(by: 1))
+            } label: {
+                Image(systemName: "chevron.right")
+                    .panelIcon(size: 10, weight: .semibold)
+                    .foregroundStyle(range.canStepForward ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
+                    .frame(width: 20 * panelScale, height: 18 * panelScale)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!range.canStepForward)
+            .accessibilityLabel(nextLabel)
+
+            Spacer(minLength: 0)
+        }
+        .frame(height: 18 * panelScale)
+    }
+
+    private static func rangeKindTitle(_ kind: CostRange.Kind) -> LocalizedStringKey {
+        switch kind {
+        case .last7: "7D"
+        case .last30: "30D"
+        case .month: "Month"
+        case .year: "Year"
+        case .allTime: "All"
+        }
+    }
+
+    static func periodLabel(range: CostRange, now: Date, calendar: Calendar) -> String {
+        switch range {
+        case .month(let offset):
+            let current = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+            let target = calendar.date(byAdding: .month, value: offset, to: current) ?? current
+            return monthYearLongFormatter(calendar: calendar).string(from: target)
+        case .year(let offset):
+            let current = calendar.date(from: calendar.dateComponents([.year], from: now)) ?? now
+            let target = calendar.date(byAdding: .year, value: offset, to: current) ?? current
+            return yearFormatter(calendar: calendar).string(from: target)
+        case .last7:
+            return String(localized: "7d")
+        case .last30:
+            return String(localized: "30d")
+        case .allTime:
+            return String(localized: "All time")
+        }
+    }
+
+    static func emptyRangeMessage(range: CostRange, now: Date, calendar: Calendar) -> String {
+        switch range {
+        case .last7:
+            String(localized: "No usage in the last 7 days")
+        case .last30:
+            String(localized: "No usage in the last 30 days")
+        case .month, .year:
+            String(localized: "No usage in \(periodLabel(range: range, now: now, calendar: calendar))")
+        case .allTime:
+            String(localized: "No usage yet")
+        }
+    }
+
+    private static func isEmpty(_ r: DailyCostReport) -> Bool {
+        r.entries.allSatisfy { $0.requestCount == 0 && $0.costUSD == 0 && $0.totalTokens == 0 }
+    }
+
+    private static let pairedColumnWeights: [CGFloat] = [0.32, 0.34, 0.34]
+    private static let singleColumnWeights: [CGFloat] = [0.42, 0.24, 0.34]
     private static let statSpacing: CGFloat = 12
     private static let statValueBaseSize: CGFloat = 15
 
-    private static func statItems(
+    static func statItems(
         _ r: DailyCostReport,
-        selected: DailyCostReport.DayEntry?
-    ) -> [(title: String, value: String)] {
-        [
-            (
-                selected.map { dayFormatter.string(from: $0.date) } ?? String(localized: "Today"),
-                CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD)
-            ),
-            (
-                selected.map { dayTokensTitle(dayLabel: dayFormatter.string(from: $0.date)) } ?? String(localized: "Tokens"),
-                CostStatFormatter.tokens(selected?.totalTokens ?? r.todayTokens)
-            ),
-            (String(localized: "30d"), CostStatFormatter.usd(r.windowCostUSD)),
-            (String(localized: "30d tokens"), CostStatFormatter.tokens(r.windowTokens)),
-            (
-                String(localized: "Top model"),
-                (selected.map(\.topModel) ?? r.topModel).map(CostStatFormatter.modelName) ?? "—"
-            ),
-        ]
+        selected: DailyCostReport.DayEntry?,
+        range: CostRange = .last30,
+        now: Date = Date(),
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [(title: String, value: String, subtitle: String?)] {
+        switch range {
+        case .last30, .last7:
+            let df = dayFormatter(calendar: calendar)
+            let windowTitle = range == .last7 ? String(localized: "7 days") : String(localized: "30 days")
+            let selectedTokens = CostStatFormatter.tokens(selected?.totalTokens ?? r.todayTokens)
+            let windowTokens = CostStatFormatter.tokens(r.windowTokens)
+            return [
+                (
+                    selected.map { df.string(from: $0.date) } ?? String(localized: "Today"),
+                    CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD),
+                    String(localized: "\(selectedTokens) tokens")
+                ),
+                (
+                    windowTitle,
+                    CostStatFormatter.usd(r.windowCostUSD),
+                    String(localized: "\(windowTokens) tokens")
+                ),
+                (
+                    String(localized: "Top model"),
+                    (selected.map(\.topModel) ?? r.topModel).map(CostStatFormatter.modelName) ?? "—",
+                    nil
+                ),
+            ]
+        case .month, .year, .allTime:
+            if let selected {
+                let label = r.granularity == .month
+                    ? monthYearShortFormatter(calendar: calendar).string(from: selected.date)
+                    : dayFormatter(calendar: calendar).string(from: selected.date)
+                return [
+                    (label, CostStatFormatter.usd(selected.costUSD), nil),
+                    (String(localized: "Tokens"), CostStatFormatter.tokens(selected.totalTokens), nil),
+                    (
+                        String(localized: "Top model"),
+                        selected.topModel.map(CostStatFormatter.modelName) ?? "—",
+                        nil
+                    ),
+                ]
+            }
+            let title: String
+            if case .allTime = range {
+                if let earliest = r.earliestDate {
+                    let dateText = sinceFormatter(calendar: calendar).string(from: earliest)
+                    title = String(localized: "All time · since \(dateText)")
+                } else {
+                    title = String(localized: "All time")
+                }
+            } else {
+                title = periodLabel(range: range, now: now, calendar: calendar)
+            }
+            return [
+                (title, CostStatFormatter.usd(r.windowCostUSD), nil),
+                (String(localized: "Tokens"), CostStatFormatter.tokens(r.windowTokens), nil),
+                (
+                    String(localized: "Top model"),
+                    r.topModel.map(CostStatFormatter.modelName) ?? "—",
+                    nil
+                ),
+            ]
+        }
     }
 
     private static let modelSizingReference = "Opus 4.8"
 
     /// Model names are sized as the reference so a long one truncates instead of shrinking every value.
-    static func sizingValueSets(_ r: DailyCostReport) -> [[String]] {
+    static func sizingValueSets(
+        _ r: DailyCostReport,
+        range: CostRange = .last30,
+        now: Date = Date(),
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> [[String]] {
         let selections = [nil] + r.entries.filter { $0.requestCount > 0 }
         return selections.map { entry in
-            var values = statItems(r, selected: entry).map(\.value)
+            var values = statItems(r, selected: entry, range: range, now: now, calendar: calendar).map(\.value)
             values[values.count - 1] = modelSizingReference
             return values
         }
     }
 
     @ViewBuilder private func statsRow(_ r: DailyCostReport) -> some View {
-        let items = Self.statItems(r, selected: currentEntry(r))
-        let peerValues = sizingPeerReports.flatMap { Self.sizingValueSets($0) }
+        let items = Self.statItems(r, selected: currentEntry(r), range: range, now: now, calendar: calendar)
+        let peerValues = sizingPeerReports.flatMap { Self.sizingValueSets($0, range: range, now: now, calendar: calendar) }
+        let weights = range.showsToday ? Self.pairedColumnWeights : Self.singleColumnWeights
         GeometryReader { geo in
             let available = geo.size.width - Self.statSpacing * CGFloat(items.count - 1)
-            let widths = Self.statColumnWeights.map { $0 * available }
+            let widths = weights.map { $0 * available }
             let valueSize = Self.fittedValueFontSize(
-                valueSets: Self.sizingValueSets(r) + peerValues,
+                valueSets: Self.sizingValueSets(r, range: range, now: now, calendar: calendar) + peerValues,
                 widths: widths
             )
             HStack(alignment: .top, spacing: Self.statSpacing) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                    stat(item.title, item.value, valueSize: valueSize)
+                    stat(item.title, item.value, subtitle: item.subtitle, valueSize: valueSize)
                         .frame(width: widths[index], alignment: .leading)
                 }
             }
@@ -158,6 +343,7 @@ struct CostDashboardView: View {
     }
 
     private static let statRowHeight: CGFloat = 34
+    private static let pairedStatRowHeight: CGFloat = 46
 
     private static let statLayoutSafetyMargin: CGFloat = 2
 
@@ -175,13 +361,18 @@ struct CostDashboardView: View {
         return size
     }
 
-    private func stat(_ title: String, _ value: String, valueSize: CGFloat) -> some View {
+    private func stat(_ title: String, _ value: String, subtitle: String? = nil, valueSize: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).panelFont(size: 10).foregroundStyle(TerminalColors.secondaryText)
                 .lineLimit(1)
             Text(value).panelFont(size: valueSize, weight: .semibold) { $0.monospacedDigit() }
                 .foregroundStyle(TerminalColors.primaryText)
                 .lineLimit(1)
+            if let subtitle {
+                Text(subtitle).panelFont(size: 10) { $0.monospacedDigit() }
+                    .foregroundStyle(TerminalColors.secondaryText)
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -212,11 +403,63 @@ struct CostDashboardView: View {
         )
     }
 
-    private static let dayFormatter: DateFormatter = {
+    private static let defaultDayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.setLocalizedDateFormatFromTemplate("MMMd")
         return f
     }()
+
+    private static let defaultMonthYearShortFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("yyyyMMM")
+        return f
+    }()
+
+    private static func dayFormatter(calendar: Calendar) -> DateFormatter {
+        if calendar.timeZone == TimeZone.current && calendar.identifier == Calendar.current.identifier {
+            return defaultDayFormatter
+        }
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.setLocalizedDateFormatFromTemplate("MMMd")
+        return f
+    }
+
+    private static func monthYearShortFormatter(calendar: Calendar) -> DateFormatter {
+        if calendar.timeZone == TimeZone.current && calendar.identifier == Calendar.current.identifier {
+            return defaultMonthYearShortFormatter
+        }
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.setLocalizedDateFormatFromTemplate("yyyyMMM")
+        return f
+    }
+
+    private static func monthYearLongFormatter(calendar: Calendar) -> DateFormatter {
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.setLocalizedDateFormatFromTemplate("yyyyMMMM")
+        return f
+    }
+
+    private static func yearFormatter(calendar: Calendar) -> DateFormatter {
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.setLocalizedDateFormatFromTemplate("yyyy")
+        return f
+    }
+
+    private static func sinceFormatter(calendar: Calendar) -> DateFormatter {
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.setLocalizedDateFormatFromTemplate("dMMMy")
+        return f
+    }
 
     private static let unselectedDayOpacity = 0.55
 
@@ -227,10 +470,24 @@ struct CostDashboardView: View {
         selected = entry
     }
 
-    private func nearest(to date: Date, in entries: [DailyCostReport.DayEntry]) -> DailyCostReport.DayEntry? {
-        entries.min(by: {
-            abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
+    private func entry(at date: Date, in report: DailyCostReport) -> DailyCostReport.DayEntry? {
+        let unit: Calendar.Component = report.granularity == .month ? .month : .day
+        if let containing = report.entries.first(where: { entry in
+            let next = calendar.date(byAdding: unit, value: 1, to: entry.date) ?? entry.date
+            return date >= entry.date && date < next
+        }) {
+            return containing
+        }
+        return report.entries.min(by: {
+            abs(midpoint(for: $0, granularity: report.granularity).timeIntervalSince(date))
+                < abs(midpoint(for: $1, granularity: report.granularity).timeIntervalSince(date))
         })
+    }
+
+    private func midpoint(for entry: DailyCostReport.DayEntry, granularity: CostGranularity) -> Date {
+        let unit: Calendar.Component = granularity == .month ? .month : .day
+        let next = calendar.date(byAdding: unit, value: 1, to: entry.date) ?? entry.date.addingTimeInterval(Self.halfDay * 2)
+        return entry.date.addingTimeInterval(next.timeIntervalSince(entry.date) / 2)
     }
 
     private struct StackedSegment: Identifiable {
@@ -244,11 +501,11 @@ struct CostDashboardView: View {
     private static let segmentGapPixels = 1.0
     private static let hoverGracePixels: CGFloat = 12
     private static let halfDay: TimeInterval = 43_200
-    private static func xDomain(_ r: DailyCostReport) -> ClosedRange<Date> {
-        let calendar = Calendar.current
+    private static func xDomain(_ r: DailyCostReport, calendar: Calendar) -> ClosedRange<Date> {
         let start = r.entries.first?.date ?? calendar.startOfDay(for: Date())
-        let lastDay = r.entries.last?.date ?? start
-        let end = calendar.date(byAdding: .day, value: 1, to: lastDay) ?? lastDay
+        let last = r.entries.last?.date ?? start
+        let unit: Calendar.Component = r.granularity == .month ? .month : .day
+        let end = calendar.date(byAdding: unit, value: 1, to: last) ?? last
         return start ... end
     }
 
@@ -270,6 +527,13 @@ struct CostDashboardView: View {
     private static let tooltipRowSpacing: CGFloat = 3
     private static let tooltipVerticalPadding: CGFloat = 5
 
+    private func tooltipTitle(for entry: DailyCostReport.DayEntry, granularity: CostGranularity) -> String {
+        switch granularity {
+        case .day: Self.dayFormatter(calendar: calendar).string(from: entry.date)
+        case .month: Self.monthYearShortFormatter(calendar: calendar).string(from: entry.date)
+        }
+    }
+
     private func tooltipRows(
         _ e: DailyCostReport.DayEntry, r: DailyCostReport) -> [(color: Color, label: String)]
     {
@@ -287,8 +551,12 @@ struct CostDashboardView: View {
         }
     }
 
-    private func tooltip(_ rows: [(color: Color, label: String)]) -> some View {
+    private func tooltip(title: String, rows: [(color: Color, label: String)]) -> some View {
         VStack(alignment: .leading, spacing: Self.tooltipRowSpacing) {
+            Text(title)
+                .panelFont(size: 10, weight: .semibold)
+                .foregroundStyle(TerminalColors.secondaryText)
+                .lineLimit(1)
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 4) {
                     Circle().fill(row.color).frame(width: 6, height: 6)
@@ -308,21 +576,22 @@ struct CostDashboardView: View {
 
     @ViewBuilder private func chart(_ r: DailyCostReport) -> some View {
         let gap = (r.entries.map(\.costUSD).max() ?? 0) * Self.segmentGapPixels / scaledChartHeight
+        let unit: Calendar.Component = r.granularity == .month ? .month : .day
         Chart(r.entries) { e in
             ForEach(Self.stackedSegments(e, gap: gap)) { s in
                 BarMark(
-                    x: .value("Day", e.date, unit: .day),
+                    x: .value("Period", e.date, unit: unit),
                     yStart: .value("Cost", s.yStart),
                     yEnd: .value("Cost", s.yEnd))
                     .foregroundStyle(segmentColor(s.segment, reportProvider: r.provider))
                     .opacity(selected == nil || selected?.id == e.id ? 1 : Self.unselectedDayOpacity)
             }
         }
-        .chartXScale(domain: Self.xDomain(r))
+        .chartXScale(domain: Self.xDomain(r, calendar: calendar))
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .animation(.easeOut(duration: 0.15), value: selected)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: selected)
         .frame(height: scaledChartHeight)
         .chartOverlay { proxy in
             GeometryReader { geo in
@@ -337,7 +606,7 @@ struct CostDashboardView: View {
                             let x = location.x - origin.x
                             let y = location.y - origin.y
                             guard let date: Date = proxy.value(atX: x),
-                                  let entry = nearest(to: date, in: r.entries),
+                                  let entry = entry(at: date, in: r),
                                   let barTop = proxy.position(forY: entry.costUSD)
                             else {
                                 select(nil)
@@ -351,10 +620,10 @@ struct CostDashboardView: View {
                 if let selected = currentEntry(r), let plotFrame = proxy.plotFrame {
                     let rows = tooltipRows(selected, r: r)
                     if !rows.isEmpty,
-                       let barX = proxy.position(forX: selected.date.addingTimeInterval(Self.halfDay))
+                       let barX = proxy.position(forX: midpoint(for: selected, granularity: r.granularity))
                     {
                         let onLeftHalf = barX < geo[plotFrame].width / 2
-                        tooltip(rows)
+                        tooltip(title: tooltipTitle(for: selected, granularity: r.granularity), rows: rows)
                             .padding(2)
                             .frame(
                                 maxWidth: .infinity, maxHeight: .infinity,
@@ -366,6 +635,32 @@ struct CostDashboardView: View {
     }
 }
 
+private struct RangePill: View {
+    let title: LocalizedStringKey
+    var accessibilityLabel: String? = nil
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .panelFont(size: 11, weight: .semibold)
+                .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                .lineLimit(1)
+                .padding(.horizontal, 8)
+                .frame(height: 22 * panelScale)
+                .background(Capsule().fill(isSelected ? NightPalette.well : .clear))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityLabel(accessibilityLabel.map(Text.init) ?? Text(title))
+    }
+}
+
 /// A stack in a combined cost chart, keyed like the segments `DailyCostReport.combined` makes.
 struct CostSeries: Equatable {
     let key: String
@@ -373,8 +668,8 @@ struct CostSeries: Equatable {
     let color: Color
 
     static let providers: [CostSeries] = [
-        CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: TerminalColors.claudeTone),
+        CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: TerminalColors.claudeOrange),
         CostSeries(key: CostProvider.codex.rawValue, name: AgentProvider.codex.displayName, color: TerminalColors.codexAccent),
-        CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: TerminalColors.devinTone),
+        CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: TerminalColors.devinAccent),
     ]
 }
