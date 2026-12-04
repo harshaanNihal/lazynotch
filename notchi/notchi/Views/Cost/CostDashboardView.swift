@@ -189,6 +189,7 @@ struct CostDashboardView: View {
         switch kind {
         case .last7: "7D"
         case .last30: "30D"
+        case .last90: "90D"
         case .month: "Month"
         case .year: "Year"
         case .allTime: "All"
@@ -209,6 +210,8 @@ struct CostDashboardView: View {
             return String(localized: "7d")
         case .last30:
             return String(localized: "30d")
+        case .last90:
+            return String(localized: "90d")
         case .allTime:
             return String(localized: "All time")
         }
@@ -220,6 +223,8 @@ struct CostDashboardView: View {
             String(localized: "No usage in the last 7 days")
         case .last30:
             String(localized: "No usage in the last 30 days")
+        case .last90:
+            String(localized: "No usage in the last 90 days")
         case .month, .year:
             String(localized: "No usage in \(periodLabel(range: range, now: now, calendar: calendar))")
         case .allTime:
@@ -244,9 +249,13 @@ struct CostDashboardView: View {
         calendar: Calendar = .autoupdatingCurrent
     ) -> [(title: String, value: String, subtitle: String?)] {
         switch range {
-        case .last30, .last7:
+        case .last30, .last7, .last90:
             let df = dayFormatter(calendar: calendar)
-            let windowTitle = range == .last7 ? String(localized: "7 days") : String(localized: "30 days")
+            let windowTitle = switch range {
+            case .last7: String(localized: "7 days")
+            case .last90: String(localized: "90 days")
+            default: String(localized: "30 days")
+            }
             let selectedTokens = CostStatFormatter.tokens(selected?.totalTokens ?? r.todayTokens)
             let windowTokens = CostStatFormatter.tokens(r.windowTokens)
             return [

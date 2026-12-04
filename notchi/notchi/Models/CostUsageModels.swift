@@ -43,6 +43,7 @@ nonisolated enum CostGranularity: Equatable, Sendable {
 nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
     case last7
     case last30
+    case last90
     case month(offset: Int)
     case year(offset: Int)
     case allTime
@@ -50,6 +51,7 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
     enum Kind: String, CaseIterable, Codable, Hashable, Sendable {
         case last7
         case last30
+        case last90
         case month
         case year
         case allTime
@@ -59,6 +61,7 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
         switch self {
         case .last7: .last7
         case .last30: .last30
+        case .last90: .last90
         case .month: .month
         case .year: .year
         case .allTime: .allTime
@@ -74,6 +77,7 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
         switch kind {
         case .last7: .last7
         case .last30: .last30
+        case .last90: .last90
         case .month: .month(offset: 0)
         case .year: .year(offset: 0)
         case .allTime: .allTime
@@ -82,14 +86,14 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
 
     var granularity: CostGranularity {
         switch self {
-        case .last7, .last30, .month: .day
+        case .last7, .last30, .last90, .month: .day
         case .year, .allTime: .month
         }
     }
 
     var showsToday: Bool {
         switch self {
-        case .last7, .last30: true
+        case .last7, .last30, .last90: true
         case .month, .year, .allTime: false
         }
     }
@@ -97,14 +101,14 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
     var showsStepper: Bool {
         switch self {
         case .month, .year: true
-        case .last7, .last30, .allTime: false
+        case .last7, .last30, .last90, .allTime: false
         }
     }
 
     var canStepForward: Bool {
         switch self {
         case .month(let offset), .year(let offset): offset < 0
-        case .last7, .last30, .allTime: false
+        case .last7, .last30, .last90, .allTime: false
         }
     }
 
@@ -112,7 +116,7 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
         switch self {
         case .month(let offset): .month(offset: min(0, offset + delta))
         case .year(let offset): .year(offset: min(0, offset + delta))
-        case .last7, .last30, .allTime: self
+        case .last7, .last30, .last90, .allTime: self
         }
     }
 
@@ -129,6 +133,9 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
             return (start, today, nil)
         case .last30:
             let start = calendar.date(byAdding: .day, value: -29, to: today)!
+            return (start, today, nil)
+        case .last90:
+            let start = calendar.date(byAdding: .day, value: -89, to: today)!
             return (start, today, nil)
         case .month(let offset):
             let currentMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: today))!

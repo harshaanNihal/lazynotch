@@ -349,4 +349,16 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(report30.granularity, .day)
         XCTAssertEqual(report30.windowCostUSD, 2.0, accuracy: 1e-9)
     }
+
+    func testLast90CoversNinetyDaysEndingToday() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 15))!
+        let bounds = try XCTUnwrap(CostRange.last90.bounds(now: now, buckets: [:], calendar: calendar))
+        XCTAssertEqual(bounds.end, calendar.startOfDay(for: now))
+        XCTAssertEqual(calendar.dateComponents([.day], from: bounds.start, to: bounds.end).day, 89)
+        XCTAssertEqual(CostRange.last90.granularity, .day)
+        XCTAssertTrue(CostRange.last90.showsToday)
+        XCTAssertEqual(CostRange(kindRawValue: "last90"), .last90)
+    }
 }
