@@ -123,7 +123,8 @@ final class CodexHookStatusServiceTests: XCTestCase {
         sys.stdin.read()
         """)
         let data = try XCTUnwrap(
-            CodexHookStatusService.queryHooks(executable: executable, timeout: 2),
+            // An upper bound only: the Python fixture can take over 2s to start while the full suite runs in parallel.
+            CodexHookStatusService.queryHooks(executable: executable, timeout: 10),
             fixtureDiagnostics(executable)
         )
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
