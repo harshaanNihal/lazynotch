@@ -129,7 +129,7 @@ private struct ApprovalLogRow: View {
     private var decisionColor: Color {
         switch record.decision {
         case .allow, .allowRemember:
-            NightPalette.glow
+            NightPalette.glowInk
         case .deny:
             TerminalColors.red
         }
@@ -149,7 +149,7 @@ private struct ApprovalLogRow: View {
     private var riskColor: Color {
         switch record.risk {
         case .safe:
-            NightPalette.glow
+            NightPalette.glowInk
         case .review:
             TerminalColors.secondaryText
         case .danger:

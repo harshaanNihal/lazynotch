@@ -90,7 +90,7 @@ private struct ClipCell: View {
                             NightPalette.ground.opacity(0.78)
                             Text("Copied")
                                 .panelFont(size: 11, weight: .semibold)
-                                .foregroundColor(NightPalette.glow)
+                                .foregroundColor(NightPalette.glowInk)
                         }
                         .transition(.opacity)
                     }

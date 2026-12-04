@@ -472,10 +472,19 @@ struct ExpandedPanelView: View {
 
     private var pageTabsHeader: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PanelPageTabs(selection: visibleAuxPage, summary: flockSummary, onSelect: selectPage)
+            PanelPageTabs(
+                selection: visibleAuxPage,
+                summary: flockSummary,
+                needsYouCount: flockNeedsYouCount,
+                onSelect: selectPage
+            )
                 .padding(.horizontal, 12)
                 .padding(.top, 4)
         }
+    }
+
+    private var flockNeedsYouCount: Int {
+        flockMembers.filter { $0.mood == .needsYou }.count
     }
 
     /// Guide words for the tab row: what the flock is doing right now.
@@ -828,7 +837,7 @@ struct ExpandedPanelView: View {
                         state: state,
                         workingVerb: currentSpinnerVerb,
                         workingSince: effectiveSession?.promptSubmitTime,
-                        color: NightPalette.glow
+                        color: NightPalette.glowInk
                     )
                 }
 
@@ -957,7 +966,7 @@ struct ExpandedPanelView: View {
                             let label = Self.runningHelpersHeaderText(count: session.runningHelpers.count)
                             Text(label)
                                 .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
-                                .foregroundColor(NightPalette.glow)
+                                .foregroundColor(NightPalette.glowInk)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(Capsule().fill(NightPalette.well))
@@ -1004,7 +1013,7 @@ struct ExpandedPanelView: View {
                                     let secs = seconds % 60
                                     Text(String(format: "cache warm %d:%02d", mins, secs))
                                         .panelFont(size: 10, weight: .medium, design: .monospaced)
-                                        .foregroundColor(seconds < 60 ? NightPalette.glow : TerminalColors.secondaryText)
+                                        .foregroundColor(seconds < 60 ? NightPalette.glowInk : TerminalColors.secondaryText)
                                         .lineLimit(1)
                                         .accessibilityLabel(Text("Prompt cache warm \(mins) minutes \(secs) seconds"))
                                 }
@@ -1119,10 +1128,10 @@ struct ExpandedPanelView: View {
                     Text("Approve \(count) read-only")
                         .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
                 }
-                .foregroundColor(NightPalette.glow)
+                .foregroundColor(NightPalette.glowInk)
                 .padding(.horizontal, 10)
                 .frame(height: 24 * panelScale)
-                .background(Capsule().fill(NightPalette.glow.opacity(0.14)))
+                .background(Capsule().fill(NightPalette.glowInk.opacity(0.14)))
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)

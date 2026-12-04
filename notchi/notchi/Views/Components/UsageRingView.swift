@@ -40,7 +40,7 @@ struct UsageRingView: View {
     }
 
     private var ringColor: Color {
-        let base = TerminalColors.usageColor(forPercentUsed: clampedPercentage)
+        let base = ThemeStore.shared.resolved.palette.bandUsageColor(forPercentUsed: clampedPercentage)
         return isStale ? base.opacity(0.5) : base
     }
 
@@ -48,7 +48,7 @@ struct UsageRingView: View {
         ZStack {
             if isUnlimited {
                 Image(systemName: "infinity")
-                    .font(.system(size: diameter * 0.85, weight: .bold))
+                    .panelIcon(size: diameter * 0.85, weight: .bold)
                     .foregroundStyle(ringColor)
                     .opacity(Double(drawProgress))
                     .accessibilityLabel(String(localized: "No spending cap"))
@@ -65,8 +65,7 @@ struct UsageRingView: View {
                     )
                 if let valueLabel {
                     Text(valueLabel)
-                        .font(.system(size: Self.valueLabelFontSize, weight: .bold, design: .rounded))
-                        .monospacedDigit()
+                        .panelFont(size: Self.valueLabelFontSize, weight: .bold) { $0.monospacedDigit() }
                         .foregroundStyle(ringColor)
                         .opacity(Double(drawProgress))
                         .contentTransition(.numericText())

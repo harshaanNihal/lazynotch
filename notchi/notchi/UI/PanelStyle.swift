@@ -33,6 +33,15 @@ enum PanelTypography {
     static func fontScale(panelScale: CGFloat) -> CGFloat {
         panelScale > 1 ? enlargedFontScale : 1
     }
+
+    @MainActor
+    static func font(
+        size: CGFloat,
+        weight: Font.Weight = .regular,
+        design: Font.Design? = nil
+    ) -> Font {
+        ThemeStore.shared.resolved.typography.font(size: size, weight: weight, design: design)
+    }
 }
 
 private struct PanelScaleKey: EnvironmentKey {
@@ -54,7 +63,7 @@ extension View {
     func panelFont(
         size: CGFloat,
         weight: Font.Weight = .regular,
-        design: Font.Design = .rounded,
+        design: Font.Design? = nil,
         transform: @escaping (Font) -> Font = { $0 }
     ) -> some View {
         modifier(PanelFontModifier(size: size, weight: weight, design: design, transform: transform))
@@ -75,12 +84,12 @@ struct PanelFontModifier: ViewModifier {
     @Environment(\.panelScale) private var panelScale
     let size: CGFloat
     let weight: Font.Weight
-    let design: Font.Design
+    let design: Font.Design?
     let transform: (Font) -> Font
 
     func body(content: Content) -> some View {
         let scaledSize = size * PanelTypography.fontScale(panelScale: panelScale)
-        return content.font(transform(.system(size: scaledSize, weight: weight, design: design)))
+        return content.font(transform(PanelTypography.font(size: scaledSize, weight: weight, design: design)))
     }
 }
 

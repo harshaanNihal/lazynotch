@@ -287,7 +287,7 @@ private struct PlannerEventRow: View {
             Button(action: action) {
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(event.color)
+                        .fill(event.color ?? TerminalColors.secondaryText)
                         .frame(width: 6 * panelScale, height: 6 * panelScale)
 
                     Group {
@@ -358,7 +358,7 @@ private struct PlannerTaskRow: View {
             Button(action: onToggle) {
                 Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                     .panelIcon(size: 13)
-                    .foregroundColor(task.isCompleted ? NightPalette.glow : TerminalColors.secondaryText)
+                    .foregroundColor(task.isCompleted ? NightPalette.glowInk : TerminalColors.secondaryText)
                     .frame(width: Self.checkboxWidth * panelScale)
                     .contentShape(Rectangle())
             }

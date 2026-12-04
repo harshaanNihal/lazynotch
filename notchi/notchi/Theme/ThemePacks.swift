@@ -1,0 +1,426 @@
+import SwiftUI
+
+struct ThemePack: Identifiable, Equatable, Sendable {
+    let id: String
+    let displayName: String
+    let palette: ThemePalette
+    let typography: ThemeTypography
+    let avatar: AvatarStyle
+    let corners: CornerStyle
+    let motion: MotionStyle
+    let voice: VoiceStyle
+    let glow: GlowStyle
+    let colorScheme: ColorScheme?
+
+    static let allPacks: [ThemePack] = [.night, .daylight, .minimalMono, .neoMirai]
+
+    static func pack(id: String) -> ThemePack? {
+        switch id.lowercased() {
+        case "night": .night
+        case "daylight": .daylight
+        case "minimal-mono", "minimalmono", "mono": .minimalMono
+        case "neo-mirai", "neomirai": .neoMirai
+        default: nil
+        }
+    }
+}
+
+struct ResolvedTheme: Equatable, Sendable {
+    let packId: String
+    let palette: ThemePalette
+    let typography: ThemeTypography
+    let avatar: AvatarStyle
+    let corners: CornerStyle
+    let motion: MotionStyle
+    let voice: VoiceStyle
+    let glow: GlowStyle
+    let colorScheme: ColorScheme?
+
+    static func resolve(pack: ThemePack, overrides: ThemeOverrides) -> ResolvedTheme {
+        var palette = pack.palette
+        if let accent = overrides.accent {
+            let (fill, ink) = accent.resolved(for: pack.colorScheme, on: pack.palette.ground)
+            palette.aliveFill = fill
+            palette.aliveInk = ink
+        }
+
+        let typography: ThemeTypography = if let fontDesign = overrides.fontDesign {
+            ThemeTypography(design: fontDesign.fontDesign, customFamily: nil)
+        } else {
+            pack.typography
+        }
+
+        return ResolvedTheme(
+            packId: pack.id,
+            palette: palette,
+            typography: typography,
+            avatar: overrides.avatar ?? pack.avatar,
+            corners: overrides.corners ?? pack.corners,
+            motion: overrides.motion ?? pack.motion,
+            voice: overrides.voice ?? pack.voice,
+            glow: overrides.glow ?? pack.glow,
+            colorScheme: pack.colorScheme
+        )
+    }
+}
+
+extension ThemePack {
+    static let night: ThemePack = {
+        let bandBlack = Color(red: 0, green: 0, blue: 0)
+        let ground = Color(red: 0.039, green: 0.051, blue: 0.102)
+        let groundLift = Color(red: 0.078, green: 0.102, blue: 0.2)
+        let well = Color(red: 0.086, green: 0.110, blue: 0.212)
+        let glow = Color(red: 0.914, green: 0.969, blue: 0.631)
+        let needsYou = Color(red: 1.0, green: 0.706, blue: 0.329)
+        let slate = Color(red: 0.427, green: 0.455, blue: 0.6)
+        let slateDeep = Color(red: 0.227, green: 0.259, blue: 0.4)
+        let ink = Color(red: 0.902, green: 0.910, blue: 0.949)
+        let secondaryInk = Color(red: 0.62, green: 0.65, blue: 0.78)
+        let fault = Color(red: 1.0, green: 0.3, blue: 0.3)
+
+        let claudeOrange = Color(red: 0.85, green: 0.47, blue: 0.34)
+        let claudeOrangeDeep = Color(red: 0.78, green: 0.36, blue: 0.19)
+        let codexAccent = Color(red: 0.4, green: 0.435, blue: 0.945)
+        let codexAccentDeep = Color(red: 0.25, green: 0.28, blue: 0.72)
+        let devinAccent = Color(red: 0.96, green: 0.8, blue: 0.26)
+        let devinAccentDeep = Color(red: 0.8, green: 0.62, blue: 0.1)
+
+        let palette = ThemePalette(
+            bandBlack: bandBlack,
+            ground: ground,
+            groundLift: groundLift,
+            well: well,
+            inkPrimary: ink,
+            inkSecondary: secondaryInk,
+            inkDim: slate,
+            slateDeep: slateDeep,
+            aliveFill: glow,
+            aliveInk: glow,
+            needsYouFill: needsYou,
+            needsYouInk: needsYou,
+            fault: fault,
+            onAccent: ground,
+            onBubble: ink,
+            avatarRing: nil,
+            panelTop: groundLift,
+            panelMid: ground,
+            panelBottom: Color(red: 0.02, green: 0.024, blue: 0.047),
+            panelTopLocation: 0.2,
+            bandInk: ink,
+            bandInkSecondary: secondaryInk,
+            bandWell: well,
+            bandAlive: glow,
+            bandNeedsYou: needsYou,
+            bandSlate: slate,
+            bandSlateDeep: slateDeep,
+            bandOnAccent: ground,
+            bandFault: fault,
+            claudeTone: claudeOrange,
+            claudeToneDeep: claudeOrangeDeep,
+            claudeChartShades: [
+                claudeOrangeDeep,
+                Color(red: 0.86, green: 0.52, blue: 0.37),
+                Color(red: 0.95, green: 0.70, blue: 0.52),
+            ],
+            codexTone: codexAccent,
+            codexToneDeep: codexAccentDeep,
+            codexChartShades: [
+                codexAccentDeep,
+                codexAccent,
+                Color(red: 0.62, green: 0.66, blue: 0.98),
+            ],
+            devinTone: devinAccent,
+            devinToneDeep: devinAccentDeep,
+            devinChartShades: [
+                devinAccentDeep,
+                devinAccent,
+                Color(red: 0.99, green: 0.9, blue: 0.58),
+            ],
+            planMode: Color(red: 72.0 / 255.0, green: 150.0 / 255.0, blue: 140.0 / 255.0),
+            acceptEdits: Color(red: 175.0 / 255.0, green: 135.0 / 255.0, blue: 255.0 / 255.0),
+            autoMode: secondaryInk,
+            bypassPermissions: Color(red: 255.0 / 255.0, green: 107.0 / 255.0, blue: 128.0 / 255.0),
+            gitBranch: Color(red: 137.0 / 255.0, green: 220.0 / 255.0, blue: 235.0 / 255.0),
+            pullRequest: Color(red: 94.0 / 255.0, green: 233.0 / 255.0, blue: 181.0 / 255.0).opacity(0.9),
+            iMessageBlue: Color(red: 0, green: 0.478, blue: 1),
+            bubbleLink: Color(red: 155.0 / 255.0, green: 240.0 / 255.0, blue: 255.0 / 255.0),
+            green: Color(red: 0.4, green: 0.75, blue: 0.45),
+            claudeOrange: claudeOrange,
+            chipWarm: Color(red: 0.95, green: 0.38, blue: 0.48),
+            chipBlue: Color(red: 0.41, green: 0.69, blue: 1.0),
+            chipScript: Color(red: 0.78, green: 0.90, blue: 0.38),
+            chipGreen: Color(red: 0.37, green: 0.8, blue: 0.44),
+            chipCyan: Color(red: 0.34, green: 0.82, blue: 0.84)
+        )
+
+        return ThemePack(
+            id: "night",
+            displayName: "Night",
+            palette: palette,
+            typography: ThemeTypography(design: .rounded, customFamily: nil),
+            avatar: .glow,
+            corners: .round,
+            motion: .lively,
+            voice: .friendly,
+            glow: .soft,
+            colorScheme: nil
+        )
+    }()
+
+    static let daylight: ThemePack = {
+        let bandBlack = Color(red: 0, green: 0, blue: 0)
+        // Concept board CSS tokens for Daylight: field #eef2f9, well #dce3f0, ink #121a30, mist #465070, idle #7f88a6.
+        let ground = Color(red: 238.0 / 255.0, green: 242.0 / 255.0, blue: 249.0 / 255.0)
+        let well = Color(red: 220.0 / 255.0, green: 227.0 / 255.0, blue: 240.0 / 255.0)
+        let inkPrimary = Color(red: 18.0 / 255.0, green: 26.0 / 255.0, blue: 48.0 / 255.0)
+        let inkSecondary = Color(red: 70.0 / 255.0, green: 80.0 / 255.0, blue: 112.0 / 255.0)
+        let inkDim = Color(red: 95.0 / 255.0, green: 105.0 / 255.0, blue: 136.0 / 255.0)
+        let slateDeep = Color(red: 175.0 / 255.0, green: 184.0 / 255.0, blue: 206.0 / 255.0)
+
+        let brightLime = AccentChoice.lime.fill
+        let brightAmber = Color(red: 1.0, green: 0.706, blue: 0.329)
+        let aliveInk = ThemePalette.darkened(brightLime, against: ground, targetContrast: 4.6)
+        let needsYouInk = ThemePalette.darkened(brightAmber, against: ground, targetContrast: 4.6)
+        let faultLight = Color(red: 0.78, green: 0.14, blue: 0.16)
+
+        let night = ThemePack.night.palette
+        let palette = ThemePalette(
+            bandBlack: bandBlack,
+            ground: ground,
+            groundLift: ground,
+            well: well,
+            inkPrimary: inkPrimary,
+            inkSecondary: inkSecondary,
+            inkDim: inkDim,
+            slateDeep: slateDeep,
+            aliveFill: brightLime,
+            aliveInk: aliveInk,
+            needsYouFill: brightAmber,
+            needsYouInk: needsYouInk,
+            fault: faultLight,
+            onAccent: inkPrimary,
+            onBubble: Color(red: 1, green: 1, blue: 1),
+            avatarRing: inkPrimary,
+            panelTop: ground,
+            panelMid: ground,
+            panelBottom: ground,
+            panelTopLocation: nil,
+            bandInk: Color(red: 0.902, green: 0.910, blue: 0.949),
+            bandInkSecondary: Color(red: 0.62, green: 0.65, blue: 0.78),
+            bandWell: Color(red: 0.086, green: 0.110, blue: 0.212),
+            bandAlive: brightLime,
+            bandNeedsYou: brightAmber,
+            bandSlate: Color(red: 0.427, green: 0.455, blue: 0.6),
+            bandSlateDeep: Color(red: 0.227, green: 0.259, blue: 0.4),
+            bandOnAccent: Color(red: 0.039, green: 0.051, blue: 0.102),
+            bandFault: Color(red: 1.0, green: 0.3, blue: 0.3),
+            claudeTone: night.claudeTone,
+            claudeToneDeep: night.claudeToneDeep,
+            claudeChartShades: night.claudeChartShades,
+            codexTone: night.codexTone,
+            codexToneDeep: night.codexToneDeep,
+            codexChartShades: night.codexChartShades,
+            devinTone: night.devinTone,
+            devinToneDeep: night.devinToneDeep,
+            devinChartShades: night.devinChartShades,
+            planMode: Color(red: 0.12, green: 0.48, blue: 0.44),
+            acceptEdits: Color(red: 0.43, green: 0.26, blue: 0.76),
+            autoMode: inkSecondary,
+            bypassPermissions: Color(red: 0.72, green: 0.16, blue: 0.28),
+            gitBranch: Color(red: 0.12, green: 0.45, blue: 0.56),
+            pullRequest: Color(red: 0.10, green: 0.48, blue: 0.33),
+            iMessageBlue: Color(red: 0, green: 0.478, blue: 1),
+            bubbleLink: Color(red: 155.0 / 255.0, green: 240.0 / 255.0, blue: 255.0 / 255.0),
+            green: Color(red: 0.15, green: 0.47, blue: 0.22),
+            claudeOrange: night.claudeOrange,
+            chipWarm: Color(red: 0.72, green: 0.18, blue: 0.28),
+            chipBlue: Color(red: 0.18, green: 0.38, blue: 0.78),
+            chipScript: Color(red: 0.34, green: 0.46, blue: 0.08),
+            chipGreen: Color(red: 0.15, green: 0.47, blue: 0.22),
+            chipCyan: Color(red: 0.10, green: 0.45, blue: 0.52)
+        )
+
+        return ThemePack(
+            id: "daylight",
+            displayName: "Daylight",
+            palette: palette,
+            typography: ThemeTypography(design: .rounded, customFamily: nil),
+            avatar: .orb,
+            corners: .soft,
+            motion: .calm,
+            voice: .friendly,
+            glow: .off,
+            colorScheme: .light
+        )
+    }()
+
+    static let minimalMono: ThemePack = {
+        let bandBlack = Color(red: 0, green: 0, blue: 0)
+        // Concept board CSS tokens for Minimal Mono: field #0f1011, well #202123, ink #f1f1f1, mist #a9a9a9, idle #6e6e6e.
+        let ground = Color(red: 15.0 / 255.0, green: 16.0 / 255.0, blue: 17.0 / 255.0)
+        let well = Color(red: 32.0 / 255.0, green: 33.0 / 255.0, blue: 35.0 / 255.0)
+        let inkPrimary = Color(red: 241.0 / 255.0, green: 241.0 / 255.0, blue: 241.0 / 255.0)
+        let inkSecondary = Color(red: 169.0 / 255.0, green: 169.0 / 255.0, blue: 169.0 / 255.0)
+        let inkDim = Color(red: 110.0 / 255.0, green: 110.0 / 255.0, blue: 110.0 / 255.0)
+        let slateDeep = Color(red: 55.0 / 255.0, green: 56.0 / 255.0, blue: 59.0 / 255.0)
+
+        let lime = AccentChoice.lime.fill
+        let amber = Color(red: 1.0, green: 0.706, blue: 0.329)
+        let fault = Color(red: 1.0, green: 0.3, blue: 0.3)
+
+        let night = ThemePack.night.palette
+        let palette = ThemePalette(
+            bandBlack: bandBlack,
+            ground: ground,
+            groundLift: ground,
+            well: well,
+            inkPrimary: inkPrimary,
+            inkSecondary: inkSecondary,
+            inkDim: inkDim,
+            slateDeep: slateDeep,
+            aliveFill: lime,
+            aliveInk: lime,
+            needsYouFill: amber,
+            needsYouInk: amber,
+            fault: fault,
+            onAccent: ground,
+            onBubble: inkPrimary,
+            avatarRing: nil,
+            panelTop: ground,
+            panelMid: ground,
+            panelBottom: ground,
+            panelTopLocation: nil,
+            bandInk: inkPrimary,
+            bandInkSecondary: inkSecondary,
+            bandWell: well,
+            bandAlive: lime,
+            bandNeedsYou: amber,
+            bandSlate: inkDim,
+            bandSlateDeep: slateDeep,
+            bandOnAccent: ground,
+            bandFault: fault,
+            claudeTone: night.claudeTone,
+            claudeToneDeep: night.claudeToneDeep,
+            claudeChartShades: night.claudeChartShades,
+            codexTone: night.codexTone,
+            codexToneDeep: night.codexToneDeep,
+            codexChartShades: night.codexChartShades,
+            devinTone: night.devinTone,
+            devinToneDeep: night.devinToneDeep,
+            devinChartShades: night.devinChartShades,
+            planMode: night.planMode,
+            acceptEdits: night.acceptEdits,
+            autoMode: inkSecondary,
+            bypassPermissions: night.bypassPermissions,
+            gitBranch: night.gitBranch,
+            pullRequest: night.pullRequest,
+            iMessageBlue: night.iMessageBlue,
+            bubbleLink: night.bubbleLink,
+            green: night.green,
+            claudeOrange: night.claudeOrange,
+            chipWarm: night.chipWarm,
+            chipBlue: night.chipBlue,
+            chipScript: night.chipScript,
+            chipGreen: night.chipGreen,
+            chipCyan: night.chipCyan
+        )
+
+        return ThemePack(
+            id: "minimal-mono",
+            displayName: "Minimal Mono",
+            palette: palette,
+            typography: ThemeTypography(design: .default, customFamily: nil),
+            avatar: .dot,
+            corners: .square,
+            motion: .calm,
+            voice: .plain,
+            glow: .off,
+            colorScheme: nil
+        )
+    }()
+
+    static let neoMirai: ThemePack = {
+        let bandBlack = Color(red: 0, green: 0, blue: 0)
+        // Brand swatches from theme-decisions.md: Ink #1D1F21, Gold #D4AF37, Persimmon #E25A2A, Sand #F2E6C9, Ivory #FFF6E6.
+        let ground = Color(red: 29.0 / 255.0, green: 31.0 / 255.0, blue: 33.0 / 255.0)
+        let well = Color(red: 35.0 / 255.0, green: 44.0 / 255.0, blue: 43.0 / 255.0) // night teal-black surface
+        let inkPrimary = Color(red: 1.0, green: 246.0 / 255.0, blue: 230.0 / 255.0)   // Ivory #FFF6E6
+        let inkSecondary = Color(red: 170.0 / 255.0, green: 158.0 / 255.0, blue: 138.0 / 255.0) // warm ash >= 4.5:1 on well
+        let inkDim = Color(red: 122.0 / 255.0, green: 116.0 / 255.0, blue: 103.0 / 255.0)
+        let slateDeep = Color(red: 69.0 / 255.0, green: 66.0 / 255.0, blue: 59.0 / 255.0)
+
+        let gold = Color(red: 212.0 / 255.0, green: 175.0 / 255.0, blue: 55.0 / 255.0)       // Gold #D4AF37
+        let persimmon = Color(red: 226.0 / 255.0, green: 90.0 / 255.0, blue: 42.0 / 255.0)   // Persimmon #E25A2A
+        let fault = Color(red: 1.0, green: 0.34, blue: 0.30)
+
+        let night = ThemePack.night.palette
+        let palette = ThemePalette(
+            bandBlack: bandBlack,
+            ground: ground,
+            groundLift: ground,
+            well: well,
+            inkPrimary: inkPrimary,
+            inkSecondary: inkSecondary,
+            inkDim: inkDim,
+            slateDeep: slateDeep,
+            aliveFill: gold,
+            aliveInk: gold,
+            needsYouFill: persimmon,
+            needsYouInk: persimmon,
+            fault: fault,
+            onAccent: ground,
+            onBubble: inkPrimary,
+            avatarRing: nil,
+            panelTop: ground,
+            panelMid: ground,
+            panelBottom: ground,
+            panelTopLocation: nil,
+            bandInk: inkPrimary,
+            bandInkSecondary: inkSecondary,
+            bandWell: well,
+            bandAlive: gold,
+            bandNeedsYou: persimmon,
+            bandSlate: inkDim,
+            bandSlateDeep: slateDeep,
+            bandOnAccent: ground,
+            bandFault: fault,
+            claudeTone: night.claudeTone,
+            claudeToneDeep: night.claudeToneDeep,
+            claudeChartShades: night.claudeChartShades,
+            codexTone: night.codexTone,
+            codexToneDeep: night.codexToneDeep,
+            codexChartShades: night.codexChartShades,
+            devinTone: night.devinTone,
+            devinToneDeep: night.devinToneDeep,
+            devinChartShades: night.devinChartShades,
+            planMode: night.planMode,
+            acceptEdits: night.acceptEdits,
+            autoMode: inkSecondary,
+            bypassPermissions: night.bypassPermissions,
+            gitBranch: night.gitBranch,
+            pullRequest: night.pullRequest,
+            iMessageBlue: night.iMessageBlue,
+            bubbleLink: night.bubbleLink,
+            green: night.green,
+            claudeOrange: night.claudeOrange,
+            chipWarm: night.chipWarm,
+            chipBlue: night.chipBlue,
+            chipScript: night.chipScript,
+            chipGreen: night.chipGreen,
+            chipCyan: night.chipCyan
+        )
+
+        return ThemePack(
+            id: "neo-mirai",
+            displayName: "Neo Mirai",
+            palette: palette,
+            typography: ThemeTypography(design: .default, customFamily: "Chakra Petch"),
+            avatar: .sunDisc,
+            corners: .square,
+            motion: .calm,
+            voice: .plain,
+            glow: .off,
+            colorScheme: nil
+        )
+    }()
+}

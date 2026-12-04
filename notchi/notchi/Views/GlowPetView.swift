@@ -3,27 +3,24 @@ import SwiftUI
 /// NotchDeck's night palette: a black band continuing the hardware notch into a night field,
 /// lime glow for live agents, and amber kept strictly for an agent that needs you.
 enum NightPalette {
-    static let ground = Color(red: 0.039, green: 0.051, blue: 0.102)      // #0a0d1a
-    static let groundLift = Color(red: 0.078, green: 0.102, blue: 0.2)    // #141a33
-    static let well = Color(red: 0.086, green: 0.110, blue: 0.212)        // #161c36
-    static let glow = Color(red: 0.914, green: 0.969, blue: 0.631)        // #e9f7a1
-    static let needsYou = Color(red: 1.0, green: 0.706, blue: 0.329)      // #ffb454
-    static let slate = Color(red: 0.427, green: 0.455, blue: 0.6)         // #6d7499
-    static let slateDeep = Color(red: 0.227, green: 0.259, blue: 0.4)     // #3a4266
-    static let ink = Color(red: 0.902, green: 0.910, blue: 0.949)         // #e6e8f2
+    static var ground: Color { ThemeStore.shared.resolved.palette.ground }
+    static var groundLift: Color { ThemeStore.shared.resolved.palette.groundLift }
+    static var well: Color { ThemeStore.shared.resolved.palette.well }
+    static var glow: Color { ThemeStore.shared.resolved.palette.aliveFill }
+    static var glowInk: Color { ThemeStore.shared.resolved.palette.aliveInk }
+    static var needsYou: Color { ThemeStore.shared.resolved.palette.needsYouFill }
+    static var slate: Color { ThemeStore.shared.resolved.palette.inkDim }
+    static var slateDeep: Color { ThemeStore.shared.resolved.palette.slateDeep }
+    static var ink: Color { ThemeStore.shared.resolved.palette.inkPrimary }
 
     /// The expanded panel: pure black under the notch, fading into the night field.
-    static let panelBackground = LinearGradient(
-        stops: [
-            .init(color: .black, location: 0),
-            .init(color: .black, location: 0.08),
-            .init(color: groundLift, location: 0.2),
-            .init(color: ground, location: 0.55),
-            .init(color: Color(red: 0.02, green: 0.024, blue: 0.047), location: 1),
-        ],
-        startPoint: .top,
-        endPoint: .bottom
-    )
+    static var panelBackground: LinearGradient {
+        ThemeStore.shared.resolved.palette.panelBackground(panelHeight: NotchConstants.expandedPanelSize.height)
+    }
+
+    static func panelBackground(bandHeight: CGFloat, panelHeight: CGFloat) -> LinearGradient {
+        ThemeStore.shared.resolved.palette.panelBackground(bandHeight: bandHeight, panelHeight: panelHeight)
+    }
 }
 
 enum PetMood: Equatable {
@@ -52,6 +49,25 @@ enum PetMood: Equatable {
         }
     }
 
+    var inkColor: Color {
+        let palette = ThemeStore.shared.resolved.palette
+        switch self {
+        case .needsYou: return palette.needsYouInk
+        case .working: return palette.aliveInk
+        case .idle: return palette.inkDim
+        case .asleep: return palette.slateDeep
+        }
+    }
+
+    func bandColor(in palette: ThemePalette) -> Color {
+        switch self {
+        case .needsYou: palette.bandNeedsYou
+        case .working: palette.bandAlive
+        case .idle: palette.bandSlate
+        case .asleep: palette.bandSlateDeep
+        }
+    }
+
     var label: String {
         switch self {
         case .needsYou: String(localized: "needs you")
@@ -71,6 +87,8 @@ struct GlowPet: View {
     var needsYouCount = 1
     /// Glow radius as a fraction of size; the closed-notch ear uses a tighter glow so the notch edge doesn't cut it.
     var glowSpread: CGFloat = 0.45
+    /// Closed-notch ears always sit on `#000000` and read the band-safe palette roles.
+    var onBand: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -86,6 +104,13 @@ struct GlowPet: View {
     }
 
     private func pet(at t: Double) -> some View {
+        let palette = ThemeStore.shared.resolved.palette
+        let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color
+        let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
+        let badgeColor = onBand ? palette.bandNeedsYou : palette.needsYouFill
+        let ringColor = onBand ? nil : palette.avatarRing
+        let typography = ThemeStore.shared.resolved.typography
+
         let wave = { (period: Double) in sin(t * 2 * .pi / period) }
         let glow: Double = switch mood {
         case .needsYou: 0.75 + 0.2 * wave(1.6)
@@ -99,24 +124,35 @@ struct GlowPet: View {
 
         return ZStack {
             RoundedRectangle(cornerRadius: size * 0.46, style: .continuous)
-                .fill(mood.color)
+                .fill(bodyColor)
                 .frame(width: size, height: size * 0.86)
-                .shadow(color: mood.color.opacity(glow), radius: size * glowSpread, y: size * glowSpread * 0.3)
-                .overlay(eyes(closed: blinking || mood == .idle || mood == .asleep))
+                .shadow(color: bodyColor.opacity(glow), radius: size * glowSpread, y: size * glowSpread * 0.3)
+                .overlay {
+                    if let ringColor {
+                        RoundedRectangle(cornerRadius: size * 0.46, style: .continuous)
+                            .stroke(ringColor, lineWidth: 1)
+                    }
+                }
+                .overlay(eyes(closed: blinking || mood == .idle || mood == .asleep, color: accentForeground))
 
             if mood == .needsYou {
                 Group {
                     if needsYouCount > 1 {
                         Text("\(min(needsYouCount, 9))")
-                            .font(.system(size: size * 0.4, weight: .black, design: .rounded))
+                            .font(typography.font(size: size * 0.4, weight: .black))
                     } else {
                         Image(systemName: "exclamationmark")
-                            .font(.system(size: size * 0.36, weight: .black, design: .rounded))
+                            .font(typography.font(size: size * 0.36, weight: .black))
                     }
                 }
-                    .foregroundStyle(NightPalette.ground)
+                    .foregroundStyle(accentForeground)
                     .frame(width: size * 0.52, height: size * 0.52)
-                    .background(Circle().fill(NightPalette.needsYou))
+                    .background(Circle().fill(badgeColor))
+                    .overlay {
+                        if let ringColor {
+                            Circle().stroke(ringColor, lineWidth: 1)
+                        }
+                    }
                     .offset(x: size * 0.5, y: -size * 0.5)
             }
         }
@@ -126,11 +162,11 @@ struct GlowPet: View {
         .accessibilityLabel(mood.label)
     }
 
-    private func eyes(closed: Bool) -> some View {
+    private func eyes(closed: Bool, color: Color) -> some View {
         HStack(spacing: size * 0.2) {
             ForEach(0..<2, id: \.self) { _ in
                 Capsule()
-                    .fill(NightPalette.ground)
+                    .fill(color)
                     .frame(width: size * 0.13, height: closed ? max(1, size * 0.04) : size * 0.2)
             }
         }
@@ -343,7 +379,7 @@ struct FlockStrip: View {
                         Text(member.title)
                             .panelFont(size: 11, weight: .semibold)
                             .truncationMode(.middle)
-                            .foregroundColor(mood == .needsYou ? NightPalette.needsYou : NightPalette.ink)
+                            .foregroundColor(mood == .needsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink)
                     }
                     if let collision = member.collision {
                         HStack(spacing: 2 * panelScale) {
@@ -368,7 +404,7 @@ struct FlockStrip: View {
                     } else {
                         Text(Self.sessionCaption(mood: mood, minutes: minutes, helperCount: member.helperCount))
                             .panelFont(size: 10)
-                            .foregroundColor(mood == .needsYou && !showsNames ? NightPalette.needsYou : TerminalColors.secondaryText)
+                            .foregroundColor(mood == .needsYou && !showsNames ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText)
                             .monospacedDigit()
                     }
                 }
@@ -376,7 +412,7 @@ struct FlockStrip: View {
                 .padding(.horizontal, 6 * panelScale)
                 .padding(.vertical, 2 * panelScale)
                 .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
                         .fill(isSelected ? NightPalette.well : .clear)
                 )
             }

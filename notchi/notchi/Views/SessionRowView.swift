@@ -62,7 +62,7 @@ struct SessionRowView: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
             .background(isSelected || isHovered ? TerminalColors.hoverBackground : Color.clear)
-            .cornerRadius(6)
+            .cornerRadius(themedRadius(6))
         }
         .buttonStyle(.plain)
         .onHover(perform: onHover)
@@ -73,7 +73,7 @@ struct SessionRowView: View {
     private var stateIndicator: some View {
         let mood = PetMood(task: session.state.task, isProcessing: session.isProcessing)
         if session.isProcessing && mood != .needsYou {
-            ProcessingSpinner(color: mood.color)
+            ProcessingSpinner(color: mood.inkColor)
         } else {
             Circle()
                 .fill(mood.color)

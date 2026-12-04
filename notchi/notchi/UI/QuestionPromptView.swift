@@ -42,6 +42,7 @@ private struct InlineAnswerTextField: NSViewRepresentable {
     func updateNSView(_ textField: NSTextField, context: Context) {
         context.coordinator.parent = self
         textField.font = .systemFont(ofSize: scaledFontSize)
+        textField.textColor = NSColor(NightPalette.ink)
         if let textField = textField as? SubmittingTextField {
             textField.onSubmitText = { submittedText in
                 context.coordinator.submit(submittedText)
@@ -186,7 +187,7 @@ struct QuestionPromptView: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TerminalColors.subtleBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: themedRadius(8)))
         .padding(.vertical, 4)
         .onChange(of: questions.map(\.question)) {
             resetAnswerState()
@@ -241,7 +242,7 @@ struct QuestionPromptView: View {
         if let permissionRisk {
             switch permissionRisk.risk {
             case .safe:
-                riskChip(text: String(localized: "Read-only"), color: NightPalette.glow)
+                riskChip(text: String(localized: "Read-only"), color: NightPalette.glowInk)
             case .danger:
                 riskChip(text: permissionRisk.reason, color: TerminalColors.red)
             case .review:
@@ -364,10 +365,10 @@ struct QuestionPromptView: View {
         return HStack(alignment: .center, spacing: 9) {
             Text("\(index + 1)")
                 .panelFont(size: 9, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundColor(NightPalette.ground)
+                .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                 .frame(width: 20, height: 20)
                 .background(
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
                         .fill(style.badgeFill)
                 )
 
@@ -406,14 +407,14 @@ struct QuestionPromptView: View {
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                 .fill(style.rowFill)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                         .stroke(style.stroke, lineWidth: style.strokeWidth)
                 )
         )
-        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .contentShape(RoundedRectangle(cornerRadius: themedRadius(8)))
         .shadow(color: style.shadowColor, radius: style.shadowRadius, y: style.shadowYOffset)
         .onHover { isHovering in
             if isHovering {
@@ -440,10 +441,10 @@ struct QuestionPromptView: View {
         return HStack(alignment: .center, spacing: 9) {
             Text("\(index + 1)")
                 .panelFont(size: 9, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundColor(NightPalette.ground)
+                .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                 .frame(width: 20, height: 20)
                 .background(
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
                         .fill(style.badgeFill)
                 )
 
@@ -474,14 +475,14 @@ struct QuestionPromptView: View {
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                 .fill(style.rowFill)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                         .stroke(style.stroke, lineWidth: style.strokeWidth)
                 )
         )
-        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .contentShape(RoundedRectangle(cornerRadius: themedRadius(8)))
         .shadow(color: style.shadowColor, radius: style.shadowRadius, y: style.shadowYOffset)
         .brightness(isPressed ? 0.035 : 0)
         .scaleEffect(isPressed ? 0.985 : 1, anchor: .center)
@@ -740,7 +741,7 @@ struct QuestionPromptView: View {
     }
 
     private var accentColor: Color {
-        NightPalette.needsYou
+        ThemeStore.shared.resolved.palette.needsYouInk
     }
 
     private var deepAccentColor: Color {

@@ -13,7 +13,7 @@ nonisolated struct PlannerEvent: Identifiable, Equatable, Sendable {
     let start: Date
     let end: Date
     let isAllDay: Bool
-    let color: Color
+    let color: Color?
     var joinURL: URL? = nil
 }
 
@@ -293,7 +293,7 @@ final class PlannerStore {
                     start: event.startDate,
                     end: event.endDate,
                     isAllDay: event.isAllDay,
-                    color: event.calendar.map { Color(cgColor: $0.cgColor) } ?? TerminalColors.secondaryText,
+                    color: event.calendar.map { Color(cgColor: $0.cgColor) },
                     joinURL: Self.joinURL(url: event.url, location: event.location, notes: event.notes)
                 )
             }

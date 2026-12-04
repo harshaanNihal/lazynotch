@@ -193,8 +193,8 @@ struct HooklessAgentDetailView: View {
 
     private var stateColor: Color {
         switch target.mood {
-        case .needsYou: NightPalette.needsYou
-        case .working: NightPalette.glow
+        case .needsYou: ThemeStore.shared.resolved.palette.needsYouInk
+        case .working: NightPalette.glowInk
         case .idle, .asleep: TerminalColors.secondaryText
         }
     }

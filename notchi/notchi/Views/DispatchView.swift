@@ -61,7 +61,7 @@ struct DispatchView: View {
                 Button(action: send) {
                     Text(isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
                         .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(NightPalette.ground)
+                        .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Capsule().fill(canSend ? NightPalette.glow : NightPalette.slate))

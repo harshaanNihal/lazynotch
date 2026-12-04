@@ -7,7 +7,7 @@ enum ChipSurface {
 
     var chipForeground: Color {
         switch self {
-        case .userBubble: TerminalColors.primaryText
+        case .userBubble: ThemeStore.shared.resolved.palette.onBubble
         case .panel: NightPalette.ink.opacity(0.92)
         }
     }
@@ -25,28 +25,36 @@ enum FileChipText {
         let tint: Color
     }
 
-    private static let orange = Color(red: 1.0, green: 0.64, blue: 0.35)
-    private static let blue = Color(red: 0.41, green: 0.69, blue: 1.0)
-    private static let yellow = Color(red: 1.0, green: 0.83, blue: 0.32)
-    private static let green = Color(red: 0.37, green: 0.8, blue: 0.44)
-    private static let cyan = Color(red: 0.41, green: 0.8, blue: 0.95)
+    private enum TintRole {
+        case warm, blue, script, green, cyan
 
-    private static let iconByExtension: [String: IconStyle] = {
-        var map: [String: IconStyle] = [:]
-        func add(_ exts: [String], _ asset: String, _ tint: Color) {
-            for ext in exts { map[ext] = IconStyle(assetName: "fileicon_\(asset)", tint: tint) }
+        func color(in palette: ThemePalette) -> Color {
+            switch self {
+            case .warm: palette.chipWarm
+            case .blue: palette.chipBlue
+            case .script: palette.chipScript
+            case .green: palette.chipGreen
+            case .cyan: palette.chipCyan
+            }
         }
-        add(["swift"], "swift", orange)
-        add(["ts", "tsx"], "typescript", blue)
-        add(["js", "jsx", "mjs", "cjs"], "javascript", yellow)
-        add(["sh", "bash", "zsh"], "bash", green)
-        add(["py"], "python", blue)
-        add(["rs"], "rust", orange)
-        add(["go"], "go", cyan)
+    }
+
+    private static let iconSpecByExtension: [String: (assetName: String, role: TintRole)] = {
+        var map: [String: (assetName: String, role: TintRole)] = [:]
+        func add(_ exts: [String], _ asset: String, _ role: TintRole) {
+            for ext in exts { map[ext] = ("fileicon_\(asset)", role) }
+        }
+        add(["swift"], "swift", .warm)
+        add(["ts", "tsx"], "typescript", .blue)
+        add(["js", "jsx", "mjs", "cjs"], "javascript", .script)
+        add(["sh", "bash", "zsh"], "bash", .green)
+        add(["py"], "python", .blue)
+        add(["rs"], "rust", .warm)
+        add(["go"], "go", .cyan)
         return map
     }()
 
-    private static let chippableExtensions: Set<String> = Set(iconByExtension.keys).union([
+    private static let chippableExtensions: Set<String> = Set(iconSpecByExtension.keys).union([
         "json", "xcstrings", "md", "markdown", "yml", "yaml",
         "html", "htm", "css", "scss", "txt", "log",
     ])
@@ -56,7 +64,10 @@ enum FileChipText {
         guard let dot = basename.lastIndex(of: "."), dot != basename.startIndex else {
             return nil
         }
-        return iconByExtension[String(basename[basename.index(after: dot)...])]
+        guard let spec = iconSpecByExtension[String(basename[basename.index(after: dot)...])] else {
+            return nil
+        }
+        return IconStyle(assetName: spec.assetName, tint: spec.role.color(in: ThemeStore.shared.resolved.palette))
     }
 
     // Hoisted so the regex compiles once rather than on every run of every render.
@@ -284,7 +295,7 @@ enum FileChipText {
         hoveredLink: URL? = nil
     ) -> Text {
         let scaledSize = fontSize * fontScale
-        let chipFont = Font.system(size: scaledSize - 1, design: .monospaced).weight(.medium)
+        let chipFont = PanelTypography.font(size: scaledSize - 1, weight: .medium, design: .monospaced)
 
         var output = Text(verbatim: "")
         for segment in segments(from: attributed) {
@@ -316,7 +327,7 @@ enum FileChipText {
                 output = output + SwiftUI.Text(label)
             case .imageSize(let size):
                 output = output + SwiftUI.Text(verbatim: size)
-                    .font(.system(size: scaledSize * imageSizeFontRatio))
+                    .font(PanelTypography.font(size: scaledSize * imageSizeFontRatio, design: .default))
                     .foregroundColor(baseColor.opacity(imageSizeOpacity))
             }
         }
