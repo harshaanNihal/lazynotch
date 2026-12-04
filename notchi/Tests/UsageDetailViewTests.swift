@@ -8,16 +8,18 @@ final class UsageDetailViewTests: XCTestCase {
         let claude = ClaudeUsageService()
         claude.currentUsage = QuotaPeriod(utilization: 3, resetDate: nil)
         let codex = CodexUsageService()
+        let today = DailyCostReport.dayKey(Date(), calendar: .autoupdatingCurrent)
         let claudeCosts = CostHistoryStore { _ in [:] }
         let codexCosts = CostHistoryStore(provider: .codex) { _ in
-            ["2026-09-19": ["gpt-5": ModelTokenTotals(input: 100, requestCount: 1)]]
+            [today: ["gpt-5": ModelTokenTotals(input: 100, requestCount: 1)]]
         }
         await codexCosts.refresh()
         let view = UsageDetailView(
             claudeUsage: claude, codexUsage: codex, devinUsage: DevinUsageService(readUsage: { _ in nil }),
             costStore: claudeCosts,
             codexCostStore: codexCosts, devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
-            defaultProvider: .codex
+            defaultProvider: .codex,
+            initialRange: .last30
         )
 
         XCTAssertFalse(codex.hasUsageData)
@@ -38,7 +40,8 @@ final class UsageDetailViewTests: XCTestCase {
             costStore: CostHistoryStore { _ in [:] },
             codexCostStore: CostHistoryStore(provider: .codex) { _ in [:] },
             devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
-            defaultProvider: .codex
+            defaultProvider: .codex,
+            initialRange: .last30
         )
 
         XCTAssertTrue(view.showsToggle)
@@ -53,7 +56,8 @@ final class UsageDetailViewTests: XCTestCase {
             costStore: CostHistoryStore { _ in [:] },
             codexCostStore: CostHistoryStore(provider: .codex) { _ in [:] },
             devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
-            defaultProvider: .codex
+            defaultProvider: .codex,
+            initialRange: .last30
         )
 
         XCTAssertTrue(view.showsUnlimitedCredits)
@@ -74,7 +78,8 @@ final class UsageDetailViewTests: XCTestCase {
             costStore: CostHistoryStore { _ in [:] },
             codexCostStore: CostHistoryStore(provider: .codex) { _ in [:] },
             devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
-            defaultProvider: .devin
+            defaultProvider: .devin,
+            initialRange: .last30
         )
 
         XCTAssertTrue(view.showsDevinNoQuotaPlan)
@@ -93,7 +98,8 @@ final class UsageDetailViewTests: XCTestCase {
             costStore: CostHistoryStore { _ in [:] },
             codexCostStore: CostHistoryStore(provider: .codex) { _ in [:] },
             devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
-            defaultProvider: .devin
+            defaultProvider: .devin,
+            initialRange: .last30
         )
 
         XCTAssertTrue(view.showsToggle)
@@ -101,11 +107,12 @@ final class UsageDetailViewTests: XCTestCase {
     }
 
     func testAllTabCombinesDevinCostsWithClaude() async {
+        let today = DailyCostReport.dayKey(Date(), calendar: .autoupdatingCurrent)
         let claudeCosts = CostHistoryStore { _ in
-            ["2026-09-27": ["claude-fable-5": ModelTokenTotals(input: 100, requestCount: 1)]]
+            [today: ["claude-fable-5": ModelTokenTotals(input: 100, requestCount: 1)]]
         }
         let devinCosts = CostHistoryStore(provider: .devin) { _ in
-            ["2026-09-27": ["swe-1-7": ModelTokenTotals(input: 100, requestCount: 1)]]
+            [today: ["swe-1-7": ModelTokenTotals(input: 100, requestCount: 1)]]
         }
         await claudeCosts.refresh()
         await devinCosts.refresh()
@@ -115,7 +122,8 @@ final class UsageDetailViewTests: XCTestCase {
             costStore: claudeCosts,
             codexCostStore: CostHistoryStore(provider: .codex) { _ in [:] },
             devinCostStore: devinCosts,
-            defaultProvider: .devin
+            defaultProvider: .devin,
+            initialRange: .last30
         )
 
         XCTAssertEqual(view.tabs, [.provider(.claude), .provider(.devin), .all])
@@ -184,7 +192,8 @@ final class UsageDetailViewTests: XCTestCase {
             devinCostStore: CostHistoryStore(provider: .devin) { _ in [:] },
             defaultProvider: .claude,
             claudeAccounts: accounts,
-            initialClaudeAccountId: initialAccountId
+            initialClaudeAccountId: initialAccountId,
+            initialRange: .last30
         )
     }
 

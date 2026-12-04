@@ -39,6 +39,7 @@ struct UsageDetailView: View {
     @State private var selectedTab: UsageTab
     @State private var selectedClaudeAccountId: String?
     @State private var isClaudeAccountsExpanded = false
+    @State private var selectedRange: CostRange
     @Environment(\.panelScale) private var panelScale
 
     init(
@@ -50,7 +51,8 @@ struct UsageDetailView: View {
         devinCostStore: CostHistoryStore,
         defaultProvider: AgentProvider,
         claudeAccounts: [ClaudeAccountUsage] = [],
-        initialClaudeAccountId: String? = nil
+        initialClaudeAccountId: String? = nil,
+        initialRange: CostRange = AppSettings.costRange
     ) {
         self.claudeUsage = claudeUsage
         self.codexUsage = codexUsage
@@ -62,11 +64,22 @@ struct UsageDetailView: View {
         self.claudeAccounts = claudeAccounts
         _selectedClaudeAccountId = State(initialValue: initialClaudeAccountId)
         _selectedTab = State(initialValue: .provider(defaultProvider))
+        _selectedRange = State(initialValue: initialRange)
+    }
+
+    private func selectRange(_ newRange: CostRange) {
+        selectedRange = newRange
+        AppSettings.costRange = newRange
+    }
+
+    private static func hasSpend(in report: DailyCostReport?) -> Bool {
+        guard let report else { return false }
+        return report.windowCostUSD > 0 || report.windowTokens > 0
     }
 
     var claudeHasData: Bool {
         claudeUsage.hasUsageData || claudeAccounts.contains { $0.usage.hasUsageData }
-            || claudeCostStores.contains { !$0.buckets.isEmpty }
+            || claudeCostStores.contains { Self.hasSpend(in: $0.report(for: selectedRange)) }
     }
 
     var showsClaudeAccountPicker: Bool {
@@ -82,26 +95,17 @@ struct UsageDetailView: View {
         claudeAccounts.isEmpty ? [costStore] : claudeAccounts.compactMap(\.cost)
     }
 
-    private var costWindow: (start: Date, today: Date) {
-        let calendar = costStore.calendar
-        let today = Date()
-        let startOfToday = calendar.startOfDay(for: today)
-        let start = calendar.date(byAdding: .day, value: -(costStore.windowDays - 1), to: startOfToday) ?? startOfToday
-        return (start, today)
-    }
-
     /// Every Claude account's spend, one stack per account; nil while no account has a cost history.
     var claudeAccountsCostReport: DailyCostReport? {
         let series = claudeAccounts.compactMap { account in account.cost.map { (key: account.id, buckets: $0.buckets) } }
         guard !series.isEmpty else { return nil }
-        let window = costWindow
         return DailyCostReport.combined(
-            series, provider: .claude, windowStart: window.start, today: window.today, calendar: costStore.calendar)
+            series, provider: .claude, range: selectedRange, now: Date(), calendar: costStore.calendar)
     }
 
     /// The accounts the All tab lists under Claude when expanded, in account order.
     var claudeAccountsWithSpend: [ClaudeAccountUsage] {
-        claudeAccounts.filter { account in account.cost.map { !$0.buckets.isEmpty } ?? false }
+        claudeAccounts.filter { account in Self.hasSpend(in: account.cost?.report(for: selectedRange)) }
     }
 
     /// A single account's row would only repeat the Claude total.
@@ -116,13 +120,13 @@ struct UsageDetailView: View {
     /// The Claude tab's chart: the picked account's spend, or every account's under All.
     var claudeCostReport: DailyCostReport? {
         if isShowingAllClaudeAccounts { return claudeAccountsCostReport }
-        guard let selectedClaudeAccount else { return costStore.report }
-        return selectedClaudeAccount.cost?.report
+        guard let selectedClaudeAccount else { return costStore.report(for: selectedRange) }
+        return selectedClaudeAccount.cost?.report(for: selectedRange)
     }
 
     /// All Claude spend, for the tab comparing providers.
     private var claudeTotalCostReport: DailyCostReport? {
-        claudeAccountsCostReport ?? claudeCostStores.first?.report
+        claudeAccountsCostReport ?? claudeCostStores.first?.report(for: selectedRange)
     }
 
     private var claudeCostBuckets: DayModelBuckets {
@@ -155,18 +159,18 @@ struct UsageDetailView: View {
     }
 
     var codexHasData: Bool {
-        codexUsage.hasUsageData || !codexCostStore.buckets.isEmpty
+        codexUsage.hasUsageData || Self.hasSpend(in: codexCostStore.report(for: selectedRange))
     }
 
     var devinHasData: Bool {
-        devinUsage.hasUsageData || !devinCostStore.buckets.isEmpty
+        devinUsage.hasUsageData || Self.hasSpend(in: devinCostStore.report(for: selectedRange))
     }
 
     private var costsByProvider: [(provider: AgentProvider, buckets: DayModelBuckets, report: DailyCostReport?)] {
         [
             (.claude, claudeCostBuckets, claudeTotalCostReport),
-            (.codex, codexCostStore.buckets, codexCostStore.report),
-            (.devin, devinCostStore.buckets, devinCostStore.report),
+            (.codex, codexCostStore.buckets, codexCostStore.report(for: selectedRange)),
+            (.devin, devinCostStore.buckets, devinCostStore.report(for: selectedRange)),
         ]
     }
 
@@ -179,7 +183,7 @@ struct UsageDetailView: View {
     }
 
     private var showsAllTab: Bool {
-        costsByProvider.filter { !$0.buckets.isEmpty }.count > 1
+        costsByProvider.filter { Self.hasSpend(in: $0.report) }.count > 1
     }
 
     var tabs: [UsageTab] {
@@ -272,7 +276,6 @@ struct UsageDetailView: View {
 
     /// The All tab's chart: one stack per provider, with Claude's split by account when asked.
     func allTabCostReport(splittingClaudeAccounts: Bool) -> DailyCostReport? {
-        let window = costWindow
         let otherProviders: [(key: String, buckets: DayModelBuckets)] = [
             (CostProvider.codex.rawValue, codexCostStore.buckets),
             (CostProvider.devin.rawValue, devinCostStore.buckets),
@@ -282,7 +285,7 @@ struct UsageDetailView: View {
             : [(CostProvider.claude.rawValue, claudeCostBuckets)]
         return DailyCostReport.combined(
             claude + otherProviders, provider: .claude,
-            windowStart: window.start, today: window.today, calendar: costStore.calendar)
+            range: selectedRange, now: Date(), calendar: costStore.calendar)
     }
 
     private var allTabSeries: [CostSeries] {
@@ -291,8 +294,15 @@ struct UsageDetailView: View {
         return accounts + CostSeries.providers.filter { $0.key != CostProvider.claude.rawValue }
     }
 
-    private static let chartHeight: CGFloat = 150
+    private static let chartHeight: CGFloat = 120
+    private static let pairedChartHeight: CGFloat = 108
+    private static let stepperChartHeight: CGFloat = 96
     private static let sectionSpacing: CGFloat = 15
+
+    private var activeChartHeight: CGFloat {
+        if selectedRange.showsStepper { return Self.stepperChartHeight }
+        return selectedRange.showsToday ? Self.pairedChartHeight : Self.chartHeight
+    }
 
     @ViewBuilder private var costDashboard: some View {
         switch resolvedTab {
@@ -302,13 +312,19 @@ struct UsageDetailView: View {
                 sizingPeerReports: (costsByProvider.filter { $0.provider != provider }.map(\.report)
                     + [combinedReport]).compactMap { $0 },
                 series: provider == .claude && isShowingAllClaudeAccounts ? claudeAccountSeries : [],
-                chartHeight: Self.chartHeight)
+                chartHeight: activeChartHeight,
+                range: selectedRange,
+                calendar: costStore.calendar,
+                onRangeChange: selectRange)
         case .all:
             CostDashboardView(
                 report: showsAllTab ? allTabCostReport(splittingClaudeAccounts: isSplittingClaudeAccounts) : nil,
                 sizingPeerReports: costsByProvider.compactMap(\.report),
                 series: allTabSeries,
-                chartHeight: Self.chartHeight)
+                chartHeight: activeChartHeight,
+                range: selectedRange,
+                calendar: costStore.calendar,
+                onRangeChange: selectRange)
         }
     }
 
@@ -462,14 +478,14 @@ struct UsageDetailView: View {
     @ViewBuilder private var providerBreakdown: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 10) {
-                ForEach(costsByProvider.filter { !$0.buckets.isEmpty }, id: \.provider) { entry in
+                ForEach(costsByProvider.filter { Self.hasSpend(in: $0.report) }, id: \.provider) { entry in
                     if entry.provider == .claude, canExpandClaudeAccounts {
                         Button {
                             withAnimation(.easeInOut(duration: 0.15)) { isClaudeAccountsExpanded.toggle() }
                         } label: {
                             providerBreakdownRow(
                                 name: entry.provider.displayName,
-                                color: TerminalColors.claudeTone,
+                                color: TerminalColors.claudeOrange,
                                 report: entry.report,
                                 isExpanded: isClaudeAccountsExpanded)
                                 .contentShape(Rectangle())
@@ -477,7 +493,7 @@ struct UsageDetailView: View {
                         .buttonStyle(.plain)
                         if isClaudeAccountsExpanded {
                             ForEach(claudeAccountsWithSpend) { account in
-                                providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report)
+                                providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
                                     .padding(.leading, Self.accountRowIndent * panelScale)
                             }
                         }
@@ -499,7 +515,7 @@ struct UsageDetailView: View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(claudeAccounts) { account in
-                    providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report)
+                    providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
                 }
             }
             .padding(.top, 5)
@@ -510,8 +526,8 @@ struct UsageDetailView: View {
     private func costReport(for provider: AgentProvider) -> DailyCostReport? {
         switch provider {
         case .claude: claudeCostReport
-        case .codex: codexCostStore.report
-        case .devin: devinCostStore.report
+        case .codex: codexCostStore.report(for: selectedRange)
+        case .devin: devinCostStore.report(for: selectedRange)
         }
     }
 

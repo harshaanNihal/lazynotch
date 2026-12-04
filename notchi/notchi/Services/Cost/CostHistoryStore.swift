@@ -8,6 +8,9 @@ final class CostHistoryStore {
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
+    static let defaultScanWindowDays = 366
+    static let defaultReportWindowDays = 30
+
     private(set) var report: DailyCostReport?
     private(set) var buckets: DayModelBuckets = [:]
     private(set) var isScanning = false
@@ -25,9 +28,16 @@ final class CostHistoryStore {
     private let pricingRetryInterval: TimeInterval = 24 * 60 * 60
     private let pricingCatalog: PricingCatalog?
     private let pricingClock: PricingRefreshClock
+    private let ledgerURL: URL?
+    private var ledger: CostLedger
+    private var savedLedger: CostLedger
     private var needsRescan = false
 
-    init(windowDays: Int = 30, calendar: Calendar = .autoupdatingCurrent, provider: CostProvider = .claude,
+    init(windowDays: Int = CostHistoryStore.defaultScanWindowDays,
+         calendar: Calendar = .autoupdatingCurrent,
+         provider: CostProvider = .claude,
+         ledgerURL: URL? = nil,
+         legacyLedgerURL: URL? = nil,
          scanProvider: @escaping @Sendable (Date) async -> DayModelBuckets) {
         self.windowDays = windowDays
         self.calendar = calendar
@@ -35,21 +45,29 @@ final class CostHistoryStore {
         self.scanProvider = scanProvider
         self.pricingCatalog = nil
         self.pricingClock = PricingRefreshClock()
+        self.ledgerURL = ledgerURL
+        let loaded = ledgerURL.map { CostLedgerStore.load(url: $0, legacyURL: legacyLedgerURL) } ?? CostLedger()
+        self.ledger = loaded
+        self.savedLedger = loaded
     }
 
-    convenience init(windowDays: Int = 30, calendar: Calendar = .autoupdatingCurrent,
+    convenience init(windowDays: Int = CostHistoryStore.defaultScanWindowDays,
+                     calendar: Calendar = .autoupdatingCurrent,
                      provider: CostProvider = .claude,
                      pricing: PricingCatalog,
                      pricingClock: PricingRefreshClock = PricingRefreshClock(),
                      projectsRoots: [URL],
-                     cacheURL: URL) {
+                     cacheURL: URL,
+                     ledgerURL: URL? = nil,
+                     legacyLedgerURL: URL? = nil) {
         let scan = Self.makeScan(provider: provider, projectsRoots: projectsRoots,
                                  pricing: pricing, windowDays: windowDays, calendar: calendar)
         // Only this store uses its cache file, so after the first load it keeps the latest cache in memory,
         // along with the copy last written, to write the file only when the two differ.
         let caches = OSAllocatedUnfairLock<(latest: CostUsageCache, saved: CostUsageCache)?>(initialState: nil)
+        let resolvedLedgerURL = ledgerURL ?? CostLedger.legacyLedgerURL(forCacheURL: cacheURL)
         self.init(windowDays: windowDays, calendar: calendar, provider: provider, pricingCatalog: pricing,
-                  pricingClock: pricingClock) { now in
+                  pricingClock: pricingClock, ledgerURL: resolvedLedgerURL, legacyLedgerURL: legacyLedgerURL) { now in
             await Task.detached(priority: .utility) {
                 let sig = pricing.signature()
                 let timeZoneID = calendar.timeZone.identifier
@@ -88,8 +106,11 @@ final class CostHistoryStore {
         }
     }
 
-    init(windowDays: Int, calendar: Calendar, provider: CostProvider, pricingCatalog: PricingCatalog,
+    init(windowDays: Int = CostHistoryStore.defaultScanWindowDays,
+         calendar: Calendar, provider: CostProvider, pricingCatalog: PricingCatalog,
          pricingClock: PricingRefreshClock = PricingRefreshClock(),
+         ledgerURL: URL? = nil,
+         legacyLedgerURL: URL? = nil,
          scanProvider: @escaping @Sendable (Date) async -> DayModelBuckets) {
         self.windowDays = windowDays
         self.calendar = calendar
@@ -97,6 +118,10 @@ final class CostHistoryStore {
         self.scanProvider = scanProvider
         self.pricingCatalog = pricingCatalog
         self.pricingClock = pricingClock
+        self.ledgerURL = ledgerURL
+        let loaded = ledgerURL.map { CostLedgerStore.load(url: $0, legacyURL: legacyLedgerURL) } ?? CostLedger()
+        self.ledger = loaded
+        self.savedLedger = loaded
     }
 
     func start() {
@@ -137,24 +162,49 @@ final class CostHistoryStore {
         }
         isScanning = true
         defer { isScanning = false }
-        var buckets: DayModelBuckets
+        var scanned: DayModelBuckets
         repeat {
             needsRescan = false
             let now = Date()
-            buckets = await scanProvider(now)
-            publish(buckets, now: now)
+            scanned = await scanProvider(now)
+            let todayKey = DailyCostReport.dayKey(now, calendar: calendar)
+            let merged = ledger.mergeAndRecord(scanned: scanned, todayKey: todayKey)
+            publish(merged, now: now)
+            await persistLedgerIfNeeded()
         } while needsRescan
-        return buckets
+        return scanned
+    }
+
+    func report(for range: CostRange, now: Date? = nil) -> DailyCostReport? {
+        guard lastScan != nil || report != nil else { return nil }
+        if range == .last30, now == nil, let report, windowDays >= Self.defaultReportWindowDays {
+            return report
+        }
+        return DailyCostReport.make(
+            provider: provider, buckets: buckets,
+            range: range, now: now ?? lastScan ?? Date(), calendar: calendar)
     }
 
     private func publish(_ buckets: DayModelBuckets, now: Date) {
-        let windowStart = calendar.date(byAdding: .day, value: -(windowDays - 1),
+        let reportDays = min(windowDays, Self.defaultReportWindowDays)
+        let windowStart = calendar.date(byAdding: .day, value: -(reportDays - 1),
                                         to: calendar.startOfDay(for: now))!
         self.buckets = buckets
         report = DailyCostReport.make(
             provider: provider, buckets: buckets,
             windowStart: windowStart, today: now, calendar: calendar)
         lastScan = now
+    }
+
+    private func persistLedgerIfNeeded() async {
+        guard let ledgerURL, ledger != savedLedger else { return }
+        let snapshot = ledger
+        let saved = await Task.detached(priority: .utility) {
+            CostLedgerStore.save(snapshot, to: ledgerURL)
+        }.value
+        if saved {
+            savedLedger = snapshot
+        }
     }
 
     /// Fetches once at launch. After that, a model unpriced since the last successful fetch, such as one
@@ -222,8 +272,12 @@ extension CostHistoryStore {
     private static func makeStore(provider: CostProvider, pricing: PricingCatalog,
                                   pricingClock: PricingRefreshClock = PricingRefreshClock(),
                                   projectsRoots: [URL], cacheFile: String) -> CostHistoryStore {
-        CostHistoryStore(provider: provider, pricing: pricing, pricingClock: pricingClock,
-                         projectsRoots: projectsRoots, cacheURL: cacheURL(cacheFile))
+        let resolvedCacheURL = cacheURL(cacheFile)
+        return CostHistoryStore(
+            provider: provider, pricing: pricing, pricingClock: pricingClock,
+            projectsRoots: projectsRoots, cacheURL: resolvedCacheURL,
+            ledgerURL: CostLedger.ledgerURL(forCacheFile: cacheFile),
+            legacyLedgerURL: CostLedger.legacyLedgerURL(forCacheURL: resolvedCacheURL))
     }
 }
 
