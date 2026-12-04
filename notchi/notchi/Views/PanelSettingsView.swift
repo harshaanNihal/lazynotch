@@ -63,6 +63,8 @@ struct PanelSettingsView: View {
     @State private var claudeHooksEnabled = AppSettings.areHooksEnabled(for: .claude)
     @State private var codexHooksEnabled = AppSettings.areHooksEnabled(for: .codex)
     @State private var devinHooksEnabled = AppSettings.areHooksEnabled(for: .devin)
+    @State private var antigravityConnected = AntigravityUsageStore.shared.isConnected
+    @State private var antigravityFailed = false
     @State private var areHooksExpanded = false
     @State private var failedAccountKeys: Set<String> = []
     @State private var codexSetup: CodexHookSetup?
@@ -240,11 +242,36 @@ struct PanelSettingsView: View {
                     reconnectHook(devinHealth)
                 }
             }
+            if AntigravityUsageStore.shared.statusline.isAvailable {
+                antigravityRow
+            }
             HookDiagnosticsCopyButton()
         }
         .padding(.vertical, SettingsLayout.pickerInset)
         .background(TerminalColors.subtleBackground)
         .cornerRadius(8)
+    }
+
+    /// Opt-in: points the Antigravity CLI's statusline at NotchDeck's relay, restoring it when turned off.
+    private var antigravityRow: some View {
+        providerRow(
+            dotColor: TerminalColors.antigravityAccent,
+            title: UsageDetailView.antigravityName,
+            detail: nil,
+            badge: hookProviderStatus(antigravityFailed ? .failed : antigravityConnected ? .installed : .notInstalled),
+            isOn: antigravityConnected,
+            isAvailable: true,
+            toggle: {
+                do {
+                    try AntigravityUsageStore.shared.setConnected(!antigravityConnected)
+                    antigravityFailed = false
+                } catch {
+                    antigravityFailed = true
+                }
+                antigravityConnected = AntigravityUsageStore.shared.isConnected
+            },
+            open: nil
+        )
     }
 
     private func hookProviderRow(for provider: AgentProvider, status: AgentHookInstallStatus) -> some View {
@@ -591,6 +618,8 @@ struct PanelSettingsView: View {
         claudeHooksEnabled = AppSettings.areHooksEnabled(for: .claude)
         codexHooksEnabled = AppSettings.areHooksEnabled(for: .codex)
         devinHooksEnabled = AppSettings.areHooksEnabled(for: .devin)
+        AntigravityUsageStore.shared.reload()
+        antigravityConnected = AntigravityUsageStore.shared.isConnected
         codexCheckRevision += 1
     }
 

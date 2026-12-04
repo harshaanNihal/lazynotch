@@ -608,7 +608,7 @@ final class DailyCostReportTests: XCTestCase {
 
         XCTAssertEqual(
             report.entries[2].segments,
-            [DailyCostReport.Segment(rank: 1, costUSD: 3.0, models: ["claude-sonnet-4"])])
+            [DailyCostReport.Segment(rank: 1, costUSD: 3.0, models: ["claude-sonnet-4"], tokens: 15)])
 
         XCTAssertEqual(report.entries[1].segments, [])
     }

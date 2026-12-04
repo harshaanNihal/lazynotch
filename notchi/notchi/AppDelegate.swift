@@ -99,6 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await CostHistoryStore.shared.start()
             await CostHistoryStore.sharedCodex.start()
             await CostHistoryStore.sharedDevin.start()
+            await AntigravityUsageStore.shared.start()
             await MainActor.run {
                 HookHealthService.shared.start()
             }

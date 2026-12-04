@@ -136,6 +136,7 @@ struct ExpandedPanelView: View {
             || codexUsageService.hasUsageData || devinUsageService.hasUsageData
             || hasClaudeCostData || !CostHistoryStore.sharedCodex.buckets.isEmpty
             || !CostHistoryStore.sharedDevin.buckets.isEmpty
+            || AntigravityUsageStore.shared.isShown
     }
 
     private var state: NotchiState {
@@ -796,6 +797,7 @@ struct ExpandedPanelView: View {
                 costStore: CostHistoryStore.shared,
                 codexCostStore: CostHistoryStore.sharedCodex,
                 devinCostStore: CostHistoryStore.sharedDevin,
+                antigravity: AntigravityUsageStore.shared,
                 defaultProvider: usageDetailDefaultProvider,
                 claudeAccounts: claudeAccountUsages,
                 // Opens on the account whose ring or usage bar led here.

@@ -19,6 +19,13 @@ struct TerminalColors {
     static var claudeChartShades: [Color] { ThemeStore.shared.resolved.palette.claudeChartShades }
     static var codexChartShades: [Color] { ThemeStore.shared.resolved.palette.codexChartShades }
     static var devinChartShades: [Color] { ThemeStore.shared.resolved.palette.devinChartShades }
+    // Antigravity (Gemini) series: Google blue-violet, the same in every pack (a brand colour, like the chart shades).
+    static let antigravityAccent = Color(red: 0.541, green: 0.706, blue: 0.973)  // #8AB4F8
+    static let antigravityChartShades = [
+        Color(red: 0.36, green: 0.55, blue: 0.9),
+        antigravityAccent,
+        Color(red: 0.75, green: 0.85, blue: 0.99),
+    ]
     static var iMessageBlue: Color { ThemeStore.shared.resolved.palette.iMessageBlue }
     static var bubbleLink: Color { ThemeStore.shared.resolved.palette.bubbleLink }
     static var planMode: Color { ThemeStore.shared.resolved.palette.planMode }

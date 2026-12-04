@@ -7,6 +7,8 @@ struct UsageDetailView: View {
     let costStore: CostHistoryStore
     let codexCostStore: CostHistoryStore
     let devinCostStore: CostHistoryStore
+    /// Antigravity's quota and token history; nil leaves it off the page.
+    let antigravity: AntigravityUsageStore?
     let defaultProvider: AgentProvider
     /// Every Claude account running notchi; with two or more, the Claude tab can switch between them.
     let claudeAccounts: [ClaudeAccountUsage]
@@ -33,6 +35,7 @@ struct UsageDetailView: View {
 
     enum UsageTab: Hashable {
         case provider(AgentProvider)
+        case antigravity
         case all
     }
 
@@ -49,6 +52,7 @@ struct UsageDetailView: View {
         costStore: CostHistoryStore,
         codexCostStore: CostHistoryStore,
         devinCostStore: CostHistoryStore,
+        antigravity: AntigravityUsageStore? = nil,
         defaultProvider: AgentProvider,
         claudeAccounts: [ClaudeAccountUsage] = [],
         initialClaudeAccountId: String? = nil,
@@ -60,6 +64,7 @@ struct UsageDetailView: View {
         self.costStore = costStore
         self.codexCostStore = codexCostStore
         self.devinCostStore = devinCostStore
+        self.antigravity = antigravity
         self.defaultProvider = defaultProvider
         self.claudeAccounts = claudeAccounts
         _selectedClaudeAccountId = State(initialValue: initialClaudeAccountId)
@@ -166,6 +171,14 @@ struct UsageDetailView: View {
         devinUsage.hasUsageData || Self.hasSpend(in: devinCostStore.report(for: selectedRange))
     }
 
+    var antigravityHasData: Bool {
+        antigravity?.isShown == true
+    }
+
+    private var antigravityReport: DailyCostReport? {
+        antigravity?.costStore.report(for: selectedRange)
+    }
+
     private var costsByProvider: [(provider: AgentProvider, buckets: DayModelBuckets, report: DailyCostReport?)] {
         [
             (.claude, claudeCostBuckets, claudeTotalCostReport),
@@ -179,21 +192,33 @@ struct UsageDetailView: View {
     }
 
     var showsToggle: Bool {
-        providersWithData.count > 1
+        providersWithData.count + (antigravityHasData ? 1 : 0) > 1
     }
 
     private var showsAllTab: Bool {
-        costsByProvider.filter { Self.hasSpend(in: $0.report) }.count > 1
+        costsByProvider.filter { Self.hasSpend(in: $0.report) }.count
+            + (Self.hasSpend(in: antigravityReport) ? 1 : 0) > 1
     }
 
     var tabs: [UsageTab] {
-        providersWithData.map(UsageTab.provider) + (showsAllTab ? [.all] : [])
+        providersWithData.map(UsageTab.provider) + (antigravityHasData ? [.antigravity] : []) + (showsAllTab ? [.all] : [])
     }
 
     private var resolvedTab: UsageTab {
+        // With no other provider's data to fall back on, Antigravity's page is the only one to show.
+        if providersWithData.isEmpty, antigravityHasData { return .antigravity }
         switch selectedTab {
         case .all where showsAllTab:
             return .all
+        case .antigravity where antigravityHasData:
+            return .antigravity
+        case .antigravity:
+            return .provider(Self.resolvedProvider(
+                selected: defaultProvider,
+                claudeHasData: claudeHasData,
+                codexHasData: codexHasData,
+                devinHasData: devinHasData
+            ))
         case .all:
             return .provider(Self.resolvedProvider(
                 selected: defaultProvider,
@@ -214,7 +239,7 @@ struct UsageDetailView: View {
     private var resolvedProvider: AgentProvider {
         switch resolvedTab {
         case .provider(let provider): provider
-        case .all: defaultProvider
+        case .all, .antigravity: defaultProvider
         }
     }
 
@@ -279,6 +304,7 @@ struct UsageDetailView: View {
         let otherProviders: [(key: String, buckets: DayModelBuckets)] = [
             (CostProvider.codex.rawValue, codexCostStore.buckets),
             (CostProvider.devin.rawValue, devinCostStore.buckets),
+            (CostProvider.antigravity.rawValue, antigravity?.costStore.buckets ?? [:]),
         ]
         let claude: [(key: String, buckets: DayModelBuckets)] = splittingClaudeAccounts
             ? claudeAccountsWithSpend.compactMap { account in account.cost.map { (account.id, $0.buckets) } }
@@ -312,6 +338,14 @@ struct UsageDetailView: View {
                 sizingPeerReports: (costsByProvider.filter { $0.provider != provider }.map(\.report)
                     + [combinedReport]).compactMap { $0 },
                 series: provider == .claude && isShowingAllClaudeAccounts ? claudeAccountSeries : [],
+                chartHeight: activeChartHeight,
+                range: selectedRange,
+                calendar: costStore.calendar,
+                onRangeChange: selectRange)
+        case .antigravity:
+            CostDashboardView(
+                report: antigravityReport,
+                sizingPeerReports: [],
                 chartHeight: activeChartHeight,
                 range: selectedRange,
                 calendar: costStore.calendar,
@@ -376,6 +410,21 @@ struct UsageDetailView: View {
         }
     }
 
+    @ViewBuilder private var antigravityRows: some View {
+        if let status = antigravity?.status {
+            ForEach(status.quotas) { window in
+                UsagePeriodRowView(display: UsageMetrics.periodDisplay(
+                    title: window.title, usage: window.period, isStale: window.period.resetDate.map { $0 <= Date() } ?? false)!)
+            }
+            if let planTier = status.planTier {
+                Text(planTier)
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(1)
+            }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
             header
@@ -389,11 +438,15 @@ struct UsageDetailView: View {
                 claudeAccountBreakdown
             case .provider:
                 usageRows
+            case .antigravity:
+                antigravityRows
             case .all:
                 providerBreakdown
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        .onAppear { antigravity?.startPolling() }
+        .onDisappear { antigravity?.stopPolling() }
     }
 
     private static let accountDotSize: CGFloat = 8
@@ -458,7 +511,7 @@ struct UsageDetailView: View {
             if showsToggle {
                 providerToggle
             } else {
-                Text(resolvedProvider.displayName)
+                Text(Self.tabTitle(resolvedTab))
                     .panelFont(size: 16, weight: .bold)
                     .foregroundColor(TerminalColors.primaryText)
             }
@@ -503,6 +556,13 @@ struct UsageDetailView: View {
                             color: entry.provider.accentColor,
                             report: entry.report)
                     }
+                }
+                if Self.hasSpend(in: antigravityReport) {
+                    providerBreakdownRow(
+                        name: Self.antigravityName, color: TerminalColors.antigravityAccent, report: antigravityReport)
+                    Text("Antigravity counts tokens only, with no cost.")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
                 }
             }
             .padding(.top, 5)
@@ -556,20 +616,21 @@ struct UsageDetailView: View {
         }
     }
 
-    private static func breakdownDetail(_ report: DailyCostReport) -> String {
-        var parts = [
-            CostStatFormatter.usd(report.windowCostUSD),
-            String(localized: "\(CostStatFormatter.tokens(report.windowTokens)) tokens"),
-        ]
+    static func breakdownDetail(_ report: DailyCostReport) -> String {
+        var parts = [String(localized: "\(CostStatFormatter.tokens(report.windowTokens)) tokens")]
+        if !report.provider.isTokenBased { parts.insert(CostStatFormatter.usd(report.windowCostUSD), at: 0) }
         if let topModel = report.topModel {
             parts.append(CostStatFormatter.modelName(topModel))
         }
         return parts.joined(separator: " · ")
     }
 
+    static let antigravityName = "Antigravity"
+
     private static func tabTitle(_ tab: UsageTab) -> String {
         switch tab {
         case .provider(let provider): provider.displayName
+        case .antigravity: antigravityName
         case .all: String(localized: "All")
         }
     }
