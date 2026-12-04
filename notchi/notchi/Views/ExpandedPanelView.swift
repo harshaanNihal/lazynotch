@@ -533,7 +533,7 @@ struct ExpandedPanelView: View {
         }
     }
 
-    /// Hooked sessions first, then agents Herdr knows about that have no hooks of their own.
+    /// Needs-you agents first, then hooked sessions, Herdr-only agents, and discovered processes.
     private var flockMembers: [FlockMember] {
         let collisions = activeCollisions
         let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
@@ -567,7 +567,13 @@ struct ExpandedPanelView: View {
                 isUnhooked: true
             )
         }
-        return sessions + herdrOnly + discovered
+        return Self.ordered(sessions + herdrOnly + discovered)
+    }
+
+    static func ordered(_ members: [FlockMember]) -> [FlockMember] {
+        let needing = members.filter { $0.mood == .needsYou }
+        let rest = members.filter { $0.mood != .needsYou }
+        return needing + rest
     }
 
     /// A creature's label is its folder; the agent's name goes in the caption so labels fit.
