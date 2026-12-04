@@ -121,7 +121,9 @@ struct PanelSettingsView: View {
         case .general:
             SettingsGeneralView()
         case .appearance:
-            SettingsAppearanceView()
+            SettingsAppearanceView(path: $path)
+        case .themes:
+            ThemesSettingsView()
         case .localServices:
             LocalServicesSettingsView()
         case .claudeAccount(let id):
@@ -393,12 +395,18 @@ struct PanelSettingsView: View {
 
     /// NotchDeck has no update feed yet, so no update check; credit the upstream project it's built on.
     private var aboutSection: some View {
-        externalLinkRow(icon: "info.circle", title: "Based on Notchi (GPL-3.0)", action: openUpstreamRepo)
-            .overlay(alignment: .trailing) {
-                Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .padding(.trailing, 22)
+        VStack(alignment: .leading, spacing: 2) {
+            externalLinkRow(icon: "info.circle", title: "Based on Notchi (GPL-3.0)", action: openUpstreamRepo)
+                .overlay(alignment: .trailing) {
+                    Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .padding(.trailing, 22)
+                }
+            Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+                .padding(.leading, 28)
             }
     }
 

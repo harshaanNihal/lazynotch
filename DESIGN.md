@@ -83,6 +83,8 @@ components:
 
 # Design System: NotchDeck
 
+The sections below describe the **Night pack**, the default theme. Other packs follow the Theme contract at the end.
+
 ## Overview
 
 **Creative North Star: "The Firefly Jar"**
@@ -212,3 +214,21 @@ The closed notch shows one session's creature at 15pt in an ear, using the same 
 - **Don't** use pure white or neutral grey text; use Moon Ink and Mist Ink.
 - **Don't** separate panel content with borders or cards; separate by tone.
 - **Don't** bring back the retired pixel mascots or grass island.
+
+## Theme contract
+
+Every pack, and every Customize combination, must keep these:
+- Needs-you is unique: its colour is used for nothing else and is never offered as an accent.
+- The hardware edge stays pure black (#000000) under the notch.
+- Text ink is at least 4.5:1 against its ground; avatar shapes at least 3:1.
+- Mood is carried by shape as well as colour, so it survives colour-blindness.
+- Reduce Motion and Increase Contrast are honoured.
+
+### Daylight
+Light panel under the black band. Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks.
+
+### Minimal Mono
+Near-monochrome panel; state reads from avatar shape and weight, with a single restrained accent for alive and the reserved needs-you colour.
+
+### Neo Mirai
+The dark agenda side of the Neo Mirai world: Ink ground, Ivory text, gold for alive, persimmon for needs you (unique to this pack). Sun-disc avatars, a thin vertical rail for feed rows, Chakra Petch and Azeret Mono type, slow ease-out motion. Inspired by the Impeccable Neo Mirai world; no imagery is embedded.
