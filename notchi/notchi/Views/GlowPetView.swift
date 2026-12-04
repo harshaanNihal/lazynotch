@@ -40,12 +40,14 @@ enum PetMood: Equatable {
         }
     }
 
-    var color: Color {
+    var color: Color { color(in: ThemeStore.shared.resolved.palette) }
+
+    func color(in palette: ThemePalette) -> Color {
         switch self {
-        case .needsYou: NightPalette.needsYou
-        case .working: NightPalette.glow
-        case .idle: NightPalette.slate
-        case .asleep: NightPalette.slateDeep
+        case .needsYou: palette.needsYouFill
+        case .working: palette.aliveFill
+        case .idle: palette.inkDim
+        case .asleep: palette.slateDeep
         }
     }
 
@@ -89,6 +91,8 @@ struct GlowPet: View {
     var glowSpread: CGFloat = 0.45
     /// Closed-notch ears always sit on `#000000` and read the band-safe palette roles.
     var onBand: Bool = false
+    /// Draws from this pack instead of the live theme; gallery previews use it.
+    var pack: ThemePack? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -104,12 +108,12 @@ struct GlowPet: View {
     }
 
     private func pet(at t: Double) -> some View {
-        let palette = ThemeStore.shared.resolved.palette
-        let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color
+        let palette = pack?.palette ?? ThemeStore.shared.resolved.palette
+        let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
         let badgeColor = onBand ? palette.bandNeedsYou : palette.needsYouFill
         let ringColor = onBand ? nil : palette.avatarRing
-        let typography = ThemeStore.shared.resolved.typography
+        let typography = pack?.typography ?? ThemeStore.shared.resolved.typography
 
         let wave = { (period: Double) in sin(t * 2 * .pi / period) }
         let glow: Double = switch mood {

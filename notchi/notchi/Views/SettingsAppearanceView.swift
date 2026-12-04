@@ -1,13 +1,35 @@
 import SwiftUI
 
 struct SettingsAppearanceView: View {
+    @Binding var path: [SettingsScreen]
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.edgeFlashEnabledKey) private var edgeFlashEnabled = false
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
 
+    init(path: Binding<[SettingsScreen]> = .constant([])) {
+        _path = path
+    }
+
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            Button(action: { path.append(.themes) }) {
+                SettingsRowView(icon: "swatchpalette", title: "Theme") {
+                    HStack(spacing: 6) {
+                        Text(verbatim: ThemeStore.shared.currentPack.displayName)
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                        Image(systemName: "chevron.right")
+                            .panelFont(size: 9, weight: .semibold)
+                            .foregroundColor(TerminalColors.dimmedText)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Theme"))
+            .accessibilityValue(ThemeStore.shared.currentPack.displayName)
+
             PanelSizeSettingsView()
 
             MainUsageBarSettingsView()
@@ -53,6 +75,8 @@ struct SettingsAppearanceView: View {
             NotchLayoutSettingsView()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .scrollIndicators(.never)
     }
 }
 

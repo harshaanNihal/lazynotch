@@ -1,0 +1,102 @@
+import SwiftUI
+
+extension ThemeStore {
+    var currentPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
+
+    /// Switches pack and drops per-element customizations; returns whether any were cleared.
+    @discardableResult
+    func select(_ pack: ThemePack) -> Bool {
+        let hadOverrides = !overrides.isEmpty
+        overrides = ThemeOverrides()
+        packId = pack.id
+        return hadOverrides
+    }
+}
+
+struct ThemesSettingsView: View {
+    @State private var didResetCustomizations = false
+
+    private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+
+    var body: some View {
+        let store = ThemeStore.shared
+        ScrollView {
+            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+                LazyVGrid(columns: columns, spacing: 8) {
+                    ForEach(ThemePack.allPacks) { pack in
+                        Button {
+                            didResetCustomizations = store.select(pack)
+                        } label: {
+                            ThemePackCard(pack: pack, isSelected: store.packId == pack.id)
+                        }
+                        .buttonStyle(NoHighlightButtonStyle())
+                        .accessibilityLabel(pack.displayName)
+                        .accessibilityAddTraits(store.packId == pack.id ? .isSelected : [])
+                    }
+                }
+
+                if didResetCustomizations {
+                    Text("Customizations reset")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                }
+
+                Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .scrollIndicators(.never)
+    }
+}
+
+/// A live mini preview drawn only from the pack it is given, never from `ThemeStore.shared`
+/// (the selection outline is the one exception: it uses the current theme's own accent).
+private struct ThemePackCard: View {
+    let pack: ThemePack
+    let isSelected: Bool
+
+    var body: some View {
+        let palette = pack.palette
+        let shape = RoundedRectangle(cornerRadius: pack.corners.radius(8), style: .continuous)
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                ForEach([PetMood.working, .needsYou, .idle], id: \.self) { mood in
+                    GlowPet(mood: mood, size: 14, onBand: true, pack: pack)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background(palette.bandBlack)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Refactor auth flow")
+                    .font(pack.typography.font(size: 10, weight: .medium))
+                    .foregroundColor(palette.inkPrimary)
+                Text(verbatim: "3 tools · 2m")
+                    .font(pack.typography.font(size: 9))
+                    .foregroundColor(palette.inkSecondary)
+                HStack {
+                    Text(verbatim: pack.displayName)
+                        .font(pack.typography.font(size: 11, weight: .semibold))
+                        .foregroundColor(palette.inkPrimary)
+                    Spacer()
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(palette.aliveInk)
+                    }
+                }
+                .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+            .background(palette.ground)
+        }
+        .clipShape(shape)
+        .overlay {
+            shape.stroke(isSelected ? NightPalette.glowInk : palette.inkDim.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+        }
+    }
+}
