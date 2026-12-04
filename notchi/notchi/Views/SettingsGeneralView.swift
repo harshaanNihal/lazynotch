@@ -57,95 +57,51 @@ struct SettingsGeneralView: View {
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
-            Button(action: { expandOnHover.toggle() }) {
-                SettingsRowView(icon: "cursorarrow.motionlines", title: "Expand on hover") {
-                    ToggleSwitch(isOn: expandOnHover)
-                }
-            }
-            .buttonStyle(.plain)
+            SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
-            Button(action: { showDay.toggle() }) {
-                SettingsRowView(icon: "calendar", title: "Day section") {
-                    ToggleSwitch(isOn: showDay)
-                }
-            }
-            .buttonStyle(.plain)
+            SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
 
-            Button(action: {
+            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Clips section", isOn: showClips, action: {
                 showClips.toggle()
                 if showClips { ClipStore.shared.start() } else { ClipStore.shared.stop() }
-            }) {
-                SettingsRowView(icon: "photo.on.rectangle.angled", title: "Clips section") {
-                    ToggleSwitch(isOn: showClips)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Clips section"))
-            .accessibilityValue(showClips ? String(localized: "on") : String(localized: "off"))
+            })
 
-            Button(action: {
+            SettingsToggleRow(icon: "text.redaction", title: "Rewrite section", isOn: showRewrite, action: {
                 showRewrite.toggle()
                 if showRewrite { ClipboardHistory.shared.start() } else { ClipboardHistory.shared.stop() }
-            }) {
-                SettingsRowView(icon: "text.redaction", title: "Rewrite section") {
-                    ToggleSwitch(isOn: showRewrite)
-                }
-            }
-            .buttonStyle(.plain)
+            })
 
             if HerdrService.isAvailable || TmuxService.shared.isAvailable {
-                Button(action: { showDispatch.toggle() }) {
-                    SettingsRowView(icon: "paperplane", title: "Dispatch section") {
-                        ToggleSwitch(isOn: showDispatch)
-                    }
-                }
-                .buttonStyle(.plain)
+                SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
             }
 
-            Button(action: {
+            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", isOn: showHooklessAgents, action: {
                 showHooklessAgents.toggle()
                 if showHooklessAgents {
                     ProcessDiscoveryService.shared.start()
                 } else {
                     ProcessDiscoveryService.shared.stop()
                 }
-            }) {
-                SettingsRowView(icon: "eye", title: "Show agents without hooks") {
-                    ToggleSwitch(isOn: showHooklessAgents)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Show agents without hooks"))
-            .accessibilityValue(showHooklessAgents ? String(localized: "on") : String(localized: "off"))
+            })
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
-            Button(action: toggleLaunchAtLogin) {
-                SettingsRowView(icon: "power", title: "Launch at Login") {
-                    ToggleSwitch(isOn: launchAtLogin)
-                }
-            }
-            .buttonStyle(.plain)
+            SettingsToggleRow(icon: "power", title: "Launch at Login", isOn: launchAtLogin, action: toggleLaunchAtLogin)
 
-            Button(action: {
+            SettingsToggleRow(icon: "cup.and.saucer", title: "Keep Mac awake while agents work", isOn: keepAwakeWhileAgentsWork, action: {
                 keepAwakeWhileAgentsWork.toggle()
                 if keepAwakeWhileAgentsWork {
                     KeepAwake.shared.start()
                 } else {
                     KeepAwake.shared.stop()
                 }
-            }) {
-                SettingsRowView(icon: "cup.and.saucer", title: "Keep Mac awake while agents work") {
-                    ToggleSwitch(isOn: keepAwakeWhileAgentsWork)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Keep Mac awake while agents work"))
-            .accessibilityValue(keepAwakeWhileAgentsWork ? String(localized: "on") : String(localized: "off"))
+            })
 
             SleepRetirementSettingsView()
+
+            KeyboardShortcutsList()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
@@ -247,5 +203,48 @@ private struct SleepRetirementSettingsView: View {
         .help(option.displayName)
         .accessibilityLabel(option.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// A read-only reference for the fixed keys the panel responds to (see `NotchPanel`); the recorders above are the rebindable ones.
+private struct KeyboardShortcutsList: View {
+    private static let shortcuts: [(keys: String, action: LocalizedStringKey)] = [
+        ("↑ ↓", "Move between agents"),
+        ("⌘ ↩", "Approve a permission request"),
+        ("⌘ ⌫", "Deny a permission request"),
+        ("⌘ J", "Jump to the agent's terminal"),
+        ("⌘ R", "Reply to the agent"),
+        ("1–9", "Answer a question with option 1 to 9"),
+        ("⌘ 1–9", "Load a clipboard entry in Rewrite"),
+        ("⌘ ↩", "In Notes, turn the current line into a task"),
+        ("esc", "Close the panel"),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Keyboard shortcuts")
+                .panelFont(size: 12, weight: .semibold)
+                .foregroundColor(TerminalColors.primaryText)
+                .accessibilityAddTraits(.isHeader)
+
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
+                ForEach(Array(Self.shortcuts.enumerated()), id: \.offset) { _, shortcut in
+                    GridRow {
+                        Text(verbatim: shortcut.keys)
+                            .panelFont(size: 10, weight: .medium)
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(TerminalColors.hoverBackground))
+                            .gridColumnAlignment(.leading)
+                        Text(shortcut.action)
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, SettingsLayout.rowVerticalPadding)
     }
 }

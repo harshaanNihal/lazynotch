@@ -10,6 +10,8 @@ struct ThemePalette: Equatable, Sendable {
     let inkPrimary: Color
     let inkSecondary: Color
     let inkDim: Color
+    /// Small-text counterpart of `inkDim` (same hue, lifted to 4.5:1 on ground and well). `inkDim` stays for decoration.
+    let inkDimText: Color
     let slateDeep: Color
 
     var aliveFill: Color

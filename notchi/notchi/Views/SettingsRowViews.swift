@@ -109,6 +109,36 @@ struct ToggleSwitch: View {
     }
 }
 
+/// One settings row with a switch: the single place that gives VoiceOver the switch's On/Off state.
+struct SettingsToggleRow: View {
+    let icon: String
+    let title: LocalizedStringKey
+    var accessibilityLabel: LocalizedStringKey?
+    var showsStateText = false
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let state = isOn ? String(localized: "On") : String(localized: "Off")
+        Button(action: action) {
+            SettingsRowView(icon: icon, title: title) {
+                HStack(spacing: 6) {
+                    if showsStateText {
+                        Text(verbatim: state)
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                    }
+                    ToggleSwitch(isOn: isOn)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(accessibilityLabel ?? title))
+        .accessibilityValue(state)
+        .accessibilityAddTraits(.isToggle)
+    }
+}
+
 struct SettingsPicker<Content: View>: View {
     let rowCount: Int
     @ViewBuilder let content: () -> Content

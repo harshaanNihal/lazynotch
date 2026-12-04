@@ -17,7 +17,7 @@ struct LocalServicesSettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     if monitor.services.isEmpty {
-                        Text("No services yet. Add one below, for example a dev server at http://localhost:3000.")
+                        Text("No services yet. Add one below, for example a dev server.")
                             .panelFont(size: 12)
                             .foregroundColor(TerminalColors.dimmedText)
                             .fixedSize(horizontal: false, vertical: true)

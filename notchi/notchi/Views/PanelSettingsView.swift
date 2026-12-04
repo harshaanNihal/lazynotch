@@ -351,6 +351,9 @@ struct PanelSettingsView: View {
             }
             .buttonStyle(.plain)
             .disabled(!isAvailable)
+            .accessibilityLabel(Text(verbatim: [title, detail].compactMap { $0 }.joined(separator: " ")))
+            .accessibilityValue(isOn && isAvailable ? String(localized: "On") : String(localized: "Off"))
+            .accessibilityAddTraits(.isToggle)
 
             Group {
                 if let open {
@@ -439,15 +442,10 @@ struct PanelSettingsView: View {
                 Text("Quit NotchDeck")
                     .panelFont(size: 12, weight: .medium)
             }
-            .foregroundColor(TerminalColors.red)
+            .foregroundColor(TerminalColors.primaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
             .padding(.horizontal, SettingsLayout.quitButtonHorizontalPadding)
-            .background {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(TerminalColors.red.opacity(0.1))
-                    .padding(.horizontal, -SettingsLayout.quitButtonHorizontalPadding)
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

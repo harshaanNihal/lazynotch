@@ -50,12 +50,7 @@ struct ClaudeAccountSettingsView: View {
                     }
 
                     let isExcluded = ClaudeAccountStore.shared.isExcluded(account)
-                    Button(action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) }) {
-                        SettingsRowView(icon: "hand.raised", title: "Never touch") {
-                            ToggleSwitch(isOn: isExcluded)
-                        }
-                    }
-                    .buttonStyle(.plain)
+                    SettingsToggleRow(icon: "hand.raised", title: "Never touch", isOn: isExcluded, action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) })
                     .help("NotchDeck won't add hooks to this account's settings or run Rewrite with it.")
 
                     if agentToolsEnabled,

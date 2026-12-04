@@ -9,6 +9,7 @@ colors:
   firefly-lime: "#e9f7a1"
   needs-you-amber: "#ffb454"
   dusk-slate: "#6d7499"
+  dusk-slate-text: "#7e84a5"
   deep-slate: "#3a4266"
   moon-ink: "#e6e8f2"
   mist-ink: "#9ea6c7"
@@ -115,7 +116,8 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Night Field** (night-field): the panel ground; also the ink of creature eyes and of the "!" glyph.
 - **Night Lift** (night-lift): the faint lift under the notch where the black band gives way (20% down the panel gradient).
 - **Night Well** (night-well): selected tab pill, selected flock name, hover rows; at 50% opacity, subtle row backgrounds.
-- **Dusk Slate** (dusk-slate): idle creatures, completed-tool bullets, assistant-message bullets, dimmed text, overflow count.
+- **Dusk Slate** (dusk-slate): idle creatures, completed-tool bullets, assistant-message bullets, overflow count. Decoration only; it is below 4.5:1 on the field.
+- **Dusk Slate Text** (dusk-slate-text): the same hue lifted to 4.5:1 or more on both the field and the wells. Dimmed small text, hints, chevrons. Other packs carry their own equivalent; `ThemeTests` checks every pack.
 - **Deep Slate** (deep-slate): asleep creatures; the flock baseline at 50% opacity.
 - **Moon Ink** (moon-ink): primary text.
 - **Mist Ink** (mist-ink): secondary text, unselected tabs, the non-amber summary, and Auto-mode indicators.
@@ -196,7 +198,7 @@ The closed notch shows one session's creature at 15pt in an ear, using the same 
 
 ### Feed Rows
 - **Bullet:** 5pt circle. Lime while a tool runs, slate on success, red on failure; assistant messages use slate.
-- **Text:** Title for tool name, Body Secondary italic in Dusk Slate for description (paths show the home folder as ~ and truncate in the middle), Mist Ink for "Completed", Fault Red for "Failed".
+- **Text:** Title for tool name, Body Secondary italic in Dusk Slate Text for description (paths show the home folder as ~ and truncate in the middle), Mist Ink for "Completed", Fault Red for "Failed".
 - **Expand:** truncated messages show a Mist Ink chevron that rotates 90 degrees (0.2s ease-in-out).
 
 ## Do's and Don'ts

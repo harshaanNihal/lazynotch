@@ -39,7 +39,7 @@ struct TerminalColors {
     // Night ink: text and wells tinted toward NotchDeck's night field, never neutral grey.
     static var primaryText: Color { ThemeStore.shared.resolved.palette.inkPrimary }
     static var secondaryText: Color { ThemeStore.shared.resolved.palette.inkSecondary }
-    static var dimmedText: Color { ThemeStore.shared.resolved.palette.inkDim }
+    static var dimmedText: Color { ThemeStore.shared.resolved.palette.inkDimText }
     static var subtleBackground: Color { ThemeStore.shared.resolved.palette.subtleBackground }
     static var hoverBackground: Color { ThemeStore.shared.resolved.palette.hoverBackground }
 

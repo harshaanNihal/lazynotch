@@ -80,6 +80,7 @@ final class ThemeTests: XCTestCase {
         try assertColor(p.inkPrimary, equals: (0.902, 0.910, 0.949))
         try assertColor(p.inkSecondary, equals: (0.62, 0.65, 0.78))
         try assertColor(p.inkDim, equals: (0.427, 0.455, 0.6))
+        try assertColor(p.inkDimText, equals: (126.0 / 255.0, 132.0 / 255.0, 165.0 / 255.0))
         try assertColor(p.slateDeep, equals: (0.227, 0.259, 0.4))
         try assertColor(p.aliveFill, equals: (0.914, 0.969, 0.631))
         try assertColor(p.aliveInk, equals: (0.914, 0.969, 0.631))
@@ -270,6 +271,16 @@ final class ThemeTests: XCTestCase {
                 try wcagContrast(p.inkSecondary, p.well),
                 4.5,
                 "\(pack.id) inkSecondary on well"
+            )
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.inkDimText, p.ground),
+                4.5,
+                "\(pack.id) inkDimText on ground"
+            )
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.inkDimText, p.well),
+                4.5,
+                "\(pack.id) inkDimText on well"
             )
             XCTAssertGreaterThanOrEqual(
                 try wcagContrast(p.needsYouInk, p.ground),

@@ -557,7 +557,7 @@ private struct PlannerNotesView: View {
             .padding(6)
             .overlay(alignment: .topLeading) {
                 if notes.text.isEmpty {
-                    Text("Jot something down")
+                    Text("Jot something down. Press ⌘↩ to turn a line into a task.")
                         .panelFont(size: 13)
                         .foregroundColor(TerminalColors.dimmedText)
                         .padding(.horizontal, 11)
