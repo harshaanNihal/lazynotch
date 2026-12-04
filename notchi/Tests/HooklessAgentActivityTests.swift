@@ -516,11 +516,11 @@ final class HooklessAgentActivityTests: XCTestCase {
         // Unmatched claude (e.g. Never-touch) and unmatched codex are hidden; matched panes + agy show.
         XCTAssertEqual(visible.map(\.id), ["herdr:w1:p1", "herdr:w1:p2", "herdr:w1:p5"])
         XCTAssertTrue(visible.allSatisfy(\.isUnhooked))
-        XCTAssertEqual(visible[0].caption, "Sonnet 4.6 · \(PetMood.working.label)")
+        XCTAssertEqual(visible[0].caption, "Sonnet 4.6")
         XCTAssertEqual(visible[0].startedAt, started1)
-        XCTAssertEqual(visible[1].caption, "Opus 4.5 · \(PetMood.needsYou.label)")
+        XCTAssertEqual(visible[1].caption, "Opus 4.5")
         XCTAssertEqual(visible[1].startedAt, started2)
-        XCTAssertEqual(visible[2].caption, "agy · \(PetMood.needsYou.label)")
+        XCTAssertEqual(visible[2].caption, "agy")
         XCTAssertNil(visible[2].startedAt)
 
         let hidden = ExpandedPanelView.herdrFlockMembers(
@@ -583,7 +583,7 @@ final class HooklessAgentActivityTests: XCTestCase {
         let withActivity = ExpandedPanelView.discoveredFlockMember(agent: agent, activity: activity)
         XCTAssertEqual(withActivity.mood, .needsYou)
         XCTAssertEqual(withActivity.startedAt, startedAt)
-        XCTAssertEqual(withActivity.caption, "Opus 4.5 · \(PetMood.needsYou.label)")
+        XCTAssertEqual(withActivity.caption, "Opus 4.5")
 
         XCTAssertEqual(HooklessAgentDetailView.contextWindowTokens(for: 100_000), SessionData.standardContextWindow)
         XCTAssertEqual(HooklessAgentDetailView.contextWindowTokens(for: 250_000), SessionData.extendedContextWindow)

@@ -660,8 +660,8 @@ struct ExpandedPanelView: View {
 
     static func herdrFlockMember(agent: HerdrAgent, activity: HooklessActivity?) -> FlockMember {
         let mood = activity?.mood ?? agent.mood
-        let caption = activity?.shortModelName.map { "\($0) · \(mood.label)" }
-            ?? "\(agent.kind) · \(mood.label)"
+        // The creature already shows the mood, so the caption names the model or agent: it fits a 75pt column.
+        let caption = activity?.shortModelName ?? agent.kind
         return FlockMember(
             id: "herdr:\(agent.paneId)",
             title: folderName(agent.cwd, fallback: agent.kind),
@@ -674,14 +674,7 @@ struct ExpandedPanelView: View {
 
     static func discoveredFlockMember(agent: DiscoveredAgent, activity: HooklessActivity?) -> FlockMember {
         let mood = activity?.mood ?? agent.mood
-        let caption: String
-        if let shortModel = activity?.shortModelName {
-            caption = "\(shortModel) · \(mood.label)"
-        } else if activity != nil {
-            caption = "\(agent.name) · \(mood.label)"
-        } else {
-            caption = agent.name
-        }
+        let caption = activity?.shortModelName ?? agent.name
         return FlockMember(
             id: "proc:\(agent.pid)",
             title: folderName(agent.cwd, fallback: agent.name),
@@ -1147,7 +1140,9 @@ struct ExpandedPanelView: View {
                     ? String(localized: "No hooked activity yet")
                     : hooksInstalled ? String(localized: "Waiting for activity") : String(localized: "Hooks not installed")
                 let subtitle = presenceOnly
-                    ? String(localized: "Agents without hooks show presence only. Click one to jump to its terminal.")
+                    ? (readHooklessAgentActivity
+                        ? String(localized: "Click an agent without hooks to see what it's doing.")
+                        : String(localized: "Agents without hooks show presence only. Click one to jump to its terminal."))
                     : hooksInstalled
                     ? String(localized: "Start Claude Code, Codex or Devin to begin tracking")
                     : String(localized: "Open settings to set up Claude Code, Codex or Devin integration")
