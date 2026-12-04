@@ -21,7 +21,7 @@ struct SettingsGeneralView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             SoundPickerView()
 
-            SettingsRowView(icon: "keyboard", title: "Toggle Panel") {
+            SettingsRowView(icon: "keyboard", title: "Toggle panel") {
                 ShortcutRecorderView(
                     shortcut: panelToggleShortcut,
                     onBeginRecording: beginPanelShortcutRecording,
@@ -58,7 +58,7 @@ struct SettingsGeneralView: View {
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             Button(action: { expandOnHover.toggle() }) {
-                SettingsRowView(icon: "cursorarrow.motionlines", title: "Expand on Hover") {
+                SettingsRowView(icon: "cursorarrow.motionlines", title: "Expand on hover") {
                     ToggleSwitch(isOn: expandOnHover)
                 }
             }

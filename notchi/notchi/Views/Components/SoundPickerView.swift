@@ -49,7 +49,7 @@ struct SoundPickerView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .frame(width: 20)
 
-                Text("Notification Sound")
+                Text("Notification sound")
                     .panelFont(size: 12)
                     .foregroundColor(TerminalColors.primaryText)
 

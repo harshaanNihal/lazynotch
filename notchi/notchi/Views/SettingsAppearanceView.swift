@@ -26,7 +26,7 @@ struct SettingsAppearanceView: View {
             .accessibilityValue(showSpriteWhenIdle ? String(localized: "On") : String(localized: "Off"))
 
             Button(action: { showGitBranchAndPullRequest.toggle() }) {
-                SettingsRowView(icon: "arrow.triangle.branch", title: "Show Git Branch & PR") {
+                SettingsRowView(icon: "arrow.triangle.branch", title: "Show Git branch & PR") {
                     ToggleSwitch(isOn: showGitBranchAndPullRequest)
                 }
             }
@@ -104,7 +104,7 @@ private struct PanelSizeSettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPickerHeader(
                 icon: "arrow.up.left.and.arrow.down.right",
-                title: "Panel Size",
+                title: "Panel size",
                 value: scale.displayName,
                 isExpanded: isExpanded
             ) {
@@ -140,7 +140,7 @@ private struct MainUsageBarSettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPickerHeader(
                 icon: "chart.bar.xaxis",
-                title: "Main Usage Bar",
+                title: "Main usage bar",
                 value: period.displayName,
                 isExpanded: isExpanded
             ) {
@@ -175,8 +175,8 @@ private struct NotchLayoutSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            sideRow(.left, icon: "rectangle.lefthalf.filled", title: "Notch Left", isExpanded: $isLeftExpanded)
-            sideRow(.right, icon: "rectangle.righthalf.filled", title: "Notch Right", isExpanded: $isRightExpanded)
+            sideRow(.left, icon: "rectangle.lefthalf.filled", title: "Notch left", isExpanded: $isLeftExpanded)
+            sideRow(.right, icon: "rectangle.righthalf.filled", title: "Notch right", isExpanded: $isRightExpanded)
         }
         .animation(.spring(response: 0.3), value: isLeftExpanded)
         .animation(.spring(response: 0.3), value: isRightExpanded)

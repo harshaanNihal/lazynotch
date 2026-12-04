@@ -216,10 +216,8 @@ struct QuestionPromptView: View {
         HStack(spacing: 6) {
             if let header = current.header {
                 Text(header)
-                    .panelFont(size: 10, weight: .semibold)
+                    .panelFont(size: 11, weight: .semibold)
                     .foregroundColor(accentColor)
-                    .textCase(.uppercase)
-                    .tracking(0.5)
             }
 
             if hasMultipleQuestions {

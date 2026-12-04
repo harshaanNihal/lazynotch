@@ -68,32 +68,34 @@ private struct ClipCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3 * panelScale) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8 * panelScale, style: .continuous)
-                    .fill(NightPalette.well)
-
-                if let thumbnail {
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Image(systemName: "photo")
-                        .panelIcon(size: 16, weight: .medium)
-                        .foregroundColor(TerminalColors.dimmedText)
-                }
-
-                if isCopied {
-                    ZStack {
-                        NightPalette.ground.opacity(0.78)
-                        Text("Copied")
-                            .panelFont(size: 11, weight: .semibold)
-                            .foregroundColor(NightPalette.glow)
+            // The fixed-ratio well sets the cell's size; the thumbnail fills it from an overlay and is clipped,
+            // so a wide screenshot can't push the cell past its column and over its neighbours.
+            RoundedRectangle(cornerRadius: 8 * panelScale, style: .continuous)
+                .fill(NightPalette.well)
+                .aspectRatio(Self.aspectRatio, contentMode: .fit)
+                .overlay {
+                    if let thumbnail {
+                        Image(nsImage: thumbnail)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        Image(systemName: "photo")
+                            .panelIcon(size: 16, weight: .medium)
+                            .foregroundColor(TerminalColors.dimmedText)
                     }
-                    .transition(.opacity)
                 }
-            }
-            .aspectRatio(Self.aspectRatio, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 8 * panelScale, style: .continuous))
+                .overlay {
+                    if isCopied {
+                        ZStack {
+                            NightPalette.ground.opacity(0.78)
+                            Text("Copied")
+                                .panelFont(size: 11, weight: .semibold)
+                                .foregroundColor(NightPalette.glow)
+                        }
+                        .transition(.opacity)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8 * panelScale, style: .continuous))
 
             HStack(spacing: 4 * panelScale) {
                 Text(verbatim: clip.name)

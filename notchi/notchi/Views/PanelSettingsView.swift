@@ -137,7 +137,7 @@ struct PanelSettingsView: View {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
-                    navigationRow(icon: "network", title: "Local Services", screen: .localServices)
+                    navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What NotchDeck touches", screen: .privacy)
                     Color.clear.frame(height: SettingsLayout.sectionSpacing)

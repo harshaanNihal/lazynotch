@@ -7,7 +7,7 @@ final class LocalizationCoverageTests: XCTestCase {
         "Launch at Login", "Downloading...", "Check for Updates", "Sessions", "Plan Mode",
         // Clusters found during render-check that auto-extraction missed (empty-state, cost, services):
         "Waiting for activity", "Today", "Top model", "Stale data", "Network error, retrying in %llds",
-        "Expand on Hover",
+        "Expand on hover",
         // Hand-edited into the catalog outside Xcode, so verify they survive the .lproj round-trip:
         "Report an Issue", "Sponsor", "Auto", "Devin Mascot", "Daily",
         "Start Claude Code, Codex or Devin to begin tracking",

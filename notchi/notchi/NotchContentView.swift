@@ -394,6 +394,14 @@ struct NotchContentView: View {
             case "settings":
                 auxPage = nil
                 showingPanelSettings = true
+            case "settings-general", "settings-appearance", "settings-services", "settings-approvals", "settings-privacy":
+                auxPage = nil
+                showingPanelSettings = true
+                settingsPath = [Self.debugSettingsScreen(note.object as? String ?? "")]
+            case "clips": showAskPage(); auxPage = .clips
+            case "day-today", "day-focus", "day-notes":
+                UserDefaults.standard.set(String((note.object as? String ?? "").dropFirst(4)), forKey: PlannerSection.storageKey)
+                showAskPage(); auxPage = .planner
             #endif
             default: auxPage = nil
             }
@@ -495,6 +503,18 @@ struct NotchContentView: View {
             }
         }
     }
+
+    #if DEBUG
+    private static func debugSettingsScreen(_ route: String) -> SettingsScreen {
+        switch route {
+        case "settings-appearance": .appearance
+        case "settings-services": .localServices
+        case "settings-approvals": .approvals
+        case "settings-privacy": .privacy
+        default: .general
+        }
+    }
+    #endif
 
     private var pinButtonLabel: String {
         panelManager.isPinned ? String(localized: "Unpin panel") : String(localized: "Pin panel")

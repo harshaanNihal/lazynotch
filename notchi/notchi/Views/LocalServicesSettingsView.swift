@@ -16,6 +16,13 @@ struct LocalServicesSettingsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
+                    if monitor.services.isEmpty {
+                        Text("No services yet. Add one below, for example a dev server at http://localhost:3000.")
+                            .panelFont(size: 12)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.vertical, 8)
+                    }
                     ForEach(Array(monitor.services.enumerated()), id: \.element.id) { index, service in
                         LocalServiceSettingsRow(
                             service: service,
