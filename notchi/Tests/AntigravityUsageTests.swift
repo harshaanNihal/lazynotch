@@ -202,6 +202,18 @@ final class AntigravityStatuslineTests: XCTestCase {
         XCTAssertEqual(AntigravitySamples.parse(try Data(contentsOf: statusline.samplesURL)).count, 1)
     }
 
+    /// Before its first prompt agy sends a blank session id and zero tokens, but already the quota.
+    func testRelayRecordsQuotaBeforeTheFirstPromptButNoSample() throws {
+        try statusline.install()
+        let fresh = #"{"session_id":"","conversation_id":"","model":{"display_name":"Gemini"},"context_window":{"total_input_tokens":0,"total_output_tokens":0},"quota":{"gemini-5h":{"remaining_fraction":1,"reset_time":"2030-01-01T00:00:00Z"}},"plan_tier":"Pro"}"#
+        XCTAssertEqual(try runRelay(stdin: fresh).status, 0)
+
+        let status = try XCTUnwrap(AntigravityStatus(payload: try Data(contentsOf: statusline.lastStatusURL)))
+        XCTAssertEqual(status.quotas.map(\.name), ["gemini-5h"])
+        XCTAssertEqual(status.planTier, "Pro")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: statusline.samplesURL.path))
+    }
+
     func testRefreshRelayRewritesAnOutdatedScriptOnlyWhileConnected() throws {
         statusline.refreshRelayIfInstalled()
         XCTAssertFalse(FileManager.default.fileExists(atPath: statusline.relayURL.path))

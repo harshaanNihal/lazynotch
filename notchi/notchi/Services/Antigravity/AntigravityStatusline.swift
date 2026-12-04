@@ -207,17 +207,22 @@ nonisolated struct AntigravityStatusline {
             if not isinstance(payload, dict):
                 return
             window = payload.get("context_window") or {}
-            session = payload.get("session_id")
-            if not session:
+            # agy sends a blank session id until the first prompt, but the quota is already there.
+            session = payload.get("session_id") or payload.get("conversation_id")
+            quota = payload.get("quota")
+            if not session and not isinstance(quota, dict):
                 return  # not a real agy refresh (empty or partial payload): record nothing
             name = (payload.get("model") or {}).get("display_name")
             tokens = [window.get("total_input_tokens"), window.get("total_output_tokens")]
             os.makedirs(DATA, mode=0o700, exist_ok=True)
             write_atomic(os.path.join(DATA, "last-status.json"), json.dumps({
-                "session_id": session, "model": {"display_name": name},
+                "session_id": session or None, "model": {"display_name": name},
                 "context_window": {"total_input_tokens": tokens[0], "total_output_tokens": tokens[1]},
-                "quota": payload.get("quota"), "plan_tier": payload.get("plan_tier"),
+                "quota": quota, "plan_tier": payload.get("plan_tier"),
             }).encode())
+            # Token samples need a session to measure growth against, and real counts.
+            if not session or not all(isinstance(t, int) for t in tokens):
+                return
             # Last totals per session, so interleaved sessions don't defeat the skip below.
             state = os.path.join(DATA, "session-totals.json")
             try:
