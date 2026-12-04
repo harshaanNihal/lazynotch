@@ -104,6 +104,16 @@ struct CostDashboardView: View {
                             .frame(height: scaledChartHeight)
                     } else {
                         chart(report)
+                        if let first = report.entries.first, let last = report.entries.last {
+                            HStack {
+                                Text(tooltipTitle(for: first, granularity: report.granularity))
+                                Spacer()
+                                Text(tooltipTitle(for: last, granularity: report.granularity))
+                            }
+                            .panelFont(size: 10)
+                            .foregroundStyle(TerminalColors.secondaryText)
+                            .accessibilityHidden(true)
+                        }
                     }
                     if report.entries.contains(where: { $0.requestCount > 0 && $0.pricedFraction < 1 }) {
                         Text("Some models lack pricing, so cost is partial")
@@ -197,7 +207,7 @@ struct CostDashboardView: View {
         case .last90: "90D"
         case .month: "Month"
         case .year: "Year"
-        case .allTime: "All"
+        case .allTime: "All time"
         }
     }
 

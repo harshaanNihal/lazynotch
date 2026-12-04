@@ -9,7 +9,7 @@ final class LocalizationCoverageTests: XCTestCase {
         "Waiting for activity", "Today", "Top model", "Stale data", "Network error, retrying in %llds",
         "Expand on hover",
         // Hand-edited into the catalog outside Xcode, so verify they survive the .lproj round-trip:
-        "Report an Issue", "Sponsor", "Auto", "Devin Mascot", "Daily",
+        "Report an Issue", "Sponsor", "Auto", "Latest agent", "Daily",
         "Start Claude Code, Codex or Devin to begin tracking",
         "%@ plan", "No daily or weekly quota",
         // Shown in code paths that used to bypass the catalog:

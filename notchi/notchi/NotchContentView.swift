@@ -376,7 +376,7 @@ struct NotchContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
             guard let direction = note.object as? Int else { return }
-            let sessions = sessionStore.sortedSessions
+            let sessions = sessionStore.needsYouFirstSessions
             guard !sessions.isEmpty else { return }
             let currentIndex = sessions.firstIndex { $0.id == sessionStore.selectedSessionId }
             let nextIndex: Int
@@ -493,18 +493,11 @@ struct NotchContentView: View {
                         backButton
                             .padding(.leading, 15 * panelScale)
                     } else {
-                        HStack(spacing: 8 * panelScale) {
-                            PanelHeaderButton(
-                                sfSymbol: panelManager.isPinned ? "pin.fill" : "pin",
-                                label: pinButtonLabel,
-                                action: { panelManager.togglePin() }
-                            )
-                            PanelHeaderButton(
-                                sfSymbol: isMuted ? "bell.slash" : "bell",
-                                label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
-                                action: toggleMute
-                            )
-                        }
+                        PanelHeaderButton(
+                            sfSymbol: isMuted ? "bell.slash" : "bell",
+                            label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
+                            action: toggleMute
+                        )
                         .padding(.leading, 12 * panelScale)
                     }
                     Spacer()
@@ -541,6 +534,12 @@ struct NotchContentView: View {
 
     private var headerButtons: some View {
         HStack(spacing: 8 * panelScale) {
+            // Pin keeps one slot, left of the gear, on every screen.
+            PanelHeaderButton(
+                sfSymbol: panelManager.isPinned ? "pin.fill" : "pin",
+                label: pinButtonLabel,
+                action: { panelManager.togglePin() }
+            )
             if !showingPanelSettings {
                 PanelHeaderButton(
                     sfSymbol: "gearshape",
@@ -553,11 +552,8 @@ struct NotchContentView: View {
                     }
                 )
             } else {
-                PanelHeaderButton(
-                    sfSymbol: panelManager.isPinned ? "pin.fill" : "pin",
-                    label: pinButtonLabel,
-                    action: { panelManager.togglePin() }
-                )
+                // The gear's slot stays reserved so Pin and Close don't move.
+                Color.clear.frame(width: PanelHeaderButton.baseSize * panelScale, height: PanelHeaderButton.baseSize * panelScale)
             }
             PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), action: { panelManager.collapse() })
         }
@@ -573,6 +569,8 @@ struct NotchContentView: View {
                     .panelFont(size: 12, weight: .medium)
             }
             .foregroundColor(ThemeStore.shared.resolved.palette.bandInk.opacity(0.7))
+            .frame(minHeight: 32 * panelScale)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -668,19 +666,33 @@ struct NotchContentView: View {
         case .latest, .claude, .codex, .devin:
             spriteSlot(content: spriteContent(for: content, side: side), side: side)
                 .simultaneousGesture(collapsedSpriteGesture(for: content, side: side))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Open NotchDeck"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { openFromSprite(content, side: side) }
         }
     }
 
     private func collapsedSpriteGesture(for content: NotchSlotContent, side: NotchSide) -> some Gesture {
         DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                guard !isExpanded else { return }
-                let excluded = (side == .left ? rightContent : leftContent).spriteProvider
-                guard let session = sessionForSprite(content, excluding: excluded) else { return }
-                sessionStore.selectSession(matchingStableId: session.id)
-                showingSessionActivity = true
-                panelManager.expand()
-            }
+            .onChanged { _ in openFromSprite(content, side: side) }
+    }
+
+    private func openFromSprite(_ content: NotchSlotContent, side: NotchSide) {
+        guard !isExpanded else { return }
+        let excluded = (side == .left ? rightContent : leftContent).spriteProvider
+        guard let session = sessionForSprite(content, excluding: excluded) else { return }
+        sessionStore.selectSession(matchingStableId: session.id)
+        showingSessionActivity = true
+        panelManager.expand()
+    }
+
+    private func openUsageFromRing() {
+        guard !isExpanded else { return }
+        usageDetailProvider = ringProvider
+        usageDetailClaudeAccountId = ClaudeUsageServices.shared.account(forSession: collapsedSpriteSession ?? activeSession)?.id
+        showingUsageDetail = true
+        panelManager.expand()
     }
 
     @ViewBuilder
@@ -693,14 +705,10 @@ struct NotchContentView: View {
                 .contentShape(Rectangle())
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 0)
-                        .onChanged { _ in
-                            guard !isExpanded else { return }
-                            usageDetailProvider = ringProvider
-                            usageDetailClaudeAccountId = ClaudeUsageServices.shared.account(forSession: collapsedSpriteSession ?? activeSession)?.id
-                            showingUsageDetail = true
-                            panelManager.expand()
-                        }
+                        .onChanged { _ in openUsageFromRing() }
                 )
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { openUsageFromRing() }
                 .scaleEffect(collapsedHeaderSpriteScale, anchor: .bottom)
                 .offset(x: ringOffsetX(side: side), y: collapsedUsageRingOffsetY)
         } else {

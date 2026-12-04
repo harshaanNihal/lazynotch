@@ -16,7 +16,7 @@ struct UsageBarView: View {
     var paceKey: String? = nil
     var compact: Bool = false
     var isEnabled: Bool = AppSettings.isUsageEnabled
-    var connectPrompt: LocalizedStringKey = "Tap to show Claude usage"
+    var connectPrompt: LocalizedStringKey = "Click to show Claude usage"
     var onConnect: (() -> Void)?
     var onRetry: (() -> Void)?
     var onOpenDetail: (() -> Void)?
@@ -39,7 +39,7 @@ struct UsageBarView: View {
         paceKey: String? = nil,
         compact: Bool = false,
         isEnabled: Bool = AppSettings.isUsageEnabled,
-        connectPrompt: LocalizedStringKey = "Tap to show Claude usage",
+        connectPrompt: LocalizedStringKey = "Click to show Claude usage",
         onConnect: (() -> Void)? = nil,
         onRetry: (() -> Void)? = nil,
         onOpenDetail: (() -> Void)? = nil
@@ -165,7 +165,7 @@ struct UsageBarView: View {
             .padding(.leading, 2)
             .padding(.bottom, -7)
         } else {
-            connectedView
+            connectedButton
         }
     }
 
@@ -241,7 +241,7 @@ struct UsageBarView: View {
                         }
                         if usage != nil {
                             Text("\(effectivePercentage)%")
-                                .panelFont(size: 11, weight: .semibold, design: .monospaced)
+                                .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
                                 .foregroundColor(usageColor)
                         }
                         if shouldShowRecoveryButton {
@@ -258,7 +258,17 @@ struct UsageBarView: View {
         }
         .padding(.top, compact ? 0 : 5)
         .contentShape(Rectangle())
-        .onTapGesture { onOpenDetail?() }
+    }
+
+    @ViewBuilder
+    private var connectedButton: some View {
+        if let onOpenDetail {
+            Button(action: onOpenDetail) { connectedView }
+                .buttonStyle(.plain)
+                .help(String(localized: "Open usage"))
+        } else {
+            connectedView
+        }
     }
 
     private var recoveryButton: some View {

@@ -116,6 +116,7 @@ private struct ClipCell: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: copyFile)
+        .help(String(localized: "Click to copy · drag into a terminal"))
         .onDrag {
             NSItemProvider(object: clip.url as NSURL)
         }

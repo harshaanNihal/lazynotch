@@ -30,7 +30,12 @@ struct SessionRowView: View {
                         }
                     }
 
-                    if let preview = session.activityPreview {
+                    if PetMood(task: session.state.task, isProcessing: session.isProcessing) == .needsYou {
+                        Text(PetMood.needsYou.label)
+                            .panelFont(size: 10, weight: .medium)
+                            .foregroundColor(PetMood.needsYou.inkColor)
+                            .lineLimit(1)
+                    } else if let preview = session.activityPreview {
                         Text(SetupState.abbreviatingHomeInText(preview))
                             .panelFont(size: 10)
                             .foregroundColor(TerminalColors.dimmedText)

@@ -107,11 +107,10 @@ extension ExpandedPanelView {
         if let accountName = state.accountName {
             parts.append(accountName)
         }
-        if state.period == .weekly || state.period != requestedPeriod {
-            let periodName = state.period.displayName(for: state.provider)
-            parts.append(parts.isEmpty ? periodName : periodName.lowercased(with: .autoupdatingCurrent))
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " ")
+        // The label always names its period: "Session resets in 3h" rather than a bare "Resets in".
+        let periodName = state.period.displayName(for: state.provider)
+        parts.append(parts.isEmpty ? periodName : periodName.lowercased(with: .autoupdatingCurrent))
+        return parts.joined(separator: " ")
     }
 
     // The selected period falls back to the provider's other quota when its own is missing, so the

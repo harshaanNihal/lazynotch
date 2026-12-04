@@ -51,7 +51,6 @@ struct UsageRingView: View {
                     .panelIcon(size: diameter * 0.85, weight: .bold)
                     .foregroundStyle(ringColor)
                     .opacity(Double(drawProgress))
-                    .accessibilityLabel(String(localized: "No spending cap"))
             } else {
                 UsageRingArc(fraction: Double(drawProgress))
                     .stroke(
@@ -78,6 +77,13 @@ struct UsageRingView: View {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.65)) { drawProgress = 1 }
         }
         .animation(.easeInOut(duration: 0.3), value: clampedPercentage)
+        .help(accessibilityText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        isUnlimited ? String(localized: "No spending cap") : String(localized: "\(clampedPercentage)% of usage limit used")
     }
 }
 

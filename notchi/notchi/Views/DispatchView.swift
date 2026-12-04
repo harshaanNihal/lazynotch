@@ -34,6 +34,7 @@ struct DispatchView: View {
                 .foregroundColor(TerminalColors.primaryText)
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
+                .onSubmit { if canSend { send() } }
 
             HStack(spacing: 8) {
                 Menu {
@@ -48,12 +49,11 @@ struct DispatchView: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
 
-                Picker("", selection: $accountKey) {
+                Picker(String(localized: "Profile"), selection: $accountKey) {
                     ForEach(accounts, id: \.key) { account in
                         Text(account.name).tag(Optional(account.key))
                     }
                 }
-                .labelsHidden()
                 .fixedSize()
 
                 Spacer()
@@ -68,6 +68,7 @@ struct DispatchView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSend)
+                .help(startDisabledReason)
             }
             .panelFont(size: 12)
             .foregroundColor(TerminalColors.secondaryText)
@@ -95,6 +96,14 @@ struct DispatchView: View {
             if directory == nil { directory = directories.first }
             if accountKey == nil { accountKey = (accounts.first(where: \.isNotchiEnabled) ?? accounts.first)?.key }
         }
+    }
+
+    /// Why Start is disabled; empty when it is enabled.
+    private var startDisabledReason: String {
+        if task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return String(localized: "Type what the agent should do") }
+        if directory == nil { return String(localized: "Choose a folder") }
+        if accountKey == nil { return String(localized: "Choose a profile") }
+        return ""
     }
 
     private var canSend: Bool {

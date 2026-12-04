@@ -516,7 +516,7 @@ private struct PlannerFocusView: View {
         HStack(spacing: 8) {
             switch timer.phase {
             case .idle:
-                PanelPillButton(title: "Start", systemImage: "play.fill") {
+                PanelPillButton(title: "Start", systemImage: "play.fill", isPrimary: true) {
                     timer.start(timer.selectedKind)
                 }
             case .running:
