@@ -11,18 +11,19 @@ struct PanelHeaderButton: View {
     @State private var isHovered = false
 
     var body: some View {
+        let palette = ThemeStore.shared.resolved.palette
         let buttonScale: CGFloat = panelScale > 1 ? 17 / 16 : 1
         Button(action: action) {
             Image(systemName: sfSymbol)
-                .font(.system(size: 16 * buttonScale, weight: .medium))
-                .foregroundColor(NightPalette.ink.opacity(0.7))
+                .panelIcon(size: 16 * buttonScale / max(panelScale, 0.001), weight: .medium)
+                .foregroundColor(palette.bandInk.opacity(0.7))
                 .frame(width: Self.baseSize * buttonScale, height: Self.baseSize * buttonScale)
-                .background(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
+                .background(isHovered ? palette.bandWell : palette.bandWell.opacity(0.5))
                 .clipShape(Circle())
                 .overlay(alignment: .topTrailing) {
                     if showsIndicator {
                         Circle()
-                            .fill(TerminalColors.red)
+                            .fill(palette.bandFault)
                             .frame(width: 6 * buttonScale, height: 6 * buttonScale)
                             .offset(x: -6 * buttonScale, y: 6 * buttonScale)
                     }

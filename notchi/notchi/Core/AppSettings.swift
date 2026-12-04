@@ -25,6 +25,8 @@ struct AppSettings {
     nonisolated static let readHooklessAgentActivityKey = "readHooklessAgentActivity"
     nonisolated static let agentToolsEnabledKey = "agentToolsEnabled"
     static let setupCompletedKey = "setupCompleted"
+    static let themePackIdKey = "themePackId"
+    static let themeOverridesKey = "themeOverrides"
     private static let localServicesKey = "localServices"
 
     private static let notificationSoundKey = "notificationSound"

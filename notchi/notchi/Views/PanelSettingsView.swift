@@ -21,7 +21,7 @@ enum PanelUsageBadgeState: Equatable {
     var color: Color {
         switch self {
         case .connected:
-            NightPalette.glow
+            NightPalette.glowInk
         case .setup:
             TerminalColors.secondaryText
         }
@@ -457,7 +457,7 @@ struct PanelSettingsView: View {
 
         let installedCount = enabledStates.filter { $0 == .installed }.count
         if installedCount == enabledStates.count {
-            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glow)
+            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         }
 
         if installedCount > 0 {
@@ -476,7 +476,7 @@ struct PanelSettingsView: View {
     private func hookProviderStatus(_ status: AgentHookInstallStatus) -> StatusBadge {
         switch status {
         case .installed:
-            StatusBadge(text: String(localized: "Installed"), color: NightPalette.glow)
+            StatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         case .notInstalled:
             StatusBadge(text: String(localized: "Install"), color: TerminalColors.secondaryText)
         case .providerUnavailable:
@@ -498,7 +498,7 @@ struct PanelSettingsView: View {
         }
         switch codexSetup.readiness {
         case .approved:
-            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glow)
+            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         case .needsApproval:
             return StatusBadge(
                 text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),

@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import os.log
 import SwiftUI
 
@@ -21,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.registerBundledFonts()
         let shouldShowSetup = isRunningTests ? false : SetupState.configureInitialState()
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
@@ -54,6 +56,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         openPageFromLaunchEnvironment()
+    }
+
+    private static func registerBundledFonts() {
+        for url in Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
     }
 
     /// `NOTCHDECK_OPEN=fleet|day|rewrite` opens and pins the panel on that tab, for screenshots.

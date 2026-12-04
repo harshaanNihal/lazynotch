@@ -49,29 +49,30 @@ struct AgendaEar<Fallback: View>: View {
                 eventStarts: PlannerStore.shared.events.map(\.start),
                 now: context.date
             )
+            let palette = ThemeStore.shared.resolved.palette
             switch content {
             case .focus(let remaining):
-                label(Self.timeString(remaining), color: NightPalette.glow)
+                label(Self.timeString(remaining), color: palette.bandAlive)
             case .focusPaused(let remaining):
                 let time = Self.timeString(remaining)
                 HStack(spacing: 2) {
                     Image(systemName: "pause.fill")
-                        .font(.system(size: 6.5, weight: .bold))
-                        .foregroundColor(TerminalColors.secondaryText)
-                    labelText(time, color: TerminalColors.secondaryText)
+                        .panelIcon(size: 6.5, weight: .bold)
+                        .foregroundColor(palette.bandInkSecondary)
+                    labelText(time, color: palette.bandInkSecondary)
                 }
                 .offset(x: labelOffset)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(String(localized: "Focus paused, \(time) remaining"))
             case .focusDone:
                 Image(systemName: "checkmark")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(NightPalette.glow)
+                    .panelIcon(size: 10, weight: .semibold)
+                    .foregroundColor(palette.bandAlive)
                     .offset(x: labelOffset)
                     .accessibilityLabel(String(localized: "Focus session complete"))
             case .meeting(let minutes):
                 // A meeting about to start needs you, so it takes the amber.
-                label("\(minutes)m", color: minutes <= 5 ? NightPalette.needsYou : TerminalColors.secondaryText)
+                label("\(minutes)m", color: minutes <= 5 ? palette.bandNeedsYou : palette.bandInkSecondary)
             case nil:
                 fallback
             }
@@ -96,8 +97,7 @@ struct AgendaEar<Fallback: View>: View {
 
     private func labelText(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-            .monospacedDigit()
+            .panelFont(size: 10.5, weight: .semibold) { $0.monospacedDigit() }
             .foregroundColor(color)
             .lineLimit(1)
             .minimumScaleFactor(0.8)

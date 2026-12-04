@@ -295,6 +295,12 @@ struct NotchContentView: View {
         Self.expandedPanelHeight(notchHeight: notchSize.height)
     }
 
+    private var expandedBandHeight: CGFloat {
+        panelManager.screenHasNotch
+            ? ThemePalette.defaultBandHeight
+            : min(ThemePalette.defaultBandHeight, notchSize.height * panelScale)
+    }
+
     /// Once per launch: the notch wakes with a short lime glow. Skipped with Reduce Motion.
     private func playWakeGlow() async {
         guard !Self.hasPlayedWakeGlow, !accessibilityReduceMotion else { return }
@@ -321,12 +327,18 @@ struct NotchContentView: View {
         .padding(.bottom, isExpanded ? 12 : collapsedHoverBottomInset)
         .background {
             ZStack(alignment: .top) {
-                Color.black
+                ThemeStore.shared.resolved.palette.bandBlack
                 if isExpanded {
-                    NightPalette.panelBackground
+                    GeometryReader { proxy in
+                        NightPalette.panelBackground(
+                            bandHeight: expandedBandHeight,
+                            panelHeight: proxy.size.height
+                        )
+                    }
                 }
             }
         }
+        .preferredColorScheme(ThemeStore.shared.resolved.colorScheme)
         .clipShape(notchClipShape)
         .overlay {
             if showsWakeGlow && !isExpanded {
@@ -556,7 +568,7 @@ struct NotchContentView: View {
                 Text("Back")
                     .panelFont(size: 12, weight: .medium)
             }
-            .foregroundColor(NightPalette.ink.opacity(0.7))
+            .foregroundColor(ThemeStore.shared.resolved.palette.bandInk.opacity(0.7))
         }
         .buttonStyle(.plain)
     }
@@ -701,12 +713,13 @@ struct NotchContentView: View {
                 mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),
                 size: 15,
                 needsYouCount: needsYouCount,
-                glowSpread: 0.22
+                glowSpread: 0.22,
+                onBand: true
             )
             .overlay(alignment: .topLeading) {
                 if showBrokenHookDot {
                     Circle()
-                        .fill(TerminalColors.red)
+                        .fill(ThemeStore.shared.resolved.palette.bandFault)
                         .frame(width: 5, height: 5)
                         .accessibilityHidden(true)
                 }

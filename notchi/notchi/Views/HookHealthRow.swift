@@ -74,7 +74,7 @@ struct HookDiagnosticsCopyButton: View {
                 Text(didCopy ? "Copied" : "Copy diagnostics")
                     .panelFont(size: 10, weight: .medium)
             }
-            .foregroundColor(didCopy ? NightPalette.glow : TerminalColors.secondaryText)
+            .foregroundColor(didCopy ? NightPalette.glowInk : TerminalColors.secondaryText)
             .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
             .padding(.vertical, 3 * SettingsLayout.scale)
             .contentShape(Rectangle())

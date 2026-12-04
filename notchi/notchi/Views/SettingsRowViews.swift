@@ -22,7 +22,7 @@ struct SettingsStatusBadge: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(color.opacity(0.15))
-            .cornerRadius(4)
+            .cornerRadius(themedRadius(4))
             .frame(maxWidth: 160 * panelScale, alignment: .trailing)
     }
 }
@@ -101,7 +101,7 @@ struct ToggleSwitch: View {
                 .frame(width: 32, height: 18)
 
             Circle()
-                .fill(isOn ? NightPalette.ground : NightPalette.ink)
+                .fill(isOn ? ThemeStore.shared.resolved.palette.onAccent : NightPalette.ink)
                 .frame(width: 14, height: 14)
                 .padding(2)
         }
@@ -125,7 +125,7 @@ struct SettingsPicker<Content: View>: View {
             }
         }
         .background(TerminalColors.subtleBackground)
-        .cornerRadius(8)
+        .cornerRadius(themedRadius(8))
         .padding(.top, SettingsLayout.pickerInset)
     }
 
@@ -210,7 +210,7 @@ struct SettingsPickerOption: View {
             .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
             .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
             .background(isSelected ? TerminalColors.hoverBackground : Color.clear)
-            .cornerRadius(4)
+            .cornerRadius(themedRadius(4))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

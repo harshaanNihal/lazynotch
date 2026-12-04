@@ -36,6 +36,7 @@ final class EdgeFlashController {
 
         let frame = Self.barFrame(for: targetScreen)
         let panel = ensurePanel(frame: frame)
+        panel.contentView?.layer?.backgroundColor = NSColor(NightPalette.needsYou).cgColor
         panel.setFrame(frame, display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()

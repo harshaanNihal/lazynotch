@@ -31,7 +31,7 @@ struct LiveQuotaConfirmationCard: View {
                 Button(action: onConfirm) {
                     Text("Turn on live quota")
                         .panelFont(size: 11, weight: .semibold)
-                        .foregroundColor(NightPalette.ground)
+                        .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(Capsule().fill(NightPalette.glow))
@@ -487,7 +487,7 @@ struct PrivacySettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(report.succeeded ? "NotchDeck data removed" : "Uninstall finished with errors")
                 .panelFont(size: 13, weight: .semibold)
-                .foregroundColor(report.succeeded ? NightPalette.glow : TerminalColors.red)
+                .foregroundColor(report.succeeded ? NightPalette.glowInk : TerminalColors.red)
 
             if !report.removedItems.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
@@ -529,7 +529,7 @@ struct PrivacySettingsView: View {
             Button(action: { NSApplication.shared.terminate(nil) }) {
                 Text("Quit")
                     .panelFont(size: 12, weight: .semibold)
-                    .foregroundColor(NightPalette.ground)
+                    .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .background(Capsule().fill(NightPalette.glow))

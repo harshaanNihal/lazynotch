@@ -119,7 +119,7 @@ struct AgentReplyField: View {
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .panelFont(size: 11, weight: .bold)
-                    .foregroundColor(NightPalette.ground)
+                    .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                     .frame(width: 20, height: 20)
                     .background(Circle().fill(text.isEmpty ? NightPalette.slate : NightPalette.glow))
             }

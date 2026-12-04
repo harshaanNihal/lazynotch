@@ -1,14 +1,14 @@
 import SwiftUI
 
 struct TerminalColors {
-    static let green = Color(red: 0.4, green: 0.75, blue: 0.45)
-    static let red = Color(red: 1.0, green: 0.3, blue: 0.3)
-    static let claudeOrange = Color(red: 0.85, green: 0.47, blue: 0.34)
-    static let claudeOrangeDeep = Color(red: 0.78, green: 0.36, blue: 0.19)
-    static let codexAccent = Color(red: 0.4, green: 0.435, blue: 0.945)
-    static let codexAccentDeep = Color(red: 0.25, green: 0.28, blue: 0.72)
-    static let devinAccent = Color(red: 0.96, green: 0.8, blue: 0.26)
-    static let devinAccentDeep = Color(red: 0.8, green: 0.62, blue: 0.1)
+    static var green: Color { ThemeStore.shared.resolved.palette.green }
+    static var red: Color { ThemeStore.shared.resolved.palette.fault }
+    static var claudeOrange: Color { ThemeStore.shared.resolved.palette.claudeOrange }
+    static var claudeOrangeDeep: Color { ThemeStore.shared.resolved.palette.claudeToneDeep }
+    static var codexAccent: Color { ThemeStore.shared.resolved.palette.codexTone }
+    static var codexAccentDeep: Color { ThemeStore.shared.resolved.palette.codexToneDeep }
+    static var devinAccent: Color { ThemeStore.shared.resolved.palette.devinTone }
+    static var devinAccentDeep: Color { ThemeStore.shared.resolved.palette.devinToneDeep }
 
     // Moon-ink and teal tones kept for a future theme option.
     static let claudeToneNight = Color(red: 0.765, green: 0.788, blue: 0.902)        // #c3c9e6
@@ -16,44 +16,28 @@ struct TerminalColors {
     static let devinToneNight = Color(red: 0.333, green: 0.761, blue: 0.82)          // #55c2d1
     static let devinToneDeepNight = Color(red: 0.184, green: 0.561, blue: 0.62)      // #2f8f9e
 
-    static let claudeChartShades = [
-        claudeOrangeDeep,
-        Color(red: 0.86, green: 0.52, blue: 0.37),
-        Color(red: 0.95, green: 0.70, blue: 0.52),
-    ]
-    static let codexChartShades = [
-        codexAccentDeep,
-        codexAccent,
-        Color(red: 0.62, green: 0.66, blue: 0.98),
-    ]
-    static let devinChartShades = [
-        devinAccentDeep,
-        devinAccent,
-        Color(red: 0.99, green: 0.9, blue: 0.58),
-    ]
-    static let iMessageBlue = Color(red: 0, green: 0.478, blue: 1)
-    static let bubbleLink = Color(red: 155.0 / 255.0, green: 240.0 / 255.0, blue: 255.0 / 255.0)
-    static let planMode = Color(red: 72.0 / 255.0, green: 150.0 / 255.0, blue: 140.0 / 255.0)
-    static let acceptEdits = Color(red: 175.0 / 255.0, green: 135.0 / 255.0, blue: 255.0 / 255.0)
+    static var claudeChartShades: [Color] { ThemeStore.shared.resolved.palette.claudeChartShades }
+    static var codexChartShades: [Color] { ThemeStore.shared.resolved.palette.codexChartShades }
+    static var devinChartShades: [Color] { ThemeStore.shared.resolved.palette.devinChartShades }
+    static var iMessageBlue: Color { ThemeStore.shared.resolved.palette.iMessageBlue }
+    static var bubbleLink: Color { ThemeStore.shared.resolved.palette.bubbleLink }
+    static var planMode: Color { ThemeStore.shared.resolved.palette.planMode }
+    static var acceptEdits: Color { ThemeStore.shared.resolved.palette.acceptEdits }
     // Amber is reserved for "needs you", so Auto mode reads in secondary ink.
-    static let autoMode = Color(red: 0.62, green: 0.65, blue: 0.78)
-    static let bypassPermissions = Color(red: 255.0 / 255.0, green: 107.0 / 255.0, blue: 128.0 / 255.0)
-    static let gitBranch = Color(red: 137.0 / 255.0, green: 220.0 / 255.0, blue: 235.0 / 255.0)
-    static let pullRequest = Color(red: 94.0 / 255.0, green: 233.0 / 255.0, blue: 181.0 / 255.0).opacity(0.9)
+    static var autoMode: Color { ThemeStore.shared.resolved.palette.autoMode }
+    static var bypassPermissions: Color { ThemeStore.shared.resolved.palette.bypassPermissions }
+    static var gitBranch: Color { ThemeStore.shared.resolved.palette.gitBranch }
+    static var pullRequest: Color { ThemeStore.shared.resolved.palette.pullRequest }
 
     // Night ink: text and wells tinted toward NotchDeck's night field, never neutral grey.
-    static let primaryText = NightPalette.ink
-    static let secondaryText = Color(red: 0.62, green: 0.65, blue: 0.78)
-    static let dimmedText = NightPalette.slate
-    static let subtleBackground = NightPalette.well.opacity(0.5)
-    static let hoverBackground = NightPalette.well
+    static var primaryText: Color { ThemeStore.shared.resolved.palette.inkPrimary }
+    static var secondaryText: Color { ThemeStore.shared.resolved.palette.inkSecondary }
+    static var dimmedText: Color { ThemeStore.shared.resolved.palette.inkDim }
+    static var subtleBackground: Color { ThemeStore.shared.resolved.palette.subtleBackground }
+    static var hoverBackground: Color { ThemeStore.shared.resolved.palette.hoverBackground }
 
     static func usageColor(forPercentUsed percentUsed: Int) -> Color {
-        switch percentUsed {
-        case ..<50: return NightPalette.glow
-        case ..<80: return NightPalette.ink
-        default: return red
-        }
+        ThemeStore.shared.resolved.palette.usageColor(forPercentUsed: percentUsed)
     }
 }
 
@@ -61,22 +45,22 @@ extension AgentProvider {
     var accentColor: Color {
         switch self {
         case .claude:
-            TerminalColors.claudeOrange
+            ThemeStore.shared.resolved.palette.claudeTone
         case .codex:
-            TerminalColors.codexAccent
+            ThemeStore.shared.resolved.palette.codexTone
         case .devin:
-            TerminalColors.devinAccent
+            ThemeStore.shared.resolved.palette.devinTone
         }
     }
 
     var deepAccentColor: Color {
         switch self {
         case .claude:
-            TerminalColors.claudeOrangeDeep
+            ThemeStore.shared.resolved.palette.claudeToneDeep
         case .codex:
-            TerminalColors.codexAccentDeep
+            ThemeStore.shared.resolved.palette.codexToneDeep
         case .devin:
-            TerminalColors.devinAccentDeep
+            ThemeStore.shared.resolved.palette.devinToneDeep
         }
     }
 }

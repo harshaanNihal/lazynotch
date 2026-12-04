@@ -111,7 +111,7 @@ struct ScreenPickerRow: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .panelFont(size: 10, weight: .bold)
-                        .foregroundColor(NightPalette.glow)
+                        .foregroundColor(NightPalette.glowInk)
                 }
             }
             .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)

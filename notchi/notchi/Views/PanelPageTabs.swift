@@ -6,7 +6,12 @@ struct PanelPageTabs: View {
 
     let selection: AuxPage?
     var summary: String? = nil
+    var needsYouCount: Int = 0
     let onSelect: (AuxPage?) -> Void
+
+    static func summaryUsesNeedsYouColor(needsYouCount: Int) -> Bool {
+        needsYouCount > 0
+    }
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
@@ -35,7 +40,9 @@ struct PanelPageTabs: View {
             }
             Spacer(minLength: 0)
             if let summary {
-                let color = summary.contains(String(localized: "needs you")) ? NightPalette.needsYou : TerminalColors.secondaryText
+                let color = Self.summaryUsesNeedsYouColor(needsYouCount: needsYouCount)
+                    ? ThemeStore.shared.resolved.palette.needsYouInk
+                    : TerminalColors.secondaryText
                 ViewThatFits(in: .horizontal) {
                     Text(summary)
                     Text(summary.components(separatedBy: " · ").first ?? summary)
@@ -63,24 +70,25 @@ private struct PanelPageTab: View {
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text(title)
-                    .panelFont(size: 11, weight: .semibold)
-                    .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                    .lineLimit(1)
-                if showsDot {
-                    Circle()
-                        .fill(NightPalette.glow)
-                        .frame(width: 5 * panelScale, height: 5 * panelScale)
-                        .accessibilityHidden(true)
+            let tabShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale))
+            Button(action: action) {
+                HStack(spacing: 4) {
+                    Text(title)
+                        .panelFont(size: 11, weight: .semibold)
+                        .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                        .lineLimit(1)
+                    if showsDot {
+                        Circle()
+                            .fill(NightPalette.glow)
+                            .frame(width: 5 * panelScale, height: 5 * panelScale)
+                            .accessibilityHidden(true)
+                    }
                 }
+                .padding(.horizontal, 10)
+                .frame(height: 22 * panelScale)
+                .background(tabShape.fill(isSelected ? NightPalette.well : .clear))
+                .contentShape(tabShape)
             }
-            .padding(.horizontal, 10)
-            .frame(height: 22 * panelScale)
-            .background(Capsule().fill(isSelected ? NightPalette.well : .clear))
-            .contentShape(Capsule())
-        }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])

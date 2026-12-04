@@ -187,7 +187,7 @@ struct SetupView: View {
                 } label: {
                     HStack(spacing: 3 * panelScale) {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 9 * panelScale, weight: .semibold))
+                            .panelIcon(size: 9, weight: .semibold)
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         Text("Show changes")
                             .panelFont(size: 10, weight: .medium)
@@ -214,7 +214,7 @@ struct SetupView: View {
 
                     ScrollView(.horizontal) {
                         Text(preview.fragment)
-                            .font(.system(size: 9 * panelScale, design: .monospaced))
+                            .font(PanelTypography.font(size: 9 * panelScale, design: .monospaced))
                             .foregroundColor(TerminalColors.secondaryText)
                             .textSelection(.enabled)
                     }
@@ -264,7 +264,7 @@ struct SetupView: View {
             Button(action: applyConnect) {
                 Text("Connect")
                     .panelFont(size: 11, weight: .semibold)
-                    .foregroundColor(NightPalette.ground)
+                    .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                     .padding(.horizontal, 14 * panelScale)
                     .padding(.vertical, 6 * panelScale)
                     .background(NightPalette.glow, in: Capsule())
@@ -309,11 +309,11 @@ struct SetupView: View {
             if testCompleted {
                 HStack(spacing: 6 * panelScale) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13 * panelScale))
-                        .foregroundColor(NightPalette.glow)
+                        .panelIcon(size: 13)
+                        .foregroundColor(NightPalette.glowInk)
                     Text("It works")
                         .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(NightPalette.glow)
+                        .foregroundColor(NightPalette.glowInk)
                 }
                 .accessibilityLabel("It works")
             }
@@ -323,7 +323,7 @@ struct SetupView: View {
                     Button(action: runLiveTest) {
                         Text(isRunningTest ? "Testing…" : "Send a test")
                             .panelFont(size: 11, weight: .semibold)
-                            .foregroundColor(NightPalette.ground)
+                            .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                             .padding(.horizontal, 14 * panelScale)
                             .padding(.vertical, 6 * panelScale)
                             .background(NightPalette.glow, in: Capsule())
@@ -336,7 +336,7 @@ struct SetupView: View {
                 Button(action: finishSetup) {
                     Text(testCompleted ? "Done" : "Skip test")
                         .panelFont(size: 11, weight: .medium)
-                        .foregroundColor(testCompleted ? NightPalette.ground : TerminalColors.secondaryText)
+                        .foregroundColor(testCompleted ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.secondaryText)
                         .padding(.horizontal, 12 * panelScale)
                         .padding(.vertical, 6 * panelScale)
                         .background(testCompleted ? NightPalette.glow : NightPalette.well, in: Capsule())

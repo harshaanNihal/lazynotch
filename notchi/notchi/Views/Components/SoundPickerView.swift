@@ -85,7 +85,7 @@ struct SoundPickerView: View {
             HStack {
                 Image(systemName: "plus")
                     .panelFont(size: 10, weight: .medium)
-                    .foregroundColor(NightPalette.glow)
+                    .foregroundColor(NightPalette.glowInk)
                     .frame(width: 6, height: 6)
 
                 Text("Add")

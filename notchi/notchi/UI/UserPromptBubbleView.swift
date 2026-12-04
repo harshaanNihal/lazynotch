@@ -76,7 +76,7 @@ struct UserPromptBubbleView: View {
             }
         }
         .panelFont(size: Self.fontSize)
-        .foregroundColor(TerminalColors.primaryText)
+        .foregroundColor(ThemeStore.shared.resolved.palette.onBubble)
         // Links default to the accent blue, which vanishes on the blue bubble.
         .tint(TerminalColors.bubbleLink)
         .padding(.horizontal, Self.horizontalPadding)
@@ -126,7 +126,7 @@ struct UserPromptBubbleView: View {
         FileChipText.render(
             attributed: attributed,
             surface: .userBubble,
-            baseColor: TerminalColors.primaryText,
+            baseColor: ThemeStore.shared.resolved.palette.onBubble,
             fontSize: Self.fontSize,
             fontScale: fontScale,
             hoveredLink: hoveredLink

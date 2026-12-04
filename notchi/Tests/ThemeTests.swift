@@ -1,0 +1,370 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import notchi
+
+@MainActor
+final class ThemeTests: XCTestCase {
+    private func sRGB(_ color: Color) throws -> (r: Double, g: Double, b: Double, a: Double) {
+        let converted = try XCTUnwrap(NSColor(color).usingColorSpace(.sRGB))
+        return (
+            Double(converted.redComponent),
+            Double(converted.greenComponent),
+            Double(converted.blueComponent),
+            Double(converted.alphaComponent)
+        )
+    }
+
+    private func assertColor(
+        _ actual: Color,
+        equals expected: (r: Double, g: Double, b: Double),
+        accuracy: Double = 0.002,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let c = try sRGB(actual)
+        XCTAssertEqual(c.r, expected.r, accuracy: accuracy, "red mismatch", file: file, line: line)
+        XCTAssertEqual(c.g, expected.g, accuracy: accuracy, "green mismatch", file: file, line: line)
+        XCTAssertEqual(c.b, expected.b, accuracy: accuracy, "blue mismatch", file: file, line: line)
+    }
+
+    /// WCAG 2.1 relative luminance using sRGB components.
+    private func wcagLuminance(_ color: Color) throws -> Double {
+        let c = try sRGB(color)
+        func linearize(_ v: Double) -> Double {
+            v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linearize(c.r) + 0.7152 * linearize(c.g) + 0.0722 * linearize(c.b)
+    }
+
+    private func wcagContrast(_ first: Color, _ second: Color) throws -> Double {
+        let l1 = try wcagLuminance(first)
+        let l2 = try wcagLuminance(second)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    private func hueDegrees(_ color: Color) throws -> (hue: Double, saturation: Double) {
+        let c = try sRGB(color)
+        let maxC = max(c.r, c.g, c.b)
+        let minC = min(c.r, c.g, c.b)
+        let delta = maxC - minC
+        let saturation = maxC == 0 ? 0 : delta / maxC
+        guard delta > 0.0001 else { return (0, 0) }
+        let rawHue: Double
+        if maxC == c.r {
+            rawHue = ((c.g - c.b) / delta).truncatingRemainder(dividingBy: 6)
+        } else if maxC == c.g {
+            rawHue = (c.b - c.r) / delta + 2
+        } else {
+            rawHue = (c.r - c.g) / delta + 4
+        }
+        let degrees = rawHue * 60
+        return (degrees < 0 ? degrees + 360 : degrees, saturation)
+    }
+
+    private func hueDistance(_ a: Double, _ b: Double) -> Double {
+        let diff = abs(a - b).truncatingRemainder(dividingBy: 360)
+        return min(diff, 360 - diff)
+    }
+
+    // MARK: - Night pinned
+
+    func testNightPaletteMatchesExactBaselineValues() throws {
+        let night = ThemePack.night
+        let p = night.palette
+
+        try assertColor(p.bandBlack, equals: (0, 0, 0))
+        try assertColor(p.ground, equals: (0.039, 0.051, 0.102))
+        try assertColor(p.groundLift, equals: (0.078, 0.102, 0.2))
+        try assertColor(p.well, equals: (0.086, 0.110, 0.212))
+        try assertColor(p.inkPrimary, equals: (0.902, 0.910, 0.949))
+        try assertColor(p.inkSecondary, equals: (0.62, 0.65, 0.78))
+        try assertColor(p.inkDim, equals: (0.427, 0.455, 0.6))
+        try assertColor(p.slateDeep, equals: (0.227, 0.259, 0.4))
+        try assertColor(p.aliveFill, equals: (0.914, 0.969, 0.631))
+        try assertColor(p.aliveInk, equals: (0.914, 0.969, 0.631))
+        try assertColor(p.needsYouFill, equals: (1.0, 0.706, 0.329))
+        try assertColor(p.needsYouInk, equals: (1.0, 0.706, 0.329))
+        try assertColor(p.fault, equals: (1.0, 0.3, 0.3))
+        try assertColor(p.onAccent, equals: (0.039, 0.051, 0.102))
+        try assertColor(p.onBubble, equals: (0.902, 0.910, 0.949))
+        try assertColor(p.panelTop, equals: (0.078, 0.102, 0.2))
+        try assertColor(p.panelMid, equals: (0.039, 0.051, 0.102))
+        try assertColor(p.panelBottom, equals: (0.02, 0.024, 0.047))
+        XCTAssertEqual(p.panelTopLocation, 0.2)
+        XCTAssertNil(p.avatarRing)
+
+        // Band-safe roles on #000000 match Night's baseline values.
+        try assertColor(p.bandInk, equals: (0.902, 0.910, 0.949))
+        try assertColor(p.bandInkSecondary, equals: (0.62, 0.65, 0.78))
+        try assertColor(p.bandWell, equals: (0.086, 0.110, 0.212))
+        try assertColor(p.bandAlive, equals: (0.914, 0.969, 0.631))
+        try assertColor(p.bandNeedsYou, equals: (1.0, 0.706, 0.329))
+        try assertColor(p.bandSlate, equals: (0.427, 0.455, 0.6))
+        try assertColor(p.bandSlateDeep, equals: (0.227, 0.259, 0.4))
+        try assertColor(p.bandOnAccent, equals: (0.039, 0.051, 0.102))
+        try assertColor(p.bandFault, equals: (1.0, 0.3, 0.3))
+
+        try assertColor(p.claudeTone, equals: (0.85, 0.47, 0.34))
+        try assertColor(p.claudeToneDeep, equals: (0.78, 0.36, 0.19))
+        XCTAssertEqual(p.claudeChartShades.count, 3)
+        try assertColor(p.claudeChartShades[0], equals: (0.78, 0.36, 0.19))
+        try assertColor(p.claudeChartShades[1], equals: (0.86, 0.52, 0.37))
+        try assertColor(p.claudeChartShades[2], equals: (0.95, 0.70, 0.52))
+
+        try assertColor(p.codexTone, equals: (0.4, 0.435, 0.945))
+        try assertColor(p.codexToneDeep, equals: (0.25, 0.28, 0.72))
+        XCTAssertEqual(p.codexChartShades.count, 3)
+        try assertColor(p.codexChartShades[0], equals: (0.25, 0.28, 0.72))
+        try assertColor(p.codexChartShades[1], equals: (0.4, 0.435, 0.945))
+        try assertColor(p.codexChartShades[2], equals: (0.62, 0.66, 0.98))
+
+        try assertColor(p.devinTone, equals: (0.96, 0.8, 0.26))
+        try assertColor(p.devinToneDeep, equals: (0.8, 0.62, 0.1))
+        XCTAssertEqual(p.devinChartShades.count, 3)
+        try assertColor(p.devinChartShades[0], equals: (0.8, 0.62, 0.1))
+        try assertColor(p.devinChartShades[1], equals: (0.96, 0.8, 0.26))
+        try assertColor(p.devinChartShades[2], equals: (0.99, 0.9, 0.58))
+
+        XCTAssertEqual(night.typography.design, .rounded)
+        XCTAssertNil(night.typography.customFamily)
+        XCTAssertEqual(night.avatar, .glow)
+        XCTAssertEqual(night.corners, .round)
+        XCTAssertEqual(night.motion, .lively)
+        XCTAssertEqual(night.voice, .friendly)
+        XCTAssertEqual(night.glow, .soft)
+        XCTAssertNil(night.colorScheme)
+        XCTAssertEqual(CornerStyle.round.radius(8), 8)
+    }
+
+    func testFixedPointBlackBandStopsAndColorSchemePerPack() {
+        XCTAssertNil(ThemePack.night.colorScheme)
+        XCTAssertEqual(ThemePack.daylight.colorScheme, .light)
+        XCTAssertNil(ThemePack.minimalMono.colorScheme)
+        XCTAssertNil(ThemePack.neoMirai.colorScheme)
+
+        for pack in [ThemePack.daylight, ThemePack.minimalMono, ThemePack.neoMirai] {
+            XCTAssertNil(pack.palette.panelTopLocation, "\(pack.id) uses fixed-point band stop")
+            XCTAssertEqual(pack.palette.panelBandStop(bandHeight: 36, panelHeight: 450), 36.0 / 450.0, accuracy: 0.0001)
+            XCTAssertEqual(pack.palette.panelBandStop(bandHeight: 36, panelHeight: 600), 36.0 / 600.0, accuracy: 0.0001)
+            XCTAssertEqual(pack.palette.panelBandStop(bandHeight: 24, panelHeight: 450), 24.0 / 450.0, accuracy: 0.0001)
+        }
+    }
+
+    func testAllPacksKeepBrandChartTonesByDefault() {
+        let night = ThemePack.night.palette
+        for pack in ThemePack.allPacks {
+            XCTAssertEqual(pack.palette.claudeTone, night.claudeTone, "\(pack.id) claudeTone")
+            XCTAssertEqual(pack.palette.claudeToneDeep, night.claudeToneDeep, "\(pack.id) claudeToneDeep")
+            XCTAssertEqual(pack.palette.claudeChartShades, night.claudeChartShades, "\(pack.id) claudeChartShades")
+            XCTAssertEqual(pack.palette.codexTone, night.codexTone, "\(pack.id) codexTone")
+            XCTAssertEqual(pack.palette.codexToneDeep, night.codexToneDeep, "\(pack.id) codexToneDeep")
+            XCTAssertEqual(pack.palette.codexChartShades, night.codexChartShades, "\(pack.id) codexChartShades")
+            XCTAssertEqual(pack.palette.devinTone, night.devinTone, "\(pack.id) devinTone")
+            XCTAssertEqual(pack.palette.devinToneDeep, night.devinToneDeep, "\(pack.id) devinToneDeep")
+            XCTAssertEqual(pack.palette.devinChartShades, night.devinChartShades, "\(pack.id) devinChartShades")
+        }
+    }
+
+    // MARK: - Resolution
+
+    func testOverridesReplaceOnlyTheirSlotsAndNeverChangeGroundOrInk() {
+        let base = ThemePack.neoMirai
+        let overrides = ThemeOverrides(
+            avatar: .orb,
+            accent: .mint,
+            fontDesign: .serif,
+            corners: .round,
+            motion: .still,
+            voice: .friendly,
+            glow: .bright
+        )
+
+        let resolved = ResolvedTheme.resolve(pack: base, overrides: overrides)
+
+        XCTAssertEqual(resolved.avatar, .orb)
+        XCTAssertEqual(resolved.typography.design, .serif)
+        XCTAssertNil(resolved.typography.customFamily)
+        XCTAssertEqual(resolved.corners, .round)
+        XCTAssertEqual(resolved.motion, .still)
+        XCTAssertEqual(resolved.voice, .friendly)
+        XCTAssertEqual(resolved.glow, .bright)
+
+        // Ground and inks never change under overrides.
+        XCTAssertEqual(resolved.palette.ground, base.palette.ground)
+        XCTAssertEqual(resolved.palette.groundLift, base.palette.groundLift)
+        XCTAssertEqual(resolved.palette.well, base.palette.well)
+        XCTAssertEqual(resolved.palette.inkPrimary, base.palette.inkPrimary)
+        XCTAssertEqual(resolved.palette.inkSecondary, base.palette.inkSecondary)
+        XCTAssertEqual(resolved.palette.inkDim, base.palette.inkDim)
+        XCTAssertEqual(resolved.palette.needsYouFill, base.palette.needsYouFill)
+        XCTAssertEqual(resolved.palette.needsYouInk, base.palette.needsYouInk)
+
+        // Accent override replaces only aliveFill and aliveInk.
+        XCTAssertEqual(resolved.palette.aliveFill, AccentChoice.mint.fill)
+        XCTAssertEqual(resolved.palette.aliveInk, AccentChoice.mint.ink)
+    }
+
+    func testPartialOverrideKeepsPackDefaultsForUnsetFields() {
+        let base = ThemePack.daylight
+        let resolved = ResolvedTheme.resolve(pack: base, overrides: ThemeOverrides(accent: .glacier))
+
+        XCTAssertEqual(resolved.avatar, base.avatar)
+        XCTAssertEqual(resolved.corners, base.corners)
+        XCTAssertEqual(resolved.motion, base.motion)
+        XCTAssertEqual(resolved.voice, base.voice)
+        XCTAssertEqual(resolved.glow, base.glow)
+        XCTAssertEqual(resolved.typography, base.typography)
+        XCTAssertEqual(resolved.palette.aliveFill, AccentChoice.glacier.fill)
+        XCTAssertNotEqual(resolved.palette.aliveInk, AccentChoice.glacier.fill)
+    }
+
+    // MARK: - Contrast
+
+    func testDaylightContrastMatchesLiteralExpectedColors() throws {
+        let daylight = ThemePack.daylight.palette
+        let expectedGround = Color(red: 238.0 / 255.0, green: 242.0 / 255.0, blue: 249.0 / 255.0)
+        let expectedWell = Color(red: 220.0 / 255.0, green: 227.0 / 255.0, blue: 240.0 / 255.0)
+        let expectedInkPrimary = Color(red: 18.0 / 255.0, green: 26.0 / 255.0, blue: 48.0 / 255.0)
+        let expectedInkSecondary = Color(red: 70.0 / 255.0, green: 80.0 / 255.0, blue: 112.0 / 255.0)
+        let expectedAliveInk = Color(red: 0.411, green: 0.436, blue: 0.284)
+        let expectedNeedsYouInk = Color(red: 0.560, green: 0.395, blue: 0.184)
+
+        try assertColor(daylight.ground, equals: (0.933, 0.949, 0.976))
+        try assertColor(daylight.well, equals: (0.863, 0.890, 0.941))
+        try assertColor(daylight.inkPrimary, equals: (0.071, 0.102, 0.188))
+        try assertColor(daylight.inkSecondary, equals: (0.275, 0.314, 0.439))
+        try assertColor(daylight.aliveFill, equals: (0.914, 0.969, 0.631))
+        try assertColor(daylight.aliveInk, equals: (0.411, 0.436, 0.284))
+        try assertColor(daylight.needsYouFill, equals: (1.0, 0.706, 0.329))
+        try assertColor(daylight.needsYouInk, equals: (0.560, 0.395, 0.184))
+        try assertColor(try XCTUnwrap(daylight.avatarRing), equals: (0.071, 0.102, 0.188))
+
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedInkPrimary, expectedGround), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedInkPrimary, expectedWell), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedInkSecondary, expectedGround), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedInkSecondary, expectedWell), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedAliveInk, expectedGround), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedNeedsYouInk, expectedGround), 4.5)
+    }
+
+    func testAllPacksMeetWCAGContrastRequirements() throws {
+        for pack in ThemePack.allPacks {
+            let p = pack.palette
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.inkPrimary, p.ground),
+                4.5,
+                "\(pack.id) inkPrimary on ground"
+            )
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.inkPrimary, p.well),
+                4.5,
+                "\(pack.id) inkPrimary on well"
+            )
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.inkSecondary, p.ground),
+                4.5,
+                "\(pack.id) inkSecondary on ground"
+            )
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.inkSecondary, p.well),
+                4.5,
+                "\(pack.id) inkSecondary on well"
+            )
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.needsYouInk, p.ground),
+                4.5,
+                "\(pack.id) needsYouInk on ground"
+            )
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(p.aliveInk, p.ground),
+                4.5,
+                "\(pack.id) aliveInk on ground"
+            )
+        }
+    }
+
+    // MARK: - Amber check
+
+    func testNoAccentFillOrFileChipTintIsNearNeedsYouHue() throws {
+        for pack in ThemePack.allPacks {
+            let needsYouHue = try hueDegrees(pack.palette.needsYouFill)
+            guard needsYouHue.saturation > 0.1 else { continue }
+            for accent in AccentChoice.allCases {
+                let accentHue = try hueDegrees(accent.fill)
+                guard accentHue.saturation > 0.1 else { continue }
+                let distance = hueDistance(accentHue.hue, needsYouHue.hue)
+                XCTAssertGreaterThanOrEqual(
+                    distance,
+                    25.0,
+                    "Accent \(accent.rawValue) is within 25° of \(pack.id) needsYou"
+                )
+            }
+        }
+
+        let nightNeedsYouHue = try hueDegrees(ThemePack.night.palette.needsYouFill).hue
+        let chipTints: [(String, Color)] = [
+            ("chipWarm", ThemePack.night.palette.chipWarm),
+            ("chipBlue", ThemePack.night.palette.chipBlue),
+            ("chipScript", ThemePack.night.palette.chipScript),
+            ("chipGreen", ThemePack.night.palette.chipGreen),
+            ("chipCyan", ThemePack.night.palette.chipCyan),
+        ]
+        for (name, tint) in chipTints {
+            let hue = try hueDegrees(tint).hue
+            XCTAssertGreaterThanOrEqual(
+                hueDistance(hue, nightNeedsYouHue),
+                25.0,
+                "Night \(name) is within 25° of needsYou amber"
+            )
+        }
+    }
+
+    func testSharedThemeStoreIsIsolatedUnderXCTest() {
+        XCTAssertEqual(ThemeStore.shared.packId, ThemePack.night.id)
+        XCTAssertEqual(ThemeStore.shared.overrides, ThemeOverrides())
+    }
+
+    // MARK: - Copy / count-based amber logic
+
+    func testPanelPageTabsAmberLogicUsesCountNotLocalizedText() {
+        XCTAssertFalse(PanelPageTabs.summaryUsesNeedsYouColor(needsYouCount: 0))
+        XCTAssertTrue(PanelPageTabs.summaryUsesNeedsYouColor(needsYouCount: 1))
+        XCTAssertTrue(PanelPageTabs.summaryUsesNeedsYouColor(needsYouCount: 3))
+    }
+
+    // MARK: - Store persistence
+
+    func testThemeStorePersistsAndReloadsPackAndOverrides() {
+        let suiteName = "com.ruban.notchi.ThemeTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = ThemeStore(defaults: defaults, environment: [:])
+        XCTAssertEqual(store.packId, ThemePack.night.id)
+        XCTAssertEqual(store.overrides, ThemeOverrides())
+
+        store.packId = ThemePack.daylight.id
+        store.overrides = ThemeOverrides(avatar: .monogram, accent: .lilac, glow: .bright)
+
+        let reloaded = ThemeStore(defaults: defaults, environment: [:])
+        XCTAssertEqual(reloaded.packId, ThemePack.daylight.id)
+        XCTAssertEqual(reloaded.overrides, ThemeOverrides(avatar: .monogram, accent: .lilac, glow: .bright))
+        XCTAssertEqual(reloaded.resolved.avatar, .monogram)
+        XCTAssertEqual(reloaded.resolved.glow, .bright)
+        XCTAssertEqual(reloaded.resolved.colorScheme, .light)
+    }
+
+    #if DEBUG
+    func testDebugLaunchEnvOverridesPackWithoutPersisting() {
+        let suiteName = "com.ruban.notchi.ThemeTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = ThemeStore(defaults: defaults, environment: ["NOTCHDECK_THEME": "daylight"])
+        XCTAssertEqual(store.packId, ThemePack.daylight.id)
+        XCTAssertEqual(store.resolved.colorScheme, .light)
+        XCTAssertNil(defaults.object(forKey: AppSettings.themePackIdKey))
+    }
+    #endif
+}
