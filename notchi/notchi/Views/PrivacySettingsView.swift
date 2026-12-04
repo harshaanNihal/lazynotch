@@ -57,6 +57,48 @@ struct LiveQuotaConfirmationCard: View {
     }
 }
 
+/// Asks before "Remove all hooks" edits the agents' config files.
+struct HookRemovalConfirmationCard: View {
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("This removes NotchDeck's hooks from the config files listed below. Agents won't report to NotchDeck until you add the hooks again.")
+                .panelFont(size: 11)
+                .foregroundColor(TerminalColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                Button(role: .destructive, action: onConfirm) {
+                    Text("Remove")
+                        .panelFont(size: 11, weight: .semibold)
+                        .foregroundColor(NightPalette.ink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(TerminalColors.red))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Remove all hooks"))
+
+                Button(action: onCancel) {
+                    Text("Cancel")
+                        .panelFont(size: 11, weight: .medium)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(TerminalColors.hoverBackground))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Cancel"))
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
+    }
+}
+
 struct PrivacySettingsView: View {
     @State private var installedHookPaths: [String] = []
     @State private var isClaudeUsageEnabled = AppSettings.isUsageEnabled
@@ -69,6 +111,7 @@ struct PrivacySettingsView: View {
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
     @State private var showingUninstallConfirmation = false
+    @State private var showingRemoveHooksConfirmation = false
     @State private var uninstallReport: UninstallReport?
     @State private var hookRemovalErrors: [String] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -169,9 +212,19 @@ struct PrivacySettingsView: View {
                 Spacer()
 
                 if !installedHookPaths.isEmpty {
-                    PanelPillButton(title: "Remove all hooks", systemImage: "trash", action: removeAllHooks)
+                    PanelPillButton(title: "Remove all hooks", systemImage: "trash") { showingRemoveHooksConfirmation.toggle() }
                         .accessibilityLabel(String(localized: "Remove all hooks"))
                 }
+            }
+
+            if showingRemoveHooksConfirmation, !installedHookPaths.isEmpty {
+                HookRemovalConfirmationCard(
+                    onConfirm: {
+                        showingRemoveHooksConfirmation = false
+                        removeAllHooks()
+                    },
+                    onCancel: { showingRemoveHooksConfirmation = false }
+                )
             }
 
             if installedHookPaths.isEmpty {
@@ -203,141 +256,45 @@ struct PrivacySettingsView: View {
     }
 
     private var claudeUsageRow: some View {
-        Button(action: toggleClaudeUsage) {
-            SettingsRowView(icon: "key", title: "Reads your Claude Code login from the Keychain") {
-                HStack(spacing: 6) {
-                    Text(isClaudeUsageEnabled ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: isClaudeUsageEnabled)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Reads your Claude Code login from the Keychain"))
-        .accessibilityValue(isClaudeUsageEnabled ? String(localized: "on") : String(localized: "off"))
+        SettingsToggleRow(icon: "key", title: "Reads your Claude Code login from the Keychain", showsStateText: true, isOn: isClaudeUsageEnabled, action: toggleClaudeUsage)
     }
 
     private var codexUsageRow: some View {
-        Button(action: toggleCodexUsage) {
-            SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Reads your Codex login for ChatGPT quota") {
-                HStack(spacing: 6) {
-                    Text(isCodexUsageEnabled ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: isCodexUsageEnabled)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Reads your Codex login for ChatGPT quota"))
-        .accessibilityValue(isCodexUsageEnabled ? String(localized: "on") : String(localized: "off"))
+        SettingsToggleRow(icon: "gauge.with.dots.needle.33percent", title: "Reads your Codex login for ChatGPT quota", showsStateText: true, isOn: isCodexUsageEnabled, action: toggleCodexUsage)
     }
 
     private var clipboardRow: some View {
-        Button(action: toggleClipboard) {
-            SettingsRowView(icon: "doc.on.clipboard", title: "Reads the clipboard every second (memory only, skips password managers)") {
-                HStack(spacing: 6) {
-                    Text(showRewrite ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: showRewrite)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Reads the clipboard every second"))
-        .accessibilityValue(showRewrite ? String(localized: "on") : String(localized: "off"))
+        SettingsToggleRow(icon: "doc.on.clipboard", title: "Reads the clipboard every second (memory only, skips password managers)", accessibilityLabel: "Reads the clipboard every second", showsStateText: true, isOn: showRewrite, action: toggleClipboard)
     }
 
     private var clipsRow: some View {
-        Button(action: toggleClips) {
-            SettingsRowView(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only)") {
-                HStack(spacing: 6) {
-                    Text(showClips ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: showClips)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Reads your screenshot folder"))
-        .accessibilityValue(showClips ? String(localized: "on") : String(localized: "off"))
+        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only)", accessibilityLabel: "Reads your screenshot folder", showsStateText: true, isOn: showClips, action: toggleClips)
     }
 
     private var calendarRow: some View {
-        Button(action: { showDay.toggle() }) {
-            SettingsRowView(icon: "calendar", title: "Reads Calendar and Reminders") {
-                HStack(spacing: 6) {
-                    Text(showDay ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: showDay)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Reads Calendar and Reminders"))
-        .accessibilityValue(showDay ? String(localized: "on") : String(localized: "off"))
+        SettingsToggleRow(icon: "calendar", title: "Reads Calendar and Reminders", showsStateText: true, isOn: showDay, action: { showDay.toggle() })
     }
 
     private var processDiscoveryRow: some View {
-        Button(action: {
+        SettingsToggleRow(icon: "eye", title: "Lists running agent processes on this Mac (names and folders only)", showsStateText: true, isOn: showHooklessAgents, action: {
             showHooklessAgents.toggle()
             if showHooklessAgents {
                 ProcessDiscoveryService.shared.start()
             } else {
                 ProcessDiscoveryService.shared.stop()
             }
-        }) {
-            SettingsRowView(icon: "eye", title: "Lists running agent processes on this Mac (names and folders only)") {
-                HStack(spacing: 6) {
-                    Text(showHooklessAgents ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: showHooklessAgents)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Lists running agent processes on this Mac (names and folders only)"))
-        .accessibilityValue(showHooklessAgents ? String(localized: "on") : String(localized: "off"))
+        })
     }
 
     private var hooklessAgentActivityRow: some View {
-        Button(action: {
+        SettingsToggleRow(icon: "doc.text.magnifyingglass", title: "Shows what agents without hooks are doing (reads their last prompt and reply from their session files on this Mac)", showsStateText: true, isOn: readHooklessAgentActivity, action: {
             readHooklessAgentActivity.toggle()
             ProcessDiscoveryService.shared.refreshForActivityOptInChange(enabled: readHooklessAgentActivity)
-        }) {
-            SettingsRowView(icon: "doc.text.magnifyingglass", title: "Shows what agents without hooks are doing (reads their last prompt and reply from their session files on this Mac)") {
-                HStack(spacing: 6) {
-                    Text(readHooklessAgentActivity ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: readHooklessAgentActivity)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Shows what agents without hooks are doing (reads their last prompt and reply from their session files on this Mac)"))
-        .accessibilityValue(readHooklessAgentActivity ? String(localized: "on") : String(localized: "off"))
+        })
     }
 
     private var agentToolsRow: some View {
-        Button(action: { agentToolsEnabled.toggle() }) {
-            SettingsRowView(icon: "wrench.and.screwdriver", title: "Lets agents add reminders and read today's agenda (any program running as you can use this)") {
-                HStack(spacing: 6) {
-                    Text(agentToolsEnabled ? "on" : "off")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    ToggleSwitch(isOn: agentToolsEnabled)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Lets agents add reminders and read today's agenda (any program running as you can use this)"))
-        .accessibilityValue(agentToolsEnabled ? String(localized: "on") : String(localized: "off"))
+        SettingsToggleRow(icon: "wrench.and.screwdriver", title: "Lets agents add reminders and read today's agenda (any program running as you can use this)", showsStateText: true, isOn: agentToolsEnabled, action: { agentToolsEnabled.toggle() })
     }
 
     private func infoRow(icon: String, title: LocalizedStringKey, value: String) -> some View {

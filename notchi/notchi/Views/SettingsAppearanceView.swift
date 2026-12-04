@@ -38,37 +38,13 @@ struct SettingsAppearanceView: View {
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
-            Button(action: { showSpriteWhenIdle.toggle() }) {
-                SettingsRowView(icon: "pip.exit", title: "Show ears when no agent is running") {
-                    ToggleSwitch(isOn: showSpriteWhenIdle)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Show ears when no agent is running"))
-            .accessibilityValue(showSpriteWhenIdle ? String(localized: "On") : String(localized: "Off"))
+            SettingsToggleRow(icon: "pip.exit", title: "Show ears when no agent is running", isOn: showSpriteWhenIdle, action: { showSpriteWhenIdle.toggle() })
 
-            Button(action: { showGitBranchAndPullRequest.toggle() }) {
-                SettingsRowView(icon: "arrow.triangle.branch", title: "Show Git branch & PR") {
-                    ToggleSwitch(isOn: showGitBranchAndPullRequest)
-                }
-            }
-            .buttonStyle(.plain)
+            SettingsToggleRow(icon: "arrow.triangle.branch", title: "Show Git branch & PR", isOn: showGitBranchAndPullRequest, action: { showGitBranchAndPullRequest.toggle() })
 
-            Button(action: { edgeFlashEnabled.toggle() }) {
-                SettingsRowView(icon: "bolt", title: "Flash the screen edge") {
-                    ToggleSwitch(isOn: edgeFlashEnabled)
-                }
-            }
-            .buttonStyle(.plain)
+            SettingsToggleRow(icon: "bolt", title: "Flash the screen edge when muted", isOn: edgeFlashEnabled, action: { edgeFlashEnabled.toggle() })
 
-            Button(action: { hideInFullscreen.toggle() }) {
-                SettingsRowView(icon: "eye.slash", title: "Hide in fullscreen apps") {
-                    ToggleSwitch(isOn: hideInFullscreen)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Hide in fullscreen apps"))
-            .accessibilityValue(hideInFullscreen ? String(localized: "On") : String(localized: "Off"))
+            SettingsToggleRow(icon: "eye.slash", title: "Hide in fullscreen apps", isOn: hideInFullscreen, action: { hideInFullscreen.toggle() })
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
