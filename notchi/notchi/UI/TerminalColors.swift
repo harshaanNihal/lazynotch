@@ -31,6 +31,12 @@ struct TerminalColors {
         devinAccent,
         Color(red: 0.99, green: 0.9, blue: 0.58),
     ]
+    static let antigravityAccent = Color(red: 0.541, green: 0.706, blue: 0.973)  // #8AB4F8
+    static let antigravityChartShades = [
+        Color(red: 0.36, green: 0.55, blue: 0.9),
+        antigravityAccent,
+        Color(red: 0.75, green: 0.85, blue: 0.99),
+    ]
     static let iMessageBlue = Color(red: 0, green: 0.478, blue: 1)
     static let bubbleLink = Color(red: 155.0 / 255.0, green: 240.0 / 255.0, blue: 255.0 / 255.0)
     static let planMode = Color(red: 72.0 / 255.0, green: 150.0 / 255.0, blue: 140.0 / 255.0)

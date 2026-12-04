@@ -4,6 +4,10 @@ nonisolated enum CostProvider: String, Codable, Sendable, CaseIterable {
     case claude
     case codex
     case devin
+    case antigravity
+
+    /// Antigravity has no dollar cost, only plan quota, so its charts and stats count tokens.
+    var isTokenBased: Bool { self == .antigravity }
 }
 
 nonisolated struct ModelTokenTotals: Equatable, Sendable, Codable {
@@ -163,6 +167,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
         let rank: Int
         let costUSD: Double
         let models: [String]
+        var tokens: Int = 0
         var id: Int { rank }
     }
 
@@ -201,6 +206,15 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
         self.shadedModels = shadedModels
         self.granularity = granularity
         self.earliestDate = earliestDate
+    }
+
+    /// What a bar or segment measures: tokens for a token-based provider, else dollars.
+    func chartValue(_ entry: DayEntry) -> Double {
+        provider.isTokenBased ? Double(entry.totalTokens) : entry.costUSD
+    }
+
+    func chartValue(_ segment: Segment) -> Double {
+        provider.isTokenBased ? Double(segment.tokens) : segment.costUSD
     }
 
     var windowCostUSD: Double { entries.reduce(0) { $0 + $1.costUSD } }
@@ -301,7 +315,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
                 day: period.key, date: period.date, costUSD: totals.costUSD,
                 totalTokens: totals.totalTokens, requestCount: totals.requestCount,
                 pricedFraction: priced, topModel: topModel(in: period.models),
-                segments: segments(for: period.models, shadedModels: shadedModels))
+                segments: segments(for: period.models, shadedModels: shadedModels, tokenBased: provider.isTokenBased))
         }
         return DailyCostReport(
             provider: provider, entries: entries,
@@ -327,27 +341,29 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
     }
 
     static func segments(
-        for models: [String: ModelTokenTotals], shadedModels: [String]) -> [Segment]
+        for models: [String: ModelTokenTotals], shadedModels: [String], tokenBased: Bool = false) -> [Segment]
     {
+        let value: (ModelTokenTotals) -> Double = tokenBased ? { Double($0.totalTokens) } : { $0.costUSD }
         var result: [Segment] = []
         for (rank, model) in shadedModels.enumerated() {
-            if let cost = models[model]?.costUSD, cost > 0 {
-                result.append(Segment(rank: rank, costUSD: cost, models: [model]))
+            if let totals = models[model], value(totals) > 0 {
+                result.append(Segment(rank: rank, costUSD: totals.costUSD, models: [model], tokens: totals.totalTokens))
             }
         }
-        let others = models.filter { !shadedModels.contains($0.key) && $0.value.costUSD > 0 }
+        let others = models.filter { !shadedModels.contains($0.key) && value($0.value) > 0 }
         if !others.isEmpty {
             let names = others
                 .sorted { lhs, rhs in
-                    lhs.value.costUSD != rhs.value.costUSD
-                        ? lhs.value.costUSD > rhs.value.costUSD
+                    value(lhs.value) != value(rhs.value)
+                        ? value(lhs.value) > value(rhs.value)
                         : lhs.key < rhs.key
                 }
                 .map(\.key)
             result.append(Segment(
                 rank: shadedModels.count,
                 costUSD: others.values.reduce(0) { $0 + $1.costUSD },
-                models: names))
+                models: names,
+                tokens: others.values.reduce(0) { $0 + $1.totalTokens }))
         }
         return result
     }

@@ -27,6 +27,9 @@ struct Uninstaller {
         var uninstallCodex: StepAction
         var isDevinInstalled: @MainActor () -> Bool
         var uninstallDevin: StepAction
+        // Off by default so a test's fake dependencies never reach the real Antigravity settings.
+        var isAntigravityConnected: @MainActor () -> Bool = { false }
+        var disconnectAntigravity: StepAction = {}
 
         var stopServices: StepAction
         var deleteKeychainItem: KeychainDeleteAction
@@ -65,6 +68,8 @@ struct Uninstaller {
                     DevinHookInstaller.uninstall()
                     AppSettings.setHooksEnabled(false, for: .devin)
                 },
+                isAntigravityConnected: { AntigravityStatusline().isInstalled },
+                disconnectAntigravity: { try AntigravityStatusline().uninstall() },
                 stopServices: {
                     IntegrationCoordinator.shared.stop()
                     ClaudeUsageService.shared.stopPolling()
@@ -75,6 +80,7 @@ struct Uninstaller {
                     CostHistoryStore.shared.stop()
                     CostHistoryStore.sharedCodex.stop()
                     CostHistoryStore.sharedDevin.stop()
+                    AntigravityUsageStore.shared.stop()
                 },
                 deleteKeychainItem: { service, account in
                     KeychainManager.deleteItem(service: service, account: account)
@@ -187,6 +193,13 @@ struct Uninstaller {
             let devinPath = Dependencies.abbreviate(DevinHookInstaller.configURL)
             runStep(label: "Remove Devin hooks (\(devinPath))", removedItem: devinPath, into: &report) {
                 try dependencies.uninstallDevin()
+            }
+        }
+
+        if dependencies.isAntigravityConnected() {
+            let antigravityPath = Dependencies.abbreviate(AntigravityStatusline().settingsURL)
+            runStep(label: "Restore Antigravity statusline (\(antigravityPath))", removedItem: antigravityPath, into: &report) {
+                try dependencies.disconnectAntigravity()
             }
         }
     }

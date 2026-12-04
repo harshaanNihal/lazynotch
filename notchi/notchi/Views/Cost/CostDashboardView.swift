@@ -248,6 +248,7 @@ struct CostDashboardView: View {
         now: Date = Date(),
         calendar: Calendar = .autoupdatingCurrent
     ) -> [(title: String, value: String, subtitle: String?)] {
+        let tokenOnly = r.provider.isTokenBased
         switch range {
         case .last30, .last7, .last90:
             let df = dayFormatter(calendar: calendar)
@@ -261,13 +262,13 @@ struct CostDashboardView: View {
             return [
                 (
                     selected.map { df.string(from: $0.date) } ?? String(localized: "Today"),
-                    CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD),
-                    String(localized: "\(selectedTokens) tokens")
+                    tokenOnly ? selectedTokens : CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD),
+                    tokenOnly ? String(localized: "Tokens") : String(localized: "\(selectedTokens) tokens")
                 ),
                 (
                     windowTitle,
-                    CostStatFormatter.usd(r.windowCostUSD),
-                    String(localized: "\(windowTokens) tokens")
+                    tokenOnly ? windowTokens : CostStatFormatter.usd(r.windowCostUSD),
+                    tokenOnly ? String(localized: "Tokens") : String(localized: "\(windowTokens) tokens")
                 ),
                 (
                     String(localized: "Top model"),
@@ -280,7 +281,7 @@ struct CostDashboardView: View {
                 let label = r.granularity == .month
                     ? monthYearShortFormatter(calendar: calendar).string(from: selected.date)
                     : dayFormatter(calendar: calendar).string(from: selected.date)
-                return [
+                let items: [(title: String, value: String, subtitle: String?)] = [
                     (label, CostStatFormatter.usd(selected.costUSD), nil),
                     (String(localized: "Tokens"), CostStatFormatter.tokens(selected.totalTokens), nil),
                     (
@@ -289,6 +290,8 @@ struct CostDashboardView: View {
                         nil
                     ),
                 ]
+                // No dollar column for a token-only provider: its tokens take the first column.
+                return tokenOnly ? [(label, items[1].value, nil), items[2]] : items
             }
             let title: String
             if case .allTime = range {
@@ -301,7 +304,7 @@ struct CostDashboardView: View {
             } else {
                 title = periodLabel(range: range, now: now, calendar: calendar)
             }
-            return [
+            let items: [(title: String, value: String, subtitle: String?)] = [
                 (title, CostStatFormatter.usd(r.windowCostUSD), nil),
                 (String(localized: "Tokens"), CostStatFormatter.tokens(r.windowTokens), nil),
                 (
@@ -310,6 +313,7 @@ struct CostDashboardView: View {
                     nil
                 ),
             ]
+            return tokenOnly ? [(title, items[1].value, nil), items[2]] : items
         }
     }
 
@@ -336,7 +340,7 @@ struct CostDashboardView: View {
         let weights = range.showsToday ? Self.pairedColumnWeights : Self.singleColumnWeights
         GeometryReader { geo in
             let available = geo.size.width - Self.statSpacing * CGFloat(items.count - 1)
-            let widths = weights.map { $0 * available }
+            let widths = Array(weights.prefix(items.count)).map { $0 * available }
             let valueSize = Self.fittedValueFontSize(
                 valueSets: Self.sizingValueSets(r, range: range, now: now, calendar: calendar) + peerValues,
                 widths: widths
@@ -390,6 +394,7 @@ struct CostDashboardView: View {
         case .claude: TerminalColors.claudeChartShades
         case .codex: TerminalColors.codexChartShades
         case .devin: TerminalColors.devinChartShades
+        case .antigravity: TerminalColors.antigravityChartShades
         }
         return shades[min(rank, shades.count - 1)]
     }
@@ -519,15 +524,16 @@ struct CostDashboardView: View {
     }
 
     private static func stackedSegments(
-        _ e: DailyCostReport.DayEntry, gap: Double) -> [StackedSegment]
+        _ e: DailyCostReport.DayEntry, in report: DailyCostReport, gap: Double) -> [StackedSegment]
     {
         var result: [StackedSegment] = []
         var cumulative = 0.0
         for s in e.segments {
-            let inset = result.isEmpty ? 0 : min(gap, s.costUSD / 2)
+            let value = report.chartValue(s)
+            let inset = result.isEmpty ? 0 : min(gap, value / 2)
             result.append(StackedSegment(
-                segment: s, yStart: cumulative + inset, yEnd: cumulative + s.costUSD))
-            cumulative += s.costUSD
+                segment: s, yStart: cumulative + inset, yEnd: cumulative + value))
+            cumulative += value
         }
         return result
     }
@@ -543,6 +549,12 @@ struct CostDashboardView: View {
         }
     }
 
+    /// A segment's tokens, led by its dollars unless the provider has no cost.
+    static func segmentDetail(_ s: DailyCostReport.Segment, provider: CostProvider) -> String {
+        let tokens = String(localized: "\(CostStatFormatter.tokens(s.tokens)) tokens")
+        return provider.isTokenBased ? tokens : "\(CostStatFormatter.usd(s.costUSD)) · \(tokens)"
+    }
+
     private func tooltipRows(
         _ e: DailyCostReport.DayEntry, r: DailyCostReport) -> [(color: Color, label: String)]
     {
@@ -556,7 +568,7 @@ struct CostDashboardView: View {
                 name = String(localized: "Other")
             }
             return (segmentColor(s, reportProvider: r.provider),
-                    "\(name) \(CostStatFormatter.usd(s.costUSD))")
+                    "\(name) \(Self.segmentDetail(s, provider: r.provider))")
         }
     }
 
@@ -584,10 +596,10 @@ struct CostDashboardView: View {
     }
 
     @ViewBuilder private func chart(_ r: DailyCostReport) -> some View {
-        let gap = (r.entries.map(\.costUSD).max() ?? 0) * Self.segmentGapPixels / scaledChartHeight
+        let gap = (r.entries.map(r.chartValue).max() ?? 0) * Self.segmentGapPixels / scaledChartHeight
         let unit: Calendar.Component = r.granularity == .month ? .month : .day
         Chart(r.entries) { e in
-            ForEach(Self.stackedSegments(e, gap: gap)) { s in
+            ForEach(Self.stackedSegments(e, in: r, gap: gap)) { s in
                 BarMark(
                     x: .value("Period", e.date, unit: unit),
                     yStart: .value("Cost", s.yStart),
@@ -616,7 +628,7 @@ struct CostDashboardView: View {
                             let y = location.y - origin.y
                             guard let date: Date = proxy.value(atX: x),
                                   let entry = entry(at: date, in: r),
-                                  let barTop = proxy.position(forY: entry.costUSD)
+                                  let barTop = proxy.position(forY: r.chartValue(entry))
                             else {
                                 select(nil)
                                 return

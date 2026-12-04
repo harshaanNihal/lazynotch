@@ -103,6 +103,9 @@ final class CostHistoryStore {
             let scanner = DevinCostScanner(databaseURL: databaseURL, pricing: pricing,
                                            windowDays: windowDays, calendar: calendar)
             return { scanner.scan(cache: $0, now: $1) }
+        case .antigravity:
+            // Antigravity has no transcripts to scan: its store is built from the statusline relay's samples.
+            return { cache, _ in cache }
         }
     }
 
