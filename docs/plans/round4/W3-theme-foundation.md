@@ -58,9 +58,9 @@ This wave builds the plumbing only. **Night must look pixel-identical afterwards
 - **`PanelPageTabs` ~L38:** colour amber from a `needsYouCount > 0` input, not by matching the summary text. Pass the count from `ExpandedPanelView.flockSummary`'s source data.
 
 ## 3. Bundled fonts (Neo Mirai only)
-Add `Resources/Fonts/ChakraPetch-Light.ttf`, `ChakraPetch-Regular.ttf`, `ChakraPetch-Medium.ttf`, `AzeretMono-Regular.ttf` and their `OFL.txt`.
+The planner has already added `notchi/notchi/Resources/Fonts/ChakraPetch-{Light,Regular,Medium}.ttf` and `AzeretMono.ttf` (variable font), with their OFL texts. Families: "Chakra Petch" and "Azeret Mono".
 
-You cannot download files, so leave this to the planner: write the exact filenames you expect into REPORT.md, and use `ATSApplicationFontsPath` or `CTFontManagerRegisterFontsForURL` code that tolerates missing files.
+Register them at launch with `CTFontManagerRegisterFontsForURL(url, .process, nil)` for every bundled `.ttf` (Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil)), called first thing in `AppDelegate.applicationDidFinishLaunching`.
 
 ## 4. Tests (new `notchi/Tests/ThemeTests.swift`)
 - **Night pinned:** Night's palette values exactly equal the literal RGB values above, comparing components with a 0.002 tolerance via `NSColor(color).usingColorSpace(.sRGB)`.
