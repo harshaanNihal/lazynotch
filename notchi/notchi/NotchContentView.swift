@@ -410,6 +410,10 @@ struct NotchContentView: View {
                 auxPage = nil
                 showingPanelSettings = true
                 settingsPath = [Self.debugSettingsScreen(note.object as? String ?? "")]
+            case "settings-themes":
+                auxPage = nil
+                showingPanelSettings = true
+                settingsPath = [.appearance, .themes]
             case "clips": showAskPage(); auxPage = .clips
             case "day-today", "day-focus", "day-notes":
                 UserDefaults.standard.set(String((note.object as? String ?? "").dropFirst(4)), forKey: PlannerSection.storageKey)
