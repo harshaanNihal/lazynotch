@@ -29,6 +29,10 @@ enum CostStatFormatter {
     static func modelName(_ raw: String) -> String {
         var s = raw
         if let slash = s.lastIndex(of: "/") { s = String(s[s.index(after: slash)...]) }
+        // Antigravity names carry the effort level ("Gemini 4 Hydrogen (High)"); the stat needs only the model.
+        if s.hasSuffix(")"), let open = s.lastIndex(of: "("), open > s.startIndex {
+            s = String(s[..<open]).trimmingCharacters(in: .whitespaces)
+        }
         if s.lowercased().hasPrefix("gpt") {
             let named = "GPT" + s.dropFirst(3)
             guard named.count > longestPrefixedGptName.count, named.hasPrefix(gptPrefix) else {

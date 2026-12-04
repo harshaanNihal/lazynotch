@@ -445,4 +445,28 @@ final class AntigravityUsageTests: XCTestCase {
         let isShown = store.isShown
         XCTAssertTrue(isShown)
     }
+
+    // MARK: - critique fixes
+
+    func testAllTabBreakdownShowsTheEstimateSoRowsAddUpToTheTotal() {
+        let buckets: DayModelBuckets = ["2026-03-01": ["Gemini": ModelTokenTotals(
+            input: 1_000_000, costNanos: 1_250_000_000, requestCount: 1, pricedCount: 1)]]
+        let report = DailyCostReport.make(
+            provider: .antigravity, buckets: buckets, range: .last30,
+            now: Date(timeIntervalSince1970: time("2026-03-02T12:00:00Z")), calendar: calendar)
+        XCTAssertFalse(UsageDetailView.breakdownDetail(report).contains("$"))
+        XCTAssertTrue(UsageDetailView.breakdownDetail(report, showsEstimate: true).hasPrefix("≈ $1.25"))
+    }
+
+    func testCaptionSaysSinceWhenTokensWereCounted() {
+        XCTAssertNil(UsageDetailView.antigravityCaption(planTier: nil, firstDayKey: nil, calendar: calendar))
+        XCTAssertEqual(UsageDetailView.antigravityCaption(planTier: "Pro", firstDayKey: nil, calendar: calendar), "Pro")
+        let caption = UsageDetailView.antigravityCaption(planTier: "Pro", firstDayKey: "2026-03-04", calendar: calendar)
+        XCTAssertTrue(caption?.hasPrefix("Pro · ") == true, caption ?? "nil")
+        XCTAssertTrue(caption?.contains("4") == true, caption ?? "nil")
+    }
+
+    func testModelNameDropsTheEffortLevel() {
+        XCTAssertEqual(CostStatFormatter.modelName("Gemini 4 Hydrogen (High)"), "Gemini 4 Hydrogen")
+    }
 }

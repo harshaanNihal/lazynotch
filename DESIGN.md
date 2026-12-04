@@ -128,7 +128,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 
 **The Black Band Rule.** The top of every notch surface is pure black (#000000) so it reads as the hardware notch continuing; the night field starts below it.
 
-**The Provider Tone Rule.** Charts and provider dots name agents by tone, never by brand orange or yellow (both sit too close to amber): Claude in Moon Ink tones (#c3c9e6, #8189b3, #4f5780), Codex in its blue, Devin in teal (#55c2d1, #2f8f9e).
+**The Provider Brand Rule.** Usage charts and provider dots use each provider's brand colour, the same in every theme: Claude orange, Codex blue, Devin yellow, Antigravity #8AB4F8 (owner decision, 2026-12-04). They appear only in usage charts, stats and provider dots, never as a state, so they don't compete with amber. Never change them in a polish pass.
 
 ## Typography
 

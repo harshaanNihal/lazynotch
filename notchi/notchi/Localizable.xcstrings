@@ -8937,6 +8937,41 @@
         }
       }
     },
+    "Counting since %@" : {
+      "comment" : "Antigravity usage: the first day NotchDeck counted tokens, e.g. 'Counting since 4 Dec'.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ から集計"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@부터 집계"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đếm từ %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %@ 起统计"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %@ 起統計"
+          }
+        }
+      }
+    },
     "Customizations reset" : {
       "localizations" : {
         "ja" : {

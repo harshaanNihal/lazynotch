@@ -69,6 +69,14 @@ struct UsageDetailView: View {
         self.claudeAccounts = claudeAccounts
         _selectedClaudeAccountId = State(initialValue: initialClaudeAccountId)
         _selectedTab = State(initialValue: .provider(defaultProvider))
+        #if DEBUG
+        // Captures: NOTCHDECK_USAGE_TAB=all|antigravity opens that tab.
+        switch ProcessInfo.processInfo.environment["NOTCHDECK_USAGE_TAB"] {
+        case "all": _selectedTab = State(initialValue: .all)
+        case "antigravity": _selectedTab = State(initialValue: .antigravity)
+        default: break
+        }
+        #endif
         _selectedRange = State(initialValue: initialRange)
     }
 
@@ -416,8 +424,8 @@ struct UsageDetailView: View {
                 UsagePeriodRowView(display: UsageMetrics.periodDisplay(
                     title: window.title, usage: window.period, isStale: window.period.resetDate.map { $0 <= Date() } ?? false)!)
             }
-            if let planTier = status.planTier {
-                Text(planTier)
+            if let caption = Self.antigravityCaption(planTier: status.planTier, firstDayKey: antigravity?.costStore.buckets.keys.min()) {
+                Text(caption)
                     .panelFont(size: 10)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
@@ -559,7 +567,8 @@ struct UsageDetailView: View {
                 }
                 if Self.hasSpend(in: antigravityReport) {
                     providerBreakdownRow(
-                        name: Self.antigravityName, color: TerminalColors.antigravityAccent, report: antigravityReport)
+                        name: Self.antigravityName, color: TerminalColors.antigravityAccent, report: antigravityReport,
+                        showsEstimate: true)
                     Text("Antigravity is a plan, so its bars here are an estimate at Gemini API prices.")
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
@@ -592,7 +601,8 @@ struct UsageDetailView: View {
     }
 
     @ViewBuilder private func providerBreakdownRow(
-        name: String, color: Color, report: DailyCostReport?, isExpanded: Bool? = nil) -> some View
+        name: String, color: Color, report: DailyCostReport?, isExpanded: Bool? = nil, showsEstimate: Bool = false
+    ) -> some View
     {
         if let report {
             HStack(spacing: 6) {
@@ -608,7 +618,7 @@ struct UsageDetailView: View {
                         .rotationEffect(.degrees(isExpanded ? 0 : -90))
                 }
                 Spacer(minLength: 8)
-                Text(Self.breakdownDetail(report))
+                Text(Self.breakdownDetail(report, showsEstimate: showsEstimate))
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
@@ -616,9 +626,15 @@ struct UsageDetailView: View {
         }
     }
 
-    static func breakdownDetail(_ report: DailyCostReport) -> String {
+    /// `showsEstimate`: in the All tab a token-based provider's bars are an API-price estimate, so its row shows
+    /// that estimate ("≈ $…") and the rows add up to the total above them.
+    static func breakdownDetail(_ report: DailyCostReport, showsEstimate: Bool = false) -> String {
         var parts = [String(localized: "\(CostStatFormatter.tokens(report.windowTokens)) tokens")]
-        if !report.provider.isTokenBased { parts.insert(CostStatFormatter.usd(report.windowCostUSD), at: 0) }
+        if !report.provider.isTokenBased {
+            parts.insert(CostStatFormatter.usd(report.windowCostUSD), at: 0)
+        } else if showsEstimate {
+            parts.insert("≈ " + CostStatFormatter.usd(report.windowCostUSD), at: 0)
+        }
         if let topModel = report.topModel {
             parts.append(CostStatFormatter.modelName(topModel))
         }
@@ -626,6 +642,17 @@ struct UsageDetailView: View {
     }
 
     static let antigravityName = "Antigravity"
+
+    /// The plan tier, plus the first day the relay counted: earlier days were never measured, so an empty
+    /// chart before it is "not tracked", not "no usage".
+    static func antigravityCaption(planTier: String?, firstDayKey: String?, calendar: Calendar = .autoupdatingCurrent) -> String? {
+        var parts = planTier.map { [$0] } ?? []
+        if let key = firstDayKey, let day = DailyCostReport.date(fromDayKey: key, calendar: calendar) {
+            let since = day.formatted(.dateTime.day().month(.abbreviated))
+            parts.append(String(localized: "Counting since \(since)"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     private static func tabTitle(_ tab: UsageTab) -> String {
         switch tab {
