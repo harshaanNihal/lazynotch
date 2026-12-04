@@ -543,7 +543,8 @@ struct ExpandedPanelView: View {
                 title: sessionStore.shortLabel(for: session),
                 mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
                 startedAt: session.sessionStartTime,
-                collision: collisionCaption(for: session.id, in: collisions)
+                collision: collisionCaption(for: session.id, in: collisions),
+                helperCount: session.runningHelpers.count
             )
         }
         let herdrOnly = HerdrService.shared.unhookedAgents
@@ -788,6 +789,10 @@ struct ExpandedPanelView: View {
         requestedProvider ?? contextSession?.provider ?? lastUsedProvider
     }
 
+    static func runningHelpersHeaderText(count: Int, bundle: Bundle = .main) -> String {
+        String(localized: "\(count) helpers running", bundle: bundle)
+    }
+
     private var activitySection: some View {
         VStack(alignment: .leading, spacing: 0) {
             let activityItems = unifiedActivityItems
@@ -811,6 +816,19 @@ struct ExpandedPanelView: View {
                         }
 
                         Spacer()
+
+                        if let session = effectiveSession, !session.runningHelpers.isEmpty {
+                            let label = Self.runningHelpersHeaderText(count: session.runningHelpers.count)
+                            Text(label)
+                                .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
+                                .foregroundColor(NightPalette.glow)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(NightPalette.well))
+                                .lineLimit(1)
+                                .fixedSize()
+                                .accessibilityLabel(label)
+                        }
 
                         if let session = effectiveSession, let contextTokens = session.contextTokens {
                             ContextUsageRing(

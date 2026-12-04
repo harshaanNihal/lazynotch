@@ -183,6 +183,9 @@ final class NotchiStateMachine {
                 Task { await DevinUsageService.shared.refresh() }
             }
 
+        case .subagentStarted, .subagentStop:
+            break
+
         case .sessionEnded:
             stopTrackingSession(event.sessionKey)
             return
@@ -308,6 +311,7 @@ final class NotchiStateMachine {
         }
 
         if result.interrupted && session.task == .working {
+            session.clearRunningHelpers()
             session.updateTask(.idle)
             session.updateProcessingState(isProcessing: false)
         } else if session.task == .waiting,

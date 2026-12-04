@@ -8,6 +8,7 @@ enum NormalizedAgentEvent: String, CaseIterable, Codable, Sendable {
     case permissionRequest = "PermissionRequest"
     case preCompact = "PreCompact"
     case stop = "Stop"
+    case subagentStarted = "SubagentStart"
     case subagentStop = "SubagentStop"
     case sessionEnded = "SessionEnd"
 
@@ -76,6 +77,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
     let devinProcessId: Int?
     let hasAttachments: Bool?
     let lastAssistantMessage: String?
+    let agentId: String?
+    let agentType: String?
 
     enum CodingKeys: String, CodingKey {
         case provider
@@ -97,6 +100,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case devinProcessId = "devin_process_id"
         case hasAttachments = "has_attachments"
         case lastAssistantMessage = "last_assistant_message"
+        case agentId = "agent_id"
+        case agentType = "agent_type"
     }
 
     nonisolated init(from decoder: Decoder) throws {
@@ -124,6 +129,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         devinProcessId = try container.decodeIfPresent(Int.self, forKey: .devinProcessId)
         hasAttachments = try container.decodeIfPresent(Bool.self, forKey: .hasAttachments)
         lastAssistantMessage = try container.decodeIfPresent(String.self, forKey: .lastAssistantMessage)
+        agentId = (try? container.decodeIfPresent(String.self, forKey: .agentId)) ?? nil
+        agentType = (try? container.decodeIfPresent(String.self, forKey: .agentType)) ?? nil
     }
 }
 
@@ -153,6 +160,8 @@ struct HookEvent: Sendable {
     let codexOrigin: CodexOrigin?
     let devinProcessId: Int?
     let lastAssistantMessage: String?
+    let agentId: String?
+    let agentType: String?
     let interactionRequestId: String?
 
     nonisolated var sessionId: String {
@@ -188,6 +197,8 @@ struct HookEvent: Sendable {
         codexOrigin: CodexOrigin? = nil,
         devinProcessId: Int? = nil,
         lastAssistantMessage: String? = nil,
+        agentId: String? = nil,
+        agentType: String? = nil,
         interactionRequestId: String? = nil
     ) {
         self.provider = provider
@@ -214,6 +225,8 @@ struct HookEvent: Sendable {
         self.codexOrigin = codexOrigin
         self.devinProcessId = devinProcessId
         self.lastAssistantMessage = lastAssistantMessage
+        self.agentId = agentId
+        self.agentType = agentType
         self.interactionRequestId = interactionRequestId
     }
 }

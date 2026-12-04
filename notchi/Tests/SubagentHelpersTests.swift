@@ -1,0 +1,329 @@
+import Foundation
+import XCTest
+@testable import notchi
+
+@MainActor
+final class SubagentHelpersTests: XCTestCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        SessionStore.shared.setClaudeAccountObserverForTesting { _, _ in }
+        SessionStore.shared.setLastUsedProviderRecorderForTesting { _ in }
+    }
+
+    override func tearDown() async throws {
+        let sessionKeys = Array(SessionStore.shared.sessions.keys)
+        sessionKeys.forEach { SessionStore.shared.dismissSession($0) }
+        SessionStore.shared.resetTestingHooks()
+        NotchiStateMachine.shared.resetTestingHooks()
+        try await super.tearDown()
+    }
+
+    func testStartStartStopGivesOneRunningHelper() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-count-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-1"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-2"))
+        XCTAssertEqual(session.runningHelpers.count, 2)
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStop, status: "waiting_for_input", agentId: "agent-1"))
+
+        XCTAssertEqual(session.runningHelpers, ["agent-2"])
+    }
+
+    func testStopClearsRunningHelpers() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-stop-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-1"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-2"))
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
+
+        XCTAssertTrue(session.runningHelpers.isEmpty)
+        XCTAssertEqual(session.task, .idle)
+    }
+
+    func testSessionEndClearsRunningHelpers() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-end-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-1"))
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .sessionEnded, status: "ended"))
+
+        XCTAssertTrue(session.runningHelpers.isEmpty)
+    }
+
+    func testInterruptedFileSyncClearsRunningHelpers() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-interrupt-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-1"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-2"))
+        XCTAssertEqual(session.task, .working)
+        XCTAssertEqual(session.runningHelpers.count, 2)
+
+        NotchiStateMachine.shared.reconcileFileSyncResult(
+            ParseResult(messages: [], interrupted: true),
+            for: session.sessionKey,
+            hasActiveWatcher: true
+        )
+
+        XCTAssertTrue(session.runningHelpers.isEmpty)
+        XCTAssertEqual(session.task, .idle)
+        XCTAssertFalse(session.isProcessing)
+    }
+
+    func testSubagentStopDoesNotIdleWorkingParent() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-parent-working-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .preToolUse, status: "running_tool", tool: "Agent", toolUseId: "tool-1"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-1"))
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStop, status: "waiting_for_input", agentId: "agent-1"))
+
+        XCTAssertEqual(session.task, .working)
+        XCTAssertTrue(session.isProcessing)
+        XCTAssertTrue(session.runningHelpers.isEmpty)
+    }
+
+    func testSubagentStartDoesNotChangeParentTask() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-parent-task-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+        session.updateTask(.waiting)
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: "agent-1"))
+
+        XCTAssertEqual(session.task, .waiting)
+        XCTAssertEqual(session.runningHelpers, ["agent-1"])
+    }
+
+    func testSubagentStartDoesNotResetPermissionMode() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-mode-\(UUID().uuidString)"
+        let session = store.process(makeEvent(
+            sessionId: sessionId,
+            event: .userPromptSubmitted,
+            status: "processing",
+            permissionMode: "plan"
+        ))
+        XCTAssertEqual(session.permissionMode, "plan")
+
+        _ = store.process(makeEvent(
+            sessionId: sessionId,
+            event: .subagentStarted,
+            status: "processing",
+            permissionMode: "default",
+            agentId: "agent-1"
+        ))
+
+        XCTAssertEqual(session.permissionMode, "plan")
+        XCTAssertEqual(session.currentModeDisplay, String(localized: "Plan Mode"))
+    }
+
+    func testMissingAgentIdFallsBackToToolUseIdAndClears() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-tool-fallback-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", toolUseId: "tool-sub-1"))
+        XCTAssertEqual(session.runningHelpers, ["tool-sub-1"])
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStop, status: "waiting_for_input", toolUseId: "tool-sub-1"))
+        XCTAssertTrue(session.runningHelpers.isEmpty)
+    }
+
+    func testMissingAgentIdAndToolUseIdStillCountsAndClears() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-uuid-fallback-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing"))
+        XCTAssertEqual(session.runningHelpers.count, 1)
+        XCTAssertTrue(session.runningHelpers.allSatisfy { $0.hasPrefix("anon:") })
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStop, status: "waiting_for_input"))
+        XCTAssertTrue(session.runningHelpers.isEmpty)
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing"))
+        XCTAssertEqual(session.runningHelpers.count, 1)
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
+        XCTAssertTrue(session.runningHelpers.isEmpty)
+    }
+
+    func testAnonymousSubagentStopDoesNotRemoveExplicitUUIDHelper() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-anon-prefix-\(UUID().uuidString)"
+        let realUUID = UUID().uuidString
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing", agentId: realUUID))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing"))
+        XCTAssertEqual(session.runningHelpers.count, 2)
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStop, status: "waiting_for_input"))
+
+        XCTAssertEqual(session.runningHelpers, [realUUID])
+    }
+
+    func testHookInstallerIncludesSubagentStart() throws {
+        let data = try XCTUnwrap(HookInstaller.upsertHookSettings(from: nil, command: HookInstaller.hookCommand))
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let hooks = try XCTUnwrap(json["hooks"] as? [String: Any])
+        let subagentStart = try XCTUnwrap(hooks["SubagentStart"] as? [[String: Any]])
+        let entryHooks = try XCTUnwrap(subagentStart.first?["hooks"] as? [[String: Any]])
+
+        XCTAssertEqual(entryHooks.first?["command"] as? String, HookInstaller.hookCommand)
+        XCTAssertNotNil(hooks["SubagentStop"])
+    }
+
+    func testExcludedProfileWithNotchiHookIsLeftUntouchedWhileNonExcludedGainsSubagentStart() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SubagentHelpersInstaller-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: home) }
+
+        let suite = "SubagentHelpersTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+
+        let primary = home.appendingPathComponent(".claude", isDirectory: true)
+        let excludedDir = home.appendingPathComponent(".claude-excluded", isDirectory: true)
+        let activeDir = home.appendingPathComponent(".claude-active", isDirectory: true)
+        try FileManager.default.createDirectory(at: primary, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: excludedDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: activeDir, withIntermediateDirectories: true)
+
+        let existingSettings = try JSONSerialization.data(
+            withJSONObject: [
+                "theme": "dark",
+                "hooks": [
+                    "Stop": [
+                        ["hooks": [["type": "command", "command": HookInstaller.hookCommand]]]
+                    ]
+                ],
+            ],
+            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        )
+        let excludedSettingsURL = excludedDir.appendingPathComponent("settings.json")
+        let activeSettingsURL = activeDir.appendingPathComponent("settings.json")
+        try existingSettings.write(to: excludedSettingsURL)
+        try existingSettings.write(to: activeSettingsURL)
+
+        defaults.set([ClaudeAccountStore.key(for: excludedDir)], forKey: ClaudeAccountStore.excludedAccountsKey)
+
+        let migrated = HookInstaller.migrateOtherAccounts(home: home, excluding: primary, in: defaults)
+
+        XCTAssertEqual(migrated.map(ClaudeAccountStore.key(for:)), [ClaudeAccountStore.key(for: activeDir)])
+        XCTAssertEqual(try Data(contentsOf: excludedSettingsURL), existingSettings)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: excludedDir.appendingPathComponent("hooks/notchi-hook.sh").path))
+
+        let activeJSON = try XCTUnwrap(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: activeSettingsURL)) as? [String: Any]
+        )
+        let activeHooks = try XCTUnwrap(activeJSON["hooks"] as? [String: Any])
+        XCTAssertNotNil(activeHooks["SubagentStart"])
+    }
+
+    func testClaudeAdapterNormalizesSubagentStartAndAgentFields() throws {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "session_id": "claude-subagent",
+            "cwd": "/tmp",
+            "event": "SubagentStart",
+            "status": "processing",
+            "agent_id": "a123",
+            "agent_type": "Explore",
+        ])
+        let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
+
+        let event = ClaudeProviderAdapter().normalize(envelope)
+
+        XCTAssertEqual(event?.event, .subagentStarted)
+        XCTAssertEqual(event?.agentId, "a123")
+        XCTAssertEqual(event?.agentType, "Explore")
+    }
+
+    func testMalformedAgentIdAndTypeStillDecodeEnvelope() throws {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "session_id": "claude-malformed-agent",
+            "cwd": "/tmp",
+            "event": "SubagentStart",
+            "status": "processing",
+            "agent_id": 42,
+            "agent_type": ["Explore"],
+        ])
+
+        let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
+
+        XCTAssertEqual(envelope.event, "SubagentStart")
+        XCTAssertNil(envelope.agentId)
+        XCTAssertNil(envelope.agentType)
+    }
+
+    func testDisplayStringsFormatSingularAndPluralHelpers() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj"))
+        let english = try XCTUnwrap(Bundle(path: path))
+
+        XCTAssertEqual(FlockStrip.helperCaptionSuffix(count: 2, bundle: english), "+2")
+        XCTAssertEqual(
+            FlockStrip.sessionCaption(mood: .working, minutes: 3, helperCount: 2),
+            "\(PetMood.working.label) · 3m · \(FlockStrip.helperCaptionSuffix(count: 2))"
+        )
+        XCTAssertEqual(
+            FlockStrip.sessionCaption(mood: .working, minutes: 0.2, helperCount: 1),
+            "\(PetMood.working.label) · \(FlockStrip.helperCaptionSuffix(count: 1))"
+        )
+        XCTAssertEqual(
+            FlockStrip.sessionCaption(mood: .working, minutes: 3, helperCount: 0),
+            "\(PetMood.working.label) · 3m"
+        )
+        XCTAssertEqual(
+            FlockStrip.helperAccessibilityLabel(count: 1, bundle: english),
+            "1 helper running"
+        )
+        XCTAssertEqual(
+            FlockStrip.helperAccessibilityLabel(count: 2, bundle: english),
+            "2 helpers running"
+        )
+        XCTAssertEqual(
+            ExpandedPanelView.runningHelpersHeaderText(count: 1, bundle: english),
+            "1 helper running"
+        )
+        XCTAssertEqual(
+            ExpandedPanelView.runningHelpersHeaderText(count: 2, bundle: english),
+            "2 helpers running"
+        )
+    }
+
+    private func makeEvent(
+        sessionId: String,
+        event: NormalizedAgentEvent,
+        status: String,
+        permissionMode: String? = nil,
+        tool: String? = nil,
+        toolUseId: String? = nil,
+        agentId: String? = nil,
+        agentType: String? = nil
+    ) -> HookEvent {
+        HookEvent(
+            provider: .claude,
+            rawSessionId: sessionId,
+            transcriptPath: nil,
+            cwd: "/tmp",
+            event: event,
+            status: status,
+            tool: tool,
+            toolUseId: toolUseId,
+            permissionMode: permissionMode,
+            interactive: true,
+            agentId: agentId,
+            agentType: agentType
+        )
+    }
+}

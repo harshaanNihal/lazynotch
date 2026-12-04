@@ -162,7 +162,10 @@ final class SessionStore {
             sessionStartTime: sessionStartTimeOverride
         )
         let isProcessing = Self.isProcessingStatus(event.status)
-        session.updateProcessingState(isProcessing: isProcessing)
+        // A helper finishing must not flip a still-working parent's processing state to idle.
+        if event.event != .subagentStop {
+            session.updateProcessingState(isProcessing: isProcessing)
+        }
         backfillPromptIfNeeded(for: session, event: event)
 
         if event.provider == .codex {
@@ -171,7 +174,7 @@ final class SessionStore {
                 sessionKey: event.sessionKey,
                 transcriptPath: event.transcriptPath ?? session.codexTranscriptPath
             )
-        } else if let mode = event.permissionMode {
+        } else if event.event != .subagentStarted, let mode = event.permissionMode {
             session.updatePermissionMode(mode)
         }
         let eventCommandChangesPullRequests = (event.toolInput?["command"]?.value as? String)
@@ -297,10 +300,22 @@ final class SessionStore {
             session.clearPendingQuestions()
             session.updateTask(.working)
 
-        case .stop, .subagentStop:
+        case .stop:
             session.clearPendingQuestions()
-            if event.event == .stop, session.task != .idle { MergeGuard.refreshDiffIfNeeded(for: session) }
+            session.clearRunningHelpers()
+            if session.task != .idle { MergeGuard.refreshDiffIfNeeded(for: session) }
             session.updateTask(.idle)
+
+        case .subagentStarted:
+            let helperId = Self.helperIdentifier(for: event) ?? "\(Self.anonymousHelperPrefix)\(UUID().uuidString)"
+            session.insertRunningHelper(helperId)
+
+        case .subagentStop:
+            if let helperId = Self.helperIdentifier(for: event) {
+                session.removeRunningHelper(helperId)
+            } else if let anonymousId = session.runningHelpers.first(where: { $0.hasPrefix(Self.anonymousHelperPrefix) }) {
+                session.removeRunningHelper(anonymousId)
+            }
 
         case .sessionEnded:
             session.endSession()
@@ -1130,6 +1145,18 @@ final class SessionStore {
         }
 
         return SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
+    }
+
+    private static let anonymousHelperPrefix = "anon:"
+
+    private static func helperIdentifier(for event: HookEvent) -> String? {
+        if let agentId = event.agentId, !agentId.isEmpty {
+            return agentId
+        }
+        if let toolUseId = event.toolUseId, !toolUseId.isEmpty {
+            return toolUseId
+        }
+        return nil
     }
 
     private static func isProcessingStatus(_ status: String) -> Bool {

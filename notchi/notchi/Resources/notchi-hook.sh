@@ -35,6 +35,7 @@ status_map = {
     # PermissionRequest for compatibility with observed/beta event shapes.
     'PermissionRequest': 'waiting_for_input',
     'Stop': 'waiting_for_input',
+    'SubagentStart': 'processing',
     'SubagentStop': 'waiting_for_input'
 }
 
@@ -180,6 +181,14 @@ if tool:
 tool_id = input_data.get('tool_use_id', '')
 if tool_id:
     output['tool_use_id'] = tool_id
+
+agent_id = input_data.get('agent_id', '')
+if agent_id:
+    output['agent_id'] = agent_id
+
+agent_type = input_data.get('agent_type', '')
+if agent_type:
+    output['agent_type'] = agent_type
 
 def trimmed_tool_input(value):
     if isinstance(value, str):
