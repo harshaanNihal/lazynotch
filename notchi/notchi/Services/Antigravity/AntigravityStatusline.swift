@@ -64,6 +64,13 @@ nonisolated struct AntigravityStatusline {
         return FileManager.default.fileExists(atPath: configDirectory.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
+    /// Brings a connected user's relay up to this build's version (an app update otherwise keeps the old script).
+    func refreshRelayIfInstalled() {
+        guard isInstalled else { return }
+        try? createPrivateDirectories()
+        try? HookFile.writeScriptIfNeeded(Data(Self.relayScript.utf8), to: relayURL)
+    }
+
     var isInstalled: Bool {
         guard let settings = try? readSettings(), let current = settings[Self.statusLineKey] as? [String: Any] else { return false }
         return current["command"] as? String == relayCommand
@@ -201,6 +208,8 @@ nonisolated struct AntigravityStatusline {
                 return
             window = payload.get("context_window") or {}
             session = payload.get("session_id")
+            if not session:
+                return  # not a real agy refresh (empty or partial payload): record nothing
             name = (payload.get("model") or {}).get("display_name")
             tokens = [window.get("total_input_tokens"), window.get("total_output_tokens")]
             os.makedirs(DATA, mode=0o700, exist_ok=True)

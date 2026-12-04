@@ -190,6 +190,27 @@ final class AntigravityStatuslineTests: XCTestCase {
         XCTAssertEqual(Set(leftovers), ["last-status.json", "samples.jsonl", "session-totals.json"])
     }
 
+    func testRelayRecordsNothingForAPayloadWithoutASession() throws {
+        try statusline.install()
+        _ = try runRelay(stdin: payload(tokensIn: 10, tokensOut: 5))
+        let before = try Data(contentsOf: statusline.lastStatusURL)
+
+        XCTAssertEqual(try runRelay(stdin: "{}").status, 0)
+        XCTAssertEqual(try runRelay(stdin: #"{"model":{"display_name":"X"}}"#).status, 0)
+
+        XCTAssertEqual(try Data(contentsOf: statusline.lastStatusURL), before)
+        XCTAssertEqual(AntigravitySamples.parse(try Data(contentsOf: statusline.samplesURL)).count, 1)
+    }
+
+    func testRefreshRelayRewritesAnOutdatedScriptOnlyWhileConnected() throws {
+        statusline.refreshRelayIfInstalled()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: statusline.relayURL.path))
+        try statusline.install()
+        try Data("old".utf8).write(to: statusline.relayURL)
+        statusline.refreshRelayIfInstalled()
+        XCTAssertEqual(try Data(contentsOf: statusline.relayURL), Data(AntigravityStatusline.relayScript.utf8))
+    }
+
     func testRelayNeverStoresEmailCwdOrTranscriptPath() throws {
         try statusline.install()
         let body = #"{"session_id":"s1","email":"me@example.com","cwd":"/Users/me/secret","transcript_path":"/Users/me/t.jsonl","model":{"display_name":"G"},"context_window":{"total_input_tokens":1,"total_output_tokens":2}}"#

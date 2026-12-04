@@ -124,6 +124,7 @@ final class AntigravityUsageStore {
     var isShown: Bool { isConnected || hasData }
 
     func start() {
+        statusline.refreshRelayIfInstalled()
         costStore.start()
         reload()
     }
