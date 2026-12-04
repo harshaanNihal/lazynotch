@@ -75,7 +75,7 @@ final class SessionData: Identifiable {
 
     private static let maxEvents = 20
     private static let maxTouchedFiles = 200
-    private static let storedPromptMaxLength = 2000
+    nonisolated static let storedPromptMaxLength = 2000
     private static let maxAssistantMessages = 10
     private static let sleepDelay: Duration = .seconds(300)
 

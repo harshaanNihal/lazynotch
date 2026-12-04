@@ -21,6 +21,7 @@ struct AppSettings {
     static let showDispatchSectionKey = "showDispatchSection"
     static let showClipsSectionKey = "showClipsSection"
     static let showHooklessAgentsKey = "showHooklessAgents"
+    nonisolated static let readHooklessAgentActivityKey = "readHooklessAgentActivity"
     nonisolated static let agentToolsEnabledKey = "agentToolsEnabled"
     static let setupCompletedKey = "setupCompleted"
     private static let localServicesKey = "localServices"
@@ -202,6 +203,7 @@ struct AppSettings {
             showRewriteSectionKey: true,
             showDispatchSectionKey: true,
             showHooklessAgentsKey: true,
+            readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,
         ])
@@ -236,6 +238,10 @@ struct AppSettings {
 
     static func showSpriteWhenIdle(in defaults: UserDefaults) -> Bool {
         defaults.object(forKey: showSpriteWhenIdleKey) as? Bool ?? true
+    }
+
+    nonisolated static func readHooklessAgentActivity(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: readHooklessAgentActivityKey)
     }
 
     static var expandOnHover: Bool {

@@ -14,29 +14,45 @@ nonisolated enum ClaudeLastPromptReader {
         return lastPrompt(inTranscriptTail: String(decoding: data, as: UTF8.self))
     }
 
-    /// Typed prompts only: skips tool results, meta lines and harness-injected text.
+    /// Typed prompts only: skips tool results, meta lines, interruptions and harness-injected text.
     static func lastPrompt(inTranscriptTail text: String) -> String? {
         for line in text.split(separator: "\n").reversed() {
             guard line.contains("\"user\""),
                   let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-                  json["type"] as? String == "user",
-                  json["isMeta"] as? Bool != true,
-                  let message = json["message"] as? [String: Any] else { continue }
-            let prompt: String?
-            if let string = message["content"] as? String {
-                prompt = string
-            } else if let parts = message["content"] as? [[String: Any]],
-                      !parts.contains(where: { $0["type"] as? String == "tool_result" }) {
-                prompt = parts.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }
-                    .joined(separator: " ")
-            } else {
-                prompt = nil
-            }
-            guard let trimmed = prompt?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty,
-                  !trimmed.hasPrefix("<"),
-                  !SessionData.isHarnessInjectedPrompt(trimmed) else { continue }
-            return trimmed
+                  let prompt = extractUserPrompt(from: json) else { continue }
+            return prompt
         }
         return nil
+    }
+
+    static func extractUserPrompt(from json: [String: Any]) -> String? {
+        guard json["type"] as? String == "user",
+              json["isMeta"] as? Bool != true,
+              json["isSidechain"] as? Bool != true,
+              let message = json["message"] as? [String: Any] else {
+            return nil
+        }
+
+        let rawPrompt: String?
+        if let string = message["content"] as? String {
+            rawPrompt = string
+        } else if let parts = message["content"] as? [[String: Any]],
+                  !parts.contains(where: { $0["type"] as? String == "tool_result" }) {
+            rawPrompt = parts.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }
+                .joined(separator: " ")
+        } else {
+            rawPrompt = nil
+        }
+
+        guard let rawPrompt else { return nil }
+        let stripped = SessionData.strippingPastedContentTags(rawPrompt)
+        let trimmed = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              !trimmed.hasPrefix("<"),
+              !trimmed.hasPrefix("[Request interrupted"),
+              !SessionData.isHarnessInjectedPrompt(trimmed) else {
+            return nil
+        }
+        return trimmed
     }
 }

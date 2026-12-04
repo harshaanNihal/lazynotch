@@ -7,6 +7,7 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
     let kind: String
     let status: String
     let cwd: String
+    var sessionId: String? = nil
 
     var id: String { paneId }
     var mood: PetMood {
@@ -24,11 +25,15 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
               let agents = result["agents"] as? [[String: Any]] else { return [] }
         return agents.compactMap { agent in
             guard let paneId = agent["pane_id"] as? String, let kind = agent["agent"] as? String else { return nil }
+            let sessionObj = agent["agent_session"] as? [String: Any]
+            let rawSessionId = (sessionObj?["value"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sessionId = rawSessionId.flatMap { $0.isEmpty ? nil : $0 }
             return HerdrAgent(
                 paneId: paneId,
                 kind: kind,
                 status: agent["agent_status"] as? String ?? "unknown",
-                cwd: agent["cwd"] as? String ?? ""
+                cwd: agent["cwd"] as? String ?? "",
+                sessionId: sessionId
             )
         }
     }
@@ -40,10 +45,10 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
 final class HerdrService {
     static let shared = HerdrService()
 
-    /// Agents with no NotchDeck hooks of their own (Antigravity, Gemini, ...), so the flock can show them too.
+    /// Agents reported by Herdr; panes already tracked via NotchDeck hooks are excluded by `herdrPaneId`.
     private(set) var unhookedAgents: [HerdrAgent] = []
 
-    /// Agent kinds NotchDeck already tracks through hooks.
+    /// Agent kinds NotchDeck tracks via hooks; shown from Herdr only when matched by a non-excluded scan session.
     nonisolated static let hookedKinds: Set<String> = ["claude", "codex", "devin"]
 
     nonisolated static let executablePath: String? = {
@@ -72,7 +77,7 @@ final class HerdrService {
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 let agents = await Task.detached { Self.run(["agent", "list"]).map(HerdrAgent.parseList) ?? [] }.value
-                self?.unhookedAgents = agents.filter { !Self.hookedKinds.contains($0.kind) }
+                self?.unhookedAgents = agents
                 try? await Task.sleep(for: .seconds(5))
             }
         }

@@ -36,11 +36,14 @@ struct ExpandedPanelView: View {
     @Binding var hoveredSessionId: String?
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var mainUsageBarPeriodRaw = MainUsageBarPeriod.session.rawValue
+    @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
+    @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @Environment(\.panelScale) private var panelScale
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
     @State private var hooksInstalled: Bool?
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
     @State private var pendingLiveQuotaConfirmation: LiveQuotaProvider?
+    @State private var selectedHooklessMemberId: String?
 
     static let compactFeedMaxHeight: CGFloat = 320
 
@@ -336,7 +339,7 @@ struct ExpandedPanelView: View {
                         if visibleAuxPage == nil && !isShowingUsageDetail && !flockMembers.isEmpty {
                             FlockStrip(
                                 members: flockMembers,
-                                selectedId: showingSessionActivity ? sessionStore.selectedSessionId : nil,
+                                selectedId: selectedFlockMemberId,
                                 onSelect: selectFlockMember
                             )
                             .padding(.horizontal, 12)
@@ -374,6 +377,13 @@ struct ExpandedPanelView: View {
                             } else if isShowingUsageDetail {
                                 usageDetailContent
                                     .transition(primaryContentTransition)
+                            } else if let hooklessTarget = selectedHooklessTarget {
+                                HooklessAgentDetailView(target: hooklessTarget) {
+                                    selectedHooklessMemberId = nil
+                                }
+                                .id(hooklessTarget.memberId)
+                                .padding(.horizontal, 12)
+                                .transition(primaryContentTransition)
                             } else if shouldShowSessionPicker {
                                 sessionPickerContent
                                     .transition(primaryContentTransition)
@@ -425,6 +435,7 @@ struct ExpandedPanelView: View {
         .animation(.easeInOut(duration: 0.25), value: showingUsageDetail)
         .animation(.easeInOut(duration: 0.25), value: auxPage)
         .animation(.easeInOut(duration: 0.25), value: shouldShowSessionPicker)
+        .animation(.easeInOut(duration: 0.25), value: selectedHooklessTarget?.memberId)
         .animation(.easeInOut(duration: 0.25), value: showsPageTabs)
         .onChange(of: showingSettings) { _, isShowing in
             if !isShowing {
@@ -434,6 +445,27 @@ struct ExpandedPanelView: View {
                 showingUsageDetail = false
                 auxPage = nil
                 pendingLiveQuotaConfirmation = nil
+                selectedHooklessMemberId = nil
+            }
+        }
+        .onChange(of: auxPage) { _, page in
+            if page != nil { selectedHooklessMemberId = nil }
+        }
+        .onChange(of: showingUsageDetail) { _, showing in
+            if showing { selectedHooklessMemberId = nil }
+        }
+        .onChange(of: showingSessionActivity) { _, showing in
+            if showing { selectedHooklessMemberId = nil }
+        }
+        .onChange(of: readHooklessAgentActivity) { _, enabled in
+            if !enabled { selectedHooklessMemberId = nil }
+        }
+        .onChange(of: showHooklessAgents) { _, shown in
+            if !shown { selectedHooklessMemberId = nil }
+        }
+        .onChange(of: selectedHooklessTarget) { _, target in
+            if target == nil, selectedHooklessMemberId != nil {
+                selectedHooklessMemberId = nil
             }
         }
     }
@@ -533,6 +565,48 @@ struct ExpandedPanelView: View {
         }
     }
 
+    private var selectedFlockMemberId: String? {
+        if let selectedHooklessTarget {
+            return selectedHooklessTarget.memberId
+        }
+        return showingSessionActivity ? sessionStore.selectedSessionId : nil
+    }
+
+    private var selectedHooklessTarget: HooklessAgentTarget? {
+        guard showHooklessAgents, readHooklessAgentActivity, let id = selectedHooklessMemberId else {
+            return nil
+        }
+        if id.hasPrefix("herdr:") {
+            let paneId = String(id.dropFirst("herdr:".count))
+            let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
+            guard !hookedPanes.contains(paneId),
+                  let agent = HerdrService.shared.unhookedAgents.first(where: { $0.paneId == paneId }),
+                  let activity = ProcessDiscoveryService.shared.activity(for: agent) else {
+                return nil
+            }
+            return .herdr(
+                paneId: agent.paneId,
+                kind: agent.kind,
+                cwd: agent.cwd,
+                mood: activity.mood ?? agent.mood,
+                activity: activity
+            )
+        } else if id.hasPrefix("proc:"), let pid = pid_t(id.dropFirst("proc:".count)) {
+            guard let agent = ProcessDiscoveryService.shared.agents.first(where: { $0.pid == pid }),
+                  let activity = agent.activity else {
+                return nil
+            }
+            return .process(
+                pid: agent.pid,
+                name: agent.name,
+                cwd: agent.cwd,
+                mood: activity.mood ?? agent.mood,
+                activity: activity
+            )
+        }
+        return nil
+    }
+
     /// Needs-you agents first, then hooked sessions, Herdr-only agents, and discovered processes.
     private var flockMembers: [FlockMember] {
         let collisions = activeCollisions
@@ -547,28 +621,75 @@ struct ExpandedPanelView: View {
                 helperCount: session.runningHelpers.count
             )
         }
-        let herdrOnly = HerdrService.shared.unhookedAgents
-            .filter { !hookedPanes.contains($0.paneId) }
-            .map { agent in
-                FlockMember(
-                    id: "herdr:\(agent.paneId)",
-                    title: Self.folderName(agent.cwd, fallback: agent.kind),
-                    mood: agent.mood,
-                    startedAt: nil,
-                    caption: "\(agent.kind) · \(agent.mood.label)"
+        let herdrOnly = Self.herdrFlockMembers(
+            agents: HerdrService.shared.unhookedAgents,
+            hookedPanes: hookedPanes,
+            showHooklessAgents: showHooklessAgents,
+            activityForAgent: { agent in
+                readHooklessAgentActivity ? ProcessDiscoveryService.shared.activity(for: agent) : nil
+            }
+        )
+        let discovered: [FlockMember] = showHooklessAgents
+            ? ProcessDiscoveryService.shared.agents.map { agent in
+                Self.discoveredFlockMember(
+                    agent: agent,
+                    activity: readHooklessAgentActivity ? agent.activity : nil
                 )
             }
-        let discovered = ProcessDiscoveryService.shared.agents.map { agent in
-            FlockMember(
-                id: "proc:\(agent.pid)",
-                title: Self.folderName(agent.cwd, fallback: agent.name),
-                mood: agent.mood,
-                startedAt: nil,
-                caption: agent.name,
-                isUnhooked: true
-            )
-        }
+            : []
         return Self.ordered(sessions + herdrOnly + discovered)
+    }
+
+    static func herdrFlockMembers(
+        agents: [HerdrAgent],
+        hookedPanes: Set<String>,
+        showHooklessAgents: Bool,
+        activityForAgent: (HerdrAgent) -> HooklessActivity? = { _ in nil }
+    ) -> [FlockMember] {
+        guard showHooklessAgents else { return [] }
+        return agents
+            .filter { !hookedPanes.contains($0.paneId) }
+            .compactMap { agent in
+                let activity = activityForAgent(agent)
+                if HerdrService.hookedKinds.contains(agent.kind), activity == nil {
+                    return nil
+                }
+                return herdrFlockMember(agent: agent, activity: activity)
+            }
+    }
+
+    static func herdrFlockMember(agent: HerdrAgent, activity: HooklessActivity?) -> FlockMember {
+        let mood = activity?.mood ?? agent.mood
+        let caption = activity?.shortModelName.map { "\($0) · \(mood.label)" }
+            ?? "\(agent.kind) · \(mood.label)"
+        return FlockMember(
+            id: "herdr:\(agent.paneId)",
+            title: folderName(agent.cwd, fallback: agent.kind),
+            mood: mood,
+            startedAt: activity?.startedAt,
+            caption: caption,
+            isUnhooked: true
+        )
+    }
+
+    static func discoveredFlockMember(agent: DiscoveredAgent, activity: HooklessActivity?) -> FlockMember {
+        let mood = activity?.mood ?? agent.mood
+        let caption: String
+        if let shortModel = activity?.shortModelName {
+            caption = "\(shortModel) · \(mood.label)"
+        } else if activity != nil {
+            caption = "\(agent.name) · \(mood.label)"
+        } else {
+            caption = agent.name
+        }
+        return FlockMember(
+            id: "proc:\(agent.pid)",
+            title: folderName(agent.cwd, fallback: agent.name),
+            mood: mood,
+            startedAt: activity?.startedAt,
+            caption: caption,
+            isUnhooked: true
+        )
     }
 
     static func ordered(_ members: [FlockMember]) -> [FlockMember] {
@@ -585,10 +706,32 @@ struct ExpandedPanelView: View {
 
     private func selectFlockMember(_ id: String) {
         if id.hasPrefix("herdr:") {
-            HerdrService.shared.focus(paneId: String(id.dropFirst("herdr:".count)))
+            let paneId = String(id.dropFirst("herdr:".count))
+            if readHooklessAgentActivity,
+               let agent = HerdrService.shared.unhookedAgents.first(where: { $0.paneId == paneId }),
+               ProcessDiscoveryService.shared.activity(for: agent) != nil {
+                auxPage = nil
+                showingUsageDetail = false
+                showingSessionActivity = false
+                selectedHooklessMemberId = id
+            } else {
+                selectedHooklessMemberId = nil
+                HerdrService.shared.focus(paneId: paneId)
+            }
         } else if id.hasPrefix("proc:"), let pid = pid_t(id.dropFirst("proc:".count)) {
-            TerminalJumpService.shared.jump(toProcess: pid)
+            if readHooklessAgentActivity,
+               let agent = ProcessDiscoveryService.shared.agents.first(where: { $0.pid == pid }),
+               agent.activity != nil {
+                auxPage = nil
+                showingUsageDetail = false
+                showingSessionActivity = false
+                selectedHooklessMemberId = id
+            } else {
+                selectedHooklessMemberId = nil
+                TerminalJumpService.shared.jump(toProcess: pid)
+            }
         } else {
+            selectedHooklessMemberId = nil
             selectFlockSession(id)
         }
     }
