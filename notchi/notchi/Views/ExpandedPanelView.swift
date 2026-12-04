@@ -39,6 +39,7 @@ struct ExpandedPanelView: View {
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
     @State private var hooksInstalled: Bool?
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
@@ -294,7 +295,8 @@ struct ExpandedPanelView: View {
     }
 
     private var primaryContentTransition: AnyTransition {
-        .asymmetric(
+        if reduceMotion { return .opacity }
+        return .asymmetric(
             insertion: .modifier(
                 active: PanelSwapTransitionModifier(blur: 10, opacity: 0, xOffset: -18),
                 identity: .identity
@@ -309,7 +311,8 @@ struct ExpandedPanelView: View {
     }
 
     private var settingsContentTransition: AnyTransition {
-        .asymmetric(
+        if reduceMotion { return .opacity }
+        return .asymmetric(
             insertion: .modifier(
                 active: PanelSwapTransitionModifier(blur: 12, opacity: 0, xOffset: 22),
                 identity: .identity
@@ -763,7 +766,7 @@ struct ExpandedPanelView: View {
             VStack(alignment: .leading, spacing: 0) {
                 approveAllSafeButton
                 SessionListView(
-                    sessions: sessionStore.sortedSessions,
+                    sessions: sessionStore.needsYouFirstSessions,
                     titleForSession: { session in
                         sessionStore.displayTitle(for: session)
                     },
@@ -887,7 +890,7 @@ struct ExpandedPanelView: View {
                         codexUsageEnabled: codexUsageService.isUsageEnabled
                     )
                     : true,
-                connectPrompt: state.provider == .codex ? "Tap to show Codex usage" : "Tap to show Claude usage",
+                connectPrompt: state.provider == .codex ? "Click to show Codex usage" : "Click to show Claude usage",
                 onConnect: connectHandler(for: state),
                 onRetry: state.provider == .claude && state.isProviderSpecific ? { claudeUsageService.retryNow() } : nil,
                 onOpenDetail: hasUsageDetailData ? {
@@ -1014,7 +1017,7 @@ struct ExpandedPanelView: View {
                                     let mins = seconds / 60
                                     let secs = seconds % 60
                                     Text(String(format: "cache warm %d:%02d", mins, secs))
-                                        .panelFont(size: 10, weight: .medium, design: .monospaced)
+                                        .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
                                         .foregroundColor(seconds < 60 ? NightPalette.glowInk : TerminalColors.secondaryText)
                                         .lineLimit(1)
                                         .accessibilityLabel(Text("Prompt cache warm \(mins) minutes \(secs) seconds"))

@@ -13,12 +13,12 @@ enum NotchSlotContent: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .latest: String(localized: "Latest Session Mascot")
+        case .latest: String(localized: "Latest agent")
         case .ring: String(localized: "Usage Ring")
         case .agenda: String(localized: "Focus & Next Meeting")
-        case .claude: String(localized: "Claude Mascot")
-        case .codex: String(localized: "Codex Mascot")
-        case .devin: String(localized: "Devin Mascot")
+        case .claude: String(localized: "Claude")
+        case .codex: String(localized: "Codex")
+        case .devin: String(localized: "Devin")
         case .nothing: String(localized: "Nothing")
         }
     }

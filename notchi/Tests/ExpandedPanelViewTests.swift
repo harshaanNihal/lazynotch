@@ -407,20 +407,21 @@ final class ExpandedPanelViewTests: XCTestCase {
                 activeSessions: [codexSession, claudeSession],
                 requestedPeriod: .session
             ),
-            "Codex"
+            "Codex session"
         )
     }
 
-    func testSingleProviderSessionsDoNotUseResetLabelPrefix() {
+    func testSingleProviderSessionsNameOnlyThePeriodInTheResetLabel() {
         let codexSession = SessionData(sessionId: "codex-session", provider: .codex, cwd: "/tmp/project")
         let codex = makeUsageState(provider: .codex, usage: 11)
 
-        XCTAssertNil(
+        XCTAssertEqual(
             ExpandedPanelView.sharedUsageResetLabelPrefix(
                 state: codex,
                 activeSessions: [codexSession],
                 requestedPeriod: .session
-            )
+            ),
+            "Session"
         )
     }
 
@@ -633,7 +634,7 @@ final class ExpandedPanelViewTests: XCTestCase {
             requestedPeriod: .session
         )
 
-        XCTAssertEqual(prefix, "Personal")
+        XCTAssertEqual(prefix, "Personal session")
     }
 
     func testResetLabelNamesTheProviderAndAccountNextToOtherProviders() {
@@ -646,7 +647,7 @@ final class ExpandedPanelViewTests: XCTestCase {
             requestedPeriod: .session
         )
 
-        XCTAssertEqual(prefix, "Claude Personal")
+        XCTAssertEqual(prefix, "Claude Personal session")
     }
 
     func testResetLabelHasNoAccountNameWithASingleAccount() {
@@ -658,6 +659,6 @@ final class ExpandedPanelViewTests: XCTestCase {
             requestedPeriod: .session
         )
 
-        XCTAssertNil(prefix)
+        XCTAssertEqual(prefix, "Session")
     }
 }

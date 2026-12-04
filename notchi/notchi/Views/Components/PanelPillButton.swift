@@ -3,6 +3,7 @@ import SwiftUI
 struct PanelPillButton: View {
     let title: LocalizedStringKey
     let systemImage: String
+    var isPrimary = false
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
@@ -16,10 +17,10 @@ struct PanelPillButton: View {
                 Text(title)
                     .panelFont(size: 11, weight: .medium)
             }
-            .foregroundColor(TerminalColors.primaryText)
+            .foregroundColor(isPrimary ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.primaryText)
             .padding(.horizontal, 10)
             .frame(height: 24 * panelScale)
-            .background(pillShape.fill(isHovered ? TerminalColors.hoverBackground : NightPalette.ink.opacity(0.06)))
+            .background(pillShape.fill(isPrimary ? NightPalette.glow : isHovered ? TerminalColors.hoverBackground : NightPalette.ink.opacity(0.06)))
             .contentShape(pillShape)
         }
         .buttonStyle(.plain)

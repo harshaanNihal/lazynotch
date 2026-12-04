@@ -671,25 +671,26 @@ struct UsageDetailView: View {
     private var providerToggle: some View {
         HStack(spacing: 4) {
             ForEach(tabs, id: \.self) { tab in
+                let tabShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale))
                 Button(action: { selectedTab = tab }) {
                     Text(Self.tabTitle(tab))
-                        .panelFont(size: 14, weight: .semibold)
+                        .panelFont(size: 11, weight: .semibold)
                         .foregroundColor(
                             resolvedTab == tab
                                 ? TerminalColors.primaryText
-                                : TerminalColors.dimmedText
+                                : TerminalColors.secondaryText
                         )
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(resolvedTab == tab ? TerminalColors.hoverBackground : .clear)
-                        )
+                        .lineLimit(1)
+                        .padding(.horizontal, 10)
+                        .frame(height: 22 * panelScale)
+                        .background(tabShape.fill(resolvedTab == tab ? NightPalette.well : .clear))
+                        .contentShape(tabShape)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(resolvedTab == tab ? .isSelected : [])
             }
         }
-        .padding(.leading, -6)
+        .padding(.leading, -10)
     }
 }
 
@@ -738,7 +739,7 @@ struct UsagePeriodRowView: View {
                 }
                 Spacer(minLength: 4)
                 Text("\(display.percentUsed)%")
-                    .panelFont(size: 11, weight: .semibold, design: .monospaced)
+                    .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()
@@ -793,7 +794,7 @@ struct ExtraUsageRowView: View {
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 Text("\(display.percentUsed)%")
-                    .panelFont(size: 11, weight: .semibold, design: .monospaced)
+                    .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()

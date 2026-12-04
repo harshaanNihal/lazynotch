@@ -132,6 +132,7 @@ private struct AskActionChips: View {
                 }
             }
             .disabled(!isEnabled)
+            .help(isEnabled ? "" : String(localized: "Select some text first"))
             // Readable while waiting for a source: they show what Rewrite can do.
             .opacity(isEnabled ? 1 : 0.55)
 

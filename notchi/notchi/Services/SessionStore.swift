@@ -71,6 +71,16 @@ final class SessionStore {
         }
     }
 
+    /// Sessions that need the user come first (stable); the rest keep `sortedSessions` order.
+    var needsYouFirstSessions: [SessionData] {
+        Self.needsYouFirst(sortedSessions)
+    }
+
+    static func needsYouFirst(_ sessions: [SessionData]) -> [SessionData] {
+        func needsYou(_ s: SessionData) -> Bool { PetMood(task: s.state.task, isProcessing: s.isProcessing) == .needsYou }
+        return sessions.filter(needsYou) + sessions.filter { !needsYou($0) }
+    }
+
     var activeSessionCount: Int {
         sessions.count
     }

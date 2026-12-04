@@ -71,8 +71,8 @@ struct AgendaEar<Fallback: View>: View {
                     .offset(x: labelOffset)
                     .accessibilityLabel(String(localized: "Focus session complete"))
             case .meeting(let minutes):
-                // A meeting about to start needs you, so it takes the amber.
-                label("\(minutes)m", color: minutes <= 5 ? palette.bandNeedsYou : palette.bandInkSecondary)
+                // Amber is for agents; an imminent meeting is only bolder.
+                label("\(minutes)m", color: minutes <= 5 ? palette.bandInk : palette.bandInkSecondary)
             case nil:
                 fallback
             }

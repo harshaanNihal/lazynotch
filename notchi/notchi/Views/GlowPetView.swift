@@ -99,7 +99,7 @@ struct GlowPet: View {
 
     var body: some View {
         if reduceMotion || isAnimationPaused || mood == .asleep {
-            pet(at: 0)
+            pet(at: 0, still: true)
         } else {
             TimelineView(.animation(minimumInterval: 1 / 30)) { context in
                 pet(at: context.date.timeIntervalSinceReferenceDate)
@@ -107,7 +107,7 @@ struct GlowPet: View {
         }
     }
 
-    private func pet(at t: Double) -> some View {
+    private func pet(at t: Double, still: Bool = false) -> some View {
         let palette = pack?.palette ?? ThemeStore.shared.resolved.palette
         let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
@@ -124,7 +124,7 @@ struct GlowPet: View {
         }
         let bob: CGFloat = mood == .needsYou ? CGFloat(-2.5 * wave(1.2)) * size / 22 : 0
         // A quick blink every few seconds; asleep eyes stay shut.
-        let blinking = mood != .asleep && t.truncatingRemainder(dividingBy: 4.3) < 0.12
+        let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
 
         return ZStack {
             RoundedRectangle(cornerRadius: size * 0.46, style: .continuous)
