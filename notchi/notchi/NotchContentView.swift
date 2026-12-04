@@ -403,7 +403,10 @@ struct NotchContentView: View {
                 UserDefaults.standard.set(String((note.object as? String ?? "").dropFirst(4)), forKey: PlannerSection.storageKey)
                 showAskPage(); auxPage = .planner
             #endif
-            default: auxPage = nil
+            default:
+                auxPage = nil
+                showingUsageDetail = false
+                showingPanelSettings = false
             }
         }
         .onChange(of: isExpanded) { _, expanded in
