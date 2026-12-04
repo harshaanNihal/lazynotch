@@ -66,6 +66,7 @@ struct PrivacySettingsView: View {
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
+    @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
     @State private var showingUninstallConfirmation = false
     @State private var uninstallReport: UninstallReport?
@@ -120,6 +121,7 @@ struct PrivacySettingsView: View {
             clipsRow
             calendarRow
             processDiscoveryRow
+            hooklessAgentActivityRow
             agentToolsRow
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
@@ -301,6 +303,25 @@ struct PrivacySettingsView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "Lists running agent processes on this Mac (names and folders only)"))
         .accessibilityValue(showHooklessAgents ? String(localized: "on") : String(localized: "off"))
+    }
+
+    private var hooklessAgentActivityRow: some View {
+        Button(action: {
+            readHooklessAgentActivity.toggle()
+            ProcessDiscoveryService.shared.refreshForActivityOptInChange(enabled: readHooklessAgentActivity)
+        }) {
+            SettingsRowView(icon: "doc.text.magnifyingglass", title: "Shows what agents without hooks are doing (reads their last prompt and reply from their session files on this Mac)") {
+                HStack(spacing: 6) {
+                    Text(readHooklessAgentActivity ? "on" : "off")
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    ToggleSwitch(isOn: readHooklessAgentActivity)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Shows what agents without hooks are doing (reads their last prompt and reply from their session files on this Mac)"))
+        .accessibilityValue(readHooklessAgentActivity ? String(localized: "on") : String(localized: "off"))
     }
 
     private var agentToolsRow: some View {

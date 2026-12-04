@@ -13,6 +13,7 @@ struct DiscoveredAgent: Identifiable, Equatable, Sendable {
     let name: String
     let cwd: String
     let mood: PetMood
+    var activity: HooklessActivity? = nil
 
     var id: pid_t { pid }
 }
@@ -31,6 +32,7 @@ final class ProcessDiscoveryService {
     static let shared = ProcessDiscoveryService()
 
     private(set) var agents: [DiscoveredAgent] = []
+    private(set) var herdrActivities: [String: HooklessActivity] = [:]
 
     nonisolated static let scanInterval: TimeInterval = 10
     nonisolated static let commandTimeout: TimeInterval = 2
@@ -61,6 +63,8 @@ final class ProcessDiscoveryService {
     private var pollTask: Task<Void, Never>?
     private var previousCPUTimes: [pid_t: Double] = [:]
     private var lastScanDate: Date?
+    private var transcriptCache: [String: CachedTranscriptTail] = [:]
+    private var transcriptPathCache: [TranscriptPathCacheKey: URL] = [:]
 
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
@@ -86,7 +90,30 @@ final class ProcessDiscoveryService {
         pollTask = nil
         previousCPUTimes = [:]
         lastScanDate = nil
+        transcriptCache = [:]
+        transcriptPathCache = [:]
+        herdrActivities = [:]
         agents = []
+    }
+
+    func activity(for herdrAgent: HerdrAgent) -> HooklessActivity? {
+        guard let sessionId = herdrAgent.sessionId else { return nil }
+        return herdrActivities[sessionId]
+    }
+
+    func refreshForActivityOptInChange(enabled: Bool) {
+        if !enabled {
+            transcriptCache = [:]
+            transcriptPathCache = [:]
+            herdrActivities = [:]
+            agents = agents.map {
+                DiscoveredAgent(pid: $0.pid, name: $0.name, cwd: $0.cwd, mood: $0.mood, activity: nil)
+            }
+        }
+        guard pollTask != nil else { return }
+        Task { [weak self] in
+            await self?.scanOnce()
+        }
     }
 
     private func scanOnce() async {
@@ -97,17 +124,27 @@ final class ProcessDiscoveryService {
         let hookedPids = Set(SessionStore.shared.sortedSessions.compactMap { session -> pid_t? in
             session.hostProcessId.flatMap { pid_t(exactly: $0) }
         })
+        let hookedPanes = Set(SessionStore.shared.sortedSessions.compactMap(\.herdrPaneId))
         let hookedCwdProviders = Set(SessionStore.shared.sortedSessions.compactMap { session -> HookedCwdProvider? in
             let normalized = Self.normalizePath(session.cwd)
             guard !normalized.isEmpty else { return nil }
             return HookedCwdProvider(cwd: normalized, provider: session.provider, pid: session.hostProcessId.flatMap { pid_t(exactly: $0) })
         })
-        let herdrAgents = Set(HerdrService.shared.unhookedAgents.compactMap { agent -> HerdrCwdKind? in
-            let normalized = Self.normalizePath(agent.cwd)
-            guard !normalized.isEmpty else { return nil }
-            return HerdrCwdKind(cwd: normalized, kind: agent.kind)
-        })
+        let activeHerdrAgents = HerdrService.shared.unhookedAgents.filter { !hookedPanes.contains($0.paneId) }
+        let herdrAgents = Set(
+            activeHerdrAgents
+                .filter { !HerdrService.hookedKinds.contains($0.kind) }
+                .compactMap { agent -> HerdrCwdKind? in
+                    let normalized = Self.normalizePath(agent.cwd)
+                    guard !normalized.isEmpty else { return nil }
+                    return HerdrCwdKind(cwd: normalized, kind: agent.kind)
+                }
+        )
+        let herdrSessionIds = Set(activeHerdrAgents.compactMap(\.sessionId))
         let excludedKeys = ClaudeAccountStore.excludedKeys()
+        let readHooklessActivity = AppSettings.readHooklessAgentActivity()
+        let existingCache = readHooklessActivity ? transcriptCache : [:]
+        let existingPathCache = readHooklessActivity ? transcriptPathCache : [:]
 
         let result = await Task.detached(priority: .utility) {
             Self.performScan(
@@ -116,14 +153,22 @@ final class ProcessDiscoveryService {
                 hookedHostPids: hookedPids,
                 hookedCwdProviders: hookedCwdProviders,
                 herdrAgents: herdrAgents,
-                excludedKeys: excludedKeys
+                herdrSessionIds: herdrSessionIds,
+                excludedKeys: excludedKeys,
+                readHooklessActivity: readHooklessActivity,
+                previousTranscriptCache: existingCache,
+                previousPathCache: existingPathCache
             )
         }.value
 
         guard pollTask != nil else { return }
         previousCPUTimes = result.cpuTimes
         lastScanDate = now
-        agents = result.agents
+        let published = Self.publishedState(from: result, optInEnabled: AppSettings.readHooklessAgentActivity())
+        transcriptCache = published.transcriptCache
+        transcriptPathCache = published.transcriptPathCache
+        herdrActivities = published.herdrActivities
+        agents = published.agents
     }
 
     // MARK: - Pure Helpers (nonisolated)
@@ -163,6 +208,24 @@ final class ProcessDiscoveryService {
     nonisolated static func mood(cpuDelta: Double, interval: Double) -> PetMood {
         guard interval > 0 else { return .idle }
         return (cpuDelta / interval) > busyCPUThreshold ? .working : .idle
+    }
+
+    nonisolated static func resolvedConfigDirectory(
+        for configDir: ClaudeConfigEnv,
+        processCwd: String
+    ) -> String? {
+        switch configDir {
+        case .unreadable, .unset:
+            return nil
+        case .set(let rawPath):
+            guard !rawPath.isEmpty else { return nil }
+            if rawPath.hasPrefix("/") {
+                return URL(fileURLWithPath: rawPath, isDirectory: true).standardizedFileURL.path
+            }
+            guard !processCwd.isEmpty else { return nil }
+            let baseURL = URL(fileURLWithPath: processCwd, isDirectory: true)
+            return URL(fileURLWithPath: rawPath, isDirectory: true, relativeTo: baseURL).standardizedFileURL.path
+        }
     }
 
     nonisolated static func shouldSkipClaude(
@@ -279,6 +342,28 @@ final class ProcessDiscoveryService {
     struct ScanResult: Sendable {
         let agents: [DiscoveredAgent]
         let cpuTimes: [pid_t: Double]
+        let cpuMoods: [pid_t: PetMood]
+        let herdrActivities: [String: HooklessActivity]
+        let transcriptCache: [String: CachedTranscriptTail]
+        let transcriptPathCache: [TranscriptPathCacheKey: URL]
+    }
+
+    nonisolated static func publishedState(
+        from result: ScanResult,
+        optInEnabled: Bool
+    ) -> (
+        agents: [DiscoveredAgent],
+        herdrActivities: [String: HooklessActivity],
+        transcriptCache: [String: CachedTranscriptTail],
+        transcriptPathCache: [TranscriptPathCacheKey: URL]
+    ) {
+        guard optInEnabled else {
+            let strippedAgents = result.agents.map {
+                DiscoveredAgent(pid: $0.pid, name: $0.name, cwd: $0.cwd, mood: result.cpuMoods[$0.pid] ?? $0.mood, activity: nil)
+            }
+            return (strippedAgents, [:], [:], [:])
+        }
+        return (result.agents, result.herdrActivities, result.transcriptCache, result.transcriptPathCache)
     }
 
     nonisolated static func performScan(
@@ -287,7 +372,11 @@ final class ProcessDiscoveryService {
         hookedHostPids: Set<pid_t>,
         hookedCwdProviders: Set<HookedCwdProvider>,
         herdrAgents: Set<HerdrCwdKind>,
-        excludedKeys: Set<String>
+        herdrSessionIds: Set<String> = [],
+        excludedKeys: Set<String>,
+        readHooklessActivity: Bool = false,
+        previousTranscriptCache: [String: CachedTranscriptTail] = [:],
+        previousPathCache: [TranscriptPathCacheKey: URL] = [:]
     ) -> ScanResult {
         guard let psData = runProcessWithTimeout(
             executablePath: "/bin/ps",
@@ -295,7 +384,7 @@ final class ProcessDiscoveryService {
             commandTimeout: commandTimeout
         ),
               let psOutput = String(data: psData, encoding: .utf8) else {
-            return ScanResult(agents: [], cpuTimes: [:])
+            return ScanResult(agents: [], cpuTimes: [:], cpuMoods: [:], herdrActivities: [:], transcriptCache: [:], transcriptPathCache: [:])
         }
 
         let entries = parseProcessList(psOutput)
@@ -356,6 +445,10 @@ final class ProcessDiscoveryService {
         var skippedClaudePids: Set<pid_t> = []
         var discovered: [DiscoveredAgent] = []
         var nextCPUTimes: [pid_t: Double] = [:]
+        var cpuMoods: [pid_t: PetMood] = [:]
+        var herdrActivities: [String: HooklessActivity] = [:]
+        var nextTranscriptCache: [String: CachedTranscriptTail] = [:]
+        var nextPathCache: [TranscriptPathCacheKey: URL] = [:]
 
         for candidate in candidates {
             let pid = candidate.entry.pid
@@ -387,6 +480,31 @@ final class ProcessDiscoveryService {
                 continue
             }
 
+            let activity: HooklessActivity? = if readHooklessActivity && candidate.agentName == "claude" {
+                HooklessAgentActivityReader.readActivity(
+                    pid: pid,
+                    agentName: candidate.agentName,
+                    configDirEnv: candidate.claudeConfigDir,
+                    processCwd: cwd,
+                    processStart: ClaudeProcessSessionReader.processStart(pid: pid),
+                    excludedKeys: excludedKeys,
+                    optInEnabled: readHooklessActivity,
+                    previousTranscriptCache: previousTranscriptCache,
+                    nextTranscriptCache: &nextTranscriptCache,
+                    previousPathCache: previousPathCache,
+                    nextPathCache: &nextPathCache
+                )
+            } else {
+                nil
+            }
+
+            if let activity,
+               let sessionId = activity.sessionId,
+               herdrSessionIds.contains(sessionId) {
+                herdrActivities[sessionId] = activity
+                continue
+            }
+
             let cpuSeconds = processCPUTimeSeconds(pid: pid)
             if let cpuSeconds {
                 nextCPUTimes[pid] = cpuSeconds
@@ -398,11 +516,15 @@ final class ProcessDiscoveryService {
                 cpuDelta = 0
             }
 
+            let cpuMood = mood(cpuDelta: cpuDelta, interval: interval)
+            cpuMoods[pid] = cpuMood
+
             discovered.append(DiscoveredAgent(
                 pid: pid,
                 name: candidate.agentName,
                 cwd: cwd,
-                mood: mood(cpuDelta: cpuDelta, interval: interval)
+                mood: activity?.mood ?? cpuMood,
+                activity: activity
             ))
         }
 
@@ -410,7 +532,14 @@ final class ProcessDiscoveryService {
         let unmatchedSessions = hookedCwdProviders.filter { session in
             session.pid.map { parentByPid[$0] == nil } ?? true
         }
-        return ScanResult(agents: unclaimed(discovered, by: Array(unmatchedSessions)), cpuTimes: nextCPUTimes)
+        return ScanResult(
+            agents: unclaimed(discovered, by: Array(unmatchedSessions)),
+            cpuTimes: nextCPUTimes,
+            cpuMoods: cpuMoods,
+            herdrActivities: herdrActivities,
+            transcriptCache: nextTranscriptCache,
+            transcriptPathCache: nextPathCache
+        )
     }
 
     /// Drops discovered agents that are really hooked sessions: each session claims at most one agent of the
