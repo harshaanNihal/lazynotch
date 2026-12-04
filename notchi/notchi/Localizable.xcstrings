@@ -508,36 +508,36 @@
         }
       }
     },
-    "Antigravity counts tokens only, with no cost." : {
+    "Antigravity is a plan, so its bars here are an estimate at Gemini API prices." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antigravity はトークン数のみを集計し、コストはありません。"
+            "value" : "Antigravity はプラン制のため、ここでのバーは Gemini API 価格での推定値です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antigravity는 토큰만 집계하며 비용은 없습니다."
+            "value" : "Antigravity는 요금제이므로 여기 막대는 Gemini API 가격 기준 추정치입니다."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antigravity chỉ tính token và không có chi phí."
+            "value" : "Antigravity là gói thuê bao, nên cột ở đây là ước tính theo giá Gemini API."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antigravity 仅统计 token，没有费用。"
+            "value" : "Antigravity 是订阅套餐，此处的柱形为按 Gemini API 价格估算的值。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antigravity 僅統計 token，沒有費用。"
+            "value" : "Antigravity 是訂閱方案，此處的長條為按 Gemini API 價格估算的值。"
           }
         }
       }

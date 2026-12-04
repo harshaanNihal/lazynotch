@@ -308,8 +308,16 @@ final class AntigravityUsageTests: XCTestCase {
         let totals = buckets["2026-03-01"]?["G"]
         XCTAssertEqual(totals?.input, 500)
         XCTAssertEqual(totals?.output, 60)
-        XCTAssertEqual(totals?.costNanos, 0)
+        // An API-price estimate (Pro tier: $1.25/M in, $10/M out) so the All chart can show Antigravity.
+        XCTAssertEqual(totals?.costNanos, 1_225_000)
         XCTAssertEqual(totals?.requestCount, 1)
+    }
+
+    func testFlashModelsUseTheFlashPriceTier() {
+        XCTAssertEqual(AntigravitySamples.apiEquivalentNanos(model: "Gemini 3 Flash", input: 1_000_000, output: 1_000_000),
+                       2_800_000_000)
+        XCTAssertEqual(AntigravitySamples.apiEquivalentNanos(model: "Gemini 3 Pro", input: 1_000_000, output: 0),
+                       1_250_000_000)
     }
 
     func testGrowthAcrossMidnightLandsOnTheLaterDay() {

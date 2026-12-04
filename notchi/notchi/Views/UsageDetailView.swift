@@ -560,7 +560,7 @@ struct UsageDetailView: View {
                 if Self.hasSpend(in: antigravityReport) {
                     providerBreakdownRow(
                         name: Self.antigravityName, color: TerminalColors.antigravityAccent, report: antigravityReport)
-                    Text("Antigravity counts tokens only, with no cost.")
+                    Text("Antigravity is a plan, so its bars here are an estimate at Gemini API prices.")
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
                 }

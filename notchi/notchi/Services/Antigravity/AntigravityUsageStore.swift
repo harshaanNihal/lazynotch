@@ -76,9 +76,21 @@ nonisolated enum AntigravitySamples {
             guard input + output > 0 else { continue }
             let day = DailyCostReport.dayKey(Date(timeIntervalSince1970: sample.time), calendar: calendar)
             buckets[day, default: [:]][sample.model, default: ModelTokenTotals()] += ModelTokenTotals(
-                input: input, output: output, requestCount: 1, pricedCount: 1)
+                input: input, output: output,
+                costNanos: apiEquivalentNanos(model: sample.model, input: input, output: output),
+                requestCount: 1, pricedCount: 1)
         }
         return buckets
+    }
+
+    /// What the same tokens would cost on the Gemini API, so Antigravity can stand beside paid providers in the
+    /// All chart. The plan itself has no per-token cost; the UI labels this as an estimate.
+    /// ponytail: two list-price tiers (Flash vs everything else, ≤200k-context rates); a per-model table if they drift.
+    static func apiEquivalentNanos(model: String, input: Int, output: Int) -> Int {
+        let isFlash = model.localizedCaseInsensitiveContains("flash")
+        let (inputPerMillion, outputPerMillion) = isFlash ? (0.30, 2.50) : (1.25, 10.0)
+        let usd = Double(input) / 1e6 * inputPerMillion + Double(output) / 1e6 * outputPerMillion
+        return Int((usd * 1e9).rounded())
     }
 }
 
