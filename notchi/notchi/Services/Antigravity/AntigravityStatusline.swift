@@ -23,7 +23,7 @@ nonisolated struct AntigravityStatusline {
     private static let writingOptions: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
 
     let home: URL
-    /// NotchDeck's own folder in Application Support.
+    /// NotchDeck's relay folder (`~/.notchdeck`).
     let supportDirectory: URL
     let defaults: UserDefaults
 
@@ -37,10 +37,10 @@ nonisolated struct AntigravityStatusline {
         self.defaults = defaults
     }
 
+    /// `~/.notchdeck`: a path without spaces, so `statusLine.command` works whether agy runs it through a
+    /// shell or execs it directly (unverified which), and the user's own statusline keeps working either way.
     static var defaultSupportDirectory: URL {
-        (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support"))
-            .appendingPathComponent("NotchDeck", isDirectory: true)
+        URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".notchdeck", isDirectory: true)
     }
 
     var configDirectory: URL { home.appendingPathComponent(".gemini/antigravity-cli", isDirectory: true) }
@@ -52,8 +52,10 @@ nonisolated struct AntigravityStatusline {
     var lastStatusURL: URL { dataDirectory.appendingPathComponent("last-status.json") }
     var samplesURL: URL { dataDirectory.appendingPathComponent("samples.jsonl") }
 
-    /// What `statusLine.command` holds while connected; quoted because Application Support has a space.
-    var relayCommand: String { HookFile.shellQuote(relayURL.path) }
+    /// What `statusLine.command` holds while connected: the bare path, quoted only if it ever contains whitespace.
+    var relayCommand: String {
+        relayURL.path.contains(where: \.isWhitespace) ? HookFile.shellQuote(relayURL.path) : relayURL.path
+    }
 
     var isAvailable: Bool {
         var isDirectory: ObjCBool = false
