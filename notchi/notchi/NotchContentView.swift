@@ -643,7 +643,8 @@ struct NotchContentView: View {
         case .ring:
             ringSlot(side: side)
         case .agenda:
-            AgendaEar(fallback: ringSlot(side: side), labelOffset: spriteOffsetX(side: side))
+            // Two points further out than the creature: the visible ear is centred there, so the label sits wholly in the black.
+            AgendaEar(fallback: ringSlot(side: side), labelOffset: spriteOffsetX(side: side) + (side == .left ? -2 : 2))
                 .frame(width: sideWidth)
         case .latest, .claude, .codex, .devin:
             spriteSlot(content: spriteContent(for: content, side: side), side: side)

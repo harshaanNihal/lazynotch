@@ -54,9 +54,9 @@ struct AgendaEar<Fallback: View>: View {
                 label(Self.timeString(remaining), color: NightPalette.glow)
             case .focusPaused(let remaining):
                 let time = Self.timeString(remaining)
-                HStack(spacing: 3) {
+                HStack(spacing: 2) {
                     Image(systemName: "pause.fill")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.system(size: 6.5, weight: .bold))
                         .foregroundColor(TerminalColors.secondaryText)
                     labelText(time, color: TerminalColors.secondaryText)
                 }
@@ -96,7 +96,7 @@ struct AgendaEar<Fallback: View>: View {
 
     private func labelText(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .foregroundColor(color)
             .lineLimit(1)

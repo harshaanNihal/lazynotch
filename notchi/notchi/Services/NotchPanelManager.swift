@@ -73,6 +73,7 @@ final class NotchPanelManager {
     private(set) var hideInFullscreenEnabled = false
     private(set) var notchRect: CGRect = .zero
     private(set) var compactNotchRect: CGRect = .zero
+    nonisolated static let earExtraWidth: CGFloat = 16
     private(set) var panelRect: CGRect = .zero
     private(set) var panelScale: CGFloat = 1
     private(set) var visibleScreenHeight: CGFloat = 0
@@ -226,7 +227,8 @@ final class NotchPanelManager {
 
         let notchCenterX = screenFrame.origin.x + screenFrame.width / 2
         let sideWidth = max(0, newNotchSize.height - 12) + 24
-        let notchTotalWidth = newNotchSize.width + sideWidth
+        // 8pt more per ear than the bare minimum, so a focus timer ("⏸ 24:51") fits in the black instead of being cut off.
+        let notchTotalWidth = newNotchSize.width + sideWidth + Self.earExtraWidth
 
         if usePill {
             notchRect = DisplayPolicy.pillFrame(
