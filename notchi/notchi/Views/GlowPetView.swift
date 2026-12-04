@@ -160,24 +160,161 @@ struct FlockStrip: View {
     private var showsNames: Bool { members.count > 1 }
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var scrollState = ScrollState()
 
-    private static let maxVisible = 5
+    private static let columnIdealWidth: CGFloat = 75
+    private static let columnMaxWidth: CGFloat = 96
+    private static let edgeFadeWidth: CGFloat = 14
+
+    private struct ScrollState: Equatable {
+        var canScrollLeft = false
+        var canScrollRight = true
+        var visibleCount = 1
+        var firstVisibleIndex = 0
+        var firstWholeIndex = 0
+    }
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            centredRow
+            overflowRow
+        }
+        .padding(.top, 6 * panelScale)
+        .padding(.bottom, 4 * panelScale)
+    }
+
+    private var centredRow: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            ForEach(members.prefix(Self.maxVisible)) { member in
+            ForEach(members) { member in
                 creature(member)
-            }
-            if members.count > Self.maxVisible {
-                Text("+\(members.count - Self.maxVisible)")
-                    .panelFont(size: 11, weight: .semibold)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .padding(.bottom, 18 * panelScale)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 6 * panelScale)
-        .padding(.bottom, 4 * panelScale)
+    }
+
+    private var overflowRow: some View {
+        ScrollViewReader { proxy in
+            HStack(alignment: .center, spacing: 0) {
+                pageButton(
+                    symbol: "chevron.left",
+                    label: String(localized: "Show earlier agents"),
+                    isVisible: scrollState.canScrollLeft
+                ) {
+                    scrollByPage(direction: -1, proxy: proxy)
+                }
+
+                ScrollView(.horizontal) {
+                    HStack(alignment: .bottom, spacing: 0) {
+                        ForEach(members) { member in
+                            creature(member)
+                                .id(member.id)
+                        }
+                    }
+                }
+                .scrollIndicators(.never)
+                .scrollClipDisabled()
+                .onScrollGeometryChange(for: ScrollState.self) { geo in
+                    let offsetX = geo.contentOffset.x + geo.contentInsets.leading
+                    let contentWidth = geo.contentSize.width
+                    let viewportWidth = geo.containerSize.width
+                    let columnWidth = Self.columnIdealWidth * panelScale
+                    return ScrollState(
+                        canScrollLeft: offsetX > 1,
+                        canScrollRight: contentWidth == 0 || offsetX + viewportWidth < contentWidth - 1,
+                        visibleCount: max(1, Int(floor(viewportWidth / columnWidth))),
+                        firstVisibleIndex: max(0, Int(floor((offsetX + 1) / columnWidth))),
+                        firstWholeIndex: max(0, Int(ceil(max(0, offsetX - 1) / columnWidth)))
+                    )
+                } action: { _, newState in
+                    if scrollState != newState {
+                        scrollState = newState
+                    }
+                }
+                // Fade only edges that have hidden content while keeping vertical room for glow and raised badges.
+                .padding(.vertical, 24 * panelScale)
+                .mask {
+                    GeometryReader { geo in
+                        let fade = min(Self.edgeFadeWidth * panelScale, geo.size.width / 4)
+                        let leadingStop = fade / max(geo.size.width, 1)
+                        let trailingStop = 1 - leadingStop
+                        LinearGradient(
+                            stops: [
+                                .init(color: scrollState.canScrollLeft ? .clear : .black, location: 0),
+                                .init(color: .black, location: leadingStop),
+                                .init(color: .black, location: trailingStop),
+                                .init(color: scrollState.canScrollRight ? .clear : .black, location: 1),
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    }
+                }
+                .padding(.vertical, -24 * panelScale)
+
+                pageButton(
+                    symbol: "chevron.right",
+                    label: String(localized: "Show more agents"),
+                    isVisible: scrollState.canScrollRight
+                ) {
+                    scrollByPage(direction: 1, proxy: proxy)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .onAppear {
+                if let firstId = members.first?.id {
+                    proxy.scrollTo(firstId, anchor: .leading)
+                }
+            }
+            .onChange(of: members.first?.id) { _, newFirstId in
+                guard let newFirstId else { return }
+                if reduceMotion {
+                    proxy.scrollTo(newFirstId, anchor: .leading)
+                } else {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        proxy.scrollTo(newFirstId, anchor: .leading)
+                    }
+                }
+            }
+        }
+        .onDisappear { scrollState = ScrollState() }
+    }
+
+    private func pageButton(
+        symbol: String,
+        label: String,
+        isVisible: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .panelIcon(size: 10, weight: .semibold)
+                .foregroundColor(TerminalColors.secondaryText)
+                .frame(width: 20 * panelScale, height: 24 * panelScale)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isVisible ? 1 : 0)
+        .disabled(!isVisible)
+        .allowsHitTesting(isVisible)
+        .zIndex(1)
+        .accessibilityLabel(label)
+        .accessibilityHidden(!isVisible)
+    }
+
+    private func scrollByPage(direction: Int, proxy: ScrollViewProxy) {
+        guard !members.isEmpty else { return }
+        let baseIndex = direction < 0 ? scrollState.firstWholeIndex : scrollState.firstVisibleIndex
+        let clampedBase = max(0, min(members.count - 1, baseIndex))
+        let targetIndex = max(0, min(members.count - 1, clampedBase + direction * scrollState.visibleCount))
+        let anchor: UnitPoint = direction > 0 && targetIndex == members.count - 1 ? .trailing : .leading
+        if reduceMotion {
+            proxy.scrollTo(members[targetIndex].id, anchor: anchor)
+        } else {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                proxy.scrollTo(members[targetIndex].id, anchor: anchor)
+            }
+        }
     }
 
     private func creature(_ member: FlockMember) -> some View {
@@ -242,7 +379,10 @@ struct FlockStrip: View {
                         .fill(isSelected ? NightPalette.well : .clear)
                 )
             }
-            .frame(maxWidth: 96 * panelScale)
+            .frame(
+                idealWidth: Self.columnIdealWidth * panelScale,
+                maxWidth: Self.columnMaxWidth * panelScale
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -1,0 +1,42 @@
+import XCTest
+@testable import notchi
+
+final class FlockOrderTests: XCTestCase {
+    private func member(_ id: String, mood: PetMood) -> FlockMember {
+        FlockMember(id: id, title: id, mood: mood, startedAt: nil)
+    }
+
+    func testNeedsYouMovesFirstWhileRestStayStable() {
+        let input = [
+            member("s1-working", mood: .working),
+            member("s2-idle", mood: .idle),
+            member("herdr-needs", mood: .needsYou),
+            member("s3-asleep", mood: .asleep),
+            member("proc-needs", mood: .needsYou),
+            member("s4-working", mood: .working),
+        ]
+
+        let result = ExpandedPanelView.ordered(input)
+
+        XCTAssertEqual(
+            result.map(\.id),
+            ["herdr-needs", "proc-needs", "s1-working", "s2-idle", "s3-asleep", "s4-working"]
+        )
+    }
+
+    func testEmptyInputReturnsEmpty() {
+        XCTAssertTrue(ExpandedPanelView.ordered([]).isEmpty)
+    }
+
+    func testAllNeedsYouKeepsOriginalOrder() {
+        let input = [
+            member("first", mood: .needsYou),
+            member("second", mood: .needsYou),
+            member("third", mood: .needsYou),
+        ]
+
+        let result = ExpandedPanelView.ordered(input)
+
+        XCTAssertEqual(result.map(\.id), ["first", "second", "third"])
+    }
+}
