@@ -626,11 +626,11 @@ struct ExpandedPanelView: View {
         return nil
     }
 
-    /// Needs-you agents first, then hooked sessions, Herdr-only agents, and discovered processes.
     private var needsYouIds: [String] {
         flockMembers.filter { $0.mood == .needsYou }.map(\.id).sorted()
     }
 
+    /// Needs-you agents first, then hooked sessions, Herdr-only agents, and discovered processes.
     private var flockMembers: [FlockMember] {
         let collisions = activeCollisions
         let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))

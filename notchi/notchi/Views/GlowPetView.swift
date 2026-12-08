@@ -202,7 +202,6 @@ struct FlockStrip: View {
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var scrollState = ScrollState()
 
     private static let columnIdealWidth: CGFloat = 75
