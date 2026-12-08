@@ -176,11 +176,14 @@ struct CostDashboardView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(prevLabel)
 
-            Text(Self.periodLabel(range: range, now: now, calendar: calendar))
+            let periodText = Self.periodLabel(range: range, now: now, calendar: calendar)
+            Text(periodText)
                 .panelFont(size: 11, weight: .semibold) { $0.monospacedDigit() }
                 .foregroundStyle(TerminalColors.primaryText)
                 .lineLimit(1)
                 .frame(width: Self.stepperLabelWidth * panelScale)
+                .contentTransition(.numericText())
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: periodText)
 
             Button {
                 onRangeChange(range.stepped(by: 1))
@@ -401,10 +404,14 @@ struct CostDashboardView: View {
             Text(value).panelFont(size: valueSize, weight: .semibold) { $0.monospacedDigit() }
                 .foregroundStyle(TerminalColors.primaryText)
                 .lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: value)
             if let subtitle {
                 Text(subtitle).panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundStyle(TerminalColors.secondaryText)
                     .lineLimit(1)
+                    .contentTransition(.numericText())
+                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: subtitle)
             }
         }
     }

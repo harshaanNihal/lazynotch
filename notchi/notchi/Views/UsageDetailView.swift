@@ -714,6 +714,7 @@ private struct UsageProgressBar: View {
 
 struct UsagePeriodRowView: View {
     let display: UsagePeriodDisplay
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let color = display.isStale
@@ -743,6 +744,8 @@ struct UsagePeriodRowView: View {
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()
+                    .contentTransition(.numericText())
+                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: display.percentUsed)
             }
             UsageProgressBar(percentUsed: display.percentUsed, color: color)
         }
@@ -778,6 +781,7 @@ struct DevinNoQuotaPlanRowView: View {
 
 struct ExtraUsageRowView: View {
     let display: ExtraUsageDisplay
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let color = TerminalColors.usageColor(forPercentUsed: display.percentUsed)
@@ -798,6 +802,8 @@ struct ExtraUsageRowView: View {
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()
+                    .contentTransition(.numericText())
+                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: display.percentUsed)
             }
             UsageProgressBar(percentUsed: display.percentUsed, color: color)
         }
