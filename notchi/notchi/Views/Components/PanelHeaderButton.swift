@@ -30,7 +30,6 @@ struct PanelHeaderButton: View {
                 }
         }
         .buttonStyle(PressableButtonStyle())
-        .help(label)
         .accessibilityLabel(label)
         .onHover { hovering in
             isHovered = hovering
