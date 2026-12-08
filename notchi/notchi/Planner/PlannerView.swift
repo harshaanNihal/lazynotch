@@ -352,12 +352,18 @@ private struct PlannerTaskRow: View {
     let now: Date
     let onToggle: () -> Void
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let motion = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let motionAllowed = motion != nil
+
         HStack(spacing: 8) {
             Button(action: onToggle) {
                 Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                     .panelIcon(size: 13)
+                    .contentTransition(motionAllowed ? .symbolEffect(.replace) : .identity)
+                    .symbolEffect(.bounce, value: motionAllowed ? task.isCompleted : false)
                     .foregroundColor(task.isCompleted ? NightPalette.glowInk : TerminalColors.secondaryText)
                     .frame(width: Self.checkboxWidth * panelScale)
                     .contentShape(Rectangle())
@@ -383,6 +389,7 @@ private struct PlannerTaskRow: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
+        .animation(motion, value: task.isCompleted)
     }
 
     private func dueLabel(_ due: Date) -> Text {

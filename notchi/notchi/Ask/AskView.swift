@@ -71,6 +71,7 @@ private struct AskSourceCard: View {
     private static let previewLength = 20_000
 
     let store: AskStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if store.sourceText.isEmpty {
@@ -107,6 +108,7 @@ private struct AskSourceCard: View {
                 // Shrinks once there's a result, which needs the room more.
                 .frame(maxHeight: store.phase == .idle ? 160 : 70)
                 .fixedSize(horizontal: false, vertical: true)
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: store.phase == .idle)
             }
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
@@ -283,23 +285,31 @@ private struct AskResultArea: View {
 
 private struct AskThread: View {
     private static let bottomID = "bottom"
+    private static let insertTransition: AnyTransition = .opacity.combined(with: .offset(y: 6))
 
     let store: AskStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let motion = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(store.turns.enumerated()), id: \.offset) { index, turn in
                         AskRequestBubble(text: turn.request)
+                            .transition(Self.insertTransition)
                         AskReplyCard(text: turn.reply)
+                            .transition(Self.insertTransition)
                         if index == store.turns.count - 1, store.pendingRequest == nil {
                             latestReplyActions
                         }
                     }
                     if let pending = store.pendingRequest {
                         AskRequestBubble(text: pending)
+                            .transition(Self.insertTransition)
                         runningRow
+                            .transition(Self.insertTransition)
                     }
                     if case .failed(let message) = store.phase {
                         Text(message)
@@ -311,6 +321,8 @@ private struct AskThread: View {
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
                 .padding(.vertical, 2)
+                .animation(motion, value: store.turns.count)
+                .animation(motion, value: store.pendingRequest)
             }
             .scrollIndicators(.automatic)
             .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
