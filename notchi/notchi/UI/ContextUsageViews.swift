@@ -36,6 +36,7 @@ struct ContextUsageBar: View {
     let usage: ContextUsage
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let barWidth: CGFloat = 34
     private static let barHeight: CGFloat = 3
@@ -54,6 +55,8 @@ struct ContextUsageBar: View {
                 .panelFont(size: 10)
                 .monospacedDigit()
                 .foregroundColor(usage.tint)
+                .contentTransition(.numericText())
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: usage.usedLabel)
         }
         .help(usage.usedOfWindowLabel)
     }
@@ -64,6 +67,7 @@ struct ContextUsageRing: View {
     let usage: ContextUsage
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
 
     private static let diameter: CGFloat = 12
@@ -79,6 +83,8 @@ struct ContextUsageRing: View {
                     .lineLimit(1)
                     .fixedSize()
                     .transition(.opacity)
+                    .contentTransition(.numericText())
+                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: usage.usedOfWindowLabel)
             }
             ZStack {
                 Circle()

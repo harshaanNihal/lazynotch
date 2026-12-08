@@ -3,6 +3,7 @@ import SwiftUI
 struct GitBranchLabel: View {
     let branch: String
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsCopyConfirmation = false
     @State private var copyConfirmationTask: Task<Void, Never>?
 
@@ -12,23 +13,26 @@ struct GitBranchLabel: View {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(branch, forType: .string)
             copyConfirmationTask?.cancel()
-            withAnimation(.easeInOut(duration: 0.15)) {
+            withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
                 showsCopyConfirmation = true
             }
             copyConfirmationTask = Task {
                 try? await Task.sleep(for: .seconds(1.2))
                 guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.3)) {
+                withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
                     showsCopyConfirmation = false
                 }
             }
         } label: {
             HStack(spacing: 3) {
-                Image("GitBranch")
+                (showsCopyConfirmation
+                    ? Image(systemName: "checkmark")
+                    : Image("GitBranch"))
                     .renderingMode(.template)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(height: 10)
+                    .contentTransition(.symbolEffect(.replace))
                 Text(showsCopyConfirmation ? String(localized: "Copied!") : branch)
                     .panelFont(size: 11, weight: .medium)
                     .lineLimit(1)

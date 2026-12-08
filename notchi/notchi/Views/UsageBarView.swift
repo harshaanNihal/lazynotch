@@ -21,6 +21,7 @@ struct UsageBarView: View {
     var onRetry: (() -> Void)?
     var onOpenDetail: (() -> Void)?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPulsing = false
 
     init(
@@ -243,6 +244,8 @@ struct UsageBarView: View {
                             Text("\(effectivePercentage)%")
                                 .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
                                 .foregroundColor(usageColor)
+                                .contentTransition(.numericText())
+                                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: effectivePercentage)
                         }
                         if shouldShowRecoveryButton {
                             recoveryButton
