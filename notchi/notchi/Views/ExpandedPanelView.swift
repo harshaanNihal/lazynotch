@@ -39,6 +39,12 @@ struct ExpandedPanelView: View {
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @Environment(\.panelScale) private var panelScale
+    @State private var feedEdges = FeedEdges()
+
+    private struct FeedEdges: Equatable {
+        var top = false
+        var bottom = false
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
@@ -1097,6 +1103,29 @@ struct ExpandedPanelView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxHeight: Self.feedMaxHeight(panelScale: panelScale))
+                        .onScrollGeometryChange(for: FeedEdges.self) { geo in
+                            FeedEdges(
+                                top: geo.contentOffset.y > 1,
+                                bottom: geo.contentOffset.y + geo.containerSize.height < geo.contentSize.height - 1
+                            )
+                        } action: { _, new in
+                            if feedEdges != new { feedEdges = new }
+                        }
+                        .mask {
+                            GeometryReader { geo in
+                                let stop = min(16 * panelScale, geo.size.height / 4) / max(geo.size.height, 1)
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: feedEdges.top ? .clear : .black, location: 0),
+                                        .init(color: .black, location: stop),
+                                        .init(color: .black, location: 1 - stop),
+                                        .init(color: feedEdges.bottom ? .clear : .black, location: 1),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                        }
                         .onAppear {
                             if effectiveSession?.pendingQuestions.isEmpty == false {
                                 scrollToQuestionPrompt(proxy: proxy)
