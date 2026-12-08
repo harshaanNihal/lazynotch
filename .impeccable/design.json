@@ -236,6 +236,21 @@
         "purpose": "Assistant message expand chevron."
       },
       {
+        "name": "press",
+        "value": "interactiveSpring 0.16s, damping 0.72 (calm 1.0); scale 0.97",
+        "purpose": "Press feedback on tabs, header and pill buttons (Motion.press)."
+      },
+      {
+        "name": "select",
+        "value": "spring 0.32s, damping 0.82 (calm 1.0)",
+        "purpose": "Tab well slide, toggles, rolling numbers, list insertions (Motion.select)."
+      },
+      {
+        "name": "pop",
+        "value": "spring 0.42s, damping 0.68 (calm 1.0)",
+        "purpose": "Needs-you creature grows 22 to 34pt and rises 6pt (Motion.pop)."
+      },
+      {
         "name": "reduce-motion",
         "value": "static pose",
         "purpose": "Reduce Motion or paused animation holds every creature still; asleep is always still."

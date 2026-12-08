@@ -175,14 +175,14 @@ Everything is soft. Creatures are continuous-corner rounded rectangles (corner r
 ### Navigation (Tab Pills)
 - **Shape:** full capsule, 22pt tall, 10pt horizontal padding, 2pt gaps.
 - **Default:** transparent, Mist Ink label.
-- **Hover / Selected:** Moon Ink label; selected adds a Night Well fill.
+- **Hover / Selected:** Moon Ink label; selected adds a Night Well fill. One well slides between tabs on the `select` spring, and tabs squash on press.
 - **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, switching wholly to amber when anything needs you.
 - Disabled sections drop out of the row; if the open one is switched off, the panel falls back to Fleet.
 
 ### Glow Pet (Signature)
 One agent as a creature. Four moods:
 - **Working:** Firefly Lime, eyes open, glow breathing between 25% and 85% on a 2.4s cycle.
-- **Needs you:** Needs-You Amber, 34pt instead of 22pt, raised 6pt, bobbing 2.5pt on a 1.2s cycle, glow 55% to 95% on 1.6s, an amber "!" disc at the top-right corner.
+- **Needs you:** Needs-You Amber, 34pt instead of 22pt, raised 6pt (it pops up on the `pop` spring when the mood changes, and back down when it clears), bobbing 2.5pt on a 1.2s cycle, glow 55% to 95% on 1.6s, an amber "!" disc at the top-right corner.
 - **Idle (resting):** Dusk Slate, eyes closed, glow barely breathing (12% to 24%, 5s).
 - **Asleep:** Deep Slate, eyes closed, glow fixed at 6%, no animation.
 - Open eyes blink for 0.12s every 4.3s. With Reduce Motion, or when animation is paused, every creature holds a still pose.
@@ -200,6 +200,18 @@ The closed notch shows one session's creature at 15pt in an ear, using the same 
 - **Bullet:** 5pt circle. Lime while a tool runs, slate on success, red on failure; assistant messages use slate.
 - **Text:** Title for tool name, Body Secondary italic in Dusk Slate Text for description (paths show the home folder as ~ and truncate in the middle), Mist Ink for "Completed", Fault Red for "Failed".
 - **Expand:** truncated messages show a Mist Ink chevron that rotates 90 degrees (0.2s ease-in-out).
+
+## Motion
+
+Motion confirms a change and then gets out of the way. Three tokens in `Theme/Motion.swift` cover press, selection and the needs-you pop:
+- **press** (interactive spring, 0.16s): buttons and tabs scale to 0.97 while held.
+- **select** (spring, 0.32s): the tab well slide, toggles, rolling numbers, and chat insertions.
+- **pop** (spring, 0.42s): the needs-you creature growing and rising.
+
+Each token resolves from the pack's motion style. **Lively** (Night) overshoots slightly. **Calm** (Daylight, Minimal Mono, Neo Mirai) keeps the same timing with no overshoot. **Still** changes instantly. Numbers that change because of an event (cost, usage, counts) roll digit by digit. Clocks that tick do not roll.
+
+### Named Rules
+**The Reduce Motion Rule.** With Reduce Motion on, every token is instant: no scale, slide, bounce or blur. Panel open and close becomes a short fade, and spinners hold one frame.
 
 ## Do's and Don'ts
 
