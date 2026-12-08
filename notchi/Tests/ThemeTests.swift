@@ -378,4 +378,10 @@ final class ThemeTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: AppSettings.themePackIdKey))
     }
     #endif
+
+    func testMotionTokensRespectStyleAndReduceMotion() {
+        XCTAssertNil(Motion.pop(.still, reduceMotion: false))
+        XCTAssertNil(Motion.select(.lively, reduceMotion: true))
+        XCTAssertNotNil(Motion.pop(.lively, reduceMotion: false))
+    }
 }
