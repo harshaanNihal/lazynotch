@@ -202,6 +202,7 @@ struct FlockStrip: View {
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var scrollState = ScrollState()
 
     private static let columnIdealWidth: CGFloat = 75
@@ -364,11 +365,20 @@ struct FlockStrip: View {
         // Length is time: the shadow under a creature grows with how long its session has run.
         let minutes = member.startedAt.map { Date().timeIntervalSince($0) / 60 } ?? 0
         let shadowWidth = 8 + min(minutes / 120, 1) * 30
+        let petScale: CGFloat = mood == .needsYou ? 34.0 / 22 : 1
 
         return Button(action: { onSelect(member.id) }) {
             VStack(spacing: 3 * panelScale) {
-                GlowPet(mood: mood, size: (mood == .needsYou ? 34 : 22) * panelScale)
+                // Drawn at the resting size and scaled, so ring, eyes and badge text grow with the pop;
+                // an animated `size` would step the font and stroke values.
+                GlowPet(mood: mood, size: 22 * panelScale)
+                    .scaleEffect(petScale, anchor: .bottom)
+                    .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
                     .padding(.bottom, (mood == .needsYou ? 6 : 0) * panelScale)
+                    .animation(
+                        Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion || isAnimationPaused),
+                        value: mood
+                    )
                 // The shared ground line under every creature's feet, with its time shadow on it.
                 ZStack {
                     Rectangle()
