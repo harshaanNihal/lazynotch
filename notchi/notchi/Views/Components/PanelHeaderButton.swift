@@ -29,7 +29,7 @@ struct PanelHeaderButton: View {
                     }
                 }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .help(label)
         .accessibilityLabel(label)
         .onHover { hovering in

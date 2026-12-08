@@ -17,6 +17,7 @@ struct PanelPageTabs: View {
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @Environment(\.panelScale) private var panelScale
+    @Namespace private var tabWell
 
     private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
         var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
@@ -33,7 +34,8 @@ struct PanelPageTabs: View {
                 PanelPageTab(
                     title: tab.title,
                     isSelected: tab.page == selection,
-                    showsDot: tab.page == .clips && ClipStore.shared.hasUnseen
+                    showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
+                    namespace: tabWell
                 ) {
                     onSelect(tab.page)
                 }
@@ -65,6 +67,7 @@ private struct PanelPageTab: View {
     let title: LocalizedStringKey
     let isSelected: Bool
     var showsDot = false
+    let namespace: Namespace.ID
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
@@ -86,10 +89,14 @@ private struct PanelPageTab: View {
                 }
                 .padding(.horizontal, 10)
                 .frame(height: 22 * panelScale)
-                .background(tabShape.fill(isSelected ? NightPalette.well : .clear))
+                .background {
+                    if isSelected {
+                        tabShape.fill(NightPalette.well).matchedGeometryEffect(id: "well", in: namespace)
+                    }
+                }
                 .contentShape(tabShape)
             }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(showsDot ? String(localized: "new") : "")
