@@ -40,6 +40,7 @@ struct ExpandedPanelView: View {
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
     @State private var hooksInstalled: Bool?
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
@@ -295,7 +296,7 @@ struct ExpandedPanelView: View {
     }
 
     private var primaryContentTransition: AnyTransition {
-        if reduceMotion { return .opacity }
+        if reduceMotion { return AnyTransition.opacity.animation(.easeInOut(duration: 0.25)) }
         return .asymmetric(
             insertion: .modifier(
                 active: PanelSwapTransitionModifier(blur: 10, opacity: 0, xOffset: -18),
@@ -425,6 +426,11 @@ struct ExpandedPanelView: View {
                             }
                         }
                     }
+                    // One transaction for the strip and everything it pushes, so the layout moves with the pet.
+                    .animation(
+                        Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion || isAnimationPaused),
+                        value: needsYouIds
+                    )
                 }
 
                 if showingSettings {
@@ -621,6 +627,10 @@ struct ExpandedPanelView: View {
     }
 
     /// Needs-you agents first, then hooked sessions, Herdr-only agents, and discovered processes.
+    private var needsYouIds: [String] {
+        flockMembers.filter { $0.mood == .needsYou }.map(\.id).sorted()
+    }
+
     private var flockMembers: [FlockMember] {
         let collisions = activeCollisions
         let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))

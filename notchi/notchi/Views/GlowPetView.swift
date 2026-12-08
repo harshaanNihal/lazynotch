@@ -375,10 +375,6 @@ struct FlockStrip: View {
                     .scaleEffect(petScale, anchor: .bottom)
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
                     .padding(.bottom, (mood == .needsYou ? 6 : 0) * panelScale)
-                    .animation(
-                        Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion || isAnimationPaused),
-                        value: mood
-                    )
                 // The shared ground line under every creature's feet, with its time shadow on it.
                 ZStack {
                     Rectangle()
