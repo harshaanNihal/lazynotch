@@ -93,6 +93,7 @@ struct SettingsRowView<Trailing: View>: View {
 
 struct ToggleSwitch: View {
     let isOn: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: isOn ? .trailing : .leading) {
@@ -105,7 +106,7 @@ struct ToggleSwitch: View {
                 .frame(width: 14, height: 14)
                 .padding(2)
         }
-        .animation(.easeInOut(duration: 0.15), value: isOn)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isOn)
     }
 }
 
