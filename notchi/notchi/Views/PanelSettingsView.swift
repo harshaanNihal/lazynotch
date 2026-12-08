@@ -72,6 +72,7 @@ struct PanelSettingsView: View {
     @State private var codexCheckRevision = 0
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
     @State private var showingUsageConfirmation = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var usageConnected: Bool { ClaudeUsageServices.shared.isAnyAccountConnected }
 
     init(
@@ -87,16 +88,16 @@ struct PanelSettingsView: View {
             if path.isEmpty {
                 mainSettings
                     .transition(.asymmetric(
-                        insertion: .move(edge: .leading).combined(with: .opacity),
-                        removal: .move(edge: .leading).combined(with: .opacity)
+                        insertion: reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity),
+                        removal: reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity)
                     ))
             }
 
             if let screen = path.last {
                 subScreen(for: screen)
                     .transition(.asymmetric(
-                        insertion: .move(edge: .trailing).combined(with: .opacity),
-                        removal: .move(edge: .trailing).combined(with: .opacity)
+                        insertion: reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity),
+                        removal: reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity)
                     ))
             }
         }

@@ -8,6 +8,7 @@ struct WorkingIndicatorView: View {
     let color: Color
     @State private var dotCount = 1
     @State private var symbolPhase = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let dotsTimer = Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()
     private let symbolTimer = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
@@ -44,10 +45,11 @@ struct WorkingIndicatorView: View {
         }
         .padding(.leading, -1)
         .onReceive(dotsTimer) { _ in
+            guard !reduceMotion else { return }
             dotCount = (dotCount % 3) + 1
         }
         .onReceive(symbolTimer) { _ in
-            guard state.task != .waiting else { return }
+            guard !reduceMotion, state.task != .waiting else { return }
             symbolPhase = (symbolPhase + 1) % WorkingIndicatorPresentation.animatedSymbols.count
         }
     }

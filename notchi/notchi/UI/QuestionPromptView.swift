@@ -142,6 +142,7 @@ struct QuestionPromptView: View {
     @State private var isSubmitting = false
     @State private var focusedFreeTextQuestionIndex: Int?
     @State private var responseHintShakePhase: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         questions: [PendingQuestion],
@@ -678,7 +679,7 @@ struct QuestionPromptView: View {
 
     private func wiggleResponseHint() {
         guard responseHint != nil else { return }
-        withAnimation(.easeInOut(duration: 0.28)) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
             responseHintShakePhase += 1
         }
     }
