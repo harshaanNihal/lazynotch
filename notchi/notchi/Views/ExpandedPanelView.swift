@@ -39,14 +39,9 @@ struct ExpandedPanelView: View {
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @Environment(\.panelScale) private var panelScale
-    @State private var feedEdges = FeedEdges()
-
-    private struct FeedEdges: Equatable {
-        var top = false
-        var bottom = false
-    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @State private var feedEdges = FeedEdges()
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
     @State private var hooksInstalled: Bool?
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
@@ -630,6 +625,11 @@ struct ExpandedPanelView: View {
             )
         }
         return nil
+    }
+
+    private struct FeedEdges: Equatable {
+        var top = false
+        var bottom = false
     }
 
     private var needsYouIds: [String] {
