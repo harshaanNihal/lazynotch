@@ -298,7 +298,6 @@ private struct AskThread: View {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(store.turns.enumerated()), id: \.offset) { index, turn in
                         AskRequestBubble(text: turn.request)
-                            .transition(Self.insertTransition)
                         AskReplyCard(text: turn.reply)
                             .transition(Self.insertTransition)
                         if index == store.turns.count - 1, store.pendingRequest == nil {

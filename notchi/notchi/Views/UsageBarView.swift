@@ -286,7 +286,7 @@ struct UsageBarView: View {
         .buttonStyle(RecoveryButtonStyle())
         .help(recoveryActionLabel)
         .accessibilityLabel(recoveryActionLabel)
-        .onAppear { isPulsing = true }
+        .onAppear { isPulsing = !reduceMotion }
     }
 
     private var progressBar: some View {
