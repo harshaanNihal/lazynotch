@@ -4,6 +4,8 @@ import SwiftUI
 struct ProcessingSpinner: View {
     let color: Color
     @State private var phase = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
 
     private let symbols = ["·", "✢", "✳", "∗", "✻", "✽"]
     private let timer = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
@@ -18,6 +20,7 @@ struct ProcessingSpinner: View {
             .foregroundColor(color)
             .frame(width: 12, alignment: .center)
             .onReceive(timer) { _ in
+                guard !reduceMotion, !isAnimationPaused else { return }
                 phase = (phase + 1) % symbols.count
             }
     }

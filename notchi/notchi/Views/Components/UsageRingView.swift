@@ -13,6 +13,7 @@ struct UsageRingView: View {
     private static let valueLabelFontSize: CGFloat = 10
 
     @State private var drawProgress: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var clampedPercentage: Int {
         switch content {
@@ -74,7 +75,7 @@ struct UsageRingView: View {
         .frame(width: isUnlimited ? nil : diameter, height: diameter)
         .fixedSize()
         .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.65)) { drawProgress = 1 }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.65)) { drawProgress = 1 }
         }
         .animation(.easeInOut(duration: 0.3), value: clampedPercentage)
         .help(accessibilityText)

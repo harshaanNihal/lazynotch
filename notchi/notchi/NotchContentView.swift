@@ -106,23 +106,25 @@ struct NotchContentView: View {
     }
 
     private var panelAnimation: Animation {
-        isExpanded
+        if accessibilityReduceMotion { return .easeInOut(duration: 0.15) }
+        return isExpanded
             ? .spring(response: 0.5, dampingFraction: 0.78)
             : .spring(response: 0.36, dampingFraction: 0.88)
     }
 
-    private var collapsedHoverAnimation: Animation {
-        panelManager.isCollapsedHovered
+    private var collapsedHoverAnimation: Animation? {
+        if accessibilityReduceMotion { return nil }
+        return panelManager.isCollapsedHovered
             ? .spring(response: 0.36, dampingFraction: 0.74)
             : .spring(response: 0.28, dampingFraction: 0.96)
     }
 
     private var expandedChromeTransition: AnyTransition {
         .asymmetric(
-            insertion: .offset(y: -12)
+            insertion: .offset(y: accessibilityReduceMotion ? 0 : -12)
                 .combined(with: .opacity)
                 .animation(.easeOut(duration: 0.22).delay(0.08)),
-            removal: .offset(y: -6)
+            removal: .offset(y: accessibilityReduceMotion ? 0 : -6)
                 .combined(with: .opacity)
                 .animation(.easeIn(duration: 0.12))
         )
@@ -130,10 +132,10 @@ struct NotchContentView: View {
 
     private var expandedHeaderTransition: AnyTransition {
         .asymmetric(
-            insertion: .offset(y: -8)
+            insertion: .offset(y: accessibilityReduceMotion ? 0 : -8)
                 .combined(with: .opacity)
                 .animation(.easeOut(duration: 0.2).delay(0.12)),
-            removal: .offset(y: -4)
+            removal: .offset(y: accessibilityReduceMotion ? 0 : -4)
                 .combined(with: .opacity)
                 .animation(.easeIn(duration: 0.1))
         )
@@ -146,7 +148,7 @@ struct NotchContentView: View {
     }
 
     private var collapsedHeaderSpriteScale: CGFloat {
-        let hoverScale: CGFloat = !isExpanded && panelManager.isCollapsedHovered ? 1.08 : 1
+        let hoverScale: CGFloat = !accessibilityReduceMotion && !isExpanded && panelManager.isCollapsedHovered ? 1.08 : 1
         return hoverScale * Self.headerSpriteFitScale(
             notchHeight: notchSize.height,
             screenHasNotch: panelManager.screenHasNotch
@@ -162,19 +164,19 @@ struct NotchContentView: View {
 
     private var collapsedHeaderSpriteOffsetX: CGFloat {
         let baseOffset: CGFloat = 15
-        guard !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
+        guard !accessibilityReduceMotion, !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
         return baseOffset + 6
     }
 
     private var collapsedHeaderSpriteOffsetY: CGFloat {
         let baseOffset: CGFloat = -2
-        guard !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
+        guard !accessibilityReduceMotion, !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
         return baseOffset + 3
     }
 
     private func ringOffsetX(side: NotchSide) -> CGFloat {
         var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top
-        if !isExpanded && panelManager.isCollapsedHovered {
+        if !accessibilityReduceMotion, !isExpanded && panelManager.isCollapsedHovered {
             magnitude += 6
         }
         return side == .left ? -magnitude : magnitude
@@ -185,7 +187,7 @@ struct NotchContentView: View {
     }
 
     private var collapsedUsageRingOffsetY: CGFloat {
-        !isExpanded && panelManager.isCollapsedHovered ? 2 : -1
+        !accessibilityReduceMotion && !isExpanded && panelManager.isCollapsedHovered ? 2 : -1
     }
 
     // The faded-out header sprite stays in the tree so collapsing fades it back in unchanged,

@@ -9,6 +9,7 @@ struct MorphingText: View {
     var lineLimit: Int? = 1
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var displayedText: String
     @State private var blurProgress: CGFloat = 0
     @State private var morphGeneration = 0
@@ -42,6 +43,10 @@ struct MorphingText: View {
             .compositingGroup()
             .onChange(of: text) { _, newText in
                 guard newText != displayedText else { return }
+                guard !reduceMotion else {
+                    displayedText = newText
+                    return
+                }
 
                 morphGeneration += 1
                 let generation = morphGeneration
