@@ -437,7 +437,7 @@ struct ExpandedPanelView: View {
         .animation(.easeInOut(duration: 0.25), value: showingSettings)
         .animation(.easeInOut(duration: 0.25), value: SetupState.shared.isSetupShowing)
         .animation(.easeInOut(duration: 0.25), value: showingUsageDetail)
-        .animation(.easeInOut(duration: 0.25), value: auxPage)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: auxPage)
         .animation(.easeInOut(duration: 0.25), value: shouldShowSessionPicker)
         .animation(.easeInOut(duration: 0.25), value: selectedHooklessTarget?.memberId)
         .animation(.easeInOut(duration: 0.25), value: showsPageTabs)

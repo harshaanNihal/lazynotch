@@ -23,7 +23,7 @@ struct PanelPillButton: View {
             .background(pillShape.fill(isPrimary ? NightPalette.glow : isHovered ? TerminalColors.hoverBackground : NightPalette.ink.opacity(0.06)))
             .contentShape(pillShape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
     }
 }
