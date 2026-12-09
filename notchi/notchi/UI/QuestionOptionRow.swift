@@ -68,7 +68,7 @@ struct QuestionOptionChrome: ViewModifier {
     func body(content: Content) -> some View {
         HStack(alignment: .center, spacing: 9) {
             Text("\(index + 1)")
-                .panelFont(size: 9, weight: .semibold) { $0.monospacedDigit() }
+                .panelFont(size: 10, weight: .semibold) { $0.monospacedDigit() }
                 .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                 .frame(width: 20, height: 20)
                 .background(

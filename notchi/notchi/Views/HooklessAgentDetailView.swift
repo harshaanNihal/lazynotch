@@ -80,6 +80,7 @@ struct HooklessAgentDetailView: View {
                         .panelFont(size: 12, weight: .medium)
                 }
                 .foregroundColor(NightPalette.ink.opacity(0.7))
+                .frame(minHeight: 22 * panelScale)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

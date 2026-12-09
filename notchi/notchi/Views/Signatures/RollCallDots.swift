@@ -26,8 +26,7 @@ struct RollCallDots: View {
         let slides = !reduceMotion && motion != .still
         ZStack {
             ForEach(Array(Self.ordered(moods).enumerated()), id: \.offset) { index, mood in
-            Circle()
-                .fill(mood.bandColor(in: palette))
+            dot(mood, palette: palette)
                 .frame(width: Self.dotSize, height: Self.dotSize)
                 .offset(x: direction * Self.pitch * CGFloat(index + 1) * (slides && !isShown ? 0 : 1))
                 .opacity(isShown ? 1 : 0)
@@ -36,6 +35,22 @@ struct RollCallDots: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Mood by shape as well as colour, the Dot avatar's language: needs-you full and bold, working solid,
+    /// resting a hollow ring, asleep small inside a slate ring that holds 3:1 on the band.
+    @ViewBuilder
+    private func dot(_ mood: PetMood, palette: ThemePalette) -> some View {
+        let color = mood.bandColor(in: palette)
+        switch mood {
+        case .needsYou, .working:
+            Circle().fill(color).scaleEffect(mood == .needsYou ? 1.25 : 1)
+        case .idle:
+            Circle().strokeBorder(color, lineWidth: 1.25)
+        case .asleep:
+            Circle().strokeBorder(palette.bandSlate, lineWidth: 1)
+                .overlay { Circle().fill(color).scaleEffect(0.4) }
+        }
     }
 
     private func animation(slides: Bool, index: Int, motion: MotionStyle) -> Animation? {

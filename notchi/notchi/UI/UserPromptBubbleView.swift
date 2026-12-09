@@ -88,6 +88,11 @@ struct UserPromptBubbleView: View {
         .clipShape(bubbleShape)
         .contentShape(bubbleShape)
         .onTapGesture(perform: toggleExpansion)
+        .focusable()
+        .onKeyPress(keys: [.space, .return]) { _ in
+            toggleExpansion()
+            return .handled
+        }
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
         .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand"), toggleExpansion)

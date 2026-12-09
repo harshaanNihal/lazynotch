@@ -56,6 +56,7 @@ final class WaitReminder {
         EdgeGlowController.shared.trigger(.needsYou, session: session)
         // The sound already stays quiet while any terminal is in front, which covers the quiet-pane case.
         if let session {
+            AttentionAnnouncer.shared.recordWaiting(session: session)
             SoundService.shared.playNotificationSound(sessionKey: session.sessionKey, isInteractive: session.isInteractive)
         }
         EarReadoutController.shared.remind(sessionId: snapshot.id, name: snapshot.name, minutes: minutes)

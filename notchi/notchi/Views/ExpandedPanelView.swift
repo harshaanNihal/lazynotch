@@ -559,7 +559,8 @@ struct ExpandedPanelView: View {
                         state: state,
                         workingVerb: currentSpinnerVerb,
                         workingSince: effectiveSession?.promptSubmitTime,
-                        color: NightPalette.glowInk
+                        // Lime means alive; a waiting agent needs you, so its line takes the needs-you ink like the card above.
+                        color: state.task == .waiting ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.glowInk
                     )
                 }
 

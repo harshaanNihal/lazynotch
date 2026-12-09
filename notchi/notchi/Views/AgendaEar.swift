@@ -38,6 +38,21 @@ struct AgendaEar<Fallback: View>: View {
     let fallback: Fallback
     /// Shifts only the focus/meeting label; the fallback positions itself.
     var labelOffset: CGFloat = 0
+    /// The widest label the ear holds in the black without growing; wider ones widen the closed notch instead of being cut.
+    var fitWidth: CGFloat = .infinity
+
+    @MainActor
+    static func growth(labelWidth: CGFloat, fitWidth: CGFloat) -> CGFloat {
+        // Half of the overflow reaches each side: the label is centred, shifted out by `labelOffset`, so grow by all of it.
+        labelWidth > fitWidth ? ceil(labelWidth - fitWidth) + 2 : 0
+    }
+
+    @MainActor
+    private static func width(of text: String, withPause: Bool) -> CGFloat {
+        let font = NSFontManager.shared.convert(ThemeStore.shared.resolved.typography.nsFont(size: 10.5), toHaveTrait: .boldFontMask)
+        let digits = (text as NSString).size(withAttributes: [.font: font]).width
+        return ceil(digits) + (withPause ? 8.5 : 0)
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -50,6 +65,15 @@ struct AgendaEar<Fallback: View>: View {
                 now: context.date
             )
             let palette = ThemeStore.shared.resolved.palette
+            let meetingText: (Int) -> String = { Duration.seconds($0 * 60).formatted(.units(allowed: [.minutes], width: .narrow)) }
+            let widest: CGFloat = switch content {
+            case .focus(let remaining): Self.width(of: Self.timeString(remaining), withPause: false)
+            case .focusPaused(let remaining): Self.width(of: Self.timeString(remaining), withPause: true)
+            case .meeting(let minutes): Self.width(of: meetingText(minutes), withPause: false)
+            case .focusDone, nil: 0
+            }
+            let growth = Self.growth(labelWidth: widest, fitWidth: fitWidth)
+            Group {
             switch content {
             case .focus(let remaining):
                 let time = Self.timeString(remaining)
@@ -75,13 +99,17 @@ struct AgendaEar<Fallback: View>: View {
             case .meeting(let minutes):
                 // Amber is for agents; an imminent meeting is only bolder.
                 label(
-                    Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .narrow)),
+                    meetingText(minutes),
                     color: minutes <= 5 ? palette.bandInk : palette.bandInkSecondary
                 )
                 .accessibilityLabel(String(localized: "Next meeting in \(Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .wide)))"))
             case nil:
                 fallback
             }
+            }
+            .onAppear { NotchPanelManager.shared.setAgendaGrowth(growth) }
+            .onChange(of: growth) { _, new in NotchPanelManager.shared.setAgendaGrowth(new) }
+            .onDisappear { NotchPanelManager.shared.setAgendaGrowth(0) }
         }
         .task {
             // Keeps "next meeting" current while the panel stays closed.

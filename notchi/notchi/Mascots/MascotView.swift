@@ -40,13 +40,28 @@ struct MascotView: View {
         }
     }
 
-    private var task: MascotSheets.Task {
+    private var task: MascotSheets.Task { Self.task(mood: mood, compacting: compacting) }
+
+    static func task(mood: PetMood, compacting: Bool) -> MascotSheets.Task {
         switch mood {
         case .working: compacting ? .compacting : .working
         case .needsYou: .waiting
         case .idle: .idle
         case .asleep: .sleeping
         }
+    }
+
+    /// How far the art rises above its `size` square. An upstream waiting sheet draws its "!" above the body
+    /// (63 rows against the 40-row idle body), so callers reserve this much headroom.
+    static func overhang(
+        kind: MascotKind, mood: PetMood, size: CGFloat,
+        emotion: MascotEmotion.Kind = .neutral, compacting: Bool = false
+    ) -> CGFloat {
+        guard let family = kind.upstreamFamily,
+              let key = MascotSheets.upstreamKey(family: family, task: task(mood: mood, compacting: compacting), emotion: emotion),
+              let sheet = MascotSheets.sheet(forKey: key),
+              let reference = MascotSheets.sheet(forKey: "\(family)_idle_neutral") else { return 0 }
+        return max(0, CGFloat(sheet.bodyHeight - reference.bodyHeight) * size / CGFloat(reference.bodyHeight))
     }
 
     // MARK: Upstream sheets
@@ -59,7 +74,8 @@ struct MascotView: View {
             let fps = MascotSheets.fps(key: key, task: task)
             let bob = MascotSheets.bob(for: task)
             let scale = size / CGFloat(reference.bodyHeight)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: isAnimationPaused || held)) { context in
+            // Art that does not bob only changes with its own frames, so the timeline ticks at twice the sheet's rate.
+            TimelineView(.animation(minimumInterval: bob.amplitude > 0 ? 1 / 30 : 1 / (fps * 2), paused: isAnimationPaused || held)) { context in
                 let t = held ? 0 : context.date.timeIntervalSinceReferenceDate
                 MascotStrip(
                     asset: MascotSheets.assetName(forKey: key), sheet: sheet, scale: scale,
