@@ -311,7 +311,7 @@ struct QuestionPromptView: View {
     }
 
     private var questionText: some View {
-        Text(current.question)
+        Text(SetupState.abbreviatingHomeInText(current.question))
             .panelFont(size: 12, weight: .medium)
             .foregroundColor(TerminalColors.primaryText)
             .fixedSize(horizontal: false, vertical: true)

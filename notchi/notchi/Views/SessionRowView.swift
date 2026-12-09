@@ -85,7 +85,7 @@ struct SessionRowView: View {
         .buttonStyle(.plain)
         .onHover(perform: onHover)
         .accessibilityLabel(title)
-        .accessibilityValue(mood.label)
+        .accessibilityValue(mood == .needsYou ? needsYouCaption : mood.label)
         .accessibilityAction(named: String(localized: "Remove session"), onDelete)
     }
 
@@ -93,8 +93,9 @@ struct SessionRowView: View {
 
     /// Says what the agent needs, not only that it needs you.
     private var needsYouCaption: String {
-        guard let ask = session.pendingQuestions.first?.question.trimmingCharacters(in: .whitespacesAndNewlines),
-              !ask.isEmpty else { return PetMood.needsYou.label }
+        guard let raw = session.pendingQuestions.first?.question.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else { return PetMood.needsYou.label }
+        let ask = SetupState.abbreviatingHomeInText(raw)
         return String(localized: "needs you · \(ask)")
     }
 

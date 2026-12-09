@@ -15,6 +15,7 @@ struct ExpandedPanelView: View {
     @Binding var showingUsageDetail: Bool
     @Binding var auxPage: AuxPage?
     @Binding var hoveredSessionId: String?
+    @Binding var selectedHooklessMemberId: String?
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @Environment(\.panelScale) private var panelScale
@@ -22,7 +23,6 @@ struct ExpandedPanelView: View {
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
     @State private var pendingLiveQuotaConfirmation: LiveQuotaProvider?
-    @State private var selectedHooklessMemberId: String?
     /// Night's glows start covered when the panel opens and come up once the strip appears.
     @State private var flockGlowRevealed = false
     /// The card's chosen option and the feed row it becomes share this.
@@ -52,7 +52,8 @@ struct ExpandedPanelView: View {
         showingSessionActivity: Binding<Bool>,
         showingUsageDetail: Binding<Bool>,
         auxPage: Binding<AuxPage?>,
-        hoveredSessionId: Binding<String?>
+        hoveredSessionId: Binding<String?>,
+        selectedHooklessMemberId: Binding<String?> = .constant(nil)
     ) {
         self.sessionStore = sessionStore
         self.usageService = usageService
@@ -66,6 +67,7 @@ struct ExpandedPanelView: View {
         _showingUsageDetail = showingUsageDetail
         _auxPage = auxPage
         _hoveredSessionId = hoveredSessionId
+        _selectedHooklessMemberId = selectedHooklessMemberId
     }
 
     private var effectiveSession: SessionData? {
@@ -131,10 +133,23 @@ struct ExpandedPanelView: View {
         guard let session = effectiveSession else { return false }
         return !session.recentEvents.isEmpty ||
                !session.recentAssistantMessages.isEmpty ||
+               !session.pendingQuestions.isEmpty ||
                session.isProcessing ||
                showIndicator ||
                session.lastUserPrompt != nil ||
                session.lastUserPromptHasAttachments
+    }
+
+    static func shouldShowWorkingIndicator(task: NotchiTask, hasPendingQuestions: Bool) -> Bool {
+        switch task {
+        case .working, .compacting:
+            return true
+        case .waiting:
+            // A visible request card already states the agent is waiting; repeating "Waiting..." below it is noise.
+            return !hasPendingQuestions
+        case .idle, .sleeping:
+            return false
+        }
     }
 
     private var shouldShowSessionPicker: Bool {
@@ -278,9 +293,7 @@ struct ExpandedPanelView: View {
                                 usageDetailContent
                                     .transition(primaryContentTransition)
                             } else if let hooklessTarget = selectedHooklessTarget {
-                                HooklessAgentDetailView(target: hooklessTarget) {
-                                    selectedHooklessMemberId = nil
-                                }
+                                HooklessAgentDetailView(target: hooklessTarget)
                                 .id(hooklessTarget.memberId)
                                 .padding(.horizontal, 12)
                                 .transition(primaryContentTransition)
@@ -554,7 +567,10 @@ struct ExpandedPanelView: View {
 
                 Spacer()
 
-                if showIndicator {
+                if Self.shouldShowWorkingIndicator(
+                    task: state.task,
+                    hasPendingQuestions: !(effectiveSession?.pendingQuestions.isEmpty ?? true)
+                ) {
                     WorkingIndicatorView(
                         state: state,
                         workingVerb: currentSpinnerVerb,
