@@ -46,8 +46,6 @@ nonisolated struct EarReadout: Equatable, Sendable {
 /// What is showing now, plus at most one more waiting behind it. Pure: every change returns a new value.
 nonisolated struct EarQueue: Equatable, Sendable {
     private(set) var current: EarReadout?
-    /// True once a needs-you readout has handed the right ear over to its ask.
-    private(set) var showsAsk = false
     private(set) var next: EarReadout?
 
     func offering(_ readout: EarReadout, holdFinishes: Bool, now: Date) -> EarQueue {
