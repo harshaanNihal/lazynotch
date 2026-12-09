@@ -45,12 +45,26 @@ extension NSScreen {
         return CGSize(width: notchWidth, height: notchHeight)
     }
 
+    /// The private display outline in screen-local points (y up), when the system provides one.
+    private var bezelPath: NSBezierPath? {
+        guard responds(to: Selector(("bezelPath"))) else { return nil }
+        return value(forKey: "bezelPath") as? NSBezierPath
+    }
+
+    /// The whole display outline (rounded corners, and the notch dip where there is one), or nil when the
+    /// private path is missing or isn't the full screen, as on most external displays.
+    var displayOutline: NSBezierPath? {
+        guard let path = bezelPath, path.elementCount >= 4 else { return nil }
+        let bounds = path.bounds
+        let fits = abs(bounds.minX) < 2 && abs(bounds.minY) < 2
+            && abs(bounds.width - frame.width) < 2 && abs(bounds.height - frame.height) < 2
+        return fits ? path : nil
+    }
+
     /// Extracts the exact notch shape from the system's bezel path in local notch coordinates.
     /// Returns nil if bezelPath is unavailable or the screen has no notch.
     var notchPath: CGPath? {
-        guard hasNotch,
-              responds(to: Selector(("bezelPath"))),
-              let bezierPath = value(forKey: "bezelPath") as? NSBezierPath else {
+        guard hasNotch, let bezierPath = bezelPath else {
             return nil
         }
 
