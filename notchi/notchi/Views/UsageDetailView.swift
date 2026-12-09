@@ -409,7 +409,7 @@ struct UsageDetailView: View {
         if showsUnlimitedCredits {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("No spending cap")
-                    .panelFont(size: 14, weight: .semibold)
+                    .panelFont(size: 13, weight: .semibold)
                     .foregroundColor(TerminalColors.primaryText)
                 if showsStaleUnlimitedCredits {
                     Text("stale data")
@@ -488,6 +488,14 @@ struct UsageDetailView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // A short top fade so rows scrolled under the pinned tabs dissolve instead of being sliced flat.
+            .mask(
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 10 * panelScale)
+                    Color.black
+                }
+            )
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onAppear { antigravity?.startPolling() }
