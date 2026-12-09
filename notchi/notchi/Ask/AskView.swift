@@ -8,6 +8,16 @@ struct AskView: View {
     @Environment(\.panelScale) private var panelScale
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A saved request flying from its bubble into the chip row.
+    @State private var flight: ChipFlight?
+
+    private struct ChipFlight {
+        let title: String
+        let from: CGRect
+        var to: CGRect?
+        var landed = false
+    }
 
     private var canDispatch: Bool {
         showDispatch && (HerdrService.isAvailable || TmuxService.shared.isAvailable)
@@ -23,8 +33,8 @@ struct AskView: View {
             // Rewrite off means the app never reads the clipboard, so none of its parts show.
             if showRewrite {
                 AskSourceCard(store: store)
-                AskActionChips(store: store)
-                AskResultArea(store: store)
+                AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
+                AskResultArea(store: store, onSaveChip: saveChip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 Spacer(minLength: 0)
@@ -61,10 +71,60 @@ struct AskView: View {
             focusInstruction()
         }
         .onDisappear { store.isPageVisible = false }
+        .coordinateSpace(name: Self.pageSpace)
+        .overlay(alignment: .topLeading) { flightGhost }
         .onChange(of: store.focusRequest, focusInstruction)
         .onChange(of: store.instruction) {
             store.commandNote = nil
             if canDispatch { store.switchToAgentModeIfPrefixed() }
+        }
+    }
+
+    fileprivate static let pageSpace = "askPage"
+
+    /// Keeps a typed request as a chip. The flight is skipped when Reduce Motion or Still is on.
+    private func saveChip(title: String, instruction: String, from: CGRect) {
+        let animates = Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion) != nil
+        if animates { flight = ChipFlight(title: title, from: from) }
+        guard store.addUserChip(title: title, instruction: instruction) else {
+            flight = nil
+            return
+        }
+        focusInstruction()
+        guard animates else { return }
+        Task { @MainActor in
+            // Whatever happens, the real chip is never left hidden.
+            try? await Task.sleep(for: .seconds(1))
+            flight = nil
+        }
+    }
+
+    private func lastChipFrameChanged(_ frame: CGRect) {
+        guard var current = flight, current.to == nil, frame.width > 0 else { return }
+        current.to = frame
+        flight = current
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(30))
+            withAnimation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
+                flight?.landed = true
+            } completion: { flight = nil }
+        }
+    }
+
+    @ViewBuilder
+    private var flightGhost: some View {
+        if let flight, let to = flight.to {
+            let rect = flight.landed ? to : flight.from
+            Text(flight.title)
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: rect.width, height: rect.height)
+                .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(TerminalColors.hoverBackground))
+                .position(x: rect.midX, y: rect.midY)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 
@@ -203,6 +263,9 @@ private struct AskSourceCard: View {
 private struct AskActionChips: View {
     @Environment(\.panelScale) private var panelScale
     let store: AskStore
+    /// A chip is on its way in from a saved request, so the real one waits for it.
+    let isLastChipFlying: Bool
+    let onLastChipFrame: (CGRect) -> Void
 
     var body: some View {
         let isEnabled = !store.sourceText.isEmpty || store.result != nil
@@ -212,8 +275,13 @@ private struct AskActionChips: View {
                     AskChip(title: action.title) { store.run(action: action) }
                 }
                 // Offsets as ids, since the user's titles can repeat.
-                ForEach(Array(store.userChips.enumerated()), id: \.offset) { _, chip in
+                ForEach(Array(store.userChips.enumerated()), id: \.offset) { index, chip in
+                    let isLast = index == store.userChips.count - 1
                     AskChip(title: chip.title) { store.run(chip: chip) }
+                        .opacity(isLast && isLastChipFlying ? 0 : 1)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(AskView.pageSpace)) } action: { frame in
+                            if isLast { onLastChipFrame(frame) }
+                        }
                 }
             }
             .disabled(!isEnabled)
@@ -364,12 +432,13 @@ private struct AskHistoryRow: View {
 
 private struct AskResultArea: View {
     let store: AskStore
+    let onSaveChip: (String, String, CGRect) -> Void
 
     var body: some View {
         if store.turns.isEmpty, store.pendingRequest == nil, !isFailed {
             AskClipboardHistoryList(store: store)
         } else {
-            AskThread(store: store)
+            AskThread(store: store, onSaveChip: onSaveChip)
         }
     }
 
@@ -385,7 +454,22 @@ private struct AskThread: View {
     private static let insertTransition: AnyTransition = .opacity.combined(with: .offset(y: 6))
 
     let store: AskStore
+    let onSaveChip: (String, String, CGRect) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The Changes pill is on; holding Option shows the same view for as long as it is held.
+    @State private var isChangesPinned = false
+    @State private var isOptionHeld = false
+    @State private var optionMonitor: Any?
+    @State private var changes: [WordDiff.Segment]?
+
+    private var showsChanges: Bool { isChangesPinned || isOptionHeld }
+
+    /// What the latest reply is compared with: the source for the first reply, the reply before it after that.
+    private var comparisonBase: String? {
+        guard let last = store.turns.indices.last else { return nil }
+        let base = last == 0 ? store.sourceText : store.turns[last - 1].reply
+        return base.isEmpty || base == store.turns[last].reply ? nil : base
+    }
 
     var body: some View {
         let motion = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
@@ -394,16 +478,22 @@ private struct AskThread: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10 * panelScale) {
                     ForEach(Array(store.turns.enumerated()), id: \.offset) { index, turn in
-                        AskRequestBubble(text: turn.request)
-                        AskReplyCard(text: turn.reply)
+                        let isLatest = index == store.turns.count - 1 && store.pendingRequest == nil
+                        AskRequestBubble(text: turn.request, onSave: turn.isTyped ? { name, frame in
+                            onSaveChip(name, turn.request, frame)
+                        } : nil)
+                        AskReplyCard(text: turn.reply, changes: isLatest && showsChanges ? changes : nil, isDone: isLatest)
                             .transition(Self.insertTransition)
-                        if index == store.turns.count - 1, store.pendingRequest == nil {
+                        if isLatest {
                             latestReplyActions
                         }
                     }
                     if let pending = store.pendingRequest {
                         AskRequestBubble(text: pending)
                             .transition(Self.insertTransition)
+                        if !store.partialReply.isEmpty {
+                            AskReplyCard(text: store.partialReply, changes: nil, isDone: false)
+                        }
                         runningRow
                             .transition(Self.insertTransition)
                     }
@@ -432,9 +522,35 @@ private struct AskThread: View {
                 .animation(motion, value: store.pendingRequest)
             }
             .scrollIndicators(.automatic)
-            .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+            .onAppear {
+                proxy.scrollTo(Self.bottomID, anchor: .bottom)
+                optionMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
+                    isOptionHeld = event.modifierFlags.contains(.option)
+                    return event
+                }
+            }
+            .onDisappear {
+                if let optionMonitor { NSEvent.removeMonitor(optionMonitor) }
+                optionMonitor = nil
+                isOptionHeld = false
+            }
+            .onChange(of: showsChanges) { _, shows in if shows { loadChanges() } }
+            .onChange(of: store.turns.count) {
+                isChangesPinned = false
+                changes = nil
+            }
             .onChange(of: store.turns.count) { scrollToBottom(proxy) }
             .onChange(of: store.pendingRequest) { scrollToBottom(proxy) }
+            // Per chunk, so no animation: a spring per token would chase the text.
+            .onChange(of: store.partialReply) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+        }
+    }
+
+    private func loadChanges() {
+        guard changes == nil, let base = comparisonBase, let reply = store.result else { return }
+        Task {
+            let segments = await Task.detached { WordDiff.segments(from: base, to: reply) }.value
+            if showsChanges { withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { changes = segments } }
         }
     }
 
@@ -444,10 +560,13 @@ private struct AskThread: View {
 
     private var runningRow: some View {
         HStack(spacing: 8 * panelScale) {
-            ProcessingSpinner().accessibilityHidden(true)
-            Text("Asking Claude…")
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
+            // Once the reply is filling in, its card carries the running bullet instead.
+            if store.partialReply.isEmpty {
+                ProcessingSpinner().accessibilityHidden(true)
+                Text("Asking Claude…")
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
             Spacer(minLength: 0)
             PanelPillButton(title: "Cancel", systemImage: "xmark", action: store.cancel)
         }
@@ -461,6 +580,10 @@ private struct AskThread: View {
                 systemImage: store.isShowingCopied ? "checkmark" : "doc.on.doc",
                 action: store.copyResult
             )
+            if comparisonBase != nil {
+                PanelPillButton(title: "Changes", systemImage: "plusminus", isPrimary: showsChanges) { isChangesPinned.toggle() }
+                    .help(String(localized: "Show what changed (or hold Option)"))
+            }
             Spacer(minLength: 0)
             PanelPillButton(title: "New chat", systemImage: "plus.bubble", action: store.newChat)
         }
@@ -468,35 +591,114 @@ private struct AskThread: View {
 }
 
 /// What the user asked, right-aligned so the chat reads as a conversation.
+/// A request the user typed offers "Save as chip" on hover: name it in place and it joins the chip row.
 private struct AskRequestBubble: View {
     @Environment(\.panelScale) private var panelScale
     let text: String
+    /// Given the chip's name and the bubble's frame; nil when the request can't be kept.
+    var onSave: ((String, CGRect) -> Void)?
+    @State private var isHovered = false
+    @State private var isNaming = false
+    @State private var name = ""
+    @State private var frame = CGRect.zero
+    @FocusState private var isNameFocused: Bool
 
     var body: some View {
-        HStack {
-            Spacer(minLength: 40)
-            Text(text)
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
-                .textSelection(.enabled)
-                .padding(.horizontal, 8 * panelScale)
-                .padding(.vertical, 5 * panelScale)
-                .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
+        VStack(alignment: .trailing, spacing: 4 * panelScale) {
+            HStack {
+                Spacer(minLength: (onSave == nil ? 40 : 90) * panelScale)
+                Text(text)
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 8 * panelScale)
+                    .padding(.vertical, 5 * panelScale)
+                    .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(AskView.pageSpace)) } action: { frame = $0 }
+                    .overlay(alignment: .leading) {
+                        if onSave != nil, isHovered, !isNaming {
+                            Button(String(localized: "Save as chip"), action: beginNaming)
+                                .buttonStyle(.plain)
+                                .panelFont(size: 10, weight: .medium)
+                                .foregroundColor(TerminalColors.secondaryText)
+                                .fixedSize()
+                                .alignmentGuide(.leading) { $0[.trailing] + 6 * panelScale }
+                        }
+                    }
+            }
+            if isNaming {
+                TextField("", text: $name, prompt: Text("Name this chip").foregroundColor(TerminalColors.dimmedText))
+                    .textFieldStyle(.plain)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .focused($isNameFocused)
+                    .onSubmit(commit)
+                    .onExitCommand { isNaming = false }
+                    .padding(.horizontal, 8 * panelScale)
+                    .frame(width: 150 * panelScale, height: 22 * panelScale)
+                    .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(TerminalColors.subtleBackground))
+            }
         }
+        .onHover { isHovered = $0 }
+        .accessibilityAction(named: Text("Save as chip")) { if onSave != nil { beginNaming() } }
+    }
+
+    private func beginNaming() {
+        name = ""
+        isNaming = true
+        isNameFocused = true
+    }
+
+    private func commit() {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        isNaming = false
+        guard !title.isEmpty else { return }
+        onSave?(title, frame)
     }
 }
 
 private struct AskReplyCard: View {
     @Environment(\.panelScale) private var panelScale
     let text: String
+    /// Word-level comparison with the text it came from; nil shows the reply as it is.
+    let changes: [WordDiff.Segment]?
+    /// False while the reply is still arriving.
+    let isDone: Bool
 
     var body: some View {
-        Text(text)
+        content
             .panelFont(size: 12)
-            .foregroundColor(TerminalColors.primaryText)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 10 * panelScale)
             .padding(8 * panelScale)
             .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
+            .overlay(alignment: .topTrailing) { marker.padding(6 * panelScale).accessibilityHidden(true) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let changes {
+            changes.reduce(Text(verbatim: "")) { result, segment in
+                switch segment.kind {
+                case .same: result + Text(segment.text).foregroundColor(TerminalColors.secondaryText)
+                case .removed: result + Text(segment.text).strikethrough().foregroundColor(TerminalColors.dimmedText)
+                case .added: result + Text(segment.text).fontWeight(.medium).foregroundColor(TerminalColors.primaryText)
+                }
+            }
+            .accessibilityLabel(Text(WordDiff.spoken(changes)))
+        } else {
+            Text(text).foregroundColor(TerminalColors.primaryText)
+        }
+    }
+
+    /// A lime bullet while the reply arrives, then a slate tick.
+    @ViewBuilder
+    private var marker: some View {
+        if isDone {
+            Image(systemName: "checkmark").panelIcon(size: 8, weight: .bold).foregroundColor(NightPalette.slate)
+        } else {
+            Circle().fill(NightPalette.glow).frame(width: 5 * panelScale, height: 5 * panelScale)
+        }
     }
 }

@@ -200,6 +200,7 @@ extension HerdrService {
         guard run(["agent", "start", name, "--kind", "claude", "--pane", paneId, "--timeout", "60000"], timeout: 65) != nil else {
             throw DispatchError.agentDidNotStart
         }
+        onStep(.task)
         guard run(["agent", "prompt", paneId, task], timeout: 10) != nil else { throw DispatchError.taskNotSent }
     }
 

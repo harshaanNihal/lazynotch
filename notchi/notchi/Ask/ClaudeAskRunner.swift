@@ -60,6 +60,10 @@ nonisolated enum ClaudeAskRunner {
             "--strict-mcp-config",
             "--disable-slash-commands",
             "--no-session-persistence",
+            // Streamed JSON lines, so the reply card can fill as Claude writes.
+            "--output-format", "stream-json",
+            "--verbose",
+            "--include-partial-messages",
             "--system-prompt", systemPrompt,
         ]
     }
@@ -92,15 +96,21 @@ nonisolated enum ClaudeAskRunner {
         )
     }
 
-    /// Sends `input` on stdin and returns trimmed stdout. Cancelling the task terminates the process.
+    /// Sends `input` on stdin and returns the reply. `onPartial` gets the text so far as it streams in.
+    /// Cancelling the task terminates the process.
     @concurrent
-    static func run(_ invocation: ClaudeAskInvocation, input: String, timeout: TimeInterval) async throws -> String {
+    static func run(
+        _ invocation: ClaudeAskInvocation,
+        input: String,
+        timeout: TimeInterval,
+        onPartial: @escaping @Sendable (String) -> Void = { _ in }
+    ) async throws -> String {
         let handle = ProcessHandle()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
                     continuation.resume(with: Result {
-                        try runBlocking(invocation, input: input, timeout: timeout, handle: handle)
+                        try runBlocking(invocation, input: input, timeout: timeout, handle: handle, onPartial: onPartial)
                     })
                 }
             }
@@ -124,7 +134,8 @@ nonisolated enum ClaudeAskRunner {
         _ invocation: ClaudeAskInvocation,
         input: String,
         timeout: TimeInterval,
-        handle: ProcessHandle
+        handle: ProcessHandle,
+        onPartial: @escaping @Sendable (String) -> Void
     ) throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: invocation.executablePath)
@@ -154,12 +165,27 @@ nonisolated enum ClaudeAskRunner {
 
         // Both pipes drain while the process runs, since a full 64 KB pipe would stall it.
         let drained = DispatchGroup()
-        let stdout = DataBox()
+        let stdout = StreamBox()
         let stderr = DataBox()
-        for (pipe, box) in [(stdoutPipe, stdout), (stderrPipe, stderr)] {
-            DispatchQueue.global(qos: .userInitiated).async(group: drained) {
-                box.data = pipe.fileHandleForReading.readDataToEndOfFile()
+        DispatchQueue.global(qos: .userInitiated).async(group: drained) {
+            let reader = stdoutPipe.fileHandleForReading
+            var pending = Data()
+            while true {
+                let chunk = reader.availableData
+                if chunk.isEmpty { break }
+                stdout.raw.append(chunk)
+                pending.append(chunk)
+                var grew = false
+                while let newline = pending.firstIndex(of: 0x0A) {
+                    if stdout.parser.consume(line: pending[pending.startIndex..<newline]) { grew = true }
+                    pending.removeSubrange(pending.startIndex...newline)
+                }
+                if grew { onPartial(stdout.parser.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
             }
+            if stdout.parser.consume(line: pending) { onPartial(stdout.parser.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        }
+        DispatchQueue.global(qos: .userInitiated).async(group: drained) {
+            stderr.data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
         }
         DispatchQueue.global(qos: .userInitiated).async {
             let writer = stdinPipe.fileHandleForWriting
@@ -181,18 +207,18 @@ nonisolated enum ClaudeAskRunner {
         if handle.isCancelled { throw CancellationError() }
         if didTimeOut { throw ClaudeAskError.timedOut }
 
-        let output = String(decoding: stdout.data, as: UTF8.self)
-        guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+        let output = stdout.parser.result ?? stdout.parser.text
+        guard process.terminationReason == .exit, process.terminationStatus == 0, !stdout.parser.isError else {
             throw ClaudeAskError.exited(
                 status: process.terminationStatus,
                 message: failureMessage(
                     status: process.terminationStatus,
                     stderr: String(decoding: stderr.data, as: UTF8.self),
-                    stdout: output
+                    stdout: output.isEmpty ? String(decoding: stdout.raw.prefix(failureMessageLimit * 4), as: UTF8.self) : output
                 )
             )
         }
-        let result = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = stdout.parser.reply
         guard !result.isEmpty else { throw ClaudeAskError.emptyResult }
         return result
     }
@@ -227,4 +253,10 @@ nonisolated private final class ProcessHandle: @unchecked Sendable {
 /// Written by one drain before the group signals, and read only after that.
 nonisolated private final class DataBox: @unchecked Sendable {
     var data = Data()
+}
+
+/// Written by one drain before the group signals, and read only after that.
+nonisolated private final class StreamBox: @unchecked Sendable {
+    var raw = Data()
+    var parser = ClaudeStreamParser()
 }

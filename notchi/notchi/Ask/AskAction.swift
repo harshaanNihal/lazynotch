@@ -87,10 +87,12 @@ extension ClaudeAskRequest {
 nonisolated struct AskTurn: Equatable, Sendable {
     let request: String
     let reply: String
+    /// True when the request was typed on the line, so it can be kept as a chip.
+    var isTyped = false
 }
 
 /// A chip the user adds in `rewrite-actions.json`, shown after the built-in ones.
-nonisolated struct RewriteChip: Decodable, Equatable, Sendable {
+nonisolated struct RewriteChip: Codable, Equatable, Sendable {
     let title: String
     let instruction: String
 
@@ -103,6 +105,19 @@ nonisolated struct RewriteChip: Decodable, Equatable, Sendable {
 
     @MainActor static var fileURL: URL {
         PlannerNotes.defaultFileURL.deletingLastPathComponent().appendingPathComponent("rewrite-actions.json")
+    }
+
+    /// The chips file with `chip` added, keeping what is there. Nil when the existing file can't be read, so it is never overwritten.
+    static func appending(_ chip: RewriteChip, to data: Data?) -> Data? {
+        var chips: [RewriteChip] = []
+        if let data {
+            guard let existing = try? JSONDecoder().decode([RewriteChip].self, from: data) else { return nil }
+            chips = existing
+        }
+        chips.append(chip)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+        return try? encoder.encode(chips)
     }
 
     /// A missing or malformed file gives no user chips, so the built-in ones still show.

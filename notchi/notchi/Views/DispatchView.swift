@@ -10,13 +10,7 @@ struct DispatchControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             HStack(spacing: 6 * panelScale) {
-                DispatchChip(caption: String(localized: "Folder"), value: store.directory?.lastPathComponent ?? String(localized: "Choose folder…")) {
-                    ForEach(store.directories, id: \.path) { url in
-                        Button(SetupState.abbreviatingHome(url)) { store.directory = url }
-                    }
-                    Divider()
-                    Button(String(localized: "Choose folder…"), action: chooseFolder)
-                }
+                FolderChip(store: store, chooseFolder: chooseFolder)
 
                 if !store.accounts.isEmpty {
                     let selected = store.accounts.first { $0.key == store.accountKey }
@@ -75,33 +69,44 @@ struct DispatchControls: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if let step = store.step {
-            HStack(spacing: 6) {
-                ProcessingSpinner().accessibilityHidden(true)
-                Text(step.label)
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
+        let hatched = store.hatchedSession
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            // Once the agent is in the flock the line has done its job.
+            if let progress = store.progress, hatched == nil {
+                LaunchLine(progress: progress)
             }
-        } else if let status = store.status {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if let status = store.status {
                 if store.statusIsError {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .panelIcon(size: 10, weight: .semibold)
-                        .accessibilityHidden(true)
+                    if store.progress?.failure == nil {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .panelIcon(size: 10, weight: .semibold)
+                                .accessibilityHidden(true)
+                            Text(status)
+                        }
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.red)
+                    }
+                } else {
+                    HStack(spacing: 6 * panelScale) {
+                        if store.hatch != nil { HatchCreature(session: hatched) }
+                        Text(status)
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                    }
                 }
-                Text(status)
+            } else if store.progress == nil {
+                if store.accounts.isEmpty {
+                    // Shown before anything is typed: with no profile there is nothing to pick.
+                    Text(DispatchStore.noProfileNote)
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                } else if !store.trimmedTask.isEmpty, !store.startDisabledReason.isEmpty {
+                    Text(store.startDisabledReason)
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                }
             }
-            .panelFont(size: 11)
-            .foregroundColor(store.statusIsError ? TerminalColors.red : TerminalColors.secondaryText)
-        } else if store.accounts.isEmpty {
-            // Shown before anything is typed: with no profile there is nothing to pick.
-            Text(DispatchStore.noProfileNote)
-                .panelFont(size: 11)
-                .foregroundColor(TerminalColors.secondaryText)
-        } else if !store.trimmedTask.isEmpty, !store.startDisabledReason.isEmpty {
-            Text(store.startDisabledReason)
-                .panelFont(size: 11)
-                .foregroundColor(TerminalColors.secondaryText)
         }
     }
 
@@ -120,31 +125,10 @@ private struct DispatchChip<Items: View>: View {
     let value: String
     @ViewBuilder let items: () -> Items
     @State private var isHovered = false
-    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         Menu(content: items) {
-            HStack(spacing: 4 * panelScale) {
-                Text(caption)
-                    .foregroundColor(TerminalColors.secondaryText)
-                Text(value)
-                    .foregroundColor(TerminalColors.primaryText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: 90 * panelScale, alignment: .leading)
-                    .fixedSize(horizontal: true, vertical: false)
-                Image(systemName: "chevron.down")
-                    .panelIcon(size: 8, weight: .semibold)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
-            .panelFont(size: 11, weight: .medium)
-            .padding(.horizontal, 7 * panelScale)
-            .frame(height: 22 * panelScale)
-            .background(
-                RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
-                    .fill(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
-            )
-            .contentShape(Rectangle())
+            DispatchChipLabel(caption: caption, value: value, isHovered: isHovered)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -180,5 +164,211 @@ private struct RingCheckboxStyle: ToggleStyle {
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+    }
+}
+
+/// The look shared by the folder and profile chips: Mist caption, Moon value, on a well.
+private struct DispatchChipLabel: View {
+    let caption: String
+    let value: String
+    let isHovered: Bool
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        HStack(spacing: 4 * panelScale) {
+            Text(caption)
+                .foregroundColor(TerminalColors.secondaryText)
+            Text(value)
+                .foregroundColor(TerminalColors.primaryText)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: 90 * panelScale, alignment: .leading)
+                .fixedSize(horizontal: true, vertical: false)
+            Image(systemName: "chevron.down")
+                .panelIcon(size: 8, weight: .semibold)
+                .foregroundColor(TerminalColors.dimmedText)
+        }
+        .panelFont(size: 11, weight: .medium)
+        .padding(.horizontal, 7 * panelScale)
+        .frame(height: 22 * panelScale)
+        .background(
+            RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
+                .fill(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
+        )
+        .contentShape(Rectangle())
+    }
+}
+
+/// The folder chip: a list of where agents already run, each with its creature in its current mood, then recent folders.
+/// Picking a live agent's row picks its profile too.
+private struct FolderChip: View {
+    let store: DispatchStore
+    let chooseFolder: () -> Void
+    @State private var isOpen = false
+    @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        Button { isOpen.toggle() } label: {
+            DispatchChipLabel(
+                caption: String(localized: "Folder"),
+                value: store.directory?.lastPathComponent ?? String(localized: "Choose folder…"),
+                isHovered: isHovered
+            )
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text(verbatim: "\(String(localized: "Folder")), \(store.directory?.lastPathComponent ?? String(localized: "Choose folder…"))"))
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) { list }
+    }
+
+    private var list: some View {
+        let sessions = SessionStore.shared.stableSessions.filter { $0.provider == .claude }
+        let liveFolders = Set(sessions.map(\.cwd))
+        let recent = store.directories.filter { !liveFolders.contains($0.path) }
+        return VStack(alignment: .leading, spacing: 1 * panelScale) {
+            ForEach(sessions, id: \.id) { session in
+                FolderRow(path: SetupState.abbreviatingHome(URL(fileURLWithPath: session.cwd)), mood: PetMood(task: session.task, isProcessing: session.isProcessing)) {
+                    store.choose(session: session)
+                    isOpen = false
+                }
+            }
+            ForEach(recent, id: \.path) { url in
+                FolderRow(path: SetupState.abbreviatingHome(url), mood: nil) {
+                    store.directory = url
+                    isOpen = false
+                }
+            }
+            if !sessions.isEmpty || !recent.isEmpty { Divider().padding(.vertical, 3 * panelScale) }
+            FolderRow(path: String(localized: "Choose folder…"), mood: nil) {
+                isOpen = false
+                chooseFolder()
+            }
+        }
+        .padding(6 * panelScale)
+        .frame(minWidth: 200 * panelScale)
+    }
+}
+
+private struct FolderRow: View {
+    let path: String
+    /// The live agent's mood; nil for a folder with no agent in it.
+    let mood: PetMood?
+    let action: () -> Void
+    @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6 * panelScale) {
+                if let mood {
+                    // Always still: the list is for reading where agents are, not for watching them.
+                    GlowPet(mood: mood, size: 12 * panelScale)
+                        .environment(\.isAnimationPaused, true)
+                        .accessibilityHidden(true)
+                } else {
+                    Color.clear.frame(width: 12 * panelScale, height: 12 * panelScale)
+                }
+                Text(path)
+                    .panelFont(size: 11)
+                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 6 * panelScale)
+            .frame(height: 24 * panelScale)
+            .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(isHovered ? TerminalColors.hoverBackground : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text(verbatim: mood.map { "\(path), \($0.label)" } ?? path))
+    }
+}
+
+/// Worktree, Tab, Claude, Task: a bullet while a step runs, a tick when it is done, a cross where it failed.
+private struct LaunchLine: View {
+    let progress: LaunchProgress
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3 * panelScale) {
+            HStack(spacing: 10 * panelScale) {
+                ForEach(progress.steps, id: \.self) { step in
+                    LaunchStepMark(step: step, state: progress.state(of: step))
+                }
+            }
+            if let failure = progress.failure {
+                Text(failure)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.red)
+            }
+        }
+    }
+}
+
+private struct LaunchStepMark: View {
+    let step: DispatchStep
+    let state: LaunchProgress.State
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 4 * panelScale) {
+            ZStack {
+                switch state {
+                case .pending:
+                    Circle().strokeBorder(TerminalColors.dimmedText, lineWidth: 1).frame(width: 5 * panelScale, height: 5 * panelScale)
+                case .running:
+                    Circle().fill(NightPalette.glow).frame(width: 5 * panelScale, height: 5 * panelScale)
+                case .done:
+                    Image(systemName: "checkmark").panelIcon(size: 8, weight: .bold).foregroundColor(NightPalette.slate)
+                        .transition(.scale.combined(with: .opacity))
+                case .failed:
+                    Image(systemName: "xmark").panelIcon(size: 8, weight: .bold).foregroundColor(TerminalColors.red)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .frame(width: 10 * panelScale, height: 10 * panelScale)
+            .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: state)
+            Text(step.title)
+                .panelFont(size: 11)
+                .foregroundColor(state == .pending ? TerminalColors.dimmedText : TerminalColors.secondaryText)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(step.title), \(stateLabel)"))
+    }
+
+    private var stateLabel: String {
+        switch state {
+        case .pending: String(localized: "waiting")
+        case .running: String(localized: "running")
+        case .done: String(localized: "done")
+        case .failed: String(localized: "failed")
+        }
+    }
+}
+
+/// The agent just started: asleep and slate until its first hook event, then awake. Click goes to it in Fleet.
+private struct HatchCreature: View {
+    let session: SessionData?
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        let mood = session.map { PetMood(task: $0.task, isProcessing: $0.isProcessing) } ?? .asleep
+        Button {
+            guard let session else { return }
+            NotificationCenter.default.post(name: .notchDeckOpenSession, object: session.id)
+        } label: {
+            GlowPet(mood: mood, size: 16 * panelScale)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .disabled(session == nil)
+        .help(session == nil ? String(localized: "Waiting for its first event") : String(localized: "Show it in Fleet"))
+        .accessibilityLabel(session == nil ? String(localized: "New agent, waiting for its first event") : String(localized: "New agent is running"))
+        .accessibilityHint(session == nil ? "" : String(localized: "Shows it in Fleet"))
     }
 }

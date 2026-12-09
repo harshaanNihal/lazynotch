@@ -40,20 +40,29 @@ final class AskStore {
     /// Confirms a `>` command, since it otherwise runs silently. Cleared when the instruction changes.
     var commandNote: String?
     /// The last request sent, kept so a failure can be retried.
-    private var lastRequest: (request: ClaudeAskRequest, asking: String)?
+    private var lastRequest: (request: ClaudeAskRequest, asking: String, typed: Bool)?
     /// Set by the Rewrite page while it's on screen, so its Cmd+1…9 shortcuts don't fire elsewhere.
     var isPageVisible = false
     /// The prompt line starts an agent (Dispatch) instead of asking Claude about the text.
     var isAgentMode = false
 
-    private let runner: @Sendable (ClaudeAskRequest) async throws -> String
+    /// The reply so far while a run streams in; empty before the first text and once it ends.
+    private(set) var partialReply = ""
+
+    private let runner: @Sendable (ClaudeAskRequest, @escaping @Sendable (String) -> Void) async throws -> String
     private var runTask: Task<Void, Never>?
     // A cancelled run can still finish after the next one starts; only the latest run may set the phase.
     private var runGeneration = 0
     private var copiedResetTask: Task<Void, Never>?
 
-    init(runner: @escaping @Sendable (ClaudeAskRequest) async throws -> String = { try await ClaudeAskRunner.run($0) }) {
-        self.runner = runner
+    init(streamingRunner: @escaping @Sendable (ClaudeAskRequest, @escaping @Sendable (String) -> Void) async throws -> String = {
+        try await ClaudeAskRunner.run($0, onPartial: $1)
+    }) {
+        runner = streamingRunner
+    }
+
+    convenience init(runner: @escaping @Sendable (ClaudeAskRequest) async throws -> String) {
+        self.init(streamingRunner: { request, _ in try await runner(request) })
     }
 
     var isRunning: Bool { phase == .running }
@@ -66,7 +75,7 @@ final class AskStore {
 
     func retry() {
         guard case .failed = phase, let lastRequest else { return }
-        start(lastRequest.request, asking: lastRequest.asking)
+        start(lastRequest.request, asking: lastRequest.asking, typed: lastRequest.typed)
     }
 
     /// The latest reply, which Copy, the chips and follow-ups work on.
@@ -161,7 +170,30 @@ final class AskStore {
             ? .custom(instruction: trimmed, source: sourceText)
             : .followUp(instruction: trimmed, source: sourceText, turns: turns)
         instruction = ""
-        start(request, asking: trimmed)
+        start(request, asking: trimmed, typed: true)
+    }
+
+    /// Adds a chip to `rewrite-actions.json`. Returns false when the file can't be updated, and leaves it as it was.
+    @discardableResult
+    func addUserChip(title: String, instruction: String) -> Bool {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let instruction = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, !instruction.isEmpty else { return false }
+        let url = RewriteChip.fileURL
+        let existing = try? Data(contentsOf: url)
+        guard let data = RewriteChip.appending(RewriteChip(title: title, instruction: instruction), to: existing) else {
+            userChipsUnreadable = true
+            return false
+        }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            logger.error("Failed to save rewrite chip: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+        reloadUserChips()
+        return true
     }
 
     /// The task after a leading `> agent`, or nil when the line doesn't start with it.
@@ -222,6 +254,7 @@ final class AskStore {
         runTask?.cancel()
         runTask = nil
         pendingRequest = nil
+        partialReply = ""
         if phase == .running { phase = .idle }
     }
 
@@ -249,19 +282,24 @@ final class AskStore {
         phase = .idle
     }
 
-    private func start(_ request: ClaudeAskRequest, asking: String) {
+    private func start(_ request: ClaudeAskRequest, asking: String, typed: Bool = false) {
         cancel()
         runGeneration &+= 1
         let generation = runGeneration
         pendingRequest = asking
-        lastRequest = (request, asking)
+        lastRequest = (request, asking, typed)
         phase = .running
         isShowingCopied = false
         let runner = runner
         runTask = Task { [weak self] in
             let outcome: AskPhase?
             do {
-                outcome = .done(try await runner(request))
+                outcome = .done(try await runner(request) { text in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.runGeneration == generation, self.phase == .running else { return }
+                        self.partialReply = text
+                    }
+                })
             } catch is CancellationError {
                 outcome = nil
             } catch {
@@ -271,7 +309,7 @@ final class AskStore {
             guard let self, self.runGeneration == generation, let outcome else { return }
             switch outcome {
             case .done(let reply):
-                self.turns.append(AskTurn(request: asking, reply: reply))
+                self.turns.append(AskTurn(request: asking, reply: reply, isTyped: typed))
                 AccessibilityNotification.Announcement(String(localized: "Reply ready")).post()
             case .failed(let message):
                 AccessibilityNotification.Announcement(message).post()
@@ -279,6 +317,7 @@ final class AskStore {
                 break
             }
             self.pendingRequest = nil
+            self.partialReply = ""
             self.phase = outcome
             self.runTask = nil
         }
