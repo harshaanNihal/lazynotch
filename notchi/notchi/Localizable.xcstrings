@@ -5430,40 +5430,6 @@
         }
       }
     },
-    "Based on Notchi (GPL-3.0)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notchi (GPL-3.0) をベースにしています"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notchi(GPL-3.0) 기반"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dựa trên Notchi (GPL-3.0)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "基于 Notchi (GPL-3.0)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "基於 Notchi (GPL-3.0)"
-          }
-        }
-      }
-    },
     "Blue" : {
       "comment" : "A Claude account's badge color.",
       "localizations" : {
@@ -30790,6 +30756,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主題生物"
+          }
+        }
+      }
+    },
+    "Credits" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クレジット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크레딧"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi công"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "致谢"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "致謝"
+          }
+        }
+      }
+    },
+    "Started as a fork of Notchi by sk-ruban (GPL-3.0)." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sk-ruban による Notchi (GPL-3.0) のフォークから始まりました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sk-ruban의 Notchi(GPL-3.0)를 포크해 시작했습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khởi đầu là một bản fork của Notchi do sk-ruban phát triển (GPL-3.0)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初 fork 自 sk-ruban 的 Notchi (GPL-3.0)。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初 fork 自 sk-ruban 的 Notchi (GPL-3.0)。"
           }
         }
       }

@@ -435,10 +435,10 @@ struct PanelSettingsView: View {
         refreshHookStatuses()
     }
 
-    /// NotchDeck has no update feed yet, so no update check; credit the upstream project it's built on.
+    /// NotchDeck has no update feed yet, so no update check; the credits name where it started and who drew the mascots.
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 2) {
-            externalLinkRow(icon: "info.circle", title: "Based on Notchi (GPL-3.0)", action: openUpstreamRepo)
+            externalLinkRow(icon: "info.circle", title: "Credits", action: openUpstreamRepo)
                 .overlay(alignment: .trailing) {
                     Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
                         .panelFont(size: 10)
@@ -451,6 +451,10 @@ struct PanelSettingsView: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .padding(.leading, 28)
             }
+            Text("Started as a fork of Notchi by sk-ruban (GPL-3.0).")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+                .padding(.leading, 28)
             Text(verbatim: MascotCredits.line)
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)

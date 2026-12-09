@@ -92,7 +92,7 @@ final class MascotSettings {
     }
 }
 
-/// Attribution the licences require; shown under "Based on Notchi" in Settings and repeated in the README.
+/// Attribution the licences require; shown under "Credits" in Settings and repeated in the README.
 enum MascotCredits {
-    static let line = "Go gopher designed by Renee French, CC BY 4.0. Pixel gophers by Egon Elbre, CC0. Ferris the Rustacean by Karen Rustad Tölva, CC0. Agent mascots from Notchi by sk-ruban, GPL-3.0."
+    static let line = "Go gopher designed by Renee French, CC BY 4.0. Pixel gophers by Egon Elbre, CC0. Ferris the Rustacean by Karen Rustad Tölva, CC0. Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0."
 }
