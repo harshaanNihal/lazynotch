@@ -43,9 +43,11 @@ struct ThemesSettingsView: View {
                         .foregroundColor(TerminalColors.dimmedText)
                 }
 
-                Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
+                if store.packId == ThemePack.neoMirai.id {
+                    Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
@@ -64,8 +66,8 @@ private struct ThemePackCard: View {
         let shape = RoundedRectangle(cornerRadius: pack.corners.radius(8), style: .continuous)
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                ForEach([PetMood.working, .needsYou, .idle], id: \.self) { mood in
-                    GlowPet(mood: mood, size: 14, onBand: true, pack: pack)
+                ForEach(Array(zip([PetMood.working, .needsYou, .idle], ["A", "B", "C"])), id: \.0) { mood, letter in
+                    GlowPet(mood: mood, size: 14, onBand: true, pack: pack, label: letter)
                 }
             }
             .frame(maxWidth: .infinity)

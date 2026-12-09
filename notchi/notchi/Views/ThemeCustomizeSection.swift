@@ -53,7 +53,7 @@ struct ThemeCustomizeSection: View {
                 selection: Binding(get: { store.overrides.avatar }, set: { store.overrides.avatar = $0 }),
                 name: { $0.label }
             ) { style in
-                AnyView(GlowPet(mood: .working, size: 16, pack: pack.previewing(style, palette: live.palette)))
+                AnyView(GlowPet(mood: .working, size: 16, pack: pack.previewing(style, palette: live.palette), label: "A"))
             }
 
             CustomizeRow(

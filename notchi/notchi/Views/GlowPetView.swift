@@ -95,12 +95,35 @@ struct GlowPet: View {
     var pack: ThemePack? = nil
     /// The agent's name; the monogram avatar shows its first letter.
     var label: String? = nil
+    /// Session number shown beside the monogram letter when two names share a first letter.
+    var labelNumber: Int? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
 
+    /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
+    static func animates(mood: PetMood, style: AvatarStyle, glow: GlowStyle, motion: MotionStyle) -> Bool {
+        guard motion != .still, mood != .asleep else { return false }
+        let hasLiveEyes = (style == .glow || style == .orb) && mood == .working
+        return glow != .off || hasLiveEyes || mood == .needsYou
+    }
+
+    /// The needs-you bob: lively springs quickly, calm drifts slowly, still does not move.
+    static func bob(for motion: MotionStyle) -> (amplitude: CGFloat, period: Double) {
+        switch motion {
+        case .lively: (2.5, 1.2)
+        case .calm: (1.8, 1.8)
+        case .still: (0, 1)
+        }
+    }
+
     var body: some View {
-        if reduceMotion || isAnimationPaused || mood == .asleep {
+        let resolved = ThemeStore.shared.resolved
+        let moves = Self.animates(
+            mood: mood, style: pack?.avatar ?? resolved.avatar,
+            glow: pack?.glow ?? resolved.glow, motion: pack?.motion ?? resolved.motion
+        )
+        if reduceMotion || isAnimationPaused || !moves {
             pet(at: 0, still: true)
         } else {
             TimelineView(.animation(minimumInterval: 1 / 30)) { context in
@@ -120,6 +143,7 @@ struct GlowPet: View {
         let badgeColor = onBand ? palette.bandNeedsYou : palette.needsYouFill
         let ringColor = onBand ? nil : palette.avatarRing
         let typography = pack?.typography ?? resolved.typography
+        let surface = onBand ? palette.bandBlack : palette.ground
 
         let wave = { (period: Double) in sin(t * 2 * .pi / period) }
         let strength: Double = switch glowStyle {
@@ -134,7 +158,8 @@ struct GlowPet: View {
         case .asleep: 0.06
         }
         let glow = strength * baseGlow
-        let bob: CGFloat = mood == .needsYou ? CGFloat(-2.5 * wave(1.2)) * size / 22 : 0
+        let bobMotion = Self.bob(for: pack?.motion ?? resolved.motion)
+        let bob: CGFloat = mood == .needsYou ? CGFloat(-bobMotion.amplitude * wave(bobMotion.period)) * size / 22 : 0
         // A quick blink every few seconds; asleep eyes stay shut.
         let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
         let eyesClosed = blinking || mood == .idle || mood == .asleep
@@ -150,17 +175,28 @@ struct GlowPet: View {
         case .working, .idle: 1
         case .asleep: 0.6
         }
+        // Asleep reads by shape too: the glow body settles flat, the orb and monogram shrink.
+        let asleepGlow = style == .glow && mood == .asleep
+        let monogramScale: CGFloat = mood == .asleep ? discScale : 1
+        let orbScale: CGFloat = switch mood {
+        case .asleep: discScale
+        case .idle: 0.9
+        default: 1
+        }
         let bodyFrame: CGSize = switch style {
-        case .glow, .monogram: CGSize(width: size, height: size * 0.86)
-        case .orb: CGSize(width: size * 0.9, height: size * 0.9)
+        case .glow: CGSize(width: size, height: size * (asleepGlow ? 0.7 : 0.86))
+        case .monogram: CGSize(width: size * monogramScale, height: size * 0.86 * monogramScale)
+        case .orb: CGSize(width: size * 0.9 * orbScale, height: size * 0.9 * orbScale)
         case .dot: CGSize(width: size * 0.62 * discScale, height: size * 0.62 * discScale)
         case .sunDisc: CGSize(width: size * 0.9 * discScale, height: size * 0.9 * discScale)
         }
-        let hollow = mood == .idle && (style == .dot || style == .sunDisc)
-        let dim = mood == .asleep && (style == .dot || style == .sunDisc) ? 0.55 : 1.0
-        let ringWidth = max(1.5, size * 0.09)
+        let hollow = mood == .idle && (style == .dot || style == .sunDisc || style == .monogram)
+            || mood == .asleep && style == .monogram
+        let dim = mood == .asleep && (style == .dot || style == .sunDisc || style == .monogram) ? 0.55 : 1.0
+        let ringWidth = style == .monogram ? 1.5 : max(1.5, size * 0.09)
 
-        let fill: AnyShapeStyle = style == .orb
+        // A resting orb is a flat pebble: no specular highlight.
+        let fill: AnyShapeStyle = style == .orb && mood != .idle
             ? AnyShapeStyle(RadialGradient(
                 colors: [bodyColor.mix(with: .white, by: 0.35), bodyColor, bodyColor.mix(with: .black, by: 0.25)],
                 center: UnitPoint(x: 0.35, y: 0.3),
@@ -178,7 +214,7 @@ struct GlowPet: View {
                 }
             }
                 .frame(width: bodyFrame.width, height: bodyFrame.height)
-                .mask { if style == .sunDisc { sunBands } else { Color.black } }
+                .mask { if style == .sunDisc && !hollow { sunBands } else { Color.black } }
                 .opacity(dim)
                 .shadow(color: bodyColor.opacity(glow * dim), radius: size * glowSpread, y: size * glowSpread * 0.3)
                 .overlay {
@@ -192,14 +228,21 @@ struct GlowPet: View {
                         eyes(closed: eyesClosed, color: accentForeground)
                     case .monogram:
                         if let letter = label?.trimmingCharacters(in: .whitespaces).first {
-                            Text(String(letter).uppercased())
-                                .font(typography.font(size: size * 0.5, weight: .bold))
-                                .foregroundStyle(accentForeground.opacity(mood == .working || mood == .needsYou ? 1 : 0.55))
+                            let solid = mood == .working || mood == .needsYou
+                            let glyph = size * 0.5 * monogramScale
+                            (Text(String(letter).uppercased()).font(typography.font(size: glyph, weight: .bold))
+                                + Text(labelNumber.map { String(min($0, 99)) } ?? "").font(typography.font(size: glyph * 0.6, weight: .bold)))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .frame(width: bodyFrame.width - 2 * ringWidth)
+                                .foregroundStyle(solid ? accentForeground : palette.inkDimText.opacity(mood == .asleep ? 0.55 : 1))
                         }
                     case .dot, .sunDisc:
                         EmptyView()
                     }
                 }
+                // Anchored at the bottom: the flatter asleep body sinks to the same baseline.
+                .offset(y: asleepGlow ? size * 0.08 : 0)
 
             if mood == .needsYou {
                 Group {
@@ -213,7 +256,11 @@ struct GlowPet: View {
                 }
                     .foregroundStyle(accentForeground)
                     .frame(width: size * 0.52, height: size * 0.52)
-                    .background(Circle().fill(badgeColor))
+                    .background {
+                        // Knocks the badge out of the creature so the two stay separate at 15pt.
+                        if ringColor == nil { Circle().fill(surface).padding(-1) }
+                        Circle().fill(badgeColor)
+                    }
                     .overlay {
                         if let ringColor {
                             Circle().stroke(ringColor, lineWidth: 1)
@@ -254,6 +301,24 @@ struct GlowPet: View {
             }
         }
         .offset(y: -size * 0.04)
+    }
+}
+
+/// Numbers for monograms whose first letters collide, so "N1" and "N2" tell two sessions apart.
+enum MonogramLabel {
+    /// Reuses the "#N" session number in a title; otherwise ranks the title among its colliding names.
+    static func numbers(for titles: [String]) -> [Int?] {
+        let letters = titles.map { $0.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } }
+        return titles.indices.map { i in
+            guard let letter = letters[i], letters.filter({ $0 == letter }).count > 1 else { return nil }
+            if let range = titles[i].range(of: " #", options: .backwards), let n = Int(titles[i][range.upperBound...]) {
+                return n
+            }
+            let rank = titles.indices.filter { j in
+                letters[j] == letter && (titles[j], j) < (titles[i], i)
+            }.count
+            return rank + 1
+        }
     }
 }
 
@@ -500,6 +565,10 @@ struct FlockStrip: View {
         starts.indices.min { abs(starts[$0] - firstWhole) < abs(starts[$1] - firstWhole) } ?? 0
     }
 
+    private func monogramNumber(for member: FlockMember) -> Int? {
+        members.firstIndex { $0.id == member.id }.flatMap { MonogramLabel.numbers(for: members.map(\.title))[$0] }
+    }
+
     private func creature(_ member: FlockMember) -> some View {
         let mood = member.mood
         let isSelected = member.id == selectedId
@@ -512,7 +581,7 @@ struct FlockStrip: View {
             VStack(spacing: 3 * panelScale) {
                 // Drawn at the resting size and scaled, so ring, eyes and badge text grow with the pop;
                 // an animated `size` would step the font and stroke values.
-                GlowPet(mood: mood, size: 22 * panelScale, label: member.title)
+                GlowPet(mood: mood, size: 22 * panelScale, label: member.title, labelNumber: monogramNumber(for: member))
                     .scaleEffect(petScale, anchor: .bottom)
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
                     .padding(.bottom, (mood == .needsYou ? 6 : 0) * panelScale)
@@ -533,11 +602,11 @@ struct FlockStrip: View {
                             .foregroundColor(mood == .needsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink)
                     }
                     if let collision = member.collision {
-                        HStack(spacing: 2 * panelScale) {
-                            Image(systemName: "link")
-                                .panelIcon(size: 9, weight: .semibold)
-                            Text(collision)
-                                .panelFont(size: 10, weight: .medium)
+                        // Wide type can't fit "same file": fall back to "file", then to the link icon alone.
+                        ViewThatFits(in: .horizontal) {
+                            collisionLabel(collision)
+                            collisionLabel(collision.split(separator: " ").last.map(String.init))
+                            collisionLabel(nil)
                         }
                         .foregroundColor(TerminalColors.red)
                     } else if let caption = member.caption {
@@ -586,6 +655,18 @@ struct FlockStrip: View {
                 .compactMap { $0 }
                 .joined(separator: ", ")
         )
+    }
+
+    private func collisionLabel(_ text: String?) -> some View {
+        HStack(spacing: 2 * panelScale) {
+            Image(systemName: "link")
+                .panelIcon(size: 9, weight: .semibold)
+            if let text {
+                Text(text)
+                    .panelFont(size: 10, weight: .medium)
+            }
+        }
+        .fixedSize()
     }
 
     static func helperCaptionSuffix(count: Int, bundle: Bundle = .main) -> String {

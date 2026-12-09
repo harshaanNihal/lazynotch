@@ -67,7 +67,7 @@ struct SetupView: View {
 
     private var header: some View {
         HStack(spacing: 8 * panelScale) {
-            GlowPet(mood: didConnect ? testMood : .idle, size: 18 * panelScale)
+            GlowPet(mood: didConnect ? testMood : .idle, size: 18 * panelScale, label: "A")
                 .accessibilityHidden(true)
 
             Text("Connect your agents")
