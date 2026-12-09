@@ -59,11 +59,11 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
     var captionText: String {
         switch caption {
         case .upNext(let title, let interval):
-            "Up next · \(title) in \(Self.formattedDuration(interval))"
+            String(localized: "Up next · \(title) in \(Self.formattedDuration(interval))")
         case .inProgress(let title, let interval):
-            "Now · \(title), \(Self.formattedDuration(interval)) left"
+            String(localized: "Now · \(title), \(Self.formattedDuration(interval)) left")
         case .nothingElse:
-            "Nothing else today"
+            String(localized: "Nothing else today")
         }
     }
 
@@ -148,12 +148,8 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
 
     static func formattedDuration(_ interval: TimeInterval) -> String {
         let totalMinutes = max(1, Int((interval / 60).rounded(.up)))
-        if totalMinutes < 60 {
-            return "\(totalMinutes)m"
-        }
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        return minutes == 0 ? "\(hours)h" : "\(hours)h \(minutes)m"
+        return Duration.seconds(totalMinutes * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .narrow, zeroValueUnits: .hide))
     }
 
     // MARK: - Helpers
@@ -369,26 +365,24 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
     ) -> String {
         var parts: [String] = []
         if timedEventCount > 0 {
-            let noun = timedEventCount == 1 ? "event" : "events"
-            parts.append("\(timedEventCount) \(noun) today.")
+            parts.append(String(localized: "^[\(timedEventCount) event](inflect: true) today."))
         }
         if reminderCount > 0 {
-            let noun = reminderCount == 1 ? "timed reminder" : "timed reminders"
-            parts.append("\(reminderCount) \(noun).")
+            parts.append(String(localized: "^[\(reminderCount) timed reminder](inflect: true)."))
         }
         switch caption {
         case .inProgress(let title, let left):
-            parts.append("Now: \(title), \(formattedDuration(left)) left.")
+            parts.append(String(localized: "Now: \(title), \(formattedDuration(left)) left."))
         case .upNext(let title, _):
             if let nextEvent {
                 let timeText = nextEvent.start.formatted(date: .omitted, time: .shortened)
-                parts.append("Next: \(title) at \(timeText).")
+                parts.append(String(localized: "Next: \(title) at \(timeText)."))
             } else {
-                parts.append("Next: \(title).")
+                parts.append(String(localized: "Next: \(title)."))
             }
         case .nothingElse:
             if timedEventCount > 0 {
-                parts.append("Nothing else today.")
+                parts.append(String(localized: "Nothing else today."))
             }
         }
         return parts.joined(separator: " ")

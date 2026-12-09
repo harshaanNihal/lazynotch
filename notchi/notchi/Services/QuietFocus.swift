@@ -109,7 +109,7 @@ struct QuietFocusPill: View {
                     }
                 }
                 .padding(.leading, size * 0.2)
-                Text(isSummary ? "\(items.count) finished while you focused" : "\(items.count) finished")
+                Text(isSummary ? String(localized: "\(items.count) finished while you focused") : String(localized: "\(items.count) finished"))
                     .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
             }
             .foregroundColor(palette.inkSecondary)
@@ -120,7 +120,8 @@ struct QuietFocusPill: View {
         }
         .buttonStyle(PressableButtonStyle())
         .allowsHitTesting(isSummary)
-        .accessibilityLabel(isSummary ? "\(items.count) agents finished while you focused. Dismiss." : "\(items.count) agents finished during Focus")
+        .accessibilityLabel(isSummary ? String(localized: "\(items.count) agents finished while you focused. Dismiss.") : String(localized: "\(items.count) agents finished during Focus"))
+        .accessibilityRemoveTraits(isSummary ? [] : .isButton)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: items.count)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isSummary)
     }

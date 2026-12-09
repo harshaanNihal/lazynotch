@@ -77,9 +77,9 @@ struct UsageRingView: View {
         .frame(width: isUnlimited ? nil : diameter, height: diameter)
         .fixedSize()
         .onAppear {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.65)) { drawProgress = 1 }
+            withAnimation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { drawProgress = 1 }
         }
-        .animation(.easeInOut(duration: 0.3), value: clampedPercentage)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: clampedPercentage)
         .help(accessibilityText)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
