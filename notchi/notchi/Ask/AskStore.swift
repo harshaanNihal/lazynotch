@@ -80,6 +80,8 @@ final class AskStore {
 
     func setSource(_ text: String) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        // Picking text to work on means rewriting, so the line leaves agent mode.
+        isAgentMode = false
         let truncated = String(text.prefix(Self.maxSourceLength))
         guard truncated != sourceText else { return }
         cancel()
