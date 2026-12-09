@@ -30,41 +30,55 @@ extension ThemeColourWarning {
 
 /// One row per colour role: the pack's default, curated presets and a full colour picker. Choosing Default clears the override.
 struct ThemeColoursSection: View {
+    @State private var isExpanded = !(ThemeStore.shared.overrides.colours?.isEmpty ?? true)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let store = ThemeStore.shared
         let pack = store.currentPack
-        let warnings = ThemePalette.warnings(overrides: store.overrides, pack: pack)
+        let hasOverrides = !(store.overrides.colours?.isEmpty ?? true)
+        let warnings = isExpanded ? ThemePalette.warnings(overrides: store.overrides, pack: pack) : [:]
 
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Colours")
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(TerminalColors.secondaryText)
-                .accessibilityAddTraits(.isHeader)
-
-            ForEach(ThemeColourRole.allCases, id: \.self) { role in
-                ColourRoleRow(
-                    title: role.title,
-                    presets: role.presets(isLight: pack.colorScheme == .light),
-                    packDefault: role.color(in: pack.palette),
-                    hex: Binding(
-                        get: { store.overrides.colours?[role.rawValue] },
-                        set: { new in
-                            var c = store.overrides.colours ?? [:]
-                            c[role.rawValue] = new
-                            store.overrides.colours = c.isEmpty ? nil : c
-                        }
-                    ),
-                    warnings: (warnings[role] ?? []).map { $0.message(for: role) }
-                )
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsPickerHeader(
+                icon: "eyedropper",
+                title: "Colours",
+                value: hasOverrides ? String(localized: "Custom") : String(localized: "Default"),
+                isExpanded: isExpanded
+            ) {
+                isExpanded.toggle()
             }
 
-            if !(store.overrides.colours?.isEmpty ?? true) {
-                Button("Reset all colours") { store.overrides.colours = nil }
-                    .buttonStyle(PressableButtonStyle())
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(ThemeColourRole.allCases, id: \.self) { role in
+                        ColourRoleRow(
+                            title: role.title,
+                            presets: role.presets(isLight: pack.colorScheme == .light),
+                            packDefault: role.color(in: pack.palette),
+                            hex: Binding(
+                                get: { store.overrides.colours?[role.rawValue] },
+                                set: { new in
+                                    var c = store.overrides.colours ?? [:]
+                                    c[role.rawValue] = new
+                                    store.overrides.colours = c.isEmpty ? nil : c
+                                }
+                            ),
+                            warnings: (warnings[role] ?? []).map { $0.message(for: role) }
+                        )
+                    }
+
+                    if hasOverrides {
+                        Button("Reset all colours") { store.overrides.colours = nil }
+                            .buttonStyle(PressableButtonStyle())
+                            .panelFont(size: 11, weight: .medium)
+                            .foregroundColor(TerminalColors.secondaryText)
+                    }
+                }
+                .padding(.top, SettingsLayout.pickerInset)
             }
         }
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isExpanded)
     }
 }
 

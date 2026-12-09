@@ -221,26 +221,15 @@ private struct SleepRetirementSettingsView: View {
     @AppStorage(AppSettings.sleepRetirementKey) private var retirement = SleepRetirement.fiveHours
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SettingsLayout.pickerInset) {
-            SettingsRowView(icon: "moon.zzz", title: "Retire sleeping sessions") {
-                Text(retirement.displayName)
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .lineLimit(1)
-            }
-
-            SegmentedChoice(
-                options: SleepRetirement.allCases,
-                selection: $retirement,
-                name: { $0.shortName },
-                title: "Retire sleeping sessions"
-            )
-        }
+        SettingsChoiceRow("Retire sleeping sessions", icon: "moon.zzz", $retirement, name: \.shortName)
     }
 }
 
 /// A read-only reference for the fixed keys the panel responds to (see `NotchPanel`); the recorders above are the rebindable ones.
 private struct KeyboardShortcutsList: View {
+    @State private var isExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private static let shortcuts: [(keys: String, action: LocalizedStringKey)] = [
         ("↑ ↓", "Move between agents"),
         ("⌘ ↩", "Approve a permission request"),
@@ -256,25 +245,32 @@ private struct KeyboardShortcutsList: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Keyboard shortcuts")
-                .panelFont(size: 12, weight: .semibold)
-                .foregroundColor(TerminalColors.primaryText)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsPickerHeader(
+                icon: "command",
+                title: "Keyboard shortcuts",
+                value: "",
+                isExpanded: isExpanded
+            ) {
+                isExpanded.toggle()
+            }
 
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
-                ForEach(Array(Self.shortcuts.enumerated()), id: \.offset) { _, shortcut in
-                    GridRow {
-                        KeyCap(text: shortcut.keys, horizontalPadding: 6, verticalPadding: 2)
-                            .gridColumnAlignment(.leading)
-                        Text(shortcut.action)
-                            .panelFont(size: 11)
-                            .foregroundColor(TerminalColors.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
+            if isExpanded {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
+                    ForEach(Array(Self.shortcuts.enumerated()), id: \.offset) { _, shortcut in
+                        GridRow {
+                            KeyCap(text: shortcut.keys, horizontalPadding: 6, verticalPadding: 2)
+                                .gridColumnAlignment(.leading)
+                            Text(shortcut.action)
+                                .panelFont(size: 11)
+                                .foregroundColor(TerminalColors.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
+                .padding(.top, SettingsLayout.pickerInset)
             }
         }
-        .padding(.vertical, SettingsLayout.rowVerticalPadding)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isExpanded)
     }
 }

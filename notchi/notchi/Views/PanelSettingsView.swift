@@ -66,6 +66,7 @@ struct PanelSettingsView: View {
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
     @State private var showingUsageConfirmation = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
     private func hookStatus(_ provider: AgentProvider) -> AgentHookInstallStatus {
         hookStatuses[provider] ?? .notInstalled
     }
@@ -440,23 +441,23 @@ struct PanelSettingsView: View {
         Text("NotchDeck \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
             .panelFont(size: 10)
             .foregroundColor(TerminalColors.dimmedText)
-            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
+            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
     }
 
     private var quitSection: some View {
         Button(action: {
             NSApplication.shared.terminate(nil)
         }) {
-            HStack {
+            HStack(spacing: 8) {
                 Image(systemName: "xmark.circle")
-                    .panelFont(size: 13)
+                    .panelIcon(size: 12)
+                    .frame(width: 20 * panelScale)
                 Text("Quit NotchDeck")
                     .panelFont(size: 12, weight: .medium)
             }
             .foregroundColor(TerminalColors.primaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
-            .padding(.horizontal, SettingsLayout.quitButtonHorizontalPadding)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

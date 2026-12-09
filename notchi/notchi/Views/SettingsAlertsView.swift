@@ -30,7 +30,7 @@ struct SettingsAlertsView: View {
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
-            SettingsToggleRow(icon: "text.line.first.and.arrowtriangle.forward", title: "Live ears: show agent name and status beside the notch", isOn: liveEars, action: { liveEars.toggle() })
+            SettingsToggleRow(icon: "text.line.first.and.arrowtriangle.forward", title: "Live ears", hint: "Show agent name and status beside the notch.", isOn: liveEars, action: { liveEars.toggle() })
 
             SettingsRowView(icon: "play.circle", title: "Preview ears") {
                 PanelPillButton(title: "Preview", systemImage: "play.fill") { EarReadoutController.shared.preview() }
