@@ -5,7 +5,6 @@ struct SettingsAlertsView: View {
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
 
     var body: some View {
-        ScrollView {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             SoundPickerView()
 
@@ -23,8 +22,5 @@ struct SettingsAlertsView: View {
                 PanelPillButton(title: "Preview", systemImage: "play.fill") { EarReadoutController.shared.preview() }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .scrollIndicators(.never)
     }
 }

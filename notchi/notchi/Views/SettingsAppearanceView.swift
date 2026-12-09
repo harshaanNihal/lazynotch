@@ -11,7 +11,6 @@ struct SettingsAppearanceView: View {
     }
 
     var body: some View {
-        ScrollView {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             ClosedNotchPreview()
 
@@ -51,9 +50,6 @@ struct SettingsAppearanceView: View {
 
             NotchLayoutSettingsView()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .scrollIndicators(.never)
     }
 }
 

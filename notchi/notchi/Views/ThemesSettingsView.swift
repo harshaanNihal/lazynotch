@@ -24,51 +24,47 @@ struct ThemesSettingsView: View {
 
     var body: some View {
         let store = ThemeStore.shared
-        ScrollView {
-            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(ThemePack.allPacks) { pack in
-                        Button {
-                            let previous = (packId: store.packId, overrides: store.overrides)
-                            undo = store.select(pack) ? previous : nil
-                        } label: {
-                            let isSelected = store.packId == pack.id
-                            ThemePackCard(pack: isSelected ? pack.applying(pending ?? store.overrides) : pack, isSelected: isSelected)
-                                .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
-                        }
-                        .buttonStyle(NoHighlightButtonStyle())
-                        .accessibilityLabel(pack.displayName)
-                        .accessibilityAddTraits(store.packId == pack.id ? .isSelected : [])
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            LazyVGrid(columns: columns, spacing: 8) {
+                ForEach(ThemePack.allPacks) { pack in
+                    Button {
+                        let previous = (packId: store.packId, overrides: store.overrides)
+                        undo = store.select(pack) ? previous : nil
+                    } label: {
+                        let isSelected = store.packId == pack.id
+                        ThemePackCard(pack: isSelected ? pack.applying(pending ?? store.overrides) : pack, isSelected: isSelected)
+                            .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
                     }
-                }
-
-                if let previous = undo {
-                    HStack(spacing: 6) {
-                        Text("Customizations reset")
-                            .panelFont(size: 10)
-                            .foregroundColor(TerminalColors.dimmedText)
-                        Button("Undo") {
-                            store.packId = previous.packId
-                            store.overrides = previous.overrides
-                            undo = nil
-                        }
-                        .buttonStyle(PressableButtonStyle())
-                        .panelFont(size: 10, weight: .medium)
-                        .foregroundColor(TerminalColors.secondaryText)
-                    }
-                }
-
-                ThemeCustomizeSection(pending: $pending)
-
-                if store.packId == ThemePack.neoMirai.id {
-                    Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
+                    .buttonStyle(NoHighlightButtonStyle())
+                    .accessibilityLabel(pack.displayName)
+                    .accessibilityAddTraits(store.packId == pack.id ? .isSelected : [])
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+
+            if let previous = undo {
+                HStack(spacing: 6) {
+                    Text("Customizations reset")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                    Button("Undo") {
+                        store.packId = previous.packId
+                        store.overrides = previous.overrides
+                        undo = nil
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                    .panelFont(size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                }
+            }
+
+            ThemeCustomizeSection(pending: $pending)
+
+            if store.packId == ThemePack.neoMirai.id {
+                Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
         }
-        .scrollIndicators(.never)
     }
 }
 
