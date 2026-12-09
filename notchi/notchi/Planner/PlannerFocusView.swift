@@ -202,7 +202,7 @@ struct PlannerFocusView: View {
                 PanelPillButton(title: "Resume", systemImage: "play.fill", action: timer.resume)
             }
             if timer.phase != .idle {
-                PanelPillButton(title: "+5", systemImage: "plus") {
+                PanelPillButton(title: "5m", systemImage: "plus") {
                     timer.extend(by: 5 * 60)
                 }
                 .accessibilityLabel(String(localized: "Add 5 minutes"))

@@ -49,7 +49,8 @@ struct AskView: View {
                     Text(store.commandNote ?? RewriteCommand.hint(canDispatch: canDispatch))
                         .panelFont(size: 10)
                         .foregroundColor(store.commandNote == nil ? TerminalColors.dimmedText : TerminalColors.secondaryText)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 8 * panelScale)
                 }
             }
@@ -186,6 +187,7 @@ struct AskView: View {
             Button { setAgentMode(false) } label: { token.contentShape(Rectangle()) }
                 .buttonStyle(PressableButtonStyle())
                 .help(String(localized: "Back to Rewrite"))
+                .accessibilityLabel(String(localized: "Back to Rewrite"))
         } else {
             token
         }

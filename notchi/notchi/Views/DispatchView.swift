@@ -181,7 +181,7 @@ private struct DispatchChipLabel: View {
                 .foregroundColor(TerminalColors.primaryText)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(maxWidth: 90 * panelScale, alignment: .leading)
+                .frame(maxWidth: 120 * panelScale, alignment: .leading)
                 .fixedSize(horizontal: true, vertical: false)
             Image(systemName: "chevron.down")
                 .panelIcon(size: 8, weight: .semibold)
