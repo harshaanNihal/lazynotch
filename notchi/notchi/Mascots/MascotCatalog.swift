@@ -29,12 +29,48 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
         default: nil
         }
     }
+}
 
-    static func defaultKind(for provider: AgentProvider) -> MascotKind {
+/// An agent family that can have its own mascot. Hooked and unhooked agents of one family share a slot.
+enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
+    case claude, codex, devin, antigravity
+
+    var id: String { rawValue }
+
+    init(_ provider: AgentProvider) {
         switch provider {
+        case .claude: self = .claude
+        case .codex: self = .codex
+        case .devin: self = .devin
+        }
+    }
+
+    /// Maps a Herdr kind or a scanned process name; nil for agents without a slot.
+    init?(agentName: String) {
+        switch agentName.lowercased() {
+        case "claude", "claude-code": self = .claude
+        case "codex": self = .codex
+        case "devin": self = .devin
+        case "agy", "antigravity", "gemini": self = .antigravity
+        default: return nil
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .claude: "Claude"
+        case .codex: "Codex"
+        case .devin: "Devin"
+        case .antigravity: "Antigravity"
+        }
+    }
+
+    var defaultKind: MascotKind {
+        switch self {
         case .claude: .claude
         case .codex: .codex
         case .devin: .devin
+        case .antigravity: .gopherPixel
         }
     }
 }
@@ -42,7 +78,7 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
 extension AppSettings {
     static let mascotsEnabledKey = "mascotsEnabled"
     /// Raw `MascotKind`, or `themeCreatureChoice`; absent means the provider's own mascot.
-    static func mascotChoiceKey(for provider: AgentProvider) -> String { "mascot.\(provider.rawValue)" }
+    static func mascotChoiceKey(for slot: MascotSlot) -> String { "mascot.\(slot.rawValue)" }
     static let themeCreatureChoice = "theme"
 }
 
@@ -54,13 +90,13 @@ final class MascotSettings {
 
     private let defaults: UserDefaults
     private(set) var enabled: Bool
-    private(set) var choices: [AgentProvider: String]
+    private(set) var choices: [MascotSlot: String]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         enabled = Self.isEnabled(in: defaults)
-        choices = Dictionary(uniqueKeysWithValues: AgentProvider.allCases.compactMap { provider in
-            defaults.string(forKey: AppSettings.mascotChoiceKey(for: provider)).map { (provider, $0) }
+        choices = Dictionary(uniqueKeysWithValues: MascotSlot.allCases.compactMap { slot in
+            defaults.string(forKey: AppSettings.mascotChoiceKey(for: slot)).map { (slot, $0) }
         })
     }
 
@@ -74,20 +110,20 @@ final class MascotSettings {
     }
 
     /// nil is "Theme creature".
-    func setChoice(_ kind: MascotKind?, for provider: AgentProvider) {
+    func setChoice(_ kind: MascotKind?, for slot: MascotSlot) {
         let raw = kind?.rawValue ?? AppSettings.themeCreatureChoice
-        choices[provider] = raw
-        defaults.set(raw, forKey: AppSettings.mascotChoiceKey(for: provider))
+        choices[slot] = raw
+        defaults.set(raw, forKey: AppSettings.mascotChoiceKey(for: slot))
     }
 
-    /// The mascot a creature of this provider draws, or nil for the theme's own avatar.
-    func kind(for provider: AgentProvider?) -> MascotKind? {
-        guard enabled, let provider else { return nil }
-        return Self.resolve(choice: choices[provider], provider: provider)
+    /// The mascot a creature of this slot draws, or nil for the theme's own avatar.
+    func kind(for slot: MascotSlot?) -> MascotKind? {
+        guard enabled, let slot else { return nil }
+        return Self.resolve(choice: choices[slot], slot: slot)
     }
 
-    nonisolated static func resolve(choice: String?, provider: AgentProvider) -> MascotKind? {
-        guard let choice else { return .defaultKind(for: provider) }
+    nonisolated static func resolve(choice: String?, slot: MascotSlot) -> MascotKind? {
+        guard let choice else { return slot.defaultKind }
         return MascotKind(rawValue: choice)
     }
 }

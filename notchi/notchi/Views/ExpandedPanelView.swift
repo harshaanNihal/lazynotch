@@ -740,7 +740,7 @@ struct ExpandedPanelView: View {
                 mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
                 startedAt: session.sessionStartTime,
                 waitingSince: session.waitingSince,
-                provider: session.provider,
+                mascotSlot: MascotSlot(session.provider),
                 emotion: session.mascotEmotion,
                 compacting: session.task == .compacting,
                 collision: collisionCaption(for: session.id, in: collisions)?.long,
@@ -796,6 +796,7 @@ struct ExpandedPanelView: View {
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.kind),
             mood: mood,
             startedAt: activity?.startedAt,
+            mascotSlot: MascotSlot(agentName: agent.kind),
             caption: caption,
             isUnhooked: true
         )
@@ -809,6 +810,7 @@ struct ExpandedPanelView: View {
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.name),
             mood: mood,
             startedAt: activity?.startedAt,
+            mascotSlot: MascotSlot(agentName: agent.name),
             caption: caption,
             isUnhooked: true
         )

@@ -98,7 +98,7 @@ struct GlowPet: View {
     /// When this agent began waiting; a needs-you badge shows a 1pt arc that closes over its first five minutes.
     var waitingSince: Date? = nil
     /// The agent this creature stands for. With it, an enabled mascot is drawn in place of the theme avatar.
-    var provider: AgentProvider? = nil
+    var mascotSlot: MascotSlot? = nil
     var emotion: MascotEmotion.Kind = .neutral
     var compacting = false
 
@@ -113,8 +113,8 @@ struct GlowPet: View {
     /// so the update that changes the mood never shows the post-beat look.
     @State private var seenMood: PetMood?
 
-    /// Gallery previews carry a pack and no provider, so they keep the theme avatar.
-    private var mascot: MascotKind? { pack == nil ? MascotSettings.shared.kind(for: provider) : nil }
+    /// Gallery previews carry a pack and no mascot slot, so they keep the theme avatar.
+    private var mascot: MascotKind? { pack == nil ? MascotSettings.shared.kind(for: mascotSlot) : nil }
 
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
     static func animates(
@@ -532,7 +532,7 @@ struct FlockMember: Identifiable {
     let startedAt: Date?
     /// When a needs-you session began waiting; nil for agents seen only through Herdr or a process scan.
     var waitingSince: Date? = nil
-    var provider: AgentProvider? = nil
+    var mascotSlot: MascotSlot? = nil
     var emotion: MascotEmotion.Kind = .neutral
     var compacting = false
     var caption: String? = nil
@@ -1031,7 +1031,7 @@ struct FlockStrip: View {
                     mood: mood, size: 22 * panelScale, label: member.title, labelNumber: monogramNumber(for: member),
                     risesFromBaseline: risesFromBaseline, revealRank: revealRank(member),
                     waitingSince: member.waitingSince,
-                    provider: member.provider, emotion: member.emotion, compacting: member.compacting
+                    mascotSlot: member.mascotSlot, emotion: member.emotion, compacting: member.compacting
                 )
                     .scaleEffect(petScale, anchor: .bottom)
                     // The sunrise replaces the pop's scale: the disc is already full size behind the baseline.

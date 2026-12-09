@@ -3,7 +3,7 @@ import SwiftUI
 /// Settings › Appearance › Mascots: one switch, and a picker per agent with a live 22pt preview of each option.
 struct MascotSettingsView: View {
     private var settings: MascotSettings { .shared }
-    @State private var expanded: AgentProvider?
+    @State private var expanded: MascotSlot?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -13,17 +13,17 @@ struct MascotSettingsView: View {
                 action: { settings.setEnabled(!settings.enabled) }
             )
             if settings.enabled {
-                ForEach(AgentProvider.allCases, id: \.self) { provider in
+                ForEach(MascotSlot.allCases, id: \.self) { slot in
                     VStack(alignment: .leading, spacing: 0) {
                         SettingsPickerHeader(
                             icon: "pawprint",
-                            title: LocalizedStringKey(provider.displayName),
-                            value: choiceName(for: provider),
-                            isExpanded: expanded == provider
+                            title: LocalizedStringKey(slot.displayName),
+                            value: choiceName(for: slot),
+                            isExpanded: expanded == slot
                         ) {
-                            expanded = expanded == provider ? nil : provider
+                            expanded = expanded == slot ? nil : slot
                         }
-                        if expanded == provider { picker(for: provider) }
+                        if expanded == slot { picker(for: slot) }
                     }
                 }
             }
@@ -32,20 +32,20 @@ struct MascotSettingsView: View {
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: settings.enabled)
     }
 
-    private func choiceName(for provider: AgentProvider) -> String {
-        settings.kind(for: provider)?.displayName ?? String(localized: "Theme creature")
+    private func choiceName(for slot: MascotSlot) -> String {
+        settings.kind(for: slot)?.displayName ?? String(localized: "Theme creature")
     }
 
-    private func picker(for provider: AgentProvider) -> some View {
-        let current = settings.kind(for: provider)
+    private func picker(for slot: MascotSlot) -> some View {
+        let current = settings.kind(for: slot)
         return SettingsPicker(rowCount: MascotKind.allCases.count + 1) {
             ForEach(MascotKind.allCases) { kind in
                 option(name: kind.displayName, isSelected: current == kind, preview: MascotView(kind: kind, mood: .working, size: 22, color: NightPalette.glow, eye: NightPalette.ground)) {
-                    settings.setChoice(kind, for: provider)
+                    settings.setChoice(kind, for: slot)
                 }
             }
             option(name: String(localized: "Theme creature"), isSelected: current == nil, preview: GlowPet(mood: .working, size: 22)) {
-                settings.setChoice(nil, for: provider)
+                settings.setChoice(nil, for: slot)
             }
         }
     }

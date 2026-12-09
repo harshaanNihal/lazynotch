@@ -926,7 +926,7 @@ struct NotchContentView: View {
                 label: content.label,
                 labelNumber: content.labelNumber,
                 waitingSince: content.waitingSince,
-                provider: content.provider,
+                mascotSlot: content.provider.map(MascotSlot.init),
                 emotion: content.emotion,
                 compacting: content.state.task == .compacting
             )
