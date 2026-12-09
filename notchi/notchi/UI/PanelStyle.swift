@@ -11,6 +11,10 @@ enum NotchConstants {
         expandedPanelSize.width - expandedPanelContentInset
     }
 
+    static func sideWidth(notchHeight: CGFloat) -> CGFloat {
+        max(0, notchHeight - 12) + 24
+    }
+
     static func expandedContentHeight(notchHeight: CGFloat) -> CGFloat {
         expandedPanelSize.height - notchHeight - expandedPanelVerticalInset
     }
