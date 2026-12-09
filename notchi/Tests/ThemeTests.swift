@@ -356,6 +356,19 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(ThemePack.lab.avatar, .monogram)
     }
 
+    func testFernPackResolvesByIdAndAliases() {
+        XCTAssertEqual(ThemePack.pack(id: "fern")?.id, "fern")
+        XCTAssertEqual(ThemePack.pack(id: "garden")?.id, "fern")
+        XCTAssertEqual(ThemePack.pack(id: "paperman")?.id, "fern")
+        XCTAssertEqual(ThemePack.fern.typography.design, .serif)
+        XCTAssertNil(ThemePack.fern.typography.customFamily)
+        XCTAssertEqual(ThemePack.fern.avatar, .orb)
+        XCTAssertEqual(ThemePack.fern.corners, .soft)
+        XCTAssertEqual(ThemePack.fern.motion, .calm)
+        XCTAssertEqual(ThemePack.fern.glow, .off)
+        XCTAssertEqual(ThemePack.fern.voice, .plain)
+    }
+
     func testSharedThemeStoreIsIsolatedUnderXCTest() {
         XCTAssertEqual(ThemeStore.shared.packId, ThemePack.night.id)
         XCTAssertEqual(ThemeStore.shared.overrides, ThemeOverrides())
