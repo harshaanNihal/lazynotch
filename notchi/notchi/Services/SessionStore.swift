@@ -1139,7 +1139,8 @@ final class SessionStore {
         return PendingQuestion(
             question: description ?? String(localized: "\(toolName) wants to proceed", comment: "A permission request for a tool call; the argument is the tool's name."),
             header: String(localized: "Permission Request"),
-            options: options
+            options: options,
+            planPreview: tool == "ExitPlanMode" ? (input?["plan"] as? String) : nil
         )
     }
 

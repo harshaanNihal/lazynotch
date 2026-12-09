@@ -6,6 +6,8 @@ struct PendingQuestion {
     let question: String
     let header: String?
     let options: [(label: String, description: String?)]
+    /// The plan markdown an ExitPlanMode approval asks about.
+    var planPreview: String? = nil
 
     static func isFreeTextOptionLabel(_ label: String, localizedLabel: String = freeTextOptionLabel) -> Bool {
         let normalized = normalizedFreeTextLabel(label)
@@ -70,6 +72,8 @@ final class SessionData: Identifiable {
     private(set) var touchedFiles: [String: Date] = [:]
     private(set) var diffSummary: MergeGuard.DiffSummary?
     private(set) var runningHelpers: Set<String> = []
+    private(set) var plan = PlanTracker()
+    var planProgress: PlanProgress? { plan.progress }
 
     private var sleepTimer: Task<Void, Never>?
 
@@ -271,6 +275,7 @@ final class SessionData: Identifiable {
         if provider == .codex {
             codexCompactionSignal = nil
         }
+        if planProgress?.isComplete == true { plan = PlanTracker() }
         lastActivity = now
     }
 
@@ -444,6 +449,7 @@ final class SessionData: Identifiable {
     }
 
     func recordPreToolUse(tool: String?, toolInput: [String: Any]?, toolUseId: String?) {
+        plan.apply(tool: tool, input: toolInput)
         let description = SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
         let event = SessionEvent(
             timestamp: Date(),
@@ -539,6 +545,7 @@ final class SessionData: Identifiable {
         sleepTimer?.cancel()
         sleepTimer = nil
         isProcessing = false
+        plan = PlanTracker()
         clearRunningHelpers()
     }
 
