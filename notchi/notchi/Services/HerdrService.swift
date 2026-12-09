@@ -8,6 +8,8 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
     let status: String
     let cwd: String
     var sessionId: String? = nil
+    /// Herdr's own flag for the pane that has the keyboard; nil when the list doesn't say.
+    var focused: Bool? = nil
 
     var id: String { paneId }
     var mood: PetMood {
@@ -33,7 +35,8 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
                 kind: kind,
                 status: agent["agent_status"] as? String ?? "unknown",
                 cwd: agent["cwd"] as? String ?? "",
-                sessionId: sessionId
+                sessionId: sessionId,
+                focused: agent["focused"] as? Bool
             )
         }
     }

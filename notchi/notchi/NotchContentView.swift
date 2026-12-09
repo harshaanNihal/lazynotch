@@ -831,6 +831,7 @@ struct NotchContentView: View {
         case .latest, .claude, .codex, .devin:
             spriteSlot(content: spriteContent(for: content, side: side), side: side)
                 .simultaneousGesture(collapsedSpriteGesture(for: content, side: side))
+                .quietDip()
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spriteAccessibilityLabel(for: content, side: side))
                 .accessibilityHint(String(localized: "Opens NotchDeck"))

@@ -86,7 +86,7 @@ final class NotchiStateMachine {
         let session = sessionStore.process(event, sessionStartTimeOverride: sessionStartTimeOverride)
         if AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: previousTask == .waiting, nowWaiting: session.task == .waiting) {
             AttentionAnnouncer.shared.recordWaiting(session: session)
-            EdgeGlowController.shared.trigger(.needsYou)
+            EdgeGlowController.shared.trigger(.needsYou, session: session)
         }
         // A session that first appears mid-turn (revived after a dismissal, or seen after launch)
         // has no prompt event to start its transcript watcher.
@@ -144,7 +144,7 @@ final class NotchiStateMachine {
 
         case .stop:
             if previousTask == .working || previousTask == .compacting {
-                EdgeGlowController.shared.trigger(EarSessionSnapshot(session: session).failed ? .failed : .done)
+                EdgeGlowController.shared.trigger(EarSessionSnapshot(session: session).failed ? .failed : .done, session: session)
             }
             if !(session.isInteractive && QuietFocus.shared.holdIfFocusing(
                 sessionKey: event.sessionKey,
