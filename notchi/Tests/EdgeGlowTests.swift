@@ -61,7 +61,7 @@ final class EdgeGlowTests: XCTestCase {
                 XCTAssertEqual(EdgeGlowSettings.colors(for: .needsYou, mode: mode, palette: pack.palette), [pack.palette.needsYouFill])
                 XCTAssertEqual(EdgeGlowSettings.colors(for: .failed, mode: mode, palette: pack.palette), [pack.palette.fault])
             }
-            XCTAssertEqual(EdgeGlowSettings.colors(for: .done, mode: .mood, palette: pack.palette), [pack.palette.aliveFill])
+            XCTAssertEqual(EdgeGlowSettings.colors(for: .done, mode: .mood, palette: pack.palette), [pack.palette.aliveInk])
         }
     }
 
@@ -78,11 +78,23 @@ final class EdgeGlowTests: XCTestCase {
     func testOneBurstPerInterval() {
         var limiter = EdgeGlowRateLimiter()
         let start = Date(timeIntervalSinceReferenceDate: 1000)
-        XCTAssertTrue(limiter.admit(now: start))
-        XCTAssertFalse(limiter.admit(now: start.addingTimeInterval(0.5)))
-        XCTAssertFalse(limiter.admit(now: start.addingTimeInterval(2.9)))
-        XCTAssertTrue(limiter.admit(now: start.addingTimeInterval(3)))
-        XCTAssertFalse(limiter.admit(now: start.addingTimeInterval(4)))
+        XCTAssertTrue(limiter.admit(.done, now: start))
+        XCTAssertFalse(limiter.admit(.done, now: start.addingTimeInterval(0.5)))
+        XCTAssertFalse(limiter.admit(.done, now: start.addingTimeInterval(2.9)))
+        XCTAssertTrue(limiter.admit(.done, now: start.addingTimeInterval(3)))
+        XCTAssertFalse(limiter.admit(.done, now: start.addingTimeInterval(4)))
+    }
+
+    func testHigherPriorityTakesOverInsideTheInterval() {
+        var limiter = EdgeGlowRateLimiter()
+        let start = Date(timeIntervalSinceReferenceDate: 1000)
+        XCTAssertTrue(limiter.admit(.done, now: start))
+        XCTAssertTrue(limiter.admit(.failed, now: start.addingTimeInterval(0.5)))
+        XCTAssertTrue(limiter.admit(.needsYou, now: start.addingTimeInterval(1)))
+        XCTAssertFalse(limiter.admit(.needsYou, now: start.addingTimeInterval(2)))
+        XCTAssertFalse(limiter.admit(.failed, now: start.addingTimeInterval(2.5)))
+        XCTAssertFalse(limiter.admit(.done, now: start.addingTimeInterval(3.9)))
+        XCTAssertTrue(limiter.admit(.done, now: start.addingTimeInterval(4)))
     }
 
     // MARK: - Timing

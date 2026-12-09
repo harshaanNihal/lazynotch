@@ -33,7 +33,7 @@ final class EdgeGlowController {
         let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
         guard settings.shouldFire(status, isMuted: isMuted, holdFinishes: holdFinishes),
               !AnimationVisibility.shared.isDisplayAsleep,
-              limiter.admit(now: now) else { return }
+              limiter.admit(status, now: now) else { return }
         burst(status, settings: settings)
     }
 
@@ -122,9 +122,15 @@ final class EdgeGlowController {
     private func strokeLayer(
         _ path: CGPath, in bounds: CGRect, colors: [CGColor], lineWidth: CGFloat, blur: CGFloat, opacity: Float
     ) -> (container: CALayer, gradient: CAGradientLayer, mask: CAShapeLayer) {
+        // Draw past the screen edge so the blur has the outer half to average with; otherwise the light dims
+        // right at the bezel. The window clips the overflow.
+        let pad = lineWidth / 2 + blur * 3
+        let frame = bounds.insetBy(dx: -pad, dy: -pad)
+        var shift = CGAffineTransform(translationX: pad, y: pad)
+
         let mask = CAShapeLayer()
-        mask.frame = bounds
-        mask.path = path
+        mask.frame = CGRect(origin: .zero, size: frame.size)
+        mask.path = path.copy(using: &shift)
         mask.fillColor = nil
         mask.strokeColor = NSColor.black.cgColor
         mask.lineWidth = lineWidth
@@ -133,14 +139,14 @@ final class EdgeGlowController {
 
         let gradient = CAGradientLayer()
         gradient.type = .conic
-        gradient.frame = bounds
+        gradient.frame = CGRect(origin: .zero, size: frame.size)
         gradient.colors = colors.count > 1 ? colors + [colors[0]] : [colors[0], colors[0]]
         gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
         gradient.endPoint = CGPoint(x: 0.5, y: 0)
         gradient.mask = mask
 
         let container = CALayer()
-        container.frame = bounds
+        container.frame = frame
         container.opacity = opacity
         container.filters = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: blur]).map { [$0] }
         container.addSublayer(gradient)

@@ -98,21 +98,22 @@ struct EdgeGlowSettings: Equatable {
         switch status {
         case .needsYou: [palette.needsYouFill]
         case .failed: [palette.fault]
-        case .done: mode == .spectrum ? spectrum : [palette.aliveFill]
+        case .done: mode == .spectrum ? spectrum : [palette.aliveInk]
         }
     }
 
     static let spectrum = AccentChoice.allCases.map(\.fill)
 }
 
-/// One burst per interval; anything arriving inside it merges into the burst already showing.
+/// One burst per interval; anything arriving inside it merges into the burst already showing,
+/// unless it outranks that burst (needs-you over a failure over a finish), which then takes over.
 struct EdgeGlowRateLimiter {
     static let interval: TimeInterval = 3
-    private(set) var lastBurst: Date?
+    private var last: (at: Date, priority: Int)?
 
-    mutating func admit(now: Date) -> Bool {
-        if let lastBurst, now.timeIntervalSince(lastBurst) < Self.interval { return false }
-        lastBurst = now
+    mutating func admit(_ status: EarReadout.Status, now: Date) -> Bool {
+        if let last, now.timeIntervalSince(last.at) < Self.interval, status.priority <= last.priority { return false }
+        last = (now, status.priority)
         return true
     }
 }
