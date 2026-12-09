@@ -74,7 +74,10 @@ final class NotchPanelManager {
     private(set) var compactNotchRect: CGRect = .zero
     nonisolated static let earExtraWidth: CGFloat = 16
     /// Extra width on each side of the closed notch while an ear readout is showing.
-    private(set) var earGrowth: CGFloat = 0
+    var earGrowth: CGFloat { max(readoutGrowth, agendaGrowth) }
+    private var readoutGrowth: CGFloat = 0
+    /// Extra width the focus and meeting label needs to stay inside the black; the readout lines are independent of it.
+    private var agendaGrowth: CGFloat = 0
     private(set) var panelRect: CGRect = .zero
     private(set) var panelScale: CGFloat = 1
     private(set) var visibleScreenHeight: CGFloat = 0
@@ -97,13 +100,24 @@ final class NotchPanelManager {
 
     var activeCollapsedRect: CGRect {
         guard !isHiddenForFullscreen else { return .zero }
-        let rect = isCollapsedHovered ? Self.makeCollapsedHoverRect(baseRect: collapsedBaseRect) : collapsedBaseRect
-        return rect.insetBy(dx: -earGrowth, dy: 0)
+        return isCollapsedHovered ? Self.makeCollapsedHoverRect(baseRect: collapsedBaseRect) : collapsedBaseRect
+    }
+
+    /// What the closed notch draws: the clickable rect plus the width an ear readout or a long label gains.
+    /// The grown part sits over other apps' menu-bar items, so it is not hit-tested.
+    var visibleCollapsedRect: CGRect {
+        let rect = activeCollapsedRect
+        return rect == .zero ? rect : rect.insetBy(dx: -earGrowth, dy: 0)
     }
 
     func setEarGrowth(_ growth: CGFloat) {
-        guard earGrowth != growth else { return }
-        earGrowth = growth
+        guard readoutGrowth != growth else { return }
+        readoutGrowth = growth
+    }
+
+    func setAgendaGrowth(_ growth: CGFloat) {
+        guard agendaGrowth != growth else { return }
+        agendaGrowth = growth
     }
 
     var collapsedTrackingRect: CGRect {
@@ -287,8 +301,13 @@ final class NotchPanelManager {
     }
 #endif
 
+    /// True while the panel is open only because the pointer rested on the notch. It stays out of the keyboard's way
+    /// (no key focus, no bare-digit answers) until a click or shortcut makes the user's intent clear.
+    private(set) var openedByHover = false
+
     func expand() {
         guard !isExpanded else { return }
+        openedByHover = false
         cancelPendingHoverExitTask()
         cancelPendingHoverExpandTask()
         cancelPendingHoverCollapseTask()
@@ -306,6 +325,7 @@ final class NotchPanelManager {
         cancelPendingHoverExpandTask()
         cancelPendingHoverCollapseTask()
         hasCursorEnteredExpandedPanel = false
+        openedByHover = false
         isExpanded = false
         isPinned = false
         setCollapsedHovered(false)
@@ -460,9 +480,24 @@ final class NotchPanelManager {
         return NSEvent.mouseLocation
     }
 
+    /// True when a system panel the app opened (colour panel, open or save panel, alert) is up. A click in it is outside
+    /// the notch panel but must not close Settings under it.
+    static func blocksOutsideCollapse(colorPanelVisible: Bool, hasModalWindow: Bool, hasFilePanelOrSheet: Bool) -> Bool {
+        colorPanelVisible || hasModalWindow || hasFilePanelOrSheet
+    }
+
+    static func systemPanelIsOpen() -> Bool {
+        blocksOutsideCollapse(
+            colorPanelVisible: NSColorPanel.shared.isVisible,
+            hasModalWindow: NSApp.modalWindow != nil,
+            hasFilePanelOrSheet: NSApp.windows.contains { $0.isVisible && ($0 is NSSavePanel || $0.isSheet) }
+        )
+    }
+
     private func handleMouseDown(at location: CGPoint) {
         if isExpanded {
-            if !isPinned && !panelRect.contains(location) {
+            if panelRect.contains(location) { openedByHover = false }
+            if !isPinned && !panelRect.contains(location) && !Self.systemPanelIsOpen() {
                 collapse()
             }
         } else {
@@ -530,6 +565,7 @@ final class NotchPanelManager {
         let location = mouseLocationProvider()
         guard activeCollapsedRect.contains(location), isInHoverExpandZone(location) else { return }
         expand()
+        openedByHover = true
     }
 
     /// Only the middle of the notch opens on hover. The ears (usage ring, creature) are buttons:
@@ -587,7 +623,7 @@ final class NotchPanelManager {
     }
 
     private func collapseFromHoverIfStillEligible() {
-        guard isExpandOnHoverEnabled, isExpanded, !isPinned else { return }
+        guard isExpandOnHoverEnabled, isExpanded, !isPinned, !Self.systemPanelIsOpen() else { return }
         if isTextEditingActive() || isMouseButtonDown() {
             guard hoverCollapseDelay != .zero else { return }
             scheduleHoverCollapse()

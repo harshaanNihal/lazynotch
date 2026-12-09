@@ -35,14 +35,16 @@ struct CollisionBanner: View {
                     .fixedSize()
             }
             Spacer(minLength: 6)
-            Button(String(localized: "Show both"), action: onShowBoth)
-                .panelFont(size: 10, weight: .semibold)
-                .foregroundColor(TerminalColors.primaryText)
-                .padding(.horizontal, 8 * panelScale)
-                .padding(.vertical, 3 * panelScale)
-                .background(showBothShape.fill(TerminalColors.primaryText.opacity(0.14)))
-                .contentShape(showBothShape)
-                .buttonStyle(.plain)
+            Button(action: onShowBoth) {
+                Text(String(localized: "Show both"))
+                    .panelFont(size: 10, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .padding(.horizontal, 8 * panelScale)
+                    .frame(minHeight: 22 * panelScale)
+                    .background(showBothShape.fill(TerminalColors.primaryText.opacity(0.14)))
+                    .contentShape(showBothShape)
+            }
+            .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Show both"))
             if let repoRoot = collision.repoRoot {
                 Menu {

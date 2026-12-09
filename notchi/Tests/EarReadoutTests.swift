@@ -85,10 +85,12 @@ final class EarReadoutTests: XCTestCase {
         )
         let base = manager.activeCollapsedRect
         manager.setEarGrowth(60)
-        XCTAssertEqual(manager.activeCollapsedRect.width, base.width + 120)
-        XCTAssertEqual(manager.activeCollapsedRect.midX, base.midX)
-        manager.setEarGrowth(0)
+        XCTAssertEqual(manager.visibleCollapsedRect.width, base.width + 120)
+        XCTAssertEqual(manager.visibleCollapsedRect.midX, base.midX)
+        // The grown part lies over other apps' menu-bar items, so clicks and hits keep the base rect.
         XCTAssertEqual(manager.activeCollapsedRect, base)
+        manager.setEarGrowth(0)
+        XCTAssertEqual(manager.visibleCollapsedRect, base)
     }
 
     func testNeedsYouReadoutCarriesTheAskButOtherStatusesDoNot() {
