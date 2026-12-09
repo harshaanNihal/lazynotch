@@ -451,6 +451,10 @@ struct PanelSettingsView: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .padding(.leading, 28)
             }
+            Text(verbatim: MascotCredits.line)
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+                .padding(.leading, 28)
             }
     }
 
@@ -739,9 +743,9 @@ struct ProvidersFlock: View {
         let size = 9 * panelScale
         switch look {
         case .recent:
-            GlowPet(mood: .working, size: size, glowSpread: 0.25, label: member.provider.displayName)
+            GlowPet(mood: .working, size: size, glowSpread: 0.25, label: member.provider.displayName, provider: member.provider)
         case .quiet:
-            GlowPet(mood: .asleep, size: size, glowSpread: 0.25, label: member.provider.displayName)
+            GlowPet(mood: .asleep, size: size, glowSpread: 0.25, label: member.provider.displayName, provider: member.provider)
         case .notInstalled:
             Circle()
                 .strokeBorder(NightPalette.slate, lineWidth: 1)

@@ -231,7 +231,14 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Don't** draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.
 - **Don't** use pure white or neutral grey text; use Moon Ink and Mist Ink.
 - **Don't** separate panel content with borders or cards; separate by tone.
-- **Don't** bring back the retired pixel mascots or grass island.
+- **Don't** bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.
+
+### Agent mascots
+Optional creatures that replace the theme avatar for a session's agent (Settings > Appearance > Mascots, on by default). All code lives in `notchi/notchi/Mascots/` with its own `Mascots.xcassets`, and `GlowPet` has one narrow hook, so it can become an add-on later.
+- **Mapping:** Claude, Codex and Devin each default to their own upstream Notchi pixel mascot. Each provider can pick any of eight (those three, the pixel or 2-bit Go gopher, Ferris, Bot, Owl) or "Theme creature". Theme gallery cards and other previews with no session keep the theme avatar.
+- **Emotion is local:** neutral, happy, elated, sad or sob is derived from tool failures, finished turns and blocked time already in the session (`MascotEmotion.derive`). No prompt text is analysed. It only picks the upstream sheet; it never changes the mood, colours or needs-you logic. The other mascots ignore it.
+- **Needs you:** the upstream sheets use their amber "!" recolouring; every other mascot gets the creature's normal amber badge. A count above one still shows in the badge.
+- **Motion:** upstream sheets play at 2 to 7 fps with their own bob; the 2-bit gopher blinks, Ferris scuttles, breathes or tilts; Bot and Owl animate their parts. Reduce Motion, the Still motion style, or a paused panel holds frame 0 with no bob. Sizes stay 15pt in the ear, 22pt in the flock, and the 34pt needs-you pop.
 
 ### Day Strip
 The top of Day > Today carries a one-line timeline: a thin track from 08:00 to 20:00 (widened to fit the day's timed items), event capsules in slate or well, reminder ticks, a lime now marker that moves each minute, and one caption ("Up next · Standup in 12m"). Hidden without calendar access or timed items.

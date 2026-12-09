@@ -1,0 +1,131 @@
+import AppKit
+import XCTest
+@testable import notchi
+
+@MainActor
+final class MascotTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_000_000)
+
+    private func fails(_ secondsAgo: [TimeInterval]) -> [Date] { secondsAgo.map { now.addingTimeInterval(-$0) } }
+
+    // MARK: Emotion
+
+    func testQuietSessionIsNeutral() {
+        XCTAssertEqual(MascotEmotion.derive(.init(), now: now), .neutral)
+    }
+
+    func testOneRecentFailureIsSad() {
+        XCTAssertEqual(MascotEmotion.derive(.init(failureTimes: fails([120])), now: now), .sad)
+        XCTAssertEqual(MascotEmotion.derive(.init(failureTimes: fails([400])), now: now), .neutral)
+    }
+
+    func testThreeFailuresInTenMinutesIsSob() {
+        XCTAssertEqual(MascotEmotion.derive(.init(failureTimes: fails([60, 300, 590])), now: now), .sob)
+        XCTAssertEqual(MascotEmotion.derive(.init(failureTimes: fails([60, 300, 700])), now: now), .sad)
+    }
+
+    func testBlockedOverTenMinutesIsSob() {
+        XCTAssertEqual(MascotEmotion.derive(.init(blockedSince: now.addingTimeInterval(-601)), now: now), .sob)
+        XCTAssertEqual(MascotEmotion.derive(.init(blockedSince: now.addingTimeInterval(-500)), now: now), .neutral)
+    }
+
+    func testCleanTurnIsHappyAndAStreakJustEndedIsElated() {
+        let ended = now.addingTimeInterval(-30)
+        XCTAssertEqual(MascotEmotion.derive(.init(lastTurnEndedAt: ended, lastTurnWasClean: true, cleanTurnStreak: 1), now: now), .happy)
+        XCTAssertEqual(MascotEmotion.derive(.init(lastTurnEndedAt: ended, lastTurnWasClean: true, cleanTurnStreak: 3), now: now), .elated)
+        let old = now.addingTimeInterval(-600)
+        XCTAssertEqual(MascotEmotion.derive(.init(lastTurnEndedAt: old, lastTurnWasClean: true, cleanTurnStreak: 5), now: now), .happy)
+    }
+
+    func testFailureOutranksAHappyTurn() {
+        let signals = MascotEmotion.Signals(failureTimes: fails([30]), lastTurnEndedAt: now.addingTimeInterval(-10), lastTurnWasClean: true, cleanTurnStreak: 4)
+        XCTAssertEqual(MascotEmotion.derive(signals, now: now), .sad)
+    }
+
+    func testSessionTracksCleanTurns() {
+        let session = SessionData(sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "s"), cwd: "/tmp")
+        for _ in 0..<3 {
+            session.updateProcessingState(isProcessing: true)
+            session.updateProcessingState(isProcessing: false)
+        }
+        XCTAssertEqual(session.cleanTurnStreak, 3)
+        XCTAssertEqual(session.mascotEmotion, .elated)
+        session.updateProcessingState(isProcessing: true)
+        session.recordPreToolUse(tool: "Bash", toolInput: nil, toolUseId: "t1")
+        session.recordPostToolUse(tool: "Bash", toolUseId: "t1", success: false)
+        session.updateProcessingState(isProcessing: false)
+        XCTAssertEqual(session.cleanTurnStreak, 0)
+        XCTAssertEqual(session.mascotEmotion, .sad)
+    }
+
+    // MARK: Sheet lookup
+
+    func testFallbackChain() {
+        let present: Set<String> = ["devin_working_neutral", "devin_idle_neutral", "devin_idle_sad", "devin_idle_happy"]
+        let lookup = { (emotion: MascotEmotion.Kind, task: MascotSheets.Task) in
+            MascotSheets.upstreamKey(family: "devin", task: task, emotion: emotion, exists: present.contains)
+        }
+        XCTAssertEqual(lookup(.sob, .working), "devin_working_neutral")
+        XCTAssertEqual(lookup(.sob, .idle), "devin_idle_sad")
+        XCTAssertEqual(lookup(.elated, .idle), "devin_idle_happy")
+        XCTAssertEqual(lookup(.happy, .waiting), "devin_idle_happy")
+        XCTAssertEqual(lookup(.happy, .sleeping), "devin_idle_neutral")
+    }
+
+    func testWaitingUsesTheAmberSheet() {
+        XCTAssertEqual(MascotSheets.assetName(forKey: "claude_waiting_sad"), "claude_waiting_sad_amber")
+        XCTAssertEqual(MascotSheets.upstreamKey(family: "codex", task: .waiting, emotion: .sob), "codex_waiting_sob")
+        XCTAssertEqual(MascotSheets.upstreamKey(family: "devin", task: .waiting, emotion: .sob), "devin_waiting_neutral")
+        XCTAssertEqual(MascotSheets.upstreamKey(family: "claude", task: .compacting, emotion: .sad), "claude_compacting_neutral")
+    }
+
+    func testFrameRates() {
+        XCTAssertEqual(MascotSheets.fps(key: "claude_working_neutral", task: .working), 4)
+        XCTAssertEqual(MascotSheets.fps(key: "claude_waiting_neutral", task: .waiting), 3)
+        XCTAssertEqual(MascotSheets.fps(key: "claude_idle_neutral", task: .idle), 3)
+        XCTAssertEqual(MascotSheets.fps(key: "claude_sleeping_neutral", task: .sleeping), 2)
+        XCTAssertEqual(MascotSheets.fps(key: "claude_compacting_neutral", task: .compacting), 6)
+        XCTAssertEqual(MascotSheets.fps(key: "claude_idle_elated", task: .idle), 7)
+        XCTAssertEqual(MascotSheets.fps(key: "codex_working_happy", task: .working), 7)
+    }
+
+    func testEveryReferencedAssetLoadsFromTheBundle() throws {
+        let bundle = Bundle(for: MascotSettings.self)
+        for name in MascotSheets.all.keys.sorted() {
+            let image = try XCTUnwrap(bundle.image(forResource: name), "missing asset \(name)")
+            if let sheet = MascotSheets.all[name], sheet.frames > 1 || sheet.width <= 64 {
+                XCTAssertEqual(Int(image.size.width), sheet.width * sheet.frames, name)
+                XCTAssertEqual(Int(image.size.height), sheet.height, name)
+            }
+        }
+        for kind in MascotKind.allCases {
+            if let family = kind.upstreamFamily {
+                XCTAssertNotNil(MascotSheets.upstreamKey(family: family, task: .working, emotion: .neutral))
+                XCTAssertNotNil(MascotSheets.sheet(forKey: "\(family)_idle_neutral"))
+            }
+        }
+    }
+
+    // MARK: Settings
+
+    func testDefaultsMapEachProviderToItsOwnMascot() {
+        let settings = MascotSettings(defaults: UserDefaults(suiteName: "mascot-defaults-\(UUID())")!)
+        XCTAssertTrue(settings.enabled)
+        XCTAssertEqual(settings.kind(for: .claude), .claude)
+        XCTAssertEqual(settings.kind(for: .codex), .codex)
+        XCTAssertEqual(settings.kind(for: .devin), .devin)
+        XCTAssertNil(settings.kind(for: nil))
+    }
+
+    func testChoicePersistsAndThemeCreatureTurnsTheMascotOff() {
+        let defaults = UserDefaults(suiteName: "mascot-choice-\(UUID())")!
+        let settings = MascotSettings(defaults: defaults)
+        settings.setChoice(.ferris, for: .codex)
+        settings.setChoice(nil, for: .devin)
+        XCTAssertEqual(MascotSettings(defaults: defaults).kind(for: .codex), .ferris)
+        XCTAssertNil(MascotSettings(defaults: defaults).kind(for: .devin))
+        settings.setEnabled(false)
+        XCTAssertNil(MascotSettings(defaults: defaults).kind(for: .codex))
+        XCTAssertFalse(MascotSettings.isEnabled(in: defaults))
+    }
+}

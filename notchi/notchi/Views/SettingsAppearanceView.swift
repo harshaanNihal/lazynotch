@@ -37,6 +37,8 @@ struct SettingsAppearanceView: View {
 
             NotchlessShapeSettingsView()
 
+            MascotSettingsView()
+
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             SettingsToggleRow(icon: "pip.exit", title: "Show ears when no agent is running", isOn: showSpriteWhenIdle, action: { showSpriteWhenIdle.toggle() })

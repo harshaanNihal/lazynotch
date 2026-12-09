@@ -97,6 +97,10 @@ struct GlowPet: View {
     var revealRank = 1
     /// When this agent began waiting; a needs-you badge shows a 1pt arc that closes over its first five minutes.
     var waitingSince: Date? = nil
+    /// The agent this creature stands for. With it, an enabled mascot is drawn in place of the theme avatar.
+    var provider: AgentProvider? = nil
+    var emotion: MascotEmotion.Kind = .neutral
+    var compacting = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -108,6 +112,9 @@ struct GlowPet: View {
     /// The mood `onChange` last saw. Until it catches up, a pending beat draws its first frame,
     /// so the update that changes the mood never shows the post-beat look.
     @State private var seenMood: PetMood?
+
+    /// Gallery previews carry a pack and no provider, so they keep the theme avatar.
+    private var mascot: MascotKind? { pack == nil ? MascotSettings.shared.kind(for: provider) : nil }
 
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
     static func animates(
@@ -219,10 +226,10 @@ struct GlowPet: View {
         let calm = reduceMotion || isAnimationPaused
 
         let bobMotion = Self.bob(for: motion)
-        let bob: CGFloat = mood == .needsYou ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
+        let bob: CGFloat = mood == .needsYou && mascot?.upstreamFamily == nil ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
         // Relit: the answered creature keeps its needs-you colour until the drop's midpoint, then cuts to lime.
         let shown: PetMood = style == .glow && mood == .working && beat.amber > 0.5 ? .needsYou : mood
-        let flipping = style == .monogram && mood == .needsYou && beat.flip < 1
+        let flipping = style == .monogram && mood == .needsYou && beat.flip < 1 && mascot == nil
         let flare = style == .glow ? beat.flare : 0
         let rise = risesFromBaseline && style == .sunDisc && mood == .needsYou ? beat.rise : 1
         // The dot clicks its badge out; every other style keeps the plain fade.
@@ -240,6 +247,8 @@ struct GlowPet: View {
                         newFace: face(mood, at: t, still: still, flare: 0),
                         oldFace: face(oldMood, at: t, still: still, flare: 0)
                     )
+                } else if let mascot {
+                    mascotFace(mascot, at: t)
                 } else {
                     face(shown, at: t, still: still, flare: flare, rise: rise)
                         .offset(y: (1 - rise) * size * 1.45)
@@ -250,7 +259,8 @@ struct GlowPet: View {
 
             // The offset sits outside the transition, so the dot's badge scales about its own centre.
             ZStack {
-            if mood == .needsYou {
+            // The upstream sheets draw their own amber "!"; the badge stays only to carry a count.
+            if mood == .needsYou && (mascot?.upstreamFamily == nil || needsYouCount > 1) {
                 Group {
                     if needsYouCount > 1 {
                         Text("\(min(needsYouCount, 9))")
@@ -440,6 +450,31 @@ struct GlowPet: View {
             .offset(y: asleepGlow ? size * 0.08 : 0)
     }
 
+    /// A mascot stands where the avatar would, with the same mood glow behind it.
+    private func mascotFace(_ kind: MascotKind, at t: Double) -> some View {
+        let resolved = ThemeStore.shared.resolved
+        let palette = pack?.palette ?? resolved.palette
+        let color = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
+        let strength: Double = switch resolved.glow {
+        case .off: 0
+        case .soft: 1
+        case .bright: 1.4
+        }
+        let wave = { (period: Double) in sin(t * 2 * .pi / period) }
+        let baseGlow: Double = switch mood {
+        case .needsYou: 0.75 + 0.2 * wave(1.6)
+        case .working: 0.55 + 0.3 * wave(2.4)
+        case .idle: 0.18 + 0.06 * wave(5)
+        case .asleep: 0.06
+        }
+        let glow = strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
+        return MascotView(
+            kind: kind, mood: mood, size: size, emotion: emotion, compacting: compacting,
+            color: color, eye: onBand ? palette.bandOnAccent : palette.onAccent
+        )
+        .shadow(color: color.opacity(glow), radius: size * glowSpread, y: size * glowSpread * 0.3)
+    }
+
     /// Three cuts across the lower half of the disc: a rising-sun silhouette.
     private func sunBands(_ bands: [SunBand]) -> some View {
         GeometryReader { geo in
@@ -497,6 +532,9 @@ struct FlockMember: Identifiable {
     let startedAt: Date?
     /// When a needs-you session began waiting; nil for agents seen only through Herdr or a process scan.
     var waitingSince: Date? = nil
+    var provider: AgentProvider? = nil
+    var emotion: MascotEmotion.Kind = .neutral
+    var compacting = false
     var caption: String? = nil
     var collision: String? = nil
     /// The collision caption for a column too narrow for `collision`.
@@ -992,7 +1030,8 @@ struct FlockStrip: View {
                 GlowPet(
                     mood: mood, size: 22 * panelScale, label: member.title, labelNumber: monogramNumber(for: member),
                     risesFromBaseline: risesFromBaseline, revealRank: revealRank(member),
-                    waitingSince: member.waitingSince
+                    waitingSince: member.waitingSince,
+                    provider: member.provider, emotion: member.emotion, compacting: member.compacting
                 )
                     .scaleEffect(petScale, anchor: .bottom)
                     // The sunrise replaces the pop's scale: the disc is already full size behind the baseline.
