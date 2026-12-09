@@ -3,13 +3,6 @@ import Observation
 
 nonisolated enum FocusKind: String, Sendable {
     case focus, rest
-
-    var duration: TimeInterval {
-        switch self {
-        case .focus: 25 * 60
-        case .rest: 5 * 60
-        }
-    }
 }
 
 nonisolated enum FocusPhase: Equatable, Sendable {
@@ -27,6 +20,7 @@ final class FocusTimer {
     nonisolated deinit {}
 
     static let defaultFocusMinutes = 25
+    static let restMinutes = 5
     nonisolated static let focusLengthMinutesKey = "focusLengthMinutes"
     nonisolated static let allowedFocusMinutes = [15, 25, 45, 60]
 
@@ -152,7 +146,7 @@ final class FocusTimer {
     private func duration(for kind: FocusKind) -> TimeInterval {
         switch kind {
         case .focus: TimeInterval(focusMinutes * 60)
-        case .rest: kind.duration
+        case .rest: TimeInterval(Self.restMinutes * 60)
         }
     }
 

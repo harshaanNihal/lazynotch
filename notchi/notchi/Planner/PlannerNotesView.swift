@@ -1,0 +1,120 @@
+import AppKit
+import SwiftUI
+
+struct PlannerNotesView: View {
+    @Bindable private var notes = PlannerNotes.shared
+    private let store = PlannerStore.shared
+    @State private var failedHint: String?
+    @Bindable private var dispatch = DispatchStore.shared
+    /// The agent just started from a line here, so its launch line shows under the Notes.
+    @State private var sentFromNotes = false
+    @State private var ticks: [NotesTaskTick] = []
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let linked = PlannerNotes.linkedLines(in: notes.text, links: notes.taskLinks)
+        let resolved = ThemeStore.shared.resolved
+        NotesTextView(
+            text: $notes.text,
+            linkedLines: linked,
+            doneIds: Set(store.linkedCompletion.filter(\.value).keys),
+            font: resolved.typography.nsFont(size: 13 * PanelTypography.fontScale(panelScale: panelScale)),
+            textColor: NSColor(TerminalColors.primaryText),
+            linkColor: NSColor(TerminalColors.secondaryText),
+            accessibilityLabel: String(localized: "Notes"),
+            onCommandReturn: convertLineToTask,
+            onSendLine: sendLineToAgent,
+            onOpenReminder: store.openReminder,
+            onTicks: { ticks = $0 }
+        )
+            .padding(6)
+            .overlay(alignment: .topLeading) {
+                if notes.text.isEmpty {
+                    Text(store.remindersAccess == .granted
+                         ? "Jot something down. Press ⌘↩ to turn a line into a task."
+                         : "Jot something down.")
+                        .panelFont(size: 13)
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .topLeading) { doneTicks }
+            .overlay(alignment: .bottomLeading) {
+                Group {
+                    if sentFromNotes, let progress = dispatch.progress, dispatch.isSending {
+                        LaunchLine(progress: progress)
+                    } else if sentFromNotes, dispatch.statusIsError, let status = dispatch.status {
+                        notesHint(status)
+                    } else if let failedHint {
+                        notesHint(failedHint)
+                    }
+                }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .allowsHitTesting(false)
+            }
+            .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
+            .onChange(of: notes.text) { _, _ in failedHint = nil }
+            .onChange(of: linked.map(\.reminderId), initial: true) { _, ids in store.watchLinkedReminders(Set(ids)) }
+            .onDisappear(perform: notes.saveNow)
+    }
+
+    /// A tick after each "→" line whose reminder is done; it pops in, or simply appears under Reduce Motion and Still.
+    private func notesHint(_ text: String) -> some View {
+        Text(text)
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.secondaryText)
+    }
+
+    private var doneTicks: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(ticks) { tick in
+                Image(systemName: "checkmark")
+                    .panelIcon(size: 9, weight: .bold)
+                    .foregroundColor(NightPalette.glowInk)
+                    .frame(width: 12 * panelScale, height: 12 * panelScale)
+                    .offset(x: tick.point.x + 3 * panelScale, y: tick.point.y - 6 * panelScale)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    .accessibilityLabel(String(localized: "\(tick.title) is done in Reminders"))
+            }
+        }
+        .padding(6)
+        .clipped()
+        .allowsHitTesting(false)
+        .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: ticks.map(\.id))
+    }
+
+    /// ⌘⇧↩: the line becomes a new Claude task, marked "⇢" as one undoable edit. The store announces how the launch ends.
+    private func sendLineToAgent(caret offset: Int) -> NotesCommandReturn {
+        let text = notes.text
+        let caret = String.Index(utf16Offset: min(offset, text.utf16.count), in: text)
+        guard let extraction = PlannerNotes.extractTaskFromLine(in: text, at: caret, marker: "⇢ ") else { return .ignored }
+        if let reason = dispatch.startFromNotes(extraction.taskTitle) {
+            failedHint = reason
+            AccessibilityNotification.Announcement(reason).post()
+            return .handled
+        }
+        sentFromNotes = true
+        return .replaced(text: extraction.newText, caret: extraction.newCaret.utf16Offset(in: extraction.newText))
+    }
+
+    private func convertLineToTask(caret offset: Int) -> NotesCommandReturn {
+        let text = notes.text
+        let caret = String.Index(utf16Offset: min(offset, text.utf16.count), in: text)
+        guard let extraction = PlannerNotes.extractTaskFromLine(in: text, at: caret) else {
+            return .ignored
+        }
+        guard let added = store.addReminder(title: extraction.taskTitle) else {
+            failedHint = store.remindersAccess == .granted
+                ? String(localized: "Couldn't save the task. Check Reminders and try again.")
+                : String(localized: "Allow Reminders in Day › Today to make tasks.")
+            return .handled
+        }
+        notes.link(line: extraction.taskTitle, toReminder: added.id)
+        return .replaced(text: extraction.newText, caret: extraction.newCaret.utf16Offset(in: extraction.newText))
+    }
+}
