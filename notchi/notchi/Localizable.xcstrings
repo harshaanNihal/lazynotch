@@ -30283,6 +30283,142 @@
           }
         }
       }
+    },
+    "Sending a line to an agent needs Dispatch on, with Herdr or tmux running." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch をオンにし、Herdr または tmux を実行すると、行をエージェントに送れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "행을 에이전트에 보내려면 Dispatch를 켜고 Herdr 또는 tmux를 실행해야 합니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi một dòng cho tác tử cần bật Dispatch và chạy Herdr hoặc tmux."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向代理发送一行需要开启 Dispatch，并运行 Herdr 或 tmux。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向代理傳送一行需要開啟 Dispatch，並執行 Herdr 或 tmux。"
+          }
+        }
+      }
+    },
+    "Start an agent from Dispatch once to choose a folder." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch で一度エージェントを開始してフォルダを選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch에서 에이전트를 한 번 시작해 폴더를 선택하세요."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy bắt đầu một tác tử từ Dispatch một lần để chọn thư mục."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先在 Dispatch 中启动一次代理以选择文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先在 Dispatch 中啟動一次代理以選擇資料夾。"
+          }
+        }
+      }
+    },
+    "An agent is already starting." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントはすでに起動中です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 이미 시작되고 있습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một tác tử đang khởi động."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有代理正在启动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有代理正在啟動。"
+          }
+        }
+      }
+    },
+    "Showing the new agent in Fleet" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいエージェントを Fleet に表示しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 에이전트를 Fleet에 표시하는 중"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang hiển thị tác tử mới trong Fleet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在 Fleet 中显示新代理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在 Fleet 中顯示新代理"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

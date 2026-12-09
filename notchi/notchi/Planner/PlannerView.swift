@@ -648,6 +648,9 @@ private struct PlannerNotesView: View {
     @Bindable private var notes = PlannerNotes.shared
     private let store = PlannerStore.shared
     @State private var failedHint: String?
+    @Bindable private var dispatch = DispatchStore.shared
+    /// The agent just started from a line here, so its launch line shows under the Notes.
+    @State private var sentFromNotes = false
     @State private var ticks: [NotesTaskTick] = []
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -664,6 +667,7 @@ private struct PlannerNotesView: View {
             linkColor: NSColor(TerminalColors.secondaryText),
             accessibilityLabel: String(localized: "Notes"),
             onCommandReturn: convertLineToTask,
+            onSendLine: sendLineToAgent,
             onOpenReminder: store.openReminder,
             onTicks: { ticks = $0 }
         )
@@ -682,7 +686,19 @@ private struct PlannerNotesView: View {
             }
             .overlay(alignment: .topLeading) { doneTicks }
             .overlay(alignment: .bottomLeading) {
-                if let failedHint {
+                if sentFromNotes, let progress = dispatch.progress, dispatch.isSending {
+                    LaunchLine(progress: progress)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                } else if sentFromNotes, dispatch.statusIsError, let status = dispatch.status {
+                    Text(status)
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                } else if let failedHint {
                     Text(failedHint)
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
@@ -715,6 +731,20 @@ private struct PlannerNotesView: View {
         .clipped()
         .allowsHitTesting(false)
         .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: ticks.map(\.id))
+    }
+
+    /// ⌘⇧↩: the line becomes a new Claude task, marked "⇢" as one undoable edit. The store announces how the launch ends.
+    private func sendLineToAgent(caret offset: Int) -> NotesCommandReturn {
+        let text = notes.text
+        let caret = String.Index(utf16Offset: min(offset, text.utf16.count), in: text)
+        guard let extraction = PlannerNotes.extractTaskFromLine(in: text, at: caret, marker: "⇢ ") else { return .ignored }
+        if let reason = dispatch.startFromNotes(extraction.taskTitle) {
+            failedHint = reason
+            AccessibilityNotification.Announcement(reason).post()
+            return .handled
+        }
+        sentFromNotes = true
+        return .replaced(text: extraction.newText, caret: extraction.newCaret.utf16Offset(in: extraction.newText))
     }
 
     private func convertLineToTask(caret offset: Int) -> NotesCommandReturn {

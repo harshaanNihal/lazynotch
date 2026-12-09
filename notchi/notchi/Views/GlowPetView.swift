@@ -729,6 +729,7 @@ struct FlockStrip: View {
     private var showsNames: Bool { members.count > 1 }
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.hatchNamespace) private var hatchNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var scrollState = ScrollState()
@@ -998,6 +999,10 @@ struct FlockStrip: View {
                     .transaction { if sunrising { $0.animation = nil } }
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
                     .modifier(MatchedLanding(id: landsJar ? Self.jarLandingId : nil, namespace: jarNamespace))
+                    .modifier(MatchedLanding(
+                        id: DispatchStore.shared.flightActive && DispatchStore.shared.hatchedSession?.id == member.id ? DispatchStore.hatchLandingId : nil,
+                        namespace: hatchNamespace
+                    ))
                     .padding(.bottom, (raised ? 6 : 0) * panelScale)
                     // Everything below the baseline is hidden until the sun has cleared it.
                     .mask {
