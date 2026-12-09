@@ -6,6 +6,19 @@ import XCTest
 final class EdgeGlowTests: XCTestCase {
     private let statuses: [EarReadout.Status] = [.needsYou, .done, .failed]
 
+    // MARK: - Preview
+
+    func testPreviewBypassesFilterAndReplacesBurstInFlight() throws {
+        try XCTSkipIf(NSScreen.screens.isEmpty)
+        XCTAssertFalse(EdgeGlowSettings(enabled: false, onNeedsYou: false).shouldFire(.needsYou, isMuted: true, holdFinishes: false))
+        let controller = EdgeGlowController.shared
+        controller.preview(.needsYou)
+        let first = controller.activePanelCount
+        XCTAssertGreaterThan(first, 0)
+        controller.preview(.failed)
+        XCTAssertEqual(controller.activePanelCount, first)
+    }
+
     // MARK: - Trigger filter
 
     func testOffNeverFires() {

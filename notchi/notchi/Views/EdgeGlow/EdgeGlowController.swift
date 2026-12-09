@@ -37,6 +37,14 @@ final class EdgeGlowController {
         burst(status, settings: settings)
     }
 
+    /// One burst with the saved look, for the settings screen: skips the on/off toggle, triggers, Focus, mute and rate limit,
+    /// and replaces any burst in flight. Reduce Motion and the Still style still apply inside `burst`.
+    func preview(_ status: EarReadout.Status) {
+        burst(status, settings: .load())
+    }
+
+    var activePanelCount: Int { panels.count }
+
     private func burst(_ status: EarReadout.Status, settings: EdgeGlowSettings) {
         tearDown()
         let screens = settings.allScreens
