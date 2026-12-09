@@ -331,6 +331,31 @@ final class ThemeTests: XCTestCase {
         }
     }
 
+    func testEveryAvatarStyleRendersForEveryMood() {
+        for style in AvatarStyle.allCases {
+            for glow in GlowStyle.allCases {
+                let pack = ThemePack(
+                    id: "t", displayName: "T", palette: ThemePack.night.palette,
+                    typography: ThemePack.night.typography, avatar: style,
+                    corners: .square, motion: .calm, voice: .plain, glow: glow, colorScheme: nil
+                )
+                for mood in [PetMood.needsYou, .working, .idle, .asleep] {
+                    let host = NSHostingView(rootView: GlowPet(mood: mood, size: 22, pack: pack, label: "claude"))
+                    host.layout()
+                    let fitting = host.fittingSize
+                    XCTAssertEqual(fitting.width, 22 * 1.3, accuracy: 1, "\(style) \(mood) width")
+                    XCTAssertEqual(fitting.height, 22 * 1.2, accuracy: 1, "\(style) \(mood) height")
+                }
+            }
+        }
+    }
+
+    func testLabPackResolvesByIdAndAlias() {
+        XCTAssertEqual(ThemePack.pack(id: "lab")?.id, "lab")
+        XCTAssertEqual(ThemePack.pack(id: "research-lab")?.id, "lab")
+        XCTAssertEqual(ThemePack.lab.avatar, .monogram)
+    }
+
     func testSharedThemeStoreIsIsolatedUnderXCTest() {
         XCTAssertEqual(ThemeStore.shared.packId, ThemePack.night.id)
         XCTAssertEqual(ThemeStore.shared.overrides, ThemeOverrides())

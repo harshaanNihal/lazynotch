@@ -21,10 +21,12 @@ struct NotchContentView: View {
     struct HeaderSpriteContent: Equatable {
         let state: NotchiState
         let isProcessing: Bool
+        var label: String? = nil
 
-        init(state: NotchiState, isProcessing: Bool = false) {
+        init(state: NotchiState, isProcessing: Bool = false, label: String? = nil) {
             self.state = state
             self.isProcessing = isProcessing
+            self.label = label
         }
     }
 
@@ -78,7 +80,7 @@ struct NotchContentView: View {
     private func spriteContent(for content: NotchSlotContent, side: NotchSide) -> HeaderSpriteContent? {
         let excluded = (side == .left ? rightContent : leftContent).spriteProvider
         if let session = sessionForSprite(content, excluding: excluded) {
-            return HeaderSpriteContent(state: session.state, isProcessing: session.isProcessing)
+            return HeaderSpriteContent(state: session.state, isProcessing: session.isProcessing, label: session.projectName)
         }
         return nil
     }
@@ -728,7 +730,8 @@ struct NotchContentView: View {
                 size: 15,
                 needsYouCount: needsYouCount,
                 glowSpread: 0.22,
-                onBand: true
+                onBand: true,
+                label: content.label
             )
             .overlay(alignment: .topLeading) {
                 if showBrokenHookDot {
