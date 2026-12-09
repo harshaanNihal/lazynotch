@@ -21,39 +21,12 @@ struct LiveQuotaConfirmationCard: View {
     let onCancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(provider.message)
-                .panelFont(size: 11)
-                .foregroundColor(TerminalColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 8) {
-                Button(action: onConfirm) {
-                    Text("Turn on live quota")
-                        .panelFont(size: 11, weight: .semibold)
-                        .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(NightPalette.glow))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Turn on live quota"))
-
-                Button(action: onCancel) {
-                    Text("Not now")
-                        .panelFont(size: 11, weight: .medium)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(TerminalColors.hoverBackground))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Not now"))
-            }
+        ConfirmationCard(
+            confirm: CapsuleButton(title: "Turn on live quota", kind: .primary, accessibilityLabel: String(localized: "Turn on live quota"), action: onConfirm),
+            cancel: CapsuleButton(title: "Not now", kind: .quiet, accessibilityLabel: String(localized: "Not now"), action: onCancel)
+        ) {
+            ConfirmationMessage(provider.message)
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
     }
 }
 
@@ -63,39 +36,24 @@ struct HookRemovalConfirmationCard: View {
     let onCancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("This removes NotchDeck's hooks from the config files listed below. Agents won't report to NotchDeck until you add the hooks again.")
-                .panelFont(size: 11)
-                .foregroundColor(TerminalColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 8) {
-                Button(role: .destructive, action: onConfirm) {
-                    Text("Remove")
-                        .panelFont(size: 11, weight: .semibold)
-                        .foregroundColor(NightPalette.ink)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(TerminalColors.red))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Remove all hooks"))
-
-                Button(action: onCancel) {
-                    Text("Cancel")
-                        .panelFont(size: 11, weight: .medium)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(TerminalColors.hoverBackground))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Cancel"))
-            }
+        ConfirmationCard(
+            confirm: CapsuleButton(title: "Remove", kind: .destructive, accessibilityLabel: String(localized: "Remove all hooks"), role: .destructive, action: onConfirm),
+            cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: onCancel)
+        ) {
+            ConfirmationMessage("This removes NotchDeck's hooks from the config files listed below. Agents won't report to NotchDeck until you add the hooks again.")
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
+    }
+}
+
+private struct ConfirmationMessage: View {
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .panelFont(size: 11)
+            .foregroundColor(TerminalColors.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -386,58 +344,34 @@ struct PrivacySettingsView: View {
     @ViewBuilder
     private var uninstallSection: some View {
         if showingUninstallConfirmation {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("This will remove:")
-                    .panelFont(size: 12, weight: .semibold)
-                    .foregroundColor(TerminalColors.primaryText)
+            ConfirmationCard(
+                confirm: CapsuleButton(title: "Uninstall everything", kind: .destructive, accessibilityLabel: String(localized: "Confirm uninstall"), action: performUninstall),
+                cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: { showingUninstallConfirmation = false })
+            ) {
+            Text("This will remove:")
+                .panelFont(size: 12, weight: .semibold)
+                .foregroundColor(TerminalColors.primaryText)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("• NotchDeck hooks from Claude, Codex, and Devin configs (never touches Never touch profiles or Claude Code logins)")
-                    Text("• NotchDeck's own Keychain entries (com.ruban.notchi)")
-                    Text("• ~/Library/Application Support/Notchi/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
-                    Text("• App preferences (com.ruban.notchi)")
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("• NotchDeck hooks from Claude, Codex, and Devin configs (never touches Never touch profiles or Claude Code logins)")
+                Text("• NotchDeck's own Keychain entries (com.ruban.notchi)")
+                Text("• ~/Library/Application Support/Notchi/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
+                Text("• App preferences (com.ruban.notchi)")
+            }
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+
+            Text("If you connected NotchDeck tools to Claude Code, also run the remove command shown in Providers → Account.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-                Text("If you connected NotchDeck tools to Claude Code, also run the remove command shown in Providers → Account.")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("Note: NotchDeck shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so this also removes upstream Notchi's settings if both were installed.")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(spacing: 8) {
-                    Button(action: performUninstall) {
-                        Text("Uninstall everything")
-                            .panelFont(size: 11, weight: .semibold)
-                            .foregroundColor(NightPalette.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(TerminalColors.red))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Confirm uninstall"))
-
-                    Button(action: { showingUninstallConfirmation = false }) {
-                        Text("Cancel")
-                            .panelFont(size: 11, weight: .medium)
-                            .foregroundColor(TerminalColors.secondaryText)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(TerminalColors.hoverBackground))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Cancel"))
-                }
+            Text("Note: NotchDeck shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so this also removes upstream Notchi's settings if both were installed.")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
         } else {
             Button(action: {
                 if reduceMotion || ThemeStore.shared.resolved.motion == .still {
