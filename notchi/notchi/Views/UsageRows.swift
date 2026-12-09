@@ -81,7 +81,7 @@ struct DevinNoQuotaPlanRowView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let planName {
                 Text("\(planName) plan")
-                    .panelFont(size: 14, weight: .semibold)
+                    .panelFont(size: 13, weight: .semibold)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
                     .layoutPriority(1)
@@ -109,7 +109,7 @@ struct ExtraUsageRowView: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("Extra usage")
-                    .panelFont(size: 14, weight: .semibold)
+                    .panelFont(size: 13, weight: .semibold)
                     .foregroundColor(TerminalColors.primaryText)
                     .lineLimit(1)
                     .layoutPriority(1)
@@ -137,7 +137,7 @@ struct CodexCreditsRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Extra usage")
-                .panelFont(size: 14, weight: .semibold)
+                .panelFont(size: 13, weight: .semibold)
                 .foregroundColor(TerminalColors.primaryText)
             HStack {
                 Text(String(localized: "\(CostStatFormatter.usd(remainingUSD)) remaining"))
