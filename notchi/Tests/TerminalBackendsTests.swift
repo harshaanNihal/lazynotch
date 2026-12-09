@@ -469,10 +469,10 @@ final class TerminalBackendsTests: XCTestCase {
     }
 
     func testRunProcessReportsExitStatusAndStdout() {
-        let ok = TerminalBackends.runProcess(executablePath: "/usr/bin/true", arguments: [])
+        let ok = runProcessWithStatus(executablePath: "/usr/bin/true", arguments: [])
         XCTAssertEqual(ok?.status, 0)
 
-        let fail = TerminalBackends.runProcess(executablePath: "/usr/bin/false", arguments: [])
+        let fail = runProcessWithStatus(executablePath: "/usr/bin/false", arguments: [])
         XCTAssertNotNil(fail)
         XCTAssertNotEqual(fail?.status, 0)
     }

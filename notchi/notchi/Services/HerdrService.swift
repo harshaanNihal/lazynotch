@@ -49,7 +49,7 @@ final class HerdrService {
     private(set) var unhookedAgents: [HerdrAgent] = []
 
     /// Agent kinds NotchDeck tracks via hooks; shown from Herdr only when matched by a non-excluded scan session.
-    nonisolated static let hookedKinds: Set<String> = ["claude", "codex", "devin"]
+    nonisolated static let hookedKinds = Set(AgentProvider.allCases.map(\.rawValue))
 
     nonisolated static let executablePath: String? = {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
@@ -83,11 +83,7 @@ final class HerdrService {
         }
     }
 
-    nonisolated private static func run(_ arguments: [String]) -> Data? {
-        run(arguments, timeout: 3)
-    }
-
-    nonisolated fileprivate static func run(_ arguments: [String], timeout: TimeInterval) -> Data? {
+    nonisolated fileprivate static func run(_ arguments: [String], timeout: TimeInterval = 3) -> Data? {
         guard let executablePath else { return nil }
         // Herdr finds its server from HOME; a GUI app's environment carries nothing else it needs.
         let environment = ["HOME": FileManager.default.homeDirectoryForCurrentUser.path, "PATH": "/usr/bin:/bin"]
@@ -97,47 +93,6 @@ final class HerdrService {
             environment: environment,
             commandTimeout: timeout
         )
-    }
-}
-
-import SwiftUI
-
-/// A one-line box that types a message into the agent's terminal pane and submits it.
-struct AgentReplyField: View {
-    let target: TerminalTarget
-    @State private var text = ""
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        HStack(spacing: 6) {
-            TextField("", text: $text, prompt: Text(String(localized: "Reply to this agent…")).foregroundColor(TerminalColors.dimmedText))
-                .textFieldStyle(.plain)
-                .panelFont(size: 12)
-                .foregroundColor(TerminalColors.primaryText)
-                .focused($isFocused)
-                .onSubmit(send)
-            Button(action: send) {
-                Image(systemName: "arrow.up")
-                    .panelFont(size: 11, weight: .bold)
-                    .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                    .frame(width: 20, height: 20)
-                    .background(Circle().fill(text.isEmpty ? NightPalette.slate : NightPalette.glow))
-            }
-            .buttonStyle(.plain)
-            .disabled(text.isEmpty)
-            .accessibilityLabel(String(localized: "Send to agent"))
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
-        .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
-            isFocused = true
-        }
-    }
-
-    private func send() {
-        TerminalBackends.reply(to: target, text: text)
-        text = ""
     }
 }
 
@@ -186,7 +141,7 @@ extension HerdrService {
         onStep: @Sendable (DispatchStep) -> Void = { _ in }
     ) async throws {
         guard executablePath != nil else { throw DispatchError.herdrMissing }
-        guard !excludedKeys().contains(account.key) else { throw DispatchError.accountExcluded }
+        guard !ClaudeAccountStore.excludedKeys().contains(account.key) else { throw DispatchError.accountExcluded }
         onStep(.tab)
         var create = ["tab", "create", "--cwd", directory.path, "--label", String(task.prefix(24)), "--no-focus"]
         if let configDir = configDirEnvironment(for: account.directory, home: FileManager.default.homeDirectoryForCurrentUser) {
@@ -202,9 +157,5 @@ extension HerdrService {
         }
         onStep(.task)
         guard run(["agent", "prompt", paneId, task], timeout: 10) != nil else { throw DispatchError.taskNotSent }
-    }
-
-    nonisolated private static func excludedKeys() -> Set<String> {
-        ClaudeAccountStore.excludedKeys()
     }
 }

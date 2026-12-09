@@ -243,9 +243,9 @@ nonisolated enum TerminalBackends {
                 guard let tmuxPath = resolveExecutable(named: "tmux") else { return }
                 let env = cleanEnvironment()
                 for args in tmuxFocusCommands(socket: socket, pane: pane) {
-                    _ = runProcess(executablePath: tmuxPath, arguments: args, environment: env)
+                    _ = runProcessWithStatus(executablePath: tmuxPath, arguments: args, environment: env)
                 }
-                if let clients = runProcess(
+                if let clients = runProcessWithStatus(
                     executablePath: tmuxPath,
                     arguments: tmuxListClientsArguments(socket: socket),
                     environment: env
@@ -261,7 +261,7 @@ nonisolated enum TerminalBackends {
         case .kitty(let listenOn, let windowId):
             Task.detached(priority: .userInitiated) {
                 guard let kittyPath = resolveExecutable(named: "kitty", extraPaths: kittyExtraPaths) else { return }
-                _ = runProcess(
+                _ = runProcessWithStatus(
                     executablePath: kittyPath,
                     arguments: kittyFocusArguments(listenOn: listenOn, windowId: windowId),
                     environment: cleanEnvironment()
@@ -271,7 +271,7 @@ nonisolated enum TerminalBackends {
         case .wezterm(let socket, let pane):
             Task.detached(priority: .userInitiated) {
                 guard let weztermPath = resolveExecutable(named: "wezterm", extraPaths: weztermExtraPaths) else { return }
-                _ = runProcess(
+                _ = runProcessWithStatus(
                     executablePath: weztermPath,
                     arguments: weztermFocusArguments(pane: pane),
                     environment: weztermEnvironment(socket: socket)
@@ -297,7 +297,7 @@ nonisolated enum TerminalBackends {
                 guard let tmuxPath = resolveExecutable(named: "tmux") else { return }
                 let env = cleanEnvironment()
                 for args in commands {
-                    guard let result = runProcess(executablePath: tmuxPath, arguments: args, environment: env),
+                    guard let result = runProcessWithStatus(executablePath: tmuxPath, arguments: args, environment: env),
                           result.status == 0 else { return }
                 }
             }
@@ -308,7 +308,7 @@ nonisolated enum TerminalBackends {
                 guard let weztermPath = resolveExecutable(named: "wezterm", extraPaths: weztermExtraPaths) else { return }
                 let env = weztermEnvironment(socket: socket)
                 for args in commands {
-                    guard let result = runProcess(executablePath: weztermPath, arguments: args, environment: env),
+                    guard let result = runProcessWithStatus(executablePath: weztermPath, arguments: args, environment: env),
                           result.status == 0 else { return }
                 }
             }
@@ -350,20 +350,6 @@ nonisolated enum TerminalBackends {
             return cleanEnvironment(extra: ["WEZTERM_UNIX_SOCKET": socket])
         }
         return cleanEnvironment()
-    }
-
-    static func runProcess(
-        executablePath: String,
-        arguments: [String],
-        environment: [String: String]? = nil,
-        commandTimeout: TimeInterval = 3
-    ) -> (status: Int32, stdout: Data)? {
-        runProcessWithStatus(
-            executablePath: executablePath,
-            arguments: arguments,
-            environment: environment,
-            commandTimeout: commandTimeout
-        )
     }
 
     private static func nonEmpty(_ value: String?) -> String? {
@@ -447,7 +433,7 @@ final class TmuxService {
             return false
         }
         let env = TerminalBackends.cleanEnvironment()
-        guard let versionResult = TerminalBackends.runProcess(
+        guard let versionResult = runProcessWithStatus(
             executablePath: tmuxPath,
             arguments: ["-V"],
             environment: env
@@ -457,7 +443,7 @@ final class TmuxService {
               isSupportedTmuxVersion(versionOutput) else {
             return false
         }
-        guard let sessionsResult = TerminalBackends.runProcess(
+        guard let sessionsResult = runProcessWithStatus(
             executablePath: tmuxPath,
             arguments: ["list-sessions"],
             environment: env
@@ -524,14 +510,14 @@ final class TmuxService {
         var versionOutput: String?
         var serverRunning = false
         if let tmuxPath {
-            if let versionResult = TerminalBackends.runProcess(
+            if let versionResult = runProcessWithStatus(
                 executablePath: tmuxPath,
                 arguments: ["-V"],
                 environment: env
             ), versionResult.status == 0 {
                 versionOutput = String(data: versionResult.stdout, encoding: .utf8)
             }
-            if let sessionsResult = TerminalBackends.runProcess(
+            if let sessionsResult = runProcessWithStatus(
                 executablePath: tmuxPath,
                 arguments: ["list-sessions"],
                 environment: env
@@ -551,7 +537,7 @@ final class TmuxService {
             claudePath: ClaudeCLIResolver.resolveExecutablePath()
         ).get()
 
-        guard let result = TerminalBackends.runProcess(
+        guard let result = runProcessWithStatus(
             executablePath: plan.executablePath,
             arguments: plan.arguments,
             environment: env,
