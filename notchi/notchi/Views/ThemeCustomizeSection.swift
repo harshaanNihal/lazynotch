@@ -51,6 +51,8 @@ struct ThemeCustomizeSection: View {
 
             ThemeColoursSection()
 
+            ChartColoursSection()
+
             if !store.overrides.isEmpty {
                 Button("Reset to \(pack.displayName) defaults") {
                     store.overrides = ThemeOverrides()
