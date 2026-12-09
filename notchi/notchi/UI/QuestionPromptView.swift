@@ -135,6 +135,8 @@ struct QuestionPromptView: View {
     let provider: AgentProvider
     let responseHint: String?
     let permissionRisk: (risk: PermissionRisk, reason: String)?
+    /// The request and namespace the chosen option morphs into its feed row through; nil without full motion.
+    let answerLanding: (requestId: String, namespace: Namespace.ID)?
     let onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)?
     let onAnswerInAgent: (() -> Void)?
     @State private var submitFailed = false
@@ -147,7 +149,16 @@ struct QuestionPromptView: View {
     @State private var isSubmitting = false
     @State private var focusedFreeTextQuestionIndex: Int?
     @State private var responseHintShakePhase: CGFloat = 0
+    /// Hold to allow: the row being held, and how far its amber sweep has filled.
+    @State private var holdingIndex: Int?
+    @State private var holdProgress: CGFloat = 0
+    @State private var holdTask: Task<Void, Never>?
+    @State private var keyUpMonitor: Any?
+    /// Two-step confirm: the row whose first click is waiting for a second.
+    @State private var armedIndex: Int?
+    @State private var armTask: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     private var motionOff: Bool { reduceMotion || ThemeStore.shared.resolved.motion == .still }
     private var pressAnimation: Animation? { Motion.press(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion) }
     private var hoverEase: Animation? { motionOff ? nil : .easeOut(duration: 0.12) }
@@ -157,6 +168,7 @@ struct QuestionPromptView: View {
         provider: AgentProvider = .claude,
         responseHint: String? = nil,
         permissionRisk: (risk: PermissionRisk, reason: String)? = nil,
+        answerLanding: (requestId: String, namespace: Namespace.ID)? = nil,
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
         onAnswerInAgent: (() -> Void)? = nil
     ) {
@@ -164,6 +176,7 @@ struct QuestionPromptView: View {
         self.provider = provider
         self.responseHint = responseHint
         self.permissionRisk = permissionRisk
+        self.answerLanding = answerLanding
         self.onSubmitAnswers = onSubmitAnswers
         self.onAnswerInAgent = onAnswerInAgent
     }
@@ -188,6 +201,10 @@ struct QuestionPromptView: View {
                 .padding(.bottom, 6)
             if let plan = current.planPreview {
                 planPreview(plan)
+                    .padding(.bottom, 6)
+            }
+            if let diff = current.diffPreview {
+                diffPeek(diff)
                     .padding(.bottom, 6)
             }
             optionsList
@@ -224,13 +241,26 @@ struct QuestionPromptView: View {
         .onChange(of: questions.map(\.question)) {
             resetAnswerState()
         }
+        .onChange(of: pressedOptionIndex) { _, index in
+            if let index, !confirmsTwice, current.options.indices.contains(index), isGuardedAllow(current.options[index].label) {
+                beginHold(index)
+            } else if holdingIndex != nil {
+                endHold()
+            }
+        }
+        .onDisappear { endHold(); disarm() }
         .onReceive(NotificationCenter.default.publisher(for: .notchiQuestionOptionShortcut)) { notification in
             guard let optionNumber = notification.object as? Int else { return }
             // Same rule as ⌘↩: a danger-classified permission can't be allowed with a single keystroke.
-            if isPermissionRequest, permissionRisk?.risk == .danger,
-               current.options.indices.contains(optionNumber - 1),
-               current.options[optionNumber - 1].label == PermissionRequestDecision.allowOnceLabel {
-                wiggleResponseHint()
+            // Holding its number key fills the sweep instead; the panel posts every repeat, so only the first press counts.
+            if current.options.indices.contains(optionNumber - 1),
+               isGuardedAllow(current.options[optionNumber - 1].label) {
+                guard let event = NSApp.currentEvent, event.type == .keyDown, !event.isARepeat else { return }
+                if confirmsTwice {
+                    confirmTwice(optionNumber - 1)
+                } else {
+                    holdKey(optionNumber - 1, keyCode: event.keyCode)
+                }
                 return
             }
             selectOption(index: optionNumber - 1)
@@ -346,6 +376,27 @@ struct QuestionPromptView: View {
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
     }
 
+    private func diffPeek(_ lines: [DiffPeek.Line]) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                let removed = line.kind == .removed
+                Text((removed ? "\u{2212} " : "+ ") + line.text)
+                    .panelFont(size: 10, design: .monospaced)
+                    .foregroundColor(removed ? TerminalColors.dimmedText : TerminalColors.green)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .accessibilityLabel(removed
+                        ? String(localized: "Removed: \(line.text)")
+                        : String(localized: "Added: \(line.text)"))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(6)
+        .background(NightPalette.well)
+        .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
+        .accessibilityElement(children: .contain)
+    }
+
     private var questionText: some View {
         Text(current.question)
             .panelFont(size: 12, weight: .medium)
@@ -360,8 +411,14 @@ struct QuestionPromptView: View {
                 let isFreeTextOption = PendingQuestion.isFreeTextOptionLabel(option.label)
 
                 if isInteractive, !isFreeTextOption {
+                    let isGuarded = isGuardedAllow(option.label)
                     Button {
-                        selectOption(index: index)
+                        // A held row answers when its sweep fills; the click that ends the hold must not answer early.
+                        if !isGuarded {
+                            selectOption(index: index)
+                        } else if confirmsTwice {
+                            confirmTwice(index)
+                        }
                     } label: {
                         highlightedOptionRow(
                             index: index,
@@ -369,10 +426,15 @@ struct QuestionPromptView: View {
                             isSelected: selectedOptionIndexesByQuestion[clampedIndex] == index,
                             isPressed: pressedOptionIndex == index
                         )
+                        .modifier(MatchedLanding(
+                            id: hasMultipleQuestions ? nil : answerLanding.map { SessionAnswer.landingId(requestId: $0.requestId, optionIndex: index) },
+                            namespace: answerLanding?.namespace
+                        ))
                     }
                     .buttonStyle(.plain)
                     .disabled(isSubmitting)
                     .simultaneousGesture(pressGesture(for: index))
+                    .accessibilityHint(isGuarded ? String(localized: "Needs a second click to allow") : "")
                 } else if isInteractive {
                     if editingFreeTextQuestionIndex == clampedIndex {
                         freeTextInputRow(index: index, option: option)
@@ -501,7 +563,8 @@ struct QuestionPromptView: View {
                 )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(option.label)
+                // Display only: answers match the option's own label.
+                Text(armedIndex == index ? String(localized: "Click again to allow") : option.label)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.primaryText)
                 if let description = option.description {
@@ -512,7 +575,14 @@ struct QuestionPromptView: View {
                 }
             }
 
-            if let shortcutSymbols = permissionShortcutSymbols(for: option.label) {
+            if isGuardedAllow(option.label), !confirmsTwice {
+                Spacer(minLength: 8)
+                Text("Hold to allow")
+                    .panelFont(size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .fixedSize()
+            } else if let shortcutSymbols = permissionShortcutSymbols(for: option.label) {
                 Spacer(minLength: 8)
                 HStack(spacing: 1) {
                     ForEach(shortcutSymbols, id: \.self) { symbol in
@@ -529,6 +599,15 @@ struct QuestionPromptView: View {
         .background(
             RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                 .fill(style.rowFill)
+                .overlay {
+                    if holdingIndex == index {
+                        // Light enough over the 22% tint that the label keeps its contrast at full sweep.
+                        Rectangle()
+                            .fill(accentColor.opacity(0.25))
+                            .scaleEffect(x: holdProgress, y: 1, anchor: .leading)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                         .stroke(style.stroke, lineWidth: style.strokeWidth)
@@ -639,6 +718,80 @@ struct QuestionPromptView: View {
             }
     }
 
+    /// Reduce Motion, Still and VoiceOver get a second click in place of the sweep.
+    private var confirmsTwice: Bool { motionOff || voiceOverEnabled }
+
+    static let holdDuration: TimeInterval = 0.6
+
+    /// A danger-rated permission's allow options need a deliberate act: a 0.6s hold, or two clicks.
+    static func needsDeliberateAllow(label: String, risk: PermissionRisk?) -> Bool {
+        risk == .danger
+            && (label == PermissionRequestDecision.allowOnceLabel || label == PermissionRequestDecision.allowAndRememberLabel)
+    }
+
+    private func isGuardedAllow(_ label: String) -> Bool {
+        isPermissionRequest && Self.needsDeliberateAllow(label: label, risk: permissionRisk?.risk)
+    }
+
+    private func beginHold(_ index: Int) {
+        holdTask?.cancel()
+        if holdingIndex != index { holdProgress = 0 }
+        holdingIndex = index
+        let remaining = Self.holdDuration * (1 - holdProgress)
+        withAnimation(.linear(duration: remaining)) { holdProgress = 1 }
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(remaining))
+            guard !Task.isCancelled, pressedOptionIndex == index else { return }
+            holdTask = nil
+            HapticService.shared.playToggle()
+            selectOption(index: index)
+        }
+    }
+
+    /// Drains whatever the sweep had filled; a completed hold has already answered.
+    private func endHold() {
+        holdTask?.cancel()
+        holdTask = nil
+        if let keyUpMonitor { NSEvent.removeMonitor(keyUpMonitor) }
+        keyUpMonitor = nil
+        withAnimation(motionOff ? nil : .easeOut(duration: 0.25)) { holdProgress = 0 }
+    }
+
+    /// The panel only forwards key-downs, so the matching key-up is watched for just as long as the hold.
+    private func holdKey(_ index: Int, keyCode: UInt16) {
+        if let keyUpMonitor { NSEvent.removeMonitor(keyUpMonitor) }
+        keyUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyUp) { event in
+            if event.keyCode == keyCode, pressedOptionIndex == index {
+                pressedOptionIndex = nil
+            }
+            return event
+        }
+        pressedOptionIndex = index
+    }
+
+    private func confirmTwice(_ index: Int) {
+        guard !isSubmitting else { return }
+        if armedIndex == index {
+            disarm()
+            selectOption(index: index)
+            return
+        }
+        armedIndex = index
+        AccessibilityNotification.Announcement(String(localized: "Click again to allow")).post()
+        armTask?.cancel()
+        armTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            armedIndex = nil
+        }
+    }
+
+    private func disarm() {
+        armTask?.cancel()
+        armTask = nil
+        armedIndex = nil
+    }
+
     private func selectOption(index optionIndex: Int) {
         guard !isSubmitting,
               let onSubmitAnswers,
@@ -747,6 +900,7 @@ struct QuestionPromptView: View {
     }
 
     private func showQuestion(at index: Int) {
+        disarm()
         currentIndex = min(max(0, index), questions.count - 1)
         hoveredOptionIndex = nil
         pressedOptionIndex = nil
@@ -777,6 +931,9 @@ struct QuestionPromptView: View {
         pressedOptionIndex = nil
         isSubmitting = false
         submitFailed = false
+        endHold()
+        disarm()
+        holdingIndex = nil
     }
 
     private func optionRow(

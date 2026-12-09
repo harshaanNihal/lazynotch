@@ -503,6 +503,8 @@ struct FlockMember: Identifiable {
     var collisionShort: String? = nil
     var helperCount: Int = 0
     var planFraction: String? = nil
+    /// The agent's todo list, which splits its time capsule into steps.
+    var plan: PlanProgress? = nil
     /// Found by process scan, so presence only: no activity, approvals or reply.
     var isUnhooked = false
 }
@@ -537,6 +539,106 @@ struct BlockedArc: View {
             .stroke(color, style: StrokeStyle(lineWidth: 1, lineCap: .round))
             .rotationEffect(.degrees(-90))
             .accessibilityHidden(true)
+    }
+}
+
+/// Splits the time capsule into one segment per plan step, keeping its total width, which still means time.
+enum PlanSegments {
+    static let gap: CGFloat = 1
+    static let minimumWidth: CGFloat = 2
+
+    /// Each segment's width, or nil when the steps can't each get `minimumWidth` and the capsule stays whole.
+    static func width(steps: Int, total: CGFloat) -> CGFloat? {
+        guard steps > 1 else { return nil }
+        let width = (total - gap * CGFloat(steps - 1)) / CGFloat(steps)
+        return width >= minimumWidth ? width : nil
+    }
+}
+
+/// The time capsule under a creature. With a plan, done steps are solid, later ones a 1pt line,
+/// and the current one breathes on the working creature's glow wave.
+private struct TimeCapsule: View {
+    let color: Color
+    let width: CGFloat
+    let plan: PlanProgress?
+    let breathes: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if let plan, let segment = PlanSegments.width(steps: plan.total, total: width) {
+            let currentStep = plan.current == nil ? nil : plan.completed
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !breathes || currentStep == nil)) { context in
+                let breath = breathes ? 0.75 + 0.25 * sin(context.date.timeIntervalSinceReferenceDate * 2 * .pi / 2.4) : 1
+                HStack(spacing: PlanSegments.gap) {
+                    ForEach(0..<plan.total, id: \.self) { step in
+                        Capsule()
+                            .fill(color)
+                            .frame(width: segment, height: step < plan.completed || step == currentStep ? 2 : 1)
+                            .opacity(step == currentStep ? breath : 1)
+                    }
+                }
+            }
+            .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: plan.completed)
+        } else {
+            Capsule()
+                .fill(color)
+                .frame(width: width, height: 2)
+        }
+    }
+}
+
+private struct FootAnchorKey: PreferenceKey {
+    static let defaultValue: [String: Anchor<CGPoint>] = [:]
+
+    static func reduce(value: inout [String: Anchor<CGPoint>], nextValue: () -> [String: Anchor<CGPoint>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// A Mist Ink thread sagging just under the ground between two creatures on the same file, the link glyph at its middle.
+/// It draws in on select; Reduce Motion fades it in without the draw, Still shows it at once.
+private struct TetherThread: View {
+    let from: CGPoint
+    let to: CGPoint
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
+    @State private var drawn: CGFloat = 0
+    @State private var shown = false
+
+    var body: some View {
+        // Starts below the time capsules so it can't read as their length, and sags into the gap above the names.
+        let drop = 2 * panelScale
+        let start = CGPoint(x: from.x, y: from.y + drop)
+        let end = CGPoint(x: to.x, y: to.y + drop)
+        let sag = 4 * panelScale
+        let control = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 + sag)
+        let middle = CGPoint(x: control.x, y: control.y - sag / 2)
+        ZStack {
+            Path { path in
+                path.move(to: start)
+                path.addQuadCurve(to: end, control: control)
+            }
+            .trim(from: 0, to: drawn)
+            .stroke(TerminalColors.secondaryText, style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            Image(systemName: "link")
+                .panelIcon(size: 8, weight: .semibold)
+                .foregroundColor(TerminalColors.red)
+                .position(middle)
+                .opacity(drawn)
+        }
+        .opacity(shown ? 1 : 0)
+        .onAppear {
+            let style = ThemeStore.shared.resolved.motion
+            if let draw = Motion.select(style, reduceMotion: reduceMotion) {
+                shown = true
+                withAnimation(draw) { drawn = 1 }
+            } else {
+                drawn = 1
+                withAnimation(style == .still ? nil : .easeInOut(duration: 0.25)) { shown = true }
+            }
+        }
     }
 }
 
@@ -614,6 +716,14 @@ struct FlockStrip: View {
     let members: [FlockMember]
     let selectedId: String?
     let onSelect: (String) -> Void
+    /// Shared with the empty state, so its sleeping creature can travel up into the first column.
+    var jarNamespace: Namespace.ID? = nil
+    /// The agents editing the collision banner's file: a thread joins them in place of their captions.
+    var tether: [String] = []
+    /// Bumped when the pointer enters the collision banner; tethered creatures hop once.
+    var hop = 0
+
+    static let jarLandingId = "sleeping-jar"
 
     /// One name per agent per viewport: a lone session already titles the feed below.
     private var showsNames: Bool { members.count > 1 }
@@ -709,9 +819,10 @@ struct FlockStrip: View {
     private var centredRow: some View {
         HStack(alignment: .bottom, spacing: 0) {
             ForEach(members) { member in
-                creature(member)
+                creature(member, landsJar: member.id == members.first?.id)
             }
         }
+        .overlayPreferenceValue(FootAnchorKey.self, tetherThreads)
         .frame(maxWidth: .infinity)
     }
 
@@ -726,6 +837,8 @@ struct FlockStrip: View {
                                 .id(member.id)
                         }
                     }
+                    // In the scroll content, so a thread to another page runs into the edge fade.
+                    .overlayPreferenceValue(FootAnchorKey.self, tetherThreads)
                 }
                 .scrollIndicators(.never)
                 .scrollClipDisabled()
@@ -832,11 +945,24 @@ struct FlockStrip: View {
         starts.indices.min { abs(starts[$0] - firstWhole) < abs(starts[$1] - firstWhole) } ?? 0
     }
 
+    /// Three or more agents on one file chain left to right, one thread per neighbouring pair.
+    private func tetherThreads(_ feet: [String: Anchor<CGPoint>]) -> some View {
+        GeometryReader { proxy in
+            let points = members.compactMap { member in feet[member.id].map { (member.id, proxy[$0]) } }
+            ForEach(Array(zip(points, points.dropFirst())), id: \.0.0) { from, to in
+                TetherThread(from: from.1, to: to.1)
+                    .id("\(from.0)|\(to.0)")
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     private func monogramNumber(for member: FlockMember) -> Int? {
         members.firstIndex { $0.id == member.id }.flatMap { MonogramLabel.numbers(for: members.map(\.title))[$0] }
     }
 
-    private func creature(_ member: FlockMember) -> some View {
+    private func creature(_ member: FlockMember, landsJar: Bool = false) -> some View {
         let mood = member.mood
         let isSelected = member.id == selectedId
         // Length is time: the shadow under a creature grows with how long its session has run.
@@ -852,6 +978,8 @@ struct FlockStrip: View {
         let petScale: CGFloat = raised ? 34.0 / 22 : 1
         let risesFromBaseline = resolved.packId == "neo-mirai"
         let sunrising = held == .sunrise
+        let isTethered = tether.contains(member.id)
+        let hops = isTethered && playsMoments
 
         return Button(action: { onSelect(member.id) }) {
             VStack(spacing: 3 * panelScale) {
@@ -866,6 +994,7 @@ struct FlockStrip: View {
                     // The sunrise replaces the pop's scale: the disc is already full size behind the baseline.
                     .transaction { if sunrising { $0.animation = nil } }
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
+                    .modifier(MatchedLanding(id: landsJar ? Self.jarLandingId : nil, namespace: jarNamespace))
                     .padding(.bottom, (raised ? 6 : 0) * panelScale)
                     // Everything below the baseline is hidden until the sun has cleared it.
                     .mask {
@@ -878,15 +1007,24 @@ struct FlockStrip: View {
                             Rectangle().padding(-60 * panelScale)
                         }
                     }
+                    .keyframeAnimator(initialValue: CGFloat(0), trigger: hop) { pet, lift in
+                        pet.offset(y: hops ? lift : 0)
+                    } keyframes: { _ in
+                        CubicKeyframe(-4 * panelScale, duration: 0.12)
+                        SpringKeyframe(0, duration: 0.28, spring: .snappy)
+                    }
                 // The shared ground line under every creature's feet, with its time shadow on it.
                 ZStack {
                     Rectangle()
                         .fill(NightPalette.slateDeep.opacity(0.5))
                         .frame(height: 1)
                     // Resting and asleep tones are dim, so they run full to hold 3:1 against the ground.
-                    Capsule()
-                        .fill((tint == .asleep ? PetMood.idle : tint).inkColor.opacity(tint == .idle || tint == .asleep ? 1 : 0.75))
-                        .frame(width: shadowWidth * panelScale, height: 2)
+                    TimeCapsule(
+                        color: (tint == .asleep ? PetMood.idle : tint).inkColor.opacity(tint == .idle || tint == .asleep ? 1 : 0.75),
+                        width: shadowWidth * panelScale,
+                        plan: member.plan,
+                        breathes: playsMoments && mood == .working
+                    )
                 }
                 .overlay {
                     if FlockMoment.liftsShadow(packId: resolved.packId) {
@@ -901,6 +1039,7 @@ struct FlockStrip: View {
                             .opacity(mood == .needsYou ? 0.14 : 0)
                     }
                 }
+                .anchorPreference(key: FootAnchorKey.self, value: .center) { isTethered ? [member.id: $0] : [:] }
                 .overlay {
                     if raking.contains(member.id) {
                         RakedArcs(color: PetMood.needsYou.color)
@@ -915,7 +1054,7 @@ struct FlockStrip: View {
                             .truncationMode(.middle)
                             .foregroundColor(nameColor(tint: tint, isSelected: isSelected, resolved: resolved))
                     }
-                    if let collision = member.collision {
+                    if let collision = member.collision, !isTethered {
                         // Wide type can't fit "same file": fall back to "file", then to the link icon alone.
                         ViewThatFits(in: .horizontal) {
                             collisionLabel(collision)
@@ -967,6 +1106,7 @@ struct FlockStrip: View {
                 member.caption,
                 member.helperCount > 0 ? Self.helperAccessibilityLabel(count: member.helperCount) : nil,
                 member.isUnhooked ? String(localized: "no hooks") : nil,
+                member.plan.map { String(localized: "step \(min($0.completed + 1, $0.total)) of \($0.total)") },
                 member.collision,
             ]
                 .compactMap { $0 }

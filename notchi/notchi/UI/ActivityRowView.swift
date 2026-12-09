@@ -80,3 +80,54 @@ struct ActivityRowView: View {
             .foregroundColor(isSuccess ? TerminalColors.secondaryText : TerminalColors.red)
     }
 }
+
+/// An answer sent from the question card, kept on record as one line in the feed.
+struct AnswerRowView: View {
+    let answer: SessionAnswer
+    @State private var markerCenterY: CGFloat = 10
+
+    var body: some View {
+        let isNeoMirai = NeoRail.isEnabled
+        let content = HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
+            Image(systemName: "arrow.turn.down.right")
+                .panelIcon(size: 9, weight: .semibold)
+                .foregroundColor(NightPalette.slate)
+                .frame(width: isNeoMirai ? NeoRail.gutterWidth : 5)
+                .trackNeoRailMarkerCenter($markerCenterY)
+                .accessibilityHidden(true)
+            Text(answer.text)
+                .panelFont(size: 12, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .padding(.vertical, 4)
+
+        if isNeoMirai {
+            content
+                .modifier(NeoRailSpineModifier(
+                    position: NeoRail.position(forAnswerId: answer.id),
+                    isFinished: true,
+                    markerClearance: NeoRail.markerClearance,
+                    markerCenterY: markerCenterY
+                ))
+        } else {
+            content
+        }
+    }
+}
+
+/// Pairs two views that hand over to each other, such as a card's option and the feed row its answer becomes;
+/// nil leaves the view as it is.
+struct MatchedLanding: ViewModifier {
+    let id: String?
+    let namespace: Namespace.ID?
+
+    func body(content: Content) -> some View {
+        if let id, let namespace {
+            content.matchedGeometryEffect(id: id, in: namespace)
+        } else {
+            content
+        }
+    }
+}

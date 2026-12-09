@@ -8,6 +8,8 @@ struct PendingQuestion {
     let options: [(label: String, description: String?)]
     /// The plan markdown an ExitPlanMode approval asks about.
     var planPreview: String? = nil
+    /// The changed lines of an Edit or Write request.
+    var diffPreview: [DiffPeek.Line]? = nil
 
     static func isFreeTextOptionLabel(_ label: String, localizedLabel: String = freeTextOptionLabel) -> Bool {
         let normalized = normalizedFreeTextLabel(label)
@@ -18,6 +20,31 @@ struct PendingQuestion {
 
     private static func normalizedFreeTextLabel(_ label: String) -> String {
         label.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    }
+}
+
+/// An answer sent from the question card, kept in the feed as one line.
+nonisolated struct SessionAnswer: Identifiable, Equatable, Sendable {
+    let id: String
+    let timestamp: Date
+    let text: String
+
+    /// Shared by the card's option row and the feed row it becomes, so one can morph into the other.
+    static func landingId(requestId: String, optionIndex: Int?) -> String {
+        "answer-\(requestId)-\(optionIndex.map(String.init) ?? "none")"
+    }
+
+    static func permissionText(decision: ApprovalDecision, tool: String?) -> String {
+        let tool = tool ?? String(localized: "Tool", comment: "Stands in for the tool's name in a permission request that doesn't give one.")
+        return switch decision {
+        case .allow: String(localized: "You allowed \(tool)")
+        case .allowRemember: String(localized: "You allowed \(tool) and saved the rule")
+        case .deny: String(localized: "You denied \(tool)")
+        }
+    }
+
+    static func questionText(answers: [String]) -> String {
+        answers.count == 1 ? String(localized: "You answered “\(answers[0])”") : String(localized: "You answered \(answers.count) questions")
     }
 }
 
@@ -42,6 +69,7 @@ final class SessionData: Identifiable {
     private(set) var lastActivity: Date
     private(set) var recentEvents: [SessionEvent] = []
     private(set) var recentAssistantMessages: [AssistantMessage] = []
+    private(set) var recentAnswers: [SessionAnswer] = []
     private(set) var lastUserPrompt: String?
     private(set) var lastUserPromptHasAttachments: Bool = false
     private(set) var lastUserPromptImageAttachments: [UserPromptImageAttachment] = []
@@ -83,6 +111,7 @@ final class SessionData: Identifiable {
     private static let maxTouchedFiles = 200
     nonisolated static let storedPromptMaxLength = 2000
     private static let maxAssistantMessages = 10
+    private static let maxAnswers = 5
     private static let sleepDelay: Duration = .seconds(300)
 
     var projectName: String {
@@ -519,6 +548,14 @@ final class SessionData: Identifiable {
 
     func clearRecentEvents() {
         recentEvents = []
+        recentAnswers = []
+    }
+
+    func recordAnswer(_ answer: SessionAnswer) {
+        recentAnswers.append(answer)
+        if recentAnswers.count > Self.maxAnswers {
+            recentAnswers.removeFirst(recentAnswers.count - Self.maxAnswers)
+        }
     }
 
     func insertRunningHelper(_ id: String) {

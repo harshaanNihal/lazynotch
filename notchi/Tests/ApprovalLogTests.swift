@@ -114,6 +114,9 @@ final class ApprovalLogTests: XCTestCase {
         XCTAssertTrue(r1)
         XCTAssertTrue(store.answerPendingQuestions(in: s1.session.sessionKey, selectedOptionIndexesByQuestion: [0: 0]))
         _ = await w1.value
+        // The answer lands in the feed under the id the card's option row morphs from.
+        XCTAssertEqual(s1.session.recentAnswers.last?.id, SessionAnswer.landingId(requestId: s1.requestId, optionIndex: 0))
+        XCTAssertEqual(s1.session.recentAnswers.last?.text, "You allowed Bash")
 
         // 2. User allow_remember
         let s2 = registerPermissionSession(

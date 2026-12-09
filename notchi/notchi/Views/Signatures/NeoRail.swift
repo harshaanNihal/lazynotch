@@ -99,12 +99,19 @@ enum NeoRail {
     }
 
     @MainActor
+    static func position(forAnswerId id: String) -> NeoRailPosition {
+        position(forItemId: id)
+    }
+
+    @MainActor
     private static func position(forItemId itemId: String) -> NeoRailPosition {
         guard let session = SessionStore.shared.effectiveSession else { return .standalone }
         let entries = session.recentEvents.map {
             NeoRailFeedEntry(id: "tool-\($0.id.uuidString)", timestamp: $0.timestamp, isFinished: $0.status != .running)
         } + session.recentAssistantMessages.map {
             NeoRailFeedEntry(id: "assistant-\($0.id)", timestamp: $0.timestamp, isFinished: true)
+        } + session.recentAnswers.map {
+            NeoRailFeedEntry(id: $0.id, timestamp: $0.timestamp, isFinished: true)
         }
         return position(for: itemId, in: entries) ?? .standalone
     }
