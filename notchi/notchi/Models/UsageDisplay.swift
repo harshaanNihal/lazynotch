@@ -53,6 +53,28 @@ nonisolated enum UsageMetrics {
         return paceFraction(resetDate: window.period.resetDate, length: length, now: now)
     }
 
+    /// Where a footer bar's pace mark sits: a tick at the share it will reach by reset, or past the end.
+    enum PaceMark: Equatable {
+        case tick(Double)
+        case pastEnd
+    }
+
+    /// Too early in a window, one burst projects far past the end, so the mark waits for a tenth of the window.
+    static let paceMarkMinimumElapsed = 0.1
+
+    /// Projects the average pace since the window opened to its reset. A recent-pace run-out (`runsOutBeforeReset`,
+    /// the same signal as the "left at this pace" text) always wins, so the bar never contradicts that text.
+    static func paceMark(
+        percentUsed: Int, resetDate: Date?, length: TimeInterval?, runsOutBeforeReset: Bool, now: Date = Date()
+    ) -> PaceMark? {
+        if runsOutBeforeReset { return .pastEnd }
+        guard percentUsed > 0,
+              let elapsed = paceFraction(resetDate: resetDate, length: length, now: now),
+              elapsed >= paceMarkMinimumElapsed else { return nil }
+        let projected = Double(percentUsed) / 100 / elapsed
+        return projected >= 1 ? .pastEnd : .tick(projected)
+    }
+
     static func periodDisplay(
         title: String, usage: QuotaPeriod?, isStale: Bool = false, length: TimeInterval? = nil, now: Date = Date()
     ) -> UsagePeriodDisplay? {

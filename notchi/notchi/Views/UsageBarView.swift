@@ -20,6 +20,8 @@ struct UsageBarView: View {
     var onConnect: (() -> Void)?
     var onRetry: (() -> Void)?
     var onOpenDetail: (() -> Void)?
+    /// The quota window's length, so the bar can mark where usage will stand at reset.
+    var periodLength: TimeInterval?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPulsing = false
@@ -43,7 +45,8 @@ struct UsageBarView: View {
         connectPrompt: LocalizedStringKey = "Click to show Claude usage",
         onConnect: (() -> Void)? = nil,
         onRetry: (() -> Void)? = nil,
-        onOpenDetail: (() -> Void)? = nil
+        onOpenDetail: (() -> Void)? = nil,
+        periodLength: TimeInterval? = nil
     ) {
         self.usage = usage
         self.hasUnlimitedCredits = hasUnlimitedCredits
@@ -64,6 +67,7 @@ struct UsageBarView: View {
         self.onConnect = onConnect
         self.onRetry = onRetry
         self.onOpenDetail = onOpenDetail
+        self.periodLength = periodLength
     }
 
     var showsUnlimitedCredits: Bool {
@@ -148,6 +152,29 @@ struct UsageBarView: View {
         return String(localized: "Resets in \(resetTime)")
     }
 
+    private var minutesLeftAtPace: Double? {
+        guard let usage, !isStale, let paceKey else { return nil }
+        return UsagePaceStore.shared.minutesLeft(key: paceKey, now: Date(), resetsAt: usage.resetDate)
+    }
+
+    var paceMark: UsageMetrics.PaceMark? {
+        guard let usage, !usage.isExpired, !isStale else { return nil }
+        return UsageMetrics.paceMark(
+            percentUsed: barFillPercentage,
+            resetDate: usage.resetDate,
+            length: periodLength,
+            runsOutBeforeReset: minutesLeftAtPace != nil
+        )
+    }
+
+    private var paceMarkAccessibilityValue: String {
+        switch paceMark {
+        case .tick(let fraction): String(localized: "On pace for \(Int((fraction * 100).rounded()))% by reset")
+        case .pastEnd: String(localized: "On pace to run out before reset")
+        case nil: ""
+        }
+    }
+
     var body: some View {
         if shouldShowConnectPlaceholder {
             Button(action: { onConnect?() }) {
@@ -194,13 +221,7 @@ struct UsageBarView: View {
                                 .foregroundColor(TerminalColors.dimmedText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
-                        } else if !isStale,
-                                  let paceKey,
-                                  let minutesLeft = UsagePaceStore.shared.minutesLeft(
-                                      key: paceKey,
-                                      now: Date(),
-                                      resetsAt: usage.resetDate
-                                  ) {
+                        } else if let minutesLeft = minutesLeftAtPace {
                             Text("• \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
                                 .panelFont(size: 10)
                                 .foregroundColor(TerminalColors.secondaryText)
@@ -269,6 +290,7 @@ struct UsageBarView: View {
             Button(action: onOpenDetail) { connectedView }
                 .buttonStyle(.plain)
                 .help(String(localized: "Open usage"))
+                .accessibilityValue(paceMarkAccessibilityValue)
         } else {
             connectedView
         }
@@ -302,10 +324,45 @@ struct UsageBarView: View {
                         .frame(width: geometry.size.width * Double(barFillPercentage) / 100)
                 }
             }
+            // An overlay, so the 8pt tick overhangs the 4pt track without growing it.
+            .overlay(alignment: .leading) {
+                switch paceMark {
+                case .tick(let fraction):
+                    Rectangle()
+                        .fill(TerminalColors.secondaryText)
+                        .frame(width: 1, height: 8)
+                        .offset(x: geometry.size.width * fraction - 0.5)
+                        .accessibilityHidden(true)
+                case .pastEnd:
+                    PaceHatch()
+                        .stroke(TerminalColors.secondaryText, lineWidth: 1)
+                        .frame(width: min(8, geometry.size.width))
+                        .clipShape(barShape)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityHidden(true)
+                case nil:
+                    EmptyView()
+                }
+            }
+            .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: paceMark)
         }
         .frame(height: 4)
     }
 
+}
+
+/// Diagonal hatching for the end of a track that the current pace runs past.
+private struct PaceHatch: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        var x = rect.minX - rect.height
+        while x < rect.maxX {
+            path.move(to: CGPoint(x: x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+            x += 2.5
+        }
+        return path
+    }
 }
 
 private struct RecoveryButtonStyle: ButtonStyle {

@@ -4,11 +4,13 @@ import SwiftUI
 enum ActivityItem: Identifiable {
     case tool(SessionEvent)
     case assistant(AssistantMessage)
+    case answer(SessionAnswer)
 
     var id: String {
         switch self {
         case .tool(let event): return "tool-\(event.id.uuidString)"
         case .assistant(let msg): return "assistant-\(msg.id)"
+        case .answer(let answer): return answer.id
         }
     }
 
@@ -16,6 +18,7 @@ enum ActivityItem: Identifiable {
         switch self {
         case .tool(let event): return event.timestamp
         case .assistant(let msg): return msg.timestamp
+        case .answer(let answer): return answer.timestamp
         }
     }
 }
@@ -49,6 +52,14 @@ struct ExpandedPanelView: View {
     @State private var selectedHooklessMemberId: String?
     /// Night's glows start covered when the panel opens and come up once the strip appears.
     @State private var flockGlowRevealed = false
+    /// The card's chosen option and the feed row it becomes share this.
+    @Namespace private var answerNamespace
+    /// Bumped by each answer sent from the card; switching sessions also changes the last answer, so it can't drive this.
+    @State private var sentAnswers = 0
+    /// The empty state's sleeping creature and the strip's first column share this.
+    @Namespace private var jarNamespace
+    /// Bumped when the pointer enters the collision banner, so the two creatures it names hop.
+    @State private var tetherHop = 0
 
     static let compactFeedMaxHeight: CGFloat = 320
 
@@ -187,7 +198,8 @@ struct ExpandedPanelView: View {
         guard let session = effectiveSession else { return [] }
         let toolItems = session.recentEvents.map { ActivityItem.tool($0) }
         let messageItems = session.recentAssistantMessages.map { ActivityItem.assistant($0) }
-        return (toolItems + messageItems).sorted { $0.timestamp < $1.timestamp }
+        let answerItems = session.recentAnswers.map { ActivityItem.answer($0) }
+        return (toolItems + messageItems + answerItems).sorted { $0.timestamp < $1.timestamp }
     }
 
     private var shouldShowSessionPicker: Bool {
@@ -362,6 +374,7 @@ struct ExpandedPanelView: View {
         // Built once per pass: each read sorts the sessions and walks their git roots.
         let collisions = activeCollisions
         let members = makeFlockMembers(collisions: collisions)
+        let banners = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots)
         return GeometryReader { geometry in
             ZStack {
                 if !showingSettings && SetupState.shared.isSetupShowing {
@@ -379,7 +392,10 @@ struct ExpandedPanelView: View {
                             FlockStrip(
                                 members: members,
                                 selectedId: selectedFlockMemberId,
-                                onSelect: selectFlockMember
+                                onSelect: selectFlockMember,
+                                jarNamespace: morphs ? jarNamespace : nil,
+                                tether: banners.first.flatMap { $0.severity == .file ? $0.sessionIds : nil } ?? [],
+                                hop: tetherHop
                             )
                             .modifier(GlowRevealModifier(progress: flockGlowRevealed || !revealsFlockGlow ? 1 : 0))
                             .onAppear(perform: revealFlockGlow)
@@ -395,7 +411,6 @@ struct ExpandedPanelView: View {
                         }
 
                         if visibleAuxPage == nil && !isShowingUsageDetail,
-                           case let banners = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots),
                            let bannerCollision = banners.first {
                             collisionBanner(bannerCollision, moreCount: banners.count - 1)
                                 .padding(.horizontal, 12)
@@ -473,6 +488,7 @@ struct ExpandedPanelView: View {
                         Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion || isAnimationPaused),
                         value: Self.needsYouIds(members)
                     )
+                    .animation(jarAnimation, value: members.isEmpty)
                 }
 
                 if showingSettings {
@@ -641,6 +657,7 @@ struct ExpandedPanelView: View {
                 }
             }
         }
+        .onHover { if $0 { tetherHop += 1 } }
     }
 
     private func showCollidingSessions(_ sessionIds: [String]) {
@@ -723,7 +740,8 @@ struct ExpandedPanelView: View {
                 collision: collisionCaption(for: session.id, in: collisions)?.long,
                 collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
                 helperCount: session.runningHelpers.count,
-                planFraction: session.planProgress?.fraction
+                planFraction: session.planProgress?.fraction,
+                plan: session.planProgress
             )
         }
         let herdrOnly = Self.herdrFlockMembers(
@@ -1003,7 +1021,8 @@ struct ExpandedPanelView: View {
                     withAnimation(motionOff ? nil : .spring(response: 0.35, dampingFraction: 0.85)) {
                         showingUsageDetail = true
                     }
-                } : nil
+                } : nil,
+                periodLength: state.period.length(for: state.provider)
             )
         }
     }
@@ -1163,6 +1182,10 @@ struct ExpandedPanelView: View {
                                             )
                                         }
                                             .id(item.id)
+                                    case .answer(let answer):
+                                        AnswerRowView(answer: answer)
+                                            .modifier(MatchedLanding(id: morphs ? answer.id : nil, namespace: answerNamespace))
+                                            .id(item.id)
                                     }
                                 }
 
@@ -1176,17 +1199,27 @@ struct ExpandedPanelView: View {
                                     let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? =
                                         effectiveSession?.pendingQuestionResponseContext == nil ? nil : { selectedOptionIndexesByQuestion, customAnswersByQuestion in
                                             guard let sessionKey = effectiveSession?.sessionKey else { return false }
-                                            return sessionStore.answerPendingQuestions(
+                                            let sent = sessionStore.answerPendingQuestions(
                                                 in: sessionKey,
                                                 selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
                                                 customAnswersByQuestion: customAnswersByQuestion
                                             )
+                                            if sent {
+                                                sentAnswers += 1
+                                                if let text = sessionStore.session(for: sessionKey)?.recentAnswers.last?.text {
+                                                    AccessibilityNotification.Announcement(text).post()
+                                                }
+                                            }
+                                            return sent
                                         }
                                     QuestionPromptView(
                                         questions: questions,
                                         provider: questionProvider,
                                         responseHint: Self.questionResponseHint(for: effectiveSession),
                                         permissionRisk: permissionRisk,
+                                        answerLanding: morphs
+                                            ? effectiveSession?.pendingQuestionResponseContext.map { ($0.requestId, answerNamespace) }
+                                            : nil,
                                         onSubmitAnswers: submitAnswers,
                                         onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
                                             ? { if let session = effectiveSession { TerminalJumpService.shared.jump(to: session) } }
@@ -1196,6 +1229,8 @@ struct ExpandedPanelView: View {
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            // Nearer than the strip's pop, so the card and its answer row move on select.
+                            .animation(answerAnimation, value: sentAnswers)
                         }
                         .frame(maxHeight: Self.feedMaxHeight(panelScale: panelScale))
                         .onScrollGeometryChange(for: FeedEdges.self) { geo in
@@ -1247,6 +1282,22 @@ struct ExpandedPanelView: View {
         }
     }
 
+    /// The chosen option morphs into its feed row only with full motion; Reduce Motion fades, Still swaps.
+    private var morphs: Bool { !motionOff }
+
+    /// The sleeping creature travels up into the strip on pop; Reduce Motion crossfades, Still swaps.
+    private var jarAnimation: Animation? {
+        let style = ThemeStore.shared.resolved.motion
+        if style == .still { return nil }
+        return reduceMotion ? .easeInOut(duration: 0.25) : Motion.pop(style, reduceMotion: isAnimationPaused)
+    }
+
+    private var answerAnimation: Animation? {
+        let style = ThemeStore.shared.resolved.motion
+        if style == .still { return nil }
+        return reduceMotion ? .easeInOut(duration: 0.2) : Motion.select(style, reduceMotion: isAnimationPaused)
+    }
+
     private var approvableSafePermissionCount: Int {
         SessionStore.approvableSafePermissionSessions(from: sessionStore.sortedSessions).count
     }
@@ -1295,10 +1346,25 @@ struct ExpandedPanelView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
+        // Each read walks the sessions' git roots, so it's read once.
+        let hasMembers = !flockMembers.isEmpty
+        return VStack(spacing: 8) {
+            if !hasMembers {
+                // Decorative: the text below says nothing is running.
+                VStack(spacing: 3 * panelScale) {
+                    GlowPet(mood: .asleep, size: 22 * panelScale)
+                        .frame(width: 22 * 1.3 * panelScale, height: 22 * 1.2 * panelScale, alignment: .bottom)
+                        .modifier(MatchedLanding(id: morphs ? FlockStrip.jarLandingId : nil, namespace: jarNamespace))
+                    Rectangle()
+                        .fill(NightPalette.slateDeep.opacity(0.5))
+                        .frame(width: 60 * panelScale, height: 1)
+                }
+                .padding(.bottom, 4 * panelScale)
+                .accessibilityHidden(true)
+            }
             // onAppear runs before the first frame, so this is set by the time anything draws.
             if let hooksInstalled {
-                let presenceOnly = hooksInstalled && !flockMembers.isEmpty
+                let presenceOnly = hooksInstalled && hasMembers
                 let title = presenceOnly
                     ? String(localized: "No activity from these agents yet")
                     : hooksInstalled ? String(localized: "Waiting for activity") : String(localized: "Hooks not installed")

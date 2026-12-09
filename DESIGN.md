@@ -166,7 +166,7 @@ Surfaces are flat and separate by tone: black band, night field, night well. The
 
 The **edge glow** is the second exception, opt-in and off by default: a soft light pours out from under the notch and runs both ways around the screen's own outline, meeting at the bottom centre, then fades (1.8s or 3s). It lies only inside the screen edge and passes under the black notch, never over the band. Colour follows meaning: needs-you amber (the only place amber appears), fault red for a failure, and for a finish the pack's alive ink or a slowly turning spectrum of the five accent colours, which is amber-free by construction. Under Reduce Motion or Still the outline fades in and out in place. It is held during Focus except for needs-you, and limited to one burst per 3s. Settings > Appearance > Edge glow sets triggers, colour, intensity, thickness, duration and screens.
 
-**The Length Is Time Rule.** A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%.
+**The Length Is Time Rule.** A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%. Its length always means time. When the agent keeps a todo list and every step can have at least 2pt, the capsule splits into one segment per step at the same total length: done steps solid, steps still to come a 1pt line, and the current step breathing with the working creature (held still under Reduce Motion and Still).
 
 ## Shapes
 

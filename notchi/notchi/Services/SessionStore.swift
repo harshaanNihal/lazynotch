@@ -726,6 +726,13 @@ final class SessionStore {
             return false
         }
 
+        let answerTexts = session.pendingQuestions.indices.compactMap { answers[session.pendingQuestions[$0].question] }
+        let singleOption = session.pendingQuestions.count == 1 && customAnswersByQuestion[0] == nil ? selectedOptionIndexesByQuestion[0] : nil
+        session.recordAnswer(SessionAnswer(
+            id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: singleOption),
+            timestamp: Date(),
+            text: SessionAnswer.questionText(answers: answerTexts)
+        ))
         session.clearPendingQuestions()
         session.updateTask(.working)
         return true
@@ -764,7 +771,8 @@ final class SessionStore {
             session: session,
             context: context,
             decision: decision.approvalDecision,
-            by: actor
+            by: actor,
+            optionIndex: optionIndex
         )
         session.clearPendingQuestions()
         session.updateTask(.working)
@@ -867,8 +875,14 @@ final class SessionStore {
         session: SessionData,
         context: PendingQuestionResponseContext,
         decision: ApprovalDecision,
-        by actor: ApprovalActor
+        by actor: ApprovalActor,
+        optionIndex: Int? = nil
     ) {
+        session.recordAnswer(SessionAnswer(
+            id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: optionIndex),
+            timestamp: Date(),
+            text: SessionAnswer.permissionText(decision: decision, tool: context.tool)
+        ))
         let effectiveCwd = context.cwd.isEmpty ? session.cwd : context.cwd
         let rawInput = context.toolInput?.mapValues(\.value)
         let risk = PermissionRisk.classify(
@@ -1150,7 +1164,8 @@ final class SessionStore {
             question: description ?? String(localized: "\(toolName) wants to proceed", comment: "A permission request for a tool call; the argument is the tool's name."),
             header: tool.map { String(localized: "Permission Request") + " · " + $0 } ?? String(localized: "Permission Request"),
             options: options,
-            planPreview: tool == "ExitPlanMode" ? (input?["plan"] as? String) : nil
+            planPreview: tool == "ExitPlanMode" ? (input?["plan"] as? String) : nil,
+            diffPreview: DiffPeek.lines(tool: tool, toolInput: input)
         )
     }
 
