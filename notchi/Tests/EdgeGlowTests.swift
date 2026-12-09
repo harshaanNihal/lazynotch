@@ -146,6 +146,29 @@ final class EdgeGlowTests: XCTestCase {
         XCTAssertFalse(limiter.admit(.done, now: start.addingTimeInterval(4)))
     }
 
+    func testLongBurstHoldsTheLimiterUntilItHasFaded() {
+        var limiter = EdgeGlowRateLimiter()
+        let start = Date(timeIntervalSinceReferenceDate: 1000)
+        let long = EdgeGlowTiming(.long, still: false).total
+        XCTAssertTrue(limiter.admit(.done, now: start, burstLength: long))
+        XCTAssertFalse(limiter.admit(.done, now: start.addingTimeInterval(3.2), burstLength: long))
+        XCTAssertFalse(limiter.admit(.done, now: start.addingTimeInterval(long + 0.29), burstLength: long))
+        XCTAssertTrue(limiter.admit(.done, now: start.addingTimeInterval(long + 0.3), burstLength: long))
+    }
+
+    func testClosedShapeRunsHugTheVisibleNotch() {
+        let rect = CGRect(x: 400, y: 800, width: 300, height: 38)
+        let halves = EdgeGlowGeometry.closedShapeHalves(rect)
+        XCTAssertEqual(halves.count, 2)
+        XCTAssertEqual(halves[0].first, CGPoint(x: rect.midX, y: rect.minY))
+        XCTAssertEqual(halves[1].first, CGPoint(x: rect.midX, y: rect.minY))
+        XCTAssertTrue(halves[0].contains(CGPoint(x: rect.maxX, y: rect.maxY)))
+        XCTAssertTrue(halves[1].contains(CGPoint(x: rect.minX, y: rect.maxY)))
+        XCTAssertEqual(halves[0].last!.x, rect.maxX + EdgeGlowGeometry.notchReach, accuracy: 0.01)
+        XCTAssertEqual(halves[1].last!.x, rect.minX - EdgeGlowGeometry.notchReach, accuracy: 0.01)
+        XCTAssertTrue(halves.joined().allSatisfy { $0.y >= rect.minY - 0.01 && $0.y <= rect.maxY + 0.01 })
+    }
+
     func testHigherPriorityTakesOverInsideTheInterval() {
         var limiter = EdgeGlowRateLimiter()
         let start = Date(timeIntervalSinceReferenceDate: 1000)

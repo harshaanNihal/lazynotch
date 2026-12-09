@@ -199,6 +199,7 @@ final class EarReadoutController {
     @ObservationIgnored private var previous: [String: EarSessionSnapshot]?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     @ObservationIgnored private var askTask: Task<Void, Never>?
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private let panelManager: NotchPanelManager
 
     init(panelManager: NotchPanelManager = .shared) {
@@ -223,8 +224,29 @@ final class EarReadoutController {
         apply(now: now)
     }
 
+    /// For the settings screen: collapses the panel, then plays "notchi · done" and "needs you". Skips the Live ears
+    /// setting, hold-finishes and suppression, and touches no sound, glow or Focus state.
+    func preview() {
+        previewTask?.cancel()
+        panelManager.collapse()
+        previewTask = Task { [weak self] in
+            // Let the panel finish closing so the ears widen from a settled notch.
+            try? await Task.sleep(for: .milliseconds(450))
+            for (status, hold) in [(EarReadout.Status.done, 2.2), (.needsYou, 3.0)] {
+                guard !Task.isCancelled, let self else { return }
+                let readout = EarReadout(sessionId: "preview", name: "notchi", status: status, now: Date())
+                queue = queue.offering(readout, holdFinishes: false, now: Date())
+                apply(now: Date())
+                try? await Task.sleep(for: .seconds(hold))
+            }
+            guard !Task.isCancelled, let self, current?.sessionId == "preview" else { return }
+            cancel()
+        }
+    }
+
     /// Hover or expanding wins: the ears go back to normal at once.
     func cancel() {
+        previewTask?.cancel()
         queue = EarQueue()
         apply(now: Date())
     }

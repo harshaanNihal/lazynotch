@@ -34,7 +34,7 @@ final class EdgeGlowController {
         let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
         guard settings.shouldFire(status, isMuted: isMuted, holdFinishes: holdFinishes),
               !AnimationVisibility.shared.isDisplayAsleep,
-              limiter.admit(status, now: now) else { return }
+              limiter.admit(status, now: now, burstLength: EdgeGlowTiming(settings.duration, still: Self.isStill).total) else { return }
         burst(status, settings: settings)
     }
 
@@ -42,6 +42,20 @@ final class EdgeGlowController {
     /// and replaces any burst in flight. Reduce Motion and the Still style still apply inside `burst`.
     func preview(_ status: EarReadout.Status, settings: EdgeGlowSettings = .load()) {
         burst(status, settings: settings)
+    }
+
+    private static var isStill: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || ThemeStore.shared.resolved.motion == .still
+    }
+
+    /// What the user sees of the closed notch on this screen, in screen-local points (y up), when it is wider than the
+    /// physical notch (ears showing). The notch panel sits above the glow, so the light has to follow that wider shape.
+    static func visibleClosedNotch(on screen: NSScreen, physical: CGSize) -> CGRect? {
+        let manager = NotchPanelManager.shared
+        let rect = manager.activeCollapsedRect
+        guard screen.hasNotch, !manager.isPillMode, rect.width > physical.width + 1,
+              screen.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) else { return nil }
+        return rect.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
     }
 
     var activePanelCount: Int { panels.count }
@@ -52,7 +66,7 @@ final class EdgeGlowController {
             ? NSScreen.screens
             : [ScreenSelector.shared.selectedScreen ?? NSScreen.main ?? NSScreen.screens.first].compactMap { $0 }
         let theme = ThemeStore.shared.resolved
-        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || theme.motion == .still
+        let still = Self.isStill
         let stops = EdgeGlowSettings.colors(for: status, preset: settings.preset, palette: theme.palette).map(EdgeGlowPaint.rgb)
         let core = (status == .done ? settings.preset.core : nil).map { [EdgeGlowPaint.rgb($0)] }
         let look = EdgeGlowLook(
@@ -87,10 +101,12 @@ final class EdgeGlowController {
         let bounds = CGRect(origin: .zero, size: frame.size)
         let realOutline = screen.displayOutline
         let outline = realOutline ?? NSBezierPath(roundedRect: bounds, xRadius: Self.fallbackCornerRadius, yRadius: Self.fallbackCornerRadius)
-        let notch = screen.notchSize
+        let physicalNotch = screen.notchSize
+        let closed = Self.visibleClosedNotch(on: screen, physical: physicalNotch)
+        let notch = closed?.size ?? physicalNotch
         let areas = look.settings.areas.resolved(hasNotch: screen.hasNotch && realOutline != nil)
         let runs = EdgeGlowArea.ordered.filter(areas.contains).compactMap { area in
-            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: notch.height).map { (area, $0) }
+            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: closed).map { (area, $0) }
         }
         guard !runs.isEmpty else { return nil }
 
@@ -397,12 +413,13 @@ enum EdgeGlowGeometry {
 
     /// The area as two runs that leave the notch (or the top centre) in opposite directions, in screen-local
     /// points with y up. Both start at the same point, so a pour and the travelling colour mirror each other.
-    static func halves(_ area: EdgeGlowArea, outline: NSBezierPath, size: CGSize, barHeight: CGFloat) -> [[CGPoint]]? {
+    static func halves(_ area: EdgeGlowArea, outline: NSBezierPath, size: CGSize, barHeight: CGFloat, closedNotch: CGRect? = nil) -> [[CGPoint]]? {
         if area == .topBar {
             let y = size.height - barHeight
             let start = CGPoint(x: size.width / 2, y: y)
             return [[start, CGPoint(x: size.width, y: y)], [start, CGPoint(x: 0, y: y)]]
         }
+        if area == .notch, let closedNotch { return closedShapeHalves(closedNotch) }
         guard let ring = ringHalves(outline: outline, midX: size.width / 2) else { return nil }
         guard area == .notch else { return ring }
         let top = outline.bounds.maxY
@@ -410,6 +427,20 @@ enum EdgeGlowGeometry {
             guard let rise = half.firstIndex(where: { $0.y >= top - 0.5 }) else { return half }
             return truncate(half, to: length(Array(half[...rise])) + notchReach)
         }
+    }
+
+    /// The visible closed notch (a flat top, straight sides, rounded bottom corners) as two runs from the middle of its
+    /// lower edge, down and round each corner, up the side, then out along the top edge by `notchReach`.
+    static func closedShapeHalves(_ rect: CGRect, cornerRadius: CGFloat = 14) -> [[CGPoint]] {
+        let r = min(cornerRadius, rect.width / 2, rect.height)
+        let corner = (0...6).map { step -> CGPoint in
+            let angle = CGFloat(step) / 6 * .pi / 2
+            return CGPoint(x: rect.maxX - r + r * sin(angle), y: rect.minY + r - r * cos(angle))
+        }
+        let toTop = [CGPoint(x: rect.midX, y: rect.minY)] + corner + [CGPoint(x: rect.maxX, y: rect.maxY)]
+        let run = truncate(toTop + [CGPoint(x: rect.maxX + notchReach, y: rect.maxY)], to: length(toTop) + notchReach)
+        let mirrored = run.map { CGPoint(x: 2 * rect.midX - $0.x, y: $0.y) }
+        return [run, mirrored]
     }
 
     /// The outline split at its centre line: from the highest crossing (the notch's lower edge, or the top centre)
