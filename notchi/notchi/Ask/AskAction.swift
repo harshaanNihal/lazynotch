@@ -136,14 +136,28 @@ nonisolated enum RewriteCommand: Equatable, Sendable {
     case focus(minutes: Int)
     case open(URL)
 
+    /// `> verb rest`: the lowercased verb and what follows it, with leading blanks dropped. Nil without the leading `>`.
+    static func split(_ line: String) -> (verb: String, rest: String)? {
+        var text = Substring(line).drop(while: \.isWhitespace)
+        guard text.first == ">" else { return nil }
+        text = text.dropFirst().drop(while: \.isWhitespace)
+        let verb = text.prefix(while: { !$0.isWhitespace })
+        return (verb.lowercased(), String(text.dropFirst(verb.count).drop(while: \.isWhitespace)))
+    }
+
+    /// The prompt line's footer: the commands it understands.
+    static func hint(canDispatch: Bool) -> String {
+        canDispatch
+            ? String(localized: "> agent <task>  ·  > task <text>  ·  > focus <minutes>  ·  > open <url>")
+            : String(localized: "> task <text>  ·  > focus <minutes>  ·  > open <url>")
+    }
+
     /// Nil for anything that isn't a well-formed command, which then runs as an instruction.
     init?(_ input: String) {
-        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.hasPrefix(">") else { return nil }
-        let parts = trimmed.dropFirst().split(maxSplits: 1, whereSeparator: \.isWhitespace)
-        guard parts.count == 2 else { return nil }
-        let argument = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
-        switch parts[0].lowercased() {
+        guard let (verb, rest) = Self.split(input) else { return nil }
+        let argument = rest.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !argument.isEmpty else { return nil }
+        switch verb {
         case "task":
             self = .task(argument)
         case "focus":

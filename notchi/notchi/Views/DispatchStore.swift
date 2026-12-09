@@ -14,13 +14,41 @@ nonisolated enum DispatchStep: Int, Sendable, CaseIterable {
         case .task: String(localized: "Task")
         }
     }
+}
 
-    var label: String {
+/// Where a dispatch opens its agent: a Herdr tab, or a tmux window when Herdr isn't running.
+nonisolated enum DispatchBackend: Sendable {
+    case herdr, tmux
+
+    @MainActor static var current: DispatchBackend? {
+        HerdrService.isAvailable ? .herdr : TmuxService.shared.isAvailable ? .tmux : nil
+    }
+
+    var opensNote: String {
         switch self {
-        case .worktree: String(localized: "Creating worktree…")
-        case .tab: String(localized: "Opening tab…")
-        case .claude: String(localized: "Starting Claude…")
-        case .task: String(localized: "Sending the task…")
+        case .herdr: String(localized: "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
+        case .tmux: String(localized: "Opens a tmux window in the folder, starts Claude under the profile, and sends the task.")
+        }
+    }
+
+    var startedNote: String {
+        switch self {
+        case .herdr: String(localized: "Started in a new Herdr tab. It joins the flock on its first event.")
+        case .tmux: String(localized: "Started in a new tmux window. It joins the flock on its first event.")
+        }
+    }
+
+    func checkReady() throws {
+        switch self {
+        case .herdr: guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
+        case .tmux: guard TmuxService.checkAvailability() else { throw TmuxDispatchError.noRunningServer }
+        }
+    }
+
+    func launch(task: String, directory: URL, account: ClaudeAccount, onStep: @escaping @Sendable (DispatchStep) -> Void) async throws {
+        switch self {
+        case .herdr: try await HerdrService.dispatch(task: task, directory: directory, account: account, onStep: onStep)
+        case .tmux: try TmuxService.dispatch(task: task, directory: directory, account: account)
         }
     }
 }
@@ -75,7 +103,6 @@ final class DispatchStore {
     var useNewWorktree = false
     private(set) var status: String?
     private(set) var statusIsError = false
-    private(set) var step: DispatchStep?
     /// The launch line's steps; kept after the dispatch ends so the line still reads as a record.
     private(set) var progress: LaunchProgress?
     /// The agent just started: its folder and when, so its first hook event can be matched to it.
@@ -162,43 +189,36 @@ final class DispatchStore {
     /// The prompt line's own draft is left as it was.
     func startFromNotes(_ line: String) -> String? {
         refreshOptions()
-        let defaults = UserDefaults.standard
         if let reason = Self.lineBlockReason(
-            showDispatch: defaults.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true,
-            backendAvailable: HerdrService.isAvailable || TmuxService.shared.isAvailable,
+            showDispatch: UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true,
+            backendAvailable: DispatchBackend.current != nil,
             accountKey: accountKey, excludedKeys: ClaudeAccountStore.excludedKeys(),
             hasDirectory: directory != nil, isSending: isSending
         ) { return reason }
-        let draft = task
-        task = line
-        send()
-        task = draft
+        launch(line, clearsDraft: false)
         return nil
     }
 
     func send() {
-        guard canSend, let directory, let account = accounts.first(where: { $0.key == accountKey }) else { return }
-        let text = trimmedTask
+        guard canSend else { return }
+        launch(trimmedTask, clearsDraft: true)
+    }
+
+    private func launch(_ text: String, clearsDraft: Bool) {
+        guard !isSending, let directory, let account = accounts.first(where: { $0.key == accountKey }) else { return }
         let shouldCreateWorktree = useNewWorktree && isInGitRepository
-        let useHerdr = HerdrService.isAvailable
+        let backend = DispatchBackend.current ?? .tmux
         isSending = true
         status = nil
         statusIsError = false
-        step = shouldCreateWorktree ? .worktree : .tab
         hatch = nil
-        var launch = LaunchProgress(usesWorktree: shouldCreateWorktree)
-        launch.advance(to: step ?? .tab)
-        progress = launch
+        progress = LaunchProgress(usesWorktree: shouldCreateWorktree)
         let startedAt = Date()
         Task {
             do {
                 let targetDirectory = try await Task.detached { () -> URL in
                     if shouldCreateWorktree {
-                        if useHerdr {
-                            guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
-                        } else {
-                            guard TmuxService.checkAvailability() else { throw TmuxDispatchError.noRunningServer }
-                        }
+                        try backend.checkReady()
                         guard !ClaudeAccountStore.excludedKeys().contains(account.key) else {
                             throw DispatchError.accountExcluded
                         }
@@ -206,27 +226,18 @@ final class DispatchStore {
                     }
                     return directory
                 }.value
-                advance(to: .tab)
+                progress?.advance(to: .tab)
                 try await Task.detached { [weak self] in
-                    if useHerdr {
-                        try await HerdrService.dispatch(task: text, directory: targetDirectory, account: account) { step in
-                            Task { @MainActor in self?.advance(to: step) }
-                        }
-                    } else {
-                        try TmuxService.dispatch(task: text, directory: targetDirectory, account: account)
+                    try await backend.launch(task: text, directory: targetDirectory, account: account) { step in
+                        Task { @MainActor in self?.progress?.advance(to: step) }
                     }
                 }.value
                 remember(directory)
                 progress?.finish()
                 hatch = (targetDirectory.path, startedAt)
                 // Keep anything typed while the dispatch was running.
-                if trimmedTask == text { task = "" }
-                finish(
-                    useHerdr
-                        ? String(localized: "Started in a new Herdr tab. It joins the flock on its first event.")
-                        : String(localized: "Started in a new tmux window. It joins the flock on its first event."),
-                    isError: false
-                )
+                if clearsDraft, trimmedTask == text { task = "" }
+                finish(backend.startedNote, isError: false)
             } catch {
                 progress?.fail(error.localizedDescription)
                 finish(error.localizedDescription, isError: true)
@@ -234,13 +245,7 @@ final class DispatchStore {
         }
     }
 
-    private func advance(to step: DispatchStep) {
-        self.step = step
-        progress?.advance(to: step)
-    }
-
     private func finish(_ message: String, isError: Bool) {
-        step = nil
         isSending = false
         statusIsError = isError
         status = message

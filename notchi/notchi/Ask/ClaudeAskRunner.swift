@@ -40,7 +40,6 @@ nonisolated enum ClaudeAskRunner {
     static let failureMessageLimit = 300
     private static let terminationGrace: TimeInterval = 5
 
-    /// The first account running notchi, never `~/.claude`: that profile is off limits to these calls.
     /// The first account running notchi that the user hasn't marked "Never touch".
     static func configDirectory(accountsWithNotchi: [URL], excludedKeys: Set<String>) -> URL? {
         accountsWithNotchi.first { !excludedKeys.contains(ClaudeAccountStore.key(for: $0)) }
