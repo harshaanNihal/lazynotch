@@ -1,133 +1,6 @@
 import AppKit
 import SwiftUI
 
-private struct InlineAnswerTextField: NSViewRepresentable {
-    static let baseFontSize: CGFloat = 10
-
-    @Binding var text: String
-    let isFocused: Bool
-    let panelScale: CGFloat
-    let onSubmit: (String) -> Void
-
-    private var scaledFontSize: CGFloat {
-        Self.baseFontSize * PanelTypography.fontScale(panelScale: panelScale)
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-
-    func makeNSView(context: Context) -> NSTextField {
-        let textField = SubmittingTextField(string: text)
-        textField.delegate = context.coordinator
-        textField.target = context.coordinator
-        textField.action = #selector(Coordinator.submitFromAction(_:))
-        textField.onSubmitText = { submittedText in
-            context.coordinator.submit(submittedText)
-        }
-        textField.isBezeled = false
-        textField.isBordered = false
-        textField.drawsBackground = false
-        textField.focusRingType = .none
-        textField.placeholderAttributedString = NSAttributedString(
-            string: String(localized: "Type answer"),
-            attributes: [.foregroundColor: NSColor(TerminalColors.dimmedText), .font: NSFont.systemFont(ofSize: scaledFontSize)]
-        )
-        textField.font = .systemFont(ofSize: scaledFontSize)
-        textField.textColor = NSColor(NightPalette.ink)
-        textField.lineBreakMode = .byTruncatingTail
-        textField.cell?.usesSingleLineMode = true
-        textField.cell?.wraps = false
-        textField.cell?.isScrollable = true
-        return textField
-    }
-
-    func updateNSView(_ textField: NSTextField, context: Context) {
-        context.coordinator.parent = self
-        textField.font = .systemFont(ofSize: scaledFontSize)
-        textField.textColor = NSColor(NightPalette.ink)
-        if let textField = textField as? SubmittingTextField {
-            textField.onSubmitText = { submittedText in
-                context.coordinator.submit(submittedText)
-            }
-        }
-
-        if textField.stringValue != text {
-            textField.stringValue = text
-        }
-
-        guard isFocused else { return }
-        Task { @MainActor in
-            guard textField.window?.firstResponder !== textField.currentEditor() else { return }
-            textField.window?.makeFirstResponder(textField)
-            textField.currentEditor()?.selectedRange = NSRange(location: textField.stringValue.count, length: 0)
-        }
-    }
-
-    final class Coordinator: NSObject, NSTextFieldDelegate {
-        var parent: InlineAnswerTextField
-
-        init(_ parent: InlineAnswerTextField) {
-            self.parent = parent
-        }
-
-        // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
-        nonisolated deinit {}
-
-        func controlTextDidChange(_ notification: Notification) {
-            guard let textField = notification.object as? NSTextField else { return }
-            parent.text = textField.stringValue
-        }
-
-        @objc func submitFromAction(_ sender: NSTextField) {
-            (sender as? SubmittingTextField)?.submitCurrentText(sender.stringValue)
-        }
-
-        func submit(_ submittedText: String) {
-            parent.text = submittedText
-            parent.onSubmit(submittedText)
-        }
-
-        func control(
-            _ control: NSControl,
-            textView: NSTextView,
-            doCommandBy commandSelector: Selector
-        ) -> Bool {
-            guard commandSelector == #selector(NSResponder.insertNewline(_:)) ||
-                commandSelector == #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)),
-                let textField = control as? SubmittingTextField
-            else {
-                return false
-            }
-            textField.submitCurrentText(textView.string)
-            return true
-        }
-    }
-
-    private final class SubmittingTextField: NSTextField {
-        var onSubmitText: ((String) -> Void)?
-        private var didSubmitCurrentEditingSession = false
-
-        // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
-        nonisolated deinit {}
-
-        func submitCurrentText(_ text: String) {
-            didSubmitCurrentEditingSession = true
-            onSubmitText?(text)
-        }
-
-        override func textDidEndEditing(_ notification: Notification) {
-            let movement = notification.userInfo?["NSTextMovement"] as? Int
-            if movement == NSReturnTextMovement, !didSubmitCurrentEditingSession {
-                submitCurrentText(currentEditor()?.string ?? stringValue)
-            }
-
-            didSubmitCurrentEditingSession = false
-            super.textDidEndEditing(notification)
-        }
-    }
-}
-
 struct QuestionPromptView: View {
     @Environment(\.panelScale) private var panelScale
 
@@ -141,8 +14,7 @@ struct QuestionPromptView: View {
     let onAnswerInAgent: (() -> Void)?
     @State private var submitFailed = false
     @State private var currentIndex = 0
-    @State private var selectedOptionIndexesByQuestion: [Int: Int] = [:]
-    @State private var customAnswersByQuestion: [Int: String] = [:]
+    @State private var answers = QuestionAnswers()
     @State private var editingFreeTextQuestionIndex: Int?
     @State private var hoveredOptionIndex: Int?
     @State private var pressedOptionIndex: Int?
@@ -428,7 +300,7 @@ struct QuestionPromptView: View {
                         highlightedOptionRow(
                             index: index,
                             option: option,
-                            isSelected: selectedOptionIndexesByQuestion[clampedIndex] == index,
+                            isSelected: answers.selectedOption(for: clampedIndex) == index,
                             isPressed: pressedOptionIndex == index
                         )
                         .modifier(MatchedLanding(
@@ -457,7 +329,7 @@ struct QuestionPromptView: View {
                                     label: option.label,
                                     description: freeTextDescription(for: clampedIndex)
                                 ),
-                                isSelected: customAnswersByQuestion[clampedIndex]?.isEmpty == false,
+                                isSelected: answers.custom(for: clampedIndex)?.isEmpty == false,
                                 isPressed: pressedOptionIndex == index
                             )
                         }
@@ -475,37 +347,45 @@ struct QuestionPromptView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func optionChrome(index: Int, isSelected: Bool, isPressed: Bool, holdProgress: CGFloat?, clearsPressOnExit: Bool) -> QuestionOptionChrome {
+        let isHovered = hoveredOptionIndex == index
+        return QuestionOptionChrome(
+            index: index,
+            style: QuestionOptionStyle(isHovered: isHovered, isSelected: isSelected, isPressed: isPressed, accent: accentColor, deepAccent: deepAccentColor),
+            sweepColor: accentColor,
+            holdProgress: holdProgress,
+            isHovered: isHovered,
+            isPressed: isPressed,
+            hoverEase: hoverEase,
+            pressAnimation: pressAnimation,
+            onHover: { isHovering in
+                if isHovering {
+                    hoveredOptionIndex = index
+                } else if hoveredOptionIndex == index {
+                    hoveredOptionIndex = nil
+                    if clearsPressOnExit { pressedOptionIndex = nil }
+                }
+            }
+        )
+    }
+
     private func freeTextInputRow(
         index: Int,
         option: (label: String, description: String?)
     ) -> some View {
         let questionIndex = clampedIndex
-        let answer = customAnswersByQuestion[questionIndex] ?? ""
-        let isHovered = hoveredOptionIndex == index
+        let answer = answers.custom(for: questionIndex) ?? ""
         let isSelected = !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let style = highlightedOptionStyle(isHovered: isHovered, isSelected: isSelected, isPressed: false)
 
         return HStack(alignment: .center, spacing: 9) {
-            Text("\(index + 1)")
-                .panelFont(size: 9, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                .frame(width: 20, height: 20)
-                .background(
-                    RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
-                        .fill(style.badgeFill)
-                )
-
             VStack(alignment: .leading, spacing: 3) {
                 Text(option.label)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.primaryText)
 
                 InlineAnswerTextField(text: Binding(
-                    get: { customAnswersByQuestion[questionIndex] ?? "" },
-                    set: { newValue in
-                        customAnswersByQuestion[questionIndex] = newValue
-                        selectedOptionIndexesByQuestion[questionIndex] = nil
-                    }
+                    get: { answers.custom(for: questionIndex) ?? "" },
+                    set: { answers.setCustom($0, for: questionIndex) }
                 ), isFocused: focusedFreeTextQuestionIndex == questionIndex, panelScale: panelScale) { submittedText in
                     submitFreeTextAnswer(submittedText, for: questionIndex)
                 }
@@ -526,30 +406,10 @@ struct QuestionPromptView: View {
             .accessibilityLabel(String(localized: "Submit answer"))
             .disabled(!isSelected || isSubmitting)
         }
-        .padding(.horizontal, 7 * panelScale)
-        .padding(.vertical, 5 * panelScale)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
-                .fill(style.rowFill)
-                .overlay(
-                    RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
-                        .stroke(style.stroke, lineWidth: style.strokeWidth)
-                )
-        )
-        .contentShape(RoundedRectangle(cornerRadius: themedRadius(8)))
-        .shadow(color: style.shadowColor, radius: style.shadowRadius, y: style.shadowYOffset)
-        .onHover { isHovering in
-            if isHovering {
-                hoveredOptionIndex = index
-            } else if hoveredOptionIndex == index {
-                hoveredOptionIndex = nil
-            }
-        }
+        .modifier(optionChrome(index: index, isSelected: isSelected, isPressed: false, holdProgress: nil, clearsPressOnExit: false))
         .onAppear {
             focusedFreeTextQuestionIndex = questionIndex
         }
-        .animation(hoverEase, value: isHovered)
     }
 
     private func highlightedOptionRow(
@@ -558,19 +418,7 @@ struct QuestionPromptView: View {
         isSelected: Bool = false,
         isPressed: Bool = false
     ) -> some View {
-        let isHovered = hoveredOptionIndex == index
-        let style = highlightedOptionStyle(isHovered: isHovered, isSelected: isSelected, isPressed: isPressed)
-
-        return HStack(alignment: .center, spacing: 9) {
-            Text("\(index + 1)")
-                .panelFont(size: 9, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                .frame(width: 20, height: 20)
-                .background(
-                    RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
-                        .fill(style.badgeFill)
-                )
-
+        HStack(alignment: .center, spacing: 9) {
             VStack(alignment: .leading, spacing: 2) {
                 // Display only: answers match the option's own label.
                 Text(armedIndex == index ? String(localized: "Click again to allow") : option.label)
@@ -602,110 +450,14 @@ struct QuestionPromptView: View {
                 .foregroundColor(TerminalColors.secondaryText)
             }
         }
-        .padding(.horizontal, 7 * panelScale)
-        .padding(.vertical, 5 * panelScale)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
-                .fill(style.rowFill)
-                .overlay {
-                    if holdingIndex == index {
-                        // Light enough over the 22% tint that the label keeps its contrast at full sweep.
-                        Rectangle()
-                            .fill(accentColor.opacity(0.25))
-                            .scaleEffect(x: holdProgress, y: 1, anchor: .leading)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
-                        .stroke(style.stroke, lineWidth: style.strokeWidth)
-                )
-        )
-        .contentShape(RoundedRectangle(cornerRadius: themedRadius(8)))
-        .shadow(color: style.shadowColor, radius: style.shadowRadius, y: style.shadowYOffset)
-        .brightness(isPressed ? 0.035 : 0)
-        .scaleEffect(isPressed && pressAnimation != nil ? 0.985 : 1, anchor: .center)
-        .onHover { isHovering in
-            if isHovering {
-                hoveredOptionIndex = index
-            } else if hoveredOptionIndex == index {
-                hoveredOptionIndex = nil
-                pressedOptionIndex = nil
-            }
-        }
-        .animation(hoverEase, value: isHovered)
-        .animation(pressAnimation, value: isPressed)
+        .modifier(optionChrome(index: index, isSelected: isSelected, isPressed: isPressed, holdProgress: holdingIndex == index ? holdProgress : nil, clearsPressOnExit: true))
     }
 
     private func freeTextDescription(for questionIndex: Int) -> String {
-        let answer = customAnswersByQuestion[questionIndex]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let answer = answers.custom(for: questionIndex)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return answer.isEmpty ? String(localized: "Type a custom answer") : answer
     }
 
-    private func highlightedOptionStyle(isHovered: Bool, isSelected: Bool, isPressed: Bool) -> (
-        rowFill: Color,
-        badgeFill: Color,
-        stroke: Color,
-        strokeWidth: CGFloat,
-        shadowColor: Color,
-        shadowRadius: CGFloat,
-        shadowYOffset: CGFloat
-    ) {
-        // Held in every state so the description text keeps its contrast; hover and press show in the stroke and badge.
-        let rowTint = 0.22
-        let rowFillOpacity: Double
-        let badgeFillOpacity: Double
-        let strokeOpacity: Double
-        let strokeWidth: CGFloat
-        let shadowOpacity: Double
-        let shadowRadius: CGFloat
-        let shadowYOffset: CGFloat
-
-        if isPressed {
-            rowFillOpacity = rowTint
-            badgeFillOpacity = 1
-            strokeOpacity = 0.7
-            strokeWidth = 1.25
-            shadowOpacity = 0.08
-            shadowRadius = 3
-            shadowYOffset = 1
-        } else if isHovered {
-            rowFillOpacity = rowTint
-            badgeFillOpacity = 1
-            strokeOpacity = isSelected ? 0.58 : 0.46
-            strokeWidth = isSelected ? 1.15 : 1
-            shadowOpacity = isSelected ? 0.16 : 0.14
-            shadowRadius = 5
-            shadowYOffset = 2
-        } else if isSelected {
-            rowFillOpacity = rowTint
-            badgeFillOpacity = 1
-            strokeOpacity = 0.34
-            strokeWidth = 1
-            shadowOpacity = 0.06
-            shadowRadius = 3
-            shadowYOffset = 1
-        } else {
-            rowFillOpacity = rowTint
-            badgeFillOpacity = 0.92
-            strokeOpacity = 0
-            strokeWidth = 1
-            shadowOpacity = 0
-            shadowRadius = 0
-            shadowYOffset = 2
-        }
-
-        return (
-            rowFill: accentColor.opacity(rowFillOpacity),
-            badgeFill: deepAccentColor.opacity(badgeFillOpacity),
-            stroke: accentColor.opacity(strokeOpacity),
-            strokeWidth: strokeWidth,
-            shadowColor: accentColor.opacity(shadowOpacity),
-            shadowRadius: shadowRadius,
-            shadowYOffset: shadowYOffset
-        )
-    }
 
     private static let pressDragTolerance: CGFloat = 8
 
@@ -829,46 +581,37 @@ struct QuestionPromptView: View {
         }
 
         submitFailed = false
-        selectedOptionIndexesByQuestion[clampedIndex] = optionIndex
-        customAnswersByQuestion[clampedIndex] = nil
+        answers.select(option: optionIndex, for: clampedIndex)
         editingFreeTextQuestionIndex = nil
         focusedFreeTextQuestionIndex = nil
+        _ = advanceOrSubmit(from: clampedIndex, onSubmitAnswers)
+    }
 
-        if !hasAnsweredAllQuestions {
+    /// Moves to the next unanswered question, or submits once all are answered. False only when a submit was refused.
+    private func advanceOrSubmit(from questionIndex: Int, _ onSubmitAnswers: ([Int: Int], [Int: String]) -> Bool) -> Bool {
+        if !answers.allAnswered(count: questions.count) {
             HapticService.shared.playNavigationTap()
-            if let nextIndex = nextUnansweredQuestionIndex(after: clampedIndex) {
+            if let nextIndex = answers.nextUnanswered(after: questionIndex, count: questions.count) {
                 showQuestion(at: nextIndex)
             }
-            return
+            return true
         }
 
         isSubmitting = true
-        let didSubmit = onSubmitAnswers(selectedOptionIndexesByQuestion, customAnswersByQuestion)
+        let didSubmit = onSubmitAnswers(answers.optionIndexes, answers.customAnswers)
         if didSubmit {
             HapticService.shared.playNavigationTap()
         } else {
             isSubmitting = false
             reportSubmitFailure()
         }
-    }
-
-    private var hasAnsweredAllQuestions: Bool {
-        questions.indices.allSatisfy(hasAnswer(for:))
-    }
-
-    private func hasAnswer(for questionIndex: Int) -> Bool {
-        if selectedOptionIndexesByQuestion[questionIndex] != nil { return true }
-        let trimmed = customAnswersByQuestion[questionIndex]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return !trimmed.isEmpty
+        return didSubmit
     }
 
     private func beginFreeTextEntry() {
         guard !isSubmitting, onSubmitAnswers != nil else { return }
         editingFreeTextQuestionIndex = clampedIndex
-        selectedOptionIndexesByQuestion[clampedIndex] = nil
-        if customAnswersByQuestion[clampedIndex] == nil {
-            customAnswersByQuestion[clampedIndex] = ""
-        }
+        answers.beginCustom(for: clampedIndex)
         focusedFreeTextQuestionIndex = clampedIndex
     }
 
@@ -881,28 +624,12 @@ struct QuestionPromptView: View {
             return
         }
 
-        customAnswersByQuestion[questionIndex] = answer
-        selectedOptionIndexesByQuestion[questionIndex] = nil
+        answers.setCustom(answer, for: questionIndex)
         editingFreeTextQuestionIndex = nil
         focusedFreeTextQuestionIndex = nil
-
-        if !hasAnsweredAllQuestions {
-            HapticService.shared.playNavigationTap()
-            if let nextIndex = nextUnansweredQuestionIndex(after: questionIndex) {
-                showQuestion(at: nextIndex)
-            }
-            return
-        }
-
-        isSubmitting = true
-        let didSubmit = onSubmitAnswers(selectedOptionIndexesByQuestion, customAnswersByQuestion)
-        if didSubmit {
-            HapticService.shared.playNavigationTap()
-        } else {
-            isSubmitting = false
+        if !advanceOrSubmit(from: questionIndex, onSubmitAnswers) {
             editingFreeTextQuestionIndex = questionIndex
             focusedFreeTextQuestionIndex = questionIndex
-            reportSubmitFailure()
         }
     }
 
@@ -927,24 +654,10 @@ struct QuestionPromptView: View {
         focusedFreeTextQuestionIndex = editingFreeTextQuestionIndex == currentIndex ? currentIndex : nil
     }
 
-    private func nextUnansweredQuestionIndex(after index: Int) -> Int? {
-        let count = questions.count
-        guard count > 0 else { return nil }
-
-        for offset in 1...count {
-            let candidate = (index + offset) % count
-            if !hasAnswer(for: candidate) {
-                return candidate
-            }
-        }
-
-        return nil
-    }
 
     private func resetAnswerState() {
         currentIndex = 0
-        selectedOptionIndexesByQuestion = [:]
-        customAnswersByQuestion = [:]
+        answers = QuestionAnswers()
         editingFreeTextQuestionIndex = nil
         focusedFreeTextQuestionIndex = nil
         hoveredOptionIndex = nil
