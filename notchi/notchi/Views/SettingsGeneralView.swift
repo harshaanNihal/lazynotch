@@ -16,12 +16,9 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
-    @AppStorage(AppSettings.holdSoundsDuringFocusKey) private var holdSoundsDuringFocus = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            SoundPickerView()
-
             SettingsRowView(icon: "keyboard", title: "Toggle panel") {
                 ShortcutRecorderView(
                     title: "Toggle panel",
@@ -92,8 +89,6 @@ struct SettingsGeneralView: View {
             })
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
-
-            SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
 
             SettingsToggleRow(icon: "power", title: "Launch at login", isOn: launchAtLogin, action: toggleLaunchAtLogin)
 

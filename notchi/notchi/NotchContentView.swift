@@ -528,7 +528,7 @@ struct NotchContentView: View {
             case "settings":
                 auxPage = nil
                 showingPanelSettings = true
-            case "settings-general", "settings-appearance", "settings-services", "settings-approvals", "settings-privacy":
+            case "settings-general", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
                 auxPage = nil
                 showingPanelSettings = true
                 settingsPath = [Self.debugSettingsScreen(note.object as? String ?? "")]
@@ -690,6 +690,7 @@ struct NotchContentView: View {
     private static func debugSettingsScreen(_ route: String) -> SettingsScreen {
         switch route {
         case "settings-appearance": .appearance
+        case "settings-alerts": .alerts
         case "settings-services": .localServices
         case "settings-approvals": .approvals
         case "settings-privacy": .privacy

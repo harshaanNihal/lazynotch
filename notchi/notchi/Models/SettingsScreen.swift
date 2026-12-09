@@ -1,6 +1,7 @@
 enum SettingsScreen: Equatable {
     case general
     case appearance
+    case alerts
     case themes
     case localServices
     case claudeAccount(id: String)

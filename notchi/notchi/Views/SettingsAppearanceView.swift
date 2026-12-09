@@ -5,7 +5,6 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
-    @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
 
     init(path: Binding<[SettingsScreen]> = .constant([])) {
         _path = path
@@ -45,16 +44,6 @@ struct SettingsAppearanceView: View {
             SettingsToggleRow(icon: "arrow.triangle.branch", title: "Show Git branch & PR", isOn: showGitBranchAndPullRequest, action: { showGitBranchAndPullRequest.toggle() })
 
             SettingsToggleRow(icon: "eye.slash", title: "Hide in fullscreen apps", isOn: hideInFullscreen, action: { hideInFullscreen.toggle() })
-
-            SettingsToggleRow(icon: "text.line.first.and.arrowtriangle.forward", title: "Live ears: show agent name and status beside the notch", isOn: liveEars, action: { liveEars.toggle() })
-
-            SettingsRowView(icon: "play.circle", title: "Preview ears") {
-                PanelPillButton(title: "Preview", systemImage: "play.fill") { EarReadoutController.shared.preview() }
-            }
-
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
-
-            EdgeGlowSettingsView()
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
