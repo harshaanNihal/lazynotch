@@ -5,6 +5,8 @@ struct UsageRingView: View {
     var isStale: Bool = false
     /// Names the window the ring shows, e.g. "Claude weekly · 95% · resets Fri 11:09 · in 2d".
     var windowLabel: String?
+    /// Where usage would stand at an even pace (0...1); draws a 1pt tick on the track there.
+    var paceFraction: Double? = nil
 
     private static let standardDiameter: CGFloat = 15
     private static let standardLineWidth: CGFloat = 3
@@ -65,6 +67,11 @@ struct UsageRingView: View {
                         ringColor,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                     )
+                if let paceFraction, !isStale {
+                    PaceTick(fraction: paceFraction, length: lineWidth + 1)
+                        .stroke(ThemeStore.shared.resolved.palette.bandInk, lineWidth: 1)
+                        .opacity(Double(drawProgress))
+                }
                 if let valueLabel {
                     Text(valueLabel)
                         .panelFont(size: Self.valueLabelFontSize, weight: .bold) { $0.monospacedDigit() }
@@ -86,8 +93,10 @@ struct UsageRingView: View {
     }
 
     private var accessibilityText: String {
-        if let windowLabel { return windowLabel }
-        return isUnlimited ? String(localized: "No spending cap") : String(localized: "\(clampedPercentage)% of usage limit used")
+        let base = windowLabel
+            ?? (isUnlimited ? String(localized: "No spending cap") : String(localized: "\(clampedPercentage)% of usage limit used"))
+        guard !isUnlimited, !isStale, UsageMetrics.isAheadOfPace(percentUsed: clampedPercentage, paceFraction: paceFraction) else { return base }
+        return String(localized: "\(base) · ahead of pace")
     }
 }
 
@@ -114,10 +123,26 @@ private struct UsageRingArc: Shape {
     }
 }
 
+/// A radial hairline across the ring's track at `fraction` of the way round.
+private struct PaceTick: Shape {
+    let fraction: Double
+    let length: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let radius = min(rect.width, rect.height) / 2
+        let angle = (-90 + 360 * min(max(fraction, 0), 1)) * .pi / 180
+        let direction = CGPoint(x: cos(angle), y: sin(angle))
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX + direction.x * (radius - length / 2), y: rect.midY + direction.y * (radius - length / 2)))
+        path.addLine(to: CGPoint(x: rect.midX + direction.x * (radius + length / 2), y: rect.midY + direction.y * (radius + length / 2)))
+        return path
+    }
+}
+
 #Preview {
     HStack(spacing: 12) {
         UsageRingView(content: .percentage(25))
-        UsageRingView(content: .percentage(65))
+        UsageRingView(content: .percentage(65), paceFraction: 0.4)
         UsageRingView(content: .percentage(95))
         UsageRingView(content: .percentage(100))
         UsageRingView(content: .unlimited)
