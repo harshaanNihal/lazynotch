@@ -493,16 +493,24 @@ struct NotchContentView: View {
 
             if isExpanded {
                 HStack {
-                    if shouldShowBackButton {
-                        backButton
-                            .padding(.leading, 15 * panelScale)
-                    } else {
+                    HStack(spacing: 8 * panelScale) {
+                        if shouldShowBackButton {
+                            backButton
+                                .padding(.leading, 15 * panelScale)
+                        } else {
+                            PanelHeaderButton(
+                                sfSymbol: isMuted ? "bell.slash" : "bell",
+                                label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
+                                action: toggleMute
+                            )
+                            .padding(.leading, 12 * panelScale)
+                        }
+                        // Pin keeps one slot, right of the bell or back button, on every screen.
                         PanelHeaderButton(
-                            sfSymbol: isMuted ? "bell.slash" : "bell",
-                            label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
-                            action: toggleMute
+                            sfSymbol: panelManager.isPinned ? "pin.fill" : "pin",
+                            label: pinButtonLabel,
+                            action: { panelManager.togglePin() }
                         )
-                        .padding(.leading, 12 * panelScale)
                     }
                     Spacer()
                     headerButtons
@@ -538,12 +546,6 @@ struct NotchContentView: View {
 
     private var headerButtons: some View {
         HStack(spacing: 8 * panelScale) {
-            // Pin keeps one slot, left of the gear, on every screen.
-            PanelHeaderButton(
-                sfSymbol: panelManager.isPinned ? "pin.fill" : "pin",
-                label: pinButtonLabel,
-                action: { panelManager.togglePin() }
-            )
             if !showingPanelSettings {
                 PanelHeaderButton(
                     sfSymbol: "gearshape",
@@ -556,7 +558,7 @@ struct NotchContentView: View {
                     }
                 )
             } else {
-                // The gear's slot stays reserved so Pin and Close don't move.
+                // The gear's slot stays reserved so Close doesn't move.
                 Color.clear.frame(width: PanelHeaderButton.baseSize * panelScale, height: PanelHeaderButton.baseSize * panelScale)
             }
             PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), action: { panelManager.collapse() })
