@@ -62,11 +62,30 @@ actor ConversationParser {
         }
     }
 
-    private var lastFileOffset: [String: UInt64] = [:]
-    private var seenMessageIds: [String: Set<String>] = [:]
-    private var seenEventIds: [String: Set<String>] = [:]
-    private var codexToolCallsById: [String: [String: CodexToolCall]] = [:]
-    private var extendedWindowSearchedStateKeys: Set<String> = []
+    private struct TranscriptCursor {
+        var offset: UInt64 = 0
+        var seenMessages: Set<String> = []
+        var seenEvents: Set<String> = []
+        var codexToolCalls: [String: CodexToolCall] = [:]
+        /// Survives truncation and position marks: the extended-window search runs once per session.
+        var searchedExtendedWindow = false
+    }
+
+    private struct UsageAccumulator {
+        var isFastMode: Bool?
+        var contextTokens: Int?
+        var peakContextTokens: Int?
+
+        mutating func fold(_ usage: (speed: String?, contextTokens: Int?)) {
+            if let speed = usage.speed { isFastMode = speed == "fast" }
+            if let tokens = usage.contextTokens {
+                contextTokens = tokens
+                peakContextTokens = max(peakContextTokens ?? 0, tokens)
+            }
+        }
+    }
+
+    private var cursors: [String: TranscriptCursor] = [:]
 
     private static let emptyResult = ParseResult(messages: [], interrupted: false, events: [])
     private static let newline = UInt8(ascii: "\n")
@@ -112,14 +131,12 @@ actor ConversationParser {
             return Self.emptyResult
         }
 
-        var currentOffset = lastFileOffset[stateKey] ?? 0
+        var cursor = cursors[stateKey] ?? TranscriptCursor()
 
-        if fileSize < currentOffset {
-            currentOffset = 0
-            seenMessageIds[stateKey] = []
-            seenEventIds[stateKey] = []
-            codexToolCallsById[stateKey] = [:]
+        if fileSize < cursor.offset {
+            cursor = TranscriptCursor(searchedExtendedWindow: cursor.searchedExtendedWindow)
         }
+        let currentOffset = cursor.offset
 
         if fileSize == currentOffset {
             return Self.emptyResult
@@ -144,12 +161,7 @@ actor ConversationParser {
         var messages: [AssistantMessage] = []
         var events: [ParsedSessionEvent] = []
         var interrupted = false
-        var isFastMode: Bool?
-        var contextTokens: Int?
-        var peakContextTokens: Int?
-        var seen = seenMessageIds[stateKey] ?? []
-        var seenEvents = seenEventIds[stateKey] ?? []
-        var codexToolCalls = codexToolCallsById[stateKey] ?? [:]
+        var usageFold = UsageAccumulator()
         let lines = newContent.components(separatedBy: "\n")
 
         for line in lines where !line.isEmpty {
@@ -161,18 +173,12 @@ actor ConversationParser {
                     interrupted = true
                 }
 
-                if let usage = Self.parseClaudeReplyUsage(from: line) {
-                    if let speed = usage.speed { isFastMode = speed == "fast" }
-                    if let tokens = usage.contextTokens {
-                        contextTokens = tokens
-                        peakContextTokens = max(peakContextTokens ?? 0, tokens)
-                    }
-                }
+                if let usage = Self.parseClaudeReplyUsage(from: line) { usageFold.fold(usage) }
 
                 guard let message = Self.parseClaudeAssistantMessage(from: line) else { continue }
-                guard !seen.contains(message.id) else { continue }
+                guard !cursor.seenMessages.contains(message.id) else { continue }
 
-                seen.insert(message.id)
+                cursor.seenMessages.insert(message.id)
                 messages.append(message)
 
             case .codex:
@@ -186,14 +192,14 @@ actor ConversationParser {
                 }
 
                 if let message = Self.parseCodexAssistantMessage(from: json, originalLine: line),
-                   !seen.contains(message.id) {
-                    seen.insert(message.id)
+                   !cursor.seenMessages.contains(message.id) {
+                    cursor.seenMessages.insert(message.id)
                     messages.append(message)
                 }
 
-                let parsedEvents = Self.parseCodexSessionEvents(from: json, toolCallsById: &codexToolCalls)
-                for event in parsedEvents where !seenEvents.contains(event.id) {
-                    seenEvents.insert(event.id)
+                let parsedEvents = Self.parseCodexSessionEvents(from: json, toolCallsById: &cursor.codexToolCalls)
+                for event in parsedEvents where !cursor.seenEvents.contains(event.id) {
+                    cursor.seenEvents.insert(event.id)
                     events.append(event)
                 }
 
@@ -202,28 +208,22 @@ actor ConversationParser {
             }
         }
 
-        lastFileOffset[stateKey] = currentOffset + UInt64(completeData.count)
-        seenMessageIds[stateKey] = seen
-        seenEventIds[stateKey] = seenEvents
-        codexToolCallsById[stateKey] = codexToolCalls
+        cursor.offset = currentOffset + UInt64(completeData.count)
+        cursors[stateKey] = cursor
 
         return ParseResult(
             messages: messages,
             interrupted: interrupted,
             events: events,
-            isFastMode: isFastMode,
-            contextTokens: contextTokens,
-            peakContextTokens: peakContextTokens
+            isFastMode: usageFold.isFastMode,
+            contextTokens: usageFold.contextTokens,
+            peakContextTokens: usageFold.peakContextTokens
         )
     }
 
     func resetState(for sessionKey: ProviderSessionKey) {
         let stateKey = Self.stateKey(for: sessionKey)
-        lastFileOffset.removeValue(forKey: stateKey)
-        seenMessageIds.removeValue(forKey: stateKey)
-        seenEventIds.removeValue(forKey: stateKey)
-        codexToolCallsById.removeValue(forKey: stateKey)
-        extendedWindowSearchedStateKeys.remove(stateKey)
+        cursors[stateKey] = nil
     }
 
     // Enough to reach the latest reply behind a few large tool results without reading whole transcripts.
@@ -236,20 +236,15 @@ actor ConversationParser {
     func markCurrentPosition(sessionKey: ProviderSessionKey, transcriptPath: String) -> ParseResult {
         let stateKey = Self.stateKey(for: sessionKey)
 
+        let searched = cursors[stateKey]?.searchedExtendedWindow ?? false
         guard let fileHandle = FileHandle(forReadingAtPath: transcriptPath) else {
-            lastFileOffset[stateKey] = 0
-            seenMessageIds[stateKey] = []
-            seenEventIds[stateKey] = []
-            codexToolCallsById[stateKey] = [:]
+            cursors[stateKey] = TranscriptCursor(searchedExtendedWindow: searched)
             return Self.emptyResult
         }
         defer { try? fileHandle.close() }
 
         let fileSize = (try? fileHandle.seekToEnd()) ?? 0
-        lastFileOffset[stateKey] = fileSize
-        seenMessageIds[stateKey] = []
-        seenEventIds[stateKey] = []
-        codexToolCallsById[stateKey] = [:]
+        cursors[stateKey] = TranscriptCursor(offset: fileSize, searchedExtendedWindow: searched)
 
         guard sessionKey.provider == .claude else { return Self.emptyResult }
         let tailStart = fileSize > Self.positionMarkTailBytes ? fileSize - Self.positionMarkTailBytes : 0
@@ -260,34 +255,28 @@ actor ConversationParser {
         }
 
         // A cut-off first line fails to parse and is skipped.
-        var isFastMode: Bool?
-        var contextTokens: Int?
-        var peakContextTokens: Int?
+        var usageFold = UsageAccumulator()
         for line in tailContent.components(separatedBy: "\n") where !line.isEmpty {
-            guard let usage = Self.parseClaudeReplyUsage(from: line) else { continue }
-            if let speed = usage.speed { isFastMode = speed == "fast" }
-            if let tokens = usage.contextTokens {
-                contextTokens = tokens
-                peakContextTokens = max(peakContextTokens ?? 0, tokens)
-            }
+            if let usage = Self.parseClaudeReplyUsage(from: line) { usageFold.fold(usage) }
         }
         // A compact can leave the reply that proved a 1M window outside the tail, so look once per session.
-        if (peakContextTokens ?? 0) <= SessionData.standardContextWindow,
-           extendedWindowSearchedStateKeys.insert(stateKey).inserted,
-           let extended = Self.firstContextTokens(
-               in: fileHandle,
-               upTo: fileSize,
-               above: SessionData.standardContextWindow
-           ) {
-            peakContextTokens = extended
+        if (usageFold.peakContextTokens ?? 0) <= SessionData.standardContextWindow, !searched {
+            cursors[stateKey]?.searchedExtendedWindow = true
+            if let extended = Self.firstContextTokens(
+                in: fileHandle,
+                upTo: fileSize,
+                above: SessionData.standardContextWindow
+            ) {
+                usageFold.peakContextTokens = extended
+            }
         }
 
         return ParseResult(
             messages: [],
             interrupted: false,
-            isFastMode: isFastMode,
-            contextTokens: contextTokens,
-            peakContextTokens: peakContextTokens
+            isFastMode: usageFold.isFastMode,
+            contextTokens: usageFold.contextTokens,
+            peakContextTokens: usageFold.peakContextTokens
         )
     }
 
