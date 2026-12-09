@@ -288,7 +288,7 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(TerminalColors.devinChartShades.first, TerminalColors.devinAccentDeep)
         XCTAssertEqual(
             CostSeries.providers.map(\.color),
-            [TerminalColors.claudeOrange, TerminalColors.codexAccent, TerminalColors.devinAccent]
+            [TerminalColors.claudeOrange, TerminalColors.codexAccent, TerminalColors.devinAccent, TerminalColors.antigravityAccent]
         )
     }
 

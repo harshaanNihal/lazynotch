@@ -139,7 +139,7 @@ struct CodexCreditsRowView: View {
                 .panelFont(size: 14, weight: .semibold)
                 .foregroundColor(TerminalColors.primaryText)
             HStack {
-                Text(String(localized: "\(String(format: "$%.2f", remainingUSD)) remaining"))
+                Text(String(localized: "\(CostStatFormatter.usd(remainingUSD)) remaining"))
                     .foregroundColor(TerminalColors.secondaryText)
                 Spacer()
             }
