@@ -3,8 +3,9 @@ import CoreImage
 import QuartzCore
 import SwiftUI
 
-/// A Siri-style light that pours out of the notch and runs both ways around the screen edge, then fades.
-/// Panels exist only for the length of a burst, so an idle glow costs nothing.
+/// A Siri-style light that pours out of the notch along the chosen areas (the notch outline, the menu bar's lower
+/// edge, the whole screen edge), with its colours travelling along the edge, then fades.
+/// Everything moves in Core Animation; panels exist only for the length of a burst, so an idle glow costs nothing.
 @MainActor
 final class EdgeGlowController {
     static let shared = EdgeGlowController()
@@ -39,8 +40,8 @@ final class EdgeGlowController {
 
     /// One burst with the saved look, for the settings screen: skips the on/off toggle, triggers, Focus, mute and rate limit,
     /// and replaces any burst in flight. Reduce Motion and the Still style still apply inside `burst`.
-    func preview(_ status: EarReadout.Status) {
-        burst(status, settings: .load())
+    func preview(_ status: EarReadout.Status, settings: EdgeGlowSettings = .load()) {
+        burst(status, settings: settings)
     }
 
     var activePanelCount: Int { panels.count }
@@ -52,15 +53,23 @@ final class EdgeGlowController {
             : [ScreenSelector.shared.selectedScreen ?? NSScreen.main ?? NSScreen.screens.first].compactMap { $0 }
         let theme = ThemeStore.shared.resolved
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || theme.motion == .still
-        let timing = EdgeGlowTiming(settings.duration, still: still)
-        let colors = EdgeGlowSettings.colors(for: status, mode: settings.colorMode, palette: theme.palette)
-            .map { NSColor($0).cgColor }
+        let stops = EdgeGlowSettings.colors(for: status, preset: settings.preset, palette: theme.palette).map(EdgeGlowPaint.rgb)
+        let core = (status == .done ? settings.preset.core : nil).map { [EdgeGlowPaint.rgb($0)] }
+        let look = EdgeGlowLook(
+            settings: settings,
+            timing: EdgeGlowTiming(settings.duration, still: still),
+            still: still,
+            stops: stops,
+            // The core takes a whitened tint so it reads as the hot centre of the light.
+            core: core ?? stops.map { EdgeGlowPaint.mix($0, .one, 0.3) },
+            twinkles: status == .done && settings.preset.twinkles && !still
+        )
 
-        panels = screens.compactMap { makePanel(on: $0, colors: colors, settings: settings, timing: timing, still: still) }
+        panels = screens.compactMap { makePanel(on: $0, look: look) }
         panels.forEach { $0.orderFrontRegardless() }
 
         teardownTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(timing.total + 0.1))
+            try? await Task.sleep(for: .seconds(look.timing.total + 0.1))
             guard !Task.isCancelled else { return }
             self?.tearDown()
         }
@@ -73,13 +82,17 @@ final class EdgeGlowController {
         panels = []
     }
 
-    private func makePanel(on screen: NSScreen, colors: [CGColor], settings: EdgeGlowSettings, timing: EdgeGlowTiming, still: Bool) -> NSPanel? {
+    private func makePanel(on screen: NSScreen, look: EdgeGlowLook) -> NSPanel? {
         let frame = screen.frame
-        let outline = screen.displayOutline ?? NSBezierPath(
-            roundedRect: CGRect(origin: .zero, size: frame.size),
-            xRadius: Self.fallbackCornerRadius, yRadius: Self.fallbackCornerRadius
-        )
-        guard let path = EdgeGlowGeometry.pourPath(outline: outline, width: frame.width) else { return nil }
+        let bounds = CGRect(origin: .zero, size: frame.size)
+        let realOutline = screen.displayOutline
+        let outline = realOutline ?? NSBezierPath(roundedRect: bounds, xRadius: Self.fallbackCornerRadius, yRadius: Self.fallbackCornerRadius)
+        let notch = screen.notchSize
+        let areas = look.settings.areas.resolved(hasNotch: screen.hasNotch && realOutline != nil)
+        let runs = EdgeGlowArea.ordered.filter(areas.contains).compactMap { area in
+            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: notch.height).map { (area, $0) }
+        }
+        guard !runs.isEmpty else { return nil }
 
         let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
@@ -92,7 +105,7 @@ final class EdgeGlowController {
         panel.hasShadow = false
         panel.isExcludedFromWindowsMenu = true
 
-        let view = NSView(frame: CGRect(origin: .zero, size: frame.size))
+        let view = NSView(frame: bounds)
         view.wantsLayer = true
         view.layerUsesCoreImageFilters = true
         panel.contentView = view
@@ -100,133 +113,368 @@ final class EdgeGlowController {
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let width = settings.thickness.visibleWidth
+        let painter = EdgeGlowPainter(look: look, bounds: bounds, notch: notch, scale: screen.backingScaleFactor)
         let glow = CALayer()
-        glow.frame = root.bounds
+        glow.frame = bounds
         glow.opacity = 0
-        // The screen clips the outer half of each stroke, so the light only ever lies inside the edge.
-        let bloom = strokeLayer(path, in: root.bounds, colors: colors, lineWidth: width * 6, blur: width * 2.5, opacity: settings.intensity.bloomOpacity)
-        let core = strokeLayer(path, in: root.bounds, colors: colors, lineWidth: width * 2, blur: width * 0.35, opacity: settings.intensity.coreOpacity)
-        glow.addSublayer(bloom.container)
-        glow.addSublayer(core.container)
+        for (area, halves) in runs {
+            glow.addSublayer(painter.area(area, halves: halves))
+        }
+        if look.twinkles {
+            for (index, (area, halves)) in runs.flatMap({ run in [run, run] }).enumerated() {
+                glow.addSublayer(painter.twinkle(area, halves: halves, second: index % 2 == 1))
+            }
+        }
         root.addSublayer(glow)
         CATransaction.commit()
 
-        glow.add(Self.opacityAnimation(timing, still: still), forKey: "fade")
-        if !still {
-            for mask in [bloom.mask, core.mask] {
-                mask.add(Self.pour("strokeStart", from: 0.5, to: 0, timing), forKey: "pourStart")
-                mask.add(Self.pour("strokeEnd", from: 0.5, to: 1, timing), forKey: "pourEnd")
-            }
-            if colors.count > 1 {
-                for gradient in [bloom.gradient, core.gradient] {
-                    gradient.add(Self.rotation(timing), forKey: "rotate")
-                }
-            }
-        }
+        glow.add(painter.envelope(), forKey: "fade")
         return panel
     }
+}
 
-    private func strokeLayer(
-        _ path: CGPath, in bounds: CGRect, colors: [CGColor], lineWidth: CGFloat, blur: CGFloat, opacity: Float
-    ) -> (container: CALayer, gradient: CAGradientLayer, mask: CAShapeLayer) {
-        // Draw past the screen edge so the blur has the outer half to average with; otherwise the light dims
-        // right at the bezel. The window clips the overflow.
-        let pad = lineWidth / 2 + blur * 3
-        let frame = bounds.insetBy(dx: -pad, dy: -pad)
-        var shift = CGAffineTransform(translationX: pad, y: pad)
+/// Everything one burst needs to draw, resolved once for all screens.
+struct EdgeGlowLook {
+    let settings: EdgeGlowSettings
+    let timing: EdgeGlowTiming
+    let still: Bool
+    let stops: [SIMD3<Double>]
+    let core: [SIMD3<Double>]
+    let twinkles: Bool
+}
 
-        let mask = CAShapeLayer()
-        mask.frame = CGRect(origin: .zero, size: frame.size)
-        mask.path = path.copy(using: &shift)
-        mask.fillColor = nil
-        mask.strokeColor = NSColor.black.cgColor
-        mask.lineWidth = lineWidth
-        mask.lineJoin = .round
-        mask.lineCap = .round
-
-        let gradient = CAGradientLayer()
-        gradient.type = .conic
-        gradient.frame = CGRect(origin: .zero, size: frame.size)
-        gradient.colors = colors.count > 1 ? colors + [colors[0]] : [colors[0], colors[0]]
-        gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
-        gradient.endPoint = CGPoint(x: 0.5, y: 0)
-        gradient.mask = mask
-
-        let container = CALayer()
-        container.frame = frame
-        container.opacity = opacity
-        container.filters = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: blur]).map { [$0] }
-        container.addSublayer(gradient)
-        return (container, gradient, mask)
+enum EdgeGlowPaint {
+    static func rgb(_ color: Color) -> SIMD3<Double> {
+        let c = NSColor(color).usingColorSpace(.sRGB) ?? .white
+        return SIMD3(Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent))
     }
 
+    static func mix(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ t: Double) -> SIMD3<Double> { a + (b - a) * t }
+
+    static func cgColor(_ c: SIMD3<Double>) -> CGColor { CGColor(srgbRed: c.x, green: c.y, blue: c.z, alpha: 1) }
+
+    /// `count` bands of colour along one spectrum length, each blended between its neighbouring stops.
+    static func bands(_ stops: [SIMD3<Double>], count: Int) -> [SIMD3<Double>] {
+        (0..<count).map { k in
+            let t = Double(k) / Double(count) * Double(stops.count)
+            let j = Int(t)
+            return mix(stops[j], stops[(j + 1) % stops.count], t - Double(j))
+        }
+    }
+}
+
+/// The dash for each colour band: band k covers [k·λ/K, (k+1)·λ/K) of every spectrum length λ, overlapping
+/// its neighbour by 2 pt so no seam shows. Phase is where the path's start falls inside the pattern.
+enum EdgeGlowBands {
+    static let count = 12
+    static let minimumLength: CGFloat = 900
+
+    static func dashes(lambda: CGFloat, count: Int) -> [(length: CGFloat, phase: CGFloat)] {
+        let step = lambda / CGFloat(count)
+        return (0..<count).map { k in
+            let start = CGFloat(k) * step
+            return (min(step + 2, lambda - start), (lambda - start).truncatingRemainder(dividingBy: lambda))
+        }
+    }
+}
+
+/// Builds the layers for one screen. The recipe per area: four stacked strokes from a wide soft bloom to a crisp
+/// core, a weighting mask (fading the top bar to the corners, the notch light into the menu bar, and in Still the
+/// whole screen toward the notch), and a pour mask that grows out of the notch.
+@MainActor
+struct EdgeGlowPainter {
+    let look: EdgeGlowLook
+    let bounds: CGRect
+    let notch: CGSize
+    let scale: CGFloat
+
+    /// Widest bloom to crisp core, in points for a Thin glow; opacity before intensity.
+    private static let layers: [(width: CGFloat, blur: CGFloat, opacity: Float, core: Bool)] = [
+        (16, 16, 0.32, false),
+        (9, 8, 0.52, false),
+        (4, 3, 0.7, false),
+        (1.5, 0, 0.95, true),
+    ]
+    private static let pourWidth: CGFloat = 110
     private static let frameRate = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
 
-    private static func opacityAnimation(_ timing: EdgeGlowTiming, still: Bool) -> CAAnimation {
-        let fadeIn = still ? timing.reveal : min(0.15, timing.reveal)
-        let animation = CAKeyframeAnimation(keyPath: "opacity")
-        animation.values = [0, 1, 1, 0]
-        animation.keyTimes = [0, fadeIn / timing.total, (timing.reveal + timing.hold) / timing.total, 1].map { NSNumber(value: $0) }
-        animation.timingFunctions = [
-            CAMediaTimingFunction(name: .easeOut),
-            CAMediaTimingFunction(name: .linear),
-            CAMediaTimingFunction(name: .easeInEaseOut),
-        ]
-        animation.duration = timing.total
-        animation.preferredFrameRateRange = frameRate
-        return animation
-    }
+    func area(_ area: EdgeGlowArea, halves: [[CGPoint]]) -> CALayer {
+        let thickness = look.settings.thickness.scale
+        let length = EdgeGlowGeometry.length(halves[0])
+        let lambda = max(length, EdgeGlowBands.minimumLength)
+        let moving = look.stops.count > 1 && !look.still
+        let lap = area.lap * look.settings.preset.lapFactor * lambda / (2 * length)
+        let path = EdgeGlowGeometry.path(halves)
 
-    /// The two fronts leave the notch together and meet at the bottom centre: quick out, settling as they arrive.
-    private static func pour(_ keyPath: String, from: CGFloat, to: CGFloat, _ timing: EdgeGlowTiming) -> CAAnimation {
-        let animation = CABasicAnimation(keyPath: keyPath)
-        animation.fromValue = from
-        animation.toValue = to
-        animation.duration = timing.reveal
-        animation.timingFunction = CAMediaTimingFunction(controlPoints: 0.3, 0.0, 0.15, 1.0)
-        animation.preferredFrameRateRange = frameRate
-        return animation
-    }
+        let weighted = CALayer()
+        weighted.frame = bounds
+        weighted.mask = weightMask(area)
+        let poured = CALayer()
+        poured.frame = bounds
+        if !look.still { poured.mask = pourMask(halves, width: Self.pourWidth * thickness * area.scale.width) }
+        weighted.addSublayer(poured)
 
-    /// Turns the conic gradient a third of a circle over the burst, by moving its end point round the centre.
-    private static func rotation(_ timing: EdgeGlowTiming) -> CAAnimation {
-        let steps = 12
-        let animation = CAKeyframeAnimation(keyPath: "endPoint")
-        animation.values = (0...steps).map { step -> NSValue in
-            let angle = -CGFloat.pi / 2 + (2 * .pi / 3) * CGFloat(step) / CGFloat(steps)
-            return NSValue(point: NSPoint(x: 0.5 + 0.5 * cos(angle), y: 0.5 + 0.5 * sin(angle)))
+        for layer in Self.layers {
+            poured.addSublayer(stroke(
+                path,
+                colors: layer.core ? look.core : look.stops,
+                lineWidth: layer.width * thickness * area.scale.width,
+                blur: layer.blur * thickness * area.scale.blur,
+                opacity: min(1, layer.opacity * look.settings.intensity.factor),
+                lambda: lambda,
+                lap: moving ? lap : nil
+            ))
         }
+        return weighted
+    }
+
+    /// Night sky's stars: a sparse row of soft white dots that brighten once after the pour, the two sets staggered.
+    func twinkle(_ area: EdgeGlowArea, halves: [[CGPoint]], second: Bool) -> CALayer {
+        let thickness = look.settings.thickness.scale
+        let gap: CGFloat = area == .notch ? 61 : 173
+        let container = container(for: EdgeGlowGeometry.path(halves), lineWidth: 7 * thickness, blur: 1.5 * thickness)
+        container.layer.opacity = 0
+        let dots = shape(container.path, in: container.layer.bounds, color: CGColor(gray: 1, alpha: 1), lineWidth: 7 * thickness, blur: 1.5 * thickness)
+        dots.lineCap = .round
+        dots.lineDashPattern = [0, NSNumber(value: Double(gap))]
+        dots.lineDashPhase = (second ? (area == .notch ? 30 : 86) : 0) + 17
+        container.layer.addSublayer(dots)
+
+        let timing = look.timing
+        let peak = timing.reveal + (timing.total - timing.reveal) * (second ? 0.62 : 0.34)
+        let animation = CAKeyframeAnimation(keyPath: "opacity")
+        animation.values = [0, 0, 0.75, 0.1, 0]
+        animation.keyTimes = [0, timing.reveal * 0.9, peak, min(peak + 0.12 * (timing.total + 1.4), timing.total), timing.total]
+            .map { NSNumber(value: $0 / timing.total) }
         animation.duration = timing.total
-        animation.preferredFrameRateRange = frameRate
+        animation.preferredFrameRateRange = Self.frameRate
+        container.layer.add(animation, forKey: "twinkle")
+        return container.layer
+    }
+
+    /// Fades in over the first 0.3 s of the pour (all of a Still reveal), breathes once on a long hold, eases out.
+    func envelope() -> CAAnimation {
+        let timing = look.timing
+        let fadeIn = look.still ? timing.reveal : 0.3
+        let held = timing.reveal + timing.hold
+        let breathe = !look.still && timing.hold >= 0.9
+        let animation = CAKeyframeAnimation(keyPath: "opacity")
+        animation.values = breathe ? [0, 1, 0.9, 1, 0] : [0, 1, 1, 0]
+        animation.keyTimes = (breathe ? [0, fadeIn, timing.reveal + timing.hold / 2, held, timing.total] : [0, fadeIn, held, timing.total])
+            .map { NSNumber(value: $0 / timing.total) }
+        animation.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .linear)]
+            + Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: breathe ? 2 : 1)
+        animation.duration = timing.total
+        animation.preferredFrameRateRange = Self.frameRate
         return animation
+    }
+
+    /// One of the four strokes: a blurred container framed to the path, holding one shape per colour band.
+    /// The colour travels by moving every band's dash phase together, away from the notch.
+    private func stroke(
+        _ path: CGPath, colors: [SIMD3<Double>], lineWidth: CGFloat, blur: CGFloat, opacity: Float, lambda: CGFloat, lap: TimeInterval?
+    ) -> CALayer {
+        let container = container(for: path, lineWidth: lineWidth, blur: blur, cached: lap == nil)
+        container.layer.opacity = opacity
+        guard colors.count > 1 else {
+            container.layer.addSublayer(shape(container.path, in: container.layer.bounds, color: EdgeGlowPaint.cgColor(colors[0]), lineWidth: lineWidth, blur: blur))
+            return container.layer
+        }
+        let bandColors = EdgeGlowPaint.bands(colors, count: EdgeGlowBands.count)
+        for (color, dash) in zip(bandColors, EdgeGlowBands.dashes(lambda: lambda, count: EdgeGlowBands.count)) {
+            let band = shape(container.path, in: container.layer.bounds, color: EdgeGlowPaint.cgColor(color), lineWidth: lineWidth, blur: blur)
+            band.lineDashPattern = [NSNumber(value: Double(dash.length)), NSNumber(value: Double(lambda - dash.length))]
+            band.lineDashPhase = dash.phase
+            if let lap {
+                let travel = CABasicAnimation(keyPath: "lineDashPhase")
+                travel.fromValue = dash.phase + lambda
+                travel.toValue = dash.phase
+                travel.duration = lap
+                travel.repeatCount = .infinity
+                travel.preferredFrameRateRange = Self.frameRate
+                band.add(travel, forKey: "travel")
+            }
+            container.layer.addSublayer(band)
+        }
+        return container.layer
+    }
+
+    /// A layer framed to the path's bounds plus room for the blur (a full-screen frame would blur the whole screen),
+    /// and the path moved into it. The window clips anything past the screen edge.
+    private func container(for path: CGPath, lineWidth: CGFloat, blur: CGFloat, cached: Bool = true) -> (layer: CALayer, path: CGPath) {
+        let pad = lineWidth / 2 + blur * 3
+        let frame = path.boundingBoxOfPath.insetBy(dx: -pad, dy: -pad)
+        var shift = CGAffineTransform(translationX: -frame.minX, y: -frame.minY)
+        let layer = CALayer()
+        layer.frame = frame
+        if blur > 0 {
+            layer.filters = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: blur]).map { [$0] }
+            // Static light is blurred once and cached; travelling bands change every frame, where a cache only adds a pass.
+            layer.shouldRasterize = cached
+            layer.rasterizationScale = blur >= 8 ? max(1, scale / 2) : scale
+        }
+        return (layer, path.copy(using: &shift) ?? path)
+    }
+
+    private func shape(_ path: CGPath, in bounds: CGRect, color: CGColor, lineWidth: CGFloat, blur: CGFloat) -> CAShapeLayer {
+        let shape = CAShapeLayer()
+        shape.frame = bounds
+        // The wide blurred strokes don't need full resolution under the blur.
+        shape.contentsScale = blur >= 8 ? max(1, scale / 2) : scale
+        shape.path = path
+        shape.fillColor = nil
+        shape.strokeColor = color
+        shape.lineWidth = lineWidth
+        shape.lineJoin = .round
+        return shape
+    }
+
+    /// A wide stroke per half that grows out of the notch, quick out and settling as it arrives.
+    private func pourMask(_ halves: [[CGPoint]], width: CGFloat) -> CALayer {
+        let mask = CALayer()
+        mask.frame = bounds
+        for half in halves {
+            let front = CAShapeLayer()
+            front.frame = bounds
+            front.path = EdgeGlowGeometry.path([half])
+            front.fillColor = nil
+            front.strokeColor = CGColor(gray: 0, alpha: 1)
+            front.lineWidth = width
+            front.lineJoin = .round
+            let pour = CABasicAnimation(keyPath: "strokeEnd")
+            pour.fromValue = 0
+            pour.toValue = 1
+            pour.duration = look.timing.reveal
+            pour.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 0.84, 0.3, 1)
+            pour.preferredFrameRateRange = Self.frameRate
+            front.add(pour, forKey: "pour")
+            mask.addSublayer(front)
+        }
+        return mask
+    }
+
+    private func weightMask(_ area: EdgeGlowArea) -> CALayer? {
+        switch area {
+        case .topBar:
+            // Brightest under the notch, fading out toward the corners.
+            let gradient = CAGradientLayer()
+            gradient.frame = bounds
+            gradient.startPoint = CGPoint(x: 0, y: 0.5)
+            gradient.endPoint = CGPoint(x: 1, y: 0.5)
+            gradient.colors = [0, 0.75, 1, 0.75, 0].map { CGColor(gray: 1, alpha: $0) }
+            gradient.locations = [0, 0.3, 0.5, 0.7, 1]
+            return gradient
+        case .notch:
+            // Full strength around the notch, dying out along the menu bar past its corners.
+            let radius = notch.width / 2 + EdgeGlowGeometry.notchReach
+            return radial(center: CGPoint(x: bounds.midX, y: bounds.maxY - notch.height / 2), radius: radius,
+                          alphas: [1, 1, 0], locations: [0, (notch.width / 2 + 6) / radius, 1])
+        default:
+            guard look.still else { return nil }
+            // Still has no pour to say where the light comes from, so it leans toward the notch instead.
+            let reach = bounds.width * 0.76
+            let radius = max(reach, hypot(bounds.width / 2, bounds.height))
+            return radial(center: CGPoint(x: bounds.midX, y: bounds.maxY), radius: radius,
+                          alphas: [1, 0.8, 0.28, 0.28], locations: [0, 0.45 * reach / radius, reach / radius, 1])
+        }
+    }
+
+    private func radial(center: CGPoint, radius: CGFloat, alphas: [CGFloat], locations: [CGFloat]) -> CAGradientLayer {
+        let gradient = CAGradientLayer()
+        gradient.type = .radial
+        gradient.frame = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 1)
+        gradient.colors = alphas.map { CGColor(gray: 1, alpha: $0) }
+        gradient.locations = locations.map { NSNumber(value: Double($0)) }
+        return gradient
     }
 }
 
 enum EdgeGlowGeometry {
-    /// The outline as a closed polyline that starts at bottom centre, so the top centre (the notch) sits exactly
-    /// halfway along it, and trimming `strokeStart` 0.5→0 with `strokeEnd` 0.5→1 pours both ways from there.
-    static func pourPath(outline: NSBezierPath, width: CGFloat) -> CGPath? {
+    /// How far the notch's light runs along the top edge past the notch, before its mask fades it out.
+    static let notchReach: CGFloat = 48
+
+    /// The area as two runs that leave the notch (or the top centre) in opposite directions, in screen-local
+    /// points with y up. Both start at the same point, so a pour and the travelling colour mirror each other.
+    static func halves(_ area: EdgeGlowArea, outline: NSBezierPath, size: CGSize, barHeight: CGFloat) -> [[CGPoint]]? {
+        if area == .topBar {
+            let y = size.height - barHeight
+            let start = CGPoint(x: size.width / 2, y: y)
+            return [[start, CGPoint(x: size.width, y: y)], [start, CGPoint(x: 0, y: y)]]
+        }
+        guard let ring = ringHalves(outline: outline, midX: size.width / 2) else { return nil }
+        guard area == .notch else { return ring }
+        let top = outline.bounds.maxY
+        return ring.map { half in
+            guard let rise = half.firstIndex(where: { $0.y >= top - 0.5 }) else { return half }
+            return truncate(half, to: length(Array(half[...rise])) + notchReach)
+        }
+    }
+
+    /// The outline split at its centre line: from the highest crossing (the notch's lower edge, or the top centre)
+    /// both ways round to the lowest (the bottom centre).
+    static func ringHalves(outline: NSBezierPath, midX: CGFloat) -> [[CGPoint]]? {
         let points = polygon(outline.flattened)
-        guard points.count >= 3 else { return nil }
-        let midX = width / 2
+        let count = points.count
+        guard count >= 3 else { return nil }
 
-        var start: (index: Int, point: CGPoint)?
+        var crossings: [(index: Int, point: CGPoint)] = []
         for index in points.indices {
-            let a = points[index], b = points[(index + 1) % points.count]
-            guard a.x != b.x, (a.x - midX) * (b.x - midX) <= 0 else { continue }
+            let a = points[index], b = points[(index + 1) % count]
+            // A vertex on the line counts once, as the start of the edge leaving it.
+            guard a.x != b.x, b.x != midX, (a.x - midX) * (b.x - midX) <= 0 else { continue }
             let t = (midX - a.x) / (b.x - a.x)
-            let point = CGPoint(x: midX, y: a.y + t * (b.y - a.y))
-            if start.map({ point.y < $0.point.y }) ?? true { start = (index, point) }
+            crossings.append((index, CGPoint(x: midX, y: a.y + t * (b.y - a.y))))
         }
-        guard let start else { return nil }
+        guard let top = crossings.max(by: { $0.point.y < $1.point.y }),
+              let bottom = crossings.min(by: { $0.point.y < $1.point.y }),
+              top.index != bottom.index else { return nil }
 
-        let path = CGMutablePath()
-        path.move(to: start.point)
-        for step in 1...points.count {
-            path.addLine(to: points[(start.index + step) % points.count])
+        var forward = [top.point]
+        var index = (top.index + 1) % count
+        while index != (bottom.index + 1) % count {
+            forward.append(points[index])
+            index = (index + 1) % count
         }
-        path.addLine(to: start.point)
+        forward.append(bottom.point)
+
+        var backward = [top.point]
+        index = top.index
+        while index != bottom.index {
+            backward.append(points[index])
+            index = (index - 1 + count) % count
+        }
+        backward.append(bottom.point)
+        return [forward, backward]
+    }
+
+    static func length(_ run: [CGPoint]) -> CGFloat {
+        zip(run, run.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
+    }
+
+    static func truncate(_ run: [CGPoint], to limit: CGFloat) -> [CGPoint] {
+        guard let first = run.first else { return [] }
+        var out = [first]
+        var left = limit
+        for (a, b) in zip(run, run.dropFirst()) {
+            let step = hypot(b.x - a.x, b.y - a.y)
+            if step >= left {
+                let t = step > 0 ? left / step : 0
+                out.append(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+                return out
+            }
+            out.append(b)
+            left -= step
+        }
+        return out
+    }
+
+    static func path(_ runs: [[CGPoint]]) -> CGPath {
+        let path = CGMutablePath()
+        for run in runs where !run.isEmpty {
+            path.addLines(between: run)
+        }
         return path
     }
 
