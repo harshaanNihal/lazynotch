@@ -14,7 +14,7 @@ enum PanelUsageBadgeState: Equatable {
         case .connected:
             String(localized: "Connected")
         case .setup:
-            String(localized: "Set Up")
+            String(localized: "Set up")
         }
     }
 
@@ -84,24 +84,25 @@ struct PanelSettingsView: View {
     }
 
     var body: some View {
+        let slides = !reduceMotion && ThemeStore.shared.resolved.motion != .still
         ZStack {
             if path.isEmpty {
                 mainSettings
                     .transition(.asymmetric(
-                        insertion: reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity),
-                        removal: reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity)
+                        insertion: !slides ? .opacity : .move(edge: .leading).combined(with: .opacity),
+                        removal: !slides ? .opacity : .move(edge: .leading).combined(with: .opacity)
                     ))
             }
 
             if let screen = path.last {
                 subScreen(for: screen)
                     .transition(.asymmetric(
-                        insertion: reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity),
-                        removal: reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity)
+                        insertion: !slides ? .opacity : .move(edge: .trailing).combined(with: .opacity),
+                        removal: !slides ? .opacity : .move(edge: .trailing).combined(with: .opacity)
                     ))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: path)
+        .animation(ThemeStore.shared.resolved.motion == .still ? nil : .easeInOut(duration: 0.2), value: path)
         .padding(.horizontal, SettingsLayout.panelHorizontalPadding)
         .padding(.top, SettingsLayout.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -116,8 +117,32 @@ struct PanelSettingsView: View {
         }
     }
 
-    @ViewBuilder
     private func subScreen(for screen: SettingsScreen) -> some View {
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            if let title = subScreenTitle(screen) {
+                Text(title)
+                    .panelFont(size: 13, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            subScreenContent(for: screen)
+        }
+    }
+
+    private func subScreenTitle(_ screen: SettingsScreen) -> LocalizedStringKey? {
+        switch screen {
+        case .general: "General"
+        case .appearance: "Appearance"
+        case .themes: "Theme"
+        case .localServices: "Local services"
+        case .approvals: "Approvals"
+        case .privacy: "What NotchDeck touches"
+        case .claudeAccount: nil
+        }
+    }
+
+    @ViewBuilder
+    private func subScreenContent(for screen: SettingsScreen) -> some View {
         switch screen {
         case .general:
             SettingsGeneralView()
@@ -463,7 +488,7 @@ struct PanelSettingsView: View {
     }
 
     private func toggleHooksExpanded() {
-        withAnimation(.spring(response: 0.3)) {
+        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
             areHooksExpanded.toggle()
         }
         if areHooksExpanded {
@@ -500,7 +525,7 @@ struct PanelSettingsView: View {
             return StatusBadge(text: String(localized: "Partial"), color: TerminalColors.secondaryText)
         }
 
-        return StatusBadge(text: String(localized: "Set Up"), color: TerminalColors.secondaryText)
+        return StatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
     }
 
     private func availableHookStates() -> [AgentHookInstallStatus] {
@@ -516,7 +541,7 @@ struct PanelSettingsView: View {
         case .notInstalled:
             StatusBadge(text: String(localized: "Install"), color: TerminalColors.secondaryText)
         case .providerUnavailable:
-            StatusBadge(text: String(localized: "Not Found"), color: TerminalColors.secondaryText)
+            StatusBadge(text: String(localized: "Not found"), color: TerminalColors.secondaryText)
         case .failed:
             StatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
         case .disabled:
@@ -543,9 +568,9 @@ struct PanelSettingsView: View {
         case .disabled:
             return StatusBadge(text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
         case .notRegistered:
-            return StatusBadge(text: String(localized: "Set Up"), color: TerminalColors.secondaryText)
+            return StatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
         case .unverified:
-            return StatusBadge(text: String(localized: "Not Verified"), color: TerminalColors.secondaryText)
+            return StatusBadge(text: String(localized: "Not verified"), color: TerminalColors.secondaryText)
         }
     }
 

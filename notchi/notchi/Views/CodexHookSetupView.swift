@@ -39,7 +39,7 @@ struct CodexHookSetupView: View {
                     Button("Open in Terminal", action: openTerminal)
                         .buttonStyle(CodexSetupButtonStyle())
                         .disabled(isLaunching)
-                    Button(copied ? "Copied" : "Copy Command") {
+                    Button(copied ? "Copied" : "Copy command") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
@@ -47,7 +47,7 @@ struct CodexHookSetupView: View {
                     .buttonStyle(CodexSetupButtonStyle())
                 }
 
-                Button(isChecking ? "Checking…" : "Check Again", action: recheck)
+                Button(isChecking ? "Checking…" : "Check again", action: recheck)
                     .buttonStyle(CodexSetupButtonStyle())
                     .disabled(isChecking)
             }
@@ -66,7 +66,7 @@ struct CodexHookSetupView: View {
     private func setupStep<Content: View>(_ number: Int, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 8 * panelScale) {
             Text(number.formatted())
-                .panelFont(size: 8, weight: .semibold)
+                .panelFont(size: 10, weight: .semibold) { $0.monospacedDigit() }
                 .foregroundColor(TerminalColors.secondaryText)
                 .frame(width: 16 * panelScale, height: 16 * panelScale)
                 .background(TerminalColors.hoverBackground, in: Circle())
@@ -88,7 +88,7 @@ struct CodexHookSetupView: View {
         case .approved:
             return hasSession
                 ? String(localized: "Connected. NotchDeck has received activity from Codex.")
-                : String(localized: "Approval complete. Start a new Codex chat and send a message to see your mascot. Existing chats may need to be reopened.")
+                : String(localized: "Approval complete. Start a new Codex chat and send a message to see its creature in the flock. Existing chats may need to be reopened.")
         case .needsApproval:
             return String(localized: "Approve NotchDeck’s hooks to show your Codex agents.")
         case .disabled:

@@ -5,6 +5,7 @@ import SwiftUI
 struct ShortcutRecorderView: View {
     private static let recordingPrompt = String(localized: "Press keys")
 
+    let title: LocalizedStringKey
     let shortcut: GlobalShortcut
     var defaultShortcut: GlobalShortcut = .defaultTogglePanel
     var onBeginRecording: () -> Void = {}
@@ -12,6 +13,7 @@ struct ShortcutRecorderView: View {
     var onReset: () -> Void
     var onShortcutChange: (GlobalShortcut) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isRecording = false
     @State private var didRejectLastKey = false
     @State private var recordingPreview = Self.recordingPrompt
@@ -41,6 +43,9 @@ struct ShortcutRecorderView: View {
                     .cornerRadius(5)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(title))
+            .accessibilityValue(buttonText)
+            .accessibilityHint(Text("Press to record a new shortcut"))
             .modifier(HorizontalShake(animatableData: didRejectLastKey ? 1 : 0))
         }
         .background {
@@ -105,6 +110,8 @@ struct ShortcutRecorderView: View {
 
     private func rejectShortcut() {
         NSSound.beep()
+        let style = ThemeStore.shared.resolved.motion
+        guard style != .still, !reduceMotion else { return }
         withAnimation(.linear(duration: 0.12)) {
             didRejectLastKey = true
         }

@@ -414,7 +414,7 @@ struct PrivacySettingsView: View {
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
         } else {
             Button(action: {
-                if reduceMotion {
+                if reduceMotion || ThemeStore.shared.resolved.motion == .still {
                     showingUninstallConfirmation = true
                 } else {
                     withAnimation(.easeInOut(duration: 0.15)) {

@@ -14,7 +14,8 @@ extension ThemeStore {
 }
 
 struct ThemesSettingsView: View {
-    @State private var didResetCustomizations = false
+    /// What the last pack pick replaced, so it can be undone.
+    @State private var undo: (packId: String, overrides: ThemeOverrides)?
 
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
@@ -25,7 +26,8 @@ struct ThemesSettingsView: View {
                 LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(ThemePack.allPacks) { pack in
                         Button {
-                            didResetCustomizations = store.select(pack)
+                            let previous = (packId: store.packId, overrides: store.overrides)
+                            undo = store.select(pack) ? previous : nil
                         } label: {
                             ThemePackCard(pack: pack, isSelected: store.packId == pack.id)
                         }
@@ -35,13 +37,23 @@ struct ThemesSettingsView: View {
                     }
                 }
 
-                ThemeCustomizeSection()
-
-                if didResetCustomizations {
-                    Text("Customizations reset")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
+                if let previous = undo {
+                    HStack(spacing: 6) {
+                        Text("Customizations reset")
+                            .panelFont(size: 10)
+                            .foregroundColor(TerminalColors.dimmedText)
+                        Button("Undo") {
+                            store.packId = previous.packId
+                            store.overrides = previous.overrides
+                            undo = nil
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                        .panelFont(size: 10, weight: .medium)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    }
                 }
+
+                ThemeCustomizeSection()
 
                 if store.packId == ThemePack.neoMirai.id {
                     Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
@@ -60,6 +72,7 @@ struct ThemesSettingsView: View {
 private struct ThemePackCard: View {
     let pack: ThemePack
     let isSelected: Bool
+    @State private var isHovered = false
 
     var body: some View {
         let palette = pack.palette
@@ -99,6 +112,8 @@ private struct ThemePackCard: View {
             .background(palette.ground)
         }
         .clipShape(shape)
+        .environment(\.isAnimationPaused, !isSelected && !isHovered)
+        .onHover { isHovered = $0 }
         .overlay {
             shape.stroke(isSelected ? NightPalette.glowInk : palette.inkDim.opacity(0.3), lineWidth: isSelected ? 2 : 1)
         }

@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SoundPickerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selector = SoundSelector()
     @State private var selectedSound = AppSettings.notificationSoundSelection
     @State private var customSounds = AppSettings.customNotificationSounds
@@ -19,7 +20,7 @@ struct SoundPickerView: View {
                 expandedPicker
             }
         }
-        .animation(.spring(response: 0.3), value: selector.isPickerExpanded)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: selector.isPickerExpanded)
         .onChange(of: focusedRenameSoundID) { _, newValue in
             if newValue == nil {
                 commitInlineRename()
@@ -39,31 +40,15 @@ struct SoundPickerView: View {
     }
 
     private var collapsedRow: some View {
-        Button(action: {
+        SettingsPickerHeader(
+            icon: "speaker.wave.2",
+            title: "Notification sound",
+            value: AppSettings.isMuted ? String(localized: "Muted") : selectedSound.displayName(customSounds: customSounds),
+            isExpanded: selector.isPickerExpanded
+        ) {
             commitInlineRename()
             selector.isPickerExpanded.toggle()
-        }) {
-            HStack {
-                Image(systemName: "speaker.wave.2")
-                    .panelFont(size: 12)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .frame(width: 20)
-
-                Text("Notification sound")
-                    .panelFont(size: 12)
-                    .foregroundColor(TerminalColors.primaryText)
-
-                Spacer()
-
-                SettingsPickerValue(
-                    value: AppSettings.isMuted ? String(localized: "Muted") : selectedSound.displayName(customSounds: customSounds),
-                    isExpanded: selector.isPickerExpanded
-                )
-            }
-            .padding(.vertical, SettingsLayout.rowVerticalPadding)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
     }
 
     private var expandedPicker: some View {

@@ -34,11 +34,10 @@ struct LocalServicesSettingsView: View {
                             remove: { monitor.services.removeAll { $0.id == service.id } }
                         )
                     }
+                    addForm.padding(.top, 6)
                 }
             }
             .scrollIndicators(.never)
-
-            addForm
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -116,15 +115,14 @@ private struct LocalServiceSettingsRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Circle()
-                .fill(LocalServiceLightsView.color(for: status))
-                .frame(width: 5 * panelScale, height: 5 * panelScale)
+            statusLight
 
             VStack(alignment: .leading, spacing: 1) {
                 TextField("", text: $nameInput)
                     .textFieldStyle(.plain)
                     .panelFont(size: 12)
                     .foregroundColor(TerminalColors.primaryText)
+                    .accessibilityLabel(Text("Name"))
                     .focused($isNameFocused)
                     .onSubmit(saveName)
                 Text(verbatim: service.url.absoluteString)
@@ -150,6 +148,31 @@ private struct LocalServiceSettingsRow: View {
             if !focused { saveName() }
         }
         .onDisappear(perform: saveName)
+    }
+
+    /// Down is a hollow ring, so the state doesn't rest on colour alone.
+    private var statusLight: some View {
+        let color = LocalServiceLightsView.color(for: status)
+        let size = 5 * panelScale
+        return ZStack {
+            if status == .down {
+                Circle().strokeBorder(color, lineWidth: 1.2)
+            } else {
+                Circle().fill(color)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Status"))
+        .accessibilityValue(statusName)
+    }
+
+    private var statusName: String {
+        switch status {
+        case .up: String(localized: "Up")
+        case .down: String(localized: "Down")
+        case .unknown: String(localized: "Checking")
+        }
     }
 
     private func iconButton(

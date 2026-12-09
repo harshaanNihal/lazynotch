@@ -3,28 +3,70 @@ import SwiftUI
 /// Display names for the customize choices. Voice is deliberately absent from the section:
 /// no view reads `ThemeStore.resolved.voice` yet, so a control would do nothing.
 extension AvatarStyle {
-    var label: String { self == .sunDisc ? "Sun disc" : rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .glow: String(localized: "Glow")
+        case .orb: String(localized: "Orb")
+        case .monogram: String(localized: "Monogram")
+        case .dot: String(localized: "Dot")
+        case .sunDisc: String(localized: "Sun disc")
+        }
+    }
 }
 extension ThemeFontDesign {
     var label: String {
         switch self {
-        case .rounded: "Rounded"
-        case .system: "System"
-        case .serif: "Serif"
-        case .monospaced: "Mono"
+        case .rounded: String(localized: "Rounded")
+        case .system: String(localized: "System")
+        case .serif: String(localized: "Serif")
+        case .monospaced: String(localized: "Mono")
         }
     }
 }
-extension CornerStyle { var label: String { rawValue.capitalized } }
-extension MotionStyle { var label: String { rawValue.capitalized } }
-extension GlowStyle { var label: String { rawValue.capitalized } }
-extension AccentChoice { var label: String { rawValue.capitalized } }
+extension CornerStyle {
+    var label: String {
+        switch self {
+        case .round: String(localized: "Round")
+        case .soft: String(localized: "Soft")
+        case .square: String(localized: "Square")
+        }
+    }
+}
+extension MotionStyle {
+    var label: String {
+        switch self {
+        case .lively: String(localized: "Lively")
+        case .calm: String(localized: "Calm")
+        case .still: String(localized: "Still")
+        }
+    }
+}
+extension GlowStyle {
+    var label: String {
+        switch self {
+        case .off: String(localized: "Off")
+        case .soft: String(localized: "Soft")
+        case .bright: String(localized: "Bright")
+        }
+    }
+}
+extension AccentChoice {
+    var label: String {
+        switch self {
+        case .lime: String(localized: "Lime")
+        case .mint: String(localized: "Mint")
+        case .glacier: String(localized: "Glacier")
+        case .lilac: String(localized: "Lilac")
+        case .orchid: String(localized: "Orchid")
+        }
+    }
+}
 
 extension ThemePack {
     /// The font choice this pack's typography corresponds to, for the "Default (...)" hint.
     var fontLabel: String {
         if let family = typography.customFamily { return family }
-        return ThemeFontDesign.allCases.first { $0.fontDesign == typography.design }?.label ?? "System"
+        return ThemeFontDesign.allCases.first { $0.fontDesign == typography.design }?.label ?? String(localized: "System")
     }
 
     /// A copy that draws with `style`, so GlowPet can preview an avatar without touching the live theme.
@@ -47,6 +89,7 @@ struct ThemeCustomizeSection: View {
             Text("Customize")
                 .panelFont(size: 11, weight: .semibold)
                 .foregroundColor(TerminalColors.secondaryText)
+                .accessibilityAddTraits(.isHeader)
 
             CustomizeRow(
                 title: "Avatar", defaultName: pack.avatar.label, options: AvatarStyle.allCases,
@@ -116,9 +159,10 @@ private struct CustomizeRow<Option: Hashable>: View {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
+                .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
                 options: options, selection: selection, name: name, defaultName: defaultName,
-                hint: hint, design: design, leading: leading
+                title: title, hint: hint, design: design, leading: leading
             )
         }
     }
