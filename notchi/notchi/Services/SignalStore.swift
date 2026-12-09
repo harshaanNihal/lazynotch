@@ -77,27 +77,36 @@ struct SignalPills: View {
 
     private func pill(_ signal: Signal) -> some View {
         let tint = signal.level == .alert ? TerminalColors.red : NightPalette.glowInk
-        return HStack(spacing: 6) {
+        let shape = RoundedRectangle(cornerRadius: themedRadius(14), style: .continuous)
+        let label = HStack(spacing: 6) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text(signal.title)
                 .panelFont(size: 11, weight: .semibold)
                 .foregroundColor(TerminalColors.primaryText)
                 .lineLimit(1)
+        }
+        return HStack(spacing: 2) {
+            if let url = signal.url {
+                Button(action: { NSWorkspace.shared.open(url) }) { label.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+            } else {
+                label
+            }
             Button(action: { SignalStore.shared.dismiss(signal.id) }) {
                 Image(systemName: "xmark")
                     .panelFont(size: 8, weight: .bold)
                     .foregroundColor(TerminalColors.secondaryText)
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Dismiss"))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(NightPalette.well))
-        .contentShape(Capsule())
-        .onTapGesture {
-            if let url = signal.url { NSWorkspace.shared.open(url) }
-        }
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
+        .padding(.vertical, 2)
+        .background(shape.fill(NightPalette.well))
+        .contentShape(shape)
         .help(signal.detail ?? signal.title)
     }
 }

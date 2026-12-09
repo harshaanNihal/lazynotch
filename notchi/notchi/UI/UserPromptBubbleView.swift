@@ -8,6 +8,7 @@ struct UserPromptBubbleView: View {
     let imageAttachments: [UserPromptImageAttachment]
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExpanded = false
     @State private var collapsedTextWidth: CGFloat?
     @State private var availableWidth: CGFloat = 0
@@ -85,16 +86,22 @@ struct UserPromptBubbleView: View {
         // lineLimit isn't animatable: the text jumps to full height while the frame animates,
         // so clip to the animating frame to keep the overflow from painting outside the bubble.
         .clipShape(bubbleShape)
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) {
-                isExpanded = hovering
-            }
-        }
+        .contentShape(bubbleShape)
+        .onTapGesture(perform: toggleExpansion)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+        .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand"), toggleExpansion)
         .frame(maxWidth: .infinity, alignment: .trailing)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
             availableWidth = width
+        }
+    }
+
+    private func toggleExpansion() {
+        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
+            isExpanded.toggle()
         }
     }
 
@@ -210,7 +217,7 @@ private struct UserPromptImagePreview: View {
     var body: some View {
         framed(content)
             .background(Color.black.opacity(0.18))
-            .clipShape(RoundedRectangle(cornerRadius: 10 * panelScale, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: themedRadius(10 * panelScale), style: .continuous))
             .accessibilityLabel(attachment.displayName)
             .task(id: attachment.path) {
                 thumbnail = nil

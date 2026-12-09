@@ -9,6 +9,7 @@ struct SessionRowView: View {
     let onHover: (Bool) -> Void
     let onDelete: () -> Void
 
+    @Environment(\.panelScale) private var panelScale
     @State private var isTrashHovered = false
 
     var body: some View {
@@ -65,8 +66,8 @@ struct SessionRowView: View {
                 .onHover { isTrashHovered = $0 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 8 * panelScale)
+            .padding(.vertical, 4 * panelScale)
             .contentShape(Rectangle())
             .background(isSelected || isHovered ? TerminalColors.hoverBackground : Color.clear)
             .cornerRadius(themedRadius(6))

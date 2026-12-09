@@ -48,4 +48,15 @@ final class FlockOrderTests: XCTestCase {
 
         XCTAssertEqual(SessionStore.needsYouFirst([a, b, c]).map(\.rawSessionId), ["c", "a", "b"])
     }
+
+    func testRememberedRuleDescriptionNamesRuleAndScope() {
+        let suggestion = AnyCodable([
+            "type": "addRules", "behavior": "allow", "destination": "localSettings",
+            "rules": [["toolName": "Bash", "ruleContent": "npm test:*"]],
+        ] as [String: Any])
+        XCTAssertEqual(
+            HookInteractionResponse.rememberedRuleDescription([suggestion]),
+            "Allows Bash(npm test:*) in this project, for you only"
+        )
+    }
 }

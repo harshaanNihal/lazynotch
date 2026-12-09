@@ -53,6 +53,15 @@ nonisolated struct SharedUsageBarState {
         return String(localized: "\(provider.displayName) Usage")
     }
 
+    func withStatusMessage(_ message: String?) -> SharedUsageBarState {
+        SharedUsageBarState(
+            provider: provider, usage: usage, isUsingExtraUsage: isUsingExtraUsage, isFastMode: isFastMode,
+            isLoading: isLoading, error: error, statusMessage: message, isStale: isStale,
+            recoveryAction: recoveryAction, labelOverride: labelOverride, accountName: accountName,
+            isProviderSpecific: isProviderSpecific, period: period
+        )
+    }
+
     static let noActiveSession = SharedUsageBarState(
         // Provider is a placeholder; isProviderSpecific=false suppresses provider-keyed UI.
         provider: .claude,
@@ -100,17 +109,29 @@ extension ExpandedPanelView {
     ) -> String? {
         guard let state else { return nil }
 
-        var parts: [String] = []
-        if hasMixedProviderSessions(activeSessions) {
-            parts.append(state.provider.displayName)
-        }
-        if let accountName = state.accountName {
-            parts.append(accountName)
-        }
         // The label always names its period: "Session resets in 3h" rather than a bare "Resets in".
         let periodName = state.period.displayName(for: state.provider)
-        parts.append(parts.isEmpty ? periodName : periodName.lowercased(with: .autoupdatingCurrent))
-        return parts.joined(separator: " ")
+        let provider = hasMixedProviderSessions(activeSessions) ? state.provider.displayName : nil
+        switch (provider, state.accountName) {
+        case (nil, nil):
+            return periodName
+        case let (provider?, nil):
+            return String(localized: "\(provider) \(periodName.lowercased(with: .autoupdatingCurrent))", comment: "Usage bar label: provider, then the quota period in lower case, for example Claude session.")
+        case let (nil, account?):
+            return String(localized: "\(account) \(periodName.lowercased(with: .autoupdatingCurrent))", comment: "Usage bar label: Claude account, then the quota period in lower case, for example Work session.")
+        case let (provider?, account?):
+            return String(localized: "\(provider) \(account) \(periodName.lowercased(with: .autoupdatingCurrent))", comment: "Usage bar label: provider, account, then the quota period in lower case, for example Claude Work session.")
+        }
+    }
+
+    /// The footer shows one provider's window; when the ring's tightest window is a fuller, different one, say so.
+    static func tightestWindowNote(for state: SharedUsageBarState?, tightest: UsageWindow?) -> String? {
+        guard let state, state.isProviderSpecific, state.statusMessage == nil, let usage = state.usage,
+              let tightest, tightest.percentage >= 80,
+              tightest.source != .provider(state.provider) || tightest.percentage != usage.usagePercentage
+        else { return nil }
+        let percent = (Double(tightest.percentage) / 100).formatted(.percent)
+        return String(localized: "\(tightest.name) at \(percent)", comment: "Usage footer note naming the fullest quota window; the arguments are the window, for example Claude weekly, and a percentage.")
     }
 
     // The selected period falls back to the provider's other quota when its own is missing, so the

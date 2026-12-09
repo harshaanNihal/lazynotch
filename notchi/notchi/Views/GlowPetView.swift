@@ -493,6 +493,8 @@ struct FlockMember: Identifiable {
     let startedAt: Date?
     var caption: String? = nil
     var collision: String? = nil
+    /// The collision caption for a column too narrow for `collision`.
+    var collisionShort: String? = nil
     var helperCount: Int = 0
     var planFraction: String? = nil
     /// Found by process scan, so presence only: no activity, approvals or reply.
@@ -871,7 +873,7 @@ struct FlockStrip: View {
                         // Wide type can't fit "same file": fall back to "file", then to the link icon alone.
                         ViewThatFits(in: .horizontal) {
                             collisionLabel(collision)
-                            collisionLabel(collision.split(separator: " ").last.map(String.init))
+                            collisionLabel(member.collisionShort)
                             collisionLabel(nil)
                         }
                         .frame(height: captionHeight)
@@ -958,7 +960,7 @@ struct FlockStrip: View {
         bundle: Bundle = .main
     ) -> String {
         let label = mood == .working ? (planFraction ?? mood.label) : mood.label
-        let base = minutes >= 1 ? String(localized: "\(label) · \(Int(minutes))m", bundle: bundle) : label
+        let base = minutes >= 1 ? "\(label) · \(Duration.seconds(Int(minutes) * 60).formatted(.units(allowed: [.minutes], width: .narrow)))" : label
         guard helperCount > 0 else { return base }
         return "\(base) · \(helperCaptionSuffix(count: helperCount, bundle: bundle))"
     }

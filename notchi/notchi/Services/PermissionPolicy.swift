@@ -28,37 +28,37 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
     private static let envPattern = #/\.env(?:[^A-Za-z]|$)/#
 
     private static let sensitiveSubstrings: [(pattern: String, reason: String, caseInsensitive: Bool)] = [
-        (".ssh", "Touches ~/.ssh", false),
-        ("id_rsa", "Touches SSH key", false),
-        ("id_ed25519", "Touches SSH key", false),
-        (".aws", "Touches ~/.aws", false),
-        (".gnupg", "Touches ~/.gnupg", false),
-        ("Keychains", "Touches Keychains", true),
-        (".netrc", "Touches ~/.netrc", false),
-        (".git/config", "Touches .git/config", false),
+        (".ssh", String(localized: "Touches ~/.ssh"), false),
+        ("id_rsa", String(localized: "Touches SSH key"), false),
+        ("id_ed25519", String(localized: "Touches SSH key"), false),
+        (".aws", String(localized: "Touches ~/.aws"), false),
+        (".gnupg", String(localized: "Touches ~/.gnupg"), false),
+        ("Keychains", String(localized: "Touches Keychains"), true),
+        (".netrc", String(localized: "Touches ~/.netrc"), false),
+        (".git/config", String(localized: "Touches .git/config"), false),
     ]
 
     private static let bashDangerSubstrings: [(pattern: String, reason: String)] = [
-        ("rm -rf", "Deletes files recursively"),
-        ("rm -fr", "Deletes files recursively"),
-        ("rm -r", "Deletes files recursively"),
-        ("rm -f", "Force-deletes files"),
-        ("sudo", "Runs as root (sudo)"),
-        ("| sh", "Pipes into shell"),
-        ("| bash", "Pipes into shell"),
-        ("|sh", "Pipes into shell"),
-        ("|bash", "Pipes into shell"),
-        ("chmod -R", "Changes permissions recursively"),
-        ("chown -R", "Changes ownership recursively"),
-        ("git push --force", "Force-pushes git history"),
-        ("git push -f", "Force-pushes git history"),
-        ("git reset --hard", "Resets git working tree"),
-        ("git clean -f", "Deletes untracked files"),
-        ("git clean -fd", "Deletes untracked files"),
-        ("mkfs", "Formats filesystem (mkfs)"),
-        ("diskutil erase", "Erases disk (diskutil)"),
-        ("launchctl", "Modifies launch agents"),
-        ("> /dev/", "Writes to /dev"),
+        ("rm -rf", String(localized: "Deletes files recursively")),
+        ("rm -fr", String(localized: "Deletes files recursively")),
+        ("rm -r", String(localized: "Deletes files recursively")),
+        ("rm -f", String(localized: "Force-deletes files")),
+        ("sudo", String(localized: "Runs as root (sudo)")),
+        ("| sh", String(localized: "Pipes into shell")),
+        ("| bash", String(localized: "Pipes into shell")),
+        ("|sh", String(localized: "Pipes into shell")),
+        ("|bash", String(localized: "Pipes into shell")),
+        ("chmod -R", String(localized: "Changes permissions recursively")),
+        ("chown -R", String(localized: "Changes ownership recursively")),
+        ("git push --force", String(localized: "Force-pushes git history")),
+        ("git push -f", String(localized: "Force-pushes git history")),
+        ("git reset --hard", String(localized: "Resets git working tree")),
+        ("git clean -f", String(localized: "Deletes untracked files")),
+        ("git clean -fd", String(localized: "Deletes untracked files")),
+        ("mkfs", String(localized: "Formats filesystem (mkfs)")),
+        ("diskutil erase", String(localized: "Erases disk (diskutil)")),
+        ("launchctl", String(localized: "Modifies launch agents")),
+        ("> /dev/", String(localized: "Writes to /dev")),
     ]
 
     static func classify(
@@ -81,7 +81,7 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
         if let tool, writeFileTools.contains(tool) {
             let paths = extractPathArguments(from: toolInput, keys: ["file_path", "path", "notebook_path"])
             if paths.contains(where: { !isPathInsideCwd($0, cwd: cwd, home: home) }) {
-                return (.danger, "Writes outside workspace")
+                return (.danger, String(localized: "Writes outside workspace"))
             }
         }
 
@@ -90,31 +90,31 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
             let paths = extractPathArguments(from: toolInput, keys: ["file_path", "path", "notebook_path"])
             let requiresExplicitPath = tool == "Read" || tool == "NotebookRead"
             if cwd.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return (.review, "Unknown workspace")
+                return (.review, String(localized: "Unknown workspace"))
             }
             if requiresExplicitPath && paths.isEmpty {
-                return (.review, "Missing file path")
+                return (.review, String(localized: "Missing file path"))
             }
             if tool == "Glob", let pattern = toolInput?["pattern"] as? String, globPatternMayEscapeCwd(pattern, cwd: cwd, home: home) {
-                return (.review, "Accesses files outside workspace")
+                return (.review, String(localized: "Accesses files outside workspace"))
             }
             if paths.allSatisfy({ isPathInsideCwd($0, cwd: cwd, home: home) }) {
-                return (.safe, "Read-only")
+                return (.safe, String(localized: "Read-only"))
             }
-            return (.review, "Accesses files outside workspace")
+            return (.review, String(localized: "Accesses files outside workspace"))
         }
 
         // Step 3: Bash.
         if tool == "Bash" {
             if let command = toolInput?["command"] as? String,
                isSafeBashCommand(command, cwd: cwd, home: home) {
-                return (.safe, "Read-only")
+                return (.safe, String(localized: "Read-only"))
             }
-            return (.review, "Shell command")
+            return (.review, String(localized: "Shell command"))
         }
 
         // Step 4: Everything else.
-        return (.review, "Needs review")
+        return (.review, String(localized: "Needs review"))
     }
 
     private static func dangerReasonForStrings(in toolInput: [String: Any]?) -> String? {
@@ -124,7 +124,7 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
 
         for value in strings {
             if value.contains(envPattern) {
-                return "Touches .env"
+                return String(localized: "Touches .env")
             }
             for entry in sensitiveSubstrings {
                 let matched = entry.caseInsensitive
@@ -161,7 +161,7 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
             }
         }
         if (" " + command + " ").contains(" dd ") {
-            return "Writes raw blocks (dd)"
+            return String(localized: "Writes raw blocks (dd)")
         }
         return nil
     }

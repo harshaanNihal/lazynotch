@@ -64,8 +64,11 @@ extension SessionEvent {
             break
         }
 
-        for (_, value) in input {
-            if let str = value as? String, !str.isEmpty {
+        for key in ["command", "url", "path", "file_path", "query", "pattern", "description"] {
+            if let str = input[key] as? String, !str.isEmpty { return str }
+        }
+        for key in input.keys.sorted() {
+            if let str = input[key] as? String, !str.isEmpty {
                 return str
             }
         }

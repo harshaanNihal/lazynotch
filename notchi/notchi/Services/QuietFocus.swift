@@ -115,8 +115,8 @@ struct QuietFocusPill: View {
             .foregroundColor(palette.inkSecondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Capsule().fill(palette.well))
-            .contentShape(Capsule())
+            .background(RoundedRectangle(cornerRadius: themedRadius(14), style: .continuous).fill(palette.well))
+            .contentShape(RoundedRectangle(cornerRadius: themedRadius(14), style: .continuous))
         }
         .buttonStyle(PressableButtonStyle())
         .allowsHitTesting(isSummary)

@@ -105,6 +105,15 @@ final class NotchPanel: NSPanel {
             return true
         }
 
+        // Works while the instruction field has focus, which is where Rewrite leaves it.
+        if isKeyWindow, event.type == .keyDown,
+           event.modifierFlags.intersection([.command, .control, .option, .shift]) == [.command, .shift],
+           event.keyCode == UInt16(kVK_ANSI_C),
+           AskStore.shared.isPageVisible, AskStore.shared.result != nil {
+            AskStore.shared.copyResult()
+            return true
+        }
+
         if event.type == .keyDown,
            Self.canHandlePanelShortcut(
                isExpanded: NotchPanelManager.shared.isExpanded,

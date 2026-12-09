@@ -71,9 +71,16 @@ final class SessionStore {
         }
     }
 
-    /// Sessions that need the user come first (stable); the rest keep `sortedSessions` order.
+    /// Fixed order for lists the user scans and clicks: oldest session first, so rows never swap on an event.
+    var stableSessions: [SessionData] {
+        sessions.values.sorted { lhs, rhs in
+            lhs.sessionStartTime == rhs.sessionStartTime ? lhs.id < rhs.id : lhs.sessionStartTime < rhs.sessionStartTime
+        }
+    }
+
+    /// Sessions that need the user come first; the rest keep the stable `stableSessions` order.
     var needsYouFirstSessions: [SessionData] {
-        Self.needsYouFirst(sortedSessions)
+        Self.needsYouFirst(stableSessions)
     }
 
     static func needsYouFirst(_ sessions: [SessionData]) -> [SessionData] {
@@ -366,7 +373,7 @@ final class SessionStore {
     func displayTitle(for session: SessionData) -> String {
         let label = displaySessionLabel(for: session)
         if let detail = session.codexTitle ?? session.lastUserPrompt {
-            return "\(label) - \(detail.truncatedForPrompt())"
+            return "\(label) · \(detail.truncatedForPrompt())"
         }
         return label
     }
@@ -1132,13 +1139,16 @@ final class SessionStore {
             (label: PermissionRequestDecision.allowOnceLabel, description: nil),
         ]
         if HookInteractionResponse.hasRememberablePermissionSuggestion(permissionSuggestions) {
-            options.append((label: PermissionRequestDecision.allowAndRememberLabel, description: nil))
+            options.append((
+                label: PermissionRequestDecision.allowAndRememberLabel,
+                description: HookInteractionResponse.rememberedRuleDescription(permissionSuggestions)
+            ))
         }
         options.append((label: PermissionRequestDecision.denyLabel, description: nil))
 
         return PendingQuestion(
             question: description ?? String(localized: "\(toolName) wants to proceed", comment: "A permission request for a tool call; the argument is the tool's name."),
-            header: String(localized: "Permission Request"),
+            header: tool.map { String(localized: "Permission Request") + " · " + $0 } ?? String(localized: "Permission Request"),
             options: options,
             planPreview: tool == "ExitPlanMode" ? (input?["plan"] as? String) : nil
         )
@@ -1572,6 +1582,23 @@ nonisolated enum HookInteractionResponse {
 
     static func hasRememberablePermissionSuggestion(_ suggestions: [AnyCodable]?) -> Bool {
         preferredPermissionUpdate(from: suggestions) != nil
+    }
+
+    /// What "don't ask again" will remember, for the option's secondary line.
+    static func rememberedRuleDescription(_ suggestions: [AnyCodable]?) -> String? {
+        guard let update = preferredPermissionUpdate(from: suggestions) else { return nil }
+        let rules = (update["rules"] as? [[String: Any]] ?? []).compactMap { rule -> String? in
+            guard let tool = rule["toolName"] as? String else { return nil }
+            guard let content = rule["ruleContent"] as? String, !content.isEmpty else { return tool }
+            return "\(tool)(\(content))"
+        }.joined(separator: ", ")
+        guard !rules.isEmpty else { return nil }
+        switch update["destination"] as? String {
+        case "localSettings": return String(localized: "Allows \(rules) in this project, for you only", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
+        case "projectSettings": return String(localized: "Allows \(rules) in this project, for everyone", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
+        case "userSettings": return String(localized: "Allows \(rules) in every project", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
+        default: return String(localized: "Allows \(rules) for this session", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
+        }
     }
 
     private static func preferredPermissionUpdate(from suggestions: [AnyCodable]?) -> [String: Any]? {

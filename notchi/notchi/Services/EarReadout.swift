@@ -130,7 +130,12 @@ extension EarSessionSnapshot {
 }
 
 nonisolated enum EarLayout {
-    static let font = NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+    /// The pack's face at the ear's size, bold so the measure never undershoots the drawn semibold text.
+    @MainActor
+    static var font: NSFont {
+        let base = ThemeStore.shared.resolved.typography.nsFont(size: 10.5)
+        return NSFontManager.shared.convert(base, toHaveTrait: .boldFontMask)
+    }
     static let outerInset: CGFloat = 10
     static let innerInset: CGFloat = 8
     static let minGrowth: CGFloat = 54
@@ -145,6 +150,7 @@ nonisolated enum EarLayout {
     }
 
     /// How far each side of the closed notch grows to hold the longer of the two lines.
+    @MainActor
     static func growth(for readout: EarReadout) -> CGFloat {
         let attributes = [NSAttributedString.Key.font: font]
         let widest = max(
