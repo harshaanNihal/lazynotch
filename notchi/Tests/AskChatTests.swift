@@ -37,7 +37,7 @@ final class AskChatTests: XCTestCase {
 
         XCTAssertEqual(store.turns, [
             AskTurn(request: AskAction.fixGrammar.title, reply: "reply 1"),
-            AskTurn(request: "make it friendlier", reply: "reply 2"),
+            AskTurn(request: "make it friendlier", reply: "reply 2", isTyped: true),
         ])
         XCTAssertEqual(store.instruction, "")
         XCTAssertEqual(store.result, "reply 2")

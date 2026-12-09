@@ -2,9 +2,12 @@ import Foundation
 
 nonisolated extension ClaudeAskRunner {
     @concurrent
-    static func run(_ request: ClaudeAskRequest) async throws -> String {
+    static func run(
+        _ request: ClaudeAskRequest,
+        onPartial: @escaping @Sendable (String) -> Void = { _ in }
+    ) async throws -> String {
         let invocation = try liveInvocation(systemPrompt: request.systemPrompt)
-        return try await run(invocation, input: request.userMessage, timeout: timeout)
+        return try await run(invocation, input: request.userMessage, timeout: timeout, onPartial: onPartial)
     }
 
     private static func liveInvocation(systemPrompt: String) throws -> ClaudeAskInvocation {
