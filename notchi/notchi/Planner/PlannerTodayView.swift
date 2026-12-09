@@ -160,7 +160,7 @@ struct PlannerTodayView: View {
                         .panelFont(size: 11)
                 }
                 .foregroundColor(TerminalColors.secondaryText)
-                .contentShape(Rectangle())
+                .widenHitArea(h: 6, v: 5)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Move unfinished to tomorrow"))
@@ -174,6 +174,7 @@ struct PlannerTodayView: View {
         guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         guard let phrase = store.addTask(title: input) else {
             addFailure = String(localized: "Couldn't save the task. Check Reminders and try again.")
+            AccessibilityNotification.Announcement(String(localized: "Couldn't save the task. Check Reminders and try again.")).post()
             return
         }
         newTaskTitle = ""
@@ -181,7 +182,9 @@ struct PlannerTodayView: View {
         if let due = phrase.due,
            let date = Calendar.current.date(from: due),
            !Calendar.current.isDateInToday(date) {
-            addedConfirmation = String(localized: "Added for \(Self.formatDue(date, hasTime: phrase.hasTime))")
+            let added = String(localized: "Added for \(Self.formatDue(date, hasTime: phrase.hasTime))")
+            addedConfirmation = added
+            AccessibilityNotification.Announcement(added).post()
             confirmationTask?.cancel()
             confirmationTask = Task {
                 try? await Task.sleep(for: .seconds(3))
@@ -196,6 +199,7 @@ struct PlannerTodayView: View {
         let count = store.rollUnfinishedToTomorrow()
         guard count > 0 else { return }
         rolledCount = count
+        AccessibilityNotification.Announcement(String(localized: "Moved \(count) to tomorrow")).post()
         undoDismissTask?.cancel()
         undoDismissTask = Task {
             try? await Task.sleep(for: .seconds(5))
@@ -328,11 +332,13 @@ private struct PlannerTaskRow: View {
                     .contentTransition(motionAllowed ? .symbolEffect(.replace) : .identity)
                     .symbolEffect(.bounce, value: motionAllowed ? task.isCompleted : false)
                     .foregroundColor(task.isCompleted ? NightPalette.glowInk : TerminalColors.secondaryText)
-                    .frame(width: Self.checkboxWidth * panelScale)
-                    .contentShape(Rectangle())
+                    .frame(width: Self.checkboxWidth * panelScale, height: 22)
+                    .widenHitArea(h: 4)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(task.isCompleted ? String(localized: "Mark incomplete") : String(localized: "Mark complete"))
+            .accessibilityLabel(task.isCompleted
+                ? String(localized: "Mark \(task.title) incomplete")
+                : String(localized: "Mark \(task.title) complete"))
 
             Text(task.title)
                 .panelFont(size: 12)
@@ -351,7 +357,7 @@ private struct PlannerTaskRow: View {
             }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.vertical, 1)
         .animation(motion, value: task.isCompleted)
     }
 

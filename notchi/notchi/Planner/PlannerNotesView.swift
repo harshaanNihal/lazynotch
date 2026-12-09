@@ -15,51 +15,56 @@ struct PlannerNotesView: View {
     var body: some View {
         let linked = PlannerNotes.linkedLines(in: notes.text, links: notes.taskLinks)
         let resolved = ThemeStore.shared.resolved
-        NotesTextView(
-            text: $notes.text,
-            linkedLines: linked,
-            doneIds: Set(store.linkedCompletion.filter(\.value).keys),
-            font: resolved.typography.nsFont(size: 13 * PanelTypography.fontScale(panelScale: panelScale)),
-            textColor: NSColor(TerminalColors.primaryText),
-            linkColor: NSColor(TerminalColors.secondaryText),
-            accessibilityLabel: String(localized: "Notes"),
-            onCommandReturn: convertLineToTask,
-            onSendLine: sendLineToAgent,
-            onOpenReminder: store.openReminder,
-            onTicks: { ticks = $0 }
-        )
-            .padding(6)
-            .overlay(alignment: .topLeading) {
-                if notes.text.isEmpty {
-                    Text(store.remindersAccess == .granted
-                         ? "Jot something down. Press ⌘↩ to turn a line into a task."
-                         : "Jot something down.")
-                        .panelFont(size: 13)
-                        .foregroundColor(TerminalColors.dimmedText)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .allowsHitTesting(false)
-                }
-            }
-            .overlay(alignment: .topLeading) { doneTicks }
-            .overlay(alignment: .bottomLeading) {
-                Group {
-                    if sentFromNotes, let progress = dispatch.progress, dispatch.isSending {
-                        LaunchLine(progress: progress)
-                    } else if sentFromNotes, dispatch.statusIsError, let status = dispatch.status {
-                        notesHint(status)
-                    } else if let failedHint {
-                        notesHint(failedHint)
+        VStack(spacing: 0) {
+            NotesTextView(
+                text: $notes.text,
+                linkedLines: linked,
+                doneIds: Set(store.linkedCompletion.filter(\.value).keys),
+                font: resolved.typography.nsFont(size: 13 * PanelTypography.fontScale(panelScale: panelScale)),
+                textColor: NSColor(TerminalColors.primaryText),
+                linkColor: NSColor(TerminalColors.secondaryText),
+                accessibilityLabel: String(localized: "Notes"),
+                onCommandReturn: convertLineToTask,
+                onSendLine: sendLineToAgent,
+                onOpenReminder: store.openReminder,
+                onTicks: { ticks = $0 }
+            )
+                .padding(6)
+                .overlay(alignment: .topLeading) {
+                    if notes.text.isEmpty {
+                        Text(store.remindersAccess == .granted
+                             ? "Jot something down. Press ⌘↩ to turn a line into a task."
+                             : "Jot something down.")
+                            .panelFont(size: 13)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 6)
+                            .allowsHitTesting(false)
                     }
                 }
+                .overlay(alignment: .topLeading) { doneTicks }
+            footer
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 11)
-                .padding(.vertical, 6)
-                .allowsHitTesting(false)
-            }
+                .padding(.bottom, 6)
+        }
             .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
             .onChange(of: notes.text) { _, _ in failedHint = nil }
             .onChange(of: linked.map(\.reminderId), initial: true) { _, ids in store.watchLinkedReminders(Set(ids)) }
             .onDisappear(perform: notes.saveNow)
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if sentFromNotes, let progress = dispatch.progress, dispatch.isSending {
+            LaunchLine(progress: progress)
+        } else if sentFromNotes, dispatch.statusIsError, let status = dispatch.status {
+            notesHint(status)
+        } else if let failedHint {
+            notesHint(failedHint)
+        } else if UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true {
+            notesHint(String(localized: "⇧⌘↩ sends this line to an agent"))
+        }
     }
 
     /// A tick after each "→" line whose reminder is done; it pops in, or simply appears under Reduce Motion and Still.
@@ -109,9 +114,11 @@ struct PlannerNotesView: View {
             return .ignored
         }
         guard let added = store.addReminder(title: extraction.taskTitle) else {
-            failedHint = store.remindersAccess == .granted
+            let reason = store.remindersAccess == .granted
                 ? String(localized: "Couldn't save the task. Check Reminders and try again.")
                 : String(localized: "Allow Reminders in Day › Today to make tasks.")
+            failedHint = reason
+            AccessibilityNotification.Announcement(reason).post()
             return .handled
         }
         notes.link(line: extraction.taskTitle, toReminder: added.id)

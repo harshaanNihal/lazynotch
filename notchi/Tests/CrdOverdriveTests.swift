@@ -17,6 +17,14 @@ final class CrdOverdriveTests: XCTestCase {
         XCTAssertEqual(WordDiff.segments(from: "a b\nc", to: "a b\nc"), [.init(kind: .same, text: "a b\nc")])
     }
 
+    func testWordDiffSplitsCJKByCharacter() throws {
+        let segments = try XCTUnwrap(WordDiff.segments(from: "今天天气很好", to: "今天天气不错"))
+        XCTAssertEqual(segments.filter { $0.kind == .same }.map(\.text), ["今天天气"])
+        XCTAssertEqual(segments.filter { $0.kind == .removed }.map(\.text), ["很好"])
+        XCTAssertEqual(segments.filter { $0.kind == .added }.map(\.text), ["不错"])
+        XCTAssertEqual(WordDiff.tokens("ab 今天x"), ["ab", " ", "今", "天", "x"])
+    }
+
     func testWordDiffGivesUpOnVeryLongText() {
         let long = Array(repeating: "w", count: WordDiff.maxTokens).joined(separator: " ")
         XCTAssertNil(WordDiff.segments(from: long, to: "x"))

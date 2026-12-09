@@ -384,7 +384,7 @@ final class ClipQuickLookController: NSObject, QLPreviewPanelDataSource, QLPrevi
 
     func previewPanel(_ panel: QLPreviewPanel!, sourceFrameOnScreenFor item: (any QLPreviewItem)!) -> NSRect {
         Self.sourceFrame(
-            motionStyle: ThemeStore.shared.resolved.motion,
+            motionStyle: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .still : ThemeStore.shared.resolved.motion,
             cellFrame: {
                 guard let url = item?.previewItemURL else { return .zero }
                 return self.screenFrame(for: url)
@@ -399,7 +399,7 @@ final class ClipQuickLookController: NSObject, QLPreviewPanelDataSource, QLPrevi
     ) -> Any! {
         guard let url = item?.previewItemURL else { return nil }
         let image = Self.transitionImage(
-            motionStyle: ThemeStore.shared.resolved.motion,
+            motionStyle: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .still : ThemeStore.shared.resolved.motion,
             cachedImage: ClipThumbnailCache.images.object(forKey: url as NSURL)
         )
         if let image, let contentRect {
