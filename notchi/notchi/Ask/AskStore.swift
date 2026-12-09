@@ -43,6 +43,8 @@ final class AskStore {
     private var lastRequest: (request: ClaudeAskRequest, asking: String)?
     /// Set by the Rewrite page while it's on screen, so its Cmd+1…9 shortcuts don't fire elsewhere.
     var isPageVisible = false
+    /// The prompt line starts an agent (Dispatch) instead of asking Claude about the text.
+    var isAgentMode = false
 
     private let runner: @Sendable (ClaudeAskRequest) async throws -> String
     private var runTask: Task<Void, Never>?
@@ -160,6 +162,26 @@ final class AskStore {
         start(request, asking: trimmed)
     }
 
+    /// The task after a leading `> agent`, or nil when the line doesn't start with it.
+    nonisolated static func agentTask(in line: String) -> String? {
+        var rest = Substring(line).drop(while: \.isWhitespace)
+        guard rest.first == ">" else { return nil }
+        rest = rest.dropFirst().drop(while: \.isWhitespace)
+        guard rest.prefix(5).lowercased() == "agent" else { return nil }
+        rest = rest.dropFirst(5)
+        guard rest.first?.isWhitespace ?? true else { return nil }
+        return String(rest.drop(while: \.isWhitespace))
+    }
+
+    /// Typing `> agent` turns the line into Dispatch's, carrying anything after it over as the task.
+    func switchToAgentModeIfPrefixed() {
+        guard let task = Self.agentTask(in: instruction) else { return }
+        if !task.isEmpty { DispatchStore.shared.task = task }
+        instruction = ""
+        isAgentMode = true
+        requestFocus()
+    }
+
     /// Clears the chat but keeps the source.
     func newChat() {
         cancel()
@@ -216,14 +238,6 @@ final class AskStore {
             }
             self?.isShowingCopied = false
         }
-    }
-
-    /// Moves the result into the source so another action can build on it.
-    func useResultAsSource() {
-        guard let result else { return }
-        sourceText = result
-        turns = []
-        phase = .idle
     }
 
     func clearSource() {

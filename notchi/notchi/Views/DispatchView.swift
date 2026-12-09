@@ -1,67 +1,55 @@
 import AppKit
 import SwiftUI
 
-/// Starts a new Claude agent on a task: picks a folder and a profile, opens a Herdr tab there, hands it the task.
-struct DispatchView: View {
+/// What the prompt line's agent mode adds under it: folder and profile chips, Start, the worktree option and progress.
+/// Opens a Herdr tab (or a tmux window) in the folder, starts Claude under the profile and hands it the task.
+struct DispatchControls: View {
     @Bindable private var store = DispatchStore.shared
-    @FocusState private var isTaskFocused: Bool
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10 * panelScale) {
-            TextField(String(localized: "What should the new agent do?"), text: $store.task, axis: .vertical)
-                .textFieldStyle(.plain)
-                .lineLimit(3...5)
-                .panelFont(size: 13)
-                .foregroundColor(TerminalColors.primaryText)
-                .focused($isTaskFocused)
-                .padding(10 * panelScale)
-                .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
-                .onSubmit(store.send)
-
-            HStack(spacing: 8 * panelScale) {
-                Menu {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
+            HStack(spacing: 6 * panelScale) {
+                DispatchChip(caption: String(localized: "Folder"), value: store.directory?.lastPathComponent ?? String(localized: "Choose folder…")) {
                     ForEach(store.directories, id: \.path) { url in
                         Button(SetupState.abbreviatingHome(url)) { store.directory = url }
                     }
                     Divider()
                     Button(String(localized: "Choose folder…"), action: chooseFolder)
-                } label: {
-                    Label(store.directory?.lastPathComponent ?? String(localized: "Choose folder…"), systemImage: "folder")
-                        .lineLimit(1)
-                        .truncationMode(.middle)
                 }
-                .menuStyle(.borderlessButton)
-                .frame(maxWidth: 180 * panelScale)
-                .fixedSize()
 
-                Picker(String(localized: "Profile"), selection: $store.accountKey) {
-                    ForEach(store.accounts, id: \.key) { account in
-                        Text(account.name).tag(Optional(account.key))
+                if !store.accounts.isEmpty {
+                    let selected = store.accounts.first { $0.key == store.accountKey }
+                    DispatchChip(caption: String(localized: "Profile"), value: selected?.name ?? String(localized: "Choose a profile")) {
+                        Picker(String(localized: "Profile"), selection: $store.accountKey) {
+                            ForEach(store.accounts, id: \.key) { account in
+                                Text(account.name).tag(Optional(account.key))
+                            }
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
                     }
                 }
-                .fixedSize()
 
                 Spacer(minLength: 0)
 
                 Button(action: store.send) {
                     Text(store.isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
-                        .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                        .padding(.horizontal, 12 * panelScale)
-                        .padding(.vertical, 6 * panelScale)
-                        .background(Capsule().fill(store.canSend ? NightPalette.glow : NightPalette.slate))
+                        .panelFont(size: 11, weight: .semibold)
+                        // Disabled sits in a plain well with Dusk Slate Text, so the page's main action stays readable.
+                        .foregroundColor(store.canSend ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.dimmedText)
+                        .padding(.horizontal, 10 * panelScale)
+                        .frame(height: 22 * panelScale)
+                        .background(Capsule().fill(store.canSend ? NightPalette.glow : NightPalette.well))
                 }
                 .buttonStyle(PressableButtonStyle())
                 .disabled(!store.canSend)
-                .help(store.startDisabledReason)
+                .help(store.canSend ? String(localized: "Return starts it") : store.startDisabledReason)
             }
-            .panelFont(size: 12)
-            .foregroundColor(TerminalColors.secondaryText)
 
             Toggle(String(localized: "Use a new git worktree"), isOn: $store.useNewWorktree)
-                .toggleStyle(.checkbox)
-                .panelFont(size: 12)
+                .toggleStyle(RingCheckboxStyle())
+                .panelFont(size: 11)
                 .foregroundColor(TerminalColors.secondaryText)
                 .disabled(store.directory != nil && !store.isInGitRepository)
 
@@ -72,18 +60,8 @@ struct DispatchView: View {
             }
 
             statusLine
-
-            Text(HerdrService.isAvailable
-                ? String(localized: "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
-                : String(localized: "Opens a tmux window in the folder, starts Claude under the profile, and sends the task."))
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.secondaryText)
-            Spacer(minLength: 0)
         }
-        .onAppear {
-            store.refreshOptions()
-            isTaskFocused = true
-        }
+        .onAppear(perform: store.refreshOptions)
     }
 
     /// Why the worktree option is off, or what ticking it will make.
@@ -115,6 +93,11 @@ struct DispatchView: View {
             }
             .panelFont(size: 11)
             .foregroundColor(store.statusIsError ? TerminalColors.red : TerminalColors.secondaryText)
+        } else if store.accounts.isEmpty {
+            // Shown before anything is typed: with no profile there is nothing to pick.
+            Text(DispatchStore.noProfileNote)
+                .panelFont(size: 11)
+                .foregroundColor(TerminalColors.secondaryText)
         } else if !store.trimmedTask.isEmpty, !store.startDisabledReason.isEmpty {
             Text(store.startDisabledReason)
                 .panelFont(size: 11)
@@ -128,5 +111,74 @@ struct DispatchView: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK { store.directory = panel.url }
+    }
+}
+
+/// A folder or profile choice drawn in the panel's inks: Mist caption, Moon value, on a well.
+private struct DispatchChip<Items: View>: View {
+    let caption: String
+    let value: String
+    @ViewBuilder let items: () -> Items
+    @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        Menu(content: items) {
+            HStack(spacing: 4 * panelScale) {
+                Text(caption)
+                    .foregroundColor(TerminalColors.secondaryText)
+                Text(value)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 110 * panelScale, alignment: .leading)
+                    .fixedSize(horizontal: true, vertical: false)
+                Image(systemName: "chevron.down")
+                    .panelIcon(size: 8, weight: .semibold)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
+            .panelFont(size: 11, weight: .medium)
+            .padding(.horizontal, 7 * panelScale)
+            .frame(height: 22 * panelScale)
+            .background(
+                RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
+                    .fill(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
+            )
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(PressableButtonStyle())
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text(verbatim: "\(caption), \(value)"))
+    }
+}
+
+/// A checkbox whose empty box is a 1pt Dusk Slate ring, visible on the ground where the system box isn't.
+private struct RingCheckboxStyle: ToggleStyle {
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 6 * panelScale) {
+                RoundedRectangle(cornerRadius: themedRadius(3), style: .continuous)
+                    .strokeBorder(NightPalette.slate, lineWidth: 1)
+                    .frame(width: 12 * panelScale, height: 12 * panelScale)
+                    .overlay {
+                        if configuration.isOn {
+                            Image(systemName: "checkmark")
+                                .panelIcon(size: 8, weight: .bold)
+                                .foregroundColor(TerminalColors.primaryText)
+                        }
+                    }
+                configuration.label
+            }
+            .opacity(isEnabled ? 1 : 0.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
 }

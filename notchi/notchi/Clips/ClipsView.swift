@@ -105,6 +105,14 @@ private struct ClipCell: View {
                             .foregroundColor(TerminalColors.dimmedText)
                     }
                 }
+                // Rests under a ground veil so a white capture can't outshine the panel; hover lifts it.
+                .overlay {
+                    if thumbnail != nil {
+                        NightPalette.ground.opacity(isHovered ? 0 : 0.12)
+                            .animation(motion, value: isHovered)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .overlay {
                     if isCopied {
                         ZStack {
@@ -149,7 +157,7 @@ private struct ClipCell: View {
             Button(String(localized: "Copy path"), action: copyPath)
             Button(String(localized: "Show in Finder"), action: showInFinder)
             Divider()
-            Button(String(localized: "Remove from Clips"), action: onRemove)
+            Button(String(localized: "Hide from Screens"), action: onRemove)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
@@ -157,7 +165,7 @@ private struct ClipCell: View {
         .accessibilityAction(named: String(localized: "Copy"), copyFile)
         .accessibilityAction(named: String(localized: "Copy path"), copyPath)
         .accessibilityAction(named: String(localized: "Show in Finder"), showInFinder)
-        .accessibilityAction(named: String(localized: "Remove from Clips"), onRemove)
+        .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
         .task(id: clip.url) {
             if let cached = ThumbnailCache.images.object(forKey: clip.url as NSURL) {
                 thumbnail = cached

@@ -164,7 +164,8 @@ struct ExpandedPanelView: View {
     }
 
     private var visibleAuxPage: AuxPage? {
-        auxPage
+        // Dispatch is the Rewrite page's agent mode now; the old page id still lands there.
+        auxPage == .dispatch ? .ask : auxPage
     }
 
     /// The tabs sit over the sessions feed and the aux pages; usage detail has no room for them.
@@ -419,9 +420,7 @@ struct ExpandedPanelView: View {
                             } else if visibleAuxPage == .ask {
                                 auxPageContent { AskView() }
                                     .transition(primaryContentTransition)
-                            } else if visibleAuxPage == .dispatch {
-                                auxPageContent { DispatchView() }
-                                    .transition(primaryContentTransition)
+                                    .onAppear(perform: openDispatchAsAgentMode)
                             } else if isShowingUsageDetail {
                                 usageDetailContent
                                     .transition(primaryContentTransition)
@@ -503,6 +502,7 @@ struct ExpandedPanelView: View {
         }
         .onChange(of: auxPage) { _, page in
             if page != nil { selectedHooklessMemberId = nil }
+            openDispatchAsAgentMode()
         }
         .onChange(of: showingUsageDetail) { _, showing in
             if showing { selectedHooklessMemberId = nil }
@@ -848,6 +848,12 @@ struct ExpandedPanelView: View {
             TerminalJumpService.shared.jump(to: session)
         }
         showingSessionActivity = true
+    }
+
+    private func openDispatchAsAgentMode() {
+        guard auxPage == .dispatch else { return }
+        AskStore.shared.isAgentMode = true
+        auxPage = .ask
     }
 
     private func selectPage(_ page: AuxPage?) {

@@ -12,6 +12,12 @@ struct PanelPageTabs: View {
     static func summaryUsesNeedsYouColor(needsYouCount: Int) -> Bool {
         needsYouCount > 0
     }
+
+    /// Rewrite and Dispatch share one prompt-line tab; it shows while either can work, named for what it does.
+    static func promptTabTitle(showRewrite: Bool, showDispatch: Bool, canDispatch: Bool) -> LocalizedStringKey? {
+        if showRewrite { return "Rewrite" }
+        return showDispatch && canDispatch ? "Dispatch" : nil
+    }
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
@@ -23,9 +29,14 @@ struct PanelPageTabs: View {
     private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
         var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
         if showDay { tabs.append((.planner, "Day")) }
-        if showClips { tabs.append((.clips, "Clips")) }
-        if showRewrite { tabs.append((.ask, "Rewrite")) }
-        if showDispatch, HerdrService.isAvailable || TmuxService.shared.isAvailable { tabs.append((.dispatch, "Dispatch")) }
+        if showClips { tabs.append((.clips, "Screens")) }
+        if let title = Self.promptTabTitle(
+            showRewrite: showRewrite,
+            showDispatch: showDispatch,
+            canDispatch: HerdrService.isAvailable || TmuxService.shared.isAvailable
+        ) {
+            tabs.append((.ask, title))
+        }
         return tabs
     }
 

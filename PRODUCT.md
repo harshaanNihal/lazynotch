@@ -13,7 +13,7 @@ Developers on notched MacBooks who run several coding agents at once (Claude Cod
 A command surface in the notch for agent-heavy developers. It shows what the agent fleet is doing and what it needs, holds today's plan and focus, and rewrites clipboard text on demand. Success: the user rarely has to switch to a terminal to know whether an agent is blocked, and never loses track of the day.
 
 ## Positioning
-An agent-first notch: hooked directly into the user's agent CLIs and Claude profiles (with per-profile "Never touch"), Herdr-aware when Herdr is present, with optional sections the user turns on and off. Not a general media/clipboard notch utility.
+An agent-first notch: hooked directly into the user's agent CLIs and Claude profiles (with per-profile "Never touch"), Herdr-aware when Herdr is present, with optional sections the user turns on and off. Not a general media/clipboard notch utility: Screens exists so a screenshot can be handed to an agent.
 
 ## Operating Context
 - Lives in the ~185pt-wide MacBook notch. The closed state has only small side ears; the expanded panel drops down below it.
@@ -22,7 +22,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 - Local builds via `scripts/build-local.sh --install`, signed with a self-signed "NotchDeck Local Dev" identity so permissions survive rebuilds (ad-hoc fallback resets them).
 
 ## Capabilities and Constraints
-- Sections: **Fleet** (agents as creatures, activity, permission requests, usage/cost, signals, local service lights), **Day** (calendar, reminders, focus timer, notes), **Rewrite** (clipboard rewrite chips incl. user chips, clipboard history, `>` commands; Opt-Cmd-R), **Dispatch** (start a Claude agent in a Herdr tab; only with Herdr).
+- Sections: **Fleet** (agents as creatures, activity, permission requests, usage/cost, signals, local service lights), **Day** (calendar, reminders, focus timer, notes), **Screens** (recent screenshots; click to copy, drag into a terminal or onto a creature on the Fleet tab to type its path into that agent's prompt), **Rewrite** (clipboard rewrite chips incl. user chips, clipboard history, `>` commands; Opt-Cmd-R), **Dispatch** (start a Claude agent in a Herdr tab or a tmux window; only with Herdr or tmux). Rewrite and Dispatch share one tab and one prompt line: it rewrites by default, and `> agent` or the Agent chip makes it start an agent, with folder and profile as chips under the line. Each keeps its own toggle; the tab shows while either is on.
 - Sections must be **customizable**: each can be enabled or disabled in Settings; disabled sections disappear from the panel.
 - Bundle identifier stays `com.ruban.notchi` (preferences and hook scoping depend on it).
 - Profiles marked "Never touch" never get hooks, Rewrite or Dispatch. (On the maintainer's machine, `~/.claude` is one; this is a setting, not a hard-coded rule.)

@@ -153,7 +153,7 @@ All sizes scale by 1.125 when the panel is enlarged.
 
 ## Layout
 
-The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (26pt tall: Fleet, Day, Rewrite pills at left, guide words at right), then the flock strip, then the selected agent's feed or permission prompt.
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (26pt tall: Fleet, Day, Screens, Rewrite pills at left, guide words at right; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission prompt.
 
 The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a pill that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 

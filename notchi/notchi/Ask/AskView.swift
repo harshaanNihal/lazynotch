@@ -1,35 +1,71 @@
 import SwiftUI
 
+/// One prompt line for Rewrite and Dispatch: it rewrites the clipboard text, or, in agent mode, starts an agent.
 struct AskView: View {
     @Bindable private var store = AskStore.shared
+    @Bindable private var dispatch = DispatchStore.shared
     @FocusState private var isInstructionFocused: Bool
     @Environment(\.panelScale) private var panelScale
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+
+    private var canDispatch: Bool {
+        showDispatch && (HerdrService.isAvailable || TmuxService.shared.isAvailable)
+    }
+
+    /// With Rewrite off the page is Dispatch alone, so every line is an agent's task.
+    private var isAgentLine: Bool {
+        canDispatch && (store.isAgentMode || !showRewrite)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
-            AskSourceCard(store: store)
-            AskActionChips(store: store)
-            AskResultArea(store: store)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // Rewrite off means the app never reads the clipboard, so none of its parts show.
+            if showRewrite {
+                AskSourceCard(store: store)
+                AskActionChips(store: store)
+                AskResultArea(store: store)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                Spacer(minLength: 0)
+            }
             // At the bottom, like a chat, so a follow-up goes right under the reply it changes.
             VStack(alignment: .leading, spacing: 3 * panelScale) {
                 instructionField
-                Text(store.commandNote ?? String(localized: "> task <text>  ·  > focus <minutes>  ·  > open <url>"))
-                    .panelFont(size: 10)
-                    .foregroundColor(store.commandNote == nil ? TerminalColors.dimmedText : TerminalColors.secondaryText)
-                    .lineLimit(1)
-                    .padding(.horizontal, 8 * panelScale)
+                if isAgentLine {
+                    DispatchControls()
+                        .padding(.top, 3 * panelScale)
+                    Text(HerdrService.isAvailable
+                        ? String(localized: "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
+                        : String(localized: "Opens a tmux window in the folder, starts Claude under the profile, and sends the task."))
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .padding(.horizontal, 8 * panelScale)
+                } else {
+                    Text(store.commandNote ?? (canDispatch
+                        ? String(localized: "> agent <task>  ·  > task <text>  ·  > focus <minutes>  ·  > open <url>")
+                        : String(localized: "> task <text>  ·  > focus <minutes>  ·  > open <url>")))
+                        .panelFont(size: 10)
+                        .foregroundColor(store.commandNote == nil ? TerminalColors.dimmedText : TerminalColors.secondaryText)
+                        .lineLimit(1)
+                        .padding(.horizontal, 8 * panelScale)
+                }
             }
         }
         .onAppear {
-            store.isPageVisible = true
-            store.reloadUserChips()
-            ClipboardHistory.shared.start()
+            if showRewrite {
+                store.isPageVisible = true
+                store.reloadUserChips()
+                ClipboardHistory.shared.start()
+            }
             focusInstruction()
         }
         .onDisappear { store.isPageVisible = false }
         .onChange(of: store.focusRequest, focusInstruction)
-        .onChange(of: store.instruction) { store.commandNote = nil }
+        .onChange(of: store.instruction) {
+            store.commandNote = nil
+            if canDispatch { store.switchToAgentModeIfPrefixed() }
+        }
     }
 
     // Deferred a turn, as focus set while the page is still being inserted doesn't stick.
@@ -39,30 +75,73 @@ struct AskView: View {
         }
     }
 
-    private var instructionField: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
-            Image(systemName: "sparkles")
-                .panelIcon(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.dimmedText)
+    private var placeholder: String {
+        if isAgentLine { return String(localized: "What should the new agent do?") }
+        return store.turns.isEmpty ? String(localized: "Ask, or say how to change the text…") : String(localized: "Ask a follow-up or ask for changes…")
+    }
 
-            TextField(
-                "",
-                text: $store.instruction,
-                prompt: Text(store.turns.isEmpty ? String(localized: "Tell Claude what to do…") : String(localized: "Ask a follow-up or ask for changes…"))
-                    .foregroundColor(TerminalColors.dimmedText),
-                axis: .vertical
-            )
-            // Wraps and grows with the instruction instead of scrolling sideways out of sight.
-            .lineLimit(1...6)
-            .textFieldStyle(.plain)
-            .panelFont(size: 12)
-            .foregroundColor(TerminalColors.primaryText)
-            .focused($isInstructionFocused)
-            .onSubmit(store.runCustom)
+    private var instructionField: some View {
+        // One field whose text is Rewrite's instruction or Dispatch's task, so switching keeps focus and the caret.
+        let text = isAgentLine ? $dispatch.task : $store.instruction
+        return HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
+            if isAgentLine {
+                agentToken
+            } else {
+                Image(systemName: "sparkles")
+                    .panelIcon(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
+
+            TextField("", text: text, axis: .vertical)
+                // Wraps and grows with the instruction instead of scrolling sideways out of sight.
+                .lineLimit(1...6)
+                .textFieldStyle(.plain)
+                .panelFont(size: 12)
+                .foregroundColor(TerminalColors.primaryText)
+                .tint(NightPalette.glowInk)
+                // Drawn here rather than as the field's prompt, which AppKit paints in its own grey.
+                .overlay(alignment: .topLeading) {
+                    if text.wrappedValue.isEmpty {
+                        Text(placeholder)
+                            .panelFont(size: 12)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .lineLimit(1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel(placeholder)
+                .focused($isInstructionFocused)
+                .onSubmit(isAgentLine ? dispatch.send : store.runCustom)
+
+            if canDispatch, showRewrite, !isAgentLine {
+                AskChip(title: String(localized: "Agent")) { setAgentMode(true) }
+                    .help(String(localized: "Start an agent with this line instead (or type > agent)"))
+            }
         }
         .padding(.horizontal, 8 * panelScale)
         .padding(.vertical, 6 * panelScale)
         .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
+    }
+
+    /// `> agent` in the alive ink, leading the line in agent mode; clicking it goes back to Rewrite.
+    @ViewBuilder
+    private var agentToken: some View {
+        let token = Text(verbatim: "> agent")
+            .panelFont(size: 12, weight: .medium)
+            .foregroundColor(NightPalette.glowInk)
+        if showRewrite {
+            Button { setAgentMode(false) } label: { token.contentShape(Rectangle()) }
+                .buttonStyle(PressableButtonStyle())
+                .help(String(localized: "Back to Rewrite"))
+        } else {
+            token
+        }
+    }
+
+    private func setAgentMode(_ on: Bool) {
+        store.isAgentMode = on
+        focusInstruction()
     }
 }
 
@@ -138,12 +217,14 @@ private struct AskActionChips: View {
                 }
             }
             .disabled(!isEnabled)
-            .help(isEnabled ? "" : String(localized: "Select some text first"))
-            // Readable while waiting for a source: they show what Rewrite can do.
-            .opacity(isEnabled ? 1 : 0.55)
 
             AskChip(title: String(localized: "Edit chips…"), action: store.editUserChips)
                 .help(String(localized: "Add your own chips in rewrite-actions.json"))
+        }
+        if !isEnabled {
+            Text("Paste or pick some text first.")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.secondaryText)
         }
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
@@ -158,18 +239,20 @@ private struct AskChip: View {
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
             Text(title)
                 .panelFont(size: 11, weight: .medium)
-                .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                // Disabled keeps its well and drops to Dusk Slate Text: one dim, still readable.
+                .foregroundColor(!isEnabled ? TerminalColors.dimmedText : isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
                 .padding(.horizontal, 7 * panelScale)
                 .frame(height: 22 * panelScale)
                 .background(
                     RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
-                        .fill(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
+                        .fill(isHovered && isEnabled ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
                 )
                 .contentShape(Rectangle())
         }
@@ -378,7 +461,6 @@ private struct AskThread: View {
                 systemImage: store.isShowingCopied ? "checkmark" : "doc.on.doc",
                 action: store.copyResult
             )
-            PanelPillButton(title: "Use as source", systemImage: "arrow.uturn.up", action: store.useResultAsSource)
             Spacer(minLength: 0)
             PanelPillButton(title: "New chat", systemImage: "plus.bubble", action: store.newChat)
         }

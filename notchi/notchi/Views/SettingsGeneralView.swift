@@ -67,7 +67,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
 
-            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Clips section", isOn: showClips, action: {
+            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
                 showClips.toggle()
                 if showClips { ClipStore.shared.start() } else { ClipStore.shared.stop() }
             })

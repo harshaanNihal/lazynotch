@@ -15,8 +15,8 @@ nonisolated enum ClaudeAskError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .noAccount: String(localized: "No Claude account is set up in NotchDeck")
-        case .cliNotFound: String(localized: "Couldn't find the claude command")
+        case .noAccount: String(localized: "No Claude account is set up in NotchDeck. Turn a profile on in Settings.")
+        case .cliNotFound: String(localized: "Couldn't find the claude command. Install Claude Code, then try again.")
         case .launchFailed(let reason): String(localized: "Couldn't start claude: \(reason)")
         case .timedOut: String(localized: "Claude took too long to answer")
         case .exited(_, let message): message
