@@ -131,6 +131,8 @@ struct ThemeCustomizeSection: View {
                 name: { $0.label }
             )
 
+            ThemeColorsSection()
+
             if !store.overrides.isEmpty {
                 Button("Reset to \(pack.displayName) defaults") {
                     store.overrides = ThemeOverrides()
