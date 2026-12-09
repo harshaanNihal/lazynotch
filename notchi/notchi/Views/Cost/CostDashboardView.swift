@@ -164,6 +164,9 @@ struct CostDashboardView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: DailyCostReport.DayEntry?
+    /// A clicked or arrow-stepped day stays selected until Esc, another click or a range change.
+    @State private var isPinned = false
+    @FocusState private var chartFocused: Bool
     @State private var settledRange: CostRange?
     @State private var activeSweep: CostChartSweep?
 
@@ -232,6 +235,7 @@ struct CostDashboardView: View {
         }
         .onChange(of: range) { _, newRange in
             selected = nil
+            isPinned = false
             settledRange = newRange
             let style = ThemeStore.shared.resolved.motion
             if CostChartSweep.supportsSweep(style: style, reduceMotion: reduceMotion),
@@ -640,6 +644,30 @@ struct CostDashboardView: View {
 
     private static let unselectedDayOpacity = 0.55
 
+    /// The day an arrow key lands on: the first press starts from the latest day.
+    static func steppedIndex(from index: Int?, by delta: Int, count: Int) -> Int? {
+        guard count > 0 else { return nil }
+        guard let index else { return count - 1 }
+        return min(max(index + delta, 0), count - 1)
+    }
+
+    private func step(by delta: Int, in r: DailyCostReport) {
+        let index = currentEntry(r).flatMap { s in r.entries.firstIndex { $0.id == s.id } }
+        guard let next = Self.steppedIndex(from: index, by: delta, count: r.entries.count) else { return }
+        isPinned = true
+        select(r.entries[next])
+    }
+
+    private func unpin() {
+        isPinned = false
+        select(nil)
+    }
+
+    private func hover(_ entry: DailyCostReport.DayEntry?) {
+        guard !isPinned else { return }
+        select(entry)
+    }
+
     private func select(_ entry: DailyCostReport.DayEntry?) {
         if let entry, entry.id != selected?.id, !entry.segments.isEmpty {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
@@ -758,6 +786,19 @@ struct CostDashboardView: View {
         .allowsHitTesting(false)
     }
 
+    /// The day whose bar (with a little grace above it) is under `location`.
+    private func barEntry(
+        at location: CGPoint, proxy: ChartProxy, geo: GeometryProxy, in r: DailyCostReport
+    ) -> DailyCostReport.DayEntry? {
+        guard let plotFrame = proxy.plotFrame else { return nil }
+        let origin = geo[plotFrame].origin
+        guard let date: Date = proxy.value(atX: location.x - origin.x),
+              let entry = entry(at: date, in: r),
+              let barTop = proxy.position(forY: r.chartValue(entry))
+        else { return nil }
+        return location.y - origin.y >= barTop - Self.hoverGracePixels ? entry : nil
+    }
+
     @ViewBuilder private func chart(_ r: DailyCostReport) -> some View {
         let motionStyle = ThemeStore.shared.resolved.motion
         let maxY = r.entries.map(r.chartValue).max() ?? 0
@@ -812,6 +853,28 @@ struct CostDashboardView: View {
         .chartLegend(.hidden)
         .animation(Motion.select(motionStyle, reduceMotion: reduceMotion), value: selected)
         .frame(height: scaledChartHeight)
+        .focusable()
+        .focused($chartFocused)
+        .onKeyPress(.leftArrow) { step(by: -1, in: r); return .handled }
+        .onKeyPress(.rightArrow) { step(by: 1, in: r); return .handled }
+        .onKeyPress(.escape) {
+            guard isPinned else { return .ignored }
+            unpin()
+            return .handled
+        }
+        // One adjustable element replaces the per-bar marks, so VoiceOver steps days the way the arrow keys do.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(r.provider.isTokenBased ? String(localized: "Tokens") : String(localized: "Cost"))
+        .accessibilityValue(currentEntry(r).map { e in
+            ([tooltipTitle(for: e, granularity: r.granularity)] + tooltipRows(e, r: r).map(\.label)).joined(separator: ", ")
+        } ?? "")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: step(by: 1, in: r)
+            case .decrement: step(by: -1, in: r)
+            @unknown default: break
+            }
+        }
         .accessibilityChartDescriptor(CostChartDescriptor(
             points: r.entries.map { e in
                 (
@@ -830,20 +893,20 @@ struct CostDashboardView: View {
                     .onContinuousHover { phase in
                         switch phase {
                         case .active(let location):
-                            guard let plotFrame = proxy.plotFrame else { return }
-                            let origin = geo[plotFrame].origin
-                            let x = location.x - origin.x
-                            let y = location.y - origin.y
-                            guard let date: Date = proxy.value(atX: x),
-                                  let entry = entry(at: date, in: r),
-                                  let barTop = proxy.position(forY: r.chartValue(entry))
-                            else {
-                                select(nil)
-                                return
-                            }
-                            select(y >= barTop - Self.hoverGracePixels ? entry : nil)
+                            hover(barEntry(at: location, proxy: proxy, geo: geo, in: r))
                         case .ended:
-                            select(nil)
+                            hover(nil)
+                        }
+                    }
+                    .onTapGesture { location in
+                        chartFocused = true
+                        let entry = barEntry(at: location, proxy: proxy, geo: geo, in: r)
+                        if let entry, !(isPinned && entry.id == selected?.id) {
+                            isPinned = true
+                            select(entry)
+                        } else {
+                            unpin()
+                            hover(entry)
                         }
                     }
                 if let selected = currentEntry(r), let plotFrame = proxy.plotFrame {

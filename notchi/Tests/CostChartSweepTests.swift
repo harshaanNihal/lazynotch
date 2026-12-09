@@ -93,4 +93,12 @@ final class CostChartSweepTests: XCTestCase {
             1
         )
     }
+
+    func testArrowStepsStartAtTheLatestDayAndStopAtTheEnds() {
+        XCTAssertEqual(CostDashboardView.steppedIndex(from: nil, by: -1, count: 7), 6)
+        XCTAssertEqual(CostDashboardView.steppedIndex(from: 3, by: -1, count: 7), 2)
+        XCTAssertEqual(CostDashboardView.steppedIndex(from: 0, by: -1, count: 7), 0)
+        XCTAssertEqual(CostDashboardView.steppedIndex(from: 6, by: 1, count: 7), 6)
+        XCTAssertNil(CostDashboardView.steppedIndex(from: nil, by: 1, count: 0))
+    }
 }
