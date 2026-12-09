@@ -3,9 +3,10 @@ import SwiftUI
 struct AskView: View {
     @Bindable private var store = AskStore.shared
     @FocusState private var isInstructionFocused: Bool
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8 * panelScale) {
             AskSourceCard(store: store)
             AskActionChips(store: store)
             AskResultArea(store: store)
@@ -13,11 +14,11 @@ struct AskView: View {
             // At the bottom, like a chat, so a follow-up goes right under the reply it changes.
             VStack(alignment: .leading, spacing: 3) {
                 instructionField
-                Text(verbatim: "> task <text>  ·  > focus <minutes>  ·  > open <url>")
+                Text(store.commandNote ?? String(localized: "> task <text>  ·  > focus <minutes>  ·  > open <url>"))
                     .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .foregroundColor(store.commandNote == nil ? TerminalColors.dimmedText : TerminalColors.secondaryText)
                     .lineLimit(1)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, 8 * panelScale)
             }
         }
         .onAppear {
@@ -28,6 +29,7 @@ struct AskView: View {
         }
         .onDisappear { store.isPageVisible = false }
         .onChange(of: store.focusRequest, focusInstruction)
+        .onChange(of: store.instruction) { store.commandNote = nil }
     }
 
     // Deferred a turn, as focus set while the page is still being inserted doesn't stick.
@@ -46,7 +48,7 @@ struct AskView: View {
             TextField(
                 "",
                 text: $store.instruction,
-                prompt: Text(store.turns.isEmpty ? "Tell Claude what to do…" : "Ask a follow-up or ask for changes…")
+                prompt: Text(store.turns.isEmpty ? String(localized: "Tell Claude what to do…") : String(localized: "Ask a follow-up or ask for changes…"))
                     .foregroundColor(TerminalColors.dimmedText),
                 axis: .vertical
             )
@@ -58,9 +60,9 @@ struct AskView: View {
             .focused($isInstructionFocused)
             .onSubmit(store.runCustom)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, 6 * panelScale)
+        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
     }
 }
 
@@ -93,7 +95,7 @@ private struct AskSourceCard: View {
                             .frame(width: 16, height: 16)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .help(String(localized: "Clear source"))
                     .accessibilityLabel(String(localized: "Clear source"))
                 }
@@ -111,7 +113,7 @@ private struct AskSourceCard: View {
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: store.phase == .idle)
             }
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
+            .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
         }
     }
 }
@@ -141,6 +143,11 @@ private struct AskActionChips: View {
             AskChip(title: String(localized: "Edit chips…"), action: store.editUserChips)
                 .help(String(localized: "Add your own chips in rewrite-actions.json"))
         }
+        if store.userChipsUnreadable {
+            Text("rewrite-actions.json couldn't be read")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.secondaryText)
+        }
     }
 }
 
@@ -159,12 +166,12 @@ private struct AskChip: View {
                 .padding(.horizontal, 7)
                 .frame(height: 22 * panelScale)
                 .background(
-                    RoundedRectangle(cornerRadius: 5)
+                    RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
                         .fill(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
     }
 }
@@ -256,11 +263,13 @@ private struct AskHistoryRow: View {
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 5).fill(isHovered ? TerminalColors.hoverBackground : .clear))
+            .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(isHovered ? TerminalColors.hoverBackground : .clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
+        .accessibilityLabel(String(localized: "Clipboard \(number): \(String(text.prefix(80)))"))
+        .accessibilityHint(String(localized: "Loads it as the source"))
     }
 }
 
@@ -311,11 +320,22 @@ private struct AskThread: View {
                             .transition(Self.insertTransition)
                     }
                     if case .failed(let message) = store.phase {
-                        Text(message)
-                            .panelFont(size: 12)
-                            .foregroundColor(TerminalColors.red)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let failed = store.failedRequestText {
+                            AskRequestBubble(text: failed)
+                        }
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .panelIcon(size: 10, weight: .semibold)
+                                .accessibilityHidden(true)
+                            Text(message)
+                                .textSelection(.enabled)
+                        }
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if store.failedRequestText != nil {
+                            PanelPillButton(title: "Try again", systemImage: "arrow.clockwise", action: store.retry)
+                        }
                     }
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
@@ -331,12 +351,12 @@ private struct AskThread: View {
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
-        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
     }
 
     private var runningRow: some View {
         HStack(spacing: 8) {
-            ProcessingSpinner()
+            ProcessingSpinner().accessibilityHidden(true)
             Text("Asking Claude…")
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.secondaryText)
@@ -373,7 +393,7 @@ private struct AskRequestBubble: View {
                 .textSelection(.enabled)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.hoverBackground))
+                .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
         }
     }
 }
@@ -388,6 +408,6 @@ private struct AskReplyCard: View {
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
+            .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
     }
 }

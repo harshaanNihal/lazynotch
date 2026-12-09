@@ -78,4 +78,36 @@ final class AskChatTests: XCTestCase {
         store.setSource("two")
         XCTAssertTrue(store.turns.isEmpty)
     }
+
+    func testFailedRequestIsKeptAndRetried() async {
+        struct Boom: Error {}
+        let attempts = NSLock()
+        nonisolated(unsafe) var count = 0
+        let store = AskStore(runner: { _ in
+            attempts.lock(); defer { attempts.unlock() }
+            count += 1
+            if count == 1 { throw Boom() }
+            return "ok"
+        })
+        store.setSource("text")
+        store.instruction = "do it"
+        store.runCustom()
+        await waitForIdle(store)
+        XCTAssertEqual(store.failedRequestText, "do it")
+        store.retry()
+        await waitForIdle(store)
+        XCTAssertEqual(store.result, "ok")
+        XCTAssertNil(store.failedRequestText)
+    }
+
+    func testMalformedCommandIsNotSentToClaude() async {
+        let runner = FakeRunner()
+        let store = AskStore(runner: { runner.run($0) })
+        store.setSource("text")
+        store.instruction = "> focus abc"
+        store.runCustom()
+        await waitForIdle(store)
+        XCTAssertTrue(runner.recorded.isEmpty)
+        if case .failed = store.phase {} else { XCTFail("expected a syntax hint") }
+    }
 }

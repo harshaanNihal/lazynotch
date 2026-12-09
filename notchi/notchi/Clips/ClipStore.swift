@@ -66,12 +66,9 @@ final class ClipStore {
     nonisolated static func relativeTime(from date: Date, to now: Date = Date()) -> String {
         let seconds = max(0, Int(now.timeIntervalSince(date)))
         if seconds < 60 { return String(localized: "now") }
-        let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes)m" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours)h" }
-        let days = hours / 24
-        return "\(days)d"
+        let (unit, perUnit): (Duration.UnitsFormatStyle.Unit, Int) =
+            seconds < 3600 ? (.minutes, 60) : seconds < 86_400 ? (.hours, 3600) : (.days, 86_400)
+        return Duration.seconds(seconds / perUnit * perUnit).formatted(.units(allowed: [unit], width: .narrow))
     }
 
     /// Starts the live Spotlight query on the main thread. Safe to call repeatedly.

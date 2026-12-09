@@ -35,6 +35,12 @@ final class AskStore {
     private(set) var focusRequest = 0
     /// Chips from `rewrite-actions.json`, shown after the built-in ones.
     private(set) var userChips: [RewriteChip] = []
+    /// True when `rewrite-actions.json` exists but can't be read, so the user knows why their chips are missing.
+    private(set) var userChipsUnreadable = false
+    /// Confirms a `>` command, since it otherwise runs silently. Cleared when the instruction changes.
+    var commandNote: String?
+    /// The last request sent, kept so a failure can be retried.
+    private var lastRequest: (request: ClaudeAskRequest, asking: String)?
     /// Set by the Rewrite page while it's on screen, so its Cmd+1…9 shortcuts don't fire elsewhere.
     var isPageVisible = false
 
@@ -49,6 +55,17 @@ final class AskStore {
     }
 
     var isRunning: Bool { phase == .running }
+
+    /// What the failed run asked, so the chat can still show it above the error.
+    var failedRequestText: String? {
+        if case .failed = phase { return lastRequest?.asking }
+        return nil
+    }
+
+    func retry() {
+        guard case .failed = phase, let lastRequest else { return }
+        start(lastRequest.request, asking: lastRequest.asking)
+    }
 
     /// The latest reply, which Copy, the chips and follow-ups work on.
     var result: String? { turns.last?.reply }
@@ -72,7 +89,8 @@ final class AskStore {
     /// Cmd+1…9: loads that clipboard history entry, but only while the Rewrite page is on screen.
     func loadHistoryEntry(at index: Int) -> Bool {
         let entries = ClipboardHistory.shared.entries
-        guard isPageVisible, entries.indices.contains(index) else { return false }
+        // Loading a source empties the chat, so a thread in progress is left alone.
+        guard isPageVisible, turns.isEmpty, entries.indices.contains(index) else { return false }
         setSource(entries[index])
         return true
     }
@@ -95,7 +113,9 @@ final class AskStore {
     private var nonEmptySource: String? { sourceText.isEmpty ? nil : sourceText }
 
     func reloadUserChips() {
-        userChips = RewriteChip.decodeList(try? Data(contentsOf: RewriteChip.fileURL))
+        let data = try? Data(contentsOf: RewriteChip.fileURL)
+        userChips = RewriteChip.decodeList(data)
+        userChipsUnreadable = data.map { (try? JSONDecoder().decode([RewriteChip].self, from: $0)) == nil } ?? false
     }
 
     /// Opens the user chips file, first writing an example one if there's none yet.
@@ -126,6 +146,13 @@ final class AskStore {
             perform(command)
             return
         }
+        // A malformed command would otherwise go to Claude as an instruction, along with the source text.
+        if trimmed.hasPrefix(">") {
+            cancel()
+            lastRequest = nil
+            phase = .failed(String(localized: "Commands: > task <text>, > focus <minutes>, > open <url>"))
+            return
+        }
         let request: ClaudeAskRequest = turns.isEmpty
             ? .custom(instruction: trimmed, source: sourceText)
             : .followUp(instruction: trimmed, source: sourceText, turns: turns)
@@ -143,6 +170,8 @@ final class AskStore {
 
     private func perform(_ command: RewriteCommand) {
         cancel()
+        lastRequest = nil
+        let note: String
         switch command {
         case .task(let title):
             guard PlannerStore.shared.remindersAccess == .granted else {
@@ -150,13 +179,18 @@ final class AskStore {
                 return
             }
             PlannerStore.shared.addTask(title: title)
+            note = String(localized: "Added to Reminders: \(title)")
         case .focus(let minutes):
             FocusTimer.shared.start(.focus, duration: TimeInterval(minutes * 60))
+            note = String(localized: "Focus started · \(Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow)))")
         case .open(let url):
             NSWorkspace.shared.open(url)
+            note = String(localized: "Opening \(url.host ?? url.absoluteString)")
         }
         instruction = ""
         phase = .idle
+        commandNote = note
+        AccessibilityNotification.Announcement(note).post()
     }
 
     func cancel() {
@@ -204,6 +238,7 @@ final class AskStore {
         runGeneration &+= 1
         let generation = runGeneration
         pendingRequest = asking
+        lastRequest = (request, asking)
         phase = .running
         isShowingCopied = false
         let runner = runner
@@ -218,8 +253,14 @@ final class AskStore {
                 outcome = .failed(error.localizedDescription)
             }
             guard let self, self.runGeneration == generation, let outcome else { return }
-            if case .done(let reply) = outcome {
+            switch outcome {
+            case .done(let reply):
                 self.turns.append(AskTurn(request: asking, reply: reply))
+                AccessibilityNotification.Announcement(String(localized: "Reply ready")).post()
+            case .failed(let message):
+                AccessibilityNotification.Announcement(message).post()
+            default:
+                break
             }
             self.pendingRequest = nil
             self.phase = outcome

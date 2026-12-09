@@ -3,111 +3,123 @@ import SwiftUI
 
 /// Starts a new Claude agent on a task: picks a folder and a profile, opens a Herdr tab there, hands it the task.
 struct DispatchView: View {
-    private static let recentDirectoriesKey = "dispatchRecentDirectories"
-
-    @State private var task = ""
-    @State private var directory: URL?
-    @State private var accountKey: String?
-    @State private var useNewWorktree = false
-    @State private var status: String?
-    @State private var statusIsError = false
-    @State private var isSending = false
-
-    private var accounts: [ClaudeAccount] {
-        HerdrService.dispatchAccounts(ClaudeAccountStore.shared.accounts, excludedKeys: ClaudeAccountStore.excludedKeys())
-    }
-
-    /// Folders agents already run in, then ones dispatched to before.
-    private var directories: [URL] {
-        let live = SessionStore.shared.sortedSessions.map { URL(fileURLWithPath: $0.cwd, isDirectory: true) }
-        let recent = (UserDefaults.standard.stringArray(forKey: Self.recentDirectoriesKey) ?? []).map { URL(fileURLWithPath: $0, isDirectory: true) }
-        var seen = Set<String>()
-        return (live + recent).filter { seen.insert($0.path).inserted }
-    }
+    @Bindable private var store = DispatchStore.shared
+    @FocusState private var isTaskFocused: Bool
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField(String(localized: "What should the new agent do?"), text: $task, axis: .vertical)
+        VStack(alignment: .leading, spacing: 10 * panelScale) {
+            TextField(String(localized: "What should the new agent do?"), text: $store.task, axis: .vertical)
                 .textFieldStyle(.plain)
                 .lineLimit(3...5)
                 .panelFont(size: 13)
                 .foregroundColor(TerminalColors.primaryText)
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
-                .onSubmit { if canSend { send() } }
+                .focused($isTaskFocused)
+                .padding(10 * panelScale)
+                .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
+                .onSubmit(store.send)
 
-            HStack(spacing: 8) {
+            HStack(spacing: 8 * panelScale) {
                 Menu {
-                    ForEach(directories, id: \.path) { url in
-                        Button(SetupState.abbreviatingHome(url)) { directory = url }
+                    ForEach(store.directories, id: \.path) { url in
+                        Button(SetupState.abbreviatingHome(url)) { store.directory = url }
                     }
                     Divider()
                     Button(String(localized: "Choose folder…"), action: chooseFolder)
                 } label: {
-                    Label(directory?.lastPathComponent ?? String(localized: "Folder"), systemImage: "folder")
+                    Label(store.directory?.lastPathComponent ?? String(localized: "Choose folder…"), systemImage: "folder")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
                 .menuStyle(.borderlessButton)
+                .frame(maxWidth: 180 * panelScale)
                 .fixedSize()
 
-                Picker(String(localized: "Profile"), selection: $accountKey) {
-                    ForEach(accounts, id: \.key) { account in
+                Picker(String(localized: "Profile"), selection: $store.accountKey) {
+                    ForEach(store.accounts, id: \.key) { account in
                         Text(account.name).tag(Optional(account.key))
                     }
                 }
                 .fixedSize()
 
-                Spacer()
+                Spacer(minLength: 0)
 
-                Button(action: send) {
-                    Text(isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
+                Button(action: store.send) {
+                    Text(store.isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
                         .panelFont(size: 12, weight: .semibold)
                         .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(canSend ? NightPalette.glow : NightPalette.slate))
+                        .padding(.horizontal, 12 * panelScale)
+                        .padding(.vertical, 6 * panelScale)
+                        .background(Capsule().fill(store.canSend ? NightPalette.glow : NightPalette.slate))
                 }
-                .buttonStyle(.plain)
-                .disabled(!canSend)
-                .help(startDisabledReason)
+                .buttonStyle(PressableButtonStyle())
+                .disabled(!store.canSend)
+                .help(store.startDisabledReason)
             }
             .panelFont(size: 12)
             .foregroundColor(TerminalColors.secondaryText)
 
-            Toggle(String(localized: "Use a new git worktree"), isOn: $useNewWorktree)
+            Toggle(String(localized: "Use a new git worktree"), isOn: $store.useNewWorktree)
                 .toggleStyle(.checkbox)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
-                .accessibilityLabel(String(localized: "Use a new git worktree"))
+                .disabled(store.directory != nil && !store.isInGitRepository)
 
-            if let status {
-                Text(status)
-                    .panelFont(size: 11)
-                    .foregroundColor(statusIsError ? TerminalColors.red : TerminalColors.secondaryText)
+            if let note = worktreeNote {
+                Text(note)
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
             }
 
+            statusLine
+
             Text(HerdrService.isAvailable
-                ? "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task."
-                : "Opens a tmux window in the folder, starts Claude under the profile, and sends the task.")
+                ? String(localized: "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
+                : String(localized: "Opens a tmux window in the folder, starts Claude under the profile, and sends the task."))
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
             Spacer(minLength: 0)
         }
         .onAppear {
-            if directory == nil { directory = directories.first }
-            if accountKey == nil { accountKey = (accounts.first(where: \.isNotchiEnabled) ?? accounts.first)?.key }
+            store.refreshOptions()
+            isTaskFocused = true
         }
     }
 
-    /// Why Start is disabled; empty when it is enabled.
-    private var startDisabledReason: String {
-        if task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return String(localized: "Type what the agent should do") }
-        if directory == nil { return String(localized: "Choose a folder") }
-        if accountKey == nil { return String(localized: "Choose a profile") }
-        return ""
+    /// Why the worktree option is off, or what ticking it will make.
+    private var worktreeNote: String? {
+        guard store.directory != nil else { return nil }
+        guard store.isInGitRepository else { return String(localized: "This folder isn't in a git repository.") }
+        guard store.useNewWorktree, let directory = store.directory,
+              let plan = try? MergeGuard.worktreeDestination(for: directory, task: store.trimmedTask) else { return nil }
+        return String(localized: "New folder \(plan.destination.lastPathComponent) · branch notchdeck/\(plan.slug)")
     }
 
-    private var canSend: Bool {
-        !isSending && directory != nil && accountKey != nil && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    @ViewBuilder
+    private var statusLine: some View {
+        if let step = store.step {
+            HStack(spacing: 6) {
+                ProcessingSpinner().accessibilityHidden(true)
+                Text(step.label)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
+        } else if let status = store.status {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                if store.statusIsError {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .panelIcon(size: 10, weight: .semibold)
+                        .accessibilityHidden(true)
+                }
+                Text(status)
+            }
+            .panelFont(size: 11)
+            .foregroundColor(store.statusIsError ? TerminalColors.red : TerminalColors.secondaryText)
+        } else if !store.trimmedTask.isEmpty, !store.startDisabledReason.isEmpty {
+            Text(store.startDisabledReason)
+                .panelFont(size: 11)
+                .foregroundColor(TerminalColors.secondaryText)
+        }
     }
 
     private func chooseFolder() {
@@ -115,56 +127,6 @@ struct DispatchView: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK { directory = panel.url }
-    }
-
-    private func send() {
-        guard let directory, let account = accounts.first(where: { $0.key == accountKey }) else { return }
-        let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
-        let shouldCreateWorktree = useNewWorktree
-        let useHerdr = HerdrService.isAvailable
-        isSending = true
-        status = nil
-        statusIsError = false
-        Task {
-            do {
-                let targetDirectory = try await Task.detached { () -> URL in
-                    if shouldCreateWorktree {
-                        if useHerdr {
-                            guard HerdrService.executablePath != nil else { throw DispatchError.herdrMissing }
-                        } else {
-                            guard TmuxService.checkAvailability() else { throw TmuxDispatchError.noRunningServer }
-                        }
-                        guard !ClaudeAccountStore.excludedKeys().contains(account.key) else {
-                            throw DispatchError.agentDidNotStart
-                        }
-                        return try MergeGuard.createWorktree(for: directory, task: text)
-                    }
-                    return directory
-                }.value
-                try await Task.detached {
-                    if useHerdr {
-                        try await HerdrService.dispatch(task: text, directory: targetDirectory, account: account)
-                    } else {
-                        try TmuxService.dispatch(task: text, directory: targetDirectory, account: account)
-                    }
-                }.value
-                remember(directory)
-                task = ""
-                statusIsError = false
-                status = useHerdr
-                    ? String(localized: "Started in a new Herdr tab. It joins the flock on its first event.")
-                    : String(localized: "Started in a new tmux window. It joins the flock on its first event.")
-            } catch {
-                statusIsError = true
-                status = error.localizedDescription
-            }
-            isSending = false
-        }
-    }
-
-    private func remember(_ url: URL) {
-        let paths = [url.path] + (UserDefaults.standard.stringArray(forKey: Self.recentDirectoriesKey) ?? []).filter { $0 != url.path }
-        UserDefaults.standard.set(Array(paths.prefix(8)), forKey: Self.recentDirectoriesKey)
+        if panel.runModal() == .OK { store.directory = panel.url }
     }
 }
