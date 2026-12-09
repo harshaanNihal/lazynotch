@@ -59,7 +59,19 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
         ("diskutil erase", String(localized: "Erases disk (diskutil)")),
         ("launchctl", String(localized: "Modifies launch agents")),
         ("> /dev/", String(localized: "Writes to /dev")),
+        ("terraform destroy", String(localized: "Destroys Terraform resources")),
+        ("kubectl delete", String(localized: "Deletes Kubernetes resources")),
+        ("docker system prune", String(localized: "Prunes Docker data")),
     ]
+
+    // SQL keywords are case-insensitive; "truncate" is a statement only when a word follows it,
+    // so `truncate -s 0 file` (a shell command) does not match.
+    private static let bashDangerPhrasesCaseInsensitive: [(pattern: String, reason: String)] = [
+        ("drop table", String(localized: "Drops SQL table")),
+        ("drop database", String(localized: "Drops SQL database")),
+        ("drop schema", String(localized: "Drops SQL schema")),
+    ]
+    private static let sqlTruncateStatement = #/(?i)(?:^|[\s;"'(])truncate\s+[a-z_"]/#
 
     static func classify(
         tool: String?,
@@ -159,6 +171,14 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
             if command.contains(entry.pattern) {
                 return entry.reason
             }
+        }
+        for entry in bashDangerPhrasesCaseInsensitive {
+            if command.localizedCaseInsensitiveContains(entry.pattern) {
+                return entry.reason
+            }
+        }
+        if command.contains(sqlTruncateStatement) {
+            return String(localized: "Truncates SQL table")
         }
         if (" " + command + " ").contains(" dd ") {
             return String(localized: "Writes raw blocks (dd)")
