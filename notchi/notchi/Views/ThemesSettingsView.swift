@@ -1,18 +1,5 @@
 import SwiftUI
 
-extension ThemeStore {
-    var currentPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
-
-    /// Switches pack and drops per-element customizations; returns whether any were cleared.
-    @discardableResult
-    func select(_ pack: ThemePack) -> Bool {
-        let hadOverrides = !overrides.isEmpty
-        overrides = ThemeOverrides()
-        packId = pack.id
-        return hadOverrides
-    }
-}
-
 struct ThemesSettingsView: View {
     /// What the last pack pick replaced, so it can be undone.
     @State private var undo: (packId: String, overrides: ThemeOverrides)?

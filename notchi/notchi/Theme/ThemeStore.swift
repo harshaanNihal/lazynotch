@@ -92,6 +92,19 @@ final class ThemeStore {
     }
 }
 
+extension ThemeStore {
+    var currentPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
+
+    /// Switches pack and drops per-element customizations; returns whether any were cleared.
+    @discardableResult
+    func select(_ pack: ThemePack) -> Bool {
+        let hadOverrides = !overrides.isEmpty
+        overrides = ThemeOverrides()
+        packId = pack.id
+        return hadOverrides
+    }
+}
+
 @MainActor
 func themedRadius(_ base: CGFloat) -> CGFloat {
     ThemeStore.shared.radius(base)
