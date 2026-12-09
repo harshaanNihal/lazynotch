@@ -47,6 +47,7 @@ struct PanelPageTabs: View {
                     title: tab.title,
                     isSelected: tab.page == selection,
                     showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
+                    springsOpen: tab.page == nil && selection != nil,
                     namespace: tabWell
                 ) {
                     onSelect(tab.page)
@@ -81,10 +82,15 @@ private struct PanelPageTab: View {
     let title: LocalizedStringKey
     let isSelected: Bool
     var showsDot = false
+    /// Fleet opens under a dragged screenshot, so it can be dropped on a creature.
+    var springsOpen = false
     let namespace: Namespace.ID
     let action: () -> Void
     @State private var isHovered = false
+    @State private var isSpringTarget = false
+    @State private var springTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
             let tabShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale))
@@ -109,10 +115,30 @@ private struct PanelPageTab: View {
                     }
                 }
                 .contentShape(tabShape)
+                .overlay {
+                    if isSpringTarget {
+                        tabShape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1)
+                    }
+                }
             }
         .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
+        .dropDestination(for: URL.self) { _, _ in false } isTargeted: { springOpen(isOver: $0) }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(showsDot ? String(localized: "new") : "")
+    }
+
+    /// A short dwell, as a Dock folder has, so a drag only passing over doesn't switch pages; instant under Reduce Motion.
+    private func springOpen(isOver: Bool) {
+        springTask?.cancel()
+        isSpringTarget = isOver && springsOpen
+        guard isSpringTarget else { return }
+        let dwells = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion) != nil
+        springTask = Task { @MainActor in
+            if dwells { try? await Task.sleep(for: .milliseconds(400)) }
+            guard !Task.isCancelled else { return }
+            isSpringTarget = false
+            action()
+        }
     }
 }

@@ -40,7 +40,7 @@ struct ClipsView: View {
     }
 
     private var emptyState: some View {
-        Text("Screenshots you take show up here. Drag one into a terminal to give it to an agent.")
+        Text("Screenshots you take show up here. Drag one onto an agent on the Fleet tab, or into a terminal, to give it to that agent.")
             .panelFont(size: 12)
             .foregroundColor(TerminalColors.secondaryText)
             .multilineTextAlignment(.center)
@@ -149,7 +149,7 @@ private struct ClipCell: View {
         .focusable()
         .onKeyPress(.return) { copyFile(); return .handled }
         .onKeyPress(.space) { copyFile(); return .handled }
-        .help(String(localized: "Click to copy · drag into a terminal") + "\n" + clip.name)
+        .help(String(localized: "Click to copy · drag onto an agent or into a terminal") + "\n" + clip.name)
         .onDrag {
             NSItemProvider(object: clip.url as NSURL)
         }

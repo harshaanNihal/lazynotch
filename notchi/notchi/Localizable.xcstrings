@@ -143,6 +143,40 @@
         }
       }
     },
+    "Click to copy · drag onto an agent or into a terminal" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックでコピー · エージェントかターミナルへドラッグ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭하여 복사 · 에이전트나 터미널로 드래그"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấp để sao chép · kéo vào một tác tử hoặc terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击复制 · 拖到智能体上或拖入终端"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點擊拷貝 · 拖到代理上或拖入終端機"
+          }
+        }
+      }
+    },
     "Couldn't find the claude command. Install Claude Code, then try again." : {
       "localizations" : {
         "ja" : {
@@ -377,6 +411,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「螢幕」區段"
+          }
+        }
+      }
+    },
+    "Screenshots you take show up here. Drag one onto an agent on the Fleet tab, or into a terminal, to give it to that agent." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撮ったスクリーンショットがここに表示されます。フリートタブのエージェントやターミナルにドラッグすると、そのエージェントに渡せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찍은 스크린샷이 여기에 표시됩니다. 플릿 탭의 에이전트나 터미널로 끌어다 놓으면 그 에이전트에게 전달됩니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ảnh chụp màn hình của bạn xuất hiện ở đây. Kéo một ảnh vào một tác tử trên thẻ Đội tác tử, hoặc vào terminal, để đưa cho tác tử đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你截的图会显示在这里。把一张拖到“舰队”标签页中的智能体上，或拖入终端，即可交给该智能体。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你截的圖會顯示在這裡。把一張拖到「艦隊」分頁中的代理上，或拖入終端機，即可交給該代理。"
           }
         }
       }

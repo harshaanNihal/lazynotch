@@ -583,6 +583,8 @@ struct FlockStrip: View {
     /// Beats whose column-level hold is still running, by member id.
     @State private var beats: [String: CreatureBeat] = [:]
     @State private var raking: Set<String> = []
+    /// The creature a dragged screenshot would land on.
+    @State private var screenDropId: String?
 
     private static let columnIdealWidth: CGFloat = 75
     private static let columnMaxWidth: CGFloat = 96
@@ -898,7 +900,7 @@ struct FlockStrip: View {
                 .padding(.vertical, 2 * panelScale)
                 .background(
                     RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
-                        .fill(isSelected ? NightPalette.well : .clear)
+                        .fill(isSelected || screenDropId == member.id ? NightPalette.well : .clear)
                 )
             }
             .frame(
@@ -908,6 +910,7 @@ struct FlockStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(ScreenDropTarget(member: member, targetId: $screenDropId))
         .accessibilityLabel(
             [
                 member.title,
