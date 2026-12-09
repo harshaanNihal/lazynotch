@@ -407,10 +407,12 @@ struct PanelSettingsView: View {
                         .foregroundColor(TerminalColors.dimmedText)
                         .padding(.trailing, 22)
                 }
-            Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
-                .padding(.leading, 28)
+            if ThemeStore.shared.packId == ThemePack.neoMirai.id {
+                Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .padding(.leading, 28)
+            }
             }
     }
 
