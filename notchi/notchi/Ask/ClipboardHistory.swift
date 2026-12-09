@@ -26,6 +26,7 @@ final class ClipboardHistory {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
+        timer?.tolerance = 0.5
     }
 
     /// Stops polling and forgets every entry, e.g. when Rewrite is switched off.

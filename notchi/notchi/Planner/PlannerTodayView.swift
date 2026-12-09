@@ -100,7 +100,7 @@ struct PlannerTodayView: View {
                 if let hint = addFailure ?? parsedDueHint ?? addedConfirmation {
                     Text(hint)
                         .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
+                        .foregroundColor(addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
                         .padding(.leading, 6 + PlannerTaskRow.checkboxWidth * panelScale + 8)
                         .padding(.trailing, 6)
                 }
@@ -350,9 +350,10 @@ private struct PlannerTaskRow: View {
             Spacer(minLength: 4)
 
             if let due = task.due, !task.isCompleted {
+                let overdue = task.isOverdue(at: now)
                 dueLabel(due)
-                    .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
-                    .foregroundColor(task.isOverdue(at: now) ? TerminalColors.red : TerminalColors.secondaryText)
+                    .panelFont(size: 10, weight: overdue ? .semibold : .medium, transform: { $0.monospacedDigit() })
+                    .foregroundColor(overdue ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(1)
             }
         }

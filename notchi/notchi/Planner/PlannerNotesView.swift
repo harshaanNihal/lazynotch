@@ -49,22 +49,37 @@ struct PlannerNotesView: View {
                 .padding(.bottom, 6)
         }
             .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
-            .onChange(of: notes.text) { _, _ in failedHint = nil }
+            .onChange(of: notes.text) { _, _ in
+                failedHint = nil
+                if !dispatch.isSending { sentFromNotes = false }
+            }
             .onChange(of: linked.map(\.reminderId), initial: true) { _, ids in store.watchLinkedReminders(Set(ids)) }
             .onDisappear(perform: notes.saveNow)
     }
 
     @ViewBuilder
     private var footer: some View {
-        if sentFromNotes, let progress = dispatch.progress, dispatch.isSending {
+        if sentFromNotes, let progress = dispatch.progress, dispatch.isSending || dispatch.statusIsError {
             LaunchLine(progress: progress)
         } else if sentFromNotes, dispatch.statusIsError, let status = dispatch.status {
-            notesHint(status)
+            notesErrorHint(status)
         } else if let failedHint {
-            notesHint(failedHint)
-        } else if UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true {
+            notesErrorHint(failedHint)
+        } else if (UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true),
+                  DispatchBackend.current != nil {
             notesHint(String(localized: "⇧⌘↩ sends this line to an agent"))
         }
+    }
+
+    private func notesErrorHint(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4 * panelScale) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .panelIcon(size: 9, weight: .semibold)
+                .accessibilityHidden(true)
+            Text(text)
+                .panelFont(size: 10)
+        }
+        .foregroundColor(TerminalColors.red)
     }
 
     /// A tick after each "→" line whose reminder is done; it pops in, or simply appears under Reduce Motion and Still.
@@ -75,7 +90,9 @@ struct PlannerNotesView: View {
     }
 
     private var doneTicks: some View {
-        ZStack(alignment: .topLeading) {
+        let pop = Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let transition: AnyTransition = pop != nil ? .scale(scale: 0.3).combined(with: .opacity) : .opacity
+        return ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(ticks) { tick in
                 Image(systemName: "checkmark")
@@ -83,14 +100,14 @@ struct PlannerNotesView: View {
                     .foregroundColor(NightPalette.glowInk)
                     .frame(width: 12 * panelScale, height: 12 * panelScale)
                     .offset(x: tick.point.x + 3 * panelScale, y: tick.point.y - 6 * panelScale)
-                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    .transition(transition)
                     .accessibilityLabel(String(localized: "\(tick.title) is done in Reminders"))
             }
         }
         .padding(6)
         .clipped()
         .allowsHitTesting(false)
-        .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: ticks.map(\.id))
+        .animation(pop, value: ticks.map(\.id))
     }
 
     /// ⌘⇧↩: the line becomes a new Claude task, marked "⇢" as one undoable edit. The store announces how the launch ends.

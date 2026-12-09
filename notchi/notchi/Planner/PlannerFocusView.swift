@@ -107,15 +107,17 @@ struct PlannerFocusView: View {
         if timer.currentKind == .focus, !isIdle {
             let size = 10 * panelScale
             let barWidth = 180 * panelScale
+            let pop = Motion.pop(motionStyle, reduceMotion: reduceMotion)
+            let transition: AnyTransition = pop != nil ? .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity) : .opacity
             ZStack(alignment: .bottomLeading) {
                 ForEach(quiet.held) { finish in
                     GlowPet(mood: .idle, size: size, label: finish.name)
                         .offset(x: barWidth * finish.barFraction(runDuration: timer.currentDuration) - size * 0.65, y: size * 0.17 - 3 * panelScale)
-                        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+                        .transition(transition)
                 }
             }
             .frame(width: barWidth, alignment: .bottomLeading)
-            .animation(Motion.pop(motionStyle, reduceMotion: reduceMotion), value: quiet.held.map(\.id))
+            .animation(pop, value: quiet.held.map(\.id))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "\(quiet.held.count) agents finished during Focus"))
             .accessibilityValue(quiet.held.map { finish in
@@ -202,7 +204,7 @@ struct PlannerFocusView: View {
                 PanelPillButton(title: "Resume", systemImage: "play.fill", action: timer.resume)
             }
             if timer.phase != .idle {
-                PanelPillButton(title: "+5", systemImage: "plus") {
+                PanelPillButton(title: "5m", systemImage: "plus") {
                     timer.extend(by: 5 * 60)
                 }
                 .accessibilityLabel(String(localized: "Add 5 minutes"))

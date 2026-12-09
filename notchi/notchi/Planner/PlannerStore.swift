@@ -75,6 +75,7 @@ final class PlannerStore {
     private var lastRollSnapshot: [RolledReminderSnapshot] = []
     private var changeObserver: NSObjectProtocol?
     private var linkedResolveTask: Task<Void, Never>?
+    private var reloadTask: Task<Void, Never>?
 
     private init() {
         calendarAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .event))
@@ -311,7 +312,12 @@ final class PlannerStore {
     }
 
     private func scheduleReload() {
-        Task { await reload() }
+        reloadTask?.cancel()
+        reloadTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            await self?.reload()
+        }
     }
 
     private func reload() async {

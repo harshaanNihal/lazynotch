@@ -97,6 +97,10 @@ struct DispatchControls: View {
                     Text(store.startDisabledReason)
                         .panelFont(size: 11)
                         .foregroundColor(TerminalColors.secondaryText)
+                } else {
+                    Text((DispatchBackend.current ?? .tmux).opensNote)
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
                 }
             }
         }
@@ -155,7 +159,7 @@ private struct RingCheckboxStyle: ToggleStyle {
                 configuration.label
                     .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText)
             }
-            .contentShape(Rectangle())
+            .widenHitArea(h: 4, v: 4)
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
@@ -177,7 +181,7 @@ private struct DispatchChipLabel: View {
                 .foregroundColor(TerminalColors.primaryText)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(maxWidth: 90 * panelScale, alignment: .leading)
+                .frame(maxWidth: 120 * panelScale, alignment: .leading)
                 .fixedSize(horizontal: true, vertical: false)
             Image(systemName: "chevron.down")
                 .panelIcon(size: 8, weight: .semibold)
@@ -311,7 +315,9 @@ private struct LaunchStepMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 4 * panelScale) {
+        let pop = Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let markTransition: AnyTransition = pop != nil ? .scale.combined(with: .opacity) : .opacity
+        return HStack(spacing: 4 * panelScale) {
             ZStack {
                 switch state {
                 case .pending:
@@ -320,14 +326,14 @@ private struct LaunchStepMark: View {
                     Circle().fill(NightPalette.glowInk).frame(width: 5 * panelScale, height: 5 * panelScale)
                 case .done:
                     Image(systemName: "checkmark").panelIcon(size: 8, weight: .bold).foregroundColor(NightPalette.slate)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(markTransition)
                 case .failed:
                     Image(systemName: "xmark").panelIcon(size: 8, weight: .bold).foregroundColor(TerminalColors.red)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(markTransition)
                 }
             }
             .frame(width: 10 * panelScale, height: 10 * panelScale)
-            .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: state)
+            .animation(pop, value: state)
             Text(step.title)
                 .panelFont(size: 11)
                 .foregroundColor(state == .pending ? TerminalColors.dimmedText : TerminalColors.secondaryText)

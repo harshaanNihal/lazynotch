@@ -30,8 +30,8 @@ struct AskView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
-            // Rewrite off means the app never reads the clipboard, so none of its parts show.
-            if showRewrite {
+            // Rewrite off (or switched to > agent) hides the clipboard workspace so one task owns the panel.
+            if showRewrite && !isAgentLine {
                 AskSourceCard(store: store)
                 AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
                 AskResultArea(store: store, onSaveChip: saveChip)
@@ -45,19 +45,17 @@ struct AskView: View {
                 if isAgentLine {
                     DispatchControls()
                         .padding(.top, 3 * panelScale)
-                    Text((DispatchBackend.current ?? .tmux).opensNote)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
-                        .padding(.horizontal, 8 * panelScale)
                 } else {
                     Text(store.commandNote ?? RewriteCommand.hint(canDispatch: canDispatch))
                         .panelFont(size: 10)
                         .foregroundColor(store.commandNote == nil ? TerminalColors.dimmedText : TerminalColors.secondaryText)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 8 * panelScale)
                 }
             }
         }
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isAgentLine)
         .onAppear {
             if showRewrite {
                 store.isPageVisible = true
@@ -187,9 +185,10 @@ struct AskView: View {
             .panelFont(size: 12, weight: .medium)
             .foregroundColor(NightPalette.glowInk)
         if showRewrite {
-            Button { setAgentMode(false) } label: { token.contentShape(Rectangle()) }
+            Button { setAgentMode(false) } label: { token.widenHitArea(h: 4, v: 4) }
                 .buttonStyle(PressableButtonStyle())
                 .help(String(localized: "Back to Rewrite"))
+                .accessibilityLabel(String(localized: "Back to Rewrite"))
         } else {
             token
         }
@@ -291,7 +290,7 @@ private struct AskActionChips: View {
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
                 .panelFont(size: 10)
-                .foregroundColor(TerminalColors.secondaryText)
+                .foregroundColor(TerminalColors.red)
         }
     }
 }
@@ -445,7 +444,6 @@ private struct AskResultArea: View {
 private struct AskThread: View {
     @Environment(\.panelScale) private var panelScale
     private static let bottomID = "bottom"
-    private static let insertTransition: AnyTransition = .opacity.combined(with: .offset(y: 6))
 
     let store: AskStore
     let onSaveChip: (String, String, CGRect) -> Void
@@ -467,6 +465,7 @@ private struct AskThread: View {
 
     var body: some View {
         let motion = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let insertTransition: AnyTransition = motion != nil ? .opacity.combined(with: .offset(y: 6)) : .opacity
 
         ScrollViewReader { proxy in
             ScrollView {
@@ -477,19 +476,19 @@ private struct AskThread: View {
                             onSaveChip(name, turn.request, frame)
                         } : nil)
                         AskReplyCard(text: turn.reply, changes: isLatest && showsChanges ? changes : nil, isDone: isLatest)
-                            .transition(Self.insertTransition)
+                            .transition(insertTransition)
                         if isLatest {
                             latestReplyActions
                         }
                     }
                     if let pending = store.pendingRequest {
                         AskRequestBubble(text: pending)
-                            .transition(Self.insertTransition)
+                            .transition(insertTransition)
                         if !store.partialReply.isEmpty {
                             AskReplyCard(text: store.partialReply, changes: nil, isDone: false)
                         }
                         runningRow
-                            .transition(Self.insertTransition)
+                            .transition(insertTransition)
                     }
                     if case .failed(let message) = store.phase {
                         if let failed = store.failedRequestText {
@@ -596,6 +595,7 @@ private struct AskRequestBubble: View {
     @State private var name = ""
     @State private var frame = CGRect.zero
     @FocusState private var isNameFocused: Bool
+    @FocusState private var isBubbleFocused: Bool
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4 * panelScale) {
@@ -609,11 +609,13 @@ private struct AskRequestBubble: View {
                     .padding(.vertical, 5 * panelScale)
                     .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(AskView.pageSpace)) } action: { frame = $0 }
+                    .focusable(onSave != nil)
+                    .focused($isBubbleFocused)
                     .contextMenu {
                         if onSave != nil { Button(String(localized: "Save as chip"), action: beginNaming) }
                     }
                     .overlay(alignment: .leading) {
-                        if onSave != nil, isHovered, !isNaming {
+                        if onSave != nil, isHovered || isBubbleFocused, !isNaming {
                             Button(String(localized: "Save as chip"), action: beginNaming)
                                 .buttonStyle(.plain)
                                 .panelFont(size: 10, weight: .medium)
