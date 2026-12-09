@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Observation
+import QuickLookUI
 import SwiftUI
 
 /// A borderless, transparent panel positioned at the MacBook notch area
@@ -53,14 +54,48 @@ final class NotchPanel: NSPanel {
 
     override func performMiniaturize(_ sender: Any?) {}
 
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
+        ClipQuickLookController.shared.canControlPreviewPanel(panel)
+    }
+
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        ClipQuickLookController.shared.beginControllingPreviewPanel(panel, hostPanel: self)
+    }
+
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        ClipQuickLookController.shared.endControllingPreviewPanel(panel)
+    }
+
     override func sendEvent(_ event: NSEvent) {
         if event.type == .leftMouseDown, !isKeyWindow {
             makeKey()
+        }
+        if event.type == .keyDown,
+           Self.canHandlePanelShortcut(
+               isExpanded: NotchPanelManager.shared.isExpanded,
+               isKeyWindow: isKeyWindow,
+               firstResponder: firstResponder
+           ),
+           ClipQuickLookController.shared.handleHoveredSpaceKey(event, hostPanel: self) {
+            return
         }
         super.sendEvent(event)
     }
 
     override func keyDown(with event: NSEvent) {
+        let canHandleShortcut = Self.canHandlePanelShortcut(
+            isExpanded: NotchPanelManager.shared.isExpanded,
+            isKeyWindow: isKeyWindow,
+            firstResponder: firstResponder
+        )
+        if ClipQuickLookController.shared.handlePanelKeyDown(
+            event,
+            canHandleShortcut: canHandleShortcut,
+            hostPanel: self
+        ) {
+            return
+        }
+
         if event.keyCode == UInt16(kVK_Escape) {
             NotificationCenter.default.post(name: .notchiShouldCollapse, object: nil)
             return
