@@ -24,12 +24,18 @@ struct SetupView: View {
 
     @State private var didConnect = false
     @State private var connectedCodex = false
+    @State private var connectedProviders: [AgentProvider] = []
+    /// Providers whose first real (non-test) hook event has landed since Connect.
+    @State private var heardFrom: Set<AgentProvider> = []
     @State private var isRunningTest = false
-    @State private var testCompleted = false
-    @State private var testMood: PetMood = .idle
+    @State private var testSessionId: String?
+    @State private var testOutcome: SetupHookTest.Outcome?
     @State private var testTask: Task<Void, Never>?
 
-    private static let testRawSessionId = "notchdeck-setup-test"
+    private var testCompleted: Bool {
+        if case .received = testOutcome { return true }
+        return false
+    }
 
     var body: some View {
         ScrollView {
@@ -50,6 +56,8 @@ struct SetupView: View {
         .scrollIndicators(.hidden)
         .onAppear {
             seedSelections()
+            // The panel can close and reopen mid-setup (the Codex /hooks trip); listen again.
+            if didConnect { listenForEvents() }
         }
         .onChange(of: accountStore.accounts) { _, _ in
             seedSelections()
@@ -66,12 +74,14 @@ struct SetupView: View {
         }
         .onDisappear {
             testTask?.cancel()
+            NotchiStateMachine.shared.onEventArrived = nil
         }
     }
 
     private var header: some View {
         HStack(spacing: 8 * panelScale) {
-            GlowPet(mood: didConnect ? testMood : .idle, size: 18 * panelScale, label: "A")
+            // Asleep after Connect until the test's event actually arrives through the socket.
+            GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
                 .accessibilityHidden(true)
 
             Text("Connect your agents")
@@ -304,6 +314,10 @@ struct SetupView: View {
     @ViewBuilder
     private var postConnectSection: some View {
         VStack(alignment: .leading, spacing: 10 * panelScale) {
+            if !connectedProviders.isEmpty {
+                connectedFlock
+            }
+
             if connectedCodex {
                 VStack(alignment: .leading, spacing: 3 * panelScale) {
                     Text("Codex hook approval")
@@ -320,9 +334,9 @@ struct SetupView: View {
             }
 
             HStack(spacing: 8 * panelScale) {
-                if !testCompleted {
+                if !testCompleted, SetupHookTest.provider(toTest: connectedProviders) != nil {
                     Button(action: runLiveTest) {
-                        Text(isRunningTest ? "Testing…" : "Preview the creature")
+                        Text(isRunningTest ? "Testing…" : "Send a test")
                             .panelFont(size: 11, weight: .semibold)
                             .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                             .padding(.horizontal, 14 * panelScale)
@@ -331,23 +345,72 @@ struct SetupView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(isRunningTest)
-                    .accessibilityLabel("Preview the creature")
+                    .accessibilityLabel(isRunningTest ? "Testing…" : "Send a test")
                 }
 
+                // With nothing to test (Codex alone), there is no test to skip.
+                let isDone = testCompleted || SetupHookTest.provider(toTest: connectedProviders) == nil
                 Button(action: finishSetup) {
-                    Text(testCompleted ? "Done" : "Skip test")
+                    Text(isDone ? "Done" : "Skip test")
                         .panelFont(size: 11, weight: .medium)
-                        .foregroundColor(testCompleted ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.secondaryText)
+                        .foregroundColor(isDone ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.secondaryText)
                         .padding(.horizontal, 12 * panelScale)
                         .padding(.vertical, 6 * panelScale)
-                        .background(testCompleted ? NightPalette.glow : NightPalette.well, in: Capsule())
+                        .background(isDone ? NightPalette.glow : NightPalette.well, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(testCompleted ? "Done" : "Skip test")
+                .accessibilityLabel(isDone ? "Done" : "Skip test")
 
                 Spacer()
             }
+
+            if let text = testStatusText {
+                Text(text)
+                    .panelFont(size: 10)
+                    .foregroundColor(testStatusColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    private var testStatusText: String? {
+        if isRunningTest { return String(localized: "Waiting for the event…") }
+        if let testOutcome { return SetupHookTest.message(for: testOutcome) }
+        return SetupHookTest.provider(toTest: connectedProviders) == nil && connectedCodex
+            ? SetupHookTest.message(for: .codexOnly) : nil
+    }
+
+    private var testStatusColor: Color {
+        switch testOutcome {
+        case .received: NightPalette.glowInk
+        case .couldNotRun, .noEvent: TerminalColors.red
+        case .codexOnly, nil: TerminalColors.secondaryText
+        }
+    }
+
+    /// One creature per connected agent: asleep until that agent's first real hook event lands.
+    private var connectedFlock: some View {
+        HStack(spacing: 12 * panelScale) {
+            ForEach(connectedProviders, id: \.self) { provider in
+                let awake = isAwake(provider)
+                HStack(spacing: 5 * panelScale) {
+                    GlowPet(mood: awake ? .working : .asleep, size: 12 * panelScale, label: provider.displayName)
+                    Text(verbatim: provider.displayName)
+                        .panelFont(size: 10, weight: .medium)
+                        .foregroundColor(awake ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: provider.displayName))
+                .accessibilityValue(awake ? String(localized: "Event received") : String(localized: "Waiting for its first event"))
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func isAwake(_ provider: AgentProvider) -> Bool {
+        if heardFrom.contains(provider) { return true }
+        if case .received(provider) = testOutcome { return true }
+        return false
     }
 
     private func togglePreview(_ id: String) {
@@ -402,6 +465,8 @@ struct SetupView: View {
         }
 
         UserDefaults.standard.set(true, forKey: AppSettings.setupCompletedKey)
+        connectedProviders = AgentProvider.allCases.filter { AppSettings.areHooksEnabled(for: $0) }
+        listenForEvents()
         didConnect = true
     }
 
@@ -415,68 +480,56 @@ struct SetupView: View {
 
     private func finishSetup() {
         testTask?.cancel()
-        let key = ProviderSessionKey(provider: .claude, rawSessionId: Self.testRawSessionId)
-        NotchiStateMachine.shared.dismissSession(matchingStableId: key.stableId)
+        NotchiStateMachine.shared.onEventArrived = nil
         SetupState.shared.isSetupShowing = false
     }
 
-    private func runLiveTest() {
-        guard !isRunningTest else { return }
-        isRunningTest = true
-        testCompleted = false
+    private func listenForEvents() {
+        NotchiStateMachine.shared.onEventArrived = { event in
+            noteArrival(event)
+        }
+    }
 
-        let homePath = FileManager.default.homeDirectoryForCurrentUser.path
-        let testKey = ProviderSessionKey(provider: .claude, rawSessionId: Self.testRawSessionId)
+    private func noteArrival(_ event: HookEvent) {
+        guard SetupHookTest.isTestSession(event.sessionKey.rawSessionId) else {
+            heardFrom.insert(event.provider)
+            return
+        }
+        guard isRunningTest, event.sessionKey.rawSessionId == testSessionId else { return }
+        testTask?.cancel()
+        isRunningTest = false
+        testOutcome = .received(event.provider)
+    }
+
+    /// Runs the installed hook script with a real payload and waits for that event to arrive through the socket.
+    private func runLiveTest() {
+        guard !isRunningTest, let provider = SetupHookTest.provider(toTest: connectedProviders) else { return }
+        listenForEvents()
+        let sessionId = SetupHookTest.sessionIdPrefix + UUID().uuidString
+        testSessionId = sessionId
+        testOutcome = nil
+        isRunningTest = true
+
+        let payload = SetupHookTest.payload(
+            sessionId: sessionId,
+            cwd: FileManager.default.homeDirectoryForCurrentUser.path
+        )
+        guard let script = SetupHookTest.scriptURL(for: provider),
+              SetupHookTest.fire(script: script, payload: payload) else {
+            isRunningTest = false
+            testOutcome = .couldNotRun(provider)
+            return
+        }
 
         testTask?.cancel()
         testTask = Task { @MainActor in
-            NotchiStateMachine.shared.handleEvent(HookEvent(
-                provider: .claude,
-                rawSessionId: Self.testRawSessionId,
-                transcriptPath: nil,
-                cwd: homePath,
-                event: .sessionStarted,
-                status: "processing"
-            ))
-            testMood = .working
-
-            try? await Task.sleep(for: .milliseconds(1500))
-            guard !Task.isCancelled else { return }
-
-            NotchiStateMachine.shared.handleEvent(HookEvent(
-                provider: .claude,
-                rawSessionId: Self.testRawSessionId,
-                transcriptPath: nil,
-                cwd: homePath,
-                event: .preToolUse,
-                status: "processing",
-                tool: "Read",
-                toolInput: ["file_path": AnyCodable("\(homePath)/README")]
-            ))
-            if let session = sessionStore.session(for: testKey) {
-                testMood = PetMood(task: session.state.task, isProcessing: session.isProcessing)
-            }
-
-            try? await Task.sleep(for: .milliseconds(1500))
-            guard !Task.isCancelled else { return }
-
-            NotchiStateMachine.shared.handleEvent(HookEvent(
-                provider: .claude,
-                rawSessionId: Self.testRawSessionId,
-                transcriptPath: nil,
-                cwd: homePath,
-                event: .stop,
-                status: "waiting_for_input"
-            ))
-            if let session = sessionStore.session(for: testKey) {
-                testMood = PetMood(task: session.state.task, isProcessing: session.isProcessing)
-            } else {
-                testMood = .idle
-            }
-
+            try? await Task.sleep(for: .seconds(SetupHookTest.timeoutSeconds))
+            guard !Task.isCancelled, isRunningTest else { return }
+            HookHealthService.shared.refresh()
+            let reason = HookHealthService.shared.statuses
+                .first { $0.provider == provider && $0.state.isBroken }?.state.reason
             isRunningTest = false
-            testCompleted = true
-            NotchiStateMachine.shared.dismissSession(matchingStableId: testKey.stableId)
+            testOutcome = .noEvent(provider, reason: reason)
         }
     }
 }

@@ -16,6 +16,8 @@ struct SegmentedChoice<Option: Hashable>: View {
     var compact = false
     /// Segments share the row's width equally while it fits.
     var expands = false
+    /// Hover in (true) or out (false) of a segment; nil option is the "Default" segment.
+    var onHover: ((Option?, Bool) -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
@@ -34,7 +36,8 @@ struct SegmentedChoice<Option: Hashable>: View {
                         segment(
                             isSelected: selection.wrappedValue == nil,
                             a11y: String(localized: "Default, \(defaultName)"),
-                            action: { selection.wrappedValue = nil }
+                            action: { selection.wrappedValue = nil },
+                            hover: onHover.map { onHover in { onHover(nil, $0) } }
                         ) {
                             Text("Default").foregroundColor(selection.wrappedValue == nil ? TerminalColors.primaryText : TerminalColors.secondaryText)
                             + Text(" (\(defaultName))").foregroundColor(TerminalColors.dimmedText)
@@ -44,6 +47,7 @@ struct SegmentedChoice<Option: Hashable>: View {
                         segment(
                             isSelected: selection.wrappedValue == option, a11y: name(option),
                             action: { selection.wrappedValue = option },
+                            hover: onHover.map { onHover in { onHover(option, $0) } },
                             leading: leading?(option),
                             design: design?(option)
                         ) {
@@ -81,6 +85,7 @@ struct SegmentedChoice<Option: Hashable>: View {
     private func segment(
         isSelected: Bool, a11y: String,
         action: @escaping () -> Void,
+        hover: ((Bool) -> Void)? = nil,
         leading: AnyView? = nil,
         design: Font.Design? = nil,
         @ViewBuilder content: () -> Text
@@ -102,6 +107,7 @@ struct SegmentedChoice<Option: Hashable>: View {
             .contentShape(shape)
         }
         .buttonStyle(PressableButtonStyle())
+        .onHover { hover?($0) }
         .accessibilityLabel(a11y)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

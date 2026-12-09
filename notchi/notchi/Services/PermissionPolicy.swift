@@ -379,7 +379,7 @@ nonisolated struct ApprovalRecord: Codable, Sendable, Equatable {
 nonisolated final class ApprovalLog: @unchecked Sendable {
     static let defaultMaxFileSizeBytes: UInt64 = 5 * 1024 * 1024
     static let defaultRecentLimit = 50
-    private static let summaryDetailMaxLength = 120
+    static let summaryDetailMaxLength = 120
 
     static let shared: ApprovalLog = {
         if NSClassFromString("XCTestCase") != nil {

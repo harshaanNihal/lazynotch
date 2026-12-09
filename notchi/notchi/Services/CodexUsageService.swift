@@ -71,6 +71,7 @@ nonisolated enum CodexUsageAPIClient {
         }
 
         let request = CodexUsageAPI.makeRequest(auth: auth)
+        NetworkReceipts.note(request.url)
         guard let (body, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse,
               (200..<300).contains(http.statusCode),
