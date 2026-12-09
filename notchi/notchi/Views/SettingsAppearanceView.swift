@@ -71,15 +71,31 @@ private struct EdgeGlowSettingsView: View {
     @AppStorage(AppSettings.edgeGlowThicknessKey) private var thickness = EdgeGlowThickness.thin
     @AppStorage(AppSettings.edgeGlowDurationKey) private var duration = EdgeGlowDuration.short
     @AppStorage(AppSettings.edgeGlowAllScreensKey) private var allScreens = false
+    @State private var previewStatus = EarReadout.Status.needsYou
+    @State private var previewTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            SettingsToggleRow(icon: "rays", title: "Edge glow", isOn: enabled, action: { enabled.toggle() })
+            SettingsToggleRow(icon: "rays", title: "Edge glow", isOn: enabled, action: {
+                enabled.toggle()
+                if enabled { schedulePreview() }
+            })
+
+            previewRow
 
             if enabled {
-                SettingsToggleRow(icon: "hand.raised", title: "When an agent needs you", isOn: onNeedsYou, action: { onNeedsYou.toggle() })
-                SettingsToggleRow(icon: "checkmark.circle", title: "When an agent finishes", isOn: onFinished, action: { onFinished.toggle() })
-                SettingsToggleRow(icon: "exclamationmark.triangle", title: "When an agent fails", isOn: onFailed, action: { onFailed.toggle() })
+                SettingsToggleRow(icon: "hand.raised", title: "When an agent needs you", isOn: onNeedsYou, action: {
+                    onNeedsYou.toggle()
+                    if onNeedsYou { schedulePreview(.needsYou) }
+                })
+                SettingsToggleRow(icon: "checkmark.circle", title: "When an agent finishes", isOn: onFinished, action: {
+                    onFinished.toggle()
+                    if onFinished { schedulePreview(.done) }
+                })
+                SettingsToggleRow(icon: "exclamationmark.triangle", title: "When an agent fails", isOn: onFailed, action: {
+                    onFailed.toggle()
+                    if onFailed { schedulePreview(.failed) }
+                })
                 SettingsToggleRow(icon: "speaker.slash", title: "Only when sounds are muted", isOn: onlyWhenMuted, action: { onlyWhenMuted.toggle() })
 
                 choice("Color", icon: "paintpalette", $colorMode, name: \.label, hint: "Needs you and failures keep their own colors.")
@@ -90,6 +106,41 @@ private struct EdgeGlowSettingsView: View {
                     $0 ? String(localized: "All screens") : String(localized: "Notch screen")
                 }
             }
+        }
+        .onChange(of: colorMode) { schedulePreview() }
+        .onChange(of: intensity) { schedulePreview() }
+        .onChange(of: thickness) { schedulePreview() }
+        .onChange(of: duration) { schedulePreview() }
+        .onChange(of: allScreens) { schedulePreview() }
+    }
+
+    private var previewRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRowView(icon: "play.circle", title: "Preview as") {
+                PanelPillButton(title: "Preview", systemImage: "play.fill") { schedulePreview(delay: 0) }
+            }
+            SegmentedChoice(
+                options: [EarReadout.Status.needsYou, .done, .failed],
+                selection: $previewStatus,
+                name: {
+                    switch $0 {
+                    case .needsYou: String(localized: "Needs you")
+                    case .done: String(localized: "Finished")
+                    case .failed: String(localized: "Failed")
+                    }
+                }
+            )
+        }
+    }
+
+    /// Debounced so dragging through segments plays once; a newer change cancels the pending one.
+    private func schedulePreview(_ status: EarReadout.Status? = nil, delay: Double = 0.35) {
+        previewTask?.cancel()
+        let status = status ?? previewStatus
+        previewTask = Task { @MainActor in
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            guard !Task.isCancelled else { return }
+            EdgeGlowController.shared.preview(status)
         }
     }
 
