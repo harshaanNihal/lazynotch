@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 APP=$PWD/build/Build/Products/Debug/notchi.app
 OUT=${1:-/tmp/notchdeck-shots}
 mkdir -p $OUT
-pkill -f "NotchDeck.app/Contents/MacOS"; sleep 2
+pkill -f "Notchfly.app/Contents/MacOS"; sleep 2
 launch() {
   pkill -f "Debug/notchi.app/Contents/MacOS"; sleep 1.5
   if [ -n "${1:-}" ]; then open -n --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" --env NOTCHDECK_OPEN=$1 -a "$APP"
@@ -25,4 +25,4 @@ for page in fleet usage settings day rewrite dispatch; do
   scripts/fire_state.sh end 5
 done
 pkill -f "Debug/notchi.app/Contents/MacOS"; sleep 2
-open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/NotchDeck.app
+open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchfly.app

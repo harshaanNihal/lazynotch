@@ -1,4 +1,6 @@
-# NotchDeck
+# Notchfly
+
+Formerly NotchDeck (renamed 2026-12-10).
 
 A macOS notch companion that reacts to Claude Code and Codex activity in real-time.
 
@@ -20,7 +22,7 @@ https://github.com/user-attachments/assets/e417bd40-cae8-47c0-998a-905166cf3513
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and/or [Codex](https://openai.com/codex/) installed
 
 ## Install
-NotchDeck has no signed release yet. Build it from source:
+Notchfly has no signed release yet. Build it from source:
 
     scripts/build-local.sh --install
 
@@ -28,9 +30,9 @@ NotchDeck has no signed release yet. Build it from source:
 
 If Codex shows **Needs Approval**, open **Settings → Agent Hooks → Codex**.
 
-<img src="assets/codex-setup.png" alt="Codex hook approval setup in NotchDeck" width="400">
+<img src="assets/codex-setup.png" alt="Codex hook approval setup in Notchfly" width="400">
 
-Click **Open in Terminal**, enter `/hooks`, and approve the three NotchDeck hooks. Then **start a new Codex chat and send a message**.
+Click **Open in Terminal**, enter `/hooks`, and approve the three Notchfly hooks. Then **start a new Codex chat and send a message**.
 
 ## How it works
 
@@ -38,17 +40,17 @@ Click **Open in Terminal**, enter `/hooks`, and approve the three NotchDeck hook
 Claude Code / Codex --> Hooks (shell scripts) --> Unix Socket --> Event Parser --> State Machine --> Animated Creatures
 ```
 
-NotchDeck registers shell script hooks with Claude Code and Codex on launch. When either agent emits events (tool use, thinking, prompts, permission requests, compaction, session start/end), the hook script sends JSON payloads to a Unix socket. The app parses these events, runs them through a state machine that maps to creature animations (idle, working, sleeping, compacting, waiting).
+Notchfly registers shell script hooks with Claude Code and Codex on launch. When either agent emits events (tool use, thinking, prompts, permission requests, compaction, session start/end), the hook script sends JSON payloads to a Unix socket. The app parses these events, runs them through a state machine that maps to creature animations (idle, working, sleeping, compacting, waiting).
 
 Each session gets its own creature in the notch. Clicking expands the notch panel to show a live activity feed, session info, and Claude/Codex usage stats.
 
 ## Contributing
 
-If you have any bugs, ideas, or would like to contribute through pull requests, please check out [Contributing to NotchDeck](CONTRIBUTING.md).
+If you have any bugs, ideas, or would like to contribute through pull requests, please check out [Contributing to Notchfly](CONTRIBUTING.md).
 
 ## Support
 
-NotchDeck is free and open source. If it's useful to you, you can [sponsor development](https://github.com/sponsors/sk-ruban), which helps cover the Apple Developer account that keeps builds signed and notarized.
+Notchfly is free and open source. If it's useful to you, you can [sponsor development](https://github.com/sponsors/sk-ruban), which helps cover the Apple Developer account that keeps builds signed and notarized.
 
 ## Community Ports
 
@@ -57,7 +59,7 @@ NotchDeck is free and open source. If it's useful to you, you can [sponsor devel
 
 ## Credits
 
-- NotchDeck started as a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban (GPL-3.0).
+- Notchfly started as a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban (GPL-3.0).
 - [Claude Island](https://github.com/farouqaldori/claude-island): design inspiration for the app
 - [Readout](https://readout.org): design inspiration for [notchi.app](https://notchi.app)
 - [Aseprite](https://www.aseprite.org/): sprite design
@@ -73,11 +75,11 @@ GPL-3.0-only. See [LICENSE](LICENSE).
 
 ## Signals from your own scripts
 
-Any local script can put a short message in the notch through NotchDeck's socket (it lives in a folder only your user can read):
+Any local script can put a short message in the notch through Notchfly's socket (it lives in a folder only your user can read):
 
 ```sh
 printf '{"signal":{"title":"Build finished","url":"http://localhost:3000","level":"info"}}' \
   | nc -U "$HOME/Library/Application Support/Notchi/notchi.sock"
 ```
 
-`title` is required. `url` (http or https only) opens on click. `level` is `info` (default) or `alert`, which shows in amber. NotchDeck keeps the latest 4 signals for 30 minutes.
+`title` is required. `url` (http or https only) opens on click. `level` is `info` (default) or `alert`, which shows in amber. Notchfly keeps the latest 4 signals for 30 minutes.

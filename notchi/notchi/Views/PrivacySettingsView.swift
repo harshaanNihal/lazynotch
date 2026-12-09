@@ -40,7 +40,7 @@ struct HookRemovalConfirmationCard: View {
             confirm: CapsuleButton(title: "Remove all hooks", kind: .destructive, accessibilityLabel: String(localized: "Remove all hooks"), role: .destructive, action: onConfirm),
             cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: onCancel)
         ) {
-            ConfirmationMessage("This removes NotchDeck's hooks from the config files listed below. Agents won't report to NotchDeck until you add the hooks again.")
+            ConfirmationMessage("This removes Notchfly's hooks from the config files listed below. Agents won't report to Notchfly until you add the hooks again.")
         }
     }
 }
@@ -339,7 +339,7 @@ struct PrivacySettingsView: View {
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
     }
 
-    /// A ledger line with when NotchDeck last reached that host this run.
+    /// A ledger line with when Notchfly last reached that host this run.
     private func receiptLine(_ path: String, _ description: LocalizedStringKey, host: String, now: Date) -> Text {
         Text(verbatim: path + " (") + Text(description) + Text(verbatim: ")")
             + Text(verbatim: " · ").foregroundColor(TerminalColors.dimmedText)
@@ -370,8 +370,8 @@ struct PrivacySettingsView: View {
                 .foregroundColor(TerminalColors.primaryText)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("• NotchDeck hooks from Claude, Codex, and Devin configs (never touches Never touch profiles or Claude Code logins)")
-                Text("• NotchDeck's own Keychain entries (com.ruban.notchi)")
+                Text("• Notchfly hooks from Claude, Codex, and Devin configs (never touches Never touch profiles or Claude Code logins)")
+                Text("• Notchfly's own Keychain entries (com.ruban.notchi)")
                 Text("• ~/Library/Application Support/Notchi/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.ruban.notchi)")
             }
@@ -379,12 +379,12 @@ struct PrivacySettingsView: View {
             .foregroundColor(TerminalColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
 
-            Text("If you connected NotchDeck tools to Claude Code, also run the remove command shown in Providers → Account.")
+            Text("If you connected Notchfly tools to Claude Code, also run the remove command shown in Providers → Account.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Note: NotchDeck shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so this also removes upstream Notchi's settings if both were installed.")
+            Text("Note: Notchfly shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so this also removes upstream Notchi's settings if both were installed.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -398,7 +398,7 @@ struct PrivacySettingsView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "trash")
                         .panelFont(size: 12)
-                    Text("Uninstall NotchDeck…")
+                    Text("Uninstall Notchfly…")
                         .panelFont(size: 12, weight: .medium)
                 }
                 .foregroundColor(TerminalColors.red)
@@ -413,13 +413,13 @@ struct PrivacySettingsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Uninstall NotchDeck"))
+            .accessibilityLabel(String(localized: "Uninstall Notchfly"))
         }
     }
 
     private func uninstallSummaryView(_ report: UninstallReport) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(report.succeeded ? "NotchDeck data removed" : "Uninstall finished with errors")
+            Text(report.succeeded ? "Notchfly data removed" : "Uninstall finished with errors")
                 .panelFont(size: 13, weight: .semibold)
                 .foregroundColor(report.succeeded ? NightPalette.glowInk : TerminalColors.red)
 
@@ -451,12 +451,12 @@ struct PrivacySettingsView: View {
                 }
             }
 
-            Text("NotchDeck shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so any shared settings from upstream Notchi were also removed.")
+            Text("Notchfly shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so any shared settings from upstream Notchi were also removed.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("You can now drag NotchDeck to the Trash.")
+            Text("You can now drag Notchfly to the Trash.")
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.primaryText)
 

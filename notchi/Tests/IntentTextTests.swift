@@ -163,7 +163,7 @@ final class IntentTextTests: XCTestCase {
 
     func testRemindersErrorGuidesUserToDayAndReminders() {
         let message = String(localized: NotchDeckIntentError.remindersAccessRequired.localizedStringResource)
-        XCTAssertTrue(message.contains("NotchDeck"))
+        XCTAssertTrue(message.contains("Notchfly"))
         XCTAssertTrue(message.contains("Day"))
         XCTAssertTrue(message.contains("Reminders"))
     }

@@ -7,7 +7,7 @@
 macos (native SwiftUI, AppKit panel anchored to the MacBook notch; not iOS, not web)
 
 ## Users
-Developers on notched MacBooks who run several coding agents at once (Claude Code, Codex, Devin; optionally inside the Herdr terminal multiplexer, which also surfaces agents like Antigravity) and keep their day in macOS Calendar and Reminders. The notch is glanced at constantly while working in other apps, and opened for a few seconds at a time. NotchDeck is a production product for any such developer (decided 2026-12-04): the UI is general, never tuned to one person's taste or setup. Personalisation is a two-layer theme (a pack, then per-element Customize) and which sections are on.
+Developers on notched MacBooks who run several coding agents at once (Claude Code, Codex, Devin; optionally inside the Herdr terminal multiplexer, which also surfaces agents like Antigravity) and keep their day in macOS Calendar and Reminders. The notch is glanced at constantly while working in other apps, and opened for a few seconds at a time. Notchfly is a production product for any such developer (decided 2026-12-04): the UI is general, never tuned to one person's taste or setup. Personalisation is a two-layer theme (a pack, then per-element Customize) and which sections are on.
 
 ## Product Purpose
 A command surface in the notch for agent-heavy developers. It shows what the agent fleet is doing and what it needs, holds today's plan and focus, and rewrites clipboard text on demand. Success: the user rarely has to switch to a terminal to know whether an agent is blocked, and never loses track of the day.
@@ -19,7 +19,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 - Lives in the ~185pt-wide MacBook notch. The closed state has only small side ears; the expanded panel drops down below it.
 - Agent events arrive via hooks -> Unix socket -> state machine. One entry per live agent session.
 - Calendar/Reminders through EventKit; Rewrite runs `claude -p --model haiku` sandboxed in a clean environment.
-- Local builds via `scripts/build-local.sh --install`, signed with a self-signed "NotchDeck Local Dev" identity so permissions survive rebuilds (ad-hoc fallback resets them).
+- Local builds via `scripts/build-local.sh --install`, signed with a self-signed "Notchfly Local Dev" identity (or the older "NotchDeck Local Dev") so permissions survive rebuilds (ad-hoc fallback resets them).
 
 ## Capabilities and Constraints
 - Sections: **Fleet** (agents as creatures, activity, permission requests, usage/cost, signals, local service lights), **Day** (calendar, reminders, focus timer, notes), **Screens** (recent screenshots; click to copy, drag into a terminal or onto a creature on the Fleet tab to type its path into that agent's prompt), **Rewrite** (clipboard rewrite chips incl. user chips, clipboard history, `>` commands; Opt-Cmd-R), **Dispatch** (start a Claude agent in a Herdr tab or a tmux window; only with Herdr or tmux). Rewrite and Dispatch share one tab and one prompt line: it rewrites by default, and `> agent` or the Agent chip makes it start an agent, with folder and profile as chips under the line. Each keeps its own toggle; the tab shows while either is on.
@@ -30,7 +30,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 - No auto-update: Sparkle is removed (it carried upstream Notchi's signing key). Shipping needs its own feed and key, or a store; no App Store yet.
 
 ## Brand Commitments
-- Name must contain the word "notch" so it is findable. Working name: **NotchDeck** (sections are cards dealt into the deck).
+- Name must contain the word "notch" so it is findable. Name: **Notchfly**. Formerly NotchDeck (renamed 2026-12-10).
 - The grass island is retired; the identity is the night field with glowing creatures. The upstream pixel mascots return as the optional Agent mascots (DESIGN.md), isolated in `Mascots/`.
 - Theming is two layers: six packs (Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern) chosen in Settings > Appearance > Theme, then per-element Customize on top. Every pack obeys the theme contract in DESIGN.md. Amber, the needs-you colour, is reserved and never offered as an accent.
 

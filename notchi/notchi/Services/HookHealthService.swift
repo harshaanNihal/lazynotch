@@ -239,7 +239,7 @@ final class HookHealthService {
         }
         let formatter = ISO8601Timestamps.plain
         var lines: [String] = [
-            "NotchDeck Hook Diagnostics",
+            "Notchfly Hook Diagnostics",
             "App version: \(appVersion)",
             "macOS version: \(osVersion)",
             "Socket exists: \(socketExists ? "yes" : "no")",

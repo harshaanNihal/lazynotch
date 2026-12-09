@@ -350,8 +350,8 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             }
             let waitResult = semaphore.wait(timeout: .now() + 5)
             let response = waitResult == .success
-                ? (box.get() ?? MCPRequestHandler.errorData("No response from NotchDeck"))
-                : MCPRequestHandler.errorData("Timed out waiting for NotchDeck")
+                ? (box.get() ?? MCPRequestHandler.errorData("No response from Notchfly"))
+                : MCPRequestHandler.errorData("Timed out waiting for Notchfly")
             writeResponse(response, to: clientSocket)
             return
         }

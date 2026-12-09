@@ -886,14 +886,14 @@ struct NotchContentView: View {
                 .quietDip()
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spriteAccessibilityLabel(for: content, side: side))
-                .accessibilityHint(String(localized: "Opens NotchDeck"))
+                .accessibilityHint(String(localized: "Opens Notchfly"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { openFromSprite(content, side: side) }
         }
     }
 
     private func spriteAccessibilityLabel(for content: NotchSlotContent, side: NotchSide) -> String {
-        guard let sprite = spriteContent(for: content, side: side) else { return String(localized: "NotchDeck") }
+        guard let sprite = spriteContent(for: content, side: side) else { return String(localized: "Notchfly") }
         let mood = PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing)
         var parts = [[sprite.label, mood.label].compactMap { $0 }.joined(separator: ", ")]
         if needsYouCount > 1 {

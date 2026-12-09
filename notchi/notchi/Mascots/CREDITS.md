@@ -8,7 +8,7 @@ Every image in `Mascots.xcassets` and every drawing in this folder, with its sou
 | Go gopher, pixel emoji | `g_typing`, `g_victorious`, `g_at-peace`, `g_sleeping` | Pixel art by Egon Elbre; gopher designed by Renee French | Pixel art CC0; gopher design CC BY 4.0 (credit Renee French wherever used) | https://github.com/egonelbre/gophers, https://go.dev/blog/gopher |
 | Go gopher, 2-bit sprite | `g2_idle`, `g2_run`, `g2_jump`, `g2_blink` (frames cut from the 2-bit sheet) | Egon Elbre; gopher designed by Renee French | Pixel art CC0; gopher design CC BY 4.0 | https://github.com/egonelbre/gophers/tree/master/animation/2bit-sprite |
 | Ferris the crab | `ferris_happy`, `ferris_gesture`, `ferris_plain` (SVG, cropped to the drawing) | Karen Rustad Tölva | CC0 | https://rustacean.net/ |
-| Bot, Owl | `MascotArt.swift` | Original drawings for NotchDeck | Same as the app | none |
+| Bot, Owl | `MascotArt.swift` | Original drawings for Notchfly | Same as the app | none |
 
 Notes:
 - Ferris is covered by CC0. The Rust logo is a separate trademark and is not used.

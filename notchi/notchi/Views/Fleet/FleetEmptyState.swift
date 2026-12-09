@@ -36,7 +36,7 @@ struct FleetEmptyState: View {
                 let subtitle = presenceOnly
                     ? (readHooklessAgentActivity
                         ? String(localized: "Click an agent without hooks to see what it's doing.")
-                        : String(localized: "NotchDeck can see these agents running, but not what they are doing. Click one to jump to its terminal."))
+                        : String(localized: "Notchfly can see these agents running, but not what they are doing. Click one to jump to its terminal."))
                     : hooksInstalled
                     ? String(localized: "Start Claude Code, Codex or Devin to begin tracking")
                     : String(localized: "Open settings to set up Claude Code, Codex or Devin integration")

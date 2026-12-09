@@ -83,7 +83,7 @@ final class MCPRequestHandler {
 
     func handle(tool: String, arguments: [String: Any]) async -> Data {
         guard isEnabled() else {
-            return Self.errorData("Agent tools are disabled in NotchDeck Privacy settings")
+            return Self.errorData("Agent tools are disabled in Notchfly Privacy settings")
         }
 
         guard MCPTools.knownToolNames.contains(tool) else {

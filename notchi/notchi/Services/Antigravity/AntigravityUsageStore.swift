@@ -104,7 +104,7 @@ final class AntigravityUsageStore {
     static let shared = AntigravityUsageStore()
 
     private(set) var status: AntigravityStatus?
-    /// Whether the CLI's statusline currently runs NotchDeck's relay.
+    /// Whether the CLI's statusline currently runs Notchfly's relay.
     private(set) var isConnected = false
     /// Daily token history, through the same ledger the other providers use.
     let costStore: CostHistoryStore
