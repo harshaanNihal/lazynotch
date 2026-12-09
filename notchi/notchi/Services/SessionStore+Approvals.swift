@@ -1,0 +1,359 @@
+import Foundation
+
+extension SessionStore {
+    @discardableResult
+    func answerPendingQuestions(
+        in sessionKey: ProviderSessionKey,
+        selectedOptionIndexesByQuestion: [Int: Int],
+        customAnswersByQuestion: [Int: String] = [:]
+    ) -> Bool {
+        guard let session = sessions[sessionKey],
+              let context = session.pendingQuestionResponseContext,
+              !session.pendingQuestions.isEmpty else {
+            return false
+        }
+
+        if context.kind == .permissionRequest {
+            return answerPermissionRequest(
+                session: session,
+                context: context,
+                selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion
+            )
+        }
+
+        var answers: [String: String] = [:]
+        for questionIndex in session.pendingQuestions.indices {
+            if let customAnswer = customAnswersByQuestion[questionIndex]?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !customAnswer.isEmpty {
+                let question = session.pendingQuestions[questionIndex]
+                answers[question.question] = customAnswer
+                continue
+            }
+
+            guard let optionIndex = selectedOptionIndexesByQuestion[questionIndex] else {
+                return false
+            }
+
+            let question = session.pendingQuestions[questionIndex]
+            guard question.options.indices.contains(optionIndex) else { return false }
+
+            let option = question.options[optionIndex]
+            guard !PendingQuestion.isFreeTextOptionLabel(option.label) else {
+                return false
+            }
+
+            answers[question.question] = option.label
+        }
+
+        guard let responseData = HookInteractionResponse.makeAskUserQuestionResponse(
+            hookEventName: context.hookEventName,
+            toolInput: context.toolInput,
+            answers: answers
+        ) else {
+            return false
+        }
+
+        guard HookInteractionResponseBroker.shared.submitResponse(
+            responseData,
+            for: context.requestId
+        ) else {
+            session.clearPendingQuestions()
+            session.updateTask(.idle)
+            return false
+        }
+
+        let answerTexts = session.pendingQuestions.indices.compactMap { answers[session.pendingQuestions[$0].question] }
+        let singleOption = session.pendingQuestions.count == 1 && customAnswersByQuestion[0] == nil ? selectedOptionIndexesByQuestion[0] : nil
+        session.recordAnswer(SessionAnswer(
+            id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: singleOption),
+            timestamp: Date(),
+            text: SessionAnswer.questionText(answers: answerTexts)
+        ))
+        session.clearPendingQuestions()
+        session.updateTask(.working)
+        return true
+    }
+
+    private func answerPermissionRequest(
+        session: SessionData,
+        context: PendingQuestionResponseContext,
+        selectedOptionIndexesByQuestion: [Int: Int],
+        by actor: ApprovalActor = .user
+    ) -> Bool {
+        guard selectedOptionIndexesByQuestion.count == 1,
+              let optionIndex = selectedOptionIndexesByQuestion[0],
+              let question = session.pendingQuestions.first,
+              question.options.indices.contains(optionIndex),
+              let decision = PermissionRequestDecision(optionLabel: question.options[optionIndex].label),
+              let responseData = HookInteractionResponse.makePermissionRequestResponse(
+                decision: decision,
+                hookEventName: context.hookEventName,
+                toolInput: context.toolInput,
+                permissionSuggestions: context.permissionSuggestions
+              ) else {
+            return false
+        }
+
+        guard HookInteractionResponseBroker.shared.submitResponse(
+            responseData,
+            for: context.requestId
+        ) else {
+            session.clearPendingQuestions()
+            session.updateTask(.idle)
+            return false
+        }
+
+        recordApprovalDecision(
+            session: session,
+            context: context,
+            decision: decision.approvalDecision,
+            by: actor,
+            optionIndex: optionIndex
+        )
+        session.clearPendingQuestions()
+        session.updateTask(.working)
+        return true
+    }
+
+    static func pendingPermissionSessions(from sessions: [SessionData]) -> [SessionData] {
+        sessions.filter { session in
+            !session.pendingQuestions.isEmpty &&
+            session.pendingQuestionResponseContext?.kind == .permissionRequest
+        }
+    }
+
+    static func approvableSafePermissionSessions(
+        from sessions: [SessionData],
+        excludedAccountKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path
+    ) -> [SessionData] {
+        let pending = pendingPermissionSessions(from: sessions)
+        guard pending.count >= 2 else { return [] }
+
+        return pending.filter { session in
+            guard let context = session.pendingQuestionResponseContext else { return false }
+            if session.provider == .claude {
+                guard let configDirectory = session.claudeConfigDirectory else { return false }
+                let accountKey = ClaudeAccountStore.key(for: configDirectory)
+                guard !excludedAccountKeys.contains(accountKey) else { return false }
+            }
+            let classification = context.permissionRiskClassification(fallbackCwd: session.cwd, home: home)
+            return classification?.risk == .safe
+        }
+    }
+
+    @discardableResult
+    func approveAllSafePermissionRequests(
+        excludedAccountKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path
+    ) -> Int {
+        let safeSessions = Self.approvableSafePermissionSessions(
+            from: sortedSessions,
+            excludedAccountKeys: excludedAccountKeys,
+            home: home
+        )
+        var approvedCount = 0
+        for session in safeSessions {
+            guard let context = session.pendingQuestionResponseContext,
+                  let allowOnceIndex = session.pendingQuestions.first?.options.firstIndex(where: {
+                      $0.label == PermissionRequestDecision.allowOnceLabel
+                  }) else {
+                continue
+            }
+            if answerPermissionRequest(
+                session: session,
+                context: context,
+                selectedOptionIndexesByQuestion: [0: allowOnceIndex],
+                by: .approveAll
+            ) {
+                approvedCount += 1
+            }
+        }
+        return approvedCount
+    }
+
+    @discardableResult
+    func cancelPendingQuestion(in sessionKey: ProviderSessionKey) -> Bool {
+        guard let session = sessions[sessionKey],
+              !session.pendingQuestions.isEmpty else {
+            return false
+        }
+
+        // .working only when the broker actually relays the deny back to the hook;
+        // otherwise Claude isn't waiting on us, so drop to .idle.
+        let context = session.pendingQuestionResponseContext
+        let denySubmitted: Bool
+        if let context,
+           let responseData = Self.cancellationResponse(for: context) {
+            denySubmitted = HookInteractionResponseBroker.shared.submitResponse(
+                responseData,
+                for: context.requestId
+            )
+        } else {
+            denySubmitted = false
+        }
+
+        if denySubmitted, let context, context.kind == .permissionRequest {
+            recordApprovalDecision(
+                session: session,
+                context: context,
+                decision: .deny,
+                by: .collapsed
+            )
+        }
+
+        session.clearPendingQuestions()
+        session.updateTask(denySubmitted ? .working : .idle)
+        return true
+    }
+
+    private func recordApprovalDecision(
+        session: SessionData,
+        context: PendingQuestionResponseContext,
+        decision: ApprovalDecision,
+        by actor: ApprovalActor,
+        optionIndex: Int? = nil
+    ) {
+        session.recordAnswer(SessionAnswer(
+            id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: optionIndex),
+            timestamp: Date(),
+            text: SessionAnswer.permissionText(decision: decision, tool: context.tool)
+        ))
+        let effectiveCwd = context.effectiveCwd(fallback: session.cwd)
+        let rawInput = context.toolInput?.mapValues(\.value)
+        let risk = PermissionRisk.classify(
+            tool: context.tool,
+            toolInput: rawInput,
+            cwd: effectiveCwd
+        ).risk
+        let summary = ApprovalLog.makeSummary(tool: context.tool, toolInput: rawInput)
+        approvalLog.append(ApprovalRecord(
+            time: Date(),
+            provider: session.provider,
+            sessionId: session.rawSessionId,
+            cwd: effectiveCwd,
+            tool: context.tool,
+            risk: risk,
+            decision: decision,
+            by: actor,
+            summary: summary
+        ))
+    }
+
+    private static func cancellationResponse(for context: PendingQuestionResponseContext) -> Data? {
+        switch context.kind {
+        case .askUserQuestion:
+            HookInteractionResponse.makeAskUserQuestionCancellationResponse(
+                hookEventName: context.hookEventName
+            )
+        case .permissionRequest:
+            HookInteractionResponse.makePermissionRequestResponse(
+                decision: .deny,
+                hookEventName: context.hookEventName,
+                toolInput: context.toolInput,
+                permissionSuggestions: context.permissionSuggestions
+            )
+        }
+    }
+
+    static func parseQuestions(from toolInput: [String: AnyCodable]?) -> [PendingQuestion] {
+        guard let input = toolInput?.mapValues({ $0.value }),
+              let questions = input["questions"] as? [[String: Any]] else { return [] }
+
+        return questions.compactMap { q in
+            guard let questionText = q["question"] as? String else { return nil }
+            let header = q["header"] as? String
+            let rawOptions = q["options"] as? [[String: Any]] ?? []
+            let options = rawOptions.compactMap { opt -> (label: String, description: String?)? in
+                guard let label = opt["label"] as? String else { return nil }
+                return (label: label, description: opt["description"] as? String)
+            }
+            return PendingQuestion(
+                question: questionText,
+                header: header,
+                options: Self.optionsWithFreeTextChoice(options)
+            )
+        }
+    }
+
+    private static func optionsWithFreeTextChoice(
+        _ options: [(label: String, description: String?)]
+    ) -> [(label: String, description: String?)] {
+        let regularOptions = options.filter { !PendingQuestion.isFreeTextOptionLabel($0.label) }
+        return regularOptions + [(label: PendingQuestion.freeTextOptionLabel, description: nil)]
+    }
+
+    static func buildQuestionResponseContext(
+        for event: HookEvent,
+        kind: PendingQuestionResponseContext.Kind
+    ) -> PendingQuestionResponseContext? {
+        guard event.provider == .claude,
+              let requestId = event.interactionRequestId else {
+            return nil
+        }
+
+        return PendingQuestionResponseContext(
+            requestId: requestId,
+            hookEventName: event.event.rawValue,
+            tool: event.tool,
+            toolInput: event.toolInput,
+            permissionSuggestions: event.permissionSuggestions,
+            cwd: event.cwd,
+            kind: kind
+        )
+    }
+
+    private static let localSlashCommands: Set<String> = [
+        "/clear", "/help", "/cost", "/status",
+        "/vim", "/fast", "/model", "/login", "/logout",
+    ]
+
+    static func isLocalSlashCommand(_ prompt: String?) -> Bool {
+        guard let prompt, prompt.hasPrefix("/") else { return false }
+        let command = String(prompt.prefix(while: { !$0.isWhitespace }))
+        return localSlashCommands.contains(command)
+    }
+
+    static func buildPermissionQuestion(
+        provider: AgentProvider,
+        tool: String?,
+        toolInput: [String: AnyCodable]?,
+        permissionSuggestions: [AnyCodable]?
+    ) -> PendingQuestion {
+        let toolName = tool ?? String(localized: "Tool", comment: "Stands in for the tool's name in a permission request that doesn't give one.")
+        let input = toolInput?.mapValues { $0.value }
+        let description = Self.permissionQuestionText(provider: provider, tool: tool, toolInput: input)
+        var options: [(label: String, description: String?)] = [
+            (label: PermissionRequestDecision.allowOnceLabel, description: nil),
+        ]
+        if HookInteractionResponse.hasRememberablePermissionSuggestion(permissionSuggestions) {
+            options.append((
+                label: PermissionRequestDecision.allowAndRememberLabel,
+                description: HookInteractionResponse.rememberedRuleDescription(permissionSuggestions)
+            ))
+        }
+        options.append((label: PermissionRequestDecision.denyLabel, description: nil))
+
+        return PendingQuestion(
+            question: description ?? String(localized: "\(toolName) wants to proceed", comment: "A permission request for a tool call; the argument is the tool's name."),
+            header: tool.map { String(localized: "Permission Request") + " · " + $0 } ?? String(localized: "Permission Request"),
+            options: options,
+            planPreview: tool == "ExitPlanMode" ? (input?["plan"] as? String) : nil,
+            diffPreview: DiffPeek.lines(tool: tool, toolInput: input)
+        )
+    }
+
+    private static func permissionQuestionText(
+        provider: AgentProvider,
+        tool: String?,
+        toolInput: [String: Any]?
+    ) -> String? {
+        if provider == .codex,
+           let justification = toolInput?["justification"] as? String,
+           !justification.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return justification
+        }
+
+        return SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
+    }
+}

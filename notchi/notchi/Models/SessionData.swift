@@ -646,16 +646,19 @@ nonisolated struct PendingQuestionResponseContext: Sendable {
         self.kind = kind
     }
 
+    func effectiveCwd(fallback: String) -> String {
+        cwd.isEmpty ? fallback : cwd
+    }
+
     func permissionRiskClassification(
         fallbackCwd: String = "",
         home: String = FileManager.default.homeDirectoryForCurrentUser.path
     ) -> (risk: PermissionRisk, reason: String)? {
         guard kind == .permissionRequest else { return nil }
-        let effectiveCwd = cwd.isEmpty ? fallbackCwd : cwd
         return PermissionRisk.classify(
             tool: tool,
             toolInput: toolInput?.mapValues(\.value),
-            cwd: effectiveCwd,
+            cwd: effectiveCwd(fallback: fallbackCwd),
             home: home
         )
     }
