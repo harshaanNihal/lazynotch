@@ -17,10 +17,10 @@ struct PanelPillButton: View {
                 Text(title)
                     .panelFont(size: 11, weight: .medium)
             }
-            .foregroundColor(isPrimary ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.primaryText)
+            .foregroundColor(isPrimary ? ThemeStore.shared.resolved.palette.onAliveInk : TerminalColors.primaryText)
             .padding(.horizontal, 10)
             .frame(height: 24 * panelScale)
-            .background(pillShape.fill(isPrimary ? NightPalette.glow : isHovered ? TerminalColors.hoverBackground : NightPalette.ink.opacity(0.06)))
+            .background(pillShape.fill(isPrimary ? NightPalette.glowInk : isHovered ? TerminalColors.hoverBackground : NightPalette.ink.opacity(0.06)))
             .contentShape(pillShape)
         }
         .buttonStyle(PressableButtonStyle())

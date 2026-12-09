@@ -15,6 +15,11 @@ final class ThemeTests: XCTestCase {
         )
     }
 
+    private func rgb(_ color: Color) throws -> (r: Double, g: Double, b: Double) {
+        let c = try sRGB(color)
+        return (c.r, c.g, c.b)
+    }
+
     private func assertColor(
         _ actual: Color,
         equals expected: (r: Double, g: Double, b: Double),
@@ -144,7 +149,7 @@ final class ThemeTests: XCTestCase {
         XCTAssertNil(ThemePack.minimalMono.colorScheme)
         XCTAssertNil(ThemePack.neoMirai.colorScheme)
 
-        for pack in [ThemePack.daylight, ThemePack.minimalMono, ThemePack.neoMirai] {
+        for pack in [ThemePack.daylight, ThemePack.minimalMono, ThemePack.neoMirai, ThemePack.lab, ThemePack.fern] {
             XCTAssertNil(pack.palette.panelTopLocation, "\(pack.id) uses fixed-point band stop")
             XCTAssertEqual(pack.palette.panelBandStop(bandHeight: 36, panelHeight: 450), 36.0 / 450.0, accuracy: 0.0001)
             XCTAssertEqual(pack.palette.panelBandStop(bandHeight: 36, panelHeight: 600), 36.0 / 600.0, accuracy: 0.0001)
@@ -228,17 +233,18 @@ final class ThemeTests: XCTestCase {
         let expectedWell = Color(red: 220.0 / 255.0, green: 227.0 / 255.0, blue: 240.0 / 255.0)
         let expectedInkPrimary = Color(red: 18.0 / 255.0, green: 26.0 / 255.0, blue: 48.0 / 255.0)
         let expectedInkSecondary = Color(red: 70.0 / 255.0, green: 80.0 / 255.0, blue: 112.0 / 255.0)
-        let expectedAliveInk = Color(red: 0.411, green: 0.436, blue: 0.284)
-        let expectedNeedsYouInk = Color(red: 0.560, green: 0.395, blue: 0.184)
+        let expectedAliveInk = Color(red: 0.3741, green: 0.4125, blue: 0.0404)
+        let expectedNeedsYouInk = Color(red: 0.5478, green: 0.3479, blue: 0.0078)
 
         try assertColor(daylight.ground, equals: (0.933, 0.949, 0.976))
         try assertColor(daylight.well, equals: (0.863, 0.890, 0.941))
         try assertColor(daylight.inkPrimary, equals: (0.071, 0.102, 0.188))
         try assertColor(daylight.inkSecondary, equals: (0.275, 0.314, 0.439))
         try assertColor(daylight.aliveFill, equals: (0.914, 0.969, 0.631))
-        try assertColor(daylight.aliveInk, equals: (0.411, 0.436, 0.284))
+        try assertColor(daylight.aliveInk, equals: (0.3741, 0.4125, 0.0404))
         try assertColor(daylight.needsYouFill, equals: (1.0, 0.706, 0.329))
-        try assertColor(daylight.needsYouInk, equals: (0.560, 0.395, 0.184))
+        try assertColor(daylight.needsYouInk, equals: (0.5478, 0.3479, 0.0078))
+        try assertColor(daylight.fault, equals: (0.7632, 0.1167, 0.1451))
         try assertColor(try XCTUnwrap(daylight.avatarRing), equals: (0.071, 0.102, 0.188))
 
         XCTAssertGreaterThanOrEqual(try wcagContrast(expectedInkPrimary, expectedGround), 4.5)
@@ -247,6 +253,8 @@ final class ThemeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(try wcagContrast(expectedInkSecondary, expectedWell), 4.5)
         XCTAssertGreaterThanOrEqual(try wcagContrast(expectedAliveInk, expectedGround), 4.5)
         XCTAssertGreaterThanOrEqual(try wcagContrast(expectedNeedsYouInk, expectedGround), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedAliveInk, expectedWell), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(expectedNeedsYouInk, expectedWell), 4.5)
     }
 
     func testAllPacksMeetWCAGContrastRequirements() throws {
@@ -292,7 +300,81 @@ final class ThemeTests: XCTestCase {
                 4.5,
                 "\(pack.id) aliveInk on ground"
             )
+            for (name, color) in [("aliveInk", p.aliveInk), ("needsYouInk", p.needsYouInk), ("fault", p.fault)] {
+                XCTAssertGreaterThanOrEqual(try wcagContrast(color, p.ground), 4.5, "\(pack.id) \(name) on ground")
+                XCTAssertGreaterThanOrEqual(try wcagContrast(color, p.well), 4.5, "\(pack.id) \(name) on well")
+            }
+            if pack.colorScheme != .light {
+                try assertColor(p.aliveInk, equals: try rgb(p.aliveFill))
+                if pack.id != ThemePack.neoMirai.id {
+                    try assertColor(p.needsYouInk, equals: try rgb(p.needsYouFill))
+                }
+            }
         }
+    }
+
+    func testAwakeAvatarFillsClearGroundInEveryPack() throws {
+        for pack in ThemePack.allPacks {
+            let p = pack.palette
+            // Daylight's pale fills are carried by the ink ring instead.
+            let against = p.avatarRing == nil ? p.ground : p.avatarRing!
+            for mood in [PetMood.working, .needsYou, .idle] {
+                let fill = p.avatarRing == nil ? mood.color(in: p) : against
+                XCTAssertGreaterThanOrEqual(try wcagContrast(fill, p.ground), 3.0, "\(pack.id) \(mood) avatar on ground")
+            }
+        }
+    }
+
+    func testNeoMiraiFaultIsRoseAndClearOfPersimmon() throws {
+        let p = ThemePack.neoMirai.palette
+        XCTAssertGreaterThanOrEqual(hueDistance(try hueDegrees(p.fault).hue, try hueDegrees(p.needsYouFill).hue), 25)
+        try assertColor(p.fault, equals: (1.0, 92.0 / 255.0, 138.0 / 255.0))
+        try assertColor(p.bandFault, equals: (1.0, 92.0 / 255.0, 138.0 / 255.0))
+        try assertColor(p.needsYouFill, equals: (226.0 / 255.0, 90.0 / 255.0, 42.0 / 255.0))
+    }
+
+    func testPromptBubbleDefaultsToIMessageBlueAndMonoLabGoNeutral() throws {
+        for pack in [ThemePack.night, .daylight, .neoMirai, .fern] {
+            let p = pack.palette
+            XCTAssertEqual(p.promptBubbleFill, p.iMessageBlue, "\(pack.id)")
+            XCTAssertEqual(p.promptBubbleInk, p.onBubble, "\(pack.id)")
+        }
+        for pack in [ThemePack.minimalMono, .lab] {
+            let p = pack.palette
+            XCTAssertEqual(p.promptBubbleFill, p.well, "\(pack.id)")
+            XCTAssertEqual(p.promptBubbleInk, p.inkPrimary, "\(pack.id)")
+            XCTAssertEqual(p.gitBranch, p.inkSecondary, "\(pack.id)")
+            XCTAssertGreaterThanOrEqual(try wcagContrast(p.promptBubbleInk, p.promptBubbleFill), 4.5)
+        }
+        XCTAssertEqual(ThemePack.minimalMono.palette.planMode, ThemePack.minimalMono.palette.inkSecondary)
+        XCTAssertEqual(ThemePack.minimalMono.palette.pullRequest, ThemePack.minimalMono.palette.inkSecondary)
+        XCTAssertEqual(ThemePack.minimalMono.palette.bypassPermissions, ThemePack.night.palette.bypassPermissions)
+    }
+
+    func testIncreasedContrastLiftsWellsAndTextInEveryPack() throws {
+        for pack in ThemePack.allPacks {
+            let base = pack.palette
+            let up = base.increasedContrast()
+            XCTAssertGreaterThanOrEqual(try wcagContrast(up.well, up.ground), 1.4, "\(pack.id) well on ground")
+            XCTAssertGreaterThanOrEqual(try wcagContrast(up.inkDimText, up.well), 4.5, "\(pack.id) dim text on well")
+            XCTAssertGreaterThanOrEqual(try wcagContrast(up.inkDimText, up.ground), 4.5, "\(pack.id) dim text on ground")
+            XCTAssertGreaterThanOrEqual(
+                try wcagContrast(up.inkSecondary, up.ground),
+                try wcagContrast(base.inkSecondary, base.ground),
+                "\(pack.id) secondary text is not weaker"
+            )
+            XCTAssertNotNil(up.avatarRing, "\(pack.id) avatar ring")
+            XCTAssertEqual(up.ground, base.ground)
+            XCTAssertEqual(up.inkPrimary, base.inkPrimary)
+        }
+    }
+
+    func testIncreaseContrastIsOffByDefaultAndAppliedWhenResolved() {
+        let off = ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides())
+        XCTAssertEqual(off.palette, ThemePack.night.palette)
+        let on = ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: true)
+        XCTAssertEqual(on.palette, ThemePack.night.palette.increasedContrast())
+        XCTAssertNotEqual(on.palette, off.palette)
     }
 
     // MARK: - Amber check
@@ -311,6 +393,12 @@ final class ThemeTests: XCTestCase {
                     "Accent \(accent.rawValue) is within 25° of \(pack.id) needsYou"
                 )
             }
+            let faultHue = try hueDegrees(pack.palette.fault)
+            XCTAssertGreaterThanOrEqual(
+                hueDistance(faultHue.hue, needsYouHue.hue),
+                25.0,
+                "\(pack.id) fault is within 25° of its needsYou"
+            )
         }
 
         let nightNeedsYouHue = try hueDegrees(ThemePack.night.palette.needsYouFill).hue

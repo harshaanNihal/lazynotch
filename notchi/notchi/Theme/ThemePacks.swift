@@ -38,13 +38,14 @@ struct ResolvedTheme: Equatable, Sendable {
     let glow: GlowStyle
     let colorScheme: ColorScheme?
 
-    static func resolve(pack: ThemePack, overrides: ThemeOverrides) -> ResolvedTheme {
+    static func resolve(pack: ThemePack, overrides: ThemeOverrides, increaseContrast: Bool = false) -> ResolvedTheme {
         var palette = pack.palette
         if let accent = overrides.accent {
-            let (fill, ink) = accent.resolved(for: pack.colorScheme, on: pack.palette.ground)
+            let (fill, ink) = accent.resolved(for: pack.colorScheme, on: pack.palette.well)
             palette.aliveFill = fill
             palette.aliveInk = ink
         }
+        if increaseContrast { palette = palette.increasedContrast() }
 
         let typography: ThemeTypography = if let fontDesign = overrides.fontDesign {
             ThemeTypography(design: fontDesign.fontDesign, customFamily: nil)
@@ -146,6 +147,8 @@ extension ThemePack {
             gitBranch: Color(red: 137.0 / 255.0, green: 220.0 / 255.0, blue: 235.0 / 255.0),
             pullRequest: Color(red: 94.0 / 255.0, green: 233.0 / 255.0, blue: 181.0 / 255.0).opacity(0.9),
             iMessageBlue: Color(red: 0, green: 0.478, blue: 1),
+            promptBubbleFill: Color(red: 0, green: 0.478, blue: 1),
+            promptBubbleInk: ink,
             bubbleLink: Color(red: 155.0 / 255.0, green: 240.0 / 255.0, blue: 255.0 / 255.0),
             green: Color(red: 0.4, green: 0.75, blue: 0.45),
             claudeOrange: claudeOrange,
@@ -182,9 +185,11 @@ extension ThemePack {
 
         let brightLime = AccentChoice.lime.fill
         let brightAmber = Color(red: 1.0, green: 0.706, blue: 0.329)
-        let aliveInk = ThemePalette.darkened(brightLime, against: ground, targetContrast: 4.6)
-        let needsYouInk = ThemePalette.darkened(brightAmber, against: ground, targetContrast: 4.6)
-        let faultLight = Color(red: 0.78, green: 0.14, blue: 0.16)
+        // Darkened in OKLCH keeping hue and chroma (amber stays amber, not brown) to >= 4.6:1 on ground and well.
+        let aliveInk = Color(red: 0.3741, green: 0.4125, blue: 0.0404)       // #5F690A
+        let needsYouInk = Color(red: 0.5478, green: 0.3479, blue: 0.0078)    // #8C5902
+        let faultLight = Color(red: 0.7632, green: 0.1167, blue: 0.1451)      // #C31E25
+        
 
         let night = ThemePack.night.palette
         let palette = ThemePalette(
@@ -234,6 +239,8 @@ extension ThemePack {
             gitBranch: Color(red: 0.12, green: 0.45, blue: 0.56),
             pullRequest: Color(red: 0.10, green: 0.48, blue: 0.33),
             iMessageBlue: Color(red: 0, green: 0.478, blue: 1),
+            promptBubbleFill: Color(red: 0, green: 0.478, blue: 1),
+            promptBubbleInk: Color(red: 1, green: 1, blue: 1),
             bubbleLink: Color(red: 155.0 / 255.0, green: 240.0 / 255.0, blue: 255.0 / 255.0),
             green: Color(red: 0.15, green: 0.47, blue: 0.22),
             claudeOrange: night.claudeOrange,
@@ -313,13 +320,15 @@ extension ThemePack {
             devinTone: night.devinTone,
             devinToneDeep: night.devinToneDeep,
             devinChartShades: night.devinChartShades,
-            planMode: night.planMode,
+            planMode: inkSecondary,
             acceptEdits: night.acceptEdits,
             autoMode: inkSecondary,
             bypassPermissions: night.bypassPermissions,
-            gitBranch: night.gitBranch,
-            pullRequest: night.pullRequest,
+            gitBranch: inkSecondary,
+            pullRequest: inkSecondary,
             iMessageBlue: night.iMessageBlue,
+            promptBubbleFill: well,
+            promptBubbleInk: inkPrimary,
             bubbleLink: night.bubbleLink,
             green: night.green,
             claudeOrange: night.claudeOrange,
@@ -356,7 +365,9 @@ extension ThemePack {
 
         let gold = Color(red: 212.0 / 255.0, green: 175.0 / 255.0, blue: 55.0 / 255.0)       // Gold #D4AF37
         let persimmon = Color(red: 226.0 / 255.0, green: 90.0 / 255.0, blue: 42.0 / 255.0)   // Persimmon #E25A2A
-        let fault = Color(red: 1.0, green: 0.34, blue: 0.30)
+        // Rose, >= 30° of hue from persimmon so an error never reads as needs-you.
+        let fault = Color(red: 1.0, green: 92.0 / 255.0, blue: 138.0 / 255.0)                 // #FF5C8A
+        let persimmonInk = Color(red: 236.0 / 255.0, green: 112.0 / 255.0, blue: 68.0 / 255.0) // #EC7044, >= 4.5:1 on well
 
         let night = ThemePack.night.palette
         let palette = ThemePalette(
@@ -372,7 +383,7 @@ extension ThemePack {
             aliveFill: gold,
             aliveInk: gold,
             needsYouFill: persimmon,
-            needsYouInk: persimmon,
+            needsYouInk: persimmonInk,
             fault: fault,
             onAccent: ground,
             onBubble: inkPrimary,
@@ -406,6 +417,8 @@ extension ThemePack {
             gitBranch: night.gitBranch,
             pullRequest: night.pullRequest,
             iMessageBlue: night.iMessageBlue,
+            promptBubbleFill: night.iMessageBlue,
+            promptBubbleInk: inkPrimary,
             bubbleLink: night.bubbleLink,
             green: night.green,
             claudeOrange: night.claudeOrange,
@@ -442,7 +455,7 @@ extension ThemePack {
 
         let sky = Color(red: 156.0 / 255.0, green: 196.0 / 255.0, blue: 228.0 / 255.0)            // alive #9CC4E4, paler than Codex indigo and Antigravity teal
         let amber = Color(red: 1.0, green: 0.706, blue: 0.329)
-        let fault = Color(red: 238.0 / 255.0, green: 91.0 / 255.0, blue: 87.0 / 255.0)          // coral red #EE5B57
+        let fault = Color(red: 239.0 / 255.0, green: 92.0 / 255.0, blue: 88.0 / 255.0)          // coral red #EF5C58, 1 step lighter than #EE5B57 to clear 4.5:1 on the well
 
         let night = ThemePack.night.palette
         let palette = ThemePalette(
@@ -489,9 +502,11 @@ extension ThemePack {
             acceptEdits: night.acceptEdits,
             autoMode: inkSecondary,
             bypassPermissions: night.bypassPermissions,
-            gitBranch: night.gitBranch,
+            gitBranch: inkSecondary,
             pullRequest: night.pullRequest,
             iMessageBlue: night.iMessageBlue,
+            promptBubbleFill: well,
+            promptBubbleInk: inkPrimary,
             bubbleLink: night.bubbleLink,
             green: night.green,
             claudeOrange: night.claudeOrange,
@@ -578,6 +593,8 @@ extension ThemePack {
             gitBranch: night.gitBranch,
             pullRequest: night.pullRequest,
             iMessageBlue: night.iMessageBlue,
+            promptBubbleFill: night.iMessageBlue,
+            promptBubbleInk: inkPrimary,
             bubbleLink: night.bubbleLink,
             green: night.green,
             claudeOrange: night.claudeOrange,

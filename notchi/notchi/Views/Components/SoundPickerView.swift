@@ -108,7 +108,7 @@ struct SoundPickerView: View {
         }) {
             HStack {
                 Circle()
-                    .fill(selectedSound == .system(sound) ? NightPalette.glow : Color.clear)
+                    .fill(selectedSound == .system(sound) ? NightPalette.glowInk : Color.clear)
                     .frame(width: 6, height: 6)
 
                 Text(sound.displayName)
@@ -137,7 +137,7 @@ struct SoundPickerView: View {
             if editingSoundID == sound.id {
                 HStack {
                     Circle()
-                        .fill(selectedSound == .custom(sound.id) ? NightPalette.glow : Color.clear)
+                        .fill(selectedSound == .custom(sound.id) ? NightPalette.glowInk : Color.clear)
                         .frame(width: 6, height: 6)
 
                     TextField("", text: $editingSoundName)
@@ -161,7 +161,7 @@ struct SoundPickerView: View {
                 }) {
                     HStack {
                         Circle()
-                            .fill(selectedSound == .custom(sound.id) ? NightPalette.glow : Color.clear)
+                            .fill(selectedSound == .custom(sound.id) ? NightPalette.glowInk : Color.clear)
                             .frame(width: 6, height: 6)
 
                         Text(sound.displayName)

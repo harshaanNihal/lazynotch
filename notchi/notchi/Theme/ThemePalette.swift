@@ -5,13 +5,13 @@ struct ThemePalette: Equatable, Sendable {
     let bandBlack: Color
     let ground: Color
     let groundLift: Color
-    let well: Color
+    var well: Color
 
     let inkPrimary: Color
-    let inkSecondary: Color
-    let inkDim: Color
+    var inkSecondary: Color
+    var inkDim: Color
     /// Small-text counterpart of `inkDim` (same hue, lifted to 4.5:1 on ground and well). `inkDim` stays for decoration.
-    let inkDimText: Color
+    var inkDimText: Color
     let slateDeep: Color
 
     var aliveFill: Color
@@ -21,7 +21,7 @@ struct ThemePalette: Equatable, Sendable {
     let fault: Color
     let onAccent: Color
     let onBubble: Color
-    let avatarRing: Color?
+    var avatarRing: Color?
 
     let panelTop: Color
     let panelMid: Color
@@ -59,6 +59,9 @@ struct ThemePalette: Equatable, Sendable {
     let gitBranch: Color
     let pullRequest: Color
     let iMessageBlue: Color
+    /// The user prompt bubble. Packs default to `iMessageBlue` and `onBubble`; Mono and Lab use a neutral well.
+    var promptBubbleFill: Color
+    let promptBubbleInk: Color
     let bubbleLink: Color
     let green: Color
     let claudeOrange: Color
@@ -103,6 +106,11 @@ struct ThemePalette: Equatable, Sendable {
         )
     }
 
+    /// Text or knob on an `aliveInk` fill: `onAccent` on dark packs, white on Daylight's darkened ink.
+    var onAliveInk: Color {
+        Self.contrastRatio(onAccent, aliveInk) >= Self.contrastRatio(onBubble, aliveInk) ? onAccent : onBubble
+    }
+
     var subtleBackground: Color { well.opacity(0.5) }
     var hoverBackground: Color { well }
 
@@ -120,6 +128,40 @@ struct ThemePalette: Equatable, Sendable {
         case ..<80: bandInk
         default: bandFault
         }
+    }
+
+    /// The Increase Contrast variant: dim and secondary text pulled toward primary ink, wells lifted until a
+    /// selected well clears 1.4:1 on the ground (dim text re-checked against the new well), and a visible avatar ring.
+    func increasedContrast() -> ThemePalette {
+        var p = self
+        func mixed(_ from: Color, _ t: Double) -> Color { Self.mix(from, inkPrimary, t) }
+
+        var lift = 0.0
+        while Self.contrastRatio(p.well, ground) < 1.4, lift < 1 {
+            lift += 0.02
+            p.well = mixed(well, lift)
+        }
+        func promoted(_ from: Color, start: Double, minimum: Double) -> Color {
+            var t = start
+            var candidate = mixed(from, t)
+            while t < 1, min(Self.contrastRatio(candidate, ground), Self.contrastRatio(candidate, p.well)) < minimum {
+                t += 0.05
+                candidate = mixed(from, t)
+            }
+            return candidate
+        }
+        p.inkSecondary = promoted(inkSecondary, start: 0.6, minimum: 7)
+        p.inkDimText = promoted(inkDimText, start: 0.5, minimum: 4.5)
+        p.inkDim = mixed(inkDim, 0.5)
+        p.avatarRing = avatarRing ?? inkPrimary
+        if promptBubbleFill == well { p.promptBubbleFill = p.well }
+        return p
+    }
+
+    static func mix(_ from: Color, _ to: Color, _ t: Double) -> Color {
+        let a = sRGBComponents(of: from)
+        let b = sRGBComponents(of: to)
+        return Color(red: a.r + (b.r - a.r) * t, green: a.g + (b.g - a.g) * t, blue: a.b + (b.b - a.b) * t)
     }
 
     // MARK: - Contrast helpers

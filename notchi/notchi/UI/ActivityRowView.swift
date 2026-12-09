@@ -32,7 +32,7 @@ struct ActivityRowView: View {
 
     private var bulletColor: Color {
         switch event.status {
-        case .running: return NightPalette.glow
+        case .running: return NightPalette.glowInk
         case .success: return NightPalette.slate
         case .error: return TerminalColors.red
         }

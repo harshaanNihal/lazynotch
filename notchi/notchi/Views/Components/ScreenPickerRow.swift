@@ -91,7 +91,7 @@ struct ScreenPickerRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Circle()
-                    .fill(isSelected ? NightPalette.glow : Color.clear)
+                    .fill(isSelected ? NightPalette.glowInk : Color.clear)
                     .frame(width: 6, height: 6)
 
                 VStack(alignment: .leading, spacing: 1) {
