@@ -14,6 +14,8 @@ struct SettingsAppearanceView: View {
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            ClosedNotchPreview()
+
             Button(action: { path.append(.themes) }) {
                 SettingsRowView(icon: "swatchpalette", title: "Theme") {
                     HStack(spacing: 6) {
@@ -45,6 +47,10 @@ struct SettingsAppearanceView: View {
             SettingsToggleRow(icon: "eye.slash", title: "Hide in fullscreen apps", isOn: hideInFullscreen, action: { hideInFullscreen.toggle() })
 
             SettingsToggleRow(icon: "text.line.first.and.arrowtriangle.forward", title: "Live ears: show agent name and status beside the notch", isOn: liveEars, action: { liveEars.toggle() })
+
+            SettingsRowView(icon: "play.circle", title: "Preview ears") {
+                PanelPillButton(title: "Preview", systemImage: "play.fill") { EarReadoutController.shared.preview() }
+            }
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 

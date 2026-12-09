@@ -230,11 +230,13 @@ struct EdgeGlowSettings: Equatable {
 /// unless it outranks that burst (needs-you over a failure over a finish), which then takes over.
 struct EdgeGlowRateLimiter {
     static let interval: TimeInterval = 3
-    private var last: (at: Date, priority: Int)?
+    /// A new burst waits for the last one to finish fading (plus a beat), however long the Duration choice made it.
+    static let settle: TimeInterval = 0.3
+    private var last: (at: Date, priority: Int, length: TimeInterval)?
 
-    mutating func admit(_ status: EarReadout.Status, now: Date) -> Bool {
-        if let last, now.timeIntervalSince(last.at) < Self.interval, status.priority <= last.priority { return false }
-        last = (now, status.priority)
+    mutating func admit(_ status: EarReadout.Status, now: Date, burstLength: TimeInterval = 0) -> Bool {
+        if let last, now.timeIntervalSince(last.at) < max(Self.interval, last.length + Self.settle), status.priority <= last.priority { return false }
+        last = (now, status.priority, burstLength)
         return true
     }
 }
