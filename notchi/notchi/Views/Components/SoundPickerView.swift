@@ -79,50 +79,32 @@ struct SoundPickerView: View {
 
                 Spacer()
             }
-            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
-            .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
-            .contentShape(Rectangle())
-            .cornerRadius(4)
+            .settingsPickerOptionChrome(isSelected: false)
         }
         .buttonStyle(.plain)
     }
 
     private func soundRow(_ sound: NotificationSound) -> some View {
-        Button(action: {
+        SettingsPickerOption(
+            title: sound.displayName,
+            isSelected: selectedSound == .system(sound),
+            trailing: sound == .none ? nil : AnyView(
+                Image(systemName: "speaker.wave.1")
+                    .panelFont(size: 9)
+                    .foregroundColor(TerminalColors.dimmedText)
+            )
+        ) {
             selectSound(sound)
-        }) {
-            HStack {
-                Circle()
-                    .fill(selectedSound == .system(sound) ? NightPalette.glowInk : Color.clear)
-                    .frame(width: 6, height: 6)
-
-                Text(sound.displayName)
-                    .panelFont(size: 11)
-                    .foregroundColor(selectedSound == .system(sound) ? TerminalColors.primaryText : TerminalColors.secondaryText)
-
-                Spacer()
-
-                if sound != .none {
-                    Image(systemName: "speaker.wave.1")
-                        .panelFont(size: 9)
-                        .foregroundColor(TerminalColors.dimmedText)
-                }
-            }
-            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
-            .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
-            .background(selectedSound == .system(sound) ? TerminalColors.hoverBackground : Color.clear)
-            .contentShape(Rectangle())
-            .cornerRadius(4)
         }
-        .buttonStyle(.plain)
     }
 
     private func customSoundRow(_ sound: CustomNotificationSound) -> some View {
-        HStack(spacing: 8) {
+        let isSelected = selectedSound == .custom(sound.id)
+        return HStack(spacing: 8) {
             if editingSoundID == sound.id {
-                HStack {
+                HStack(spacing: 8) {
                     Circle()
-                        .fill(selectedSound == .custom(sound.id) ? NightPalette.glowInk : Color.clear)
+                        .fill(isSelected ? NightPalette.glowInk : Color.clear)
                         .frame(width: 6, height: 6)
 
                     TextField("", text: $editingSoundName)
@@ -144,21 +126,11 @@ struct SoundPickerView: View {
                 Button(action: {
                     selectCustomSound(sound)
                 }) {
-                    HStack {
-                        Circle()
-                            .fill(selectedSound == .custom(sound.id) ? NightPalette.glowInk : Color.clear)
-                            .frame(width: 6, height: 6)
-
-                        Text(sound.displayName)
-                            .panelFont(size: 11)
-                            .lineLimit(1)
-                            .foregroundColor(selectedSound == .custom(sound.id) ? TerminalColors.primaryText : TerminalColors.secondaryText)
-
-                        Spacer()
-                    }
-                    .contentShape(Rectangle())
+                    SettingsPickerOptionLabel(title: sound.displayName, isSelected: isSelected)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
 
             Button(action: {
@@ -183,11 +155,7 @@ struct SoundPickerView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Delete"))
         }
-        .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
-        .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
-        .background(selectedSound == .custom(sound.id) ? TerminalColors.hoverBackground : Color.clear)
-        .contentShape(Rectangle())
-        .cornerRadius(4)
+        .settingsPickerOptionChrome(isSelected: isSelected)
     }
 
     private func selectSound(_ sound: NotificationSound) {

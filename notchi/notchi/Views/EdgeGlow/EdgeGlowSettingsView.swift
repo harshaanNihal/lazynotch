@@ -43,10 +43,10 @@ struct EdgeGlowSettingsView: View {
 
                 areaPicker
                 presetGrid
-                choice("Intensity", icon: "sun.max", $intensity, name: \.label)
-                choice("Thickness", icon: "lineweight", $thickness, name: \.label)
-                choice("Duration", icon: "timer", $duration, name: \.label)
-                choice("Screens", icon: "display.2", $allScreens, options: [false, true]) {
+                SettingsChoiceRow("Intensity", icon: "sun.max", $intensity, name: \.label)
+                SettingsChoiceRow("Thickness", icon: "lineweight", $thickness, name: \.label)
+                SettingsChoiceRow("Duration", icon: "timer", $duration, name: \.label)
+                SettingsChoiceRow(title: "Screens", icon: "display.2", selection: $allScreens, options: [false, true]) {
                     $0 ? String(localized: "All screens") : String(localized: "Notch screen")
                 }
             }
@@ -168,24 +168,6 @@ struct EdgeGlowSettingsView: View {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             guard !Task.isCancelled else { return }
             EdgeGlowController.shared.preview(status)
-        }
-    }
-
-    private func choice<Option: Hashable & CaseIterable>(
-        _ title: LocalizedStringKey, icon: String, _ selection: Binding<Option>,
-        name: KeyPath<Option, String>
-    ) -> some View where Option.AllCases == [Option] {
-        choice(title, icon: icon, selection, options: Option.allCases) { $0[keyPath: name] }
-    }
-
-    private func choice<Option: Hashable>(
-        _ title: LocalizedStringKey, icon: String, _ selection: Binding<Option>,
-        options: [Option], name: @escaping (Option) -> String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SettingsRowView(icon: icon, title: title) { EmptyView() }
-                .accessibilityAddTraits(.isHeader)
-            SegmentedChoice(options: options, selection: selection, name: name, title: title)
         }
     }
 }

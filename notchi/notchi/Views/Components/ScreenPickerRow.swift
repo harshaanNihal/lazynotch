@@ -27,7 +27,7 @@ struct ScreenPickerRow: View {
     }
 
     private var expandedPicker: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        SettingsPicker(rowCount: 2 + screenSelector.availableScreens.count) {
             screenOptionRow(
                 label: String(localized: "Automatic"),
                 sublabel: String(localized: "Built-in or Main"),
@@ -61,10 +61,6 @@ struct ScreenPickerRow: View {
                 }
             }
         }
-        .padding(.vertical, SettingsLayout.pickerInset)
-        .background(TerminalColors.subtleBackground)
-        .cornerRadius(8)
-        .padding(.top, SettingsLayout.pickerInset)
     }
 
     private func screenOptionRow(
@@ -73,39 +69,17 @@ struct ScreenPickerRow: View {
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(isSelected ? NightPalette.glowInk : Color.clear)
-                    .frame(width: 6, height: 6)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(label)
-                        .panelFont(size: 11)
-                        .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
-
-                    if let sublabel = sublabel {
-                        Text(sublabel)
-                            .panelFont(size: 9)
-                            .foregroundColor(TerminalColors.dimmedText)
-                    }
-                }
-
-                Spacer()
-
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .panelFont(size: 10, weight: .bold)
-                        .foregroundColor(NightPalette.glowInk)
-                }
-            }
-            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
-            .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
-            .background(isSelected ? TerminalColors.hoverBackground : Color.clear)
-            .contentShape(Rectangle())
-            .cornerRadius(4)
-        }
-        .buttonStyle(.plain)
+        SettingsPickerOption(
+            title: label,
+            subtitle: sublabel,
+            isSelected: isSelected,
+            trailing: isSelected ? AnyView(
+                Image(systemName: "checkmark")
+                    .panelFont(size: 10, weight: .bold)
+                    .foregroundColor(NightPalette.glowInk)
+            ) : nil,
+            action: action
+        )
     }
 
     private var currentSelectionLabel: String {
