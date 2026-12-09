@@ -91,3 +91,8 @@ final class MascotSettings {
         return MascotKind(rawValue: choice)
     }
 }
+
+/// Attribution the licences require; shown under "Based on Notchi" in Settings and repeated in the README.
+enum MascotCredits {
+    static let line = "Go gopher designed by Renee French, CC BY 4.0. Pixel gophers by Egon Elbre, CC0. Ferris the Rustacean by Karen Rustad Tölva, CC0. Agent mascots from Notchi by sk-ruban, GPL-3.0."
+}

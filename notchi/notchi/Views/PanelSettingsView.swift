@@ -451,6 +451,10 @@ struct PanelSettingsView: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .padding(.leading, 28)
             }
+            Text(verbatim: MascotCredits.line)
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+                .padding(.leading, 28)
             }
     }
 

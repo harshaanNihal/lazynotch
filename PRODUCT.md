@@ -31,7 +31,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 
 ## Brand Commitments
 - Name must contain the word "notch" so it is findable. Working name: **NotchDeck** (sections are cards dealt into the deck).
-- The upstream pixel mascots and grass island are retired; the identity is the night field with glowing creatures (DESIGN.md).
+- The grass island is retired; the identity is the night field with glowing creatures. The upstream pixel mascots return as the optional Agent mascots (DESIGN.md), isolated in `Mascots/`.
 - Theming is two layers: six packs (Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern) chosen in Settings > Appearance > Theme, then per-element Customize on top. Every pack obeys the theme contract in DESIGN.md. Amber, the needs-you colour, is reserved and never offered as an accent.
 
 ## Evidence on Hand
