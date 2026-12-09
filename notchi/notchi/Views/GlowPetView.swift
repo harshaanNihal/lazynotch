@@ -116,6 +116,9 @@ struct GlowPet: View {
     /// Gallery previews carry a pack and no mascot slot, so they keep the theme avatar.
     private var mascot: MascotKind? { pack == nil ? MascotSettings.shared.kind(for: mascotSlot) : nil }
 
+    /// An avatar style picked for this agent's slot; it draws in the live palette.
+    private var slotAvatar: AvatarStyle? { pack == nil ? MascotSettings.shared.avatar(for: mascotSlot) : nil }
+
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
     static func animates(
         mood: PetMood, style: AvatarStyle, glow: GlowStyle, motion: MotionStyle,
@@ -147,7 +150,7 @@ struct GlowPet: View {
 
     var body: some View {
         let resolved = ThemeStore.shared.resolved
-        let style = pack?.avatar ?? resolved.avatar
+        let style = pack?.avatar ?? slotAvatar ?? resolved.avatar
         let motion = pack?.motion ?? resolved.motion
         let packId = pack?.id ?? resolved.packId
         let moves = Self.animates(
@@ -216,7 +219,7 @@ struct GlowPet: View {
     private func pet(at t: Double, still: Bool, beat: CreatureBeatFrame, from oldMood: PetMood) -> some View {
         let resolved = ThemeStore.shared.resolved
         let palette = pack?.palette ?? resolved.palette
-        let style = pack?.avatar ?? resolved.avatar
+        let style = pack?.avatar ?? slotAvatar ?? resolved.avatar
         let typography = pack?.typography ?? resolved.typography
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
         let badgeColor = onBand ? palette.bandNeedsYou : palette.needsYouFill
@@ -304,7 +307,7 @@ struct GlowPet: View {
     private func face(_ mood: PetMood, at t: Double, still: Bool, flare: Double, rise: Double = 1) -> some View {
         let resolved = ThemeStore.shared.resolved
         let palette = pack?.palette ?? resolved.palette
-        let style = pack?.avatar ?? resolved.avatar
+        let style = pack?.avatar ?? slotAvatar ?? resolved.avatar
         let glowStyle = pack?.glow ?? resolved.glow
         let corners = pack?.corners ?? resolved.corners
         let motion = pack?.motion ?? resolved.motion

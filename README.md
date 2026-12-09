@@ -64,6 +64,7 @@ NotchDeck is free and open source. If it's useful to you, you can [sponsor devel
 - Go gopher designed by Renee French, CC BY 4.0. Pixel gophers by Egon Elbre, CC0.
 - Ferris the Rustacean by Karen Rustad Tölva, CC0.
 - Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0.
+- Neo Mirai theme inspired by the Impeccable Neo Mirai world.
 - Every mascot asset with its source and licence: [notchi/notchi/Mascots/CREDITS.md](notchi/notchi/Mascots/CREDITS.md)
 
 ## License

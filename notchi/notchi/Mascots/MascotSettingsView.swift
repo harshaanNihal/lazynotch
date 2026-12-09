@@ -33,19 +33,33 @@ struct MascotSettingsView: View {
     }
 
     private func choiceName(for slot: MascotSlot) -> String {
-        settings.kind(for: slot)?.displayName ?? String(localized: "Theme creature")
+        switch settings.choice(for: slot) {
+        case .mascot(let kind): kind.displayName
+        case .avatar(let style): style.label
+        case .theme: String(localized: "Theme creature")
+        }
     }
 
     private func picker(for slot: MascotSlot) -> some View {
-        let current = settings.kind(for: slot)
-        return SettingsPicker(rowCount: MascotKind.allCases.count + 1) {
+        let current = settings.choice(for: slot)
+        return SettingsPicker(rowCount: MascotKind.allCases.count + AvatarStyle.allCases.count + 2) {
             ForEach(MascotKind.allCases) { kind in
-                option(name: kind.displayName, isSelected: current == kind, preview: MascotView(kind: kind, mood: .working, size: 22, color: NightPalette.glow, eye: NightPalette.ground)) {
-                    settings.setChoice(kind, for: slot)
+                option(name: kind.displayName, isSelected: current == .mascot(kind), preview: MascotView(kind: kind, mood: .working, size: 22, color: NightPalette.glow, eye: NightPalette.ground)) {
+                    settings.setChoice(.mascot(kind), for: slot)
                 }
             }
-            option(name: String(localized: "Theme creature"), isSelected: current == nil, preview: GlowPet(mood: .working, size: 22)) {
-                settings.setChoice(nil, for: slot)
+            Text("Theme avatars")
+                .panelFont(size: 10, weight: .medium)
+                .foregroundColor(TerminalColors.dimmedText)
+                .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
+                .padding(.top, 4)
+            ForEach(AvatarStyle.allCases, id: \.self) { style in
+                option(name: style.label, isSelected: current == .avatar(style), preview: GlowPet(mood: .working, size: 22, pack: ThemeStore.shared.currentPack.previewing(style, palette: ThemeStore.shared.resolved.palette), label: "A")) {
+                    settings.setChoice(.avatar(style), for: slot)
+                }
+            }
+            option(name: String(localized: "Theme creature"), isSelected: current == .theme, preview: GlowPet(mood: .working, size: 22)) {
+                settings.setChoice(.theme, for: slot)
             }
         }
     }
