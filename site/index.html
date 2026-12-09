@@ -296,7 +296,7 @@ footer p + p { margin-top: 4px; }
       <p class="sub">Each part is a section you can turn off in Settings. Off means gone from the panel.</p>
       <div class="cards">
         <figure class="card">
-          <div class="shot"><img src="img/fleet.png" width="720" height="184" loading="lazy" alt="Four creatures on a shared baseline, each named for its project, all amber with a needs-you badge."></div>
+          <div class="shot"><img src="img/fleet.png" width="720" height="172" loading="lazy" alt="Four creatures on a shared baseline, each named for its project, all amber with a needs-you badge."></div>
           <figcaption><h3>Fleet and moods</h3><p>One creature per session: lime while it works, slate when it rests, amber and raised when it needs you.</p></figcaption>
         </figure>
         <figure class="card">
@@ -337,36 +337,38 @@ footer p + p { margin-top: 4px; }
   <section class="privacy" id="privacy" aria-labelledby="privacy-h">
     <div class="wrap">
       <h2 id="privacy-h">What it reads, and what it never touches</h2>
-      <p class="sub">Notchfly runs on your Mac. This list matches the app's own Settings › Privacy page, which also shows when each host was last contacted.</p>
+      <p class="sub">Notchfly runs on your Mac. This is a summary of the app's own Settings › Privacy page, which has every switch and shows when each host was last contacted.</p>
       <div class="cols">
         <div class="col">
           <h3>Reads</h3>
           <ul class="ledger">
             <li><b>Agent events from its own hooks</b><span>Your agents report to Notchfly through local hook scripts and a Unix socket on your Mac.</span></li>
-            <li><b>Calendar and Reminders</b><span>Only while Day is on, and only after macOS asks you.</span><span class="when">On by default. Turning Day off hides it.</span></li>
-            <li><b>The clipboard, every second</b><span>Kept in memory only, and skips password managers. Only while Rewrite is on.</span><span class="when">On by default. Turning Rewrite off stops it.</span></li>
+            <li><b>Calendar and Reminders</b><span>Only while Day is on, and only after macOS asks you.</span><span class="when">Off on a fresh install. Setup offers to turn it on.</span></li>
+            <li><b>The clipboard, every second</b><span>Kept in memory only, and skips password managers. Only while Rewrite is on.</span><span class="when">Off on a fresh install. Turning Rewrite off stops it.</span></li>
             <li><b>Your screenshot folder</b><span>Names and thumbnails, in memory only, while Screens is on.</span><span class="when">Off until you turn it on.</span></li>
-            <li><b>Your Claude Code login, from the Keychain</b><span>Only for live Claude quota. Codex quota reads your Codex login the same way.</span><span class="when">Off until you turn it on. Cost from local logs works without it.</span></li>
-            <li><b>Running agent processes</b><span>Names and folders only, to show agents that have no hooks.</span><span class="when">On by default, with a switch in Privacy.</span></li>
+            <li><b>Your Claude Code login, from the Keychain</b><span>Only for live Claude quota, which is off until you turn it on. Live Codex quota reads your Codex login, and is off on a fresh install.</span><span class="when">Cost from local logs works without either.</span></li>
+            <li><b>Running agent processes</b><span>Names and folders only, to show agents that have no hooks. Reading their last prompt and reply from session files is a separate switch.</span><span class="when">Listing is on by default. Reading activity is off until you turn it on.</span></li>
+            <li><b>Runs a few local commands</b><span><code>ps</code> inside hooks to find the terminal, Herdr commands when Herdr is installed, AppleScript to jump to an iTerm2 or Terminal tab (macOS asks first), and <code>lsof</code> to suggest local services while you have none.</span></li>
           </ul>
         </div>
         <div class="col">
           <h3>Never touches</h3>
           <ul class="ledger">
             <li><b>Profiles you mark Never touch</b><span>They get no hooks, no Rewrite and no Dispatch.</span></li>
-            <li><b>Your agent logins</b><span>It reads a login only for live quota, never changes one, and uninstalling leaves Claude Code logins alone.</span></li>
+            <li><b>Your agent logins</b><span>It reads a login only for live quota and never changes it. Uninstall deletes only Notchfly's own Keychain items.</span></li>
             <li><b>Config files, without showing you</b><span>Setup shows each change before it adds a hook. Privacy lists every file it changed, with Remove all hooks.</span></li>
-            <li><b>Analytics or crash reporting</b><span>There's none, and no third-party code to bring any. It connects only to the hosts below.</span></li>
+            <li><b>Analytics or crash reporting</b><span>No analytics or crash-reporting SDK, and no third-party packages. It connects only to the places below.</span></li>
+            <li><b>Your agenda, from other programs</b><span>Agent tools, which let agents add reminders and read today's agenda, are off until you turn them on.</span></li>
           </ul>
         </div>
         <div class="col wide">
           <h3>Sends over the network</h3>
           <ul class="hosts">
             <li><code>api.anthropic.com/api/oauth/usage</code><span>Live Claude quota, only when you turn it on. <code>api.anthropic.com/v1/messages</code> is its fallback.</span></li>
-            <li><code>chatgpt.com/backend-api/wham/usage</code><span>Live Codex quota, only when you turn it on.</span></li>
+            <li><code>chatgpt.com/backend-api/wham/usage</code><span>Live Codex quota, only while it is on.</span></li>
             <li><code>models.dev/api.json</code><span>The public model pricing catalog, for cost estimates.</span></li>
             <li><b>Text you rewrite</b><span>Goes to Anthropic through your own Claude CLI, when you use Rewrite.</span></li>
-            <li><b>GitHub, through your gh CLI</b><span>To show a session's branch and pull request, while Show Git branch &amp; PR is on.</span></li>
+            <li><b>GitHub, through your gh CLI</b><span>To show a session's branch and pull request. On by default; turn off Show Git branch &amp; PR to stop it.</span></li>
             <li><b>Local services you add</b><span>The URLs you list in Local Services, to check they're up.</span></li>
           </ul>
           <p class="fine">Apart from reminders you add yourself, it writes only to its own folders in Application Support and Caches (and <code>~/.notchdeck</code> if you connect Antigravity), plus the hooks you approved. Uninstall, in Settings › Privacy, removes all of it.</p>
