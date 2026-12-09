@@ -26,9 +26,8 @@ struct ActivityRowView: View {
     }
 
     private var bullet: some View {
-        Circle()
-            .fill(bulletColor)
-            .frame(width: 5, height: 5)
+        ToolStatusMark(status: event.status, color: bulletColor)
+            .accessibilityHidden(true)
     }
 
     private var bulletColor: Color {
