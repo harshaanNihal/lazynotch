@@ -588,7 +588,7 @@ struct UsageDetailView: View {
                         } label: {
                             providerBreakdownRow(
                                 name: entry.provider.displayName,
-                                color: TerminalColors.claudeOrange,
+                                color: ChartPalette.current.tone(for: .claude),
                                 report: entry.report,
                                 isExpanded: isClaudeAccountsExpanded)
                                 .contentShape(Rectangle())
@@ -603,13 +603,13 @@ struct UsageDetailView: View {
                     } else {
                         providerBreakdownRow(
                             name: entry.provider.displayName,
-                            color: entry.provider.accentColor,
+                            color: ChartPalette.current.tone(for: ChartSeries(rawValue: entry.provider.rawValue) ?? .claude),
                             report: entry.report)
                     }
                 }
                 if Self.hasSpend(in: antigravityReport) {
                     providerBreakdownRow(
-                        name: Self.antigravityName, color: TerminalColors.antigravityAccent, report: antigravityReport,
+                        name: Self.antigravityName, color: ChartPalette.current.tone(for: .antigravity), report: antigravityReport,
                         showsEstimate: true)
                     Text("Antigravity is a plan, so its bars here are an estimate at Gemini API prices.")
                         .panelFont(size: 10)

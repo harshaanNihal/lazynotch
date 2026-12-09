@@ -276,12 +276,8 @@ struct CostDashboardView: View {
     }
 
     private func shade(rank: Int, provider: CostProvider) -> Color {
-        let shades = switch provider {
-        case .claude: TerminalColors.claudeChartShades
-        case .codex: TerminalColors.codexChartShades
-        case .devin: TerminalColors.devinChartShades
-        case .antigravity: TerminalColors.antigravityChartShades
-        }
+        let series = ChartSeries(rawValue: provider.rawValue) ?? .claude
+        let shades = ChartPalette.current.shades(for: series)
         return shades[min(rank, shades.count - 1)]
     }
 
@@ -633,9 +629,9 @@ struct CostSeries: Equatable {
 
     static var providers: [CostSeries] {
         [
-            CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: TerminalColors.claudeOrange),
-            CostSeries(key: CostProvider.codex.rawValue, name: AgentProvider.codex.displayName, color: TerminalColors.codexAccent),
-            CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: TerminalColors.devinAccent),
+            CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: ChartPalette.current.tone(for: .claude)),
+            CostSeries(key: CostProvider.codex.rawValue, name: AgentProvider.codex.displayName, color: ChartPalette.current.tone(for: .codex)),
+            CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: ChartPalette.current.tone(for: .devin)),
         ]
     }
 }

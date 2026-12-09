@@ -41,7 +41,8 @@ struct ThemeColoursSection: View {
 
             ForEach(ThemeColourRole.allCases, id: \.self) { role in
                 ColourRoleRow(
-                    role: role,
+                    title: role.title,
+                    presets: role.presets,
                     packDefault: role.color(in: pack.palette),
                     hex: Binding(
                         get: { store.overrides.colours?[role.rawValue] },
@@ -51,7 +52,7 @@ struct ThemeColoursSection: View {
                             store.overrides.colours = c.isEmpty ? nil : c
                         }
                     ),
-                    warnings: warnings[role] ?? []
+                    warnings: (warnings[role] ?? []).map { $0.message(for: role) }
                 )
             }
 
@@ -65,15 +66,17 @@ struct ThemeColoursSection: View {
     }
 }
 
-private struct ColourRoleRow: View {
-    let role: ThemeColourRole
+/// A colour row: the default, curated presets and a labelled full picker. Also draws the chart series colours.
+struct ColourRoleRow: View {
+    let title: String
+    let presets: [String]
     let packDefault: Color
     @Binding var hex: String?
-    let warnings: [ThemeColourWarning]
+    let warnings: [String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(role.title)
+            Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
                 .accessibilityAddTraits(.isHeader)
@@ -90,7 +93,7 @@ private struct ColourRoleRow: View {
                 .accessibilityLabel(Text("Default"))
                 .accessibilityAddTraits(hex == nil ? .isSelected : [])
 
-                ForEach(role.presets, id: \.self) { preset in
+                ForEach(presets, id: \.self) { preset in
                     Button { hex = preset } label: {
                         swatch(Color(hex: preset) ?? .clear, selected: hex == preset)
                     }
@@ -100,7 +103,7 @@ private struct ColourRoleRow: View {
                 }
 
                 ColorPicker(
-                    role.title,
+                    title,
                     selection: Binding(
                         get: { hex.flatMap { Color(hex: $0) } ?? packDefault },
                         set: { hex = $0.hexString }
@@ -112,7 +115,7 @@ private struct ColourRoleRow: View {
             }
             ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
                 Label {
-                    Text(warning.message(for: role))
+                    Text(warning)
                 } icon: {
                     Image(systemName: "exclamationmark.triangle")
                 }

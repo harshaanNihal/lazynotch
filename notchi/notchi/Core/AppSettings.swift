@@ -41,6 +41,8 @@ struct AppSettings {
     static let setupCompletedKey = "setupCompleted"
     static let themePackIdKey = "themePackId"
     static let themeOverridesKey = "themeOverrides"
+    static let chartPaletteKey = "chartPalette"
+    static let chartPaletteCustomKey = "chartPaletteCustom"
     private static let localServicesKey = "localServices"
 
     private static let notificationSoundKey = "notificationSound"
