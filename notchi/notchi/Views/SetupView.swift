@@ -56,6 +56,8 @@ struct SetupView: View {
         .scrollIndicators(.hidden)
         .onAppear {
             seedSelections()
+            // The panel can close and reopen mid-setup (the Codex /hooks trip); listen again.
+            if didConnect { listenForEvents() }
         }
         .onChange(of: accountStore.accounts) { _, _ in
             seedSelections()
@@ -346,16 +348,18 @@ struct SetupView: View {
                     .accessibilityLabel(isRunningTest ? "Testing…" : "Send a test")
                 }
 
+                // With nothing to test (Codex alone), there is no test to skip.
+                let isDone = testCompleted || SetupHookTest.provider(toTest: connectedProviders) == nil
                 Button(action: finishSetup) {
-                    Text(testCompleted ? "Done" : "Skip test")
+                    Text(isDone ? "Done" : "Skip test")
                         .panelFont(size: 11, weight: .medium)
-                        .foregroundColor(testCompleted ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.secondaryText)
+                        .foregroundColor(isDone ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.secondaryText)
                         .padding(.horizontal, 12 * panelScale)
                         .padding(.vertical, 6 * panelScale)
-                        .background(testCompleted ? NightPalette.glow : NightPalette.well, in: Capsule())
+                        .background(isDone ? NightPalette.glow : NightPalette.well, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(testCompleted ? "Done" : "Skip test")
+                .accessibilityLabel(isDone ? "Done" : "Skip test")
 
                 Spacer()
             }
@@ -462,9 +466,7 @@ struct SetupView: View {
 
         UserDefaults.standard.set(true, forKey: AppSettings.setupCompletedKey)
         connectedProviders = AgentProvider.allCases.filter { AppSettings.areHooksEnabled(for: $0) }
-        NotchiStateMachine.shared.onEventArrived = { event in
-            noteArrival(event)
-        }
+        listenForEvents()
         didConnect = true
     }
 
@@ -482,6 +484,12 @@ struct SetupView: View {
         SetupState.shared.isSetupShowing = false
     }
 
+    private func listenForEvents() {
+        NotchiStateMachine.shared.onEventArrived = { event in
+            noteArrival(event)
+        }
+    }
+
     private func noteArrival(_ event: HookEvent) {
         guard SetupHookTest.isTestSession(event.sessionKey.rawSessionId) else {
             heardFrom.insert(event.provider)
@@ -496,6 +504,7 @@ struct SetupView: View {
     /// Runs the installed hook script with a real payload and waits for that event to arrive through the socket.
     private func runLiveTest() {
         guard !isRunningTest, let provider = SetupHookTest.provider(toTest: connectedProviders) else { return }
+        listenForEvents()
         let sessionId = SetupHookTest.sessionIdPrefix + UUID().uuidString
         testSessionId = sessionId
         testOutcome = nil

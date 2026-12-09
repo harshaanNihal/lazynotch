@@ -50,7 +50,8 @@ nonisolated enum SetupHookTest {
         } catch {
             return false
         }
-        stdin.fileHandleForWriting.write(payload)
+        // The script may exit before reading stdin; a write to a closed pipe must not raise.
+        try? stdin.fileHandleForWriting.write(contentsOf: payload)
         try? stdin.fileHandleForWriting.close()
         DispatchQueue.global(qos: .utility).async { process.waitUntilExit() }
         return true

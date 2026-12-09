@@ -6,6 +6,7 @@ struct ApprovalsSettingsView: View {
     /// Enough history to fill the 24-hour strip; the list shows the newest `defaultRecentLimit`.
     @State private var records: [ApprovalRecord] = []
     @State private var expanded: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let stripRecordLimit = 2000
 
@@ -39,7 +40,9 @@ struct ApprovalsSettingsView: View {
                         ForEach(Array(records.prefix(ApprovalLog.defaultRecentLimit).enumerated()), id: \.offset) { _, record in
                             let key = ApprovalLogRow.key(for: record)
                             ApprovalLogRow(record: record, isExpanded: expanded.contains(key)) {
-                                if expanded.contains(key) { expanded.remove(key) } else { expanded.insert(key) }
+                                withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
+                                    if expanded.contains(key) { expanded.remove(key) } else { expanded.insert(key) }
+                                }
                             }
                         }
                     }
@@ -118,6 +121,11 @@ private struct ApprovalLogRow: View {
     private var summaryLines: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
+                Image(systemName: "chevron.right")
+                    .panelIcon(size: 8, weight: .semibold)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .accessibilityHidden(true)
                 Text(record.summary)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.primaryText)
@@ -218,10 +226,15 @@ private struct ApprovalLogRow: View {
 private struct ApprovalRecordDetail: View {
     let record: ApprovalRecord
 
+    /// The summary is "Tool: detail"; Copy takes the detail alone.
+    private var command: String {
+        guard let separator = record.summary.range(of: ": ") else { return record.summary }
+        return String(record.summary[separator.upperBound...])
+    }
+
     /// The log keeps only the first `summaryDetailMaxLength` characters of a command.
     private var isCapped: Bool {
-        guard let separator = record.summary.range(of: ": ") else { return false }
-        return record.summary[separator.upperBound...].count >= ApprovalLog.summaryDetailMaxLength
+        command.count >= ApprovalLog.summaryDetailMaxLength
     }
 
     private var sessionName: String {
@@ -253,7 +266,7 @@ private struct ApprovalRecordDetail: View {
                 Spacer()
                 PanelPillButton(title: "Copy", systemImage: "doc.on.doc") {
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(record.summary, forType: .string)
+                    NSPasteboard.general.setString(command, forType: .string)
                 }
                 .accessibilityLabel(String(localized: "Copy command"))
             }

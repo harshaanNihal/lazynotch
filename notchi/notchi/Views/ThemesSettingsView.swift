@@ -118,11 +118,12 @@ private struct ThemePackCard: View {
             .background(palette.ground)
         }
         .clipShape(shape)
-        .environment(\.isAnimationPaused, !isSelected && !isHovered)
+        // The Still motion style keeps every card still, like Reduce Motion.
+        .environment(\.isAnimationPaused, (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)
         .onHover { isHovered = $0 }
         .overlay {
             // When the creatures can't wake (Reduce Motion or a Still pack), hover lifts the outline's ink instead.
-            let lifts = isHovered && (reduceMotion || pack.motion == .still)
+            let lifts = isHovered && (reduceMotion || pack.motion == .still || ThemeStore.shared.resolved.motion == .still)
             shape.stroke(isSelected ? NightPalette.glowInk : palette.inkDim.opacity(lifts ? 0.6 : 0.3), lineWidth: isSelected ? 2 : 1)
         }
     }

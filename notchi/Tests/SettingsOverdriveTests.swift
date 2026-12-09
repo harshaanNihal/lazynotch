@@ -142,3 +142,27 @@ final class SettingsOverdriveTests: XCTestCase {
         XCTAssertEqual(ThemePack.night.applying(ThemeOverrides()).avatar, ThemePack.night.avatar)
     }
 }
+
+final class SetupHookTestFireTests: XCTestCase {
+    func testFireHandsThePayloadToTheScriptOnStdin() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SetupHookTestFire-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let output = directory.appendingPathComponent("stdin.json")
+        let script = directory.appendingPathComponent("hook.sh")
+        try "#!/bin/bash\ncat > \"\(output.path)\"\n".write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+
+        let payload = SetupHookTest.payload(sessionId: SetupHookTest.sessionIdPrefix + "fire", cwd: "/tmp")
+        XCTAssertTrue(SetupHookTest.fire(script: script, payload: payload))
+
+        let deadline = Date().addingTimeInterval(5)
+        while (try? Data(contentsOf: output)) != payload, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        XCTAssertEqual(try Data(contentsOf: output), payload)
+
+        XCTAssertFalse(SetupHookTest.fire(script: directory.appendingPathComponent("missing.sh"), payload: payload))
+    }
+}
