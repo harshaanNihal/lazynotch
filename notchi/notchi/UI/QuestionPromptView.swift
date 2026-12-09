@@ -143,6 +143,9 @@ struct QuestionPromptView: View {
     @State private var focusedFreeTextQuestionIndex: Int?
     @State private var responseHintShakePhase: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motionOff: Bool { reduceMotion || ThemeStore.shared.resolved.motion == .still }
+    private var pressAnimation: Animation? { Motion.press(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion) }
+    private var hoverEase: Animation? { motionOff ? nil : .easeOut(duration: 0.12) }
 
     init(
         questions: [PendingQuestion],
@@ -455,7 +458,7 @@ struct QuestionPromptView: View {
         .onAppear {
             focusedFreeTextQuestionIndex = questionIndex
         }
-        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .animation(hoverEase, value: isHovered)
     }
 
     private func highlightedOptionRow(
@@ -514,7 +517,7 @@ struct QuestionPromptView: View {
         .contentShape(RoundedRectangle(cornerRadius: themedRadius(8)))
         .shadow(color: style.shadowColor, radius: style.shadowRadius, y: style.shadowYOffset)
         .brightness(isPressed ? 0.035 : 0)
-        .scaleEffect(isPressed ? 0.985 : 1, anchor: .center)
+        .scaleEffect(isPressed && pressAnimation != nil ? 0.985 : 1, anchor: .center)
         .onHover { isHovering in
             if isHovering {
                 hoveredOptionIndex = index
@@ -523,8 +526,8 @@ struct QuestionPromptView: View {
                 pressedOptionIndex = nil
             }
         }
-        .animation(.easeOut(duration: 0.12), value: isHovered)
-        .animation(.interactiveSpring(response: 0.16, dampingFraction: 0.72, blendDuration: 0.04), value: isPressed)
+        .animation(hoverEase, value: isHovered)
+        .animation(pressAnimation, value: isPressed)
     }
 
     private func freeTextDescription(for questionIndex: Int) -> String {
@@ -707,7 +710,7 @@ struct QuestionPromptView: View {
 
     private func wiggleResponseHint() {
         guard responseHint != nil else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
+        withAnimation(motionOff ? nil : .easeInOut(duration: 0.28)) {
             responseHintShakePhase += 1
         }
     }

@@ -12,8 +12,10 @@ struct WorkingIndicatorView: View {
     // The Still motion style is held like Reduce Motion.
     private var reduceMotion: Bool { systemReduceMotion || ThemeStore.shared.resolved.motion == .still }
 
-    private let dotsTimer = Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()
-    private let symbolTimer = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+    // State, so a parent re-render does not build a fresh publisher and restart the interval.
+    @State private var dotsTimer = Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()
+    @State private var symbolTimer = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
 
     private var dots: String {
         String(repeating: ".", count: dotCount)
@@ -23,35 +25,39 @@ struct WorkingIndicatorView: View {
         WorkingIndicatorPresentation.symbol(for: state.task, phase: symbolPhase)
     }
 
-    private var displayText: String {
+    private func displayText(now: Date) -> String {
         WorkingIndicatorPresentation.text(
             for: state.task,
             workingVerb: workingVerb,
             dots: dots,
-            elapsed: workingSince.flatMap { WorkingIndicatorPresentation.elapsedDisplay(since: $0, now: Date()) }
+            elapsed: workingSince.flatMap { WorkingIndicatorPresentation.elapsedDisplay(since: $0, now: now) }
         )
     }
 
     var body: some View {
-        HStack(spacing: 3) {
-            Text(displaySymbol)
-                .panelFont(size: 14, weight: .bold)
-                .foregroundColor(color)
-                .frame(width: 14, alignment: .center)
-            ShimmeringText(
-                text: displayText,
-                fontSize: 12,
-                color: color,
-                isEnabled: state.task != .waiting
-            )
+        // Elapsed time ticks on its own clock so it keeps counting when the dots are held still.
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            HStack(spacing: 3) {
+                Text(displaySymbol)
+                    .panelFont(size: 14, weight: .bold)
+                    .foregroundColor(color)
+                    .frame(width: 14, alignment: .center)
+                    .accessibilityHidden(true)
+                ShimmeringText(
+                    text: displayText(now: context.date),
+                    fontSize: 12,
+                    color: color,
+                    isEnabled: state.task != .waiting
+                )
+            }
         }
         .padding(.leading, -1)
         .onReceive(dotsTimer) { _ in
-            guard !reduceMotion else { return }
+            guard !reduceMotion, !isAnimationPaused else { return }
             dotCount = (dotCount % 3) + 1
         }
         .onReceive(symbolTimer) { _ in
-            guard !reduceMotion, state.task != .waiting else { return }
+            guard !reduceMotion, !isAnimationPaused, state.task != .waiting else { return }
             symbolPhase = (symbolPhase + 1) % WorkingIndicatorPresentation.animatedSymbols.count
         }
     }

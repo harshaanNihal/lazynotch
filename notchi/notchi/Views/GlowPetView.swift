@@ -124,6 +124,15 @@ struct GlowPet: View {
             || CreatureDrift(style: style, mood: mood, packId: packId, size: size) != nil
     }
 
+    /// A resting creature's glow drifts over seconds, so it needs far fewer frames than a working or waiting one.
+    static func defaultInterval(for mood: PetMood) -> Double {
+        switch mood {
+        case .idle: 1.0 / 8
+        case .working: 1.0 / 20
+        case .needsYou, .asleep: 1.0 / 30
+        }
+    }
+
     /// The needs-you bob: lively springs quickly, calm drifts slowly, still does not move.
     static func bob(for motion: MotionStyle) -> (amplitude: CGFloat, period: Double) {
         switch motion {
@@ -143,7 +152,7 @@ struct GlowPet: View {
             packId: packId, size: size
         )
         let still = reduceMotion || isAnimationPaused || !moves
-        let interval = CreatureDrift(style: style, mood: mood, packId: packId, size: size)?.frameInterval ?? 1.0 / 30
+        let interval = CreatureDrift(style: style, mood: mood, packId: packId, size: size)?.frameInterval ?? Self.defaultInterval(for: mood)
         let pending = seenMood.flatMap { beat(from: $0, to: mood, style: style, packId: packId) } != nil && beatsPlay(motion: motion)
         // The needs-you badge waits for the flip or the sunrise to land.
         let badgeWait = style == .sunDisc ? CreatureSignature.riseDuration : CreatureSignature.flipDuration
@@ -522,16 +531,17 @@ private struct PageDots: View {
                                         .frame(width: (dot + 3) * panelScale, height: (dot + 3) * panelScale)
                                 }
                             }
-                            .frame(width: pitch * panelScale, height: 16 * panelScale)
+                            .frame(width: pitch * panelScale, height: 20 * panelScale)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "Page \(page + 1) of \(count)"))
+                    .accessibilityValue(needsYou.indices.contains(page) && needsYou[page] ? String(localized: "an agent needs you") : "")
                     .accessibilityAddTraits(page == current ? .isSelected : [])
                 }
             }
-            // Taller hit area without growing the row: the 16pt frame overhangs 4pt above and below.
-            .padding(.vertical, -4 * panelScale)
+            // Taller hit area without growing the row: the 20pt frame overhangs 6pt above and below.
+            .padding(.vertical, -6 * panelScale)
             Capsule()
                 .fill(NightPalette.ink.opacity(0.7))
                 .frame(
@@ -723,12 +733,15 @@ struct FlockStrip: View {
             }
             .onChange(of: members.first?.id) { _, newFirstId in
                 guard let newFirstId else { return }
-                if reduceMotion {
+                withAnimation(playsMoments ? .easeInOut(duration: 0.25) : nil) {
                     proxy.scrollTo(newFirstId, anchor: .leading)
-                } else {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        proxy.scrollTo(newFirstId, anchor: .leading)
-                    }
+                }
+            }
+            .onChange(of: selectedId) { _, newSelectedId in
+                // Arrow keys can select a creature on a hidden page.
+                guard let newSelectedId, members.contains(where: { $0.id == newSelectedId }) else { return }
+                withAnimation(playsMoments ? .easeInOut(duration: 0.25) : nil) {
+                    proxy.scrollTo(newSelectedId, anchor: nil)
                 }
             }
         }
@@ -755,12 +768,8 @@ struct FlockStrip: View {
                 let isLast = page == starts.count - 1
                 let target = members[isLast ? members.count - 1 : starts[page]].id
                 let anchor: UnitPoint = isLast ? .trailing : .leading
-                if reduceMotion {
+                withAnimation(playsMoments ? .easeInOut(duration: 0.25) : nil) {
                     proxy.scrollTo(target, anchor: anchor)
-                } else {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        proxy.scrollTo(target, anchor: anchor)
-                    }
                 }
             }
             .padding(.top, 2 * panelScale)
@@ -865,6 +874,7 @@ struct FlockStrip: View {
                             collisionLabel(collision.split(separator: " ").last.map(String.init))
                             collisionLabel(nil)
                         }
+                        .frame(height: captionHeight)
                         .foregroundColor(TerminalColors.red)
                     } else if let caption = member.caption {
                         HStack(spacing: 2 * panelScale) {
@@ -877,12 +887,14 @@ struct FlockStrip: View {
                                 .panelFont(size: 10)
                                 .monospacedDigit()
                         }
+                        .frame(height: captionHeight)
                         .foregroundColor(TerminalColors.secondaryText)
                     } else {
                         Text(Self.sessionCaption(mood: mood, minutes: minutes, helperCount: member.helperCount, planFraction: member.planFraction))
                             .panelFont(size: 10)
                             .foregroundColor(tint == .needsYou && !showsNames ? resolved.palette.needsYouInk : TerminalColors.secondaryText)
                             .monospacedDigit()
+                            .frame(height: captionHeight)
                     }
                 }
                 .lineLimit(1)
@@ -912,7 +924,11 @@ struct FlockStrip: View {
                 .compactMap { $0 }
                 .joined(separator: ", ")
         )
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
+
+    /// One caption height for every column, so the link glyph cannot step the shared baseline.
+    private var captionHeight: CGFloat { 13 * panelScale }
 
     private func collisionLabel(_ text: String?) -> some View {
         HStack(spacing: 2 * panelScale) {
@@ -942,7 +958,7 @@ struct FlockStrip: View {
         bundle: Bundle = .main
     ) -> String {
         let label = mood == .working ? (planFraction ?? mood.label) : mood.label
-        let base = minutes >= 1 ? "\(label) · \(Int(minutes))m" : label
+        let base = minutes >= 1 ? String(localized: "\(label) · \(Int(minutes))m", bundle: bundle) : label
         guard helperCount > 0 else { return base }
         return "\(base) · \(helperCaptionSuffix(count: helperCount, bundle: bundle))"
     }

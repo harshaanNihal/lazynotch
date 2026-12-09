@@ -286,7 +286,7 @@ struct UsageBarView: View {
         .buttonStyle(RecoveryButtonStyle())
         .help(recoveryActionLabel)
         .accessibilityLabel(recoveryActionLabel)
-        .onAppear { isPulsing = !reduceMotion }
+        .onAppear { isPulsing = !reduceMotion && ThemeStore.shared.resolved.motion != .still }
     }
 
     private var progressBar: some View {
@@ -309,10 +309,13 @@ struct UsageBarView: View {
 }
 
 private struct RecoveryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
+        let press = Motion.press(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.8 : 1.0)
-            .animation(.spring(response: 0.28, dampingFraction: 0.45), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && press != nil ? 0.9 : 1.0)
+            .animation(press, value: configuration.isPressed)
             .onChange(of: configuration.isPressed) { _, pressed in
                 if pressed {
                     NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)

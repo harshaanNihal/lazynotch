@@ -131,11 +131,18 @@ struct NotchContentView: View {
         Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: accessibilityReduceMotion)
     }
 
+    private var isStill: Bool { ThemeStore.shared.resolved.motion == .still }
+
+    /// Reduce Motion and the Still style both change things instantly.
+    private var motionOff: Bool { accessibilityReduceMotion || isStill }
+
     private var earTextAnimation: Animation? {
-        accessibilityReduceMotion ? .easeInOut(duration: 0.15) : earAnimation
+        if isStill { return nil }
+        return accessibilityReduceMotion ? .easeInOut(duration: 0.15) : earAnimation
     }
 
-    private var panelAnimation: Animation {
+    private var panelAnimation: Animation? {
+        if isStill { return nil }
         if accessibilityReduceMotion { return .easeInOut(duration: 0.15) }
         return isExpanded
             ? .spring(response: 0.5, dampingFraction: 0.78)
@@ -143,14 +150,15 @@ struct NotchContentView: View {
     }
 
     private var collapsedHoverAnimation: Animation? {
-        if accessibilityReduceMotion { return nil }
+        if motionOff { return nil }
         return panelManager.isCollapsedHovered
             ? .spring(response: 0.36, dampingFraction: 0.74)
             : .spring(response: 0.28, dampingFraction: 0.96)
     }
 
     private var expandedChromeTransition: AnyTransition {
-        .asymmetric(
+        if isStill { return .identity }
+        return .asymmetric(
             insertion: .offset(y: accessibilityReduceMotion ? 0 : -12)
                 .combined(with: .opacity)
                 .animation(.easeOut(duration: 0.22).delay(0.08)),
@@ -161,7 +169,8 @@ struct NotchContentView: View {
     }
 
     private var expandedHeaderTransition: AnyTransition {
-        .asymmetric(
+        if isStill { return .identity }
+        return .asymmetric(
             insertion: .offset(y: accessibilityReduceMotion ? 0 : -8)
                 .combined(with: .opacity)
                 .animation(.easeOut(duration: 0.2).delay(0.12)),
@@ -171,14 +180,15 @@ struct NotchContentView: View {
         )
     }
 
-    private var collapsedHeaderSpriteVisibilityAnimation: Animation {
-        isExpanded
+    private var collapsedHeaderSpriteVisibilityAnimation: Animation? {
+        if isStill { return nil }
+        return isExpanded
             ? .easeOut(duration: HeaderSpriteFadeTiming.headerSpriteFadeOutDuration).delay(HeaderSpriteFadeTiming.headerSpriteFadeOutDelay)
             : .easeOut(duration: HeaderSpriteFadeTiming.headerSpriteFadeInDuration)
     }
 
     private var collapsedHeaderSpriteScale: CGFloat {
-        let hoverScale: CGFloat = !accessibilityReduceMotion && !isExpanded && panelManager.isCollapsedHovered ? 1.08 : 1
+        let hoverScale: CGFloat = !motionOff && !isExpanded && panelManager.isCollapsedHovered ? 1.08 : 1
         return hoverScale * Self.headerSpriteFitScale(
             notchHeight: notchSize.height,
             screenHasNotch: panelManager.screenHasNotch
@@ -194,19 +204,19 @@ struct NotchContentView: View {
 
     private var collapsedHeaderSpriteOffsetX: CGFloat {
         let baseOffset: CGFloat = 15
-        guard !accessibilityReduceMotion, !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
+        guard !motionOff, !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
         return baseOffset + 6
     }
 
     private var collapsedHeaderSpriteOffsetY: CGFloat {
         let baseOffset: CGFloat = -2
-        guard !accessibilityReduceMotion, !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
+        guard !motionOff, !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
         return baseOffset + 3
     }
 
     private func ringOffsetX(side: NotchSide) -> CGFloat {
         var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top
-        if !accessibilityReduceMotion, !isExpanded && panelManager.isCollapsedHovered {
+        if !motionOff, !isExpanded && panelManager.isCollapsedHovered {
             magnitude += 6
         }
         return side == .left ? -magnitude : magnitude
@@ -217,7 +227,7 @@ struct NotchContentView: View {
     }
 
     private var collapsedUsageRingOffsetY: CGFloat {
-        !accessibilityReduceMotion && !isExpanded && panelManager.isCollapsedHovered ? 2 : -1
+        !motionOff && !isExpanded && panelManager.isCollapsedHovered ? 2 : -1
     }
 
     // The faded-out header sprite stays in the tree so collapsing fades it back in unchanged,
@@ -458,11 +468,11 @@ struct NotchContentView: View {
         .allowsHitTesting(!isHiddenForFullscreen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(panelAnimation, value: isExpanded)
-        .animation(.easeInOut(duration: 0.18), value: collapsedMode)
+        .animation(motionOff ? nil : .easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
         .animation(earAnimation, value: panelManager.earGrowth)
         .animation(earTextAnimation, value: earReadouts.current)
-        .animation(accessibilityReduceMotion ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
+        .animation(motionOff ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
         .task { await playWakeGlow() }
         .task { settleLeakIfNeeded() }
         .onChange(of: needsYouCount) { old, new in leakNeedsYouChanged(from: old, to: new) }
@@ -473,10 +483,7 @@ struct NotchContentView: View {
             if hovered { earReadouts.cancel() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
-            if let activeSession, !activeSession.pendingQuestions.isEmpty {
-                sessionStore.cancelPendingQuestion(in: activeSession.sessionKey)
-                return
-            }
+            // Esc closes only; a pending request is denied by its own control or Cmd-Delete.
             panelManager.collapse()
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
@@ -805,10 +812,25 @@ struct NotchContentView: View {
             spriteSlot(content: spriteContent(for: content, side: side), side: side)
                 .simultaneousGesture(collapsedSpriteGesture(for: content, side: side))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "Open NotchDeck"))
+                .accessibilityLabel(spriteAccessibilityLabel(for: content, side: side))
+                .accessibilityHint(String(localized: "Opens NotchDeck"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { openFromSprite(content, side: side) }
         }
+    }
+
+    private func spriteAccessibilityLabel(for content: NotchSlotContent, side: NotchSide) -> String {
+        guard let sprite = spriteContent(for: content, side: side) else { return String(localized: "NotchDeck") }
+        let mood = PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing)
+        var parts = [[sprite.label, mood.label].compactMap { $0 }.joined(separator: ", ")]
+        let needsYouCount = sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
+        if needsYouCount > 1 {
+            parts.append(String(localized: "\(needsYouCount) agents need you"))
+        }
+        if side == .left, needsYouCount == 0, HookHealthService.shared.hasBrokenProvider {
+            parts.append(String(localized: "a hook needs repair"))
+        }
+        return parts.joined(separator: ", ")
     }
 
     private func collapsedSpriteGesture(for content: NotchSlotContent, side: NotchSide) -> some Gesture {

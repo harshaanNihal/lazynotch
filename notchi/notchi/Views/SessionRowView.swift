@@ -16,6 +16,7 @@ struct SessionRowView: View {
             HStack(spacing: 10) {
                 stateIndicator
                     .frame(width: 5, height: 5)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
@@ -31,10 +32,11 @@ struct SessionRowView: View {
                     }
 
                     if PetMood(task: session.state.task, isProcessing: session.isProcessing) == .needsYou {
-                        Text(PetMood.needsYou.label)
+                        Text(needsYouCaption)
                             .panelFont(size: 10, weight: .medium)
                             .foregroundColor(PetMood.needsYou.inkColor)
                             .lineLimit(1)
+                            .truncationMode(.tail)
                     } else if let preview = session.activityPreview {
                         Text(SetupState.abbreviatingHomeInText(preview))
                             .panelFont(size: 10)
@@ -71,6 +73,15 @@ struct SessionRowView: View {
         }
         .buttonStyle(.plain)
         .onHover(perform: onHover)
+        .accessibilityValue(PetMood(task: session.state.task, isProcessing: session.isProcessing).label)
+        .accessibilityAction(named: String(localized: "Remove session"), onDelete)
+    }
+
+    /// Says what the agent needs, not only that it needs you.
+    private var needsYouCaption: String {
+        guard let ask = session.pendingQuestions.first?.question.trimmingCharacters(in: .whitespacesAndNewlines),
+              !ask.isEmpty else { return PetMood.needsYou.label }
+        return String(localized: "needs you · \(ask)")
     }
 
     /// Same colours as the session's creature: lime busy, amber needs you, slate resting.
