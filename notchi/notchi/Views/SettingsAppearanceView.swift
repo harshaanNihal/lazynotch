@@ -6,10 +6,6 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
 
-    init(path: Binding<[SettingsScreen]> = .constant([])) {
-        _path = path
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             ClosedNotchPreview()
@@ -57,59 +53,29 @@ private struct NotchlessShapeSettingsView: View {
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SettingsRowView(icon: "capsule", title: "On screens without a notch") { EmptyView() }
-                .accessibilityAddTraits(.isHeader)
-            SegmentedChoice(
-                options: [false, true],
-                selection: Binding(get: { usePill }, set: { usePill = $0 }),
-                name: { $0 ? String(localized: "Pill") : String(localized: "Notch") },
-                title: "On screens without a notch"
-            )
+        SettingsChoiceRow(title: "On screens without a notch", icon: "capsule", selection: $usePill, options: [false, true]) {
+            $0 ? String(localized: "Pill") : String(localized: "Notch")
         }
     }
 }
 
 private struct PanelSizeSettingsView: View {
-    @AppStorage(AppSettings.expandedPanelScaleKey) private var scaleRaw = ExpandedPanelScale.automatic.rawValue
-
-    private var scale: ExpandedPanelScale { ExpandedPanelScale(rawValue: scaleRaw) ?? .automatic }
+    @AppStorage(AppSettings.expandedPanelScaleKey) private var scale = ExpandedPanelScale.automatic
 
     private var automaticName: String {
         ExpandedPanelScale.automatic.resolved(visibleScreenHeight: NotchPanelManager.shared.visibleScreenHeight).displayName
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SettingsRowView(icon: "arrow.up.left.and.arrow.down.right", title: "Panel size") { EmptyView() }
-                .accessibilityAddTraits(.isHeader)
-            SegmentedChoice(
-                options: ExpandedPanelScale.allCases,
-                selection: Binding(get: { scale }, set: { AppSettings.expandedPanelScale = $0 }),
-                name: { $0.displayName },
-                title: "Panel size",
-                hint: "Automatic picks \(automaticName) on this screen."
-            )
-        }
+        SettingsChoiceRow("Panel size", icon: "arrow.up.left.and.arrow.down.right", $scale, name: \.displayName, hint: "Automatic picks \(automaticName) on this screen.")
     }
 }
 
 private struct MainUsageBarSettingsView: View {
-    @AppStorage(AppSettings.mainUsageBarPeriodKey) private var periodRaw = MainUsageBarPeriod.session.rawValue
-
-    private var period: MainUsageBarPeriod { AppSettings.mainUsageBarPeriod(fromRaw: periodRaw) }
+    @AppStorage(AppSettings.mainUsageBarPeriodKey) private var period = MainUsageBarPeriod.session
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SettingsRowView(icon: "chart.bar.xaxis", title: "Main usage bar") { EmptyView() }
-                .accessibilityAddTraits(.isHeader)
-            SegmentedChoice(
-                options: MainUsageBarPeriod.allCases,
-                selection: Binding(get: { period }, set: { AppSettings.mainUsageBarPeriod = $0 }),
-                name: { $0.displayName },
-                title: "Main usage bar"
-            )
-        }
+        SettingsChoiceRow("Main usage bar", icon: "chart.bar.xaxis", $period, name: \.displayName)
     }
 }
 

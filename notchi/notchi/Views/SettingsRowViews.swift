@@ -215,36 +215,97 @@ struct SettingsPickerHeader: View {
     }
 }
 
-/// One choice in a `SettingsPicker`, with an optional dimmed hint on the right.
-struct SettingsPickerOption: View {
-    let title: String
-    let isSelected: Bool
-    var hint: String?
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(isSelected ? NightPalette.glowInk : Color.clear)
-                    .frame(width: 6, height: 6)
-                Text(title)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                    .lineLimit(1)
-                Spacer()
-                if let hint {
-                    Text(hint)
-                        .panelFont(size: 9)
-                        .foregroundColor(TerminalColors.dimmedText)
-                }
-            }
-            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
+/// The padding, selected fill and corner radius every picker option row shares.
+extension View {
+    func settingsPickerOptionChrome(isSelected: Bool) -> some View {
+        padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
             .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
             .background(isSelected ? TerminalColors.hoverBackground : Color.clear)
             .cornerRadius(themedRadius(4))
             .contentShape(Rectangle())
+    }
+}
+
+/// The inside of a picker option: a selection dot, optional leading view, title with optional subtitle, hint, optional trailing view.
+struct SettingsPickerOptionLabel: View {
+    let title: String
+    var subtitle: String?
+    let isSelected: Bool
+    var hint: String?
+    var leading: AnyView?
+    var trailing: AnyView?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(isSelected ? NightPalette.glowInk : Color.clear)
+                .frame(width: 6, height: 6)
+            leading
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .lineLimit(1)
+                if let subtitle {
+                    Text(subtitle)
+                        .panelFont(size: 9)
+                        .foregroundColor(TerminalColors.dimmedText)
+                }
+            }
+            Spacer()
+            if let hint {
+                Text(hint)
+                    .panelFont(size: 9)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
+            trailing
+        }
+    }
+}
+
+/// One choice in a `SettingsPicker`.
+struct SettingsPickerOption: View {
+    let title: String
+    var subtitle: String?
+    let isSelected: Bool
+    var hint: String?
+    var leading: AnyView?
+    var trailing: AnyView?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            SettingsPickerOptionLabel(
+                title: title, subtitle: subtitle, isSelected: isSelected,
+                hint: hint, leading: leading, trailing: trailing
+            )
+            .settingsPickerOptionChrome(isSelected: isSelected)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// A settings row title (a header for VoiceOver) above a segmented choice.
+struct SettingsChoiceRow<Option: Hashable>: View {
+    let title: LocalizedStringKey
+    let icon: String
+    let selection: Binding<Option>
+    let options: [Option]
+    let name: (Option) -> String
+    var hint: LocalizedStringKey?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRowView(icon: icon, title: title) { EmptyView() }
+                .accessibilityAddTraits(.isHeader)
+            SegmentedChoice(options: options, selection: selection, name: name, title: title, hint: hint)
+        }
+    }
+}
+
+extension SettingsChoiceRow where Option: CaseIterable, Option.AllCases == [Option] {
+    init(_ title: LocalizedStringKey, icon: String, _ selection: Binding<Option>, name: KeyPath<Option, String>, hint: LocalizedStringKey? = nil) {
+        self.init(title: title, icon: icon, selection: selection, options: Option.allCases, name: { $0[keyPath: name] }, hint: hint)
     }
 }
