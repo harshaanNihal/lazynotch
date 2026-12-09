@@ -57,7 +57,8 @@ enum ChartSeries: String, CaseIterable, Sendable {
     var moonAndTealPair: (tone: Color, deep: Color)? {
         switch self {
         case .claude: (Color(red: 0.765, green: 0.788, blue: 0.902), Color(red: 0.506, green: 0.537, blue: 0.702))  // #c3c9e6, #8189b3
-        case .devin: (Color(red: 0.333, green: 0.761, blue: 0.82), Color(red: 0.184, green: 0.561, blue: 0.62))     // #55c2d1, #2f8f9e
+        // Seafoam rather than the parked #55c2d1 / #2f8f9e teal: that sat 1.6 degrees from Antigravity's brand teal.
+        case .devin: (Color(red: 0.357, green: 0.82, blue: 0.604), Color(red: 0.184, green: 0.62, blue: 0.424))     // #5bd19a, #2f9e6c
         case .codex, .antigravity: nil
         }
     }
@@ -102,16 +103,32 @@ final class ChartPalette {
     static func deepened(_ c: Color) -> Color { ThemePalette.mix(c, .black, deepShare) }
     static func lightened(_ c: Color) -> Color { ThemePalette.mix(c, .white, lightShare) }
 
+    /// Chart marks need 3:1 against the ground (WCAG 1.4.11).
+    static let minimumMarkContrast = 3.05
+
+    static func isLight(_ palette: ThemePalette) -> Bool {
+        ThemePalette.contrastRatio(palette.ground, .black) > ThemePalette.contrastRatio(palette.ground, .white)
+    }
+
+    /// Dark packs draw the colour as is. Light packs get a deeper shade of the same hue, since the brand tones
+    /// are tuned for dark grounds and fall to 1.1 to 2.5:1 on Daylight.
+    private func readable(_ colour: Color, in palette: ThemePalette) -> Color {
+        guard Self.isLight(palette) else { return colour }
+        return ThemePalette.darkened(colour, against: palette.ground, targetContrast: Self.minimumMarkContrast)
+    }
+
     func tone(for series: ChartSeries, in palette: ThemePalette = ThemeStore.shared.resolved.palette) -> Color {
-        switch choice {
+        let raw: Color = switch choice {
         case .brand: series.brandTone(in: palette)
         case .moonAndTeal: series.moonAndTealPair?.tone ?? series.brandTone(in: palette)
         case .custom: customHexes[series.rawValue].flatMap { Color(hex: $0) } ?? series.brandTone(in: palette)
         }
+        return readable(raw, in: palette)
     }
 
     func deep(for series: ChartSeries, in palette: ThemePalette = ThemeStore.shared.resolved.palette) -> Color {
-        switch choice {
+        if Self.isLight(palette) { return Self.deepened(tone(for: series, in: palette)) }
+        return switch choice {
         case .brand: series.brandDeep(in: palette)
         case .moonAndTeal: series.moonAndTealPair?.deep ?? series.brandDeep(in: palette)
         case .custom: customHexes[series.rawValue].flatMap { Color(hex: $0) }.map(Self.deepened) ?? series.brandDeep(in: palette)
@@ -120,6 +137,11 @@ final class ChartPalette {
 
     /// Dark to light, as the stacked-bar ranks use them.
     func shades(for series: ChartSeries, in palette: ThemePalette = ThemeStore.shared.resolved.palette) -> [Color] {
+        if Self.isLight(palette) {
+            // The lightest rank tops each stack, so it is the one held to 3:1 and the others go darker.
+            let top = tone(for: series, in: palette)
+            return [Self.deepened(top), ThemePalette.mix(top, .black, Self.deepShare / 2), top]
+        }
         let derived = choice == .custom ? customHexes[series.rawValue] != nil : series.moonAndTealPair != nil && choice == .moonAndTeal
         guard derived else { return series.brandShades(in: palette) }
         let tone = tone(for: series, in: palette)

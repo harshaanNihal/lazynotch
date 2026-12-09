@@ -62,24 +62,33 @@ extension CostUsageCache {
 }
 
 nonisolated extension CostLogFiles {
+    static let readChunkSize = 1 << 20
+
     /// Calls `body` with each complete line from `startOffset` on and returns the offset just past the last one,
-    /// or `startOffset` when there's nothing to read.
+    /// or `startOffset` when there's nothing to read. Reads in chunks, so a huge log is never held whole.
     static func forEachLine(in url: URL, from startOffset: Int64, _ body: (UnsafeRawBufferPointer) -> Void) -> Int64 {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return startOffset }
         defer { try? handle.close() }
         if startOffset > 0 { try? handle.seek(toOffset: UInt64(startOffset)) }
-        guard let data = try? handle.readToEnd() else { return startOffset }
-        return data.withUnsafeBytes { bytes in
-            guard let base = bytes.baseAddress else { return startOffset }
-            var lineStart = 0
-            while lineStart < bytes.count,
-                  let newline = memchr(base + lineStart, Int32(UInt8(ascii: "\n")), bytes.count - lineStart) {
-                let lineEnd = base.distance(to: UnsafeRawPointer(newline))
-                body(UnsafeRawBufferPointer(rebasing: bytes[lineStart..<lineEnd]))
-                lineStart = lineEnd + 1
+        var consumed = startOffset
+        var carry = Data()
+        while let chunk = try? handle.read(upToCount: readChunkSize), !chunk.isEmpty {
+            let buffer = carry.isEmpty ? chunk : carry + chunk
+            let used = buffer.withUnsafeBytes { bytes -> Int in
+                guard let base = bytes.baseAddress else { return 0 }
+                var lineStart = 0
+                while lineStart < bytes.count,
+                      let newline = memchr(base + lineStart, Int32(UInt8(ascii: "\n")), bytes.count - lineStart) {
+                    let lineEnd = base.distance(to: UnsafeRawPointer(newline))
+                    body(UnsafeRawBufferPointer(rebasing: bytes[lineStart..<lineEnd]))
+                    lineStart = lineEnd + 1
+                }
+                return lineStart
             }
-            return startOffset + Int64(lineStart)
+            consumed += Int64(used)
+            carry = used < buffer.count ? buffer.subdata(in: used..<buffer.count) : Data()
         }
+        return consumed
     }
 }
 

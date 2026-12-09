@@ -233,4 +233,38 @@ final class AgentHoursTests: XCTestCase {
         XCTAssertTrue(summary.contains("15:00"))
         XCTAssertTrue(summary.contains("2 agents"))
     }
+
+    func testIncrementalScanMatchesAFullScanAfterALogGrows() throws {
+        let cal = calendar(timeZone: "UTC")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let projects = root.appendingPathComponent("claude/projects/proj")
+        try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let now = date(year: 2026, month: 6, day: 10, hour: 16, calendar: cal)
+        let file = projects.appendingPathComponent("sess.jsonl")
+        func line(_ minute: Int) -> String {
+            #"{"type":"assistant","timestamp":"2026-06-10T14:\#(String(format: "%02d", minute)):00.000Z","message":{"id":"m"}}"# + "\n"
+        }
+        try Data((0..<4).map { line($0 * 4) }.joined().utf8).write(to: file)
+        let sources = AgentHoursScanner.Sources(
+            claudeProjectsRoots: [root.appendingPathComponent("claude/projects")],
+            codexRoots: [], devinDatabaseURL: nil, antigravitySamplesURL: nil, approvalLogURL: nil)
+        let cache = AgentHoursScanCache()
+
+        _ = AgentHoursScanner.scan(sources: sources, now: now, calendar: cal, cache: cache)
+        let unchanged = AgentHoursScanner.scan(sources: sources, now: now, calendar: cal, cache: cache)
+        XCTAssertEqual(unchanged, AgentHoursScanner.scan(sources: sources, now: now, calendar: cal))
+
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data((4..<8).map { line($0 * 4) }.joined().utf8))
+        try handle.write(contentsOf: Data(#"{"type":"assistant","timestamp":"2026-06-10T14:3"#.utf8))
+        try handle.close()
+
+        let incremental = AgentHoursScanner.scan(sources: sources, now: now, calendar: cal, cache: cache)
+        let full = AgentHoursScanner.scan(sources: sources, now: now, calendar: cal)
+        XCTAssertEqual(incremental, full)
+        XCTAssertEqual(incremental.totalMinutes, 28, accuracy: 0.001)
+        XCTAssertEqual(cache.lastReport, incremental)
+    }
 }

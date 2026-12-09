@@ -196,13 +196,13 @@ struct CostDashboardView: View {
 
     @ViewBuilder private func statsRow(_ r: DailyCostReport) -> some View {
         let items = Self.statItems(r, selected: currentEntry(r), range: range, now: now, calendar: calendar)
-        let peerValues = sizingPeerReports.flatMap { Self.sizingValueSets($0, range: range, now: now, calendar: calendar) }
+        let peerValues = sizingPeerReports.flatMap { Self.cachedSizingValueSets($0, range: range, now: now, calendar: calendar) }
         let weights = range.showsToday ? Self.pairedColumnWeights : Self.singleColumnWeights
         GeometryReader { geo in
             let available = geo.size.width - Self.statSpacing * CGFloat(items.count - 1)
             let widths = Array(weights.prefix(items.count)).map { $0 * available }
             let valueSize = Self.fittedValueFontSize(
-                valueSets: Self.sizingValueSets(r, range: range, now: now, calendar: calendar) + peerValues,
+                valueSets: Self.cachedSizingValueSets(r, range: range, now: now, calendar: calendar) + peerValues,
                 widths: widths,
                 scale: panelScale
             )
@@ -226,6 +226,35 @@ struct CostDashboardView: View {
         let widths: [CGFloat]
         let scale: CGFloat
         let packId: String
+    }
+
+    private struct ValueSetsKey: Hashable {
+        let provider: CostProvider
+        let range: CostRange
+        let now: Date
+        let calendarID: Calendar.Identifier
+        let timeZoneID: String
+        let entryCount: Int
+        let windowCost: Double
+        let windowTokens: Int
+        let lastEntryRequests: Int
+    }
+
+    @MainActor private static var valueSetsCache: [ValueSetsKey: [[String]]] = [:]
+
+    /// The value sets don't depend on the hovered day, but formatting every day's strings on each hover step
+    /// is main-thread work in the gesture path, so build them once per report.
+    @MainActor
+    private static func cachedSizingValueSets(_ r: DailyCostReport, range: CostRange, now: Date, calendar: Calendar) -> [[String]] {
+        let key = ValueSetsKey(
+            provider: r.provider, range: range, now: now, calendarID: calendar.identifier,
+            timeZoneID: calendar.timeZone.identifier, entryCount: r.entries.count, windowCost: r.windowCostUSD,
+            windowTokens: r.windowTokens, lastEntryRequests: r.entries.last?.requestCount ?? 0)
+        if let cached = valueSetsCache[key] { return cached }
+        let sets = sizingValueSets(r, range: range, now: now, calendar: calendar)
+        if valueSetsCache.count >= 24 { valueSetsCache.removeAll() }
+        valueSetsCache[key] = sets
+        return sets
     }
 
     /// Measuring walks every value at every size, and `body` reruns on each hover, so remember the last few fits.
@@ -632,6 +661,7 @@ struct CostSeries: Equatable {
             CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: ChartPalette.current.tone(for: .claude)),
             CostSeries(key: CostProvider.codex.rawValue, name: AgentProvider.codex.displayName, color: ChartPalette.current.tone(for: .codex)),
             CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: ChartPalette.current.tone(for: .devin)),
+            CostSeries(key: CostProvider.antigravity.rawValue, name: ChartSeries.antigravity.title, color: ChartPalette.current.tone(for: .antigravity)),
         ]
     }
 }

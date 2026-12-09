@@ -56,6 +56,19 @@ final class CostLogFilesTests: XCTestCase {
         XCTAssertEqual(lines, ["second"])
     }
 
+    func testForEachLineJoinsALineThatSpansReadChunks() throws {
+        let long = String(repeating: "x", count: CostLogFiles.readChunkSize + 10)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("a\n\(long)\nb\npartial".utf8).write(to: url)
+
+        var lines: [Int] = []
+        let offset = CostLogFiles.forEachLine(in: url, from: 0) { lines.append($0.count) }
+
+        XCTAssertEqual(lines, [1, long.utf8.count, 1])
+        XCTAssertEqual(offset, Int64(long.utf8.count + 5))
+    }
+
     func testForEachLineOfAnEmptyOrMissingFileReturnsTheStartOffset() throws {
         let startOffset: Int64 = 7
         let empty = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")

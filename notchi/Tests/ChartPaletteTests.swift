@@ -16,6 +16,7 @@ final class ChartPaletteTests: XCTestCase {
         XCTAssertEqual(c.choice, .brand)
         for pack in ThemePack.allPacks {
             let p = pack.palette
+            if ChartPalette.isLight(p) { continue }
             XCTAssertTrue(same(c.tone(for: .claude, in: p), p.claudeTone))
             XCTAssertTrue(same(c.deep(for: .claude, in: p), p.claudeToneDeep))
             XCTAssertTrue(same(c.tone(for: .codex, in: p), p.codexTone))
@@ -36,8 +37,8 @@ final class ChartPaletteTests: XCTestCase {
         let p = ThemePack.night.palette
         XCTAssertEqual(c.tone(for: .claude, in: p).hexString, "#c3c9e6")
         XCTAssertEqual(c.deep(for: .claude, in: p).hexString, "#8189b3")
-        XCTAssertEqual(c.tone(for: .devin, in: p).hexString, "#55c2d1")
-        XCTAssertEqual(c.deep(for: .devin, in: p).hexString, "#2f8f9e")
+        XCTAssertEqual(c.tone(for: .devin, in: p).hexString, "#5bd19a")
+        XCTAssertEqual(c.deep(for: .devin, in: p).hexString, "#2f9e6c")
         XCTAssertTrue(same(c.tone(for: .codex, in: p), p.codexTone))
         XCTAssertEqual(c.shades(for: .codex, in: p).map(\.hexString), p.codexChartShades.map(\.hexString))
         XCTAssertTrue(same(c.tone(for: .antigravity, in: p), TerminalColors.antigravityAccent))
@@ -82,5 +83,38 @@ final class ChartPaletteTests: XCTestCase {
         c.setCustom("#ff0000", for: .claude)
         c.setCustom("#ff1010", for: .codex)
         XCTAssertTrue(c.warnings().contains(.tooClose(.claude, .codex)))
+    }
+
+    func testMoonAndTealSeriesNeverClashInHue() {
+        let (c, _) = fresh()
+        c.choice = .moonAndTeal
+        let clash = c.warnings(in: ThemePack.night.palette).filter {
+            if case .tooClose(let a, let b) = $0 { return a == .devin || b == .devin }
+            return false
+        }
+        XCTAssertTrue(clash.isEmpty)
+    }
+
+    func testEveryCostProviderHasAChartSeries() {
+        XCTAssertEqual(Set(CostSeries.providers.map(\.key)), Set(CostProvider.allCases.map(\.rawValue)))
+    }
+
+    func testLightPacksKeepEveryChartShadeAtThreeToOne() {
+        let (c, _) = fresh()
+        let lightPacks = ThemePack.allPacks.map(\.palette).filter(ChartPalette.isLight)
+        XCTAssertFalse(lightPacks.isEmpty)
+        for choice in ChartPaletteChoice.allCases {
+            c.choice = choice
+            c.setCustom("#f5e7a0", for: .claude)
+            for p in lightPacks {
+                for series in ChartSeries.allCases {
+                    for shade in c.shades(for: series, in: p) + [c.tone(for: series, in: p), c.deep(for: series, in: p)] {
+                        XCTAssertGreaterThanOrEqual(ThemePalette.contrastRatio(shade, p.ground), 3.0, "\(choice) \(series)")
+                    }
+                    let shades = c.shades(for: series, in: p).map { ThemePalette.contrastRatio($0, p.ground) }
+                    XCTAssertEqual(shades, shades.sorted(by: >))
+                }
+            }
+        }
     }
 }

@@ -126,6 +126,11 @@ struct UsageBarView: View {
         return TerminalColors.usageColor(forPercentUsed: effectivePercentage)
     }
 
+    /// Fault red at 85% is 4.4:1 on a light ground, and billing is not an error; light packs use plain ink.
+    private var extraUsageColor: Color {
+        ChartPalette.isLight(ThemeStore.shared.resolved.palette) ? TerminalColors.primaryText : TerminalColors.red.opacity(0.85)
+    }
+
     var shouldShowExtraUsageIndicator: Bool {
         usage != nil && isUsingExtraUsage && !isStale
     }
@@ -253,7 +258,7 @@ struct UsageBarView: View {
                         if shouldShowExtraUsageIndicator {
                             Text("Extra Usage")
                                 .panelFont(size: 10, weight: .medium)
-                                .foregroundColor(TerminalColors.red.opacity(0.85))
+                                .foregroundColor(extraUsageColor)
                                 .lineLimit(1)
                         }
                         if onOpenDetail != nil {
