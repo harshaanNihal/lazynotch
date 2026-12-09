@@ -100,12 +100,24 @@ struct GlowPet: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @Environment(\.glowReveal) private var glowReveal
+    /// Bumped on each mood change that plays a beat; the keyframes restart from it.
+    @State private var beat = 0
+    /// The mood the last beat left, so the split-flap can draw the old face.
+    @State private var beatFrom: PetMood = .working
+    /// The mood `onChange` last saw. Until it catches up, a pending beat draws its first frame,
+    /// so the update that changes the mood never shows the post-beat look.
+    @State private var seenMood: PetMood?
 
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
-    static func animates(mood: PetMood, style: AvatarStyle, glow: GlowStyle, motion: MotionStyle) -> Bool {
+    static func animates(
+        mood: PetMood, style: AvatarStyle, glow: GlowStyle, motion: MotionStyle,
+        packId: String = "", size: CGFloat = 22
+    ) -> Bool {
         guard motion != .still, mood != .asleep else { return false }
         let hasLiveEyes = (style == .glow || style == .orb) && mood == .working
         return glow != .off || hasLiveEyes || mood == .needsYou
+            || CreatureDrift(style: style, mood: mood, packId: packId, size: size) != nil
     }
 
     /// The needs-you bob: lively springs quickly, calm drifts slowly, still does not move.
@@ -119,130 +131,100 @@ struct GlowPet: View {
 
     var body: some View {
         let resolved = ThemeStore.shared.resolved
+        let style = pack?.avatar ?? resolved.avatar
+        let motion = pack?.motion ?? resolved.motion
+        let packId = pack?.id ?? resolved.packId
         let moves = Self.animates(
-            mood: mood, style: pack?.avatar ?? resolved.avatar,
-            glow: pack?.glow ?? resolved.glow, motion: pack?.motion ?? resolved.motion
+            mood: mood, style: style, glow: pack?.glow ?? resolved.glow, motion: motion,
+            packId: packId, size: size
         )
-        if reduceMotion || isAnimationPaused || !moves {
-            pet(at: 0, still: true)
-        } else {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-                pet(at: context.date.timeIntervalSinceReferenceDate)
+        let still = reduceMotion || isAnimationPaused || !moves
+        let interval = CreatureDrift(style: style, mood: mood, packId: packId, size: size)?.frameInterval ?? 1.0 / 30
+        let pending = seenMood.flatMap { CreatureBeat(from: $0, to: mood, style: style) } != nil && beatsPlay(motion: motion)
+
+        // One timeline, paused rather than swapped out when still, so the morphing dot and the flip keep their identity across moods.
+        KeyframeAnimator(initialValue: CreatureBeatFrame(), trigger: beat) { frame in
+            TimelineView(.animation(minimumInterval: interval, paused: still)) { context in
+                pet(
+                    at: still ? 0 : context.date.timeIntervalSinceReferenceDate,
+                    still: still,
+                    beat: pending ? .start : frame,
+                    from: pending ? seenMood ?? beatFrom : beatFrom
+                )
             }
+        } keyframes: { _ in
+            KeyframeTrack(\.flare) {
+                LinearKeyframe(0, duration: 0.1)
+                LinearKeyframe(1, duration: 0.075, timingCurve: .easeOut)
+                LinearKeyframe(0, duration: 0.175, timingCurve: .easeIn)
+            }
+            KeyframeTrack(\.amber) {
+                MoveKeyframe(1)
+                LinearKeyframe(1, duration: 0.175)
+                MoveKeyframe(0)
+            }
+            KeyframeTrack(\.flip) {
+                MoveKeyframe(0)
+                LinearKeyframe(1, duration: CreatureSignature.flipDuration)
+            }
+            KeyframeTrack(\.badge) {
+                MoveKeyframe(0)
+                LinearKeyframe(0, duration: CreatureSignature.flipDuration)
+                LinearKeyframe(1, duration: 0.2, timingCurve: .easeOut)
+            }
+        }
+        .onAppear { seenMood = mood }
+        .onChange(of: mood) { old, new in
+            seenMood = new
+            guard beatsPlay(motion: motion), CreatureBeat(from: old, to: new, style: style) != nil else { return }
+            beatFrom = old
+            beat += 1
         }
     }
 
-    private func pet(at t: Double, still: Bool = false) -> some View {
+    private func beatsPlay(motion: MotionStyle) -> Bool {
+        !reduceMotion && !isAnimationPaused && motion != .still
+    }
+
+    private func pet(at t: Double, still: Bool, beat: CreatureBeatFrame, from oldMood: PetMood) -> some View {
         let resolved = ThemeStore.shared.resolved
         let palette = pack?.palette ?? resolved.palette
         let style = pack?.avatar ?? resolved.avatar
-        let glowStyle = pack?.glow ?? resolved.glow
-        let corners = pack?.corners ?? resolved.corners
-        let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
+        let typography = pack?.typography ?? resolved.typography
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
         let badgeColor = onBand ? palette.bandNeedsYou : palette.needsYouFill
         let ringColor = onBand ? nil : palette.avatarRing
-        let typography = pack?.typography ?? resolved.typography
         let surface = onBand ? palette.bandBlack : palette.ground
+        let motion = pack?.motion ?? resolved.motion
+        let calm = reduceMotion || isAnimationPaused
 
-        let wave = { (period: Double) in sin(t * 2 * .pi / period) }
-        let strength: Double = switch glowStyle {
-        case .off: 0
-        case .soft: 1
-        case .bright: 1.4
-        }
-        let baseGlow: Double = switch mood {
-        case .needsYou: 0.75 + 0.2 * wave(1.6)
-        case .working: 0.55 + 0.3 * wave(2.4)
-        case .idle: 0.18 + 0.06 * wave(5)
-        case .asleep: 0.06
-        }
-        let glow = strength * baseGlow
-        let bobMotion = Self.bob(for: pack?.motion ?? resolved.motion)
-        let bob: CGFloat = mood == .needsYou ? CGFloat(-bobMotion.amplitude * wave(bobMotion.period)) * size / 22 : 0
-        // A quick blink every few seconds; asleep eyes stay shut.
-        let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
-        let eyesClosed = blinking || mood == .idle || mood == .asleep
-
-        let bodyShape: AnyShape = switch style {
-        case .glow: AnyShape(RoundedRectangle(cornerRadius: size * 0.46, style: .continuous))
-        case .monogram: AnyShape(RoundedRectangle(cornerRadius: corners.radius(size * 0.3), style: .continuous))
-        case .orb, .dot, .sunDisc: AnyShape(Circle())
-        }
-        // Dot and sun disc read mood by form: solid working, hollow idle, small asleep, large needs-you.
-        let discScale: CGFloat = switch mood {
-        case .needsYou: 1.15
-        case .working, .idle: 1
-        case .asleep: 0.6
-        }
-        // Asleep reads by shape too: the glow body settles flat, the orb and monogram shrink.
-        let asleepGlow = style == .glow && mood == .asleep
-        let monogramScale: CGFloat = mood == .asleep ? discScale : 1
-        let orbScale: CGFloat = switch mood {
-        case .asleep: discScale
-        case .idle: 0.9
-        default: 1
-        }
-        let bodyFrame: CGSize = switch style {
-        case .glow: CGSize(width: size, height: size * (asleepGlow ? 0.7 : 0.86))
-        case .monogram: CGSize(width: size * monogramScale, height: size * 0.86 * monogramScale)
-        case .orb: CGSize(width: size * 0.9 * orbScale, height: size * 0.9 * orbScale)
-        case .dot: CGSize(width: size * 0.62 * discScale, height: size * 0.62 * discScale)
-        case .sunDisc: CGSize(width: size * 0.9 * discScale, height: size * 0.9 * discScale)
-        }
-        let hollow = mood == .idle && (style == .dot || style == .sunDisc || style == .monogram)
-            || mood == .asleep && style == .monogram
-        let dim = mood == .asleep && (style == .dot || style == .sunDisc || style == .monogram) ? 0.55 : 1.0
-        let ringWidth = style == .monogram ? 1.5 : max(1.5, size * 0.09)
-
-        // A resting orb is a flat pebble: no specular highlight.
-        let fill: AnyShapeStyle = style == .orb && mood != .idle
-            ? AnyShapeStyle(RadialGradient(
-                colors: [bodyColor.mix(with: .white, by: 0.35), bodyColor, bodyColor.mix(with: .black, by: 0.25)],
-                center: UnitPoint(x: 0.35, y: 0.3),
-                startRadius: 0,
-                endRadius: size * 0.65
-            ))
-            : AnyShapeStyle(bodyColor)
+        let bobMotion = Self.bob(for: motion)
+        let bob: CGFloat = mood == .needsYou ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
+        // Relit: the answered creature keeps its needs-you colour until the drop's midpoint, then cuts to lime.
+        let shown: PetMood = style == .glow && mood == .working && beat.amber > 0.5 ? .needsYou : mood
+        let flipping = style == .monogram && mood == .needsYou && beat.flip < 1
+        let flare = style == .glow ? beat.flare : 0
+        // The dot clicks its badge out; every other style keeps the plain fade.
+        let click: Animation? = Motion.select(motion, reduceMotion: calm) == nil ? nil : .timingCurve(0.2, 0.9, 0.3, 1, duration: 0.12)
+        let badgeTransition: AnyTransition = style == .dot
+            ? .asymmetric(insertion: click.map { AnyTransition.scale(scale: 0.3).animation($0) } ?? .identity, removal: .opacity)
+            : .opacity
 
         return ZStack {
             Group {
-                if hollow {
-                    bodyShape.stroke(bodyColor, lineWidth: ringWidth).padding(ringWidth / 2)
+                if flipping {
+                    SplitFlap(
+                        progress: beat.flip,
+                        seam: surface,
+                        newFace: face(mood, at: t, still: still, flare: 0),
+                        oldFace: face(oldMood, at: t, still: still, flare: 0)
+                    )
                 } else {
-                    bodyShape.fill(fill)
+                    face(shown, at: t, still: still, flare: flare)
                 }
             }
-                .frame(width: bodyFrame.width, height: bodyFrame.height)
-                .mask { if style == .sunDisc && !hollow { sunBands } else { Color.black } }
-                .opacity(dim)
-                .shadow(color: bodyColor.opacity(glow * dim), radius: size * glowSpread, y: size * glowSpread * 0.3)
-                .overlay {
-                    if let ringColor, !hollow {
-                        bodyShape.stroke(ringColor, lineWidth: 1)
-                    }
-                }
-                .overlay {
-                    switch style {
-                    case .glow, .orb:
-                        eyes(closed: eyesClosed, color: accentForeground)
-                    case .monogram:
-                        if let letter = label?.trimmingCharacters(in: .whitespaces).first {
-                            let solid = mood == .working || mood == .needsYou
-                            let glyph = size * 0.5 * monogramScale
-                            (Text(String(letter).uppercased()).font(typography.font(size: glyph, weight: .bold))
-                                + Text(labelNumber.map { String(min($0, 99)) } ?? "").font(typography.font(size: glyph * 0.6, weight: .bold)))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                                .frame(width: bodyFrame.width - 2 * ringWidth)
-                                .foregroundStyle(solid ? accentForeground : palette.inkDimText.opacity(mood == .asleep ? 0.55 : 1))
-                        }
-                    case .dot, .sunDisc:
-                        EmptyView()
-                    }
-                }
-                // Anchored at the bottom: the flatter asleep body sinks to the same baseline.
-                .offset(y: asleepGlow ? size * 0.08 : 0)
+            // The flip and the dot cut colour at frame 0; they must not inherit the strip's pop spring.
+            .transaction { if style == .monogram || style == .dot { $0.animation = nil } }
 
             if mood == .needsYou {
                 Group {
@@ -266,6 +248,8 @@ struct GlowPet: View {
                             Circle().stroke(ringColor, lineWidth: 1)
                         }
                     }
+                    .opacity(style == .monogram ? beat.badge : 1)
+                    .transition(badgeTransition)
                     .offset(x: size * 0.5, y: -size * 0.5)
             }
         }
@@ -275,16 +259,163 @@ struct GlowPet: View {
         .accessibilityLabel(mood.label)
     }
 
+    /// The creature's body in one mood, without the badge or bob.
+    private func face(_ mood: PetMood, at t: Double, still: Bool, flare: Double) -> some View {
+        let resolved = ThemeStore.shared.resolved
+        let palette = pack?.palette ?? resolved.palette
+        let style = pack?.avatar ?? resolved.avatar
+        let glowStyle = pack?.glow ?? resolved.glow
+        let corners = pack?.corners ?? resolved.corners
+        let motion = pack?.motion ?? resolved.motion
+        let packId = pack?.id ?? resolved.packId
+        let calm = reduceMotion || isAnimationPaused
+        let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
+        let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
+        let ringColor = onBand ? nil : palette.avatarRing
+        let typography = pack?.typography ?? resolved.typography
+        let drift = still ? nil : CreatureDrift(style: style, mood: mood, packId: packId, size: size)
+
+        let wave = { (period: Double) in sin(t * 2 * .pi / period) }
+        let strength: Double = switch glowStyle {
+        case .off: 0
+        case .soft: 1
+        case .bright: 1.4
+        }
+        let baseGlow: Double = switch mood {
+        case .needsYou: 0.75 + 0.2 * wave(1.6)
+        case .working: 0.55 + 0.3 * wave(2.4)
+        case .idle: 0.18 + 0.06 * wave(5)
+        case .asleep: 0.06
+        }
+        let glow = strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, needsYou: mood == .needsYou)
+        // A quick blink every few seconds; asleep eyes stay shut.
+        let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
+        let eyesClosed = blinking || mood == .idle || mood == .asleep
+
+        let bodyShape: AnyShape = switch style {
+        case .glow: AnyShape(RoundedRectangle(cornerRadius: size * 0.46, style: .continuous))
+        case .monogram: AnyShape(RoundedRectangle(cornerRadius: corners.radius(size * 0.3), style: .continuous))
+        case .orb, .dot, .sunDisc: AnyShape(Circle())
+        }
+        // Dot and sun disc read mood by form: solid working, hollow idle, small asleep, large needs-you.
+        let discScale: CGFloat = switch mood {
+        case .needsYou: 1.15
+        case .working, .idle: 1
+        case .asleep: 0.6
+        }
+        // Asleep reads by shape too: the glow body settles flat, the orb and monogram shrink.
+        let asleepGlow = style == .glow && mood == .asleep
+        let monogramScale: CGFloat = mood == .asleep ? discScale : 1
+        let orbScale: CGFloat = switch mood {
+        case .asleep: discScale
+        case .idle: 0.9
+        default: 1
+        }
+        // The dot is drawn at its resting size and swells by scale, so the morph can spring it.
+        let bodyFrame: CGSize = switch style {
+        case .glow: CGSize(width: size, height: size * (asleepGlow ? 0.7 : 0.86))
+        case .monogram: CGSize(width: size * monogramScale, height: size * 0.86 * monogramScale)
+        case .orb: CGSize(width: size * 0.9 * orbScale, height: size * 0.9 * orbScale)
+        case .dot: CGSize(width: size * 0.62, height: size * 0.62)
+        case .sunDisc: CGSize(width: size * 0.9 * discScale, height: size * 0.9 * discScale)
+        }
+        let hollow = mood == .idle && (style == .dot || style == .sunDisc || style == .monogram)
+            || mood == .asleep && style == .monogram
+        let dim = mood == .asleep && (style == .dot || style == .sunDisc || style == .monogram) ? 0.55 : 1.0
+        let ringWidth = style == .monogram ? 1.5 : max(1.5, size * 0.09)
+        let dotHole: CGFloat = hollow ? max(0, 1 - ringWidth / (size * 0.31)) : 0
+        let bands = drift == .horizon ? CreatureSignature.horizonBands(at: t) : SunBand.resting
+        let scan = drift == .scanLine ? CreatureSignature.scanLine(at: t) : nil
+
+        // A resting orb is a flat pebble: no specular highlight.
+        let fill: AnyShapeStyle = style == .orb && mood != .idle
+            ? AnyShapeStyle(RadialGradient(
+                colors: [bodyColor.mix(with: .white, by: 0.35), bodyColor, bodyColor.mix(with: .black, by: 0.25)],
+                center: drift == .leafLight ? CreatureSignature.leafLight(at: t) : UnitPoint(x: 0.35, y: 0.3),
+                startRadius: 0,
+                endRadius: size * 0.65
+            ))
+            : AnyShapeStyle(bodyColor)
+
+        return Group {
+            if style == .dot {
+                MorphingDot(color: bodyColor, hole: dotHole, motion: motion, reduceMotion: calm)
+            } else if hollow {
+                bodyShape.stroke(bodyColor, lineWidth: ringWidth).padding(ringWidth / 2)
+            } else {
+                bodyShape.fill(fill)
+            }
+        }
+            .frame(width: bodyFrame.width, height: bodyFrame.height)
+            .mask { if style == .sunDisc && !hollow { sunBands(bands) } else { Color.black } }
+            .opacity(dim)
+            .shadow(color: bodyColor.opacity(glow * dim), radius: size * glowSpread, y: size * glowSpread * 0.3)
+            .background {
+                // Relit's flare: one wider glow layer at a fixed blur whose opacity keyframes, never an animated radius.
+                if flare > 0 {
+                    bodyShape.fill(bodyColor)
+                        .frame(width: bodyFrame.width, height: bodyFrame.height)
+                        .blur(radius: size * glowSpread / 2)
+                        .scaleEffect(1.3)
+                        .offset(y: size * glowSpread * 0.3)
+                        .opacity(0.8 * flare * strength)
+                }
+            }
+            .overlay {
+                if let ringColor, !hollow {
+                    bodyShape.stroke(ringColor, lineWidth: 1)
+                }
+            }
+            .overlay {
+                switch style {
+                case .glow, .orb:
+                    eyes(closed: eyesClosed, color: accentForeground)
+                case .monogram:
+                    if let letter = label?.trimmingCharacters(in: .whitespaces).first {
+                        let solid = mood == .working || mood == .needsYou
+                        let glyph = size * 0.5 * monogramScale
+                        (Text(String(letter).uppercased()).font(typography.font(size: glyph, weight: .bold))
+                            + Text(labelNumber.map { String(min($0, 99)) } ?? "").font(typography.font(size: glyph * 0.6, weight: .bold)))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .frame(width: bodyFrame.width - 2 * ringWidth)
+                            .foregroundStyle(solid ? accentForeground : palette.inkDimText.opacity(mood == .asleep ? 0.55 : 1))
+                    }
+                case .dot, .sunDisc:
+                    EmptyView()
+                }
+            }
+            .overlay(alignment: .top) {
+                // Lab's scan line: a lighter hairline of the alive colour, clipped to the tile.
+                if let scan {
+                    Rectangle()
+                        .fill(bodyColor.mix(with: .white, by: 0.45))
+                        .frame(height: 1)
+                        .opacity(scan.opacity)
+                        .offset(y: scan.y * bodyFrame.height - 0.5)
+                        .frame(width: bodyFrame.width, height: bodyFrame.height, alignment: .top)
+                        .clipShape(bodyShape)
+                }
+            }
+            // The dot's colour and glow cut at frame 0; only its size springs, on `pop`.
+            .transaction { if style == .dot { $0.animation = nil } }
+            .scaleEffect(style == .dot ? discScale : 1)
+            .animation(style == .dot ? Motion.pop(motion, reduceMotion: calm) : nil, value: style == .dot ? discScale : 1)
+            // Anchored at the bottom: the flatter asleep body sinks to the same baseline.
+            .offset(y: asleepGlow ? size * 0.08 : 0)
+    }
+
     /// Three cuts across the lower half of the disc: a rising-sun silhouette.
-    private var sunBands: some View {
+    private func sunBands(_ bands: [SunBand]) -> some View {
         GeometryReader { geo in
             let h = geo.size.height
             ZStack(alignment: .top) {
                 Rectangle().fill(.black)
-                ForEach([(0.56, 0.05), (0.7, 0.07), (0.85, 0.09)], id: \.0) { top, height in
+                ForEach(bands.indices, id: \.self) { i in
                     Rectangle()
-                        .frame(height: max(1, h * height))
-                        .offset(y: h * top)
+                        .frame(height: max(1, h * bands[i].height))
+                        .offset(y: h * bands[i].top)
+                        .opacity(bands[i].opacity)
                         .blendMode(.destinationOut)
                 }
             }
@@ -303,6 +434,7 @@ struct GlowPet: View {
         .offset(y: -size * 0.04)
     }
 }
+
 
 /// Numbers for monograms whose first letters collide, so "N1" and "N2" tell two sessions apart.
 enum MonogramLabel {
