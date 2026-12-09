@@ -14,47 +14,13 @@ final class SessionStore {
     private(set) var selectedSessionKey: ProviderSessionKey?
     private(set) var selectedAt: Date?
     private var displaySessionNumbersById: [String: Int] = [:]
-    private var resolveCodexMetadata: @Sendable ([String]) -> [String: CodexThreadMetadata] = { transcriptPaths in
-        CodexThreadMetadataResolver.metadata(forTranscriptPaths: transcriptPaths)
-    }
-    private var resolveCodexCompactionSignals: @Sendable ([String]) -> [String: CodexCompactionSignal] = { threadIds in
-        CodexCompactionSignalResolver.latestSignals(threadIds: threadIds)
-    }
-    private var codexTranscriptExists: @Sendable (String) -> Bool = { transcriptPath in
-        FileManager.default.fileExists(atPath: transcriptPath)
-    }
-    private var resolveCodexPermissionMode: @Sendable (String) -> String? = { transcriptPath in
-        CodexPermissionModeReader.shared.mode(forTranscriptAt: transcriptPath)
-    }
-    private var resolveGitPullRequest: @Sendable (String, String) -> GitPullRequestLookup = { branch, cwd in
-        GitPullRequestResolver.shared.lookup(forBranch: branch, repositoryAt: cwd)
-    }
-    private var resolveHostBundleIdentifier: @MainActor (pid_t) -> String? = { processId in
-        TerminalJumpService.shared.hostBundleIdentifier(hosting: processId)
-    }
-    private var resolveClaudeSessionName: @Sendable (Int, String, URL?) -> String? = { processId, sessionId, directory in
-        ClaudeSessionNameReader.name(forProcessId: processId, sessionId: sessionId, in: directory)
-    }
-    private var invalidateGitPullRequestCache: @Sendable (String) -> Void = { cwd in
-        GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)
-    }
-    private var gitBranchGenerations: [ProviderSessionKey: Int] = [:]
-    private var codexPermissionModeGenerations: [ProviderSessionKey: Int] = [:]
-    private var claudeSessionNameGenerations: [ProviderSessionKey: Int] = [:]
+    private(set) var dependencies = SessionStoreDependencies.live
+    private var refreshGenerations: [RefreshKey: Int] = [:]
     private var promptBackfillAttempted: Set<ProviderSessionKey> = []
-    private var noteClaudeAccountSession: @MainActor (URL?, String?) -> Void = { directory, configDir in
-        ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
-    }
-    private var recordLastUsedProvider: @MainActor (AgentProvider) -> Void = SessionStore.persistLastUsedProvider
-    // T3 Code names a thread about a second after its first reply; reading again after a reply catches that.
-    private static let defaultClaudeSessionNameRecheckDelay: Duration = .seconds(3)
-    private var claudeSessionNameRecheckDelay = SessionStore.defaultClaudeSessionNameRecheckDelay
     private var armedPullRequestInvalidations: [ProviderSessionKey: Set<String>] = [:]
     private static let anyToolUseArm = ""
     private var gitRefreshTask: Task<Void, Never>?
-    private var gitRefreshInterval: Duration = .seconds(30)
     private static let gitRefreshActivityWindow: TimeInterval = 900
-    private var approvalLog: ApprovalLog = .shared
 
     private init() {}
 
@@ -171,7 +137,7 @@ final class SessionStore {
     func process(_ event: HookEvent, sessionStartTimeOverride: Date? = nil) -> SessionData {
         let isInteractive = event.interactive ?? true
         // Remember the active provider so idle usage defaults to the most recently used one.
-        recordLastUsedProvider(event.provider)
+        dependencies.recordLastUsedProvider(event.provider)
         let session = getOrCreateSession(
             sessionKey: event.sessionKey,
             cwd: event.cwd,
@@ -207,7 +173,7 @@ final class SessionStore {
                 armedPullRequestInvalidations[event.sessionKey] = armed.isEmpty ? nil : armed
             }
             if consumedArm || eventCommandChangesPullRequests {
-                invalidateGitPullRequestCache(event.cwd)
+                dependencies.invalidateGitPullRequestCache(event.cwd)
             }
         default:
             break
@@ -221,7 +187,7 @@ final class SessionStore {
         session.updateHerdrPane(event.herdrPaneId)
         session.updateTerminal(event.terminal)
         if event.provider == .claude {
-            noteClaudeAccountSession(session.claudeConfigDirectory, session.claudeConfigDir)
+            dependencies.noteClaudeAccountSession(session.claudeConfigDirectory, session.claudeConfigDir)
         }
         session.updateCodexRuntime(processId: event.codexProcessId, origin: event.codexOrigin)
         session.updateDevinRuntime(processId: event.devinProcessId)
@@ -232,13 +198,13 @@ final class SessionStore {
                 for: session,
                 sessionKey: event.sessionKey,
                 processId: processId,
-                after: claudeSessionNameRecheckDelay
+                after: dependencies.claudeSessionNameRecheckDelay
             )
         }
         if let hostProcessId = session.hostProcessId,
            hostProcessId != previousHostProcessId,
            let processId = pid_t(exactly: hostProcessId) {
-            session.updateHostBundleIdentifier(resolveHostBundleIdentifier(processId))
+            session.updateHostBundleIdentifier(dependencies.resolveHostBundleIdentifier(processId))
         }
         if event.provider == .codex, let transcriptPath = event.transcriptPath {
             session.updateCodexThreadMetadata(
@@ -420,7 +386,7 @@ final class SessionStore {
         guard gitRefreshTask == nil else { return }
         gitRefreshTask = Task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: gitRefreshInterval)
+                try? await Task.sleep(for: dependencies.gitRefreshInterval)
                 guard !Task.isCancelled else { return }
                 if sessions.isEmpty {
                     gitRefreshTask = nil
@@ -434,26 +400,55 @@ final class SessionStore {
         }
     }
 
-    private func refreshGitBranch(for session: SessionData, sessionKey: ProviderSessionKey, cwd: String) {
-        let generation = (gitBranchGenerations[sessionKey] ?? 0) + 1
-        gitBranchGenerations[sessionKey] = generation
-        let resolvePullRequest = resolveGitPullRequest
+    private enum RefreshKind { case gitBranch, sessionName, permissionMode }
+    private struct RefreshKey: Hashable {
+        let session: ProviderSessionKey
+        let kind: RefreshKind
+    }
+
+    /// Latest request per session and kind wins: resolves off the main actor, then applies only if the
+    /// session is still the same object and no newer request of this kind started meanwhile.
+    private func refreshLatest<T: Sendable>(
+        _ kind: RefreshKind,
+        session: SessionData,
+        sessionKey: ProviderSessionKey,
+        after delay: Duration = .zero,
+        resolve: @escaping @Sendable () -> T,
+        apply: @escaping @MainActor (T) -> Void
+    ) {
+        let key = RefreshKey(session: sessionKey, kind: kind)
+        let generation = (refreshGenerations[key] ?? 0) + 1
+        refreshGenerations[key] = generation
         Task.detached(priority: .utility) {
-            let branch = GitBranchReader.branch(forRepositoryAt: cwd)
-            await MainActor.run {
-                guard self.sessions[sessionKey] === session,
-                      self.gitBranchGenerations[sessionKey] == generation else { return }
-                if session.gitBranch != branch {
-                    session.updateGitPullRequest(nil)
-                }
-                session.updateGitBranch(branch)
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
             }
-            let lookup = branch.map { resolvePullRequest($0, cwd) } ?? .resolved(nil)
+            let value = resolve()
             await MainActor.run {
                 guard self.sessions[sessionKey] === session,
-                      session.gitBranch == branch,
-                      case .resolved(let pullRequest) = lookup else { return }
-                session.updateGitPullRequest(pullRequest)
+                      self.refreshGenerations[key] == generation else { return }
+                apply(value)
+            }
+        }
+    }
+
+    private func refreshGitBranch(for session: SessionData, sessionKey: ProviderSessionKey, cwd: String) {
+        let resolvePullRequest = dependencies.resolveGitPullRequest
+        refreshLatest(.gitBranch, session: session, sessionKey: sessionKey) {
+            GitBranchReader.branch(forRepositoryAt: cwd)
+        } apply: { branch in
+            if session.gitBranch != branch {
+                session.updateGitPullRequest(nil)
+            }
+            session.updateGitBranch(branch)
+            Task.detached(priority: .utility) {
+                let lookup = branch.map { resolvePullRequest($0, cwd) } ?? .resolved(nil)
+                await MainActor.run {
+                    guard self.sessions[sessionKey] === session,
+                          session.gitBranch == branch,
+                          case .resolved(let pullRequest) = lookup else { return }
+                    session.updateGitPullRequest(pullRequest)
+                }
             }
         }
     }
@@ -480,24 +475,16 @@ final class SessionStore {
         processId: Int,
         after delay: Duration = .zero
     ) {
-        let generation = (claudeSessionNameGenerations[sessionKey] ?? 0) + 1
-        claudeSessionNameGenerations[sessionKey] = generation
-        let resolve = resolveClaudeSessionName
+        let resolve = dependencies.resolveClaudeSessionName
         let sessionId = session.rawSessionId
         let configDirectory = session.claudeConfigDirectory
-        Task.detached(priority: .utility) {
-            if delay > .zero {
-                try? await Task.sleep(for: delay)
-            }
-            let name = resolve(processId, sessionId, configDirectory)
-            await MainActor.run {
-                guard self.sessions[sessionKey] === session,
-                      self.claudeSessionNameGenerations[sessionKey] == generation else { return }
-                let previousName = session.claudeSessionName
-                session.updateClaudeSessionName(name)
-                if session.claudeSessionName != previousName {
-                    self.recomputeDisplaySessionNumbers()
-                }
+        refreshLatest(.sessionName, session: session, sessionKey: sessionKey, after: delay) {
+            resolve(processId, sessionId, configDirectory)
+        } apply: { name in
+            let previousName = session.claudeSessionName
+            session.updateClaudeSessionName(name)
+            if session.claudeSessionName != previousName {
+                self.recomputeDisplaySessionNumbers()
             }
         }
     }
@@ -508,24 +495,20 @@ final class SessionStore {
         transcriptPath: String?
     ) {
         guard let transcriptPath, !transcriptPath.isEmpty else { return }
-        let generation = (codexPermissionModeGenerations[sessionKey] ?? 0) + 1
-        codexPermissionModeGenerations[sessionKey] = generation
-        let resolve = resolveCodexPermissionMode
-        Task.detached(priority: .utility) {
-            guard let mode = resolve(transcriptPath) else { return }
-            await MainActor.run {
-                guard self.sessions[sessionKey] === session,
-                      self.codexPermissionModeGenerations[sessionKey] == generation else { return }
-                session.updatePermissionMode(mode)
-            }
+        let resolve = dependencies.resolveCodexPermissionMode
+        refreshLatest(.permissionMode, session: session, sessionKey: sessionKey) {
+            resolve(transcriptPath)
+        } apply: { mode in
+            if let mode { session.updatePermissionMode(mode) }
         }
     }
 
     private func removeSession(_ sessionKey: ProviderSessionKey) {
         sessions.removeValue(forKey: sessionKey)
-        gitBranchGenerations.removeValue(forKey: sessionKey)
-        codexPermissionModeGenerations.removeValue(forKey: sessionKey)
-        claudeSessionNameGenerations.removeValue(forKey: sessionKey)
+        for kind in [RefreshKind.gitBranch, .sessionName, .permissionMode] {
+            refreshGenerations.removeValue(forKey: RefreshKey(session: sessionKey, kind: kind))
+        }
+        promptBackfillAttempted.remove(sessionKey)
         armedPullRequestInvalidations.removeValue(forKey: sessionKey)
         recomputeDisplaySessionNumbers()
         postActiveSessionCountChange()
@@ -571,8 +554,8 @@ final class SessionStore {
     }
 
     func resolveCodexThreadMetadata(_ requests: [CodexThreadMetadataRequest]) async -> [CodexThreadMetadataUpdate] {
-        let resolver = resolveCodexMetadata
-        let transcriptExists = codexTranscriptExists
+        let resolver = dependencies.resolveCodexMetadata
+        let transcriptExists = dependencies.codexTranscriptExists
         return await Task.detached(priority: .utility) {
             Self.makeCodexThreadMetadataUpdates(
                 requests: requests,
@@ -600,7 +583,7 @@ final class SessionStore {
     }
 
     func resolveCodexCompactionSignals(_ requests: [CodexCompactionSignalRequest]) async -> [CodexCompactionSignalUpdate] {
-        let resolver = resolveCodexCompactionSignals
+        let resolver = dependencies.resolveCodexCompactionSignals
         return await Task.detached(priority: .utility) {
             let signalsByThreadId = resolver(Array(Set(requests.map(\.threadId))))
             return requests.map { request in
@@ -665,278 +648,23 @@ final class SessionStore {
         sessions[sessionKey]
     }
 
-    @discardableResult
-    func answerPendingQuestions(
-        in sessionKey: ProviderSessionKey,
-        selectedOptionIndexesByQuestion: [Int: Int],
-        customAnswersByQuestion: [Int: String] = [:]
-    ) -> Bool {
-        guard let session = sessions[sessionKey],
-              let context = session.pendingQuestionResponseContext,
-              !session.pendingQuestions.isEmpty else {
-            return false
-        }
-
-        if context.kind == .permissionRequest {
-            return answerPermissionRequest(
-                session: session,
-                context: context,
-                selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion
-            )
-        }
-
-        var answers: [String: String] = [:]
-        for questionIndex in session.pendingQuestions.indices {
-            if let customAnswer = customAnswersByQuestion[questionIndex]?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !customAnswer.isEmpty {
-                let question = session.pendingQuestions[questionIndex]
-                answers[question.question] = customAnswer
-                continue
-            }
-
-            guard let optionIndex = selectedOptionIndexesByQuestion[questionIndex] else {
-                return false
-            }
-
-            let question = session.pendingQuestions[questionIndex]
-            guard question.options.indices.contains(optionIndex) else { return false }
-
-            let option = question.options[optionIndex]
-            guard !PendingQuestion.isFreeTextOptionLabel(option.label) else {
-                return false
-            }
-
-            answers[question.question] = option.label
-        }
-
-        guard let responseData = HookInteractionResponse.makeAskUserQuestionResponse(
-            hookEventName: context.hookEventName,
-            toolInput: context.toolInput,
-            answers: answers
-        ) else {
-            return false
-        }
-
-        guard HookInteractionResponseBroker.shared.submitResponse(
-            responseData,
-            for: context.requestId
-        ) else {
-            session.clearPendingQuestions()
-            session.updateTask(.idle)
-            return false
-        }
-
-        let answerTexts = session.pendingQuestions.indices.compactMap { answers[session.pendingQuestions[$0].question] }
-        let singleOption = session.pendingQuestions.count == 1 && customAnswersByQuestion[0] == nil ? selectedOptionIndexesByQuestion[0] : nil
-        session.recordAnswer(SessionAnswer(
-            id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: singleOption),
-            timestamp: Date(),
-            text: SessionAnswer.questionText(answers: answerTexts)
-        ))
-        session.clearPendingQuestions()
-        session.updateTask(.working)
-        return true
-    }
-
-    private func answerPermissionRequest(
-        session: SessionData,
-        context: PendingQuestionResponseContext,
-        selectedOptionIndexesByQuestion: [Int: Int],
-        by actor: ApprovalActor = .user
-    ) -> Bool {
-        guard selectedOptionIndexesByQuestion.count == 1,
-              let optionIndex = selectedOptionIndexesByQuestion[0],
-              let question = session.pendingQuestions.first,
-              question.options.indices.contains(optionIndex),
-              let decision = PermissionRequestDecision(optionLabel: question.options[optionIndex].label),
-              let responseData = HookInteractionResponse.makePermissionRequestResponse(
-                decision: decision,
-                hookEventName: context.hookEventName,
-                toolInput: context.toolInput,
-                permissionSuggestions: context.permissionSuggestions
-              ) else {
-            return false
-        }
-
-        guard HookInteractionResponseBroker.shared.submitResponse(
-            responseData,
-            for: context.requestId
-        ) else {
-            session.clearPendingQuestions()
-            session.updateTask(.idle)
-            return false
-        }
-
-        recordApprovalDecision(
-            session: session,
-            context: context,
-            decision: decision.approvalDecision,
-            by: actor,
-            optionIndex: optionIndex
-        )
-        session.clearPendingQuestions()
-        session.updateTask(.working)
-        return true
-    }
-
-    static func pendingPermissionSessions(from sessions: [SessionData]) -> [SessionData] {
-        sessions.filter { session in
-            !session.pendingQuestions.isEmpty &&
-            session.pendingQuestionResponseContext?.kind == .permissionRequest
-        }
-    }
-
-    static func approvableSafePermissionSessions(
-        from sessions: [SessionData],
-        excludedAccountKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
-        home: String = FileManager.default.homeDirectoryForCurrentUser.path
-    ) -> [SessionData] {
-        let pending = pendingPermissionSessions(from: sessions)
-        guard pending.count >= 2 else { return [] }
-
-        return pending.filter { session in
-            guard let context = session.pendingQuestionResponseContext else { return false }
-            if session.provider == .claude {
-                guard let configDirectory = session.claudeConfigDirectory else { return false }
-                let accountKey = ClaudeAccountStore.key(for: configDirectory)
-                guard !excludedAccountKeys.contains(accountKey) else { return false }
-            }
-            let classification = context.permissionRiskClassification(fallbackCwd: session.cwd, home: home)
-            return classification?.risk == .safe
-        }
-    }
-
-    @discardableResult
-    func approveAllSafePermissionRequests(
-        excludedAccountKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
-        home: String = FileManager.default.homeDirectoryForCurrentUser.path
-    ) -> Int {
-        let safeSessions = Self.approvableSafePermissionSessions(
-            from: sortedSessions,
-            excludedAccountKeys: excludedAccountKeys,
-            home: home
-        )
-        var approvedCount = 0
-        for session in safeSessions {
-            guard let context = session.pendingQuestionResponseContext,
-                  let allowOnceIndex = session.pendingQuestions.first?.options.firstIndex(where: {
-                      $0.label == PermissionRequestDecision.allowOnceLabel
-                  }) else {
-                continue
-            }
-            if answerPermissionRequest(
-                session: session,
-                context: context,
-                selectedOptionIndexesByQuestion: [0: allowOnceIndex],
-                by: .approveAll
-            ) {
-                approvedCount += 1
-            }
-        }
-        return approvedCount
-    }
-
-    @discardableResult
-    func cancelPendingQuestion(in sessionKey: ProviderSessionKey) -> Bool {
-        guard let session = sessions[sessionKey],
-              !session.pendingQuestions.isEmpty else {
-            return false
-        }
-
-        // .working only when the broker actually relays the deny back to the hook;
-        // otherwise Claude isn't waiting on us, so drop to .idle.
-        let context = session.pendingQuestionResponseContext
-        let denySubmitted: Bool
-        if let context,
-           let responseData = Self.cancellationResponse(for: context) {
-            denySubmitted = HookInteractionResponseBroker.shared.submitResponse(
-                responseData,
-                for: context.requestId
-            )
-        } else {
-            denySubmitted = false
-        }
-
-        if denySubmitted, let context, context.kind == .permissionRequest {
-            recordApprovalDecision(
-                session: session,
-                context: context,
-                decision: .deny,
-                by: .collapsed
-            )
-        }
-
-        session.clearPendingQuestions()
-        session.updateTask(denySubmitted ? .working : .idle)
-        return true
-    }
-
-    private func recordApprovalDecision(
-        session: SessionData,
-        context: PendingQuestionResponseContext,
-        decision: ApprovalDecision,
-        by actor: ApprovalActor,
-        optionIndex: Int? = nil
-    ) {
-        session.recordAnswer(SessionAnswer(
-            id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: optionIndex),
-            timestamp: Date(),
-            text: SessionAnswer.permissionText(decision: decision, tool: context.tool)
-        ))
-        let effectiveCwd = context.cwd.isEmpty ? session.cwd : context.cwd
-        let rawInput = context.toolInput?.mapValues(\.value)
-        let risk = PermissionRisk.classify(
-            tool: context.tool,
-            toolInput: rawInput,
-            cwd: effectiveCwd
-        ).risk
-        let summary = ApprovalLog.makeSummary(tool: context.tool, toolInput: rawInput)
-        approvalLog.append(ApprovalRecord(
-            time: Date(),
-            provider: session.provider,
-            sessionId: session.rawSessionId,
-            cwd: effectiveCwd,
-            tool: context.tool,
-            risk: risk,
-            decision: decision,
-            by: actor,
-            summary: summary
-        ))
-    }
-
-    private static func cancellationResponse(for context: PendingQuestionResponseContext) -> Data? {
-        switch context.kind {
-        case .askUserQuestion:
-            HookInteractionResponse.makeAskUserQuestionCancellationResponse(
-                hookEventName: context.hookEventName
-            )
-        case .permissionRequest:
-            HookInteractionResponse.makePermissionRequestResponse(
-                decision: .deny,
-                hookEventName: context.hookEventName,
-                toolInput: context.toolInput,
-                permissionSuggestions: context.permissionSuggestions
-            )
-        }
-    }
-
 #if DEBUG
     func setApprovalLogForTesting(_ log: ApprovalLog) {
-        approvalLog = log
+        dependencies.approvalLog = log
     }
 
     func refreshCodexThreadMetadataForTesting() -> [SessionData] {
         let updates = Self.makeCodexThreadMetadataUpdates(
             requests: codexThreadMetadataRequests(),
-            resolver: resolveCodexMetadata,
-            transcriptExists: codexTranscriptExists
+            resolver: dependencies.resolveCodexMetadata,
+            transcriptExists: dependencies.codexTranscriptExists
         )
         return applyCodexThreadMetadata(updates)
     }
 
     func refreshCodexCompactionSignalsForTesting() {
         let requests = codexCompactionSignalRequests()
-        let signalsByThreadId = resolveCodexCompactionSignals(Array(Set(requests.map(\.threadId))))
+        let signalsByThreadId = dependencies.resolveCodexCompactionSignals(Array(Set(requests.map(\.threadId))))
         let updates = requests.map { request in
             CodexCompactionSignalUpdate(
                 sessionKey: request.sessionKey,
@@ -947,7 +675,7 @@ final class SessionStore {
     }
 
     func setCodexMetadataResolverForTesting(_ resolver: @escaping @Sendable (String) -> CodexThreadMetadata?) {
-        resolveCodexMetadata = { transcriptPaths in
+        dependencies.resolveCodexMetadata = { transcriptPaths in
             var metadataByPath: [String: CodexThreadMetadata] = [:]
             for transcriptPath in transcriptPaths {
                 metadataByPath[transcriptPath] = resolver(transcriptPath)
@@ -959,95 +687,68 @@ final class SessionStore {
     func setCodexMetadataBatchResolverForTesting(
         _ resolver: @escaping @Sendable ([String]) -> [String: CodexThreadMetadata]
     ) {
-        resolveCodexMetadata = resolver
+        dependencies.resolveCodexMetadata = resolver
     }
 
     func setCodexTranscriptExistsForTesting(_ transcriptExists: @escaping @Sendable (String) -> Bool) {
-        codexTranscriptExists = transcriptExists
+        dependencies.codexTranscriptExists = transcriptExists
     }
 
     func setCodexCompactionSignalResolverForTesting(_ resolver: @escaping @Sendable ([String]) -> [String: CodexCompactionSignal]) {
-        resolveCodexCompactionSignals = resolver
+        dependencies.resolveCodexCompactionSignals = resolver
     }
 
     func setCodexPermissionModeResolverForTesting(_ resolver: @escaping @Sendable (String) -> String?) {
-        resolveCodexPermissionMode = resolver
+        dependencies.resolveCodexPermissionMode = resolver
     }
 
     func setGitPullRequestResolverForTesting(_ resolver: @escaping @Sendable (String, String) -> GitPullRequestLookup) {
-        resolveGitPullRequest = resolver
+        dependencies.resolveGitPullRequest = resolver
     }
 
     func setGitPullRequestCacheInvalidatorForTesting(_ invalidator: @escaping @Sendable (String) -> Void) {
-        invalidateGitPullRequestCache = invalidator
+        dependencies.invalidateGitPullRequestCache = invalidator
     }
 
     func setClaudeAccountObserverForTesting(_ observer: @escaping @MainActor (URL?, String?) -> Void) {
-        noteClaudeAccountSession = observer
+        dependencies.noteClaudeAccountSession = observer
     }
 
     func setLastUsedProviderRecorderForTesting(_ recorder: @escaping @MainActor (AgentProvider) -> Void) {
-        recordLastUsedProvider = recorder
+        dependencies.recordLastUsedProvider = recorder
     }
 
     func setClaudeSessionNameRecheckDelayForTesting(_ delay: Duration) {
-        claudeSessionNameRecheckDelay = delay
+        dependencies.claudeSessionNameRecheckDelay = delay
     }
 
     func setClaudeSessionNameResolverForTesting(_ resolver: @escaping @Sendable (Int, String, URL?) -> String?) {
-        resolveClaudeSessionName = resolver
+        dependencies.resolveClaudeSessionName = resolver
     }
 
     func setHostBundleIdentifierResolverForTesting(_ resolver: @escaping @MainActor (pid_t) -> String?) {
-        resolveHostBundleIdentifier = resolver
+        dependencies.resolveHostBundleIdentifier = resolver
     }
 
     func resetHostBundleIdentifierResolverForTesting() {
-        resolveHostBundleIdentifier = { processId in
-            TerminalJumpService.shared.hostBundleIdentifier(hosting: processId)
-        }
+        dependencies.resolveHostBundleIdentifier = SessionStoreDependencies.live.resolveHostBundleIdentifier
     }
 
     func setGitRefreshIntervalForTesting(_ interval: Duration) {
-        gitRefreshInterval = interval
+        dependencies.gitRefreshInterval = interval
         gitRefreshTask?.cancel()
         gitRefreshTask = nil
     }
 
     func resetTestingHooks() {
-        gitRefreshInterval = .seconds(30)
+        dependencies = .live
         gitRefreshTask?.cancel()
         gitRefreshTask = nil
-        resolveCodexPermissionMode = { transcriptPath in
-            CodexPermissionModeReader.shared.mode(forTranscriptAt: transcriptPath)
-        }
-        resolveGitPullRequest = { branch, cwd in
-            GitPullRequestResolver.shared.lookup(forBranch: branch, repositoryAt: cwd)
-        }
-        invalidateGitPullRequestCache = { cwd in
-            GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)
-        }
-        resolveCodexMetadata = { transcriptPaths in
-            CodexThreadMetadataResolver.metadata(forTranscriptPaths: transcriptPaths)
-        }
-        resolveCodexCompactionSignals = { threadIds in
-            CodexCompactionSignalResolver.latestSignals(threadIds: threadIds)
-        }
-        codexTranscriptExists = { transcriptPath in
-            FileManager.default.fileExists(atPath: transcriptPath)
-        }
-        resolveClaudeSessionName = { processId, sessionId, directory in
-            ClaudeSessionNameReader.name(forProcessId: processId, sessionId: sessionId, in: directory)
-        }
-        claudeSessionNameRecheckDelay = Self.defaultClaudeSessionNameRecheckDelay
-        noteClaudeAccountSession = { directory, configDir in
-            ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
-        }
-        recordLastUsedProvider = Self.persistLastUsedProvider
+        promptBackfillAttempted.removeAll()
     }
 #endif
 
-    private static func persistLastUsedProvider(_ provider: AgentProvider) {
+    fileprivate static func persistLastUsedProvider(_ provider: AgentProvider) {
         if AppSettings.lastUsedAgentProvider != provider {
             AppSettings.lastUsedAgentProvider = provider
         }
@@ -1082,107 +783,6 @@ final class SessionStore {
         displaySessionNumbersById = displayNumbers
     }
 
-    private static func parseQuestions(from toolInput: [String: AnyCodable]?) -> [PendingQuestion] {
-        guard let input = toolInput?.mapValues({ $0.value }),
-              let questions = input["questions"] as? [[String: Any]] else { return [] }
-
-        return questions.compactMap { q in
-            guard let questionText = q["question"] as? String else { return nil }
-            let header = q["header"] as? String
-            let rawOptions = q["options"] as? [[String: Any]] ?? []
-            let options = rawOptions.compactMap { opt -> (label: String, description: String?)? in
-                guard let label = opt["label"] as? String else { return nil }
-                return (label: label, description: opt["description"] as? String)
-            }
-            return PendingQuestion(
-                question: questionText,
-                header: header,
-                options: Self.optionsWithFreeTextChoice(options)
-            )
-        }
-    }
-
-    private static func optionsWithFreeTextChoice(
-        _ options: [(label: String, description: String?)]
-    ) -> [(label: String, description: String?)] {
-        let regularOptions = options.filter { !PendingQuestion.isFreeTextOptionLabel($0.label) }
-        return regularOptions + [(label: PendingQuestion.freeTextOptionLabel, description: nil)]
-    }
-
-    private static func buildQuestionResponseContext(
-        for event: HookEvent,
-        kind: PendingQuestionResponseContext.Kind
-    ) -> PendingQuestionResponseContext? {
-        guard event.provider == .claude,
-              let requestId = event.interactionRequestId else {
-            return nil
-        }
-
-        return PendingQuestionResponseContext(
-            requestId: requestId,
-            hookEventName: event.event.rawValue,
-            tool: event.tool,
-            toolInput: event.toolInput,
-            permissionSuggestions: event.permissionSuggestions,
-            cwd: event.cwd,
-            kind: kind
-        )
-    }
-
-    private static let localSlashCommands: Set<String> = [
-        "/clear", "/help", "/cost", "/status",
-        "/vim", "/fast", "/model", "/login", "/logout",
-    ]
-
-    static func isLocalSlashCommand(_ prompt: String?) -> Bool {
-        guard let prompt, prompt.hasPrefix("/") else { return false }
-        let command = String(prompt.prefix(while: { !$0.isWhitespace }))
-        return localSlashCommands.contains(command)
-    }
-
-    private static func buildPermissionQuestion(
-        provider: AgentProvider,
-        tool: String?,
-        toolInput: [String: AnyCodable]?,
-        permissionSuggestions: [AnyCodable]?
-    ) -> PendingQuestion {
-        let toolName = tool ?? String(localized: "Tool", comment: "Stands in for the tool's name in a permission request that doesn't give one.")
-        let input = toolInput?.mapValues { $0.value }
-        let description = Self.permissionQuestionText(provider: provider, tool: tool, toolInput: input)
-        var options: [(label: String, description: String?)] = [
-            (label: PermissionRequestDecision.allowOnceLabel, description: nil),
-        ]
-        if HookInteractionResponse.hasRememberablePermissionSuggestion(permissionSuggestions) {
-            options.append((
-                label: PermissionRequestDecision.allowAndRememberLabel,
-                description: HookInteractionResponse.rememberedRuleDescription(permissionSuggestions)
-            ))
-        }
-        options.append((label: PermissionRequestDecision.denyLabel, description: nil))
-
-        return PendingQuestion(
-            question: description ?? String(localized: "\(toolName) wants to proceed", comment: "A permission request for a tool call; the argument is the tool's name."),
-            header: tool.map { String(localized: "Permission Request") + " · " + $0 } ?? String(localized: "Permission Request"),
-            options: options,
-            planPreview: tool == "ExitPlanMode" ? (input?["plan"] as? String) : nil,
-            diffPreview: DiffPeek.lines(tool: tool, toolInput: input)
-        )
-    }
-
-    private static func permissionQuestionText(
-        provider: AgentProvider,
-        tool: String?,
-        toolInput: [String: Any]?
-    ) -> String? {
-        if provider == .codex,
-           let justification = toolInput?["justification"] as? String,
-           !justification.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return justification
-        }
-
-        return SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
-    }
-
     private static let anonymousHelperPrefix = "anon:"
 
     private static func helperIdentifier(for event: HookEvent) -> String? {
@@ -1200,689 +800,39 @@ final class SessionStore {
     }
 }
 
-nonisolated struct CodexThreadMetadata: Sendable, Equatable {
-    let title: String?
-    let archived: Bool
-}
-
-nonisolated struct CodexThreadMetadataRequest: Sendable, Equatable {
-    let sessionKey: ProviderSessionKey
-    let transcriptPath: String
-}
-
-nonisolated struct CodexThreadMetadataUpdate: Sendable, Equatable {
-    let sessionKey: ProviderSessionKey
-    let transcriptPath: String
-    let metadata: CodexThreadMetadata?
-    let transcriptExists: Bool
-}
-
-nonisolated struct CodexCompactionSignal: Sendable, Equatable {
-    let observedAt: Date
-    let totalUsageTokens: Int
-    let estimatedTokenCount: Int?
-    let autoCompactLimit: Int
-    let tokenLimitReached: Bool
-}
-
-nonisolated struct CodexCompactionSignalRequest: Sendable, Equatable {
-    let sessionKey: ProviderSessionKey
-    let threadId: String
-}
-
-nonisolated struct CodexCompactionSignalUpdate: Sendable, Equatable {
-    let sessionKey: ProviderSessionKey
-    let signal: CodexCompactionSignal?
-}
-
-nonisolated final class CodexSQLiteURLCache: Sendable {
-    private struct Entry {
-        let url: URL
-        let cachedAt: Date
+struct SessionStoreDependencies {
+    var resolveCodexMetadata: @Sendable ([String]) -> [String: CodexThreadMetadata] = { transcriptPaths in
+        CodexThreadMetadataResolver.metadata(forTranscriptPaths: transcriptPaths)
     }
-
-    static let shared = CodexSQLiteURLCache(
-        ttl: 60,
-        list: { CodexFileSystem.scanLatestSQLiteURL(prefix: $0) },
-        fileExists: { FileManager.default.fileExists(atPath: $0.path) },
-        now: { Date() }
-    )
-
-    private let ttl: TimeInterval
-    private let list: @Sendable (String) -> URL?
-    private let fileExists: @Sendable (URL) -> Bool
-    private let now: @Sendable () -> Date
-    private let entries = OSAllocatedUnfairLock<[String: Entry]>(initialState: [:])
-
-    init(
-        ttl: TimeInterval,
-        list: @escaping @Sendable (String) -> URL?,
-        fileExists: @escaping @Sendable (URL) -> Bool,
-        now: @escaping @Sendable () -> Date
-    ) {
-        self.ttl = ttl
-        self.list = list
-        self.fileExists = fileExists
-        self.now = now
+    var resolveCodexCompactionSignals: @Sendable ([String]) -> [String: CodexCompactionSignal] = { threadIds in
+        CodexCompactionSignalResolver.latestSignals(threadIds: threadIds)
     }
-
-    func url(prefix: String) -> URL? {
-        let currentTime = now()
-        if let entry = entries.withLock({ $0[prefix] }),
-           currentTime.timeIntervalSince(entry.cachedAt) < ttl,
-           fileExists(entry.url) {
-            return entry.url
-        }
-
-        let resolved = list(prefix)
-        entries.withLock { state in
-            state[prefix] = resolved.map { Entry(url: $0, cachedAt: currentTime) }
-        }
-        return resolved
+    var codexTranscriptExists: @Sendable (String) -> Bool = { transcriptPath in
+        FileManager.default.fileExists(atPath: transcriptPath)
     }
-}
-
-nonisolated enum CodexFileSystem {
-    static let sqliteSeparator = "\u{1F}"
-
-    private static var codexDirectoryURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".codex", isDirectory: true)
+    var resolveCodexPermissionMode: @Sendable (String) -> String? = { transcriptPath in
+        CodexPermissionModeReader.shared.mode(forTranscriptAt: transcriptPath)
     }
-
-    static func latestSQLiteURL(prefix: String) -> URL? {
-        CodexSQLiteURLCache.shared.url(prefix: prefix)
+    var resolveGitPullRequest: @Sendable (String, String) -> GitPullRequestLookup = { branch, cwd in
+        GitPullRequestResolver.shared.lookup(forBranch: branch, repositoryAt: cwd)
     }
-
-    static func scanLatestSQLiteURL(prefix: String) -> URL? {
-        guard let entries = try? FileManager.default.contentsOfDirectory(
-            at: codexDirectoryURL,
-            includingPropertiesForKeys: nil
-        ) else {
-            return nil
-        }
-
-        return entries.compactMap { url -> (version: Int, url: URL)? in
-            let name = url.deletingPathExtension().lastPathComponent
-            guard name.hasPrefix(prefix),
-                  url.pathExtension == "sqlite",
-                  let version = Int(name.dropFirst(prefix.count)) else {
-                return nil
-            }
-            return (version, url)
-        }
-        .max { lhs, rhs in lhs.version < rhs.version }?
-        .url
+    var resolveHostBundleIdentifier: @MainActor (pid_t) -> String? = { processId in
+        TerminalJumpService.shared.hostBundleIdentifier(hosting: processId)
     }
-
-    static func runSQLite(query: String, databasePath: String, readOnly: Bool = false) -> String? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-        process.arguments = (readOnly ? ["-readonly"] : [])
-            + ["-batch", "-noheader", "-separator", sqliteSeparator, databasePath, query]
-
-        let stdoutPipe = Pipe()
-        process.standardOutput = stdoutPipe
-        process.standardError = FileHandle.nullDevice
-
-        do {
-            try process.run()
-        } catch {
-            return nil
-        }
-
-        // Drain stdout before waiting so sqlite3 cannot block on a full pipe
-        // while Notchi waits for the process to exit.
-        let data = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-
-        guard process.terminationStatus == 0 else {
-            return nil
-        }
-
-        let output = String(data: data, encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-
-        return output?.isEmpty == false ? output : nil
+    var resolveClaudeSessionName: @Sendable (Int, String, URL?) -> String? = { processId, sessionId, directory in
+        ClaudeSessionNameReader.name(forProcessId: processId, sessionId: sessionId, in: directory)
     }
-}
-
-nonisolated enum HookInteractionRequest {
-    static let responseWaitTimeout: TimeInterval = 300
-
-    // PermissionRequest events lack a tool_use_id, so this method may generate
-    // a fresh fallback id. Store the result on HookEvent instead of
-    // recomputing it later.
-    static func id(for envelope: AgentHookEnvelope) -> String? {
-        guard envelope.provider == .claude,
-              let event = NormalizedAgentEvent.claudeEvent(named: envelope.event) else {
-            return nil
-        }
-
-        let toolUseId: String
-        switch event {
-        case .permissionRequest:
-            toolUseId = envelope.toolUseId ?? UUID().uuidString
-        default:
-            return nil
-        }
-
-        return id(
-            provider: envelope.provider,
-            rawSessionId: envelope.sessionId,
-            hookEventName: envelope.event,
-            toolUseId: toolUseId
-        )
+    var invalidateGitPullRequestCache: @Sendable (String) -> Void = { cwd in
+        GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)
     }
-
-    static func id(
-        provider: AgentProvider,
-        rawSessionId: String,
-        hookEventName: String,
-        toolUseId: String
-    ) -> String {
-        [
-            provider.rawValue,
-            rawSessionId,
-            hookEventName,
-            toolUseId,
-        ].joined(separator: ":")
+    var noteClaudeAccountSession: @MainActor (URL?, String?) -> Void = { directory, configDir in
+        ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
     }
-}
-
-nonisolated final class HookInteractionResponseBroker: @unchecked Sendable {
-    static let shared = HookInteractionResponseBroker()
-
-    private let condition = NSCondition()
-    private var pendingRequestIds: Set<String> = []
-    private var responsesByRequestId: [String: Data] = [:]
-    private var abandonedRequestIds: Set<String> = []
-
-    /// Call before the event reaches the main actor, so an abandon that beats the waiter isn't dropped.
-    func registerRequest(_ requestId: String) {
-        condition.lock()
-        defer { condition.unlock() }
-        pendingRequestIds.insert(requestId)
-    }
-
-    func waitForResponse(requestId: String, timeout: TimeInterval) -> Data? {
-        let deadline = Date().addingTimeInterval(timeout)
-
-        condition.lock()
-        pendingRequestIds.insert(requestId)
-        defer {
-            pendingRequestIds.remove(requestId)
-            responsesByRequestId.removeValue(forKey: requestId)
-            abandonedRequestIds.remove(requestId)
-            condition.unlock()
-        }
-
-        while responsesByRequestId[requestId] == nil, !abandonedRequestIds.contains(requestId), Date() < deadline {
-            condition.wait(until: deadline)
-        }
-
-        return responsesByRequestId[requestId]
-    }
-
-    /// Stops waiting on a request the agent resolved without notchi. An answer already submitted still
-    /// wins, because the waiter returns a stored response before it checks for an abandon.
-    func abandonWait(requestId: String) {
-        condition.lock()
-        defer { condition.unlock() }
-
-        guard pendingRequestIds.contains(requestId) else { return }
-        abandonedRequestIds.insert(requestId)
-        condition.broadcast()
-    }
-
-    @discardableResult
-    func submitResponse(_ response: Data, for requestId: String) -> Bool {
-        condition.lock()
-        defer { condition.unlock() }
-
-        guard pendingRequestIds.contains(requestId), !abandonedRequestIds.contains(requestId) else { return false }
-        responsesByRequestId[requestId] = response
-        condition.broadcast()
-        return true
-    }
-
-#if DEBUG
-    func isWaitingForResponse(requestId: String) -> Bool {
-        condition.lock()
-        defer { condition.unlock() }
-        return pendingRequestIds.contains(requestId)
-    }
-#endif
-}
-
-nonisolated enum PermissionRequestDecision {
-    // Answers are matched by label, which works localized because the card stores these same values.
-    static let allowOnceLabel = String(localized: "Yes", comment: "Allows a tool call once.")
-    static let allowAndRememberLabel = String(localized: "Yes, and don't ask again", comment: "Allows a tool call and remembers the choice.")
-    static let denyLabel = String(localized: "No", comment: "Denies a tool call.")
-
-    case allowOnce
-    case allowAndRemember
-    case deny
-
-    var approvalDecision: ApprovalDecision {
-        switch self {
-        case .allowOnce: .allow
-        case .allowAndRemember: .allowRemember
-        case .deny: .deny
-        }
-    }
-
-    init?(optionLabel: String) {
-        switch optionLabel {
-        case Self.allowOnceLabel:
-            self = .allowOnce
-        case Self.allowAndRememberLabel:
-            self = .allowAndRemember
-        case Self.denyLabel:
-            self = .deny
-        default:
-            return nil
-        }
-    }
-}
-
-nonisolated enum HookInteractionResponse {
-    private static let userCanceledQuestionReason = "Question canceled by user."
-
-    static func makeAskUserQuestionResponse(
-        hookEventName: String,
-        toolInput: [String: AnyCodable]?,
-        answers: [String: String]
-    ) -> Data? {
-        var updatedInput = recursivelyUnwrapped(toolInput) as? [String: Any] ?? [:]
-        var updatedAnswers = updatedInput["answers"] as? [String: Any] ?? [:]
-        for (question, answer) in answers {
-            updatedAnswers[question] = answer
-        }
-        updatedInput["answers"] = updatedAnswers
-
-        let output: [String: Any]
-        if hookEventName == NormalizedAgentEvent.permissionRequest.rawValue {
-            // Claude versions observed in the wild can surface AskUserQuestion
-            // through PermissionRequest; keep the matching response shape.
-            output = [
-                "hookSpecificOutput": [
-                    "hookEventName": hookEventName,
-                    "decision": [
-                        "behavior": "allow",
-                        "updatedInput": updatedInput,
-                    ],
-                ],
-            ]
-        } else {
-            output = [
-                "hookSpecificOutput": [
-                    "hookEventName": hookEventName,
-                    "permissionDecision": "allow",
-                    "updatedInput": updatedInput,
-                ],
-            ]
-        }
-
-        return try? JSONSerialization.data(withJSONObject: output)
-    }
-
-    static func makeAskUserQuestionCancellationResponse(hookEventName: String) -> Data? {
-        let output: [String: Any]
-        if hookEventName == NormalizedAgentEvent.permissionRequest.rawValue {
-            // PermissionRequest has a distinct deny shape from PreToolUse.
-            output = [
-                "hookSpecificOutput": [
-                    "hookEventName": hookEventName,
-                    "decision": [
-                        "behavior": "deny",
-                        "message": userCanceledQuestionReason,
-                        "interrupt": false,
-                    ],
-                ],
-            ]
-        } else {
-            output = [
-                "hookSpecificOutput": [
-                    "hookEventName": hookEventName,
-                    "permissionDecision": "deny",
-                    "permissionDecisionReason": userCanceledQuestionReason,
-                ],
-            ]
-        }
-
-        return try? JSONSerialization.data(withJSONObject: output)
-    }
-
-    static func makePermissionRequestResponse(
-        decision: PermissionRequestDecision,
-        hookEventName: String,
-        toolInput: [String: AnyCodable]?,
-        permissionSuggestions: [AnyCodable]?
-    ) -> Data? {
-        let hookDecision: [String: Any]
-        switch decision {
-        case .allowOnce:
-            hookDecision = [
-                "behavior": "allow",
-                "updatedInput": recursivelyUnwrapped(toolInput) as? [String: Any] ?? [:],
-            ]
-        case .allowAndRemember:
-            guard let permissionUpdate = preferredPermissionUpdate(from: permissionSuggestions) else {
-                return nil
-            }
-            hookDecision = [
-                "behavior": "allow",
-                "updatedInput": recursivelyUnwrapped(toolInput) as? [String: Any] ?? [:],
-                "updatedPermissions": [permissionUpdate],
-            ]
-        case .deny:
-            hookDecision = [
-                "behavior": "deny",
-                "message": "User denied this action.",
-                "interrupt": false,
-            ]
-        }
-
-        let output: [String: Any] = [
-            "hookSpecificOutput": [
-                "hookEventName": hookEventName,
-                "decision": hookDecision,
-            ],
-        ]
-
-        return try? JSONSerialization.data(withJSONObject: output)
-    }
-
-    static func hasRememberablePermissionSuggestion(_ suggestions: [AnyCodable]?) -> Bool {
-        preferredPermissionUpdate(from: suggestions) != nil
-    }
-
-    /// What "don't ask again" will remember, for the option's secondary line.
-    static func rememberedRuleDescription(_ suggestions: [AnyCodable]?) -> String? {
-        guard let update = preferredPermissionUpdate(from: suggestions) else { return nil }
-        let rules = (update["rules"] as? [[String: Any]] ?? []).compactMap { rule -> String? in
-            guard let tool = rule["toolName"] as? String else { return nil }
-            guard let content = rule["ruleContent"] as? String, !content.isEmpty else { return tool }
-            return "\(tool)(\(content))"
-        }.joined(separator: ", ")
-        guard !rules.isEmpty else { return nil }
-        switch update["destination"] as? String {
-        case "localSettings": return String(localized: "Allows \(rules) in this project, for you only", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
-        case "projectSettings": return String(localized: "Allows \(rules) in this project, for everyone", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
-        case "userSettings": return String(localized: "Allows \(rules) in every project", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
-        default: return String(localized: "Allows \(rules) for this session", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
-        }
-    }
-
-    private static func preferredPermissionUpdate(from suggestions: [AnyCodable]?) -> [String: Any]? {
-        guard let suggestions = recursivelyUnwrapped(suggestions) as? [[String: Any]] else { return nil }
-
-        return suggestions.first { suggestion in
-            suggestion["behavior"] as? String == "allow"
-                && suggestion["destination"] as? String == "localSettings"
-        } ?? suggestions.first { suggestion in
-            suggestion["behavior"] as? String == "allow"
-        }
-    }
-
-    private static func recursivelyUnwrapped(_ value: Any?) -> Any {
-        switch value {
-        case nil:
-            return NSNull()
-        case let value as AnyCodable:
-            return recursivelyUnwrapped(value.value)
-        case let dict as [String: AnyCodable]:
-            return dict.mapValues { recursivelyUnwrapped($0) }
-        case let dict as [String: Any]:
-            return dict.mapValues { recursivelyUnwrapped($0) }
-        case let array as [AnyCodable]:
-            return array.map { recursivelyUnwrapped($0) }
-        case let array as [Any]:
-            return array.map { recursivelyUnwrapped($0) }
-        default:
-            return value ?? NSNull()
-        }
-    }
-}
-
-nonisolated enum CodexThreadMetadataResolver {
-    private static var stateURL: URL? {
-        CodexFileSystem.latestSQLiteURL(prefix: "state_")
-    }
-
-    // WHY: One sqlite3 spawn resolves every tracked session; the monitor loop
-    // calls this on a 5s cadence, so per-session spawns multiply quickly.
-    static func metadata(forTranscriptPaths transcriptPaths: [String]) -> [String: CodexThreadMetadata] {
-        let requestedPaths = transcriptPaths.filter {
-            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        guard !requestedPaths.isEmpty,
-              let stateURL,
-              FileManager.default.fileExists(atPath: stateURL.path) else {
-            return [:]
-        }
-
-        let query = threadsQuery(matchingTranscriptPaths: requestedPaths)
-        guard let output = CodexFileSystem.runSQLite(query: query, databasePath: stateURL.path) else {
-            return [:]
-        }
-
-        return metadata(fromSQLiteOutput: output, matchingTranscriptPaths: requestedPaths)
-    }
-
-    static func metadata(
-        fromSQLiteOutput output: String,
-        matchingTranscriptPaths transcriptPaths: [String]
-    ) -> [String: CodexThreadMetadata] {
-        var metadataByPath: [String: CodexThreadMetadata] = [:]
-        for transcriptPath in transcriptPaths {
-            let trimmedPath = transcriptPath.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmedPath.isEmpty else { continue }
-            metadataByPath[transcriptPath] = metadata(
-                fromSQLiteOutput: output,
-                matchingTranscriptPath: trimmedPath
-            )
-        }
-        return metadataByPath
-    }
-
-    // WHY: Dumping every thread row makes the periodic monitor loop re-parse the
-    // whole table; filtering in SQLite keeps the output to the tracked sessions'
-    // row(s) while still resolving every session in one sqlite invocation.
-    static func threadsQuery(matchingTranscriptPaths transcriptPaths: [String]) -> String {
-        let trimmedPaths = transcriptPaths
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        let rolloutLiterals = trimmedPaths.map { "'\(sqlEscaped($0))'" }
-        let threadIdLiterals = trimmedPaths.compactMap(codexThreadId).map { "'\(sqlEscaped($0))'" }
-
-        var conditions = ["rollout_path IN (\(rolloutLiterals.joined(separator: ", ")))"]
-        if !threadIdLiterals.isEmpty {
-            conditions.append("id IN (\(threadIdLiterals.joined(separator: ", ")))")
-        }
-
-        return "SELECT id, rollout_path, hex(title), archived FROM threads " +
-            "WHERE \(conditions.joined(separator: " OR "));"
-    }
-
-    private static func sqlEscaped(_ value: String) -> String {
-        value.replacingOccurrences(of: "'", with: "''")
-    }
-
-    static func metadata(fromSQLiteOutput output: String, matchingTranscriptPath transcriptPath: String) -> CodexThreadMetadata? {
-        let threadId = codexThreadId(from: transcriptPath)
-
-        for row in output.split(separator: "\n", omittingEmptySubsequences: false) {
-            let parts = row.split(separator: Character(CodexFileSystem.sqliteSeparator), omittingEmptySubsequences: false)
-            guard parts.count >= 4 else { continue }
-
-            let rowId = String(parts[0])
-            let rolloutPath = String(parts[1])
-            let matchesThreadId = threadId.map { $0 == rowId } ?? false
-            guard rolloutPath == transcriptPath || matchesThreadId else { continue }
-
-            let title = decodeHexString(String(parts[2]))?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let archived = String(parts[3]).trimmingCharacters(in: .whitespacesAndNewlines) != "0"
-
-            return CodexThreadMetadata(
-                title: title?.isEmpty == false ? title : nil,
-                archived: archived
-            )
-        }
-
-        return nil
-    }
-
-    private static func codexThreadId(from transcriptPath: String) -> String? {
-        let fileName = URL(fileURLWithPath: transcriptPath).deletingPathExtension().lastPathComponent
-        let components = fileName.split(separator: "-")
-        guard components.count >= 5 else { return nil }
-
-        let idComponents = components.suffix(5)
-        let id = idComponents.joined(separator: "-")
-        return id.count == 36 ? id : nil
-    }
-
-    private static func decodeHexString(_ hexString: String) -> String? {
-        guard !hexString.isEmpty, hexString.count.isMultiple(of: 2) else { return nil }
-
-        var bytes: [UInt8] = []
-        bytes.reserveCapacity(hexString.count / 2)
-
-        var index = hexString.startIndex
-        while index < hexString.endIndex {
-            let nextIndex = hexString.index(index, offsetBy: 2)
-            guard let byte = UInt8(hexString[index..<nextIndex], radix: 16) else {
-                return nil
-            }
-            bytes.append(byte)
-            index = nextIndex
-        }
-
-        return String(bytes: bytes, encoding: .utf8)
-    }
-}
-
-// WHY: Codex does not currently emit a documented compaction hook, and the
-// rollout JSONL exposes token counts but not a stable "compacting" state. Until
-// there is a public event, use Codex's local token-usage log as a best-effort
-// internal signal and fail closed if its shape changes.
-nonisolated enum CodexCompactionSignalResolver {
-    private static var logsURL: URL? {
-        CodexFileSystem.latestSQLiteURL(prefix: "logs_")
-    }
-
-    static func latestSignals(threadIds: [String]) -> [String: CodexCompactionSignal] {
-        let validThreadIds = Array(Set(threadIds.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }))
-            .filter { UUID(uuidString: $0) != nil }
-
-        guard !validThreadIds.isEmpty,
-              let logsURL,
-              FileManager.default.fileExists(atPath: logsURL.path) else {
-            return [:]
-        }
-
-        let threadIdList = validThreadIds
-            .map { "'\($0.replacingOccurrences(of: "'", with: "''"))'" }
-            .joined(separator: ", ")
-        let query = """
-        SELECT thread_id, ts, ts_nanos, feedback_log_body
-        FROM (
-            SELECT thread_id, ts, ts_nanos, feedback_log_body,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY thread_id
-                       ORDER BY ts DESC, ts_nanos DESC, id DESC
-                   ) AS row_number
-            FROM logs
-            WHERE thread_id IN (\(threadIdList))
-              AND target = 'codex_core::session::turn'
-              AND feedback_log_body LIKE '%post sampling token usage%'
-        )
-        WHERE row_number = 1;
-        """
-
-        guard let output = CodexFileSystem.runSQLite(query: query, databasePath: logsURL.path) else {
-            return [:]
-        }
-
-        return latestSignals(fromSQLiteOutput: output)
-    }
-
-    static func latestSignals(fromSQLiteOutput output: String) -> [String: CodexCompactionSignal] {
-        var signals: [String: CodexCompactionSignal] = [:]
-
-        for row in output.split(separator: "\n", omittingEmptySubsequences: true) {
-            let parts = row.split(separator: Character(CodexFileSystem.sqliteSeparator), maxSplits: 3, omittingEmptySubsequences: false)
-            guard parts.count == 4,
-                  UUID(uuidString: String(parts[0])) != nil,
-                  let seconds = TimeInterval(String(parts[1])),
-                  let nanoseconds = TimeInterval(String(parts[2])),
-                  let signal = parseLogBody(
-                    String(parts[3]),
-                    observedAt: Date(timeIntervalSince1970: seconds + (nanoseconds / 1_000_000_000))
-                  ) else {
-                continue
-            }
-
-            signals[String(parts[0])] = signal
-        }
-
-        return signals
-    }
-
-    private static func parseLogBody(_ body: String, observedAt: Date) -> CodexCompactionSignal? {
-        guard let totalUsageTokens = intValue(named: "total_usage_tokens", in: body),
-              let autoCompactLimit = intValue(named: "auto_compact_limit", in: body),
-              let tokenLimitReached = boolValue(named: "token_limit_reached", in: body) else {
-            return nil
-        }
-
-        return CodexCompactionSignal(
-            observedAt: observedAt,
-            totalUsageTokens: totalUsageTokens,
-            estimatedTokenCount: optionalIntValue(named: "estimated_token_count", in: body),
-            autoCompactLimit: autoCompactLimit,
-            tokenLimitReached: tokenLimitReached
-        )
-    }
-
-    private static func intValue(named name: String, in text: String) -> Int? {
-        guard let range = text.range(
-            of: "\\b\(name)=([0-9]+)",
-            options: .regularExpression
-        ) else {
-            return nil
-        }
-
-        let value = text[range].dropFirst(name.count + 1)
-        return Int(value)
-    }
-
-    private static func optionalIntValue(named name: String, in text: String) -> Int? {
-        guard let range = text.range(
-            of: "\\b\(name)=Some\\(([0-9]+)\\)",
-            options: .regularExpression
-        ) else {
-            return nil
-        }
-
-        let matched = text[range]
-        let prefix = "\(name)=Some("
-        return Int(matched.dropFirst(prefix.count).dropLast())
-    }
-
-    private static func boolValue(named name: String, in text: String) -> Bool? {
-        guard let range = text.range(
-            of: "\\b\(name)=(true|false)",
-            options: .regularExpression
-        ) else {
-            return nil
-        }
-
-        return text[range].hasSuffix("true")
-    }
-
+    var recordLastUsedProvider: @MainActor (AgentProvider) -> Void = SessionStore.persistLastUsedProvider
+    var approvalLog: ApprovalLog = .shared
+    // T3 Code names a thread about a second after its first reply; reading again after a reply catches that.
+    var claudeSessionNameRecheckDelay: Duration = .seconds(3)
+    var gitRefreshInterval: Duration = .seconds(30)
+
+    static var live: SessionStoreDependencies { SessionStoreDependencies() }
 }

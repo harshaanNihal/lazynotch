@@ -30,6 +30,29 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(recordedProviders, expectedProviders)
     }
 
+    func testRevivedClaudeSessionBackfillsItsPromptAgain() async throws {
+        let transcript = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SessionStoreBackfill-\(UUID().uuidString).jsonl")
+        try #"{"type":"user","message":{"role":"user","content":"revive me"}}"#
+            .appending("\n")
+            .write(to: transcript, atomically: true, encoding: .utf8)
+        addTeardownBlock { try? FileManager.default.removeItem(at: transcript) }
+        let sessionId = "backfill-revive-\(UUID().uuidString)"
+        func tool() -> HookEvent {
+            makeEvent(sessionId: sessionId, transcriptPath: transcript.path, event: .preToolUse, status: "running_tool", tool: "Read")
+        }
+
+        let first = SessionStore.shared.process(tool())
+        let firstFilled = await waitUntil(timeout: 1) { first.lastUserPrompt == "revive me" }
+        XCTAssertTrue(firstFilled)
+
+        SessionStore.shared.dismissSession(first.sessionKey)
+        let revived = SessionStore.shared.process(tool())
+        XCTAssertNil(revived.lastUserPrompt)
+        let refilled = await waitUntil(timeout: 1) { revived.lastUserPrompt == "revive me" }
+        XCTAssertTrue(refilled)
+    }
+
     func testCodexPermissionModeComesFromRolloutNotHookPayload() async throws {
         let rollout = FileManager.default.temporaryDirectory
             .appendingPathComponent("SessionStoreCodexMode-\(UUID().uuidString).jsonl")
