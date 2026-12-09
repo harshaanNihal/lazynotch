@@ -140,6 +140,17 @@ terminal = {
     )
     if value
 }
+if terminal.get('TERM_PROGRAM') == 'Apple_Terminal':
+    # Terminal.app has no per-tab env id, so record the tty of the shell that launched this hook.
+    try:
+        import subprocess
+        tty_name = subprocess.check_output(
+            ['ps', '-o', 'tty=', '-p', str(os.getppid())], text=True, timeout=1
+        ).strip()
+        if tty_name.startswith('ttys'):
+            terminal['NOTCHDECK_TTY'] = '/dev/' + tty_name
+    except Exception:
+        pass
 if terminal:
     output['terminal'] = terminal
 

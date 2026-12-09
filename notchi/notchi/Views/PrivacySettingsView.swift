@@ -68,6 +68,7 @@ struct PrivacySettingsView: View {
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
+    @AppStorage(AppSettings.controlTerminalTabsKey) private var controlTerminalTabs = true
     @State private var showingUninstallConfirmation = false
     @State private var showingRemoveHooksConfirmation = false
     @State private var uninstallReport: UninstallReport?
@@ -124,6 +125,7 @@ struct PrivacySettingsView: View {
             readReceipt(showHooklessAgents, String(localized: "\(ProcessDiscoveryService.shared.agents.count) found"))
             hooklessAgentActivityRow
             agentToolsRow
+            terminalTabsRow
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
@@ -251,6 +253,10 @@ struct PrivacySettingsView: View {
             readHooklessAgentActivity.toggle()
             ProcessDiscoveryService.shared.refreshForActivityOptInChange(enabled: readHooklessAgentActivity)
         })
+    }
+
+    private var terminalTabsRow: some View {
+        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab (asks for Automation permission once)", showsStateText: true, isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
     }
 
     private var agentToolsRow: some View {

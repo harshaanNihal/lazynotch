@@ -49,7 +49,7 @@ final class TerminalBackendsTests: XCTestCase {
         onlyIterm.removeValue(forKey: "WEZTERM_UNIX_SOCKET")
         XCTAssertEqual(
             TerminalBackends.target(herdrPaneId: nil, terminal: onlyIterm, isValidSocket: alwaysValidSocket),
-            .appOnly
+            .iterm(sessionId: "12345678-1234-1234-1234-1234567890AB")
         )
     }
 
@@ -464,8 +464,57 @@ final class TerminalBackendsTests: XCTestCase {
 
         let itermSession = SessionData(sessionId: "iterm-jump", provider: .claude, cwd: "/tmp")
         itermSession.updateTerminal(["ITERM_SESSION_ID": "w0t0p0:12345678-1234-1234-1234-1234567890AB"])
-        XCTAssertFalse(service.jump(to: itermSession))
-        XCTAssertEqual(focusedTargets.count, 1)
+        XCTAssertTrue(service.jump(to: itermSession))
+        XCTAssertEqual(focusedTargets.last, .iterm(sessionId: "12345678-1234-1234-1234-1234567890AB"))
+    }
+
+    // MARK: - iTerm2 / Terminal.app tabs
+
+    func testItermAndAppleTerminalTargetSelection() {
+        let guid = "12345678-1234-1234-1234-1234567890AB"
+        func target(_ env: [String: String]?, enabled: Bool = true) -> TerminalTarget {
+            TerminalBackends.target(herdrPaneId: nil, terminal: env, isValidSocket: alwaysValidSocket, tabsEnabled: enabled)
+        }
+        XCTAssertEqual(target(["ITERM_SESSION_ID": "w0t1p0:\(guid)"]), .iterm(sessionId: guid))
+        XCTAssertEqual(target(["ITERM_SESSION_ID": "w0t1p0:bad\"id"]), .appOnly)
+        XCTAssertEqual(target(["ITERM_SESSION_ID": "w0t1p0"]), .appOnly)
+        XCTAssertEqual(
+            target(["TERM_PROGRAM": "Apple_Terminal", "NOTCHDECK_TTY": "/dev/ttys004"]),
+            .appleTerminal(tty: "/dev/ttys004")
+        )
+        XCTAssertEqual(target(["TERM_PROGRAM": "Apple_Terminal", "NOTCHDECK_TTY": "/dev/ttys004; rm"]), .appOnly)
+        XCTAssertEqual(target(["TERM_PROGRAM": "iTerm.app", "NOTCHDECK_TTY": "/dev/ttys004"]), .appOnly)
+        XCTAssertEqual(target(nil), .appOnly)
+        // Setting off: app-only, never AppleScript.
+        XCTAssertEqual(target(["ITERM_SESSION_ID": "w0t1p0:\(guid)"], enabled: false), .appOnly)
+        XCTAssertEqual(target(["TERM_PROGRAM": "Apple_Terminal", "NOTCHDECK_TTY": "/dev/ttys004"], enabled: false), .appOnly)
+    }
+
+    func testAppleScriptSourceAndEscaping() {
+        XCTAssertEqual(TerminalBackends.appleScriptLiteral("a\"b\\c"), "\"a\\\"b\\\\c\"")
+        XCTAssertTrue(TerminalBackends.itermFocusScript(sessionId: "ABC-1").contains("is \"ABC-1\" then"))
+        XCTAssertTrue(TerminalBackends.appleTerminalFocusScript(tty: "/dev/ttys004").contains("(tty of t) is \"/dev/ttys004\""))
+        XCTAssertTrue(TerminalBackends.itermIsFocusedScript(sessionId: "ABC-1").contains("\"ABC-1\""))
+    }
+
+    func testItermFocusedSeamIsNilWhenDisabledOrInvalid() {
+        XCTAssertNil(TerminalBackends.isItermSessionFocused(sessionId: "ABC-12345", enabled: false, run: { _ in "true" }))
+        XCTAssertNil(TerminalBackends.isItermSessionFocused(sessionId: "bad id", enabled: true, run: { _ in "true" }))
+    }
+
+    func testTabControlSettingDefaultsOn() {
+        UserDefaults.standard.removeObject(forKey: AppSettings.controlTerminalTabsKey)
+        XCTAssertTrue(AppSettings.controlsTerminalTabs)
+    }
+
+    func testHookPayloadCarriesTabIds() throws {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "provider": "devin", "session_id": "d2", "cwd": "/tmp", "event": "SessionStart",
+            "status": "waiting_for_input",
+            "terminal": ["TERM_PROGRAM": "Apple_Terminal", "NOTCHDECK_TTY": "/dev/ttys004"],
+        ])
+        let event = try XCTUnwrap(DevinProviderAdapter().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: data)))
+        XCTAssertEqual(event.terminal?["NOTCHDECK_TTY"], "/dev/ttys004")
     }
 
     func testRunProcessReportsExitStatusAndStdout() {
