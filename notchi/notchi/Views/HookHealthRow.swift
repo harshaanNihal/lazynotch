@@ -15,12 +15,15 @@ struct HookHealthRow: View {
                 .frame(width: Self.lightSize * SettingsLayout.scale, height: Self.lightSize * SettingsLayout.scale)
                 .accessibilityHidden(true)
 
-            Text(reasonText)
-                .panelFont(size: 10)
-                .monospacedDigit()
-                .foregroundColor(item.state.isBroken ? TerminalColors.red : TerminalColors.secondaryText)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            // The relative time is minute-grained, so one tick a minute keeps "Last event 4 min. ago" honest.
+            TimelineView(.everyMinute) { context in
+                Text(reasonText(now: context.date))
+                    .panelFont(size: 10)
+                    .monospacedDigit()
+                    .foregroundColor(item.state.isBroken ? TerminalColors.red : TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
 
             Spacer(minLength: 4)
 
@@ -53,11 +56,11 @@ struct HookHealthRow: View {
         }
     }
 
-    private var reasonText: String {
+    private func reasonText(now: Date) -> String {
         switch item.state {
         case .healthy:
             if let lastEventAt = item.lastEventAt {
-                let relative = RelativeDateTimeFormatter.hookHealth.localizedString(for: lastEventAt, relativeTo: Date())
+                let relative = RelativeDateTimeFormatter.hookHealth.localizedString(for: lastEventAt, relativeTo: now)
                 return String(localized: "Last event \(relative)")
             }
             return String(localized: "No events yet")

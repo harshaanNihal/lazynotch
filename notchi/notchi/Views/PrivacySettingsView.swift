@@ -37,7 +37,7 @@ struct HookRemovalConfirmationCard: View {
 
     var body: some View {
         ConfirmationCard(
-            confirm: CapsuleButton(title: "Remove", kind: .destructive, accessibilityLabel: String(localized: "Remove all hooks"), role: .destructive, action: onConfirm),
+            confirm: CapsuleButton(title: "Remove all hooks", kind: .destructive, accessibilityLabel: String(localized: "Remove all hooks"), role: .destructive, action: onConfirm),
             cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: onCancel)
         ) {
             ConfirmationMessage("This removes NotchDeck's hooks from the config files listed below. Agents won't report to NotchDeck until you add the hooks again.")
@@ -161,6 +161,7 @@ struct PrivacySettingsView: View {
 
             uninstallSection
         }
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: pendingQuotaConfirmation)
     }
 
     private func groupHeader(_ title: LocalizedStringKey) -> some View {
@@ -228,6 +229,7 @@ struct PrivacySettingsView: View {
             }
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: showingRemoveHooksConfirmation)
     }
 
     private var claudeUsageRow: some View {
@@ -294,9 +296,9 @@ struct PrivacySettingsView: View {
                 EmptyView()
             }
             ledgerPath("~/Library/Application Support/Notchi/", "notes, approvals log, socket, rewrite chips, sounds", color: TerminalColors.secondaryText)
-            ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.dimmedText)
-            ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.dimmedText)
-            ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.dimmedText)
+            ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.secondaryText)
+            ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.secondaryText)
+            ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
         }
     }
 

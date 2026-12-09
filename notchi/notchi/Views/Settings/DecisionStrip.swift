@@ -68,25 +68,28 @@ struct DecisionStripView: View {
         // Static: a minute tick only slides the window, and only while Approvals is open.
         TimelineView(.everyMinute) { context in
             let layout = DecisionStripLayout(records: records, now: context.date)
-            VStack(alignment: .leading, spacing: 3 * panelScale) {
-                Canvas { canvas, size in draw(layout, in: &canvas, size: size) }
-                    .frame(height: 10 * panelScale)
-                    .contentShape(Rectangle())
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-                    .onContinuousHover { phase in
-                        if case .active(let point) = phase, width > 0 {
-                            hoveredHour = DecisionStripLayout.hourIndex(atPosition: point.x / width)
-                        } else {
-                            hoveredHour = nil
+            // An empty window would show a bare track and "0 allowed · 0 denied", which reads as broken.
+            if !layout.marks.isEmpty {
+                VStack(alignment: .leading, spacing: 3 * panelScale) {
+                    Canvas { canvas, size in draw(layout, in: &canvas, size: size) }
+                        .frame(height: 10 * panelScale)
+                        .contentShape(Rectangle())
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+                        .onContinuousHover { phase in
+                            if case .active(let point) = phase, width > 0 {
+                                hoveredHour = DecisionStripLayout.hourIndex(atPosition: point.x / width)
+                            } else {
+                                hoveredHour = nil
+                            }
                         }
-                    }
-                Text(verbatim: caption(layout))
-                    .panelFont(size: 10, transform: { $0.monospacedDigit() })
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .lineLimit(1)
+                    Text(verbatim: caption(layout))
+                        .panelFont(size: 10, transform: { $0.monospacedDigit() })
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Last 24 hours: \(DecisionStripLayout.caption(allowed: layout.allowedTotal, denied: layout.deniedTotal))"))
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(localized: "Last 24 hours: \(DecisionStripLayout.caption(allowed: layout.allowedTotal, denied: layout.deniedTotal))"))
         }
     }
 
