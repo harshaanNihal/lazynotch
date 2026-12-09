@@ -161,6 +161,7 @@ struct PrivacySettingsView: View {
 
             uninstallSection
         }
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: pendingQuotaConfirmation)
     }
 
     private func groupHeader(_ title: LocalizedStringKey) -> some View {
@@ -228,6 +229,7 @@ struct PrivacySettingsView: View {
             }
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: showingRemoveHooksConfirmation)
     }
 
     private var claudeUsageRow: some View {

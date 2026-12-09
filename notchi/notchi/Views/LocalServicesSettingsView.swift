@@ -7,6 +7,7 @@ struct LocalServicesSettingsView: View {
     @State private var newURL = ""
     @State private var showsInvalidURL = false
     @State private var suggestions: [ListeningPort] = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -38,6 +39,8 @@ struct LocalServicesSettingsView: View {
                     }
                     addForm.padding(.top, 6)
                 }
+                // Add, remove and reorder slide the rows instead of snapping; nil under Still or Reduce Motion.
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: monitor.services.map(\.id))
             }
             .scrollIndicators(.never)
         }

@@ -49,6 +49,7 @@ struct SetupView: View {
             .padding(.vertical, 10 * panelScale)
         }
         .scrollIndicators(.hidden)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: didConnect)
         .onAppear {
             seedSelections()
         }
