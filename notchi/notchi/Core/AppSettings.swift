@@ -10,6 +10,7 @@ struct AppSettings {
     static let nextBlockedShortcutKey = "nextBlockedShortcut"
     static let edgeFlashEnabledKey = "edgeFlashEnabled"
     static let keepAwakeWhileAgentsWorkKey = "keepAwakeWhileAgentsWork"
+    static let holdSoundsDuringFocusKey = "holdSoundsDuringFocus"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
@@ -222,6 +223,7 @@ struct AppSettings {
             readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,
+            holdSoundsDuringFocusKey: true,
         ])
     }
 
@@ -241,6 +243,10 @@ struct AppSettings {
     static var hideInFullscreen: Bool {
         get { hideInFullscreen(in: .standard) }
         set { UserDefaults.standard.set(newValue, forKey: hideInFullscreenKey) }
+    }
+
+    static var holdSoundsDuringFocus: Bool {
+        UserDefaults.standard.bool(forKey: holdSoundsDuringFocusKey)
     }
 
     static func sleepRetirement(fromRaw raw: String?) -> SleepRetirement {
