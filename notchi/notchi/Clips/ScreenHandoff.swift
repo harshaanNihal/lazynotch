@@ -20,14 +20,9 @@ enum ScreenHandoff {
         )
     }
 
-    /// Spaces escaped the way a terminal escapes a dragged-in file, so the path stays one word.
-    static func promptText(for url: URL) -> String {
-        url.path.replacingOccurrences(of: " ", with: "\\ ")
-    }
-
     static func give(_ url: URL, to member: FlockMember) -> Bool {
         guard url.isFileURL, let target = target(for: member) else { return false }
-        TerminalBackends.reply(to: target, text: promptText(for: url))
+        TerminalBackends.reply(to: target, text: url.path)
         return true
     }
 }

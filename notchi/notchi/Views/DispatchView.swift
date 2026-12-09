@@ -131,7 +131,7 @@ private struct DispatchChip<Items: View>: View {
                     .foregroundColor(TerminalColors.primaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .frame(maxWidth: 110 * panelScale, alignment: .leading)
+                    .frame(maxWidth: 90 * panelScale, alignment: .leading)
                     .fixedSize(horizontal: true, vertical: false)
                 Image(systemName: "chevron.down")
                     .panelIcon(size: 8, weight: .semibold)
@@ -147,7 +147,7 @@ private struct DispatchChip<Items: View>: View {
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
-        .buttonStyle(PressableButtonStyle())
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .onHover { isHovered = $0 }
@@ -174,8 +174,8 @@ private struct RingCheckboxStyle: ToggleStyle {
                         }
                     }
                 configuration.label
+                    .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText)
             }
-            .opacity(isEnabled ? 1 : 0.5)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
