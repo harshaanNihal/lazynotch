@@ -271,5 +271,6 @@ private struct KeyboardShortcutsList: View {
                 .padding(.top, SettingsLayout.pickerInset)
             }
         }
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isExpanded)
     }
 }
