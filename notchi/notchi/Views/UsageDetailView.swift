@@ -431,25 +431,37 @@ struct UsageDetailView: View {
             header
                 .padding(.bottom, -4)
 
-            costDashboard
-                .padding(.bottom, 2)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+                    costDashboard
+                        .padding(.bottom, 2)
 
-            switch resolvedTab {
-            case .provider(.claude) where isShowingAllClaudeAccounts:
-                claudeAccountBreakdown
-            case .provider:
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: Self.sectionSpacing) { usageRows }
+                    switch resolvedTab {
+                    case .provider(.claude) where isShowingAllClaudeAccounts:
+                        claudeAccountBreakdown
+                    case .provider:
+                        usageRows
+                    case .antigravity:
+                        antigravityRows
+                    case .all:
+                        providerBreakdown
+                    }
+
+                    AgentHoursView(
+                        claudeProjectsRoots: agentHoursClaudeRoots,
+                        calendar: costStore.calendar,
+                        earliestLedgerDayInWindow: earliestLedgerDayInLastWeek,
+                        refreshToken: [
+                            costStore.lastScan,
+                            codexCostStore.lastScan,
+                            devinCostStore.lastScan,
+                            antigravity?.costStore.lastScan,
+                        ]
+                    )
+                    .padding(.top, 2)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-            case .antigravity:
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: Self.sectionSpacing) { antigravityRows }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-            case .all:
-                providerBreakdown
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onAppear { antigravity?.startPolling() }
@@ -577,61 +589,86 @@ struct UsageDetailView: View {
     private static let breakdownChevronSize: CGFloat = 9
     private static let accountRowIndent: CGFloat = 12
 
-    /// Scrolls within the panel's fixed height once Claude's accounts are expanded.
-    @ViewBuilder private var providerBreakdown: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(costsByProvider.filter { Self.hasSpend(in: $0.report) }, id: \.provider) { entry in
-                    if entry.provider == .claude, canExpandClaudeAccounts {
-                        Button {
-                            withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { isClaudeAccountsExpanded.toggle() }
-                        } label: {
-                            providerBreakdownRow(
-                                name: entry.provider.displayName,
-                                color: ChartPalette.current.tone(for: .claude),
-                                report: entry.report,
-                                isExpanded: isClaudeAccountsExpanded)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        if isClaudeAccountsExpanded {
-                            ForEach(claudeAccountsWithSpend) { account in
-                                providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
-                                    .padding(.leading, Self.accountRowIndent * panelScale)
-                            }
-                        }
-                    } else {
-                        providerBreakdownRow(
-                            name: entry.provider.displayName,
-                            color: ChartPalette.current.tone(for: ChartSeries(rawValue: entry.provider.rawValue) ?? .claude),
-                            report: entry.report)
-                    }
-                }
-                if Self.hasSpend(in: antigravityReport) {
-                    providerBreakdownRow(
-                        name: Self.antigravityName, color: ChartPalette.current.tone(for: .antigravity), report: antigravityReport,
-                        showsEstimate: true)
-                    Text("Antigravity is a plan, so its bars here are an estimate at Gemini API prices.")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
-                }
-            }
-            .padding(.top, 5)
-        }
-        .scrollBounceBehavior(.basedOnSize)
+    private var agentHoursClaudeRoots: [URL] {
+        let accountRoots = ClaudeAccountStore.shared.accounts
+            .filter(\.isNotchiEnabled)
+            .map { $0.directory.appendingPathComponent("projects", isDirectory: true) }
+        return AgentHoursScanner.Sources.deduplicatedURLs(
+            AgentHoursScanner.Sources.defaultClaudeProjectsRoots() + accountRoots
+        )
     }
 
-    /// Scrolls within the panel's fixed height, which only fits a handful of accounts.
-    @ViewBuilder private var claudeAccountBreakdown: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(claudeAccounts) { account in
-                    providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
+    private var earliestLedgerDayInLastWeek: Date? {
+        let calendar = costStore.calendar
+        let todayStart = calendar.startOfDay(for: Date())
+        guard let weekStart = calendar.date(byAdding: .day, value: -(AgentHoursReport.maxDays - 1), to: todayStart) else {
+            return nil
+        }
+        let allBuckets = DailyCostReport.merged([
+            claudeCostBuckets,
+            codexCostStore.buckets,
+            devinCostStore.buckets,
+            antigravity?.costStore.buckets ?? [:],
+        ])
+        let startKey = DailyCostReport.dayKey(weekStart, calendar: calendar)
+        let todayKey = DailyCostReport.dayKey(todayStart, calendar: calendar)
+        guard let earliestKey = allBuckets.keys.filter({ key in
+            key.count == 10 && key >= startKey && key <= todayKey && !(allBuckets[key]?.isEmpty ?? true)
+        }).min() else {
+            return nil
+        }
+        return DailyCostReport.date(fromDayKey: earliestKey, calendar: calendar)
+    }
+
+    /// Provider totals inside the Usage scroll view.
+    @ViewBuilder private var providerBreakdown: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(costsByProvider.filter { Self.hasSpend(in: $0.report) }, id: \.provider) { entry in
+                if entry.provider == .claude, canExpandClaudeAccounts {
+                    Button {
+                        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { isClaudeAccountsExpanded.toggle() }
+                    } label: {
+                        providerBreakdownRow(
+                            name: entry.provider.displayName,
+                            color: ChartPalette.current.tone(for: .claude),
+                            report: entry.report,
+                            isExpanded: isClaudeAccountsExpanded)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if isClaudeAccountsExpanded {
+                        ForEach(claudeAccountsWithSpend) { account in
+                            providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
+                                .padding(.leading, Self.accountRowIndent * panelScale)
+                        }
+                    }
+                } else {
+                    providerBreakdownRow(
+                        name: entry.provider.displayName,
+                        color: ChartPalette.current.tone(for: ChartSeries(rawValue: entry.provider.rawValue) ?? .claude),
+                        report: entry.report)
                 }
             }
-            .padding(.top, 5)
+            if Self.hasSpend(in: antigravityReport) {
+                providerBreakdownRow(
+                    name: Self.antigravityName, color: ChartPalette.current.tone(for: .antigravity), report: antigravityReport,
+                    showsEstimate: true)
+                Text("Antigravity is a plan, so its bars here are an estimate at Gemini API prices.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .padding(.top, 5)
+    }
+
+    /// Claude account rows inside the Usage scroll view.
+    @ViewBuilder private var claudeAccountBreakdown: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(claudeAccounts) { account in
+                providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
+            }
+        }
+        .padding(.top, 5)
     }
 
     private func costReport(for provider: AgentProvider) -> DailyCostReport? {
