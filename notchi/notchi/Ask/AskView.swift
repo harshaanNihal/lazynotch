@@ -30,8 +30,8 @@ struct AskView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
-            // Rewrite off means the app never reads the clipboard, so none of its parts show.
-            if showRewrite {
+            // Rewrite off (or switched to > agent) hides the clipboard workspace so one task owns the panel.
+            if showRewrite && !isAgentLine {
                 AskSourceCard(store: store)
                 AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
                 AskResultArea(store: store, onSaveChip: saveChip)
@@ -45,10 +45,6 @@ struct AskView: View {
                 if isAgentLine {
                     DispatchControls()
                         .padding(.top, 3 * panelScale)
-                    Text((DispatchBackend.current ?? .tmux).opensNote)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
-                        .padding(.horizontal, 8 * panelScale)
                 } else {
                     Text(store.commandNote ?? RewriteCommand.hint(canDispatch: canDispatch))
                         .panelFont(size: 10)

@@ -97,6 +97,10 @@ struct DispatchControls: View {
                     Text(store.startDisabledReason)
                         .panelFont(size: 11)
                         .foregroundColor(TerminalColors.secondaryText)
+                } else {
+                    Text((DispatchBackend.current ?? .tmux).opensNote)
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
                 }
             }
         }

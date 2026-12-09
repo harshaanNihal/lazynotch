@@ -33,22 +33,6 @@ struct PlannerView: View {
             name: { $0.localizedTitle },
             expands: true
         )
-        .overlay(alignment: .bottom) { selectedUnderline }
-    }
-
-    /// The selected well is 1.02:1 on Night's top gradient, so the selected tab also gets a rule that isn't colour alone.
-    private var selectedUnderline: some View {
-        GeometryReader { proxy in
-            let count = CGFloat(PlannerSection.allCases.count)
-            let index = CGFloat(PlannerSection.allCases.firstIndex(of: section) ?? 0)
-            let width = (proxy.size.width - 2 * (count - 1)) / count
-            RoundedRectangle(cornerRadius: themedRadius(1))
-                .fill(TerminalColors.secondaryText)
-                .frame(width: 14, height: 2)
-                .position(x: index * (width + 2) + width / 2, y: proxy.size.height - 3)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
