@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ThemesSettingsView: View {
     /// What the last pack pick replaced, so it can be undone.
-    @State private var undo: (packId: String, overrides: ThemeOverrides)?
+    @State private var undo: ThemeSelection?
     /// A hovered Customize option, previewed on the selected card only.
     @State private var pending: ThemeOverrides?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,7 +15,7 @@ struct ThemesSettingsView: View {
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(ThemePack.allPacks) { pack in
                     Button {
-                        let previous = (packId: store.packId, overrides: store.overrides)
+                        let previous = store.selection
                         undo = store.select(pack) ? previous : nil
                     } label: {
                         let isSelected = store.packId == pack.id
@@ -34,8 +34,7 @@ struct ThemesSettingsView: View {
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                     Button("Undo") {
-                        store.packId = previous.packId
-                        store.overrides = previous.overrides
+                        store.apply(previous)
                         undo = nil
                     }
                     .buttonStyle(PressableButtonStyle())
