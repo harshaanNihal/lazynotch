@@ -147,7 +147,6 @@ struct EdgeGlowSettingsView: View {
                         .padding(.horizontal, 8 * panelScale)
                         .frame(height: 26 * panelScale)
                         .background(shape.fill(isSelected ? NightPalette.well : .clear))
-                        .overlay(shape.stroke(NightPalette.well, lineWidth: 1))
                         .contentShape(shape)
                     }
                     .buttonStyle(PressableButtonStyle())
