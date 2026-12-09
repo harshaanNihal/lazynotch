@@ -15,24 +15,33 @@ struct SessionRowView: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 10) {
-                stateIndicator
-                    .frame(width: 5, height: 5)
+                // The row's creature, at the Focus pill's scale: it ties each row to its mood and strip column.
+                GlowPet(mood: mood, size: 12, onBand: false)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(title)
-                            .panelFont(size: 12, weight: isSelected || isHovered ? .semibold : .medium)
-                            .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                        // The name is what the eye scans for; the prompt it was given steps back.
+                        Text(SessionStore.shared.displaySessionLabel(for: session))
+                            .panelFont(size: 12, weight: .semibold)
+                            .foregroundColor(TerminalColors.primaryText)
                             .lineLimit(1)
                             .layoutPriority(1)
+
+                        if let detail = session.codexTitle ?? session.lastUserPrompt {
+                            Text(detail.truncatedForPrompt())
+                                .panelFont(size: 12)
+                                .foregroundColor(TerminalColors.secondaryText)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
 
                         if let account = badgeAccount {
                             ClaudeAccountBadge(account: account)
                         }
                     }
 
-                    if PetMood(task: session.state.task, isProcessing: session.isProcessing) == .needsYou {
+                    if mood == .needsYou {
                         Text(needsYouCaption)
                             .panelFont(size: 10, weight: .medium)
                             .foregroundColor(PetMood.needsYou.inkColor)
@@ -74,27 +83,18 @@ struct SessionRowView: View {
         }
         .buttonStyle(.plain)
         .onHover(perform: onHover)
-        .accessibilityValue(PetMood(task: session.state.task, isProcessing: session.isProcessing).label)
+        .accessibilityLabel(title)
+        .accessibilityValue(mood.label)
         .accessibilityAction(named: String(localized: "Remove session"), onDelete)
     }
+
+    private var mood: PetMood { PetMood(task: session.state.task, isProcessing: session.isProcessing) }
 
     /// Says what the agent needs, not only that it needs you.
     private var needsYouCaption: String {
         guard let ask = session.pendingQuestions.first?.question.trimmingCharacters(in: .whitespacesAndNewlines),
               !ask.isEmpty else { return PetMood.needsYou.label }
         return String(localized: "needs you · \(ask)")
-    }
-
-    /// Same colours as the session's creature: lime busy, amber needs you, slate resting.
-    @ViewBuilder
-    private var stateIndicator: some View {
-        let mood = PetMood(task: session.state.task, isProcessing: session.isProcessing)
-        if session.isProcessing && mood != .needsYou {
-            ProcessingSpinner(color: mood.inkColor)
-        } else {
-            Circle()
-                .fill(mood.color)
-        }
     }
 
     private var badgeAccount: ClaudeAccount? {

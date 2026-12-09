@@ -110,7 +110,7 @@ struct AgentReplyField: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            TextField(String(localized: "Reply to this agent…"), text: $text)
+            TextField("", text: $text, prompt: Text(String(localized: "Reply to this agent…")).foregroundColor(TerminalColors.dimmedText))
                 .textFieldStyle(.plain)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)

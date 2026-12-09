@@ -29,7 +29,10 @@ private struct InlineAnswerTextField: NSViewRepresentable {
         textField.isBordered = false
         textField.drawsBackground = false
         textField.focusRingType = .none
-        textField.placeholderString = String(localized: "Type answer")
+        textField.placeholderAttributedString = NSAttributedString(
+            string: String(localized: "Type answer"),
+            attributes: [.foregroundColor: NSColor(TerminalColors.dimmedText), .font: NSFont.systemFont(ofSize: scaledFontSize)]
+        )
         textField.font = .systemFont(ofSize: scaledFontSize)
         textField.textColor = NSColor(NightPalette.ink)
         textField.lineBreakMode = .byTruncatingTail
@@ -561,6 +564,8 @@ struct QuestionPromptView: View {
         shadowRadius: CGFloat,
         shadowYOffset: CGFloat
     ) {
+        // Held in every state so the description text keeps its contrast; hover and press show in the stroke and badge.
+        let rowTint = 0.22
         let rowFillOpacity: Double
         let badgeFillOpacity: Double
         let strokeOpacity: Double
@@ -570,7 +575,7 @@ struct QuestionPromptView: View {
         let shadowYOffset: CGFloat
 
         if isPressed {
-            rowFillOpacity = 0.46
+            rowFillOpacity = rowTint
             badgeFillOpacity = 1
             strokeOpacity = 0.7
             strokeWidth = 1.25
@@ -578,7 +583,7 @@ struct QuestionPromptView: View {
             shadowRadius = 3
             shadowYOffset = 1
         } else if isHovered {
-            rowFillOpacity = isSelected ? 0.4 : 0.34
+            rowFillOpacity = rowTint
             badgeFillOpacity = 1
             strokeOpacity = isSelected ? 0.58 : 0.46
             strokeWidth = isSelected ? 1.15 : 1
@@ -586,7 +591,7 @@ struct QuestionPromptView: View {
             shadowRadius = 5
             shadowYOffset = 2
         } else if isSelected {
-            rowFillOpacity = 0.28
+            rowFillOpacity = rowTint
             badgeFillOpacity = 1
             strokeOpacity = 0.34
             strokeWidth = 1
@@ -594,7 +599,7 @@ struct QuestionPromptView: View {
             shadowRadius = 3
             shadowYOffset = 1
         } else {
-            rowFillOpacity = 0.22
+            rowFillOpacity = rowTint
             badgeFillOpacity = 0.92
             strokeOpacity = 0
             strokeWidth = 1

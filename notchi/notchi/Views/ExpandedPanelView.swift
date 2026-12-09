@@ -719,6 +719,7 @@ struct ExpandedPanelView: View {
                 title: sessionStore.shortLabel(for: session),
                 mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
                 startedAt: session.sessionStartTime,
+                waitingSince: session.waitingSince,
                 collision: collisionCaption(for: session.id, in: collisions)?.long,
                 collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
                 helperCount: session.runningHelpers.count,

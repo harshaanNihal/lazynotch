@@ -176,7 +176,7 @@ struct UsageBarView: View {
                 if let error, usage == nil {
                     Text(error)
                         .panelFont(size: 11, weight: .medium)
-                        .foregroundColor(TerminalColors.red.opacity(0.8))
+                        .foregroundColor(TerminalColors.red)
                 } else if showsUnlimitedCredits {
                     Text(unlimitedLabel)
                         .panelFont(size: 11, weight: .medium)
@@ -191,7 +191,7 @@ struct UsageBarView: View {
                         if let statusMessage {
                             Text("• \(statusMessage)")
                                 .panelFont(size: 10)
-                                .foregroundColor(NightPalette.ink.opacity(0.35))
+                                .foregroundColor(TerminalColors.dimmedText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         } else if !isStale,

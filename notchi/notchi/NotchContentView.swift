@@ -23,12 +23,19 @@ struct NotchContentView: View {
         let isProcessing: Bool
         var label: String? = nil
         var labelNumber: Int? = nil
+        var sessionId: String? = nil
+        var waitingSince: Date? = nil
 
-        init(state: NotchiState, isProcessing: Bool = false, label: String? = nil, labelNumber: Int? = nil) {
+        init(
+            state: NotchiState, isProcessing: Bool = false, label: String? = nil, labelNumber: Int? = nil,
+            sessionId: String? = nil, waitingSince: Date? = nil
+        ) {
             self.state = state
             self.isProcessing = isProcessing
             self.label = label
             self.labelNumber = labelNumber
+            self.sessionId = sessionId
+            self.waitingSince = waitingSince
         }
     }
 
@@ -91,7 +98,8 @@ struct NotchContentView: View {
                 .flatMap { MonogramLabel.numbers(for: sessions.map { sessionStore.shortLabel(for: $0) })[$0] }
             return HeaderSpriteContent(
                 state: session.state, isProcessing: session.isProcessing,
-                label: sessionStore.shortLabel(for: session), labelNumber: number
+                label: sessionStore.shortLabel(for: session), labelNumber: number,
+                sessionId: session.id, waitingSince: session.waitingSince
             )
         }
         return nil
@@ -466,6 +474,7 @@ struct NotchContentView: View {
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
         .animation(earAnimation, value: panelManager.earGrowth)
         .animation(earTextAnimation, value: earReadouts.current)
+        .animation(earTextAnimation, value: earReadouts.showsAsk)
         .animation(motionOff ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
         .task { await playWakeGlow() }
         .task { settleLeakIfNeeded() }
@@ -576,12 +585,12 @@ struct NotchContentView: View {
             HStack(spacing: 0) {
                 earLine(readout.name, color: palette.bandInk, width: width, alignment: .leading)
                 Spacer(minLength: 0)
-                earLine(EarLayout.statusWord(readout.status), color: earStatusColor(readout.status), width: width, alignment: .trailing)
+                earLine(EarLayout.statusLine(readout, showingAsk: earReadouts.showsAsk), color: earStatusColor(readout.status), width: width, alignment: .trailing)
             }
             .frame(height: notchSize.height)
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(readout.name), \(EarLayout.statusWord(readout.status))")
+            .accessibilityLabel("\(readout.name), \(EarLayout.statusLine(readout, showingAsk: earReadouts.showsAsk))")
         }
     }
 
@@ -589,6 +598,7 @@ struct NotchContentView: View {
         Text(verbatim: text)
             .panelFont(size: 10.5, weight: .semibold)
             .foregroundColor(color)
+            .contentTransition(.opacity)
             .lineLimit(1)
             .truncationMode(.middle)
             .padding(.leading, alignment == .leading ? EarLayout.outerInset : EarLayout.innerInset)
@@ -887,8 +897,18 @@ struct NotchContentView: View {
                 glowSpread: 0.22,
                 onBand: true,
                 label: content.label,
-                labelNumber: content.labelNumber
+                labelNumber: content.labelNumber,
+                waitingSince: content.waitingSince
             )
+            .background {
+                if side == rollCallSide {
+                    RollCallDots(
+                        moods: rollCallMoods(excluding: content.sessionId),
+                        isShown: !isExpanded && panelManager.isCollapsedHovered,
+                        direction: side == .right ? -1 : 1
+                    )
+                }
+            }
             .overlay(alignment: .topLeading) {
                 if showBrokenHookDot {
                     Circle()
@@ -905,6 +925,17 @@ struct NotchContentView: View {
         } else {
             Color.clear.frame(width: sideWidth)
         }
+    }
+
+    /// The roll call hangs off the right ear's creature, or the left's when the right shows none.
+    private var rollCallSide: NotchSide {
+        spriteContent(for: rightContent, side: .right) != nil ? .right : .left
+    }
+
+    private func rollCallMoods(excluding leadId: String?) -> [PetMood] {
+        sessionStore.sortedSessions
+            .filter { $0.id != leadId }
+            .map { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) }
     }
 
     private func updateHeaderSpriteSettledState(for expanded: Bool) {

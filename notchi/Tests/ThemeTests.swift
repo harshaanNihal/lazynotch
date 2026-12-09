@@ -331,11 +331,21 @@ final class ThemeTests: XCTestCase {
         try assertColor(p.needsYouFill, equals: (226.0 / 255.0, 90.0 / 255.0, 42.0 / 255.0))
     }
 
-    func testPromptBubbleDefaultsToIMessageBlueAndMonoLabGoNeutral() throws {
+    func testDimSlateKeepsAsleepRingPageDotsAndCapsuleAboveThreeToOne() throws {
+        for pack in ThemePack.allPacks {
+            let p = pack.palette
+            XCTAssertGreaterThanOrEqual(try wcagContrast(p.inkDim, p.ground), 3, "\(pack.id) ground")
+            XCTAssertGreaterThanOrEqual(try wcagContrast(p.bandSlate, p.bandBlack), 3, "\(pack.id) band")
+        }
+    }
+
+    func testPromptBubbleDefaultsToDarkenedBlueAndMonoLabGoNeutral() throws {
         for pack in [ThemePack.night, .daylight, .neoMirai, .fern] {
             let p = pack.palette
-            XCTAssertEqual(p.promptBubbleFill, p.iMessageBlue, "\(pack.id)")
+            XCTAssertEqual(p.promptBubbleFill, ThemePack.night.palette.promptBubbleFill, "\(pack.id)")
             XCTAssertEqual(p.promptBubbleInk, p.onBubble, "\(pack.id)")
+            XCTAssertGreaterThanOrEqual(try wcagContrast(p.promptBubbleInk, p.promptBubbleFill), 4.5, "\(pack.id) ink")
+            XCTAssertGreaterThanOrEqual(try wcagContrast(p.bubbleLink, p.promptBubbleFill), 4.5, "\(pack.id) link")
         }
         for pack in [ThemePack.minimalMono, .lab] {
             let p = pack.palette

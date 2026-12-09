@@ -33,6 +33,8 @@ final class SessionData: Identifiable {
     let isInteractive: Bool
 
     private(set) var task: NotchiTask = .idle
+    /// When the session last began waiting on you; nil while it is not waiting.
+    private(set) var waitingSince: Date?
     var state: NotchiState {
         NotchiState(task: task)
     }
@@ -196,6 +198,11 @@ final class SessionData: Identifiable {
             return
         }
 
+        if newTask == .waiting {
+            if task != .waiting { waitingSince = Date() }
+        } else {
+            waitingSince = nil
+        }
         task = newTask
         lastActivity = Date()
     }
