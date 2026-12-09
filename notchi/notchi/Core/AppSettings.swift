@@ -8,7 +8,17 @@ struct AppSettings {
     static let panelToggleShortcutKey = "panelToggleShortcut"
     static let askShortcutKey = "askShortcut"
     static let nextBlockedShortcutKey = "nextBlockedShortcut"
-    static let edgeFlashEnabledKey = "edgeFlashEnabled"
+    static let legacyEdgeFlashEnabledKey = "edgeFlashEnabled"
+    static let edgeGlowEnabledKey = "edgeGlowEnabled"
+    static let edgeGlowOnNeedsYouKey = "edgeGlowOnNeedsYou"
+    static let edgeGlowOnFinishedKey = "edgeGlowOnFinished"
+    static let edgeGlowOnFailedKey = "edgeGlowOnFailed"
+    static let edgeGlowOnlyWhenMutedKey = "edgeGlowOnlyWhenMuted"
+    static let edgeGlowColorModeKey = "edgeGlowColorMode"
+    static let edgeGlowIntensityKey = "edgeGlowIntensity"
+    static let edgeGlowThicknessKey = "edgeGlowThickness"
+    static let edgeGlowDurationKey = "edgeGlowDuration"
+    static let edgeGlowAllScreensKey = "edgeGlowAllScreens"
     static let keepAwakeWhileAgentsWorkKey = "keepAwakeWhileAgentsWork"
     static let holdSoundsDuringFocusKey = "holdSoundsDuringFocus"
     static let liveEarsKey = "liveEars"
@@ -214,6 +224,7 @@ struct AppSettings {
         if defaults.object(forKey: isCodexUsageEnabledKey) == nil {
             defaults.set(hasPriorDefaults(in: defaults, domainName: domainName), forKey: isCodexUsageEnabledKey)
         }
+        migrateEdgeFlash(in: defaults)
         defaults.register(defaults: [
             showSpriteWhenIdleKey: true,
             showGitBranchAndPullRequestKey: true,
@@ -226,6 +237,19 @@ struct AppSettings {
             hideInFullscreenKey: false,
             holdSoundsDuringFocusKey: true,
         ])
+    }
+
+    /// The old muted-only edge flash becomes an edge glow for needs-you only that keeps its muted-only rule.
+    static func migrateEdgeFlash(in defaults: UserDefaults) {
+        guard defaults.object(forKey: legacyEdgeFlashEnabledKey) != nil else { return }
+        if defaults.bool(forKey: legacyEdgeFlashEnabledKey), defaults.object(forKey: edgeGlowEnabledKey) == nil {
+            defaults.set(true, forKey: edgeGlowEnabledKey)
+            defaults.set(true, forKey: edgeGlowOnNeedsYouKey)
+            defaults.set(false, forKey: edgeGlowOnFinishedKey)
+            defaults.set(false, forKey: edgeGlowOnFailedKey)
+            defaults.set(true, forKey: edgeGlowOnlyWhenMutedKey)
+        }
+        defaults.removeObject(forKey: legacyEdgeFlashEnabledKey)
     }
 
     static func usePillOnNotchlessScreens(in defaults: UserDefaults) -> Bool {
@@ -297,11 +321,6 @@ struct AppSettings {
     static var nextBlockedShortcut: GlobalShortcut {
         get { shortcut(forKey: nextBlockedShortcutKey, default: .defaultNextBlocked) }
         set { setShortcut(newValue, forKey: nextBlockedShortcutKey) }
-    }
-
-    static var isEdgeFlashEnabled: Bool {
-        get { UserDefaults.standard.bool(forKey: edgeFlashEnabledKey) }
-        set { UserDefaults.standard.set(newValue, forKey: edgeFlashEnabledKey) }
     }
 
     private static func shortcut(forKey key: String, default fallback: GlobalShortcut) -> GlobalShortcut {
