@@ -79,13 +79,18 @@ nonisolated enum UsageMetrics {
         title: String, usage: QuotaPeriod?, isStale: Bool = false, length: TimeInterval? = nil, now: Date = Date()
     ) -> UsagePeriodDisplay? {
         guard let usage else { return nil }
-        let resetText = usage.formattedResetTime.map { String(localized: "resets in \($0)") }
-        return UsagePeriodDisplay(
+        return periodDisplay(title: title, period: usage, isStale: isStale, length: length, now: now)
+    }
+
+    static func periodDisplay(
+        title: String, period: QuotaPeriod, isStale: Bool = false, length: TimeInterval? = nil, now: Date = Date()
+    ) -> UsagePeriodDisplay {
+        UsagePeriodDisplay(
             title: title,
-            percentUsed: min(max(usage.usagePercentage, 0), 100),
-            resetText: resetText,
+            percentUsed: min(max(period.usagePercentage, 0), 100),
+            resetText: period.formattedResetTime.map { String(localized: "resets in \($0)") },
             isStale: isStale,
-            paceFraction: paceFraction(resetDate: usage.resetDate, length: length, now: now)
+            paceFraction: paceFraction(resetDate: period.resetDate, length: length, now: now)
         )
     }
 
