@@ -20,6 +20,8 @@ nonisolated protocol AgentProviderAdapter: Sendable {
     /// regardless of whether Notchi has installed hooks for it yet.
     nonisolated func isProviderAvailable() -> Bool
     nonisolated func isInstalled() -> Bool
+    /// The script this provider's hook config runs; its executable bit is part of hook health.
+    nonisolated var hookScriptURL: URL { get }
     nonisolated func configureForLaunch()
     nonisolated func normalize(_ envelope: AgentHookEnvelope) -> HookEvent?
 }

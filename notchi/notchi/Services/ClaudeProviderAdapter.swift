@@ -17,6 +17,8 @@ struct ClaudeProviderAdapter: AgentProviderAdapter {
         HookInstaller.isClaudeAvailable()
     }
 
+    nonisolated var hookScriptURL: URL { HookInstaller.sharedHookScriptURL() }
+
     nonisolated func isInstalled() -> Bool {
         HookInstaller.isInstalled()
     }

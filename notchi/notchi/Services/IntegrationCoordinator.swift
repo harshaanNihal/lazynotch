@@ -83,6 +83,10 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
         adaptersByProvider[provider]?.isInstalled() ?? false
     }
 
+    func hookScriptURL(for provider: AgentProvider) -> URL? {
+        adaptersByProvider[provider]?.hookScriptURL
+    }
+
     func isProviderAvailable(for provider: AgentProvider) -> Bool {
         adaptersByProvider[provider]?.isProviderAvailable() ?? false
     }
