@@ -246,6 +246,17 @@ When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of
 ### Quiet Focus
 While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a pill under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the pill reads "3 finished while you focused" until clicked. A General setting turns it off.
 
+## Signature Moments
+Each pack owns a few event-driven moments, chosen by the owner in the Signature Lab (2026-12-09). All are gated to their pack or avatar style and fall back to a still frame under Reduce Motion or the Still motion style.
+- **Night:** Relit (answering an agent drops the creature and flares its glow once, cutting amber to lime at 175ms; its name and caption hold amber until the same cut); light under the door (with the panel closed, a new needs-you leaks amber under the notch beside that ear, 0.6s in, 1.2s held, 1.2s out); uncovering the jar (on open, glows come up needs-you first, then left to right, 60ms apart).
+- **Daylight:** needs-you lift (the orb rises while a soft ink shadow stays on the baseline and widens).
+- **Minimal Mono:** morphing dot (a ring fills inward to solid, swells with the badge on needs-you, hollows out on finish; colour cuts, never blends toward amber).
+- **Neo Mirai:** horizon drift (a working sun's bands sink and widen over 7s); sunrise (a needs-you disc rises from behind the baseline and turns persimmon as it clears it); agenda rail (feed rows hang on one spine with ring markers that close as tools finish).
+- **Lab:** split-flap (a tile flips to amber in 0.35s, then pops); scan line (a faint hairline sweeps a working tile every 4s).
+- **Fern:** leaf light (a working orb's highlight drifts slowly); raked arcs (amber arcs spread once along the ground under a new needs-you); paper grain (a static fibre texture on the moss ground, off under Increase Contrast).
+
+The light-under-the-door leak is the third glow exception, after the wake glow and the edge glow: amber, Night only, closed notch only, once per new needs-you.
+
 ## Avatars and Customize
 Each pack names an avatar style, and every style carries mood by shape as well as colour:
 - **Glow** (Night): the creature described above.
