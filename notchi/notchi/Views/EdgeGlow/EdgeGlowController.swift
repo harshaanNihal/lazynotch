@@ -58,6 +58,12 @@ final class EdgeGlowController {
         return rect.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
     }
 
+    /// The shape the closed band draws: the system notch curve when there is one, else the plain notch shape.
+    private static var closedShape: AnyShape {
+        NotchPanelManager.shared.systemNotchPath.map { AnyShape(SystemNotchShape(cgPath: $0)) }
+            ?? AnyShape(NotchShape(topCornerRadius: 6, bottomCornerRadius: 14))
+    }
+
     var activePanelCount: Int { panels.count }
 
     private func burst(_ status: EarReadout.Status, settings: EdgeGlowSettings) {
@@ -106,7 +112,7 @@ final class EdgeGlowController {
         let notch = closed?.size ?? physicalNotch
         let areas = look.settings.areas.resolved(hasNotch: screen.hasNotch && realOutline != nil)
         let runs = EdgeGlowArea.ordered.filter(areas.contains).compactMap { area in
-            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: closed).map { (area, $0) }
+            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: closed, closedShape: Self.closedShape).map { (area, $0) }
         }
         guard !runs.isEmpty else { return nil }
 
@@ -413,13 +419,13 @@ enum EdgeGlowGeometry {
 
     /// The area as two runs that leave the notch (or the top centre) in opposite directions, in screen-local
     /// points with y up. Both start at the same point, so a pour and the travelling colour mirror each other.
-    static func halves(_ area: EdgeGlowArea, outline: NSBezierPath, size: CGSize, barHeight: CGFloat, closedNotch: CGRect? = nil) -> [[CGPoint]]? {
+    static func halves(_ area: EdgeGlowArea, outline: NSBezierPath, size: CGSize, barHeight: CGFloat, closedNotch: CGRect? = nil, closedShape: AnyShape = AnyShape(NotchShape())) -> [[CGPoint]]? {
         if area == .topBar {
             let y = size.height - barHeight
             let start = CGPoint(x: size.width / 2, y: y)
             return [[start, CGPoint(x: size.width, y: y)], [start, CGPoint(x: 0, y: y)]]
         }
-        if area == .notch, let closedNotch { return closedShapeHalves(closedNotch) }
+        if area == .notch, let closedNotch { return closedShapeHalves(closedNotch, shape: closedShape) }
         guard let ring = ringHalves(outline: outline, midX: size.width / 2) else { return nil }
         guard area == .notch else { return ring }
         let top = outline.bounds.maxY
@@ -429,16 +435,48 @@ enum EdgeGlowGeometry {
         }
     }
 
-    /// The visible closed notch (a flat top, straight sides, rounded bottom corners) as two runs from the middle of its
-    /// lower edge, down and round each corner, up the side, then out along the top edge by `notchReach`.
-    static func closedShapeHalves(_ rect: CGRect, cornerRadius: CGFloat = 14) -> [[CGPoint]] {
-        let r = min(cornerRadius, rect.width / 2, rect.height)
-        let corner = (0...6).map { step -> CGPoint in
-            let angle = CGFloat(step) / 6 * .pi / 2
-            return CGPoint(x: rect.maxX - r + r * sin(angle), y: rect.minY + r - r * cos(angle))
+    /// The closed band's own outline (the shape it draws in `rect`) as two runs from the middle of its lower edge, round
+    /// each bottom corner, up the side, then out along the top edge by `notchReach`.
+    static func closedShapeHalves(_ rect: CGRect, shape: some Shape) -> [[CGPoint]] {
+        var outline: [CGPoint] = []
+        var current = CGPoint.zero
+        shape.path(in: CGRect(origin: .zero, size: rect.size)).cgPath.applyWithBlock { ptr in
+            let el = ptr.pointee
+            let p = el.points
+            switch el.type {
+            case .moveToPoint, .addLineToPoint:
+                current = p[0]
+                outline.append(current)
+            case .addQuadCurveToPoint:
+                let (start, c, end) = (current, p[0], p[1])
+                for step in 1...8 {
+                    let t = CGFloat(step) / 8, u = 1 - t
+                    outline.append(CGPoint(x: u * u * start.x + 2 * u * t * c.x + t * t * end.x, y: u * u * start.y + 2 * u * t * c.y + t * t * end.y))
+                }
+                current = end
+            case .addCurveToPoint:
+                let (start, c1, c2, end) = (current, p[0], p[1], p[2])
+                for step in 1...8 {
+                    let t = CGFloat(step) / 8, u = 1 - t
+                    let b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t
+                    outline.append(CGPoint(x: b0 * start.x + b1 * c1.x + b2 * c2.x + b3 * end.x, y: b0 * start.y + b1 * c1.y + b2 * c2.y + b3 * end.y))
+                }
+                current = end
+            default: break
+            }
         }
-        let toTop = [CGPoint(x: rect.midX, y: rect.minY)] + corner + [CGPoint(x: rect.maxX, y: rect.maxY)]
-        let run = truncate(toTop + [CGPoint(x: rect.maxX + notchReach, y: rect.maxY)], to: length(toTop) + notchReach)
+        // A shape that closes with a line back to its start would run the glow back along the top.
+        if outline.count > 1, outline.last == outline.first { outline.removeLast() }
+        // Local coordinates are y down from the band's top-left; the glow wants screen-local y up.
+        let points = outline.map { CGPoint(x: rect.minX + $0.x, y: rect.maxY - $0.y) }
+        guard let split = points.firstIndex(where: { $0.x >= rect.midX }), split > 0, let end = points.last else {
+            return [[CGPoint(x: rect.midX, y: rect.minY)], [CGPoint(x: rect.midX, y: rect.minY)]]
+        }
+        let (a, b) = (points[split - 1], points[split])
+        let t = b.x > a.x ? (rect.midX - a.x) / (b.x - a.x) : 0
+        let start = CGPoint(x: rect.midX, y: a.y + t * (b.y - a.y))
+        let toTop = [start] + points[split...]
+        let run = truncate(toTop + [CGPoint(x: end.x + notchReach, y: end.y)], to: length(toTop) + notchReach)
         let mirrored = run.map { CGPoint(x: 2 * rect.midX - $0.x, y: $0.y) }
         return [run, mirrored]
     }

@@ -29,8 +29,23 @@ extension NSScreen {
         )
     }
 
-    /// Calculates the notch dimensions for this screen
+    /// The smallest height, in whole device pixels, that is at least `depth`.
+    static func snappedUp(_ depth: CGFloat, scale: CGFloat) -> CGFloat {
+        guard scale > 0 else { return depth }
+        return ceil(depth * scale - 0.001) / scale
+    }
+
+    /// Calculates the notch dimensions for this screen. The height covers the hardware notch's real depth, rounded
+    /// up to a whole device pixel, so the closed band never ends above the notch's lower edge.
     var notchSize: CGSize {
+        var size = baseNotchSize
+        if hasNotch, let depth = notchPath?.boundingBoxOfPath.height {
+            size.height = max(size.height, Self.snappedUp(depth, scale: backingScaleFactor))
+        }
+        return size
+    }
+
+    private var baseNotchSize: CGSize {
         let menuBarHeight = frame.maxY - visibleFrame.maxY
         guard hasNotch else {
             return Self.nonNotchSize(menuBarHeight: menuBarHeight)
@@ -124,7 +139,7 @@ extension NSScreen {
 
         // Build the notch CGPath, translating from screen coords to a local coordinate
         // system where (0,0) is the top-left of the notch and Y increases downward.
-        let notchLeft = auxiliaryTopLeftArea?.maxX ?? (screenCenterX - notchSize.width / 2)
+        let notchLeft = auxiliaryTopLeftArea?.maxX ?? (screenCenterX - baseNotchSize.width / 2)
 
         func tx(_ p: NSPoint) -> CGPoint {
             CGPoint(x: p.x - notchLeft, y: screenTop - p.y)
@@ -152,10 +167,11 @@ extension NSScreen {
 
         // Validate: extracted path should roughly match expected notch dimensions
         let pathBounds = cgPath.boundingBox
-        guard pathBounds.width > notchSize.width * 0.5,
-              pathBounds.height > notchSize.height * 0.5,
-              pathBounds.width < notchSize.width * 2,
-              pathBounds.height < notchSize.height * 2 else {
+        let base = baseNotchSize
+        guard pathBounds.width > base.width * 0.5,
+              pathBounds.height > base.height * 0.5,
+              pathBounds.width < base.width * 2,
+              pathBounds.height < base.height * 2 else {
             return nil
         }
 
