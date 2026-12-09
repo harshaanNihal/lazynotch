@@ -66,6 +66,11 @@ final class SessionData: Identifiable {
         NotchiState(task: task)
     }
     private(set) var isProcessing: Bool = false
+    /// Local turn history that feeds the mascot's emotion; no prompt text.
+    private(set) var lastTurnEndedAt: Date?
+    private(set) var lastTurnWasClean = false
+    private(set) var cleanTurnStreak = 0
+    private var turnStartedAt: Date?
     private(set) var lastActivity: Date
     private(set) var recentEvents: [SessionEvent] = []
     private(set) var recentAssistantMessages: [AssistantMessage] = []
@@ -252,8 +257,17 @@ final class SessionData: Identifiable {
     }
 
     func updateProcessingState(isProcessing: Bool) {
+        if isProcessing, !self.isProcessing { turnStartedAt = Date() }
+        if !isProcessing, self.isProcessing { finishTurn() }
         self.isProcessing = isProcessing
         lastActivity = Date()
+    }
+
+    private func finishTurn() {
+        let started = turnStartedAt ?? .distantPast
+        lastTurnWasClean = !recentEvents.contains { $0.status == .error && $0.timestamp >= started }
+        cleanTurnStreak = lastTurnWasClean ? cleanTurnStreak + 1 : 0
+        lastTurnEndedAt = Date()
     }
 
     private nonisolated static let harnessInjectedPromptMarkers = [

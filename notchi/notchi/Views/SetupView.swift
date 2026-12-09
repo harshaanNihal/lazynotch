@@ -394,7 +394,7 @@ struct SetupView: View {
             ForEach(connectedProviders, id: \.self) { provider in
                 let awake = isAwake(provider)
                 HStack(spacing: 5 * panelScale) {
-                    GlowPet(mood: awake ? .working : .asleep, size: 12 * panelScale, label: provider.displayName)
+                    GlowPet(mood: awake ? .working : .asleep, size: 12 * panelScale, label: provider.displayName, provider: provider)
                     Text(verbatim: provider.displayName)
                         .panelFont(size: 10, weight: .medium)
                         .foregroundColor(awake ? TerminalColors.primaryText : TerminalColors.secondaryText)

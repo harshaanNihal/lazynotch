@@ -25,10 +25,13 @@ struct NotchContentView: View {
         var labelNumber: Int? = nil
         var sessionId: String? = nil
         var waitingSince: Date? = nil
+        var provider: AgentProvider? = nil
+        var emotion: MascotEmotion.Kind = .neutral
 
         init(
             state: NotchiState, isProcessing: Bool = false, label: String? = nil, labelNumber: Int? = nil,
-            sessionId: String? = nil, waitingSince: Date? = nil
+            sessionId: String? = nil, waitingSince: Date? = nil,
+            provider: AgentProvider? = nil, emotion: MascotEmotion.Kind = .neutral
         ) {
             self.state = state
             self.isProcessing = isProcessing
@@ -36,6 +39,8 @@ struct NotchContentView: View {
             self.labelNumber = labelNumber
             self.sessionId = sessionId
             self.waitingSince = waitingSince
+            self.provider = provider
+            self.emotion = emotion
         }
     }
 
@@ -99,7 +104,8 @@ struct NotchContentView: View {
             return HeaderSpriteContent(
                 state: session.state, isProcessing: session.isProcessing,
                 label: sessionStore.shortLabel(for: session), labelNumber: number,
-                sessionId: session.id, waitingSince: session.waitingSince
+                sessionId: session.id, waitingSince: session.waitingSince,
+                provider: session.provider, emotion: session.mascotEmotion
             )
         }
         return nil
@@ -919,7 +925,10 @@ struct NotchContentView: View {
                 onBand: true,
                 label: content.label,
                 labelNumber: content.labelNumber,
-                waitingSince: content.waitingSince
+                waitingSince: content.waitingSince,
+                provider: content.provider,
+                emotion: content.emotion,
+                compacting: content.state.task == .compacting
             )
             .background {
                 if side == rollCallSide {
