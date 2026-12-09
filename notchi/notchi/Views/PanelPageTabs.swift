@@ -17,6 +17,7 @@ struct PanelPageTabs: View {
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tabWell
 
     private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
@@ -53,6 +54,8 @@ struct PanelPageTabs: View {
                 .foregroundColor(color)
                 .lineLimit(1)
                 .layoutPriority(-1)
+                .contentTransition(.numericText())
+                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: summary)
             }
         }
         .frame(height: Self.height * panelScale)
