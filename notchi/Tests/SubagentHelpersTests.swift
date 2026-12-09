@@ -327,3 +327,13 @@ final class SubagentHelpersTests: XCTestCase {
         )
     }
 }
+
+final class FlockPagingTests: XCTestCase {
+    func testLastPageIsPulledBackSoItIsFull() {
+        XCTAssertEqual(FlockStrip.pageStarts(count: 7, visible: 3), [0, 3, 4])
+        XCTAssertEqual(FlockStrip.pageStarts(count: 6, visible: 3), [0, 3])
+        XCTAssertEqual(FlockStrip.pageStarts(count: 3, visible: 3), [0])
+        XCTAssertEqual(FlockStrip.currentPage(starts: [0, 3, 4], firstWhole: 4), 2)
+        XCTAssertEqual(FlockStrip.currentPage(starts: [0, 3, 4], firstWhole: 2), 1)
+    }
+}
