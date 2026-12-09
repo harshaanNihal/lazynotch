@@ -42,18 +42,32 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
 
     static let defaultStartHour = 8
     static let defaultEndHour = 20
+    /// How close the next event must be before the track between now and it is drawn.
+    static let closingGapLead: TimeInterval = 15 * 60
 
     let window: Window
     let eventSpans: [EventSpan]
     let reminderTicks: [ReminderTick]
     let hourTicks: [HourTick]
     let nowX: CGFloat?
+    /// From the now marker to the next event's start, once that event is within `closingGapLead`.
+    let closingGap: ClosedRange<CGFloat>?
     let caption: Caption
     let timedEventCount: Int
     let accessibilitySummary: String
 
     var isEmpty: Bool {
         eventSpans.isEmpty && reminderTicks.isEmpty
+    }
+
+    /// The time under a point `fraction` of the way along the strip.
+    func date(atFraction fraction: Double) -> Date {
+        window.start.addingTimeInterval(window.duration * min(max(fraction, 0), 1))
+    }
+
+    /// The title of the first event running at `date`, for the hover scrub.
+    func eventTitle(at date: Date) -> String? {
+        eventSpans.first { $0.event.start <= date && date < $0.event.end }?.event.title
     }
 
     var captionText: String {
@@ -126,6 +140,14 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
             nil
         }
 
+        let closingGap: ClosedRange<CGFloat>? = nowX.flatMap { nowX in
+            guard let next = eventSpans.filter({ $0.event.start > now }).min(by: { $0.event.start < $1.event.start }),
+                  next.event.start.timeIntervalSince(now) <= closingGapLead,
+                  next.xRange.lowerBound > nowX
+            else { return nil }
+            return nowX...next.xRange.lowerBound
+        }
+
         let (caption, nextEvent) = selectCaption(from: todayEvents.map(\.event), now: now)
         let summary = buildAccessibilitySummary(
             timedEventCount: todayEvents.count,
@@ -140,6 +162,7 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
             reminderTicks: reminderTicks,
             hourTicks: hourTicks,
             nowX: nowX,
+            closingGap: closingGap,
             caption: caption,
             timedEventCount: todayEvents.count,
             accessibilitySummary: summary
@@ -396,6 +419,9 @@ struct DayStripView: View {
     let onSelectEvent: (PlannerEvent) -> Void
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Where the pointer sits along the strip, 0...1, while it hovers.
+    @State private var scrubFraction: Double?
 
     var body: some View {
         let baseLayout = DayStripLayout.make(
@@ -418,18 +444,36 @@ struct DayStripView: View {
                     trackLayer(layout: layout, width: width)
                     hourLabelsLayer(ticks: layout.hourTicks, width: width)
                 }
+                .contentShape(Rectangle())
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let location) where width > 0:
+                        scrubFraction = min(max(location.x / width, 0), 1)
+                    default:
+                        scrubFraction = nil
+                    }
+                }
             }
             .frame(height: 21 * panelScale)
 
-            Text(verbatim: baseLayout.captionText)
+            Text(verbatim: scrubFraction.map { scrubCaption(baseLayout, fraction: $0) } ?? baseLayout.captionText)
                 .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
                 .foregroundColor(TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
         .padding(.horizontal, 6)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: scrubFraction == nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(baseLayout.accessibilitySummary)
+    }
+
+    /// "14:40 · Standup" under the pointer; the time alone between events.
+    private func scrubCaption(_ layout: DayStripLayout, fraction: Double) -> String {
+        let date = layout.date(atFraction: fraction)
+        return [date.formatted(date: .omitted, time: .shortened), layout.eventTitle(at: date)]
+            .compactMap { $0 }
+            .joined(separator: " · ")
     }
 
     private func trackLayer(layout: DayStripLayout, width: CGFloat) -> some View {
@@ -447,6 +491,14 @@ struct DayStripView: View {
                     .fill(NightPalette.slate.opacity(0.45))
                     .frame(width: tickWidth, height: 4 * panelScale)
                     .offset(x: clampedX(tick.x, itemWidth: tickWidth, totalWidth: width))
+            }
+
+            if let gap = layout.closingGap {
+                Capsule()
+                    .fill(TerminalColors.secondaryText)
+                    .frame(width: gap.upperBound - gap.lowerBound, height: trackHeight)
+                    .offset(x: gap.lowerBound)
+                    .allowsHitTesting(false)
             }
 
             ForEach(layout.eventSpans) { span in
@@ -469,6 +521,15 @@ struct DayStripView: View {
                     .frame(width: markerWidth, height: trackAreaHeight)
                     .offset(x: clampedX(nowX, itemWidth: markerWidth, totalWidth: width))
                     .allowsHitTesting(false)
+            }
+
+            if let scrubFraction {
+                Rectangle()
+                    .fill(TerminalColors.secondaryText)
+                    .frame(width: 1, height: trackAreaHeight)
+                    .offset(x: clampedX(width * scrubFraction, itemWidth: 1, totalWidth: width))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
             }
         }
         .frame(width: width, height: trackAreaHeight, alignment: .leading)
