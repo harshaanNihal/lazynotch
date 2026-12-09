@@ -496,6 +496,10 @@ struct NotchContentView: View {
             guard let sessionId = note.object as? String else { return }
             openSession(sessionId)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckShowHatched)) { note in
+            guard let sessionId = note.object as? String else { return }
+            showInFleet(sessionId)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
             guard let direction = note.object as? Int else { return }
             let sessions = sessionStore.needsYouFirstSessions
@@ -750,6 +754,22 @@ struct NotchContentView: View {
         auxPage = .ask
         // The panel may already be open, in which case isExpanded doesn't change to make it key.
         updateKeyboardFocus(for: true)
+    }
+
+    /// The hatched creature's click: Fleet with that session selected even when it is the only one, no terminal jump.
+    private func showInFleet(_ sessionId: String) {
+        DispatchStore.shared.flightActive = true
+        auxPage = nil
+        showingUsageDetail = false
+        usageDetailProvider = nil
+        haptics.playSessionSelection()
+        sessionStore.selectSession(matchingStableId: sessionId)
+        showingSessionActivity = true
+        AccessibilityNotification.Announcement(String(localized: "Showing the new agent in Fleet")).post()
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            DispatchStore.shared.flightActive = false
+        }
     }
 
     private func openSession(_ sessionId: String) {

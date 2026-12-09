@@ -289,7 +289,7 @@ private struct FolderRow: View {
 }
 
 /// Worktree, Tab, Claude, Task: a bullet while a step runs, a tick when it is done, a cross where it failed.
-private struct LaunchLine: View {
+struct LaunchLine: View {
     let progress: LaunchProgress
     @Environment(\.panelScale) private var panelScale
 
@@ -351,18 +351,34 @@ private struct LaunchStepMark: View {
     }
 }
 
+extension Notification.Name {
+    /// Posted with a session id by the hatched creature: show it in Fleet without jumping the terminal.
+    static let notchDeckShowHatched = Notification.Name("notchDeckShowHatched")
+}
+
+/// Pairs the hatched creature in the status line with its column in the flock strip; nil leaves Reduce Motion a crossfade.
+private struct HatchNamespaceKey: EnvironmentKey { static let defaultValue: Namespace.ID? = nil }
+extension EnvironmentValues {
+    var hatchNamespace: Namespace.ID? {
+        get { self[HatchNamespaceKey.self] }
+        set { self[HatchNamespaceKey.self] = newValue }
+    }
+}
+
 /// The agent just started: asleep and slate until its first hook event, then awake. Click goes to it in Fleet.
 private struct HatchCreature: View {
     let session: SessionData?
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.hatchNamespace) private var hatchNamespace
 
     var body: some View {
         let mood = session.map { PetMood(task: $0.task, isProcessing: $0.isProcessing) } ?? .asleep
         Button {
             guard let session else { return }
-            NotificationCenter.default.post(name: .notchDeckOpenSession, object: session.id)
+            NotificationCenter.default.post(name: .notchDeckShowHatched, object: session.id)
         } label: {
             GlowPet(mood: mood, size: 16 * panelScale)
+                .modifier(MatchedLanding(id: DispatchStore.hatchLandingId, namespace: hatchNamespace))
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())

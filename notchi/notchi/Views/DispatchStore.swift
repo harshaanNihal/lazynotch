@@ -64,6 +64,11 @@ final class DispatchStore {
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
+    static let hatchLandingId = "hatch-flight"
+
+    /// True while the hatched creature flies to the strip; the strip's column takes the matching id only then.
+    var flightActive = false
+
     var task = ""
     var directory: URL?
     var accountKey: String?
@@ -139,6 +144,36 @@ final class DispatchStore {
             return accounts.first { $0.key == key }?.key
         }
         return accounts.first(where: \.isDefault)?.key
+    }
+
+    /// Why a Notes line can't go to an agent now; nil when it can.
+    static func lineBlockReason(
+        showDispatch: Bool, backendAvailable: Bool, accountKey: String?, excludedKeys: Set<String>, hasDirectory: Bool, isSending: Bool
+    ) -> String? {
+        if !showDispatch || !backendAvailable { return String(localized: "Sending a line to an agent needs Dispatch on, with Herdr or tmux running.") }
+        if let accountKey, excludedKeys.contains(accountKey) { return noProfileNote }
+        if accountKey == nil { return noProfileNote }
+        if !hasDirectory { return String(localized: "Start an agent from Dispatch once to choose a folder.") }
+        if isSending { return String(localized: "An agent is already starting.") }
+        return nil
+    }
+
+    /// Starts a Claude task from a Notes line with the folder and profile Dispatch would pick; returns why not, if it can't.
+    /// The prompt line's own draft is left as it was.
+    func startFromNotes(_ line: String) -> String? {
+        refreshOptions()
+        let defaults = UserDefaults.standard
+        if let reason = Self.lineBlockReason(
+            showDispatch: defaults.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true,
+            backendAvailable: HerdrService.isAvailable || TmuxService.shared.isAvailable,
+            accountKey: accountKey, excludedKeys: ClaudeAccountStore.excludedKeys(),
+            hasDirectory: directory != nil, isSending: isSending
+        ) { return reason }
+        let draft = task
+        task = line
+        send()
+        task = draft
+        return nil
     }
 
     func send() {

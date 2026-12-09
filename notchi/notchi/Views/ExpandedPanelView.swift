@@ -58,6 +58,8 @@ struct ExpandedPanelView: View {
     @State private var sentAnswers = 0
     /// The empty state's sleeping creature and the strip's first column share this.
     @Namespace private var jarNamespace
+    /// The hatched creature in Dispatch's status line and its column in the strip share this.
+    @Namespace private var hatchNamespace
     /// Bumped when the pointer enters the collision banner, so the two creatures it names hop.
     @State private var tetherHop = 0
 
@@ -501,7 +503,8 @@ struct ExpandedPanelView: View {
         .animation(layoutEase, value: showingSettings)
         .animation(layoutEase, value: SetupState.shared.isSetupShowing)
         .animation(layoutEase, value: showingUsageDetail)
-        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: auxPage)
+        .animation(DispatchStore.shared.flightActive ? jarAnimation : Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: auxPage)
+        .environment(\.hatchNamespace, morphs ? hatchNamespace : nil)
         .animation(layoutEase, value: shouldShowSessionPicker)
         .animation(layoutEase, value: selectedHooklessTarget?.memberId)
         .animation(layoutEase, value: showsPageTabs)

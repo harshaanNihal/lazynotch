@@ -58,3 +58,28 @@ final class PlannerNotesTests: XCTestCase {
         XCTAssertEqual(PlannerNotes(fileURL: url).taskLinks, [:])
     }
 }
+
+@MainActor final class SendLineToAgentTests: XCTestCase {
+    func testMarkerIsInsertedAndMarkedLinesAreRefused() {
+        let text = "a\nfix the bug\nb"
+        let caret = text.index(text.startIndex, offsetBy: 4)
+        let result = PlannerNotes.extractTaskFromLine(in: text, at: caret, marker: "⇢ ")
+        XCTAssertEqual(result?.newText, "a\n⇢ fix the bug\nb")
+        XCTAssertEqual(result?.taskTitle, "fix the bug")
+        XCTAssertNil(PlannerNotes.extractTaskFromLine(in: "⇢ fix", at: text.startIndex, marker: "⇢ "))
+        XCTAssertNil(PlannerNotes.extractTaskFromLine(in: "⇢ fix", at: text.startIndex))
+    }
+
+    func testBlockReason() {
+        func reason(show: Bool = true, backend: Bool = true, key: String? = "k", excluded: Set<String> = [], dir: Bool = true, sending: Bool = false) -> String? {
+            DispatchStore.lineBlockReason(showDispatch: show, backendAvailable: backend, accountKey: key, excludedKeys: excluded, hasDirectory: dir, isSending: sending)
+        }
+        XCTAssertNil(reason())
+        XCTAssertNotNil(reason(show: false))
+        XCTAssertNotNil(reason(backend: false))
+        XCTAssertNotNil(reason(key: nil))
+        XCTAssertNotNil(reason(excluded: ["k"]))
+        XCTAssertNotNil(reason(dir: false))
+        XCTAssertNotNil(reason(sending: true))
+    }
+}

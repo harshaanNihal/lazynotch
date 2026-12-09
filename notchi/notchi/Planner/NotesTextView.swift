@@ -24,6 +24,7 @@ struct NotesTextView: NSViewRepresentable {
     let linkColor: NSColor
     let accessibilityLabel: String
     var onCommandReturn: (_ caret: Int) -> NotesCommandReturn
+    var onSendLine: (_ caret: Int) -> NotesCommandReturn = { _ in .ignored }
     var onOpenReminder: (String) -> Void
     var onTicks: ([NotesTaskTick]) -> Void
 
@@ -49,6 +50,7 @@ struct NotesTextView: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.delegate = context.coordinator
         textView.onCommandReturn = { [weak coordinator = context.coordinator] in coordinator?.commandReturn() ?? false }
+        textView.onSendLine = { [weak coordinator = context.coordinator] in coordinator?.commandReturn(sendsLine: true) ?? false }
         textView.setAccessibilityLabel(accessibilityLabel)
         textView.string = text
         scrollView.documentView = textView
@@ -154,9 +156,10 @@ struct NotesTextView: NSViewRepresentable {
             return true
         }
 
-        func commandReturn() -> Bool {
+        func commandReturn(sendsLine: Bool = false) -> Bool {
             guard let textView else { return false }
-            switch parent.onCommandReturn(textView.selectedRange().location) {
+            let caret = textView.selectedRange().location
+            switch sendsLine ? parent.onSendLine(caret) : parent.onCommandReturn(caret) {
             case .ignored:
                 return false
             case .handled:
@@ -177,12 +180,13 @@ struct NotesTextView: NSViewRepresentable {
 
 private final class CommandReturnTextView: NSTextView {
     var onCommandReturn: () -> Bool = { false }
+    var onSendLine: () -> Bool = { false }
 
     override func keyDown(with event: NSEvent) {
         let isReturn = event.keyCode == 36 || event.keyCode == 76
-        if isReturn, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command, onCommandReturn() {
-            return
-        }
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if isReturn, modifiers == .command, onCommandReturn() { return }
+        if isReturn, modifiers == [.command, .shift], onSendLine() { return }
         super.keyDown(with: event)
     }
 }
