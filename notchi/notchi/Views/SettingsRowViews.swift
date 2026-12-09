@@ -98,11 +98,11 @@ struct ToggleSwitch: View {
     var body: some View {
         ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
-                .fill(isOn ? NightPalette.glow : NightPalette.slateDeep)
+                .fill(isOn ? NightPalette.glowInk : NightPalette.slateDeep)
                 .frame(width: 32, height: 18)
 
             Circle()
-                .fill(isOn ? ThemeStore.shared.resolved.palette.onAccent : NightPalette.ink)
+                .fill(isOn ? ThemeStore.shared.resolved.palette.onAliveInk : NightPalette.ink)
                 .frame(width: 14, height: 14)
                 .padding(2)
         }
@@ -225,7 +225,7 @@ struct SettingsPickerOption: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Circle()
-                    .fill(isSelected ? NightPalette.glow : Color.clear)
+                    .fill(isSelected ? NightPalette.glowInk : Color.clear)
                     .frame(width: 6, height: 6)
                 Text(title)
                     .panelFont(size: 11, weight: .medium)

@@ -61,7 +61,7 @@ final class SignalStore {
     }
 }
 
-/// Recent signals as small pills; an alert takes the needs-you amber, clicking opens its link.
+/// Recent signals as small pills; an alert takes the fault colour (amber is only for an agent that needs you), clicking opens its link.
 struct SignalPills: View {
     let signals: [Signal]
 
@@ -76,7 +76,7 @@ struct SignalPills: View {
     }
 
     private func pill(_ signal: Signal) -> some View {
-        let tint = signal.level == .alert ? NightPalette.needsYou : NightPalette.glow
+        let tint = signal.level == .alert ? TerminalColors.red : NightPalette.glowInk
         return HStack(spacing: 6) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text(signal.title)

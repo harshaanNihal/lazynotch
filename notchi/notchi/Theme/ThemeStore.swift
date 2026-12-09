@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -9,7 +10,7 @@ final class ThemeStore {
             let suiteName = "notchdeck-tests-theme"
             let defaults = UserDefaults(suiteName: suiteName) ?? .standard
             defaults.removePersistentDomain(forName: suiteName)
-            return ThemeStore(defaults: defaults, environment: [:])
+            return ThemeStore(defaults: defaults, environment: [:], increaseContrast: false)
         }
         return ThemeStore()
     }()
@@ -33,13 +34,18 @@ final class ThemeStore {
         }
     }
 
+    /// Mirrors System Settings > Accessibility > Display > Increase contrast.
+    private(set) var increaseContrast: Bool
+
     private(set) var resolved: ResolvedTheme
 
     init(
         defaults: UserDefaults = .standard,
-        environment: [String: String] = ProcessInfo.processInfo.environment
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        increaseContrast: Bool = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
     ) {
         self.defaults = defaults
+        self.increaseContrast = increaseContrast
         let storedPackId = defaults.decoded(String.self, forKey: AppSettings.themePackIdKey)
             ?? defaults.string(forKey: AppSettings.themePackIdKey)
             ?? ThemePack.night.id
@@ -61,7 +67,19 @@ final class ThemeStore {
         self.packId = effectivePackId
         self.overrides = storedOverrides
         let pack = ThemePack.pack(id: effectivePackId) ?? .night
-        self.resolved = ResolvedTheme.resolve(pack: pack, overrides: storedOverrides)
+        self.resolved = ResolvedTheme.resolve(pack: pack, overrides: storedOverrides, increaseContrast: increaseContrast)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let enabled = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+                if enabled != self.increaseContrast {
+                    self.increaseContrast = enabled
+                    self.recompute()
+                }
+            }
+        }
     }
 
     func radius(_ base: CGFloat) -> CGFloat {
@@ -70,7 +88,7 @@ final class ThemeStore {
 
     private func recompute() {
         let pack = ThemePack.pack(id: packId) ?? .night
-        resolved = ResolvedTheme.resolve(pack: pack, overrides: overrides)
+        resolved = ResolvedTheme.resolve(pack: pack, overrides: overrides, increaseContrast: increaseContrast)
     }
 }
 

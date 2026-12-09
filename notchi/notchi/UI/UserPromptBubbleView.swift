@@ -21,7 +21,7 @@ struct UserPromptBubbleView: View {
     private static let fontSize: CGFloat = 13
     private static let horizontalPadding: CGFloat = 14
     private static let previewPadding: CGFloat = 8
-    private var bubbleShape: RoundedRectangle { RoundedRectangle(cornerRadius: 18) }
+    private var bubbleShape: RoundedRectangle { RoundedRectangle(cornerRadius: themedRadius(18)) }
 
     var body: some View {
         let displayedPrompt = displayedAttributed
@@ -76,12 +76,12 @@ struct UserPromptBubbleView: View {
             }
         }
         .panelFont(size: Self.fontSize)
-        .foregroundColor(ThemeStore.shared.resolved.palette.onBubble)
+        .foregroundColor(ThemeStore.shared.resolved.palette.promptBubbleInk)
         // Links default to the accent blue, which vanishes on the blue bubble.
         .tint(TerminalColors.bubbleLink)
         .padding(.horizontal, Self.horizontalPadding)
         .padding(.vertical, 10)
-        .background(bubbleShape.fill(TerminalColors.iMessageBlue))
+        .background(bubbleShape.fill(ThemeStore.shared.resolved.palette.promptBubbleFill))
         // lineLimit isn't animatable: the text jumps to full height while the frame animates,
         // so clip to the animating frame to keep the overflow from painting outside the bubble.
         .clipShape(bubbleShape)
@@ -126,7 +126,7 @@ struct UserPromptBubbleView: View {
         FileChipText.render(
             attributed: attributed,
             surface: .userBubble,
-            baseColor: ThemeStore.shared.resolved.palette.onBubble,
+            baseColor: ThemeStore.shared.resolved.palette.promptBubbleInk,
             fontSize: Self.fontSize,
             fontScale: fontScale,
             hoveredLink: hoveredLink

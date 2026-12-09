@@ -43,7 +43,7 @@ struct HookHealthRow: View {
 
     private var lightColor: Color {
         switch item.state {
-        case .healthy: NightPalette.glow
+        case .healthy: NightPalette.glowInk
         case .broken: TerminalColors.red
         case .unknown: NightPalette.slate
         }

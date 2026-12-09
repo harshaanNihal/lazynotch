@@ -41,7 +41,7 @@ struct LocalServiceLightsView: View {
 
     static func color(for status: LocalServiceStatus) -> Color {
         switch status {
-        case .up: NightPalette.glow
+        case .up: NightPalette.glowInk
         case .down: TerminalColors.red
         case .unknown: NightPalette.slate
         }

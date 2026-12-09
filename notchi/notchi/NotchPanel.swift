@@ -1,5 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
+import Observation
+import SwiftUI
 
 /// A borderless, transparent panel positioned at the MacBook notch area
 final class NotchPanel: NSPanel {
@@ -28,9 +30,20 @@ final class NotchPanel: NSPanel {
         hasShadow = false
         isMovable = false
         isExcludedFromWindowsMenu = true
+        followTheme()
 
         // Hit testing is handled by NotchHitTestView (the content view wrapper)
         // which selectively passes through events based on notch/panel rect
+    }
+
+    /// System placeholders and controls follow the pack: light packs get aqua, dark and nil packs get darkAqua.
+    private func followTheme() {
+        appearance = NSAppearance(named: ThemeStore.shared.resolved.colorScheme == .light ? .aqua : .darkAqua)
+        withObservationTracking {
+            _ = ThemeStore.shared.resolved.colorScheme
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followTheme() }
+        }
     }
 
     override var canBecomeKey: Bool { true }
