@@ -4,6 +4,7 @@ import Foundation
 nonisolated enum NotchDeckIntentError: Error, CustomLocalizedStringResourceConvertible {
     case remindersAccessRequired
     case emptyTaskTitle
+    case taskNotSaved
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -11,6 +12,8 @@ nonisolated enum NotchDeckIntentError: Error, CustomLocalizedStringResourceConve
             "Open NotchDeck → Day and allow Reminders."
         case .emptyTaskTitle:
             "Enter a task title."
+        case .taskNotSaved:
+            "Couldn't save the task. Check Reminders and try again."
         }
     }
 }
@@ -31,7 +34,9 @@ nonisolated struct AddTaskIntent: AppIntent {
         guard !trimmed.isEmpty else {
             throw NotchDeckIntentError.emptyTaskTitle
         }
-        PlannerStore.shared.addTask(title: trimmed)
+        guard PlannerStore.shared.addTask(title: trimmed) != nil else {
+            throw NotchDeckIntentError.taskNotSaved
+        }
         return .result(dialog: "Added \"\(trimmed)\" to NotchDeck.")
     }
 }

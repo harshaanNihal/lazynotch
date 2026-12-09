@@ -117,7 +117,6 @@ final class PlannerStore {
         await reload()
     }
 
-    @discardableResult
     func addTask(title: String) -> TaskPhrase? {
         addReminder(title: title)?.phrase
     }
