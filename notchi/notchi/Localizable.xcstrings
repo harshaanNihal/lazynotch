@@ -26619,6 +26619,176 @@
           }
         }
       }
+    },
+    "Preview the creature" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリーチャーをプレビュー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크리처 미리보기"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem trước sinh vật"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览小生物"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽小生物"
+          }
+        }
+      }
+    },
+    "you" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなた"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你"
+          }
+        }
+      }
+    },
+    "Anthropic and OpenAI usage endpoints when live quota is on, and pricing catalogs for cost estimates:" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ使用量が有効な場合の Anthropic と OpenAI の使用量エンドポイント、およびコスト見積もり用の料金カタログ:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 할당량이 켜져 있을 때의 Anthropic 및 OpenAI 사용량 엔드포인트와 비용 추정용 가격 카탈로그:"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm cuối mức dùng của Anthropic và OpenAI khi bật hạn mức trực tiếp, và danh mục giá để ước tính chi phí:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启实时配额时的 Anthropic 和 OpenAI 用量端点，以及用于费用估算的价格目录："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟即時額度時的 Anthropic 和 OpenAI 用量端點，以及用於費用估算的價格目錄："
+          }
+        }
+      }
+    },
+    "• Rewrite: the text you rewrite, to Anthropic through your Claude CLI" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• リライト: 書き換えるテキストを、Claude CLI 経由で Anthropic に送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 다시 쓰기: 다시 쓰는 텍스트를 Claude CLI를 통해 Anthropic으로 전송"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Viết lại: văn bản bạn viết lại, gửi tới Anthropic qua Claude CLI của bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 改写：您改写的文本，通过您的 Claude CLI 发送给 Anthropic"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• 改寫：您改寫的文字，透過您的 Claude CLI 傳送給 Anthropic"
+          }
+        }
+      }
+    },
+    "• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Git PR: 「Git ブランチと PR を表示」がオンのとき、gh CLI 経由で GitHub に接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Git PR: 'Git 브랜치 및 PR 표시'가 켜져 있을 때 gh CLI를 통해 GitHub에 접속"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Git PR: GitHub, qua gh CLI của bạn, khi bật Hiện nhánh Git & PR"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Git PR：开启“显示 Git 分支和 PR”时，通过您的 gh CLI 访问 GitHub"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Git PR：開啟「顯示 Git 分支和 PR」時，透過您的 gh CLI 存取 GitHub"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
