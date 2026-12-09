@@ -155,7 +155,7 @@ All sizes scale by 1.125 when the panel is enlarged.
 
 The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (26pt tall: Fleet, Day, Rewrite pills at left, guide words at right), then the flock strip, then the selected agent's feed or permission prompt.
 
-The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and shows "+N" beyond that. Names appear only when there is more than one session; a single session's name already heads the feed. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
+The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a pill that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
 ## Elevation & Depth
 
@@ -197,7 +197,7 @@ One agent as a creature. Four moods:
 The closed notch shows one session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening. A session that needs you always leads, ahead of the latest or pinned one.
 
 ### Feed Rows
-- **Bullet:** 5pt circle. Lime while a tool runs, slate on success, red on failure; assistant messages use slate.
+- **Bullet:** a 5pt lime circle while a tool runs. On success it becomes a slate tick, on failure a red cross, each drawing itself in over 0.25s when the change happens live (instant under Reduce Motion), so status reads by shape as well as colour. Assistant messages keep a slate circle.
 - **Text:** Title for tool name, Body Secondary italic in Dusk Slate Text for description (paths show the home folder as ~ and truncate in the middle), Mist Ink for "Completed", Fault Red for "Failed".
 - **Expand:** truncated messages show a Mist Ink chevron that rotates 90 degrees (0.2s ease-in-out).
 
@@ -229,6 +229,22 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Don't** separate panel content with borders or cards; separate by tone.
 - **Don't** bring back the retired pixel mascots or grass island.
 
+### Day Strip
+The top of Day > Today carries a one-line timeline: a thin track from 08:00 to 20:00 (widened to fit the day's timed items), event capsules in slate or well, reminder ticks, a lime now marker that moves each minute, and one caption ("Up next · Standup in 12m"). Hidden without calendar access or timed items.
+
+### Quiet Focus
+While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a pill under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the pill reads "3 finished while you focused" until clicked. A General setting turns it off.
+
+## Avatars and Customize
+Each pack names an avatar style, and every style carries mood by shape as well as colour:
+- **Glow** (Night): the creature described above.
+- **Orb** (Daylight): a radially shaded sphere with the same eyes.
+- **Dot** (Minimal Mono): solid when working, a hollow ring when idle, small and dim asleep, larger with the badge when it needs you.
+- **Sun disc** (Neo Mirai): a disc cut by three bands across its lower half, with the dot's mood cues.
+- **Monogram** (Lab): a square or rounded tile holding the agent's first letter, full ink when working or needing you, dimmed at rest.
+
+Glow strength is off, soft or bright (1.4x). Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option follows the pack. Picking another pack clears the overrides. Voice has no control yet because nothing reads it.
+
 ## Theme contract
 
 Every pack, and every Customize combination, must keep these:
@@ -243,6 +259,9 @@ Light panel under the black band. Lime and amber stay bright as fills; each avat
 
 ### Minimal Mono
 Near-monochrome panel; state reads from avatar shape and weight, with a single restrained accent for alive and the reserved needs-you colour.
+
+### Lab
+Modelled on a research-lab brand reference: warm matte carbon ground (#16140F), bone ink (#E5DDD2), pale sky-blue for alive (#9CC4E4, kept clear of Codex indigo and Antigravity teal), monospaced system type, square corners, calm motion, no glow, monogram avatars.
 
 ### Neo Mirai
 The dark agenda side of the Neo Mirai world: Ink ground, Ivory text, gold for alive, persimmon for needs you (unique to this pack). Sun-disc avatars, a thin vertical rail for feed rows, Chakra Petch and Azeret Mono type, slow ease-out motion. Inspired by the Impeccable Neo Mirai world; no imagery is embedded.
