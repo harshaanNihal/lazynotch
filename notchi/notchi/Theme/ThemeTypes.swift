@@ -76,12 +76,16 @@ struct ThemeTypography: Equatable, Sendable {
         return .system(size: size, weight: weight, design: overrideDesign ?? design)
     }
 
-    func nsFont(size: CGFloat) -> NSFont {
-        if let customFamily, let custom = NSFont(name: customFamily, size: size) {
+    func nsFont(size: CGFloat, weight: NSFont.Weight = .regular, design overrideDesign: Font.Design? = nil) -> NSFont {
+        if overrideDesign == nil, let customFamily, let custom = NSFont(name: customFamily, size: size) {
+            if weight != .regular {
+                let descriptor = custom.fontDescriptor.addingAttributes([.traits: [NSFontDescriptor.TraitKey.weight: weight]])
+                if let weighted = NSFont(descriptor: descriptor, size: size) { return weighted }
+            }
             return custom
         }
-        let base = NSFont.systemFont(ofSize: size)
-        let nsDesign: NSFontDescriptor.SystemDesign = switch design {
+        let base = NSFont.systemFont(ofSize: size, weight: weight)
+        let nsDesign: NSFontDescriptor.SystemDesign = switch overrideDesign ?? design {
         case .rounded: .rounded
         case .serif: .serif
         case .monospaced: .monospaced

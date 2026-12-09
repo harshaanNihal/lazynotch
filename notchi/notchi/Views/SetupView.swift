@@ -226,7 +226,7 @@ struct SetupView: View {
 
                     ScrollView(.horizontal) {
                         Text(preview.fragment)
-                            .font(PanelTypography.font(size: 10 * panelScale, design: .monospaced))
+                            .panelFont(size: 10, design: .monospaced)
                             .foregroundColor(TerminalColors.secondaryText)
                             .textSelection(.enabled)
                     }

@@ -67,9 +67,11 @@ private struct ThemePackCard: View {
     let isSelected: Bool
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         let palette = theme.palette
+        let fontScale = PanelTypography.fontScale(panelScale: panelScale)
         let shape = RoundedRectangle(cornerRadius: theme.corners.radius(8), style: .continuous)
         VStack(spacing: 0) {
             HStack(spacing: 6) {
@@ -83,19 +85,19 @@ private struct ThemePackCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "Refactor auth flow")
-                    .font(theme.typography.font(size: 10, weight: .medium))
+                    .font(theme.typography.font(size: 10 * fontScale, weight: .medium))
                     .foregroundColor(palette.inkPrimary)
                 Text(verbatim: "3 tools · 2m")
-                    .font(theme.typography.font(size: 9))
+                    .font(theme.typography.font(size: 10 * fontScale))
                     .foregroundColor(palette.inkSecondary)
                 HStack {
                     Text(verbatim: name)
-                        .font(theme.typography.font(size: 11, weight: .semibold))
+                        .font(theme.typography.font(size: 11 * fontScale, weight: .semibold))
                         .foregroundColor(palette.inkPrimary)
                     Spacer()
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 11))
+                            .font(.system(size: 11 * fontScale))
                             .foregroundColor(palette.aliveInk)
                     }
                 }

@@ -204,13 +204,14 @@ enum FileChipText {
     static func measurementAttributedString(
         from attributed: AttributedString,
         fontSize: CGFloat,
-        fontScale: CGFloat = 1
+        fontScale: CGFloat = 1,
+        typography: ThemeTypography = ThemeStore.shared.resolved.typography
     ) -> NSAttributedString {
         let scaledSize = fontSize * fontScale
-        let baseFont = NSFont.systemFont(ofSize: scaledSize)
-        let boldFont = NSFont.boldSystemFont(ofSize: scaledSize)
-        let chipFont = NSFont.monospacedSystemFont(ofSize: scaledSize - 1, weight: .medium)
-        let imageSizeFont = NSFont.systemFont(ofSize: scaledSize * imageSizeFontRatio)
+        let baseFont = typography.nsFont(size: scaledSize)
+        let boldFont = typography.nsFont(size: scaledSize, weight: .bold)
+        let chipFont = typography.nsFont(size: scaledSize - 1, weight: .medium, design: .monospaced)
+        let imageSizeFont = typography.nsFont(size: scaledSize * imageSizeFontRatio, design: .default)
         let iconAdvance = (scaledSize - 2) + ("\u{202F}" as NSString).size(withAttributes: [.font: baseFont]).width
 
         let output = NSMutableAttributedString()

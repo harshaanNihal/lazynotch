@@ -116,7 +116,7 @@ private struct ClaudeAccountBadge: View {
     var body: some View {
         let badgeShape = RoundedRectangle(cornerRadius: themedRadius(8 * panelScale))
         Text(account.name)
-            .panelFont(size: 9, weight: .semibold)
+            .panelFont(size: 10, weight: .semibold)
             .foregroundColor(account.color.color)
             .lineLimit(1)
             .padding(.horizontal, Self.horizontalPadding * panelScale)
