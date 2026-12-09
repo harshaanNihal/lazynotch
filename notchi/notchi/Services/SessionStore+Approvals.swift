@@ -227,7 +227,7 @@ extension SessionStore {
             cwd: effectiveCwd
         ).risk
         let summary = ApprovalLog.makeSummary(tool: context.tool, toolInput: rawInput)
-        approvalLog.append(ApprovalRecord(
+        dependencies.approvalLog.append(ApprovalRecord(
             time: Date(),
             provider: session.provider,
             sessionId: session.rawSessionId,

@@ -14,45 +14,13 @@ final class SessionStore {
     private(set) var selectedSessionKey: ProviderSessionKey?
     private(set) var selectedAt: Date?
     private var displaySessionNumbersById: [String: Int] = [:]
-    private var resolveCodexMetadata: @Sendable ([String]) -> [String: CodexThreadMetadata] = { transcriptPaths in
-        CodexThreadMetadataResolver.metadata(forTranscriptPaths: transcriptPaths)
-    }
-    private var resolveCodexCompactionSignals: @Sendable ([String]) -> [String: CodexCompactionSignal] = { threadIds in
-        CodexCompactionSignalResolver.latestSignals(threadIds: threadIds)
-    }
-    private var codexTranscriptExists: @Sendable (String) -> Bool = { transcriptPath in
-        FileManager.default.fileExists(atPath: transcriptPath)
-    }
-    private var resolveCodexPermissionMode: @Sendable (String) -> String? = { transcriptPath in
-        CodexPermissionModeReader.shared.mode(forTranscriptAt: transcriptPath)
-    }
-    private var resolveGitPullRequest: @Sendable (String, String) -> GitPullRequestLookup = { branch, cwd in
-        GitPullRequestResolver.shared.lookup(forBranch: branch, repositoryAt: cwd)
-    }
-    private var resolveHostBundleIdentifier: @MainActor (pid_t) -> String? = { processId in
-        TerminalJumpService.shared.hostBundleIdentifier(hosting: processId)
-    }
-    private var resolveClaudeSessionName: @Sendable (Int, String, URL?) -> String? = { processId, sessionId, directory in
-        ClaudeSessionNameReader.name(forProcessId: processId, sessionId: sessionId, in: directory)
-    }
-    private var invalidateGitPullRequestCache: @Sendable (String) -> Void = { cwd in
-        GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)
-    }
+    private(set) var dependencies = SessionStoreDependencies.live
     private var refreshGenerations: [RefreshKey: Int] = [:]
     private var promptBackfillAttempted: Set<ProviderSessionKey> = []
-    private var noteClaudeAccountSession: @MainActor (URL?, String?) -> Void = { directory, configDir in
-        ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
-    }
-    private var recordLastUsedProvider: @MainActor (AgentProvider) -> Void = SessionStore.persistLastUsedProvider
-    // T3 Code names a thread about a second after its first reply; reading again after a reply catches that.
-    private static let defaultClaudeSessionNameRecheckDelay: Duration = .seconds(3)
-    private var claudeSessionNameRecheckDelay = SessionStore.defaultClaudeSessionNameRecheckDelay
     private var armedPullRequestInvalidations: [ProviderSessionKey: Set<String>] = [:]
     private static let anyToolUseArm = ""
     private var gitRefreshTask: Task<Void, Never>?
-    private var gitRefreshInterval: Duration = .seconds(30)
     private static let gitRefreshActivityWindow: TimeInterval = 900
-    private(set) var approvalLog: ApprovalLog = .shared
 
     private init() {}
 
@@ -169,7 +137,7 @@ final class SessionStore {
     func process(_ event: HookEvent, sessionStartTimeOverride: Date? = nil) -> SessionData {
         let isInteractive = event.interactive ?? true
         // Remember the active provider so idle usage defaults to the most recently used one.
-        recordLastUsedProvider(event.provider)
+        dependencies.recordLastUsedProvider(event.provider)
         let session = getOrCreateSession(
             sessionKey: event.sessionKey,
             cwd: event.cwd,
@@ -205,7 +173,7 @@ final class SessionStore {
                 armedPullRequestInvalidations[event.sessionKey] = armed.isEmpty ? nil : armed
             }
             if consumedArm || eventCommandChangesPullRequests {
-                invalidateGitPullRequestCache(event.cwd)
+                dependencies.invalidateGitPullRequestCache(event.cwd)
             }
         default:
             break
@@ -219,7 +187,7 @@ final class SessionStore {
         session.updateHerdrPane(event.herdrPaneId)
         session.updateTerminal(event.terminal)
         if event.provider == .claude {
-            noteClaudeAccountSession(session.claudeConfigDirectory, session.claudeConfigDir)
+            dependencies.noteClaudeAccountSession(session.claudeConfigDirectory, session.claudeConfigDir)
         }
         session.updateCodexRuntime(processId: event.codexProcessId, origin: event.codexOrigin)
         session.updateDevinRuntime(processId: event.devinProcessId)
@@ -230,13 +198,13 @@ final class SessionStore {
                 for: session,
                 sessionKey: event.sessionKey,
                 processId: processId,
-                after: claudeSessionNameRecheckDelay
+                after: dependencies.claudeSessionNameRecheckDelay
             )
         }
         if let hostProcessId = session.hostProcessId,
            hostProcessId != previousHostProcessId,
            let processId = pid_t(exactly: hostProcessId) {
-            session.updateHostBundleIdentifier(resolveHostBundleIdentifier(processId))
+            session.updateHostBundleIdentifier(dependencies.resolveHostBundleIdentifier(processId))
         }
         if event.provider == .codex, let transcriptPath = event.transcriptPath {
             session.updateCodexThreadMetadata(
@@ -418,7 +386,7 @@ final class SessionStore {
         guard gitRefreshTask == nil else { return }
         gitRefreshTask = Task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: gitRefreshInterval)
+                try? await Task.sleep(for: dependencies.gitRefreshInterval)
                 guard !Task.isCancelled else { return }
                 if sessions.isEmpty {
                     gitRefreshTask = nil
@@ -465,7 +433,7 @@ final class SessionStore {
     }
 
     private func refreshGitBranch(for session: SessionData, sessionKey: ProviderSessionKey, cwd: String) {
-        let resolvePullRequest = resolveGitPullRequest
+        let resolvePullRequest = dependencies.resolveGitPullRequest
         refreshLatest(.gitBranch, session: session, sessionKey: sessionKey) {
             GitBranchReader.branch(forRepositoryAt: cwd)
         } apply: { branch in
@@ -507,7 +475,7 @@ final class SessionStore {
         processId: Int,
         after delay: Duration = .zero
     ) {
-        let resolve = resolveClaudeSessionName
+        let resolve = dependencies.resolveClaudeSessionName
         let sessionId = session.rawSessionId
         let configDirectory = session.claudeConfigDirectory
         refreshLatest(.sessionName, session: session, sessionKey: sessionKey, after: delay) {
@@ -527,7 +495,7 @@ final class SessionStore {
         transcriptPath: String?
     ) {
         guard let transcriptPath, !transcriptPath.isEmpty else { return }
-        let resolve = resolveCodexPermissionMode
+        let resolve = dependencies.resolveCodexPermissionMode
         refreshLatest(.permissionMode, session: session, sessionKey: sessionKey) {
             resolve(transcriptPath)
         } apply: { mode in
@@ -586,8 +554,8 @@ final class SessionStore {
     }
 
     func resolveCodexThreadMetadata(_ requests: [CodexThreadMetadataRequest]) async -> [CodexThreadMetadataUpdate] {
-        let resolver = resolveCodexMetadata
-        let transcriptExists = codexTranscriptExists
+        let resolver = dependencies.resolveCodexMetadata
+        let transcriptExists = dependencies.codexTranscriptExists
         return await Task.detached(priority: .utility) {
             Self.makeCodexThreadMetadataUpdates(
                 requests: requests,
@@ -615,7 +583,7 @@ final class SessionStore {
     }
 
     func resolveCodexCompactionSignals(_ requests: [CodexCompactionSignalRequest]) async -> [CodexCompactionSignalUpdate] {
-        let resolver = resolveCodexCompactionSignals
+        let resolver = dependencies.resolveCodexCompactionSignals
         return await Task.detached(priority: .utility) {
             let signalsByThreadId = resolver(Array(Set(requests.map(\.threadId))))
             return requests.map { request in
@@ -682,21 +650,21 @@ final class SessionStore {
 
 #if DEBUG
     func setApprovalLogForTesting(_ log: ApprovalLog) {
-        approvalLog = log
+        dependencies.approvalLog = log
     }
 
     func refreshCodexThreadMetadataForTesting() -> [SessionData] {
         let updates = Self.makeCodexThreadMetadataUpdates(
             requests: codexThreadMetadataRequests(),
-            resolver: resolveCodexMetadata,
-            transcriptExists: codexTranscriptExists
+            resolver: dependencies.resolveCodexMetadata,
+            transcriptExists: dependencies.codexTranscriptExists
         )
         return applyCodexThreadMetadata(updates)
     }
 
     func refreshCodexCompactionSignalsForTesting() {
         let requests = codexCompactionSignalRequests()
-        let signalsByThreadId = resolveCodexCompactionSignals(Array(Set(requests.map(\.threadId))))
+        let signalsByThreadId = dependencies.resolveCodexCompactionSignals(Array(Set(requests.map(\.threadId))))
         let updates = requests.map { request in
             CodexCompactionSignalUpdate(
                 sessionKey: request.sessionKey,
@@ -707,7 +675,7 @@ final class SessionStore {
     }
 
     func setCodexMetadataResolverForTesting(_ resolver: @escaping @Sendable (String) -> CodexThreadMetadata?) {
-        resolveCodexMetadata = { transcriptPaths in
+        dependencies.resolveCodexMetadata = { transcriptPaths in
             var metadataByPath: [String: CodexThreadMetadata] = [:]
             for transcriptPath in transcriptPaths {
                 metadataByPath[transcriptPath] = resolver(transcriptPath)
@@ -719,95 +687,68 @@ final class SessionStore {
     func setCodexMetadataBatchResolverForTesting(
         _ resolver: @escaping @Sendable ([String]) -> [String: CodexThreadMetadata]
     ) {
-        resolveCodexMetadata = resolver
+        dependencies.resolveCodexMetadata = resolver
     }
 
     func setCodexTranscriptExistsForTesting(_ transcriptExists: @escaping @Sendable (String) -> Bool) {
-        codexTranscriptExists = transcriptExists
+        dependencies.codexTranscriptExists = transcriptExists
     }
 
     func setCodexCompactionSignalResolverForTesting(_ resolver: @escaping @Sendable ([String]) -> [String: CodexCompactionSignal]) {
-        resolveCodexCompactionSignals = resolver
+        dependencies.resolveCodexCompactionSignals = resolver
     }
 
     func setCodexPermissionModeResolverForTesting(_ resolver: @escaping @Sendable (String) -> String?) {
-        resolveCodexPermissionMode = resolver
+        dependencies.resolveCodexPermissionMode = resolver
     }
 
     func setGitPullRequestResolverForTesting(_ resolver: @escaping @Sendable (String, String) -> GitPullRequestLookup) {
-        resolveGitPullRequest = resolver
+        dependencies.resolveGitPullRequest = resolver
     }
 
     func setGitPullRequestCacheInvalidatorForTesting(_ invalidator: @escaping @Sendable (String) -> Void) {
-        invalidateGitPullRequestCache = invalidator
+        dependencies.invalidateGitPullRequestCache = invalidator
     }
 
     func setClaudeAccountObserverForTesting(_ observer: @escaping @MainActor (URL?, String?) -> Void) {
-        noteClaudeAccountSession = observer
+        dependencies.noteClaudeAccountSession = observer
     }
 
     func setLastUsedProviderRecorderForTesting(_ recorder: @escaping @MainActor (AgentProvider) -> Void) {
-        recordLastUsedProvider = recorder
+        dependencies.recordLastUsedProvider = recorder
     }
 
     func setClaudeSessionNameRecheckDelayForTesting(_ delay: Duration) {
-        claudeSessionNameRecheckDelay = delay
+        dependencies.claudeSessionNameRecheckDelay = delay
     }
 
     func setClaudeSessionNameResolverForTesting(_ resolver: @escaping @Sendable (Int, String, URL?) -> String?) {
-        resolveClaudeSessionName = resolver
+        dependencies.resolveClaudeSessionName = resolver
     }
 
     func setHostBundleIdentifierResolverForTesting(_ resolver: @escaping @MainActor (pid_t) -> String?) {
-        resolveHostBundleIdentifier = resolver
+        dependencies.resolveHostBundleIdentifier = resolver
     }
 
     func resetHostBundleIdentifierResolverForTesting() {
-        resolveHostBundleIdentifier = { processId in
-            TerminalJumpService.shared.hostBundleIdentifier(hosting: processId)
-        }
+        dependencies.resolveHostBundleIdentifier = SessionStoreDependencies.live.resolveHostBundleIdentifier
     }
 
     func setGitRefreshIntervalForTesting(_ interval: Duration) {
-        gitRefreshInterval = interval
+        dependencies.gitRefreshInterval = interval
         gitRefreshTask?.cancel()
         gitRefreshTask = nil
     }
 
     func resetTestingHooks() {
-        gitRefreshInterval = .seconds(30)
+        dependencies = .live
         gitRefreshTask?.cancel()
         gitRefreshTask = nil
-        resolveCodexPermissionMode = { transcriptPath in
-            CodexPermissionModeReader.shared.mode(forTranscriptAt: transcriptPath)
-        }
-        resolveGitPullRequest = { branch, cwd in
-            GitPullRequestResolver.shared.lookup(forBranch: branch, repositoryAt: cwd)
-        }
-        invalidateGitPullRequestCache = { cwd in
-            GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)
-        }
-        resolveCodexMetadata = { transcriptPaths in
-            CodexThreadMetadataResolver.metadata(forTranscriptPaths: transcriptPaths)
-        }
-        resolveCodexCompactionSignals = { threadIds in
-            CodexCompactionSignalResolver.latestSignals(threadIds: threadIds)
-        }
-        codexTranscriptExists = { transcriptPath in
-            FileManager.default.fileExists(atPath: transcriptPath)
-        }
-        resolveClaudeSessionName = { processId, sessionId, directory in
-            ClaudeSessionNameReader.name(forProcessId: processId, sessionId: sessionId, in: directory)
-        }
-        claudeSessionNameRecheckDelay = Self.defaultClaudeSessionNameRecheckDelay
-        noteClaudeAccountSession = { directory, configDir in
-            ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
-        }
-        recordLastUsedProvider = Self.persistLastUsedProvider
+        promptBackfillAttempted.removeAll()
     }
 #endif
 
-    private static func persistLastUsedProvider(_ provider: AgentProvider) {
+    fileprivate static func persistLastUsedProvider(_ provider: AgentProvider) {
         if AppSettings.lastUsedAgentProvider != provider {
             AppSettings.lastUsedAgentProvider = provider
         }
@@ -857,4 +798,41 @@ final class SessionStore {
     private static func isProcessingStatus(_ status: String) -> Bool {
         status != "waiting_for_input" && status != "ended"
     }
+}
+
+struct SessionStoreDependencies {
+    var resolveCodexMetadata: @Sendable ([String]) -> [String: CodexThreadMetadata] = { transcriptPaths in
+        CodexThreadMetadataResolver.metadata(forTranscriptPaths: transcriptPaths)
+    }
+    var resolveCodexCompactionSignals: @Sendable ([String]) -> [String: CodexCompactionSignal] = { threadIds in
+        CodexCompactionSignalResolver.latestSignals(threadIds: threadIds)
+    }
+    var codexTranscriptExists: @Sendable (String) -> Bool = { transcriptPath in
+        FileManager.default.fileExists(atPath: transcriptPath)
+    }
+    var resolveCodexPermissionMode: @Sendable (String) -> String? = { transcriptPath in
+        CodexPermissionModeReader.shared.mode(forTranscriptAt: transcriptPath)
+    }
+    var resolveGitPullRequest: @Sendable (String, String) -> GitPullRequestLookup = { branch, cwd in
+        GitPullRequestResolver.shared.lookup(forBranch: branch, repositoryAt: cwd)
+    }
+    var resolveHostBundleIdentifier: @MainActor (pid_t) -> String? = { processId in
+        TerminalJumpService.shared.hostBundleIdentifier(hosting: processId)
+    }
+    var resolveClaudeSessionName: @Sendable (Int, String, URL?) -> String? = { processId, sessionId, directory in
+        ClaudeSessionNameReader.name(forProcessId: processId, sessionId: sessionId, in: directory)
+    }
+    var invalidateGitPullRequestCache: @Sendable (String) -> Void = { cwd in
+        GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)
+    }
+    var noteClaudeAccountSession: @MainActor (URL?, String?) -> Void = { directory, configDir in
+        ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
+    }
+    var recordLastUsedProvider: @MainActor (AgentProvider) -> Void = SessionStore.persistLastUsedProvider
+    var approvalLog: ApprovalLog = .shared
+    // T3 Code names a thread about a second after its first reply; reading again after a reply catches that.
+    var claudeSessionNameRecheckDelay: Duration = .seconds(3)
+    var gitRefreshInterval: Duration = .seconds(30)
+
+    static var live: SessionStoreDependencies { SessionStoreDependencies() }
 }
