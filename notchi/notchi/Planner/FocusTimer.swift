@@ -47,6 +47,7 @@ final class FocusTimer {
     private(set) var lastFocusCompletedAt: Date?
     /// Set when a run was started with a length other than its kind's default.
     private var customDuration: TimeInterval?
+    private var resetSnapshot: (phase: FocusPhase, customDuration: TimeInterval?)?
 
     private let defaults: UserDefaults
     private var completionTask: Task<Void, Never>?
@@ -86,6 +87,7 @@ final class FocusTimer {
     func start(_ kind: FocusKind, duration: TimeInterval? = nil) {
         selectedKind = kind
         customDuration = duration
+        resetSnapshot = nil
         lastFocusCompletedAt = nil
         run(kind: kind, endsAt: Date().addingTimeInterval(duration ?? self.duration(for: kind)))
     }
@@ -116,9 +118,27 @@ final class FocusTimer {
     }
 
     func reset() {
+        if phase != .idle { resetSnapshot = (phase, customDuration) }
         completionTask?.cancel()
         customDuration = nil
         phase = .idle
+    }
+
+    /// Restores the run a view's Reset just discarded, if it has not ended meanwhile.
+    func undoReset() {
+        guard let snapshot = resetSnapshot, phase == .idle else { return }
+        resetSnapshot = nil
+        switch snapshot.phase {
+        case .running(let kind, let endsAt):
+            guard endsAt > Date() else { return }
+            customDuration = snapshot.customDuration
+            run(kind: kind, endsAt: endsAt)
+        case .paused:
+            customDuration = snapshot.customDuration
+            phase = snapshot.phase
+        case .idle:
+            break
+        }
     }
 
     func remaining(at date: Date) -> TimeInterval {

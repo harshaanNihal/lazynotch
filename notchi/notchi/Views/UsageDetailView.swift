@@ -42,6 +42,7 @@ struct UsageDetailView: View {
     @State private var selectedTab: UsageTab
     @State private var selectedClaudeAccountId: String?
     @State private var isClaudeAccountsExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedRange: CostRange
     @Environment(\.panelScale) private var panelScale
 
@@ -164,7 +165,7 @@ struct UsageDetailView: View {
             UsageMetrics.periodDisplay(title: String(localized: "Session"), usage: usage.currentUsage, isStale: stale),
             UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: usage.currentWeeklyUsage, isStale: heldOver),
             UsageMetrics.periodDisplay(
-                title: usage.currentModelUsageName ?? String(localized: "Model"),
+                title: usage.currentModelUsageName.map { String(localized: "\($0) weekly") } ?? String(localized: "Model"),
                 usage: usage.currentModelUsage,
                 isStale: heldOver
             ),
@@ -454,9 +455,15 @@ struct UsageDetailView: View {
             case .provider(.claude) where isShowingAllClaudeAccounts:
                 claudeAccountBreakdown
             case .provider:
-                usageRows
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: Self.sectionSpacing) { usageRows }
+                }
+                .scrollBounceBehavior(.basedOnSize)
             case .antigravity:
-                antigravityRows
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: Self.sectionSpacing) { antigravityRows }
+                }
+                .scrollBounceBehavior(.basedOnSize)
             case .all:
                 providerBreakdown
             }
@@ -548,8 +555,10 @@ struct UsageDetailView: View {
                     }
                     Button(action: { selectedTab = tab }) {
                         HStack(spacing: 4) {
-                            Circle().fill(entry.source.dotColor).frame(width: 6, height: 6)
-                            Text(entry.isWeekly ? "\(entry.source.displayName) \(entry.percentage)% wk" : "\(entry.source.displayName) \(entry.percentage)%")
+                            Circle().fill(entry.source.dotColor).frame(width: 6 * panelScale, height: 6 * panelScale)
+                            Text(entry.isWeekly
+                                 ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
+                                 : String(localized: "\(entry.source.displayName) \(entry.percentage)%"))
                                 .foregroundColor(TerminalColors.secondaryText)
                         }
                         .contentShape(Rectangle())
@@ -570,7 +579,7 @@ struct UsageDetailView: View {
                 providerToggle
             } else {
                 Text(Self.tabTitle(resolvedTab))
-                    .panelFont(size: 16, weight: .bold)
+                    .panelFont(size: 13, weight: .semibold)
                     .foregroundColor(TerminalColors.primaryText)
             }
 
@@ -592,7 +601,7 @@ struct UsageDetailView: View {
                 ForEach(costsByProvider.filter { Self.hasSpend(in: $0.report) }, id: \.provider) { entry in
                     if entry.provider == .claude, canExpandClaudeAccounts {
                         Button {
-                            withAnimation(.easeInOut(duration: 0.15)) { isClaudeAccountsExpanded.toggle() }
+                            withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { isClaudeAccountsExpanded.toggle() }
                         } label: {
                             providerBreakdownRow(
                                 name: entry.provider.displayName,
@@ -741,6 +750,7 @@ struct UsageDetailView: View {
 private struct UsageProgressBar: View {
     let percentUsed: Int
     let color: Color
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         GeometryReader { geometry in
@@ -752,7 +762,7 @@ private struct UsageProgressBar: View {
                     .frame(width: geometry.size.width * Double(min(max(percentUsed, 0), 100)) / 100)
             }
         }
-        .frame(height: 5)
+        .frame(height: 5 * panelScale)
     }
 }
 
@@ -767,7 +777,7 @@ struct UsagePeriodRowView: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(display.title)
-                    .panelFont(size: 14, weight: .semibold)
+                    .panelFont(size: 13, weight: .semibold)
                     .foregroundColor(TerminalColors.primaryText)
                     .lineLimit(1)
                     .layoutPriority(1)
@@ -793,6 +803,11 @@ struct UsagePeriodRowView: View {
             }
             UsageProgressBar(percentUsed: display.percentUsed, color: color)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(display.title)
+        .accessibilityValue(display.isStale
+            ? String(localized: "\(display.percentUsed)%, stale data")
+            : [String(localized: "\(display.percentUsed)%"), display.resetText].compactMap { $0 }.joined(separator: ", "))
     }
 }
 

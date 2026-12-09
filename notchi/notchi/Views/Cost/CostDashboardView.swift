@@ -481,7 +481,8 @@ struct CostDashboardView: View {
             let widths = Array(weights.prefix(items.count)).map { $0 * available }
             let valueSize = Self.fittedValueFontSize(
                 valueSets: Self.sizingValueSets(r, range: range, now: now, calendar: calendar) + peerValues,
-                widths: widths
+                widths: widths,
+                scale: panelScale
             )
             HStack(alignment: .top, spacing: Self.statSpacing) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, item in
@@ -498,11 +499,12 @@ struct CostDashboardView: View {
 
     private static let statLayoutSafetyMargin: CGFloat = 2
 
-    private static func fittedValueFontSize(valueSets: [[String]], widths: [CGFloat]) -> CGFloat {
+    private static func fittedValueFontSize(valueSets: [[String]], widths: [CGFloat], scale: CGFloat) -> CGFloat {
         let pairs = valueSets.flatMap { Array(zip($0, widths)) }
         var size = statValueBaseSize
         while size > 8 {
-            let font = NSFont.systemFont(ofSize: size, weight: .semibold)
+            let themed = ThemeStore.shared.resolved.typography.nsFont(size: size * scale)
+            let font = NSFontManager.shared.convert(themed, toHaveTrait: .boldFontMask)
             let fits = pairs.allSatisfy { value, width in
                 (value as NSString).size(withAttributes: [.font: font]).width <= width - statLayoutSafetyMargin
             }
@@ -780,7 +782,7 @@ struct CostDashboardView: View {
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: selected)
+        .animation(Motion.select(motionStyle, reduceMotion: reduceMotion), value: selected)
         .frame(height: scaledChartHeight)
         .chartOverlay { proxy in
             GeometryReader { geo in

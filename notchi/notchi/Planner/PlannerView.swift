@@ -58,6 +58,7 @@ private struct PlannerTodayView: View {
     @State private var newTaskTitle = ""
     @State private var parsedDueHint: String?
     @State private var addedConfirmation: String?
+    @State private var addFailure: String?
     @State private var confirmationTask: Task<Void, Never>?
     @State private var rolledCount: Int?
     @State private var undoDismissTask: Task<Void, Never>?
@@ -127,6 +128,7 @@ private struct PlannerTodayView: View {
                         Image(systemName: "arrow.up.right")
                             .panelIcon(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
+                            .frame(width: 20 * panelScale, height: 20 * panelScale)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -147,7 +149,7 @@ private struct PlannerTodayView: View {
                     }
                 }
                 addTaskField
-                if let hint = parsedDueHint ?? addedConfirmation {
+                if let hint = addFailure ?? parsedDueHint ?? addedConfirmation {
                     Text(hint)
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
@@ -180,8 +182,10 @@ private struct PlannerTodayView: View {
                 .textFieldStyle(.plain)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
+                .accessibilityLabel(String(localized: "Add a task"))
                 .onSubmit(addTask)
                 .onChange(of: newTaskTitle) { _, updated in
+                    addFailure = nil
                     parsedDueHint = Self.duePreview(for: updated)
                 }
         }
@@ -228,13 +232,17 @@ private struct PlannerTodayView: View {
 
     private func addTask() {
         let input = newTaskTitle
+        guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard let phrase = store.addTask(title: input) else {
+            addFailure = String(localized: "Couldn't save the task. Check Reminders and try again.")
+            return
+        }
         newTaskTitle = ""
         parsedDueHint = nil
-        guard let phrase = store.addTask(title: input) else { return }
         if let due = phrase.due,
            let date = Calendar.current.date(from: due),
            !Calendar.current.isDateInToday(date) {
-            addedConfirmation = "Added for \(Self.formatDue(date, hasTime: phrase.hasTime))"
+            addedConfirmation = String(localized: "Added for \(Self.formatDue(date, hasTime: phrase.hasTime))")
             confirmationTask?.cancel()
             confirmationTask = Task {
                 try? await Task.sleep(for: .seconds(3))
@@ -277,7 +285,7 @@ private struct PlannerTodayView: View {
             dayPart = date.formatted(.dateTime.month(.abbreviated).day())
         }
         guard hasTime else { return dayPart }
-        return "\(dayPart) \(date.formatted(date: .omitted, time: .shortened))"
+        return String(localized: "\(dayPart) \(date.formatted(date: .omitted, time: .shortened))")
     }
 }
 
@@ -355,7 +363,7 @@ private struct PlannerEventRow: View {
                     .contentShape(joinShape)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Join \(event.title)")
+                .accessibilityLabel(String(localized: "Join \(event.title)"))
             }
         }
     }
@@ -421,37 +429,62 @@ private struct PlannerTaskRow: View {
 private struct PlannerFocusView: View {
     private let timer = FocusTimer.shared
     @Environment(\.panelScale) private var panelScale
+    @State private var resetUndoVisible = false
+    @State private var resetUndoTask: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 12) {
             kindPicker
 
-            if isIdle && timer.selectedKind == .focus {
-                lengthPicker
-            }
+            lengthPicker
+                .opacity(isIdle && timer.selectedKind == .focus ? 1 : 0)
+                .disabled(!(isIdle && timer.selectedKind == .focus))
+                .accessibilityHidden(!(isIdle && timer.selectedKind == .focus))
 
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(.animation(minimumInterval: 1, paused: !isRunning)) { context in
                 let remaining = timer.remaining(at: context.date)
                 VStack(spacing: 8) {
                     Text(Self.clockString(remaining))
                         .panelFont(size: 44, weight: .light, transform: { $0.monospacedDigit() })
                         .foregroundColor(TerminalColors.primaryText)
+                        .accessibilityLabel(String(localized: "Time remaining"))
+                        .accessibilityAddTraits(.updatesFrequently)
 
                     progressBar(fraction: 1 - remaining / timer.currentDuration)
+                        .accessibilityHidden(true)
                 }
             }
 
-            Text(statusLabel)
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
+            if resetUndoVisible && isIdle {
+                HStack(spacing: 8) {
+                    Text("Focus reset")
+                        .panelFont(size: 11, weight: .medium)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    Button("Undo") {
+                        resetUndoTask?.cancel()
+                        resetUndoVisible = false
+                        timer.undoReset()
+                    }
+                    .buttonStyle(.plain)
+                    .panelFont(size: 11, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .accessibilityLabel(String(localized: "Undo reset"))
+                }
+            } else {
+                Text(statusLabel)
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
 
             controls
 
             Spacer(minLength: 0)
 
-            Text("^[\(timer.completedFocusSessionsToday) focus session](inflect: true) today")
-                .panelFont(size: 11)
-                .foregroundColor(TerminalColors.dimmedText)
+            if timer.completedFocusSessionsToday > 0 {
+                Text("^[\(timer.completedFocusSessionsToday) focus session](inflect: true) today")
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
@@ -459,6 +492,20 @@ private struct PlannerFocusView: View {
     }
 
     private var isIdle: Bool { timer.phase == .idle }
+
+    private var isRunning: Bool {
+        if case .running = timer.phase { true } else { false }
+    }
+
+    private func resetTimer() {
+        timer.reset()
+        resetUndoVisible = true
+        resetUndoTask?.cancel()
+        resetUndoTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { resetUndoVisible = false }
+        }
+    }
 
     private var kindPicker: some View {
         HStack(spacing: 6) {
@@ -541,6 +588,7 @@ private struct PlannerFocusView: View {
             switch timer.phase {
             case .idle:
                 PanelPillButton(title: "Start", systemImage: "play.fill", isPrimary: true) {
+                    resetUndoVisible = false
                     timer.start(timer.selectedKind)
                 }
             case .running:
@@ -549,14 +597,14 @@ private struct PlannerFocusView: View {
                     timer.extend(by: 5 * 60)
                 }
                 .accessibilityLabel(String(localized: "Add 5 minutes"))
-                PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
+                PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: resetTimer)
             case .paused:
                 PanelPillButton(title: "Resume", systemImage: "play.fill", action: timer.resume)
                 PanelPillButton(title: "+5", systemImage: "plus") {
                     timer.extend(by: 5 * 60)
                 }
                 .accessibilityLabel(String(localized: "Add 5 minutes"))
-                PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: timer.reset)
+                PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: resetTimer)
             }
         }
     }
@@ -572,16 +620,20 @@ private struct PlannerFocusView: View {
 private struct PlannerNotesView: View {
     @Bindable private var notes = PlannerNotes.shared
     @State private var selection: TextSelection?
+    @State private var failedHint: String?
 
     var body: some View {
         TextEditor(text: $notes.text, selection: $selection)
+            .accessibilityLabel(String(localized: "Notes"))
             .scrollContentBackground(.hidden)
             .panelFont(size: 13)
             .foregroundColor(TerminalColors.primaryText)
             .padding(6)
             .overlay(alignment: .topLeading) {
                 if notes.text.isEmpty {
-                    Text("Jot something down. Press ⌘↩ to turn a line into a task.")
+                    Text(PlannerStore.shared.remindersAccess == .granted
+                         ? "Jot something down. Press ⌘↩ to turn a line into a task."
+                         : "Jot something down.")
                         .panelFont(size: 13)
                         .foregroundColor(TerminalColors.dimmedText)
                         .padding(.horizontal, 11)
@@ -589,7 +641,18 @@ private struct PlannerNotesView: View {
                         .allowsHitTesting(false)
                 }
             }
+            .overlay(alignment: .bottomLeading) {
+                if let failedHint {
+                    Text(failedHint)
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                }
+            }
             .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
+            .onChange(of: notes.text) { _, _ in failedHint = nil }
             .onKeyPress(.return, phases: .down) { press in
                 guard press.modifiers.contains(.command) else { return .ignored }
                 return convertCurrentLineToTask() ? .handled : .ignored
@@ -607,7 +670,12 @@ private struct PlannerNotesView: View {
         guard let extraction = PlannerNotes.extractTaskFromLine(in: notes.text, at: caret) else {
             return false
         }
-        PlannerStore.shared.addTask(title: extraction.taskTitle)
+        guard PlannerStore.shared.addTask(title: extraction.taskTitle) != nil else {
+            failedHint = PlannerStore.shared.remindersAccess == .granted
+                ? String(localized: "Couldn't save the task. Check Reminders and try again.")
+                : String(localized: "Allow Reminders in Day › Today to make tasks.")
+            return true
+        }
         notes.text = extraction.newText
         selection = TextSelection(insertionPoint: extraction.newCaret)
         return true
