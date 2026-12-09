@@ -5,9 +5,10 @@ struct MascotSettingsView: View {
     private var settings: MascotSettings { .shared }
     @State private var expanded: MascotSlot?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+        VStack(alignment: .leading, spacing: 2) {
             SettingsToggleRow(
                 icon: "face.smiling", title: "Agent mascots", isOn: settings.enabled,
                 action: { settings.setEnabled(!settings.enabled) }
@@ -25,6 +26,7 @@ struct MascotSettingsView: View {
                         }
                         if expanded == slot { picker(for: slot) }
                     }
+                    .padding(.leading, 12 * panelScale)
                 }
             }
         }
