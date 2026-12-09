@@ -350,6 +350,13 @@ struct ExpandedPanelView: View {
                             )
                             .padding(.horizontal, 12)
                             .transition(.opacity)
+
+                            if !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
+                                QuietFocusPill()
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.bottom, 4)
+                                    .transition(.opacity)
+                            }
                         }
 
                         if visibleAuxPage == nil && !isShowingUsageDetail,
@@ -761,6 +768,7 @@ struct ExpandedPanelView: View {
     private func selectFlockSession(_ sessionId: String) {
         auxPage = nil
         showingUsageDetail = false
+        QuietFocus.shared.clear(sessionId: sessionId)
         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
             TerminalJumpService.shared.jump(to: session)
         }

@@ -168,7 +168,12 @@ final class NotchiStateMachine {
             }
 
         case .stop:
-            SoundService.shared.playNotificationSound(sessionKey: event.sessionKey, isInteractive: session.isInteractive)
+            if !(session.isInteractive && QuietFocus.shared.holdIfFocusing(
+                sessionKey: event.sessionKey,
+                name: sessionStore.shortLabel(for: session)
+            )) {
+                SoundService.shared.playNotificationSound(sessionKey: event.sessionKey, isInteractive: session.isInteractive)
+            }
             stopFileWatcher(sessionKey: event.sessionKey)
             if let transcriptPath {
                 scheduleFileSync(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
