@@ -30958,6 +30958,40 @@
           }
         }
       }
+    },
+    "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab (asks for Automation permission once)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 と Terminal のタブを AppleScript で操作し、正確なタブへ移動します（オートメーションの許可を一度だけ求めます）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppleScript로 iTerm2와 Terminal 탭을 제어해 정확한 탭으로 이동합니다(자동화 권한을 한 번 요청합니다)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển tab iTerm2 và Terminal bằng AppleScript để chuyển đúng tab (hỏi quyền Tự động hóa một lần)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 AppleScript 控制 iTerm2 和终端标签页，以跳转到确切的标签页（只请求一次自动化权限）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 AppleScript 控制 iTerm2 與終端機分頁，以跳至確切的分頁（僅詢問一次自動化權限）"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

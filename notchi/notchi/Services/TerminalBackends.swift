@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 import Observation
@@ -7,13 +8,15 @@ nonisolated enum TerminalTarget: Equatable, Sendable {
     case tmux(socket: String, pane: String)
     case kitty(listenOn: String, windowId: String)
     case wezterm(socket: String?, pane: String)
+    case iterm(sessionId: String)
+    case appleTerminal(tty: String)
     case appOnly
 
     var supportsReply: Bool {
         switch self {
         case .herdr, .tmux, .wezterm:
             true
-        case .kitty, .appOnly:
+        case .kitty, .iterm, .appleTerminal, .appOnly:
             false
         }
     }
@@ -23,6 +26,8 @@ nonisolated enum TerminalBackends {
     private static let herdrPanePattern = /w[0-9]+:p[0-9]+/
     private static let tmuxPanePattern = /%[0-9]+/
     private static let numericIdPattern = /[0-9]+/
+    private static let itermUniqueIdPattern = /[0-9A-Fa-f-]{8,64}/
+    private static let ttyPattern = /\/dev\/ttys[0-9]+/
 
     private static let kittyExtraPaths = ["/Applications/kitty.app/Contents/MacOS/kitty"]
     private static let weztermExtraPaths = ["/Applications/WezTerm.app/Contents/MacOS/wezterm"]
@@ -30,7 +35,8 @@ nonisolated enum TerminalBackends {
     static func target(
         herdrPaneId: String?,
         terminal: [String: String]?,
-        isValidSocket: (String) -> Bool = isValidUserOwnedSocket
+        isValidSocket: (String) -> Bool = isValidUserOwnedSocket,
+        tabsEnabled: Bool = AppSettings.controlsTerminalTabs
     ) -> TerminalTarget {
         if let herdrPaneId, !herdrPaneId.isEmpty {
             guard herdrPaneId.wholeMatch(of: herdrPanePattern) != nil else {
@@ -84,6 +90,19 @@ nonisolated enum TerminalBackends {
                 return .wezterm(socket: rawWeztermSocket, pane: rawWeztermPane)
             }
             return .wezterm(socket: nil, pane: rawWeztermPane)
+        }
+
+        // AppleScript targets last: they are the only ones that need Automation permission.
+        guard tabsEnabled else { return .appOnly }
+        if let rawIterm = nonEmpty(terminal?["ITERM_SESSION_ID"]) {
+            // Format is "w0t0p0:<unique id>"; the id after the colon is what AppleScript matches.
+            let id = rawIterm.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
+            return id.wholeMatch(of: itermUniqueIdPattern) != nil ? .iterm(sessionId: id) : .appOnly
+        }
+        if terminal?["TERM_PROGRAM"] == "Apple_Terminal",
+           let tty = nonEmpty(terminal?["NOTCHDECK_TTY"]),
+           tty.wholeMatch(of: ttyPattern) != nil {
+            return .appleTerminal(tty: tty)
         }
 
         return .appOnly
@@ -278,8 +297,114 @@ nonisolated enum TerminalBackends {
                 )
             }
 
+        case .iterm(let sessionId):
+            runTabScript(itermFocusScript(sessionId: sessionId), bundleId: itermBundleId)
+
+        case .appleTerminal(let tty):
+            runTabScript(appleTerminalFocusScript(tty: tty), bundleId: appleTerminalBundleId)
+
         case .appOnly:
             break
+        }
+    }
+
+    // MARK: - AppleScript (iTerm2, Terminal.app)
+
+    static let itermBundleId = "com.googlecode.iterm2"
+    static let appleTerminalBundleId = "com.apple.Terminal"
+
+    static func appleScriptLiteral(_ value: String) -> String {
+        "\"" + value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+    }
+
+    static func itermFocusScript(sessionId: String) -> String {
+        """
+        tell application "iTerm2"
+            repeat with w in windows
+                repeat with t in tabs of w
+                    repeat with s in sessions of t
+                        if (unique id of s) is \(appleScriptLiteral(sessionId)) then
+                            select w
+                            select t
+                            select s
+                            activate
+                            return "ok"
+                        end if
+                    end repeat
+                end repeat
+            end repeat
+        end tell
+        return "miss"
+        """
+    }
+
+    static func appleTerminalFocusScript(tty: String) -> String {
+        """
+        tell application "Terminal"
+            repeat with w in windows
+                repeat with t in tabs of w
+                    if (tty of t) is \(appleScriptLiteral(tty)) then
+                        set selected tab of w to t
+                        set index of w to 1
+                        activate
+                        return "ok"
+                    end if
+                end repeat
+            end repeat
+        end tell
+        return "miss"
+        """
+    }
+
+    static func itermIsFocusedScript(sessionId: String) -> String {
+        """
+        tell application "iTerm2"
+            if not frontmost then return "false"
+            return ((unique id of current session of current window) is \(appleScriptLiteral(sessionId))) as text
+        end tell
+        """
+    }
+
+    /// Read-only seam: is this iTerm2 session the focused tab? nil when the setting is off, iTerm2
+    /// isn't running, or AppleScript fails or is denied. Blocks up to the timeout: call off the main thread.
+    nonisolated static func isItermSessionFocused(
+        sessionId: String,
+        enabled: Bool = AppSettings.controlsTerminalTabs,
+        run: (String) -> String? = { runAppleScript($0) }
+    ) -> Bool? {
+        guard enabled,
+              sessionId.wholeMatch(of: itermUniqueIdPattern) != nil,
+              NSRunningApplication.runningApplications(withBundleIdentifier: itermBundleId).isEmpty == false,
+              let out = run(itermIsFocusedScript(sessionId: sessionId)) else { return nil }
+        return out == "true"
+    }
+
+    private final class ScriptResult: @unchecked Sendable {
+        var value: String?
+    }
+
+    /// Runs off the calling thread and gives up after `timeout`; nil on any error or denied permission.
+    nonisolated static func runAppleScript(_ source: String, timeout: TimeInterval = 3) -> String? {
+        let box = ScriptResult()
+        let done = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            var error: NSDictionary?
+            let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
+            box.value = error == nil ? result?.stringValue : nil
+            done.signal()
+        }
+        guard done.wait(timeout: .now() + timeout) == .success else { return nil }
+        return box.value
+    }
+
+    private static func runTabScript(_ source: String, bundleId: String) {
+        Task.detached(priority: .userInitiated) {
+            if runAppleScript(source) != "ok" {
+                // Denied, timed out or tab not found: same as before, bring the app forward.
+                await MainActor.run {
+                    _ = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first?.activate()
+                }
+            }
         }
     }
 
@@ -313,7 +438,7 @@ nonisolated enum TerminalBackends {
                 }
             }
 
-        case .kitty, .appOnly:
+        case .kitty, .iterm, .appleTerminal, .appOnly:
             break
         }
     }
