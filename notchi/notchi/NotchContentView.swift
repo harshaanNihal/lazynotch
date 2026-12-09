@@ -677,6 +677,10 @@ struct NotchContentView: View {
             auxPage = nil
             showingPanelSettings = true
             settingsPath = [.appearance, .themes]
+        case "session":
+            // With NOTCHDECK_DEMO_SELECT: the selected session's feed, where its request card lives.
+            auxPage = nil
+            showingSessionActivity = true
         case "clips": showAskPage(); auxPage = .clips
         case "day-today", "day-focus", "day-notes":
             UserDefaults.standard.set(String(route.dropFirst(4)), forKey: PlannerSection.storageKey)

@@ -59,14 +59,12 @@ struct SettingsGeneralView: View {
                 )
             }
 
-            SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
-            SettingsHintText("Only when ⌥⌘J opened the panel.")
+            SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", hint: "Only when ⌥⌘J opened the panel.", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
 
             SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show keys on request cards", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
 
-            SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", isOn: doubleTapOpen, action: toggleDoubleTap)
+            SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: doubleTapOpen ? "Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access." : nil, isOn: doubleTapOpen, action: toggleDoubleTap)
             if doubleTapOpen {
-                SettingsHintText("Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access.")
                 SegmentedChoice(
                     options: DoubleTapModifier.allCases,
                     selection: Binding(
@@ -77,7 +75,7 @@ struct SettingsGeneralView: View {
                     title: "Open with a double-tap"
                 )
                 if accessibilityTrusted {
-                    SettingsHintText("Accessibility is on.")
+                    SettingsHint("Accessibility is on.")
                 } else {
                     Button(action: openAccessibilitySettings) {
                         Text("Needs Accessibility — Open System Settings")
@@ -263,18 +261,5 @@ private struct KeyboardShortcutsList: View {
             }
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
-    }
-}
-
-private struct SettingsHintText: View {
-    let text: LocalizedStringKey
-    init(_ text: LocalizedStringKey) { self.text = text }
-
-    var body: some View {
-        Text(text)
-            .panelFont(size: 10)
-            .foregroundColor(TerminalColors.dimmedText)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, 33)
     }
 }

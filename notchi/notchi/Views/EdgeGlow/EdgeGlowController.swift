@@ -34,10 +34,18 @@ final class EdgeGlowController {
         let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
         guard settings.shouldFire(status, isMuted: isMuted, holdFinishes: holdFinishes),
               !AnimationVisibility.shared.isDisplayAsleep else { return }
-        if FocusedPane.shouldStayQuiet(session: session) {
-            QuietDip.shared.fire()
-            return
+        // Decide before touching the limiter: a quiet pane never spends a slot. With nothing to check, fire right now.
+        guard AppSettings.stayQuietInPane(), session != nil else { return fire(status, settings: settings, now: now) }
+        Task { @MainActor [weak self] in
+            if await FocusedPane.shouldStayQuiet(session: session) {
+                QuietDip.shared.fire()
+            } else {
+                self?.fire(status, settings: settings, now: now)
+            }
         }
+    }
+
+    private func fire(_ status: EarReadout.Status, settings: EdgeGlowSettings, now: Date) {
         guard limiter.admit(status, now: now, burstLength: EdgeGlowTiming(settings.duration, still: Self.isStill).total) else { return }
         burst(status, settings: settings)
     }

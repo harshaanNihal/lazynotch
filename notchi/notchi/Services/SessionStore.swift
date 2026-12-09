@@ -836,3 +836,43 @@ struct SessionStoreDependencies {
 
     static var live: SessionStoreDependencies { SessionStoreDependencies() }
 }
+
+#if DEBUG
+extension SessionStore {
+    /// DEBUG-ONLY, for screenshots (`NOTCHDECK_DEMO=permissions`): four fake sessions, each holding one pending permission
+    /// request. They have no hook behind them, so answering one just clears it (the broker has no such request id).
+    func seedDemoPermissionRequests() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let demos: [(name: String, tool: String, input: [String: AnyCodable])] = [
+            ("web-app", "Read", ["file_path": AnyCodable("\(home)/demo/web-app/src/app.ts")]),
+            ("api-server", "Grep", ["pattern": AnyCodable("TODO"), "path": AnyCodable("\(home)/demo/api-server")]),
+            ("billing", "Bash", ["command": AnyCodable("npm test")]),
+            ("db-tools", "Bash", ["command": AnyCodable("psql -c \"DROP TABLE x\"")]),
+        ]
+        for demo in demos {
+            let cwd = "\(home)/demo/\(demo.name)"
+            let key = ProviderSessionKey(provider: .claude, rawSessionId: "demo-\(demo.name)")
+            let session = getOrCreateSession(sessionKey: key, cwd: cwd, isInteractive: true, sessionStartTime: nil)
+            session.updateClaudeAccount(configDir: "\(home)/.claude-demo", transcriptPath: nil)
+            session.updateTask(.waiting)
+            session.setPendingQuestions(
+                [Self.buildPermissionQuestion(provider: .claude, tool: demo.tool, toolInput: demo.input, permissionSuggestions: nil)],
+                responseContext: PendingQuestionResponseContext(
+                    requestId: "demo-req-\(demo.name)",
+                    hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
+                    tool: demo.tool,
+                    toolInput: demo.input,
+                    permissionSuggestions: nil,
+                    cwd: cwd,
+                    kind: .permissionRequest
+                )
+            )
+        }
+    }
+
+    /// Opens a demo session's feed; call after the panel has opened, which resets the selection.
+    func selectDemoSession(_ name: String) {
+        selectSession(ProviderSessionKey(provider: .claude, rawSessionId: "demo-\(name)"))
+    }
+}
+#endif

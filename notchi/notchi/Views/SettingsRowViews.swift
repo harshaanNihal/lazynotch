@@ -44,6 +44,9 @@ struct SettingsRowView<Trailing: View>: View {
     // SF Symbols at a 12pt font draw about 16pt wide, so an image icon needs a bigger box to match them.
     private static var assetIconSize: CGFloat { 16 }
     private static var iconColumnWidth: CGFloat { 20 }
+    private static var iconSpacing: CGFloat { 8 }
+    /// Where the title text starts, so a hint under the row can line up with it.
+    static func titleInset(panelScale: CGFloat) -> CGFloat { iconColumnWidth * panelScale + iconSpacing }
 
     init(icon: String, title: LocalizedStringKey, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.icon = .symbol(icon)
@@ -58,7 +61,7 @@ struct SettingsRowView<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack {
+        HStack(spacing: Self.iconSpacing) {
             iconView
                 .foregroundColor(TerminalColors.secondaryText)
                 .frame(width: Self.iconColumnWidth * panelScale)
@@ -111,18 +114,43 @@ struct ToggleSwitch: View {
     }
 }
 
+/// A short note under a settings row, left-aligned with the row's title text.
+struct SettingsHint: View {
+    let text: LocalizedStringKey
+    @Environment(\.panelScale) private var panelScale
+
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.dimmedText)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
+    }
+}
+
 /// One settings row with a switch: the single place that gives VoiceOver the switch's On/Off state.
 struct SettingsToggleRow: View {
     let icon: String
     let title: LocalizedStringKey
     var accessibilityLabel: LocalizedStringKey?
     var showsStateText = false
+    /// A short note under the row, aligned with the title.
+    var hint: LocalizedStringKey?
     let isOn: Bool
     let action: () -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            toggle
+            if let hint { SettingsHint(hint) }
+        }
+    }
+
+    private var toggle: some View {
         let state = isOn ? String(localized: "On") : String(localized: "Off")
-        Button(action: action) {
+        return Button(action: action) {
             SettingsRowView(icon: icon, title: title) {
                 HStack(spacing: 6) {
                     if showsStateText {
