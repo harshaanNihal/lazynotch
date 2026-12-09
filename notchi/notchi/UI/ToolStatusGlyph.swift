@@ -22,7 +22,7 @@ private struct TickShape: Shape {
     }
 }
 
-private struct CrossShape: Shape {
+struct CrossShape: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
         p.move(to: CGPoint(x: r.minX + r.width * 0.2, y: r.minY + r.height * 0.2))
@@ -35,6 +35,13 @@ private struct CrossShape: Shape {
 
 /// Status mark in a fixed 5pt slot; the tick/cross overflow it so the text column never moves.
 struct ToolStatusMark: View {
+    static let drawInDuration: TimeInterval = 0.25
+    static let strokeStyle = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+
+    nonisolated static func drawInAnimation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeOut(duration: drawInDuration)
+    }
+
     let status: ToolStatus
     let color: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -52,18 +59,16 @@ struct ToolStatusMark: View {
             case .dot:
                 Circle().fill(color)
             case .tick:
-                TickShape().trim(from: 0, to: progress).stroke(color, style: stroke).frame(width: 8, height: 8)
+                TickShape().trim(from: 0, to: progress).stroke(color, style: Self.strokeStyle).frame(width: 8, height: 8)
             case .cross:
-                CrossShape().trim(from: 0, to: progress).stroke(color, style: stroke).frame(width: 7, height: 7)
+                CrossShape().trim(from: 0, to: progress).stroke(color, style: Self.strokeStyle).frame(width: 7, height: 7)
             }
         }
         .frame(width: 5, height: 5)
         .onChange(of: status) { _, new in
             guard new != .running else { progress = 0; return }
             progress = 0
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { progress = 1 }
+            withAnimation(Self.drawInAnimation(reduceMotion: reduceMotion)) { progress = 1 }
         }
     }
-
-    private var stroke: StrokeStyle { StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round) }
 }

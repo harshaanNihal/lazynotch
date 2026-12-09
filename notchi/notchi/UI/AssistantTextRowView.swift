@@ -12,14 +12,51 @@ struct AssistantTextRowView: View {
     var onExpansionChange: ((Bool) -> Void)? = nil
 
     @State private var isExpanded = false
+    @State private var markerCenterY: CGFloat = 12.5
     private static let maxDisplayLength = 120
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Circle()
-                .fill(NightPalette.slate)
-                .frame(width: 5, height: 5)
-                .padding(.top, 6)
+        let isNeoMirai = NeoRail.isEnabled
+        let content = rowContent(isNeoMirai: isNeoMirai)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard isTruncatable else { return }
+                let nextExpandedState = !isExpanded
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isExpanded = nextExpandedState
+                }
+                onExpansionChange?(nextExpandedState)
+            }
+
+        if isNeoMirai {
+            content
+                .modifier(NeoRailSpineModifier(
+                    position: NeoRail.position(forAssistantMessageId: message.id),
+                    isFinished: true,
+                    markerClearance: 0,
+                    markerCenterY: markerCenterY
+                ))
+        } else {
+            content
+        }
+    }
+
+    private func rowContent(isNeoMirai: Bool) -> some View {
+        HStack(alignment: .top, spacing: isNeoMirai ? NeoRail.spacing : 8) {
+            if isNeoMirai {
+                Circle()
+                    .fill(NightPalette.slate)
+                    .frame(width: 5, height: 5)
+                    .frame(width: NeoRail.gutterWidth)
+                    .trackNeoRailMarkerCenter($markerCenterY)
+                    .padding(.top, 6)
+            } else {
+                Circle()
+                    .fill(NightPalette.slate)
+                    .frame(width: 5, height: 5)
+                    .padding(.top, 6)
+            }
 
             // Swap instantly: both views start with the same text, so the default crossfade shows it doubled.
             if isExpanded {
@@ -38,16 +75,6 @@ struct AssistantTextRowView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
             }
-        }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard isTruncatable else { return }
-            let nextExpandedState = !isExpanded
-            withAnimation(.easeInOut(duration: 0.2)) {
-                isExpanded = nextExpandedState
-            }
-            onExpansionChange?(nextExpandedState)
         }
     }
 
