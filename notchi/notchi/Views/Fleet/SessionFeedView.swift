@@ -110,6 +110,7 @@ struct SessionFeedView: View {
                             if !questions.isEmpty {
                                 ApproveAllSafeButton(sessionStore: sessionStore)
                                 questionCard(questions)
+                                waitingFooter
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,6 +175,7 @@ struct SessionFeedView: View {
         )
         let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? =
             session.pendingQuestionResponseContext == nil ? nil : { selectedOptionIndexesByQuestion, customAnswersByQuestion in
+                let waitingBefore = waitingIds
                 let sent = sessionStore.answerPendingQuestions(
                     in: sessionKey,
                     selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
@@ -184,6 +186,7 @@ struct SessionFeedView: View {
                     if let text = sessionStore.session(for: sessionKey)?.recentAnswers.last?.text {
                         AccessibilityNotification.Announcement(text).post()
                     }
+                    goToNextWaiting(after: session.id, waiting: waitingBefore)
                 }
                 return sent
             }
@@ -202,6 +205,40 @@ struct SessionFeedView: View {
                 : nil
         )
         .id("question-prompt")
+    }
+
+    private var waitingIds: [String] {
+        sessionStore.sortedSessions.filter { $0.state.task == .waiting }.map(\.id)
+    }
+
+    private var advancesAfterAnswer: Bool {
+        PanelOpenOrigin.shared.openedByNextWaiting && AppSettings.advanceToNextWaiting()
+    }
+
+    /// Only for a panel opened by the next-waiting shortcut: show the next waiting agent, or fold after the last.
+    private func goToNextWaiting(after answeredId: String, waiting: [String]) {
+        guard advancesAfterAnswer else { return }
+        // Instant swap; Reduce Motion crossfades.
+        let swap = reduceMotion && ThemeStore.shared.resolved.motion != .still ? Animation.easeInOut(duration: 0.2) : nil
+        withAnimation(swap) {
+            if let next = GlobalShortcutService.nextWaitingAfterAnswer(waiting: waiting, answered: answeredId) {
+                sessionStore.selectSession(matchingStableId: next)
+            } else {
+                NotchPanelManager.shared.collapse()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var waitingFooter: some View {
+        let waiting = waitingIds
+        if advancesAfterAnswer, waiting.count >= 2, let index = waiting.firstIndex(of: session.id) {
+            Text("\(index + 1) of \(waiting.count) waiting")
+                .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
+                .foregroundColor(TerminalColors.dimmedText)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.bottom, 4)
+        }
     }
 
     private func scrollActivityItem(_ id: String, expanded: Bool, proxy: ScrollViewProxy) {

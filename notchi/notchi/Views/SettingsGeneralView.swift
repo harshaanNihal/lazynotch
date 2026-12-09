@@ -16,6 +16,11 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
+    @AppStorage(AppSettings.advanceToNextWaitingKey) private var advanceToNextWaiting = true
+    @AppStorage(AppSettings.showKeysOnRequestCardsKey) private var showKeysOnRequestCards = true
+    @AppStorage(AppSettings.doubleTapOpenEnabledKey) private var doubleTapOpen = false
+    @AppStorage(AppSettings.doubleTapModifierKey) private var doubleTapModifier = DoubleTapModifier.control.rawValue
+    @State private var accessibilityTrusted = ModifierDoubleTapService.isTrusted()
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -52,6 +57,35 @@ struct SettingsGeneralView: View {
                     onReset: { updateNextBlockedShortcut(.defaultNextBlocked) },
                     onShortcutChange: updateNextBlockedShortcut
                 )
+            }
+
+            SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
+            SettingsHintText("Only when ⌥⌘J opened the panel.")
+
+            SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show keys on request cards", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
+
+            SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", isOn: doubleTapOpen, action: toggleDoubleTap)
+            if doubleTapOpen {
+                SettingsHintText("Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access.")
+                SegmentedChoice(
+                    options: DoubleTapModifier.allCases,
+                    selection: Binding(
+                        get: { DoubleTapModifier(rawValue: doubleTapModifier) ?? .control },
+                        set: { doubleTapModifier = $0.rawValue }
+                    ),
+                    name: { $0.symbol },
+                    title: "Open with a double-tap"
+                )
+                if accessibilityTrusted {
+                    SettingsHintText("Accessibility is on.")
+                } else {
+                    Button(action: openAccessibilitySettings) {
+                        Text("Needs Accessibility — Open System Settings")
+                            .panelFont(size: 11, weight: .medium)
+                            .foregroundColor(TerminalColors.primaryText)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
 
             ScreenPickerRow(screenSelector: ScreenSelector.shared)
@@ -101,6 +135,23 @@ struct SettingsGeneralView: View {
             panelToggleShortcut = AppSettings.panelToggleShortcut
             askShortcut = AppSettings.askShortcut
             nextBlockedShortcut = AppSettings.nextBlockedShortcut
+            accessibilityTrusted = ModifierDoubleTapService.isTrusted()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            accessibilityTrusted = ModifierDoubleTapService.isTrusted()
+            ModifierDoubleTapService.shared.refresh()
+        }
+    }
+
+    private func toggleDoubleTap() {
+        doubleTapOpen.toggle()
+        if doubleTapOpen { accessibilityTrusted = ModifierDoubleTapService.isTrusted(prompt: true) }
+        ModifierDoubleTapService.shared.refresh()
+    }
+
+    private func openAccessibilitySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
         }
     }
 
@@ -176,6 +227,7 @@ private struct KeyboardShortcutsList: View {
         ("↑ ↓", "Move between agents"),
         ("⌘ ↩", "Approve a permission request"),
         ("⌘ ⌫", "Deny a permission request"),
+        ("⇧ ⌘ ↩", "Approve every read-only request"),
         ("⌘ J", "Jump to the agent's terminal"),
         ("⌘ R", "Reply to the agent"),
         ("1–9", "Answer a question with option 1 to 9"),
@@ -211,5 +263,18 @@ private struct KeyboardShortcutsList: View {
             }
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
+    }
+}
+
+private struct SettingsHintText: View {
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.dimmedText)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 33)
     }
 }

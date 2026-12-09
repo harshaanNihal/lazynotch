@@ -86,6 +86,10 @@ struct QuestionPromptView: View {
                     .padding(.bottom, 6)
             }
             optionsList
+            if showsKeyHints {
+                keyHints
+                    .padding(.top, 7 * panelScale)
+            }
             if let responseHint {
                 Text(responseHint)
                     .panelFont(size: 10, weight: .medium) { $0.italic() }
@@ -161,6 +165,36 @@ struct QuestionPromptView: View {
             }
             selectOption(index: index)
         }
+    }
+
+    /// Real permission requests only; a danger request keeps just its "Hold to allow".
+    private var showsKeyHints: Bool {
+        isPermissionRequest && permissionRisk?.risk != .danger && AppSettings.showKeysOnRequestCards()
+    }
+
+    private var keyHints: some View {
+        let showsAllReadOnly = !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty
+        let hints: [(keys: String, label: String)] = [
+            ("⌘↩", String(localized: "Yes")),
+            ("⌘⌫", String(localized: "No")),
+            ("⌘J", String(localized: "Terminal")),
+        ] + (showsAllReadOnly ? [("⇧⌘↩", String(localized: "all read-only"))] : [])
+        return HStack(spacing: 6) {
+            ForEach(Array(hints.enumerated()), id: \.offset) { index, hint in
+                if index > 0 {
+                    Text(verbatim: "·").foregroundColor(TerminalColors.dimmedText)
+                }
+                Text(verbatim: hint.keys)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous).fill(TerminalColors.hoverBackground))
+                Text(verbatim: hint.label)
+            }
+        }
+        .panelFont(size: 9, weight: .medium)
+        .foregroundColor(TerminalColors.secondaryText)
+        .lineLimit(1)
+        .accessibilityHidden(true)
     }
 
     private var questionHeader: some View {

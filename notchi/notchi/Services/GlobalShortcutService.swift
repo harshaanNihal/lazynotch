@@ -1,8 +1,16 @@
 import Carbon.HIToolbox
 import Foundation
+import Observation
 import os.log
 
 private let globalShortcutLogger = Logger(subsystem: "com.ruban.notchi", category: "GlobalShortcutService")
+
+/// Whether the open panel was brought up by the next-agent-waiting shortcut; cleared when it folds.
+@MainActor @Observable
+final class PanelOpenOrigin {
+    static let shared = PanelOpenOrigin()
+    var openedByNextWaiting = false
+}
 
 @MainActor
 final class GlobalShortcutService {
@@ -33,6 +41,7 @@ final class GlobalShortcutService {
     private var hotKeyRefs: [Hotkey: EventHotKeyRef] = [:]
     private var eventHandlerRef: EventHandlerRef?
     private var settingsObserver: NSObjectProtocol?
+    private var collapseObserver: NSObjectProtocol?
     private var lastAttemptedShortcuts: [Hotkey: GlobalShortcut] = [:]
     private var isShortcutSuspended = false
 
@@ -45,12 +54,28 @@ final class GlobalShortcutService {
     }
 
     /// Opens the next agent waiting on you; pressing again cycles through them.
-    static func openNextBlockedSession() {
+    @discardableResult
+    static func openNextBlockedSession() -> Bool {
         let store = SessionStore.shared
         let blocked = store.sortedSessions.filter { $0.state.task == .waiting }.map(\.id)
-        guard let next = nextBlockedId(blocked: blocked, current: store.selectedSessionId) else { return }
+        guard let next = nextBlockedId(blocked: blocked, current: store.selectedSessionId) else { return false }
         NotchPanelManager.shared.expand()
+        PanelOpenOrigin.shared.openedByNextWaiting = true
         NotificationCenter.default.post(name: .notchDeckOpenSession, object: next)
+        return true
+    }
+
+    /// The double-tap action: the same as the next-waiting shortcut, or just open the panel when nobody waits.
+    static func openNextBlockedOrJustOpen() {
+        if !openNextBlockedSession() { NotchPanelManager.shared.expand() }
+    }
+
+    /// Who to show after an answer: the waiting agents after `answered`, wrapping, never `answered` itself.
+    nonisolated static func nextWaitingAfterAnswer(waiting: [String], answered: String) -> String? {
+        let others = waiting.filter { $0 != answered }
+        guard !others.isEmpty else { return nil }
+        guard let index = waiting.firstIndex(of: answered) else { return others[0] }
+        return (waiting[(index + 1)...] + waiting[..<index]).first { $0 != answered }
     }
 
     nonisolated static func nextBlockedId(blocked: [String], current: String?) -> String? {
@@ -69,6 +94,7 @@ final class GlobalShortcutService {
     }
 
     func start() {
+        ModifierDoubleTapService.shared.refresh()
         guard eventHandlerRef == nil else {
             reloadShortcutIfNeeded()
             return
@@ -103,6 +129,16 @@ final class GlobalShortcutService {
             }
         }
 
+        collapseObserver = NotificationCenter.default.addObserver(
+            forName: .notchiPanelExpansionDidChange,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                if !NotchPanelManager.shared.isExpanded { PanelOpenOrigin.shared.openedByNextWaiting = false }
+            }
+        }
+
         registerShortcuts()
     }
 
@@ -120,6 +156,10 @@ final class GlobalShortcutService {
             NotificationCenter.default.removeObserver(settingsObserver)
             self.settingsObserver = nil
         }
+        if let collapseObserver {
+            NotificationCenter.default.removeObserver(collapseObserver)
+            self.collapseObserver = nil
+        }
     }
 
     /// Unregisters every shortcut, so recording a new one in Settings can't trigger any of them.
@@ -136,6 +176,7 @@ final class GlobalShortcutService {
     }
 
     private func reloadShortcutIfNeeded() {
+        ModifierDoubleTapService.shared.refresh()
         guard eventHandlerRef != nil, !isShortcutSuspended else { return }
         guard Hotkey.allCases.contains(where: { $0.shortcut != lastAttemptedShortcuts[$0] }) else { return }
         reloadShortcut()
