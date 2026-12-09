@@ -28,12 +28,12 @@ struct InlineAnswerTextField: NSViewRepresentable {
         textField.isBezeled = false
         textField.isBordered = false
         textField.drawsBackground = false
-        textField.focusRingType = .none
+        textField.focusRingType = .default
         textField.placeholderAttributedString = NSAttributedString(
             string: String(localized: "Type answer"),
-            attributes: [.foregroundColor: NSColor(TerminalColors.dimmedText), .font: NSFont.systemFont(ofSize: scaledFontSize)]
+            attributes: [.foregroundColor: NSColor(TerminalColors.dimmedText), .font: ThemeStore.shared.resolved.typography.nsFont(size: scaledFontSize)]
         )
-        textField.font = .systemFont(ofSize: scaledFontSize)
+        textField.font = ThemeStore.shared.resolved.typography.nsFont(size: scaledFontSize)
         textField.textColor = NSColor(NightPalette.ink)
         textField.lineBreakMode = .byTruncatingTail
         textField.cell?.usesSingleLineMode = true
@@ -44,7 +44,7 @@ struct InlineAnswerTextField: NSViewRepresentable {
 
     func updateNSView(_ textField: NSTextField, context: Context) {
         context.coordinator.parent = self
-        textField.font = .systemFont(ofSize: scaledFontSize)
+        textField.font = ThemeStore.shared.resolved.typography.nsFont(size: scaledFontSize)
         textField.textColor = NSColor(NightPalette.ink)
         if let textField = textField as? SubmittingTextField {
             textField.onSubmitText = { submittedText in

@@ -140,6 +140,7 @@ struct EdgeGlowSettingsView: View {
                             HStack(spacing: 2) {
                                 ForEach(Array(option.swatches(palette).enumerated()), id: \.offset) { _, color in
                                     Circle().fill(color).frame(width: 8 * panelScale, height: 8 * panelScale)
+                                        .overlay { if let ring = palette.avatarRing { Circle().strokeBorder(ring, lineWidth: 1) } }
                                 }
                             }
                             .accessibilityHidden(true)
@@ -147,6 +148,7 @@ struct EdgeGlowSettingsView: View {
                         .padding(.horizontal, 8 * panelScale)
                         .frame(height: 26 * panelScale)
                         .background(shape.fill(isSelected ? NightPalette.well : .clear))
+                        .overlay { if isSelected { shape.strokeBorder(TerminalColors.secondaryText.opacity(0.6), lineWidth: 1) } }
                         .contentShape(shape)
                     }
                     .buttonStyle(PressableButtonStyle())

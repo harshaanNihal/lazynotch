@@ -43,6 +43,9 @@ struct CodexHookSetupView: View {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            copied = false
+                        }
                     }
                     .buttonStyle(CodexSetupButtonStyle())
                 }
@@ -138,7 +141,7 @@ private struct CodexSetupButtonStyle: ButtonStyle {
             .padding(.vertical, 5 * panelScale)
             .background(
                 isHovered || configuration.isPressed ? TerminalColors.hoverBackground : TerminalColors.subtleBackground,
-                in: RoundedRectangle(cornerRadius: 4 * panelScale)
+                in: RoundedRectangle(cornerRadius: themedRadius(4 * panelScale), style: .continuous)
             )
             .onHover { hovering in
                 isHovered = hovering

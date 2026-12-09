@@ -183,14 +183,11 @@ struct QuestionPromptView: View {
                 if index > 0 {
                     Text(verbatim: "·").foregroundColor(TerminalColors.dimmedText)
                 }
-                Text(verbatim: hint.keys)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 1)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous).fill(TerminalColors.hoverBackground))
+                KeyCap(text: hint.keys)
                 Text(verbatim: hint.label)
             }
         }
-        .panelFont(size: 9, weight: .medium)
+        .panelFont(size: 10, weight: .medium)
         .foregroundColor(TerminalColors.secondaryText)
         .lineLimit(1)
         .accessibilityHidden(true)
@@ -242,7 +239,8 @@ struct QuestionPromptView: View {
             .truncationMode(.tail)
             .padding(.horizontal, 6 * panelScale)
             .padding(.vertical, 2 * panelScale)
-            .background(color.opacity(0.15))
+            // On Daylight's card a 15% wash of the ink drops it to 3.9-4.1:1; 6% holds 4.5:1.
+            .background(color.opacity(ThemeStore.shared.resolved.colorScheme == .light ? 0.06 : 0.15))
             .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
             .accessibilityLabel(text)
     }
@@ -306,7 +304,8 @@ struct QuestionPromptView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(6)
-        .background(NightPalette.well)
+        // Added lines in green are 4.26:1 on Daylight's well; its ground holds 4.9:1.
+        .background(ThemeStore.shared.resolved.colorScheme == .light ? ThemeStore.shared.resolved.palette.ground : NightPalette.well)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
         .accessibilityElement(children: .contain)
     }
@@ -483,7 +482,7 @@ struct QuestionPromptView: View {
                         Image(systemName: symbol)
                     }
                 }
-                .panelFont(size: 9, weight: .medium)
+                .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.secondaryText)
             }
         }

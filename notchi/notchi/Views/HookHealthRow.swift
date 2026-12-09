@@ -25,13 +25,14 @@ struct HookHealthRow: View {
             Spacer(minLength: 4)
 
             if item.isReconnectable {
+                let reconnectShape = RoundedRectangle(cornerRadius: themedRadius(11), style: .continuous)
                 Button(action: onReconnect) {
                     Text("Reconnect")
                         .panelFont(size: 10, weight: .semibold)
                         .foregroundColor(NightPalette.ground)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(TerminalColors.red))
+                        .background(reconnectShape.fill(TerminalColors.red))
                         .frame(minHeight: 22)
                         .contentShape(Rectangle())
                 }

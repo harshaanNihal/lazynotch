@@ -42,7 +42,7 @@ struct PlannerView: View {
             let count = CGFloat(PlannerSection.allCases.count)
             let index = CGFloat(PlannerSection.allCases.firstIndex(of: section) ?? 0)
             let width = (proxy.size.width - 2 * (count - 1)) / count
-            RoundedRectangle(cornerRadius: 1)
+            RoundedRectangle(cornerRadius: themedRadius(1))
                 .fill(TerminalColors.secondaryText)
                 .frame(width: 14, height: 2)
                 .position(x: index * (width + 2) + width / 2, y: proxy.size.height - 3)
@@ -105,14 +105,6 @@ struct PlannerAccessDeniedView: View {
             }
         }
         .padding(.horizontal, 6)
-    }
-}
-
-extension View {
-    /// Grows the click area by `h`/`v` on each side without moving anything.
-    func widenHitArea(h: CGFloat = 0, v: CGFloat = 0) -> some View {
-        padding(.horizontal, h).padding(.vertical, v).contentShape(Rectangle())
-            .padding(.horizontal, -h).padding(.vertical, -v)
     }
 }
 

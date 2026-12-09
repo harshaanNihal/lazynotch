@@ -10,21 +10,13 @@ struct SettingsAppearanceView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             ClosedNotchPreview()
 
-            Button(action: { path.append(.themes) }) {
-                SettingsRowView(icon: "swatchpalette", title: "Theme") {
-                    HStack(spacing: 6) {
-                        Text(verbatim: ThemeStore.shared.currentPack.displayName)
-                            .panelFont(size: 11)
-                            .foregroundColor(TerminalColors.secondaryText)
-                        Image(systemName: "chevron.right")
-                            .panelFont(size: 9, weight: .semibold)
-                            .foregroundColor(TerminalColors.dimmedText)
-                    }
-                }
+            SettingsNavigationRow(
+                icon: "swatchpalette",
+                title: "Theme",
+                value: ThemeStore.shared.currentPack.displayName
+            ) {
+                path.append(.themes)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Theme"))
-            .accessibilityValue(ThemeStore.shared.currentPack.displayName)
 
             PanelSizeSettingsView()
 

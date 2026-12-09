@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One inline segmented control. A single well slides between segments, and a row too wide for the
-/// 450pt panel scrolls sideways rather than wrapping, so the well keeps one line to slide along.
+/// 450pt panel wraps onto a second line, so every choice stays visible.
 /// `selection` nil is the leading "Default" segment (follows the pack), shown only when `defaultName` is set.
 struct SegmentedChoice<Option: Hashable>: View {
     let options: [Option]
@@ -22,56 +22,33 @@ struct SegmentedChoice<Option: Hashable>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
     @Namespace private var well
-    @State private var contentWidth: CGFloat = 0
-    @State private var viewportWidth: CGFloat = 0
-
-    private var overflows: Bool { contentWidth > viewportWidth + 1 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 2) {
-                    if let defaultName {
-                        segment(
-                            isSelected: selection.wrappedValue == nil,
-                            a11y: String(localized: "Default, \(defaultName)"),
-                            action: { selection.wrappedValue = nil },
-                            hover: onHover.map { onHover in { onHover(nil, $0) } }
-                        ) {
-                            Text("Default").foregroundColor(selection.wrappedValue == nil ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                            + Text(" (\(defaultName))").foregroundColor(TerminalColors.dimmedText)
-                        }
-                    }
-                    ForEach(options, id: \.self) { option in
-                        segment(
-                            isSelected: selection.wrappedValue == option, a11y: name(option),
-                            action: { selection.wrappedValue = option },
-                            hover: onHover.map { onHover in { onHover(option, $0) } },
-                            leading: leading?(option),
-                            design: design?(option)
-                        ) {
-                            Text(name(option))
-                                .foregroundColor(selection.wrappedValue == option ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                        }
-                        .id(option)
+            SegmentFlow(spacing: 2, expands: expands) {
+                if let defaultName {
+                    segment(
+                        isSelected: selection.wrappedValue == nil,
+                        a11y: String(localized: "Default, \(defaultName)"),
+                        action: { selection.wrappedValue = nil },
+                        hover: onHover.map { onHover in { onHover(nil, $0) } }
+                    ) {
+                        Text("Default").foregroundColor(selection.wrappedValue == nil ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                        + Text(" (\(defaultName))").foregroundColor(TerminalColors.dimmedText)
                     }
                 }
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
-                .frame(minWidth: expands ? viewportWidth : nil)
-            }
-            .scrollIndicators(.never)
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
-            .mask {
-                if overflows {
-                    LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
-                } else {
-                    Color.black
+                ForEach(options, id: \.self) { option in
+                    segment(
+                        isSelected: selection.wrappedValue == option, a11y: name(option),
+                        action: { selection.wrappedValue = option },
+                        hover: onHover.map { onHover in { onHover(option, $0) } },
+                        leading: leading?(option),
+                        design: design?(option)
+                    ) {
+                        Text(name(option))
+                            .foregroundColor(selection.wrappedValue == option ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    }
                 }
-            }
-            .onAppear {
-                if let selected = selection.wrappedValue { proxy.scrollTo(selected, anchor: .center) }
-            }
             }
             if let hint {
                 Text(hint).panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
@@ -101,7 +78,9 @@ struct SegmentedChoice<Option: Hashable>: View {
             .frame(height: (compact ? 20 : 24) * panelScale)
             .background {
                 if isSelected {
-                    shape.fill(NightPalette.well).matchedGeometryEffect(id: "well", in: well)
+                    shape.fill(NightPalette.well)
+                        .overlay(shape.strokeBorder(TerminalColors.secondaryText.opacity(0.6), lineWidth: 1))
+                        .matchedGeometryEffect(id: "well", in: well)
                 }
             }
             .contentShape(shape)
@@ -136,5 +115,63 @@ extension SegmentedChoice {
             compact: compact,
             expands: expands
         )
+    }
+}
+
+/// Lays segments on one line, and wraps to the next only when they do not fit. With `expands`, a single line shares the spare width equally.
+private struct SegmentFlow: Layout {
+    var spacing: CGFloat
+    var expands: Bool
+
+    private struct Item { let index: Int; let size: CGSize }
+
+    private func rowWidth(_ row: [Item]) -> CGFloat {
+        var total: CGFloat = 0
+        for item in row { total += item.size.width }
+        return total + spacing * CGFloat(max(row.count - 1, 0))
+    }
+
+    private func rowHeight(_ row: [Item]) -> CGFloat {
+        row.map { $0.size.height }.max() ?? 0
+    }
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [[Item]] {
+        var rows: [[Item]] = [[]]
+        var x: CGFloat = 0
+        for (i, sub) in subviews.enumerated() {
+            let size = sub.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width { rows.append([]); x = 0 }
+            rows[rows.count - 1].append(Item(index: i, size: size))
+            x += size.width + spacing
+        }
+        return rows
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let rows = rows(subviews, width: width)
+        var height = spacing * CGFloat(rows.count - 1)
+        var widest: CGFloat = 0
+        for row in rows {
+            height += rowHeight(row)
+            widest = max(widest, rowWidth(row))
+        }
+        return CGSize(width: expands && width.isFinite ? width : widest, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = rows(subviews, width: bounds.width)
+        var y = bounds.minY
+        for row in rows {
+            let used = rowWidth(row)
+            let extra = expands && rows.count == 1 ? max(0, bounds.width - used) / CGFloat(row.count) : 0
+            var x = bounds.minX
+            let h = rowHeight(row)
+            for item in row {
+                subviews[item.index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: item.size.width + extra, height: h))
+                x += item.size.width + extra + spacing
+            }
+            y += h + spacing
+        }
     }
 }

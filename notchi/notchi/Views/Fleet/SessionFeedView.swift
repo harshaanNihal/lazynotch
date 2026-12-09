@@ -108,7 +108,10 @@ struct SessionFeedView: View {
 
                             let questions = session.pendingQuestions
                             if !questions.isEmpty {
-                                ApproveAllSafeButton(sessionStore: sessionStore)
+                                // The pill acts on read-only requests; here it shows only above one of them.
+                                if SessionStore.approvableSafePermissionSessions(from: sessionStore.sortedSessions).contains(where: { $0.id == session.id }) {
+                                    ApproveAllSafeButton(sessionStore: sessionStore)
+                                }
                                 questionCard(questions)
                                 waitingFooter
                             }
@@ -333,7 +336,7 @@ private struct SessionFeedHeader: View {
                     if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date) {
                         let mins = seconds / 60
                         let secs = seconds % 60
-                        Text(String(format: "cache warm %d:%02d", mins, secs))
+                        Text(String(localized: "cache warm \(mins):\(String(format: "%02d", secs))"))
                             .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
                             .foregroundColor(seconds < 60 ? NightPalette.glowInk : TerminalColors.secondaryText)
                             .lineLimit(1)

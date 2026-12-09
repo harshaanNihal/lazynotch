@@ -27,6 +27,7 @@ struct DispatchControls: View {
 
                 Spacer(minLength: 0)
 
+                let sendShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale), style: .continuous)
                 Button(action: store.send) {
                     Text(store.isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
                         .panelFont(size: 11, weight: .semibold)
@@ -34,7 +35,8 @@ struct DispatchControls: View {
                         .foregroundColor(store.canSend ? ThemeStore.shared.resolved.palette.onAliveInk : TerminalColors.dimmedText)
                         .padding(.horizontal, 10 * panelScale)
                         .frame(height: 22 * panelScale)
-                        .background(Capsule().fill(store.canSend ? NightPalette.glowInk : NightPalette.well))
+                        .background(sendShape.fill(store.canSend ? NightPalette.glowInk : NightPalette.well))
+                        .contentShape(sendShape)
                 }
                 .buttonStyle(PressableButtonStyle())
                 .disabled(!store.canSend)

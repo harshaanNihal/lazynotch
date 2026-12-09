@@ -5,6 +5,31 @@ private let cornerRadiusInsets = (
     closed: (top: CGFloat(6), bottom: CGFloat(14))
 )
 
+/// Where a 15pt mascot stands in the closed-notch band so its taller art stays whole.
+struct EarArtFit: ViewModifier {
+    let shift: CGFloat
+    let scale: CGFloat
+
+    static let size: CGFloat = 15
+    static let margin: CGFloat = 2
+
+    /// The feet sit about 6pt under the band's middle; the art may rise to `margin` from the top and the feet drop to `margin` from the bottom.
+    static func make(overhang: CGFloat, bandHeight: CGFloat) -> EarArtFit {
+        guard overhang > 0 else { return EarArtFit(shift: 0, scale: 1) }
+        let art = size + overhang
+        let feet = bandHeight / 2 + 6
+        let room = bandHeight - 2 * margin
+        let scale = min(1, room / art)
+        let top = feet - art * scale
+        let shift = max(0, min(margin - top, bandHeight - margin - feet))
+        return EarArtFit(shift: shift, scale: scale)
+    }
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(scale, anchor: .bottom).offset(y: shift)
+    }
+}
+
 private enum HeaderSpriteFadeTiming {
     // Must outlast the header sprite fade-out (0.05s delay + 0.14s duration) before pausing timelines.
     static let expandSettleDelay: Duration = .milliseconds(220)
@@ -234,6 +259,12 @@ struct NotchContentView: View {
         side == .left ? -collapsedHeaderSpriteOffsetX : collapsedHeaderSpriteOffsetX
     }
 
+    /// The widest focus or meeting label that stays inside the black: the label is centred on the slot and shifted out by 17pt,
+    /// so its outer half has the shape's side inset plus the slot's outer half, less that shift and a 7pt margin (measured against the drawn shape).
+    private var agendaFitWidth: CGFloat {
+        2 * max(0, cornerRadiusInsets.closed.bottom + sideWidth / 2 - collapsedHeaderSpriteOffsetX - 2 - 7)
+    }
+
     private var collapsedUsageRingOffsetY: CGFloat {
         !motionOff && !isExpanded && panelManager.isCollapsedHovered ? 2 : -1
     }
@@ -346,9 +377,15 @@ struct NotchContentView: View {
         Self.expandedPanelHeight(notchHeight: notchSize.height)
     }
 
+    /// Where the header buttons end at `scale`; the black band must reach at least that far or flat packs show them hanging off it.
+    static func headerButtonsBottom(scale: CGFloat) -> CGFloat {
+        let buttonScale: CGFloat = scale > 1 ? 17 / 16 : 1
+        return (PanelHeaderButton.baseSize * buttonScale + expandedHeaderTopPadding) * scale
+    }
+
     private var expandedBandHeight: CGFloat {
         panelManager.screenHasNotch
-            ? ThemePalette.defaultBandHeight
+            ? max(ThemePalette.defaultBandHeight, Self.headerButtonsBottom(scale: panelScale))
             : min(ThemePalette.defaultBandHeight, notchSize.height * panelScale)
     }
 
@@ -572,7 +609,8 @@ struct NotchContentView: View {
             .foregroundColor(color)
             .contentTransition(.opacity)
             .lineLimit(1)
-            .truncationMode(.middle)
+            // A project name survives losing its middle; the status line or the ask reads from its start.
+            .truncationMode(alignment == .leading ? .middle : .tail)
             .padding(.leading, alignment == .leading ? EarLayout.outerInset : EarLayout.innerInset)
             .padding(.trailing, alignment == .leading ? EarLayout.innerInset : EarLayout.outerInset)
             .frame(width: width, alignment: alignment)
@@ -830,7 +868,11 @@ struct NotchContentView: View {
             ringSlot(side: side)
         case .agenda:
             // Two points further out than the creature: the visible ear is centred there, so the label sits wholly in the black.
-            AgendaEar(fallback: ringSlot(side: side), labelOffset: spriteOffsetX(side: side) + (side == .left ? -2 : 2))
+            AgendaEar(
+                fallback: ringSlot(side: side),
+                labelOffset: spriteOffsetX(side: side) + (side == .left ? -2 : 2),
+                fitWidth: agendaFitWidth
+            )
                 .frame(width: sideWidth)
         case .latest, .claude, .codex, .devin:
             spriteSlot(content: spriteContent(for: content, side: side), side: side)
@@ -939,6 +981,7 @@ struct NotchContentView: View {
                         .accessibilityHidden(true)
                 }
             }
+            .modifier(earArtFit(for: content))
             .offset(x: spriteOffsetX(side: side))
             .frame(width: sideWidth)
             .opacity(isExpanded ? 0 : 1)
@@ -947,6 +990,17 @@ struct NotchContentView: View {
         } else {
             Color.clear.frame(width: sideWidth)
         }
+    }
+
+    /// Keeps a mascot's bubble ("...", "!", "z") inside the band: the art rises above its 15pt square, so the creature
+    /// stands lower in the ear, and shrinks only when the band is too short to hold all of it.
+    private func earArtFit(for content: HeaderSpriteContent) -> EarArtFit {
+        let mood = PetMood(task: content.state.task, isProcessing: content.isProcessing)
+        guard case .mascot(let kind) = MascotSettings.shared.choice(for: content.provider.map(MascotSlot.init)) else {
+            return EarArtFit(shift: 0, scale: 1)
+        }
+        let over = MascotView.overhang(kind: kind, mood: mood, size: 15, emotion: content.emotion, compacting: content.state.task == .compacting)
+        return EarArtFit.make(overhang: over, bandHeight: notchSize.height)
     }
 
     /// The roll call hangs off the right ear's creature, or the left's when the right shows none.
@@ -974,7 +1028,7 @@ struct NotchContentView: View {
     }
 
     private func updateKeyboardFocus(for expanded: Bool) {
-        guard expanded,
+        guard expanded, !panelManager.openedByHover,
               let panel = NSApp.windows.first(where: { $0 is NotchPanel }) else { return }
         panel.makeKey()
     }

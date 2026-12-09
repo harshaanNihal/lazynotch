@@ -255,6 +255,26 @@ final class ThemeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(try wcagContrast(expectedNeedsYouInk, expectedWell), 4.5)
     }
 
+    private func wash(_ ink: Color, _ alpha: Double, over base: Color) throws -> Color {
+        let i = try rgb(ink), b = try rgb(base)
+        return Color(red: i.r * alpha + b.r * (1 - alpha), green: i.g * alpha + b.g * (1 - alpha), blue: i.b * alpha + b.b * (1 - alpha))
+    }
+
+    /// The request card's tinted labels: an ink on a wash of itself, which neither the ground nor the well tests cover.
+    /// Light packs wash lighter (see `QuestionPromptView.riskChip` and `ApproveAllSafeButton`); dark packs keep 15% and 14%.
+    func testLightPackInksHoldOnTheirOwnWash() throws {
+        for pack in ThemePack.allPacks where pack.colorScheme == .light {
+            let p = pack.palette
+            let card = try wash(p.well, 0.5, over: p.ground)
+            for (name, ink) in [("aliveInk", p.aliveInk), ("fault", p.fault)] {
+                XCTAssertGreaterThanOrEqual(try wcagContrast(ink, try wash(ink, 0.06, over: card)), 4.5, "\(pack.id) \(name) chip on card")
+            }
+            let pill = try wash(p.aliveInk, 0.08, over: p.ground)
+            XCTAssertGreaterThanOrEqual(try wcagContrast(p.aliveInk, pill), 4.5, "\(pack.id) approve pill")
+            XCTAssertGreaterThanOrEqual(try wcagContrast(p.green, p.ground), 4.5, "\(pack.id) added diff line on ground")
+        }
+    }
+
     func testAllPacksMeetWCAGContrastRequirements() throws {
         for pack in ThemePack.allPacks {
             let p = pack.palette

@@ -44,6 +44,7 @@ struct UsageDetailView: View {
     @State private var isClaudeAccountsExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedRange: CostRange
+    @State private var reportMemo = CostReportMemo()
     @Environment(\.panelScale) private var panelScale
 
     init(
@@ -86,6 +87,23 @@ struct UsageDetailView: View {
         AppSettings.costRange = newRange
     }
 
+    /// Moves only when a store counted new usage; its `lastScan` ticks every poll whether or not anything changed.
+    private static func dataSignature(_ store: CostHistoryStore) -> Int {
+        store.report.map { $0.windowTokens &+ $0.entries.reduce(0) { $0 &+ $1.requestCount } } ?? 0
+    }
+
+    private var allStoreScans: [Date?] {
+        let accountScans = claudeAccounts.map { $0.cost?.lastScan }
+        return [costStore.lastScan, codexCostStore.lastScan, devinCostStore.lastScan, antigravity?.costStore.lastScan] + accountScans
+    }
+
+    /// A store's report for the picked range, built once per scan: only the 30-day one is cached by the store.
+    private func storeReport(_ store: CostHistoryStore) -> DailyCostReport? {
+        reportMemo.value("store-\(ObjectIdentifier(store).hashValue)", selectedRange, [store.lastScan]) {
+            store.report(for: selectedRange)
+        }
+    }
+
     private static func hasSpend(in report: DailyCostReport?) -> Bool {
         guard let report else { return false }
         return report.windowCostUSD > 0 || report.windowTokens > 0
@@ -93,7 +111,7 @@ struct UsageDetailView: View {
 
     var claudeHasData: Bool {
         claudeUsage.hasUsageData || claudeAccounts.contains { $0.usage.hasUsageData }
-            || claudeCostStores.contains { Self.hasSpend(in: $0.report(for: selectedRange)) }
+            || claudeCostStores.contains { Self.hasSpend(in: storeReport($0)) }
     }
 
     var showsClaudeAccountPicker: Bool {
@@ -111,15 +129,17 @@ struct UsageDetailView: View {
 
     /// Every Claude account's spend, one stack per account; nil while no account has a cost history.
     var claudeAccountsCostReport: DailyCostReport? {
-        let series = claudeAccounts.compactMap { account in account.cost.map { (key: account.id, buckets: $0.buckets) } }
-        guard !series.isEmpty else { return nil }
-        return DailyCostReport.combined(
-            series, provider: .claude, range: selectedRange, now: Date(), calendar: costStore.calendar)
+        reportMemo.value("claude-accounts", selectedRange, allStoreScans) {
+            let series = claudeAccounts.compactMap { account in account.cost.map { (key: account.id, buckets: $0.buckets) } }
+            guard !series.isEmpty else { return nil }
+            return DailyCostReport.combined(
+                series, provider: .claude, range: selectedRange, now: Date(), calendar: costStore.calendar)
+        }
     }
 
     /// The accounts the All tab lists under Claude when expanded, in account order.
     var claudeAccountsWithSpend: [ClaudeAccountUsage] {
-        claudeAccounts.filter { account in Self.hasSpend(in: account.cost?.report(for: selectedRange)) }
+        claudeAccounts.filter { account in Self.hasSpend(in: account.cost.flatMap(storeReport)) }
     }
 
     /// A single account's row would only repeat the Claude total.
@@ -134,13 +154,13 @@ struct UsageDetailView: View {
     /// The Claude tab's chart: the picked account's spend, or every account's under All.
     var claudeCostReport: DailyCostReport? {
         if isShowingAllClaudeAccounts { return claudeAccountsCostReport }
-        guard let selectedClaudeAccount else { return costStore.report(for: selectedRange) }
-        return selectedClaudeAccount.cost?.report(for: selectedRange)
+        guard let selectedClaudeAccount else { return storeReport(costStore) }
+        return selectedClaudeAccount.cost.flatMap(storeReport)
     }
 
     /// All Claude spend, for the tab comparing providers.
     private var claudeTotalCostReport: DailyCostReport? {
-        claudeAccountsCostReport ?? claudeCostStores.first?.report(for: selectedRange)
+        claudeAccountsCostReport ?? claudeCostStores.first.flatMap(storeReport)
     }
 
     private var claudeCostBuckets: DayModelBuckets {
@@ -174,11 +194,11 @@ struct UsageDetailView: View {
     }
 
     var codexHasData: Bool {
-        codexUsage.hasUsageData || Self.hasSpend(in: codexCostStore.report(for: selectedRange))
+        codexUsage.hasUsageData || Self.hasSpend(in: storeReport(codexCostStore))
     }
 
     var devinHasData: Bool {
-        devinUsage.hasUsageData || Self.hasSpend(in: devinCostStore.report(for: selectedRange))
+        devinUsage.hasUsageData || Self.hasSpend(in: storeReport(devinCostStore))
     }
 
     var antigravityHasData: Bool {
@@ -186,14 +206,14 @@ struct UsageDetailView: View {
     }
 
     private var antigravityReport: DailyCostReport? {
-        antigravity?.costStore.report(for: selectedRange)
+        antigravity.flatMap { storeReport($0.costStore) }
     }
 
-    private var costsByProvider: [(provider: AgentProvider, buckets: DayModelBuckets, report: DailyCostReport?)] {
+    private var costsByProvider: [(provider: AgentProvider, report: DailyCostReport?)] {
         [
-            (.claude, claudeCostBuckets, claudeTotalCostReport),
-            (.codex, codexCostStore.buckets, codexCostStore.report(for: selectedRange)),
-            (.devin, devinCostStore.buckets, devinCostStore.report(for: selectedRange)),
+            (.claude, claudeTotalCostReport),
+            (.codex, storeReport(codexCostStore)),
+            (.devin, storeReport(devinCostStore)),
         ]
     }
 
@@ -298,6 +318,12 @@ struct UsageDetailView: View {
 
     /// The All tab's chart: one stack per provider, with Claude's split by account when asked.
     func allTabCostReport(splittingClaudeAccounts: Bool) -> DailyCostReport? {
+        reportMemo.value("all-\(splittingClaudeAccounts)", selectedRange, allStoreScans) {
+            buildAllTabCostReport(splittingClaudeAccounts: splittingClaudeAccounts)
+        }
+    }
+
+    private func buildAllTabCostReport(splittingClaudeAccounts: Bool) -> DailyCostReport? {
         let otherProviders: [(key: String, buckets: DayModelBuckets)] = [
             (CostProvider.codex.rawValue, codexCostStore.buckets),
             (CostProvider.devin.rawValue, devinCostStore.buckets),
@@ -452,10 +478,10 @@ struct UsageDetailView: View {
                         calendar: costStore.calendar,
                         earliestLedgerDayInWindow: earliestLedgerDayInLastWeek,
                         refreshToken: [
-                            costStore.lastScan,
-                            codexCostStore.lastScan,
-                            devinCostStore.lastScan,
-                            antigravity?.costStore.lastScan,
+                            Self.dataSignature(costStore),
+                            Self.dataSignature(codexCostStore),
+                            Self.dataSignature(devinCostStore),
+                            antigravity.map { Self.dataSignature($0.costStore) } ?? 0,
                         ]
                     )
                     .padding(.top, 2)
@@ -469,7 +495,7 @@ struct UsageDetailView: View {
     }
 
     private static let accountDotSize: CGFloat = 8
-    private static let accountDotHitSize: CGFloat = 16
+    private static let accountDotHitSize: CGFloat = 22
     private static let selectedAccountRingWidth: CGFloat = 1.5
     private static let selectedAccountRingInset: CGFloat = -2.5
 
@@ -483,7 +509,7 @@ struct UsageDetailView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
             }
-            HStack(spacing: 2) {
+            HStack(spacing: 0) {
                 Button(action: { selectedClaudeAccountId = Self.allClaudeAccountsId }) {
                     Text("All")
                         .panelFont(size: 10, weight: .semibold)
@@ -491,7 +517,7 @@ struct UsageDetailView: View {
                         .padding(.horizontal, 4)
                         .frame(height: Self.accountDotHitSize * panelScale)
                         .background(
-                            RoundedRectangle(cornerRadius: 4)
+                            RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous)
                                 .fill(isShowingAllClaudeAccounts ? TerminalColors.hoverBackground : .clear)
                         )
                         .contentShape(Rectangle())
@@ -542,7 +568,7 @@ struct UsageDetailView: View {
             HStack(spacing: 6) {
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                     if index > 0 {
-                        Text("·").foregroundColor(TerminalColors.secondaryText)
+                        Text("·").foregroundColor(TerminalColors.secondaryText).accessibilityHidden(true)
                     }
                     let tab: UsageTab = switch entry.source {
                     case .provider(let provider): .provider(provider)
@@ -556,6 +582,7 @@ struct UsageDetailView: View {
                                  : String(localized: "\(entry.source.displayName) \(entry.percentage)%"))
                                 .foregroundColor(TerminalColors.secondaryText)
                         }
+                        .padding(.vertical, 4)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -565,6 +592,7 @@ struct UsageDetailView: View {
             }
             .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
             .lineLimit(1)
+            .padding(.vertical, -4)
         }
     }
 
@@ -599,6 +627,10 @@ struct UsageDetailView: View {
     }
 
     private var earliestLedgerDayInLastWeek: Date? {
+        reportMemo.value("earliest-ledger-day", nil, allStoreScans) { buildEarliestLedgerDayInLastWeek() }
+    }
+
+    private func buildEarliestLedgerDayInLastWeek() -> Date? {
         let calendar = costStore.calendar
         let todayStart = calendar.startOfDay(for: Date())
         guard let weekStart = calendar.date(byAdding: .day, value: -(AgentHoursReport.maxDays - 1), to: todayStart) else {
@@ -636,9 +668,10 @@ struct UsageDetailView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(isClaudeAccountsExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
                     if isClaudeAccountsExpanded {
                         ForEach(claudeAccountsWithSpend) { account in
-                            providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
+                            providerBreakdownRow(name: account.name, color: account.color, report: account.cost.flatMap(storeReport))
                                 .padding(.leading, Self.accountRowIndent * panelScale)
                         }
                     }
@@ -665,7 +698,7 @@ struct UsageDetailView: View {
     @ViewBuilder private var claudeAccountBreakdown: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(claudeAccounts) { account in
-                providerBreakdownRow(name: account.name, color: account.color, report: account.cost?.report(for: selectedRange))
+                providerBreakdownRow(name: account.name, color: account.color, report: account.cost.flatMap(storeReport))
             }
         }
         .padding(.top, 5)
@@ -674,8 +707,8 @@ struct UsageDetailView: View {
     private func costReport(for provider: AgentProvider) -> DailyCostReport? {
         switch provider {
         case .claude: claudeCostReport
-        case .codex: codexCostStore.report(for: selectedRange)
-        case .devin: devinCostStore.report(for: selectedRange)
+        case .codex: storeReport(codexCostStore)
+        case .devin: storeReport(devinCostStore)
         }
     }
 
@@ -748,5 +781,33 @@ struct UsageDetailView: View {
             name: Self.tabTitle
         )
         .padding(.leading, -8)
+    }
+}
+
+
+/// Reports built for the Usage page, kept until a store scans again. Building one walks the whole ledger and
+/// `body` asks for the same ones many times per pass.
+@MainActor
+final class CostReportMemo {
+    private struct Key: Hashable {
+        let tag: String
+        let range: CostRange?
+        let scans: [Date?]
+    }
+
+    private final class Box<T> {
+        let value: T
+        init(_ value: T) { self.value = value }
+    }
+
+    private var values: [Key: Any] = [:]
+
+    func value<T>(_ tag: String, _ range: CostRange?, _ scans: [Date?], _ build: () -> T) -> T {
+        let key = Key(tag: tag, range: range, scans: scans)
+        if let hit = (values[key] as? Box<T>)?.value { return hit }
+        let built = build()
+        if values.count > 64 { values.removeAll() }
+        values[key] = Box(built)
+        return built
     }
 }

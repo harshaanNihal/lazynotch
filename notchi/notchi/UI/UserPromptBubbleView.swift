@@ -88,6 +88,11 @@ struct UserPromptBubbleView: View {
         .clipShape(bubbleShape)
         .contentShape(bubbleShape)
         .onTapGesture(perform: toggleExpansion)
+        .focusable()
+        .onKeyPress(keys: [.space, .return]) { _ in
+            toggleExpansion()
+            return .handled
+        }
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
         .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand"), toggleExpansion)
@@ -162,14 +167,15 @@ struct UserPromptBubbleView: View {
 
     private func collapsedPrompt(_ attributed: AttributedString) -> AttributedString {
         let textWidth = availableWidth - 2 * Self.horizontalPadding
-        let key = PromptBubbleCache.CollapsedKey(prompt: attributed, width: textWidth, fontScale: fontScale)
+        let typography = ThemeStore.shared.resolved.typography
+        let key = PromptBubbleCache.CollapsedKey(prompt: attributed, width: textWidth, fontScale: fontScale, typography: typography)
         return cache.collapsedPrompt(for: key) {
             let collapsed = PromptTailTruncation.collapsed(
                 attributed,
                 width: textWidth,
                 lineLimit: Self.collapsedLineLimit
             ) { candidate in
-                FileChipText.measurementAttributedString(from: candidate, fontSize: Self.fontSize, fontScale: fontScale)
+                FileChipText.measurementAttributedString(from: candidate, fontSize: Self.fontSize, fontScale: fontScale, typography: typography)
             }
             return collapsed ?? attributed
         }
@@ -184,6 +190,7 @@ private final class PromptBubbleCache {
         let prompt: AttributedString
         let width: CGFloat
         let fontScale: CGFloat
+        let typography: ThemeTypography
     }
 
     // Only read when an image link is clicked, to anchor its popover.

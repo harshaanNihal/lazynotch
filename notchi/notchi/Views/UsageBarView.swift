@@ -24,6 +24,7 @@ struct UsageBarView: View {
     var periodLength: TimeInterval?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var isPulsing = false
 
     init(
@@ -124,6 +125,11 @@ struct UsageBarView: View {
         guard usage != nil else { return TerminalColors.dimmedText }
         if isStale { return TerminalColors.dimmedText }
         return TerminalColors.usageColor(forPercentUsed: effectivePercentage)
+    }
+
+    /// Fault red at 85% is 4.4:1 on a light ground, and billing is not an error; light packs use plain ink.
+    private var extraUsageColor: Color {
+        ChartPalette.isLight(ThemeStore.shared.resolved.palette) ? TerminalColors.primaryText : TerminalColors.red.opacity(0.85)
     }
 
     var shouldShowExtraUsageIndicator: Bool {
@@ -253,7 +259,7 @@ struct UsageBarView: View {
                         if shouldShowExtraUsageIndicator {
                             Text("Extra Usage")
                                 .panelFont(size: 10, weight: .medium)
-                                .foregroundColor(TerminalColors.red.opacity(0.85))
+                                .foregroundColor(extraUsageColor)
                                 .lineLimit(1)
                         }
                         if onOpenDetail != nil {
@@ -296,6 +302,10 @@ struct UsageBarView: View {
         }
     }
 
+    private var shouldPulse: Bool {
+        !reduceMotion && ThemeStore.shared.resolved.motion != .still && !isAnimationPaused
+    }
+
     private var recoveryButton: some View {
         Button(action: performRecoveryAction) {
             Image(systemName: "arrow.clockwise")
@@ -303,12 +313,13 @@ struct UsageBarView: View {
                 .foregroundColor(isStale ? TerminalColors.secondaryText : TerminalColors.red.opacity(0.8))
                 .opacity(isPulsing ? 0.8 : 1.0)
                 .offset(y: -1)
-                .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: isPulsing)
+                .animation(isPulsing ? .easeInOut(duration: 1.4).repeatForever(autoreverses: true) : nil, value: isPulsing)
         }
         .buttonStyle(RecoveryButtonStyle())
         .help(recoveryActionLabel)
         .accessibilityLabel(recoveryActionLabel)
-        .onAppear { isPulsing = !reduceMotion && ThemeStore.shared.resolved.motion != .still }
+        .onAppear { isPulsing = shouldPulse }
+        .onChange(of: shouldPulse) { _, active in isPulsing = active }
     }
 
     private var progressBar: some View {

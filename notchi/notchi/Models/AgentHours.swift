@@ -374,6 +374,32 @@ extension AgentHoursReport {
 
 // MARK: - Real Log Scanner
 
+/// What the scanner remembers between runs: per log, the timestamps found so far and the offset to resume from.
+nonisolated final class AgentHoursScanCache: @unchecked Sendable {
+    struct FileState: Sendable {
+        var size: Int64 = 0
+        var mtime: Double = 0
+        var offset: Int64 = 0
+        var timestamps: [Date] = []
+        var earliest: Date?
+        var sawBeforeWindow = false
+    }
+
+    static let shared = AgentHoursScanCache()
+
+    let scanLock = NSLock()
+    // Guarded by scanLock, except lastReport.
+    var windowStart: Date?
+    var files: [String: FileState] = [:]
+
+    private let reportLock = NSLock()
+    private var report: AgentHoursReport?
+    var lastReport: AgentHoursReport? {
+        get { reportLock.withLock { report } }
+        set { reportLock.withLock { report = newValue } }
+    }
+}
+
 nonisolated enum AgentHoursScanner {
     struct Sources: Sendable {
         let claudeProjectsRoots: [URL]
@@ -432,7 +458,25 @@ nonisolated enum AgentHoursScanner {
         sources: Sources,
         now: Date = Date(),
         calendar: Calendar = .autoupdatingCurrent,
-        earliestLedgerDayInWindow: Date? = nil
+        earliestLedgerDayInWindow: Date? = nil,
+        cache: AgentHoursScanCache = AgentHoursScanCache()
+    ) -> AgentHoursReport {
+        // One scan at a time: a rerun waits for the one in flight (cancelled or not) and then reuses its cache.
+        cache.scanLock.lock()
+        defer { cache.scanLock.unlock() }
+        let report = scanLocked(sources: sources, now: now, calendar: calendar,
+                                earliestLedgerDayInWindow: earliestLedgerDayInWindow, cache: cache)
+        // A cancelled scan stopped early, so its report is partial and must not be shown again later.
+        if !Task.isCancelled { cache.lastReport = report }
+        return report
+    }
+
+    private static func scanLocked(
+        sources: Sources,
+        now: Date,
+        calendar: Calendar,
+        earliestLedgerDayInWindow: Date?,
+        cache: AgentHoursScanCache
     ) -> AgentHoursReport {
         let todayStart = calendar.startOfDay(for: now)
         let sevenDayStart = calendar.date(byAdding: .day, value: -(AgentHoursReport.maxDays - 1), to: todayStart) ?? todayStart
@@ -455,74 +499,69 @@ nonisolated enum AgentHoursScanner {
             }
         }
 
-        // 1. Claude transcripts
+        if cache.windowStart != sevenDayStart {
+            cache.files = [:]
+            cache.windowStart = sevenDayStart
+        }
         var seenFiles = Set<String>()
-        for log in CostLogFiles.list(in: sources.claudeProjectsRoots) {
-            let sessionKey = log.url.standardizedFileURL.path
-            guard seenFiles.insert(sessionKey).inserted else { continue }
-            if log.mtime < sevenDayStart.timeIntervalSince1970 {
-                sawHistoryBeforeWindow = true
-                continue
-            }
-            let timestamps = parseTimestamps(
-                in: log.url,
-                cutoffDay: cutoffDay,
-                earliestTimestamp: &earliestTimestamp,
-                sawBeforeWindow: &sawHistoryBeforeWindow,
-                sevenDayStart: sevenDayStart
-            ) { line in
-                timestampMarker.occurs(in: line)
-                    && (claudeAssistantMarker.occurs(in: line) || claudeUserMarker.occurs(in: line))
-            } validate: { obj in
-                guard let type = obj["type"] as? String,
-                      type == "assistant" || type == "user",
-                      obj["isMeta"] as? Bool != true else { return nil }
-                return (obj["timestamp"] as? String).flatMap(CostLogLine.date(fromTimestamp:))
-            }
+        var keptStates: [String: AgentHoursScanCache.FileState] = [:]
 
-            if !timestamps.isEmpty {
-                let sessionIdFromName = log.url.deletingPathExtension().lastPathComponent
-                sessionsWithTranscripts.insert(sessionIdFromName)
-                intervals.append(contentsOf: AgentHoursReport.intervals(
-                    fromTimestamps: timestamps,
-                    sessionId: sessionKey,
-                    provider: .claude
-                ))
+        func scanLogs(
+            in roots: [URL],
+            provider: CostProvider,
+            prefilter: (UnsafeRawBufferPointer) -> Bool,
+            validate: ([String: Any]) -> Date?
+        ) {
+            for log in CostLogFiles.list(in: roots) {
+                if Task.isCancelled { return }
+                let sessionKey = log.url.standardizedFileURL.path
+                guard seenFiles.insert(sessionKey).inserted else { continue }
+                if log.mtime < sevenDayStart.timeIntervalSince1970 {
+                    sawHistoryBeforeWindow = true
+                    continue
+                }
+                guard let state = fileState(
+                    for: log, cache: cache, cutoffDay: cutoffDay, sevenDayStart: sevenDayStart,
+                    prefilter: prefilter, validate: validate
+                ) else { return }
+                keptStates[sessionKey] = state
+                if state.sawBeforeWindow { sawHistoryBeforeWindow = true }
+                if let earliest = state.earliest { noteTimestamp(earliest) }
+                if !state.timestamps.isEmpty {
+                    sessionsWithTranscripts.insert(log.url.deletingPathExtension().lastPathComponent)
+                    intervals.append(contentsOf: AgentHoursReport.intervals(
+                        fromTimestamps: state.timestamps,
+                        sessionId: sessionKey,
+                        provider: provider
+                    ))
+                }
             }
+        }
+
+        // 1. Claude transcripts
+        scanLogs(in: sources.claudeProjectsRoots, provider: .claude) { line in
+            timestampMarker.occurs(in: line)
+                && (claudeAssistantMarker.occurs(in: line) || claudeUserMarker.occurs(in: line))
+        } validate: { obj in
+            guard let type = obj["type"] as? String,
+                  type == "assistant" || type == "user",
+                  obj["isMeta"] as? Bool != true else { return nil }
+            return (obj["timestamp"] as? String).flatMap(CostLogLine.date(fromTimestamp:))
         }
 
         // 2. Codex transcripts
-        for log in CostLogFiles.list(in: sources.codexRoots) {
-            let sessionKey = log.url.standardizedFileURL.path
-            guard seenFiles.insert(sessionKey).inserted else { continue }
-            if log.mtime < sevenDayStart.timeIntervalSince1970 {
-                sawHistoryBeforeWindow = true
-                continue
-            }
-            let timestamps = parseTimestamps(
-                in: log.url,
-                cutoffDay: cutoffDay,
-                earliestTimestamp: &earliestTimestamp,
-                sawBeforeWindow: &sawHistoryBeforeWindow,
-                sevenDayStart: sevenDayStart
-            ) { line in
-                timestampMarker.occurs(in: line)
-                    && (codexEventMarker.occurs(in: line) || codexResponseMarker.occurs(in: line) || codexTurnMarker.occurs(in: line))
-            } validate: { obj in
-                guard let type = obj["type"] as? String,
-                      type == "event_msg" || type == "response_item" || type == "turn_context" else { return nil }
-                return (obj["timestamp"] as? String).flatMap(CostLogLine.date(fromTimestamp:))
-            }
-
-            if !timestamps.isEmpty {
-                sessionsWithTranscripts.insert(log.url.deletingPathExtension().lastPathComponent)
-                intervals.append(contentsOf: AgentHoursReport.intervals(
-                    fromTimestamps: timestamps,
-                    sessionId: sessionKey,
-                    provider: .codex
-                ))
-            }
+        scanLogs(in: sources.codexRoots, provider: .codex) { line in
+            timestampMarker.occurs(in: line)
+                && (codexEventMarker.occurs(in: line) || codexResponseMarker.occurs(in: line) || codexTurnMarker.occurs(in: line))
+        } validate: { obj in
+            guard let type = obj["type"] as? String,
+                  type == "event_msg" || type == "response_item" || type == "turn_context" else { return nil }
+            return (obj["timestamp"] as? String).flatMap(CostLogLine.date(fromTimestamp:))
         }
+        if Task.isCancelled {
+            return AgentHoursReport.make(intervals: [], now: now, calendar: calendar)
+        }
+        cache.files = keptStates
 
         // 3. Devin SQLite database
         if let devinURL = sources.devinDatabaseURL, FileManager.default.fileExists(atPath: devinURL.path) {
@@ -622,36 +661,45 @@ nonisolated enum AgentHoursScanner {
         let sessionId: String
     }
 
-    private static func parseTimestamps(
-        in url: URL,
+    /// The log's timestamps in the window. Unchanged logs come from the cache; a grown one reads only the new
+    /// lines. Nil when cancelled. ponytail: assumes logs only grow, so a same-length rewrite is not noticed.
+    private static func fileState(
+        for log: CostLogFile,
+        cache: AgentHoursScanCache,
         cutoffDay: [UInt8],
-        earliestTimestamp: inout Date?,
-        sawBeforeWindow: inout Bool,
         sevenDayStart: Date,
         prefilter: (UnsafeRawBufferPointer) -> Bool,
         validate: ([String: Any]) -> Date?
-    ) -> [Date] {
-        var timestamps: [Date] = []
-        _ = CostLogFiles.forEachLine(in: url, from: 0) { line in
+    ) -> AgentHoursScanCache.FileState? {
+        let path = log.url.standardizedFileURL.path
+        var state = AgentHoursScanCache.FileState()
+        if let cached = cache.files[path], cached.size <= log.size {
+            if cached.size == log.size, cached.mtime == log.mtime { return cached }
+            state = cached
+        }
+        if Task.isCancelled { return nil }
+        state.offset = CostLogFiles.forEachLine(in: log.url, from: state.offset) { line in
             guard prefilter(line) else { return }
             if CostLogLine.isDated(line, before: cutoffDay) {
-                sawBeforeWindow = true
+                state.sawBeforeWindow = true
                 return
             }
             guard let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any],
                   let date = validate(obj) else { return }
             if date < sevenDayStart {
-                sawBeforeWindow = true
+                state.sawBeforeWindow = true
                 return
             }
-            if let existing = earliestTimestamp {
-                if date < existing { earliestTimestamp = date }
+            if let existing = state.earliest {
+                if date < existing { state.earliest = date }
             } else {
-                earliestTimestamp = date
+                state.earliest = date
             }
-            timestamps.append(date)
+            state.timestamps.append(date)
         }
-        return timestamps
+        state.size = log.size
+        state.mtime = log.mtime
+        return state
     }
 
     private static func scanDevin(

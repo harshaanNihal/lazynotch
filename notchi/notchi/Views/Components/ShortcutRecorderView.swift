@@ -14,6 +14,7 @@ struct ShortcutRecorderView: View {
     var onShortcutChange: (GlobalShortcut) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
     @State private var isRecording = false
     @State private var didRejectLastKey = false
     @State private var recordingPreview = Self.recordingPrompt
@@ -25,7 +26,8 @@ struct ShortcutRecorderView: View {
                     Image(systemName: "arrow.counterclockwise")
                         .panelFont(size: 10, weight: .semibold)
                         .foregroundColor(TerminalColors.dimmedText)
-                        .frame(width: 18, height: 18)
+                        .frame(width: 20 * panelScale, height: 20 * panelScale)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help("Reset shortcut")
@@ -40,7 +42,7 @@ struct ShortcutRecorderView: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .background(buttonBackground)
-                    .cornerRadius(5)
+                    .cornerRadius(themedRadius(5))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(title))

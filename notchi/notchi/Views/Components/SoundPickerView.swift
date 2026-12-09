@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 struct SoundPickerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
+    @State private var pendingDeleteID: UUID?
     @State private var selector = SoundSelector()
     @State private var selectedSound = AppSettings.notificationSoundSelection
     @State private var customSounds = AppSettings.customNotificationSounds
@@ -139,21 +141,40 @@ struct SoundPickerView: View {
                 Image(systemName: "pencil")
                     .panelFont(size: 9)
                     .foregroundColor(TerminalColors.dimmedText)
-                    .frame(width: 16, height: 16)
+                    .frame(width: 20 * panelScale, height: 20 * panelScale)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .help("Rename")
             .accessibilityLabel(String(localized: "Rename"))
 
+            let confirming = pendingDeleteID == sound.id
             Button(action: {
-                deleteCustomSound(sound)
+                if confirming {
+                    deleteCustomSound(sound)
+                } else {
+                    pendingDeleteID = sound.id
+                    Task {
+                        try? await Task.sleep(for: .seconds(3))
+                        if pendingDeleteID == sound.id { pendingDeleteID = nil }
+                    }
+                }
             }) {
-                Image(systemName: "trash")
-                    .panelFont(size: 9)
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .frame(width: 16, height: 16)
+                Group {
+                    if confirming {
+                        Text("Delete?").panelFont(size: 10, weight: .medium).foregroundColor(TerminalColors.primaryText)
+                            .padding(.horizontal, 4)
+                    } else {
+                        Image(systemName: "trash").panelFont(size: 9).foregroundColor(TerminalColors.dimmedText)
+                    }
+                }
+                .frame(minWidth: 20 * panelScale, minHeight: 20 * panelScale)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .help(confirming ? "Click again to delete this sound" : "Delete")
             .accessibilityLabel(String(localized: "Delete"))
+            .accessibilityHint(Text("Asks to confirm first"))
         }
         .settingsPickerOptionChrome(isSelected: isSelected)
     }
@@ -298,6 +319,7 @@ struct SoundPickerView: View {
         } else {
             commitInlineRename()
         }
+        pendingDeleteID = nil
         AppSettings.deleteCustomNotificationSound(id: sound.id)
         refreshCustomSounds()
         selectedSound = AppSettings.notificationSoundSelection

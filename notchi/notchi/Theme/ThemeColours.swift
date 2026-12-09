@@ -134,6 +134,11 @@ extension ThemePalette {
         for role in chosen {
             var list: [ThemeColourWarning] = []
             if role.isText, isLowContrast(role.color(in: p), on: [p.ground, p.well]) { list.append(.lowContrast) }
+            if role == .ground || role == .well {
+                let inks = [ThemeColourRole.textPrimary, .textSecondary, .textDim].map { $0.color(in: p) }
+                let bg = role.color(in: p)
+                if inks.contains(where: { isLowContrast($0, on: [bg]) }) { list.append(.lowContrast) }
+            }
             if role.isOnBand,
                isLowContrast(role.color(in: p), on: [p.bandBlack], minimum: role.isText ? minimumTextContrast : minimumShapeContrast) {
                 list.append(.bandHidden)

@@ -220,10 +220,27 @@ struct FlockStrip: View {
                 overflowRow
             }
         }
-        .padding(.top, 6 * panelScale)
+        .padding(.top, (6 + Self.headroom(for: members)) * panelScale)
         .padding(.bottom, 4 * panelScale)
         .onAppear { seen = moods }
         .onChange(of: moods) { old, new in moodsChanged(from: old, to: new) }
+    }
+
+    /// Points (unscaled) the strip adds above its 6pt margin so an upstream mascot's own "!" stays clear of the tab row.
+    /// The raised needs-you creature is 34/22 larger and lifted 6pt; its art rises above its square by `MascotView.overhang`.
+    static func headroom(for members: [FlockMember], settings: MascotSettings = .shared) -> CGFloat {
+        var columnTop: CGFloat = 0
+        var artTop: CGFloat = 0
+        for member in members {
+            let raised = member.mood == .needsYou
+            let scale: CGFloat = raised ? 34.0 / 22 : 1
+            let lift: CGFloat = raised ? 6 : 0
+            columnTop = max(columnTop, lift + 22 * 1.2 * scale)
+            guard case .mascot(let kind) = settings.choice(for: member.mascotSlot) else { continue }
+            let over = MascotView.overhang(kind: kind, mood: member.mood, size: 22, emotion: member.emotion, compacting: member.compacting)
+            artTop = max(artTop, lift + (22 * 1.1 + over) * scale)
+        }
+        return max(0, ceil(artTop - columnTop - 6))
     }
 
     private var moods: [String: PetMood] {
@@ -379,7 +396,9 @@ struct FlockStrip: View {
                 current: current,
                 needsYou: starts.indices.map { page in
                     page != current && members.indices.contains { index in
-                        index >= starts[page] && index < starts[page] + scrollState.visibleCount
+                        // The last page is pulled back over the one before it; agents already on screen don't count.
+                        let onScreen = index >= starts[current] && index < starts[current] + scrollState.visibleCount
+                        return !onScreen && index >= starts[page] && index < starts[page] + scrollState.visibleCount
                             && members[index].mood == .needsYou
                     }
                 }
@@ -517,7 +536,8 @@ struct FlockStrip: View {
                 VStack(spacing: 0) {
                     if showsNames {
                         Text(member.title)
-                            .panelFont(size: 11, weight: .semibold)
+                            // The selected name is also heavier: the well behind it is only 1.1:1 against the panel.
+                            .panelFont(size: 11, weight: isSelected && selectedId != nil && members.count > 1 ? .heavy : .semibold)
                             .truncationMode(.middle)
                             .foregroundColor(nameColor(tint: tint, isSelected: isSelected, resolved: resolved))
                     }

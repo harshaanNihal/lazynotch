@@ -33,7 +33,8 @@ final class EdgeGlowController {
         let isMuted = AppSettings.isMuted || AppSettings.notificationSoundSelection == .system(.none)
         let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
         guard settings.shouldFire(status, isMuted: isMuted, holdFinishes: holdFinishes),
-              !AnimationVisibility.shared.isDisplayAsleep else { return }
+              !AnimationVisibility.shared.isDisplayAsleep,
+              status == .needsYou || !NotchPanelManager.shared.isHiddenForFullscreen else { return }
         // Decide before touching the limiter: a quiet pane never spends a slot. With nothing to check, fire right now.
         guard AppSettings.stayQuietInPane(), session != nil else { return fire(status, settings: settings, now: now) }
         Task { @MainActor [weak self] in
@@ -64,7 +65,7 @@ final class EdgeGlowController {
     /// physical notch (ears showing). The notch panel sits above the glow, so the light has to follow that wider shape.
     static func visibleClosedNotch(on screen: NSScreen, physical: CGSize) -> CGRect? {
         let manager = NotchPanelManager.shared
-        let rect = manager.activeCollapsedRect
+        let rect = manager.visibleCollapsedRect
         guard screen.hasNotch, !manager.isPillMode, rect.width > physical.width + 1,
               screen.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) else { return nil }
         return rect.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)

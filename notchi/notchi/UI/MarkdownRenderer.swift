@@ -81,7 +81,7 @@ struct MarkdownText: View {
             fontSize: fontSize,
             fontScale: PanelTypography.fontScale(panelScale: panelScale)
         )
-        .font(.system(size: fontSize * PanelTypography.fontScale(panelScale: panelScale)))
+        .font(PanelTypography.font(size: fontSize * PanelTypography.fontScale(panelScale: panelScale)))
     }
 }
 

@@ -23,6 +23,13 @@ struct AssistantTextRowView: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
             .onTapGesture(perform: toggleExpansion)
+            // A Button would take the clicks that select text; focus plus Space or Return keeps the row reachable from the keyboard.
+            .focusable(isTruncatable)
+            .onKeyPress(keys: [.space, .return]) { _ in
+                guard isTruncatable else { return .ignored }
+                toggleExpansion()
+                return .handled
+            }
             .accessibilityAddTraits(isTruncatable ? .isButton : [])
             .accessibilityValue(isTruncatable ? (isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed")) : "")
             .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand")) {

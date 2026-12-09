@@ -118,7 +118,7 @@ final class NotchPanel: NSPanel {
             }
         }
 
-        if modifiers.isEmpty,
+        if modifiers.isEmpty, !NotchPanelManager.shared.openedByHover,
            let character = event.charactersIgnoringModifiers?.first,
            let optionNumber = Int(String(character)),
            optionNumber > 0 {

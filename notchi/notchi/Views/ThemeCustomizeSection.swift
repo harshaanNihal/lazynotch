@@ -24,9 +24,14 @@ struct ThemeCustomizeSection: View {
             )
 
             CustomizeRow(
-                title: "Accent", defaultName: "Pack", options: AccentChoice.allCases,
+                title: "Accent", defaultName: String(localized: "Pack"), options: AccentChoice.allCases,
                 field: \.accent, pending: $pending, name: { $0.label },
-                leading: { choice in AnyView(Circle().fill(choice.fill).frame(width: 10, height: 10)) }
+                leading: { choice in
+                    AnyView(
+                        Circle().fill(choice.fill).frame(width: 10, height: 10)
+                            .overlay { if let ring = live.palette.avatarRing { Circle().strokeBorder(ring, lineWidth: 1) } }
+                    )
+                }
             )
 
             CustomizeRow(
