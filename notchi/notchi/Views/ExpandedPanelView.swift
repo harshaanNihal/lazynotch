@@ -147,7 +147,10 @@ struct ExpandedPanelView: View {
     }
 
     private var currentSpinnerVerb: String {
-        effectiveSession?.currentSpinnerVerb ?? SpinnerVerbs.defaultVerb
+        if let step = effectiveSession?.planProgress?.current {
+            return step.count > 40 ? String(step.prefix(39)) + "…" : step
+        }
+        return effectiveSession?.currentSpinnerVerb ?? SpinnerVerbs.defaultVerb
     }
 
     private var showIndicator: Bool {
@@ -654,7 +657,8 @@ struct ExpandedPanelView: View {
                 mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
                 startedAt: session.sessionStartTime,
                 collision: collisionCaption(for: session.id, in: collisions),
-                helperCount: session.runningHelpers.count
+                helperCount: session.runningHelpers.count,
+                planFraction: session.planProgress?.fraction
             )
         }
         let herdrOnly = Self.herdrFlockMembers(

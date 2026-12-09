@@ -266,6 +266,7 @@ struct FlockMember: Identifiable {
     var caption: String? = nil
     var collision: String? = nil
     var helperCount: Int = 0
+    var planFraction: String? = nil
     /// Found by process scan, so presence only: no activity, approvals or reply.
     var isUnhooked = false
 }
@@ -550,7 +551,7 @@ struct FlockStrip: View {
                         }
                         .foregroundColor(TerminalColors.secondaryText)
                     } else {
-                        Text(Self.sessionCaption(mood: mood, minutes: minutes, helperCount: member.helperCount))
+                        Text(Self.sessionCaption(mood: mood, minutes: minutes, helperCount: member.helperCount, planFraction: member.planFraction))
                             .panelFont(size: 10)
                             .foregroundColor(mood == .needsYou && !showsNames ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText)
                             .monospacedDigit()
@@ -597,9 +598,11 @@ struct FlockStrip: View {
         mood: PetMood,
         minutes: Double,
         helperCount: Int = 0,
+        planFraction: String? = nil,
         bundle: Bundle = .main
     ) -> String {
-        let base = minutes >= 1 ? "\(mood.label) · \(Int(minutes))m" : mood.label
+        let label = mood == .working ? (planFraction ?? mood.label) : mood.label
+        let base = minutes >= 1 ? "\(label) · \(Int(minutes))m" : label
         guard helperCount > 0 else { return base }
         return "\(base) · \(helperCaptionSuffix(count: helperCount, bundle: bundle))"
     }

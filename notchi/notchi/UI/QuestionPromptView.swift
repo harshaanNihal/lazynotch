@@ -176,6 +176,10 @@ struct QuestionPromptView: View {
                 .padding(.bottom, 5)
             questionText
                 .padding(.bottom, 6)
+            if let plan = current.planPreview {
+                planPreview(plan)
+                    .padding(.bottom, 6)
+            }
             optionsList
             if let responseHint {
                 Text(responseHint)
@@ -292,6 +296,23 @@ struct QuestionPromptView: View {
             .accessibilityLabel(String(localized: "Next question"))
             .disabled(isSubmitting || currentIndex == questions.count - 1)
         }
+    }
+
+    private func planPreview(_ markdown: String) -> some View {
+        let text = (try? AttributedString(
+            markdown: markdown,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        )) ?? AttributedString(markdown)
+        return ScrollView {
+            Text(text)
+                .panelFont(size: 11)
+                .foregroundColor(TerminalColors.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(6)
+        }
+        .frame(maxHeight: 110 * panelScale)
+        .background(NightPalette.well)
+        .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
     }
 
     private var questionText: some View {
