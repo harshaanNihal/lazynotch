@@ -126,6 +126,8 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
     var motion: MotionStyle?
     var voice: VoiceStyle?
     var glow: GlowStyle?
+    /// Colour-role overrides: `ThemeColourRole.rawValue` to `#rrggbb`. nil (not empty) when none, so old stored data still decodes.
+    var colours: [String: String]?
 
     var isEmpty: Bool {
         avatar == nil
@@ -135,5 +137,6 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
             && motion == nil
             && voice == nil
             && glow == nil
+            && (colours?.isEmpty ?? true)
     }
 }

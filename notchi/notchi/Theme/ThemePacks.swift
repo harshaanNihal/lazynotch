@@ -45,6 +45,7 @@ struct ResolvedTheme: Equatable, Sendable {
             palette.aliveFill = fill
             palette.aliveInk = ink
         }
+        palette.applyColourOverrides(overrides.colours, colorScheme: pack.colorScheme)
         if increaseContrast { palette = palette.increasedContrast() }
 
         let typography: ThemeTypography = if let fontDesign = overrides.fontDesign {

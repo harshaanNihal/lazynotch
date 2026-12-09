@@ -3,41 +3,41 @@ import SwiftUI
 
 struct ThemePalette: Equatable, Sendable {
     let bandBlack: Color
-    let ground: Color
+    var ground: Color
     var well: Color
 
-    let inkPrimary: Color
+    var inkPrimary: Color
     var inkSecondary: Color
     var inkDim: Color
     /// Small-text counterpart of `inkDim` (same hue, lifted to 4.5:1 on ground and well). `inkDim` stays for decoration.
     var inkDimText: Color
-    let slateDeep: Color
+    var slateDeep: Color
 
     var aliveFill: Color
     var aliveInk: Color
-    let needsYouFill: Color
-    let needsYouInk: Color
-    let fault: Color
-    let onAccent: Color
+    var needsYouFill: Color
+    var needsYouInk: Color
+    var fault: Color
+    var onAccent: Color
     let onBubble: Color
     var avatarRing: Color?
 
-    let panelTop: Color
-    let panelMid: Color
-    let panelBottom: Color
+    var panelTop: Color
+    var panelMid: Color
+    var panelBottom: Color
     /// Non-nil for Night's 5-stop gradient; nil for flat packs that transition sharply at the hardware band height.
     let panelTopLocation: Double?
 
     // Fixed band-safe roles for views rendered on #000000.
-    let bandInk: Color
-    let bandInkSecondary: Color
-    let bandWell: Color
-    let bandAlive: Color
-    let bandNeedsYou: Color
-    let bandSlate: Color
-    let bandSlateDeep: Color
+    var bandInk: Color
+    var bandInkSecondary: Color
+    var bandWell: Color
+    var bandAlive: Color
+    var bandNeedsYou: Color
+    var bandSlate: Color
+    var bandSlateDeep: Color
     let bandOnAccent: Color
-    let bandFault: Color
+    var bandFault: Color
 
     // Provider and chart tones.
     let claudeTone: Color
@@ -60,8 +60,8 @@ struct ThemePalette: Equatable, Sendable {
     let iMessageBlue: Color
     /// The user prompt bubble. Packs default to `iMessageBlue` and `onBubble`; Mono and Lab use a neutral well.
     var promptBubbleFill: Color
-    let promptBubbleInk: Color
-    let bubbleLink: Color
+    var promptBubbleInk: Color
+    var bubbleLink: Color
     let green: Color
     let claudeOrange: Color
 
