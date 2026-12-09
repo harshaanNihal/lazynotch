@@ -226,6 +226,8 @@ struct GlowPet: View {
             // The flip and the dot cut colour at frame 0; they must not inherit the strip's pop spring.
             .transaction { if style == .monogram || style == .dot { $0.animation = nil } }
 
+            // The offset sits outside the transition, so the dot's badge scales about its own centre.
+            ZStack {
             if mood == .needsYou {
                 Group {
                     if needsYouCount > 1 {
@@ -250,8 +252,9 @@ struct GlowPet: View {
                     }
                     .opacity(style == .monogram ? beat.badge : 1)
                     .transition(badgeTransition)
-                    .offset(x: size * 0.5, y: -size * 0.5)
             }
+            }
+            .offset(x: size * 0.5, y: -size * 0.5)
         }
         .offset(y: bob)
         .frame(width: size * 1.3, height: size * 1.2)
