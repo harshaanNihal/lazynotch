@@ -44,6 +44,7 @@ struct ThemesSettingsView: View {
                     .buttonStyle(PressableButtonStyle())
                     .panelFont(size: 10, weight: .medium)
                     .foregroundColor(TerminalColors.secondaryText)
+                    .widenHitArea(h: 6, v: 5)
                 }
             }
 

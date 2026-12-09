@@ -280,27 +280,23 @@ struct SetupView: View {
 
     private var actionButtons: some View {
         HStack(spacing: 8 * panelScale) {
-            Button(action: applyConnect) {
-                Text("Connect")
-                    .panelFont(size: 11, weight: .semibold)
-                    .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                    .padding(.horizontal, 14 * panelScale)
-                    .padding(.vertical, 6 * panelScale)
-                    .background(NightPalette.glow, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Connect selected agents")
+            CapsuleButton(
+                title: "Connect",
+                kind: .primary,
+                accessibilityLabel: String(localized: "Connect selected agents"),
+                horizontalPadding: 14 * panelScale,
+                verticalPadding: 6 * panelScale,
+                action: applyConnect
+            )
 
-            Button(action: skipSetup) {
-                Text("Skip for now")
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .padding(.horizontal, 12 * panelScale)
-                    .padding(.vertical, 6 * panelScale)
-                    .background(NightPalette.well, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Skip setup for now")
+            CapsuleButton(
+                title: "Skip for now",
+                kind: .quiet,
+                accessibilityLabel: String(localized: "Skip setup for now"),
+                horizontalPadding: 12 * panelScale,
+                verticalPadding: 6 * panelScale,
+                action: skipSetup
+            )
 
             Spacer()
         }
@@ -331,31 +327,27 @@ struct SetupView: View {
 
             HStack(spacing: 8 * panelScale) {
                 if !testCompleted, SetupHookTest.provider(toTest: connectedProviders) != nil {
-                    Button(action: runLiveTest) {
-                        Text(isRunningTest ? "Testing…" : "Send a test")
-                            .panelFont(size: 11, weight: .semibold)
-                            .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                            .padding(.horizontal, 14 * panelScale)
-                            .padding(.vertical, 6 * panelScale)
-                            .background(NightPalette.glow, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
+                    CapsuleButton(
+                        title: isRunningTest ? "Testing…" : "Send a test",
+                        kind: .primary,
+                        accessibilityLabel: isRunningTest ? String(localized: "Testing…") : String(localized: "Send a test"),
+                        horizontalPadding: 14 * panelScale,
+                        verticalPadding: 6 * panelScale,
+                        action: runLiveTest
+                    )
                     .disabled(isRunningTest)
-                    .accessibilityLabel(isRunningTest ? "Testing…" : "Send a test")
                 }
 
                 // With nothing to test (Codex alone), there is no test to skip.
                 let isDone = testCompleted || SetupHookTest.provider(toTest: connectedProviders) == nil
-                Button(action: finishSetup) {
-                    Text(isDone ? "Done" : "Skip test")
-                        .panelFont(size: 11, weight: .medium)
-                        .foregroundColor(isDone ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.secondaryText)
-                        .padding(.horizontal, 12 * panelScale)
-                        .padding(.vertical, 6 * panelScale)
-                        .background(isDone ? NightPalette.glow : NightPalette.well, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isDone ? "Done" : "Skip test")
+                CapsuleButton(
+                    title: isDone ? "Done" : "Skip test",
+                    kind: isDone ? .primary : .quiet,
+                    accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
+                    horizontalPadding: 12 * panelScale,
+                    verticalPadding: 6 * panelScale,
+                    action: finishSetup
+                )
 
                 Spacer()
             }

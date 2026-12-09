@@ -108,14 +108,6 @@ struct PlannerAccessDeniedView: View {
     }
 }
 
-extension View {
-    /// Grows the click area by `h`/`v` on each side without moving anything.
-    func widenHitArea(h: CGFloat = 0, v: CGFloat = 0) -> some View {
-        padding(.horizontal, h).padding(.vertical, v).contentShape(Rectangle())
-            .padding(.horizontal, -h).padding(.vertical, -v)
-    }
-}
-
 struct UndoToast: View {
     let text: LocalizedStringKey
     let textWeight: Font.Weight

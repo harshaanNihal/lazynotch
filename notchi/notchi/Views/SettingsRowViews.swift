@@ -332,3 +332,45 @@ extension SettingsChoiceRow where Option: CaseIterable, Option.AllCases == [Opti
         self.init(title: title, icon: icon, selection: selection, options: Option.allCases, name: { $0[keyPath: name] }, hint: hint)
     }
 }
+
+/// A settings row that pushes a subscreen on tap.
+struct SettingsNavigationRow: View {
+    let icon: String
+    let title: LocalizedStringKey
+    var value: String? = nil
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            SettingsRowView(icon: icon, title: title) {
+                HStack(spacing: 6) {
+                    if let value {
+                        Text(verbatim: value)
+                            .panelFont(size: 11)
+                            .foregroundColor(TerminalColors.secondaryText)
+                    }
+                    Image(systemName: "chevron.right")
+                        .panelFont(size: 9, weight: .semibold)
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(value ?? "")
+    }
+}
+
+extension View {
+    /// Shared single-line field styling inside settings pages.
+    func settingsTextFieldStyle() -> some View {
+        self
+            .panelFont(size: 11)
+            .foregroundColor(TerminalColors.primaryText)
+            .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
+            .padding(.vertical, SettingsLayout.fieldVerticalPadding)
+            .background(NightPalette.ink.opacity(0.06))
+            .cornerRadius(themedRadius(6))
+    }
+}

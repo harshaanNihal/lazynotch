@@ -462,16 +462,16 @@ struct PrivacySettingsView: View {
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.primaryText)
 
-            Button(action: { NSApplication.shared.terminate(nil) }) {
-                Text("Quit")
-                    .panelFont(size: 12, weight: .semibold)
-                    .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(NightPalette.glow))
+            CapsuleButton(
+                title: "Quit",
+                kind: .primary,
+                accessibilityLabel: String(localized: "Quit"),
+                fontSize: 12,
+                horizontalPadding: 14,
+                verticalPadding: 6
+            ) {
+                NSApplication.shared.terminate(nil)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Quit"))
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)

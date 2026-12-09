@@ -265,12 +265,7 @@ private struct KeyboardShortcutsList: View {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
                 ForEach(Array(Self.shortcuts.enumerated()), id: \.offset) { _, shortcut in
                     GridRow {
-                        Text(verbatim: shortcut.keys)
-                            .panelFont(size: 10, weight: .medium)
-                            .foregroundColor(TerminalColors.secondaryText)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: themedRadius(4)).fill(TerminalColors.hoverBackground))
+                        KeyCap(text: shortcut.keys, horizontalPadding: 6, verticalPadding: 2)
                             .gridColumnAlignment(.leading)
                         Text(shortcut.action)
                             .panelFont(size: 11)

@@ -88,12 +88,7 @@ struct LocalServicesSettingsView: View {
     private func field(_ prompt: LocalizedStringKey, text: Binding<String>) -> some View {
         TextField("", text: text, prompt: Text(prompt).foregroundColor(TerminalColors.dimmedText))
             .textFieldStyle(.plain)
-            .panelFont(size: 11)
-            .foregroundColor(TerminalColors.primaryText)
-            .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
-            .padding(.vertical, SettingsLayout.fieldVerticalPadding)
-            .background(NightPalette.ink.opacity(0.06))
-            .cornerRadius(themedRadius(6))
+            .settingsTextFieldStyle()
             .onSubmit(add)
     }
 

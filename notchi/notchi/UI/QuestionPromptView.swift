@@ -183,10 +183,7 @@ struct QuestionPromptView: View {
                 if index > 0 {
                     Text(verbatim: "·").foregroundColor(TerminalColors.dimmedText)
                 }
-                Text(verbatim: hint.keys)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 1)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous).fill(TerminalColors.hoverBackground))
+                KeyCap(text: hint.keys)
                 Text(verbatim: hint.label)
             }
         }

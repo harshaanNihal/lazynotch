@@ -146,12 +146,7 @@ struct ClaudeAccountSettingsView: View {
     private var nameField: some View {
         TextField("", text: $nameInput)
             .textFieldStyle(.plain)
-            .panelFont(size: 11)
-            .foregroundColor(TerminalColors.primaryText)
-            .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
-            .padding(.vertical, SettingsLayout.fieldVerticalPadding)
-            .background(NightPalette.ink.opacity(0.06))
-            .cornerRadius(themedRadius(6))
+            .settingsTextFieldStyle()
             .accessibilityLabel(Text("Account name"))
             .focused($isNameFocused)
             .onSubmit(saveName)

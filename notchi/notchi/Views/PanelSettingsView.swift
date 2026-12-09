@@ -194,14 +194,9 @@ struct PanelSettingsView: View {
     }
 
     private func navigationRow(icon: String, title: LocalizedStringKey, screen: SettingsScreen) -> some View {
-        Button(action: { path.append(screen) }) {
-            SettingsRowView(icon: icon, title: title) {
-                Image(systemName: "chevron.right")
-                    .panelFont(size: 9, weight: .semibold)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
+        SettingsNavigationRow(icon: icon, title: title) {
+            path.append(screen)
         }
-        .buttonStyle(.plain)
     }
 
     private var integrationsSection: some View {
