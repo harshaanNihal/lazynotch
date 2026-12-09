@@ -30,6 +30,14 @@ final class QuietFocus {
         return true
     }
 
+    /// A paused Focus run is still Focus; only completing, cancelling or resetting it releases what was held.
+    nonisolated static func shouldRelease(phase: FocusPhase) -> Bool {
+        switch phase {
+        case .running(.focus, _), .paused(.focus, _): false
+        default: true
+        }
+    }
+
     /// Returns true when the finish was held, so the caller skips its sound.
     func holdIfFocusing(sessionKey: ProviderSessionKey, name: String, settingOn: Bool = AppSettings.holdSoundsDuringFocus) -> Bool {
         guard Self.shouldHold(phase: timer.phase, settingOn: settingOn) else { return false }
@@ -69,7 +77,7 @@ final class QuietFocus {
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                if !Self.shouldHold(phase: self.timer.phase, settingOn: true), let last = self.held.last, self.release() {
+                if Self.shouldRelease(phase: self.timer.phase), let last = self.held.last, self.release() {
                     SoundService.shared.playNotificationSound(sessionKey: last.sessionKey, isInteractive: true)
                 }
                 self.track()

@@ -13,6 +13,13 @@ final class QuietFocusTests: XCTestCase {
         XCTAssertFalse(QuietFocus.shouldHold(phase: running(.focus), settingOn: false))
     }
 
+    func testPausedFocusKeepsHoldingAndOnlyLeavingFocusReleases() {
+        XCTAssertFalse(QuietFocus.shouldRelease(phase: running(.focus)))
+        XCTAssertFalse(QuietFocus.shouldRelease(phase: .paused(kind: .focus, remaining: 30)))
+        XCTAssertTrue(QuietFocus.shouldRelease(phase: .idle))
+        XCTAssertTrue(QuietFocus.shouldRelease(phase: running(.rest)))
+    }
+
     func testReleaseClearsHeldAndReportsWhetherAnythingWasHeld() {
         let timer = FocusTimer(defaults: UserDefaults(suiteName: "QuietFocusTests")!)
         let quiet = QuietFocus(timer: timer)
