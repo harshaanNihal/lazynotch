@@ -270,6 +270,72 @@ struct FlockMember: Identifiable {
     var isUnhooked = false
 }
 
+/// Pagination dots whose active pill stretches: the leading edge springs stiffly, the trailing edge lags.
+private struct PageDots: View {
+    let count: Int
+    let current: Int
+    let needsYou: [Bool]
+    let onSelect: (Int) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
+    @State private var leading: CGFloat?
+    @State private var trailing: CGFloat?
+
+    private let pitch: CGFloat = 14
+    private let dot: CGFloat = 5
+
+    var body: some View {
+        let style = ThemeStore.shared.resolved.motion
+        ZStack(alignment: .leading) {
+            HStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { page in
+                    Button { onSelect(page) } label: {
+                        Circle()
+                            .fill(NightPalette.slate.opacity(0.5))
+                            .frame(width: dot * panelScale, height: dot * panelScale)
+                            .opacity(page == current ? 0 : 1)
+                            .overlay {
+                                if needsYou.indices.contains(page), needsYou[page] {
+                                    Circle()
+                                        .stroke(PetMood.needsYou.color, lineWidth: 1)
+                                        .frame(width: (dot + 3) * panelScale, height: (dot + 3) * panelScale)
+                                }
+                            }
+                            .frame(width: pitch * panelScale, height: 8 * panelScale)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Page \(page + 1) of \(count)"))
+                    .accessibilityAddTraits(page == current ? .isSelected : [])
+                }
+            }
+            Capsule()
+                .fill(NightPalette.ink.opacity(0.7))
+                .frame(
+                    width: max(dot * panelScale, (trailing ?? 0) - (leading ?? 0)),
+                    height: dot * panelScale
+                )
+                .offset(x: leading ?? 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .onAppear { settle(animated: false, style: style) }
+        .onChange(of: current) { settle(animated: true, style: style) }
+        .onChange(of: panelScale) { settle(animated: false, style: style) }
+    }
+
+    private func settle(animated: Bool, style: MotionStyle) {
+        let slot = pitch * panelScale
+        let pillWidth = 14 * panelScale
+        let start = CGFloat(current) * slot + (slot - pillWidth) / 2
+        let damping: Double = style == .lively ? 0.85 : 1
+        let paged = animated && Motion.select(style, reduceMotion: reduceMotion) != nil
+        withAnimation(paged ? .spring(response: 0.25, dampingFraction: damping) : nil) { leading = start }
+        withAnimation(paged ? .spring(response: 0.45, dampingFraction: damping) : nil) { trailing = start + pillWidth }
+    }
+}
+
 /// Every live agent as a creature on one baseline, the one that needs you larger and raised.
 struct FlockStrip: View {
     let members: [FlockMember]
@@ -315,15 +381,8 @@ struct FlockStrip: View {
 
     private var overflowRow: some View {
         ScrollViewReader { proxy in
+            VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 0) {
-                pageButton(
-                    symbol: "chevron.left",
-                    label: String(localized: "Show earlier agents"),
-                    isVisible: scrollState.canScrollLeft
-                ) {
-                    scrollByPage(direction: -1, proxy: proxy)
-                }
-
                 ScrollView(.horizontal) {
                     HStack(alignment: .bottom, spacing: 0) {
                         ForEach(members) { member in
@@ -371,16 +430,10 @@ struct FlockStrip: View {
                     }
                 }
                 .padding(.vertical, -24 * panelScale)
-
-                pageButton(
-                    symbol: "chevron.right",
-                    label: String(localized: "Show more agents"),
-                    isVisible: scrollState.canScrollRight
-                ) {
-                    scrollByPage(direction: 1, proxy: proxy)
-                }
             }
             .fixedSize(horizontal: false, vertical: true)
+                pageDots(proxy: proxy)
+            }
             .onAppear {
                 if let firstId = members.first?.id {
                     proxy.scrollTo(firstId, anchor: .leading)
@@ -400,41 +453,48 @@ struct FlockStrip: View {
         .onDisappear { scrollState = ScrollState() }
     }
 
-    private func pageButton(
-        symbol: String,
-        label: String,
-        isVisible: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .panelIcon(size: 10, weight: .semibold)
-                .foregroundColor(TerminalColors.secondaryText)
-                .frame(width: 20 * panelScale, height: 24 * panelScale)
-                .contentShape(Rectangle())
+    @ViewBuilder
+    private func pageDots(proxy: ScrollViewProxy) -> some View {
+        let starts = Self.pageStarts(count: members.count, visible: scrollState.visibleCount)
+        if starts.count > 1 {
+            let current = scrollState.canScrollRight
+                ? Self.currentPage(starts: starts, firstWhole: scrollState.firstWholeIndex)
+                : starts.count - 1
+            PageDots(
+                count: starts.count,
+                current: current,
+                needsYou: starts.indices.map { page in
+                    page != current && members.indices.contains { index in
+                        index >= starts[page] && index < starts[page] + scrollState.visibleCount
+                            && members[index].mood == .needsYou
+                    }
+                }
+            ) { page in
+                let isLast = page == starts.count - 1
+                let target = members[isLast ? members.count - 1 : starts[page]].id
+                let anchor: UnitPoint = isLast ? .trailing : .leading
+                if reduceMotion {
+                    proxy.scrollTo(target, anchor: anchor)
+                } else {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        proxy.scrollTo(target, anchor: anchor)
+                    }
+                }
+            }
+            .padding(.top, 2 * panelScale)
         }
-        .buttonStyle(.plain)
-        .opacity(isVisible ? 1 : 0)
-        .disabled(!isVisible)
-        .allowsHitTesting(isVisible)
-        .zIndex(1)
-        .accessibilityLabel(label)
-        .accessibilityHidden(!isVisible)
     }
 
-    private func scrollByPage(direction: Int, proxy: ScrollViewProxy) {
-        guard !members.isEmpty else { return }
-        let baseIndex = direction < 0 ? scrollState.firstWholeIndex : scrollState.firstVisibleIndex
-        let clampedBase = max(0, min(members.count - 1, baseIndex))
-        let targetIndex = max(0, min(members.count - 1, clampedBase + direction * scrollState.visibleCount))
-        let anchor: UnitPoint = direction > 0 && targetIndex == members.count - 1 ? .trailing : .leading
-        if reduceMotion {
-            proxy.scrollTo(members[targetIndex].id, anchor: anchor)
-        } else {
-            withAnimation(.easeInOut(duration: 0.25)) {
-                proxy.scrollTo(members[targetIndex].id, anchor: anchor)
-            }
-        }
+    /// First member index of each page; the last page is pulled back so it is always full.
+    static func pageStarts(count: Int, visible: Int) -> [Int] {
+        let visible = max(1, visible)
+        guard count > visible else { return [0] }
+        let pages = (count + visible - 1) / visible
+        return (0..<pages).map { min($0 * visible, count - visible) }
+    }
+
+    static func currentPage(starts: [Int], firstWhole: Int) -> Int {
+        starts.indices.min { abs(starts[$0] - firstWhole) < abs(starts[$1] - firstWhole) } ?? 0
     }
 
     private func creature(_ member: FlockMember) -> some View {
