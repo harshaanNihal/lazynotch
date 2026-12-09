@@ -62,6 +62,10 @@ struct NotesTextView: NSViewRepresentable {
             context.coordinator, selector: #selector(Coordinator.layoutChanged),
             name: NSView.frameDidChangeNotification, object: textView
         )
+        NotificationCenter.default.addObserver(
+            context.coordinator, selector: #selector(Coordinator.scrollViewResized),
+            name: NSView.frameDidChangeNotification, object: scrollView
+        )
         context.coordinator.textView = textView
         return scrollView
     }
@@ -107,6 +111,13 @@ struct NotesTextView: NSViewRepresentable {
             textView.linkTextAttributes = [.foregroundColor: parent.linkColor, .cursor: NSCursor.pointingHand]
             textView.insertionPointColor = parent.textColor
             layoutChanged()
+        }
+
+        /// The text view fills the visible area, so a click below a short note still lands in it.
+        @objc func scrollViewResized() {
+            guard let textView, let scrollView = textView.enclosingScrollView else { return }
+            textView.minSize = NSSize(width: 0, height: scrollView.contentSize.height)
+            textView.sizeToFit()
         }
 
         @objc func layoutChanged() {

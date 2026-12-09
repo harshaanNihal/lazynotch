@@ -493,7 +493,8 @@ private struct PlannerFocusView: View {
         let level = isIdle ? 1 : FocusCreature.glowLevel(
             elapsed: timer.currentDuration - remaining, duration: timer.currentDuration, stepped: stepped
         )
-        return GlowPet(mood: FocusCreature.mood(phase: timer.phase, remaining: remaining), size: 44 * panelScale, revealRank: 0)
+        let mood = FocusCreature.mood(phase: timer.phase, remaining: remaining)
+        return GlowPet(mood: mood, size: 44 * panelScale, pack: timer.currentKind == .focus ? Self.dozingPack : nil, revealRank: 0)
             .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
             // It breathes only while the run goes; a waiting or paused timer holds it still.
             .environment(\.isAnimationPaused, isAnimationPaused || !isRunning)
@@ -510,10 +511,22 @@ private struct PlannerFocusView: View {
             .accessibilityHidden(true)
     }
 
+    /// The live theme with the resting colour set to the alive one, so the creature keeps its lime as its eyes close.
+    private static var dozingPack: ThemePack {
+        let theme = ThemeStore.shared.resolved
+        var palette = theme.palette
+        palette.inkDim = palette.aliveFill
+        return ThemePack(
+            id: theme.packId, displayName: "", palette: palette, typography: theme.typography, avatar: theme.avatar,
+            corners: theme.corners, motion: theme.motion, voice: theme.voice, glow: theme.glow, colorScheme: theme.colorScheme
+        )
+    }
+
     /// Agents that finished during this run, resting on the bar where the run stood when each finished.
     @ViewBuilder
     private var finishesOnBar: some View {
-        if timer.currentKind == .focus, !isIdle, !quiet.held.isEmpty {
+        // The container stays for the whole run, so even the first finish plays its drop.
+        if timer.currentKind == .focus, !isIdle {
             let size = 10 * panelScale
             let barWidth = 180 * panelScale
             ZStack(alignment: .bottomLeading) {
@@ -530,6 +543,7 @@ private struct PlannerFocusView: View {
             .accessibilityValue(quiet.held.map { finish in
                 String(localized: "\(finish.name) finished at \(finish.finishedAt.formatted(date: .omitted, time: .shortened))")
             }.joined(separator: ", "))
+            .accessibilityHidden(quiet.held.isEmpty)
         }
     }
 
