@@ -103,8 +103,8 @@ struct QuietFocusPill: View {
                     Text("Focus ·").panelFont(size: 11, weight: .medium)
                 }
                 HStack(spacing: -size * 0.4) {
-                    ForEach(Array(items.suffix(3).enumerated()), id: \.element.id) { index, _ in
-                        GlowPet(mood: .idle, size: size)
+                    ForEach(Array(items.suffix(3).enumerated()), id: \.element.id) { index, item in
+                        GlowPet(mood: .idle, size: size, label: item.name)
                             .zIndex(Double(index))
                     }
                 }

@@ -8,7 +8,9 @@ struct WorkingIndicatorView: View {
     let color: Color
     @State private var dotCount = 1
     @State private var symbolPhase = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    // The Still motion style is held like Reduce Motion.
+    private var reduceMotion: Bool { systemReduceMotion || ThemeStore.shared.resolved.motion == .still }
 
     private let dotsTimer = Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()
     private let symbolTimer = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
@@ -61,13 +63,14 @@ private struct ShimmeringText: View {
     let color: Color
     let isEnabled: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var isSweeping = false
 
     private let duration: TimeInterval = 2.5
     private let pauseBetweenSweepsNanoseconds: UInt64 = 1_000_000_000
     private let frameDelayNanoseconds: UInt64 = 16_000_000
 
+    private var reduceMotion: Bool { systemReduceMotion || ThemeStore.shared.resolved.motion == .still }
     private var shimmerActive: Bool { isEnabled && !reduceMotion }
 
     private struct ShimmerStateKey: Hashable {

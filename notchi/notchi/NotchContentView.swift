@@ -22,11 +22,13 @@ struct NotchContentView: View {
         let state: NotchiState
         let isProcessing: Bool
         var label: String? = nil
+        var labelNumber: Int? = nil
 
-        init(state: NotchiState, isProcessing: Bool = false, label: String? = nil) {
+        init(state: NotchiState, isProcessing: Bool = false, label: String? = nil, labelNumber: Int? = nil) {
             self.state = state
             self.isProcessing = isProcessing
             self.label = label
+            self.labelNumber = labelNumber
         }
     }
 
@@ -81,7 +83,13 @@ struct NotchContentView: View {
     private func spriteContent(for content: NotchSlotContent, side: NotchSide) -> HeaderSpriteContent? {
         let excluded = (side == .left ? rightContent : leftContent).spriteProvider
         if let session = sessionForSprite(content, excluding: excluded) {
-            return HeaderSpriteContent(state: session.state, isProcessing: session.isProcessing, label: session.projectName)
+            let sessions = sessionStore.sortedSessions
+            let number = sessions.firstIndex { $0 === session }
+                .flatMap { MonogramLabel.numbers(for: sessions.map { sessionStore.shortLabel(for: $0) })[$0] }
+            return HeaderSpriteContent(
+                state: session.state, isProcessing: session.isProcessing,
+                label: sessionStore.shortLabel(for: session), labelNumber: number
+            )
         }
         return nil
     }
@@ -344,7 +352,8 @@ struct NotchContentView: View {
 
     /// Once per launch: the notch wakes with a short lime glow. Skipped with Reduce Motion.
     private func playWakeGlow() async {
-        guard !Self.hasPlayedWakeGlow, !accessibilityReduceMotion else { return }
+        let resolved = ThemeStore.shared.resolved
+        guard !Self.hasPlayedWakeGlow, !accessibilityReduceMotion, resolved.glow != .off, resolved.motion != .still else { return }
         Self.hasPlayedWakeGlow = true
         showsWakeGlow = true
         try? await Task.sleep(for: .milliseconds(200))
@@ -807,7 +816,8 @@ struct NotchContentView: View {
                 needsYouCount: needsYouCount,
                 glowSpread: 0.22,
                 onBand: true,
-                label: content.label
+                label: content.label,
+                labelNumber: content.labelNumber
             )
             .overlay(alignment: .topLeading) {
                 if showBrokenHookDot {
