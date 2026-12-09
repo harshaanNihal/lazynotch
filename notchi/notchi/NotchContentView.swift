@@ -245,7 +245,7 @@ struct NotchContentView: View {
     }
 
     private var sideWidth: CGFloat {
-        max(0, notchSize.height - 12) + 24
+        NotchConstants.sideWidth(notchHeight: notchSize.height)
     }
 
     private var collapsedSpriteSession: SessionData? {
@@ -276,18 +276,10 @@ struct NotchContentView: View {
     /// The fullest fresh window across all providers and Claude accounts, as the Usage limits strip lists them.
     private var tightestWindow: UsageWindow? {
         guard AppSettings.isUsageEnabled else { return nil }
-        let accounts = ClaudeAccountStore.shared
-        let claude = accounts.accounts.filter(\.isNotchiEnabled).map { account -> ClaudeUsageService in
-            let usageAccount = accounts.usageAccount(for: account)
-            return usageAccount == .default ? usageService : ClaudeUsageServices.shared.service(for: usageAccount)
-        }
         return UsageWindow.tightest(
-            UsageWindow.all(
-                claude: claude.isEmpty ? [usageService] : claude,
-                codex: codexUsageService,
-                devin: devinUsageService,
-                antigravity: AntigravityUsageStore.shared
-            ),
+            defaultClaude: usageService,
+            codex: codexUsageService,
+            devin: devinUsageService,
             preferring: ringProvider
         )
     }

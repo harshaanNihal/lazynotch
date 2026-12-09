@@ -290,14 +290,6 @@ final class CostRangeTests: XCTestCase {
             CostSeries.providers.map(\.color),
             [TerminalColors.claudeOrange, TerminalColors.codexAccent, TerminalColors.devinAccent]
         )
-
-        // Night tokens remain available for future theme option.
-        _ = (
-            TerminalColors.claudeToneNight,
-            TerminalColors.claudeToneDeepNight,
-            TerminalColors.devinToneNight,
-            TerminalColors.devinToneDeepNight
-        )
     }
 
     @MainActor

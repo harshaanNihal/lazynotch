@@ -10,12 +10,6 @@ struct TerminalColors {
     static var devinAccent: Color { ThemeStore.shared.resolved.palette.devinTone }
     static var devinAccentDeep: Color { ThemeStore.shared.resolved.palette.devinToneDeep }
 
-    // Moon-ink and teal tones kept for a future theme option.
-    static let claudeToneNight = Color(red: 0.765, green: 0.788, blue: 0.902)        // #c3c9e6
-    static let claudeToneDeepNight = Color(red: 0.506, green: 0.537, blue: 0.702)    // #8189b3
-    static let devinToneNight = Color(red: 0.333, green: 0.761, blue: 0.82)          // #55c2d1
-    static let devinToneDeepNight = Color(red: 0.184, green: 0.561, blue: 0.62)      // #2f8f9e
-
     static var claudeChartShades: [Color] { ThemeStore.shared.resolved.palette.claudeChartShades }
     static var codexChartShades: [Color] { ThemeStore.shared.resolved.palette.codexChartShades }
     static var devinChartShades: [Color] { ThemeStore.shared.resolved.palette.devinChartShades }

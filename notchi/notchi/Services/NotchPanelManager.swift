@@ -51,7 +51,6 @@ final class NotchPanelManager {
     private var observerTokens: [NSObjectProtocol] = []
     private var workspaceObserverTokens: [NSObjectProtocol] = []
     private var currentScreen: NSScreen?
-    private var cachedShouldUseCompactIdle = false
     private var observedShowSpriteWhenIdle = false
     private var pendingHoverExitTask: Task<Void, Never>?
     private var pendingHoverExpandTask: Task<Void, Never>?
@@ -234,7 +233,7 @@ final class NotchPanelManager {
         pillTopOffset = topOffset
 
         let notchCenterX = screenFrame.origin.x + screenFrame.width / 2
-        let sideWidth = max(0, newNotchSize.height - 12) + 24
+        let sideWidth = NotchConstants.sideWidth(notchHeight: newNotchSize.height)
         // 8pt more per ear than the bare minimum, so a focus timer ("⏸ 24:51") fits in the black instead of being cut off.
         let notchTotalWidth = newNotchSize.width + sideWidth + Self.earExtraWidth
 
@@ -366,23 +365,13 @@ final class NotchPanelManager {
     }
 
     func refreshIdleMode() {
-        cachedShouldUseCompactIdle = activeSessionCountProvider() == 0
+        let shouldUseCompactIdle = activeSessionCountProvider() == 0
             && (!AppSettings.showSpriteWhenIdle(in: userDefaults) || !collapsedRingVisibleProvider())
 
-        if !cachedShouldUseCompactIdle {
+        if !shouldUseCompactIdle || isExpanded {
             cancelPendingHoverExitTask()
-            setCollapsedMode(.normalCollapsed)
-            resyncCollapsedHoverIfNeeded()
-            return
         }
-
-        if isExpanded {
-            cancelPendingHoverExitTask()
-            setCollapsedMode(.compactIdle)
-            return
-        }
-
-        setCollapsedMode(.compactIdle)
+        setCollapsedMode(shouldUseCompactIdle ? .compactIdle : .normalCollapsed)
         resyncCollapsedHoverIfNeeded()
     }
 
