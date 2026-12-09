@@ -88,4 +88,32 @@ final class ThemeColourOverrideTests: XCTestCase {
         XCTAssertTrue(w[.alive]?.contains(.hueClash(.needsYou)) ?? false)
         XCTAssertNil(ThemePalette.warnings(overrides: ThemeOverrides(), pack: .night)[.needsYou])
     }
+
+    func testPresetsKeepAmberForNeedsYouAndInksTinted() {
+        let amber = Color(hex: "#ffb454")!
+        for isLight in [false, true] {
+            for role in ThemeColourRole.allCases {
+                let presets = role.presets(isLight: isLight)
+                XCTAssertFalse(presets.isEmpty)
+                for hex in presets {
+                    let color = Color(hex: hex)!
+                    if role != .needsYou, role != .promptBubble { // the bubble is a fixed-colour chat surface, not a status hue
+                        XCTAssertFalse(ThemePalette.huesClash(amber, color), "\(role) offers near-amber \(hex)")
+                    }
+                    if role.isText {
+                        let c = ThemePalette.sRGBComponents(of: color)
+                        let spread = max(c.r, c.g, c.b) - min(c.r, c.g, c.b)
+                        XCTAssertGreaterThan(spread, 0.04, "\(role) offers neutral \(hex)")
+                        XCTAssertNotEqual(hex, "#ffffff")
+                    }
+                }
+            }
+        }
+    }
+
+    func testPickedBackgroundWarnsWhenInksCannotBeRead() {
+        var o = ThemeOverrides()
+        o.colours = ["ground": "#ffffff"]
+        XCTAssertTrue(ThemePalette.warnings(overrides: o, pack: .night)[.ground]?.contains(.lowContrast) ?? false)
+    }
 }

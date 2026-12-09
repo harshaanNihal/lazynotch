@@ -5,6 +5,7 @@ import os.log
 private let logger = Logger(subsystem: "com.ruban.notchi", category: "SettingsGeneralView")
 
 struct SettingsGeneralView: View {
+    @Environment(\.panelScale) private var panelScale
     @State private var panelToggleShortcut = AppSettings.panelToggleShortcut
     @State private var askShortcut = AppSettings.askShortcut
     @State private var nextBlockedShortcut = AppSettings.nextBlockedShortcut
@@ -20,7 +21,9 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.showKeysOnRequestCardsKey) private var showKeysOnRequestCards = true
     @AppStorage(AppSettings.doubleTapOpenEnabledKey) private var doubleTapOpen = false
     @AppStorage(AppSettings.doubleTapModifierKey) private var doubleTapModifier = DoubleTapModifier.control.rawValue
-    @State private var accessibilityTrusted = ModifierDoubleTapService.isTrusted()
+    @State private var accessibilityTrusted = false
+    @State private var shortcutConflict: LocalizedStringKey?
+    @State private var launchAtLoginError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -59,7 +62,9 @@ struct SettingsGeneralView: View {
                 )
             }
 
-            SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", hint: "Only when ⌥⌘J opened the panel.", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
+            if let shortcutConflict { SettingsHint(shortcutConflict) }
+
+            SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", hint: "Only when Next agent waiting opened the panel.", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
 
             SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show keys on request cards", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
 
@@ -77,12 +82,8 @@ struct SettingsGeneralView: View {
                 if accessibilityTrusted {
                     SettingsHint("Accessibility is on.")
                 } else {
-                    Button(action: openAccessibilitySettings) {
-                        Text("Needs Accessibility — Open System Settings")
-                            .panelFont(size: 11, weight: .medium)
-                            .foregroundColor(TerminalColors.primaryText)
-                    }
-                    .buttonStyle(.plain)
+                    PanelPillButton(title: "Needs Accessibility — Open System Settings", systemImage: "lock.open", action: openAccessibilitySettings)
+                        .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 }
             }
 
@@ -119,6 +120,7 @@ struct SettingsGeneralView: View {
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
             SettingsToggleRow(icon: "power", title: "Launch at login", isOn: launchAtLogin, action: toggleLaunchAtLogin)
+            if let launchAtLoginError { SettingsHint(LocalizedStringKey(launchAtLoginError)) }
 
             SettingsToggleRow(icon: "cup.and.saucer", title: "Keep Mac awake while agents work", isOn: keepAwakeWhileAgentsWork, action: {
                 keepAwakeWhileAgentsWork.toggle()
@@ -133,6 +135,10 @@ struct SettingsGeneralView: View {
             panelToggleShortcut = AppSettings.panelToggleShortcut
             askShortcut = AppSettings.askShortcut
             nextBlockedShortcut = AppSettings.nextBlockedShortcut
+            accessibilityTrusted = ModifierDoubleTapService.isTrusted()
+        }
+        .task {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
             accessibilityTrusted = ModifierDoubleTapService.isTrusted()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -161,8 +167,10 @@ struct SettingsGeneralView: View {
                 try SMAppService.mainApp.register()
             }
             launchAtLogin = SMAppService.mainApp.status == .enabled
+            launchAtLoginError = nil
         } catch {
             logger.error("Failed to toggle launch at login: \(error.localizedDescription, privacy: .public)")
+            launchAtLoginError = error.localizedDescription
         }
     }
 
@@ -174,7 +182,17 @@ struct SettingsGeneralView: View {
         GlobalShortcutService.shared.reloadShortcut()
     }
 
+    /// Refuses a shortcut another recorder already uses, since the second registration would silently never fire.
+    private func conflicts(_ shortcut: GlobalShortcut, with others: [GlobalShortcut]) -> Bool {
+        guard others.contains(shortcut) else { shortcutConflict = nil; return false }
+        NSSound.beep()
+        GlobalShortcutService.shared.reloadShortcut()
+        shortcutConflict = "That shortcut is already used by another action."
+        return true
+    }
+
     private func updatePanelToggleShortcut(_ shortcut: GlobalShortcut) {
+        guard !conflicts(shortcut, with: [askShortcut, nextBlockedShortcut]) else { return }
         panelToggleShortcut = shortcut
         AppSettings.panelToggleShortcut = shortcut
         GlobalShortcutService.shared.reloadShortcut()
@@ -185,12 +203,14 @@ struct SettingsGeneralView: View {
     }
 
     private func updateAskShortcut(_ shortcut: GlobalShortcut) {
+        guard !conflicts(shortcut, with: [panelToggleShortcut, nextBlockedShortcut]) else { return }
         askShortcut = shortcut
         AppSettings.askShortcut = shortcut
         GlobalShortcutService.shared.reloadShortcut()
     }
 
     private func updateNextBlockedShortcut(_ shortcut: GlobalShortcut) {
+        guard !conflicts(shortcut, with: [panelToggleShortcut, askShortcut]) else { return }
         nextBlockedShortcut = shortcut
         AppSettings.nextBlockedShortcut = shortcut
         GlobalShortcutService.shared.reloadShortcut()
@@ -250,7 +270,7 @@ private struct KeyboardShortcutsList: View {
                             .foregroundColor(TerminalColors.secondaryText)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(TerminalColors.hoverBackground))
+                            .background(RoundedRectangle(cornerRadius: themedRadius(4)).fill(TerminalColors.hoverBackground))
                             .gridColumnAlignment(.leading)
                         Text(shortcut.action)
                             .panelFont(size: 11)

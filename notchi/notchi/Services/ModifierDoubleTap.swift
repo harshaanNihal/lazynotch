@@ -48,6 +48,8 @@ final class ModifierDoubleTapService {
     private var detector = ModifierDoubleTapDetector()
     private var globalMonitor: Any?
     private var localMonitor: Any?
+    /// Global monitors installed before Accessibility was granted stay deaf, so they are rebuilt once trust arrives.
+    private var installedWhileTrusted = false
 
     static func isTrusted(prompt: Bool = false) -> Bool {
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": prompt] as CFDictionary)
@@ -56,7 +58,11 @@ final class ModifierDoubleTapService {
     /// Installs or removes the monitors to match the setting. Safe to call often.
     func refresh() {
         if AppSettings.doubleTapOpenEnabled() {
-            guard globalMonitor == nil else { return }
+            if globalMonitor != nil {
+                guard !installedWhileTrusted, Self.isTrusted() else { return }
+                removeMonitors()
+            }
+            installedWhileTrusted = Self.isTrusted()
             detector.reset()
             globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
                 MainActor.assumeIsolated { self?.handle(event) }
@@ -66,11 +72,15 @@ final class ModifierDoubleTapService {
                 return event
             }
         } else {
-            if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
-            if let localMonitor { NSEvent.removeMonitor(localMonitor) }
-            globalMonitor = nil
-            localMonitor = nil
+            removeMonitors()
         }
+    }
+
+    private func removeMonitors() {
+        if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
+        if let localMonitor { NSEvent.removeMonitor(localMonitor) }
+        globalMonitor = nil
+        localMonitor = nil
     }
 
     private func handle(_ event: NSEvent) {

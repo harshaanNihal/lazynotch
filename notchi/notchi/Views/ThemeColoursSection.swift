@@ -1,16 +1,18 @@
 import SwiftUI
 
 extension ThemeColourRole {
-    /// A small curated set per role; the full picker covers everything else.
-    var presets: [String] {
+    /// A small curated set per role, filtered to the pack's light or dark scheme; the full picker covers everything else.
+    /// Status roles never offer amber (it belongs to Needs you), and text presets are tinted inks, never white or neutral grey.
+    func presets(isLight: Bool) -> [String] {
         switch self {
-        case .alive, .needsYou, .resting, .asleep, .failed:
-            ["#e9f7a1", "#9df2c6", "#8fe6f5", "#d8b8ff", "#f5b0ec", "#ffb454", "#ff6b6b", "#9ea6c7"]
-        case .ground: ["#0a0d1a", "#111111", "#1b1b1f", "#0f1b14", "#f6f1e7", "#ffffff"]
-        case .well: ["#161c36", "#222222", "#2a2a30", "#1c2a22", "#e8e2d4", "#e4e4ea"]
-        case .textPrimary: ["#e6e8f2", "#ffffff", "#f3efe4", "#1d1d1f", "#101828"]
-        case .textSecondary: ["#9ea6c7", "#b4b4bb", "#6e6e73", "#4a5568"]
-        case .textDim: ["#7e84a5", "#8e8e93", "#6e6e73", "#5b6173"]
+        case .alive, .resting, .asleep, .failed:
+            ["#e9f7a1", "#9df2c6", "#8fe6f5", "#d8b8ff", "#f5b0ec", "#ff6b6b", "#9ea6c7"]
+        case .needsYou: ["#ffb454", "#ffc66b", "#ff9f43", "#ffd866"]
+        case .ground: isLight ? ["#f6f1e7", "#ffffff", "#eef1fa"] : ["#0a0d1a", "#111111", "#1b1b1f", "#0f1b14"]
+        case .well: isLight ? ["#e8e2d4", "#e4e4ea", "#dfe4f2"] : ["#161c36", "#222222", "#2a2a30", "#1c2a22"]
+        case .textPrimary: isLight ? ["#121a30", "#101828"] : ["#e6e8f2", "#f3efe4", "#fff6e6"]
+        case .textSecondary: isLight ? ["#465070", "#4a5568"] : ["#9ea6c7", "#b4c2ab"]
+        case .textDim: isLight ? ["#5a6481", "#5b6173"] : ["#7e84a5", "#95a48b"]
         case .promptBubble: ["#0062cc", "#5e5ce6", "#248a3d", "#c93400", "#6b6b70"]
         }
     }
@@ -42,7 +44,7 @@ struct ThemeColoursSection: View {
             ForEach(ThemeColourRole.allCases, id: \.self) { role in
                 ColourRoleRow(
                     title: role.title,
-                    presets: role.presets,
+                    presets: role.presets(isLight: pack.colorScheme == .light),
                     packDefault: role.color(in: pack.palette),
                     hex: Binding(
                         get: { store.overrides.colours?[role.rawValue] },
@@ -74,13 +76,15 @@ struct ColourRoleRow: View {
     @Binding var hex: String?
     let warnings: [String]
 
+    @Environment(\.panelScale) private var panelScale
+
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 6) {
+            HStack(spacing: 2) {
                 Button { hex = nil } label: {
                     HStack(spacing: 4) {
                         swatch(packDefault, selected: hex == nil)
@@ -93,12 +97,13 @@ struct ColourRoleRow: View {
                 .accessibilityLabel(Text("Default"))
                 .accessibilityAddTraits(hex == nil ? .isSelected : [])
 
-                ForEach(presets, id: \.self) { preset in
+                ForEach(Array(presets.enumerated()), id: \.element) { index, preset in
                     Button { hex = preset } label: {
                         swatch(Color(hex: preset) ?? .clear, selected: hex == preset)
                     }
                     .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel(Text(verbatim: preset))
+                    .accessibilityLabel(Text("Preset \(index + 1)"))
+                    .accessibilityValue(Text(verbatim: preset))
                     .accessibilityAddTraits(hex == preset ? .isSelected : [])
                 }
 
@@ -129,6 +134,8 @@ struct ColourRoleRow: View {
         Circle()
             .fill(color)
             .frame(width: 14, height: 14)
-            .overlay(Circle().strokeBorder(TerminalColors.primaryText.opacity(selected ? 1 : 0.25), lineWidth: selected ? 2 : 1))
+            .overlay(Circle().strokeBorder(selected ? TerminalColors.primaryText : TerminalColors.dimmedText, lineWidth: selected ? 2 : 1))
+            .frame(width: 20 * panelScale, height: 20 * panelScale)
+            .contentShape(Circle())
     }
 }
