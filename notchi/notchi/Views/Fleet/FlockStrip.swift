@@ -438,7 +438,7 @@ struct FlockStrip: View {
         let tint: PetMood = held == .relit ? .needsYou : mood
         let raised = mood == .needsYou && held != .flip
         let petScale: CGFloat = raised ? 34.0 / 22 : 1
-        let risesFromBaseline = resolved.packId == "neo-mirai"
+        let risesFromBaseline = resolved.packId == ThemePack.neoMirai.id
         let sunrising = held == .sunrise
         let isTethered = tether.contains(member.id)
         let hops = isTethered && playsMoments

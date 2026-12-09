@@ -15,7 +15,7 @@ enum CreatureDrift: Equatable {
         // At ear size moving cuts shimmer, so the bands hold still there.
         case .sunDisc where size > 15: self = .horizon
         case .monogram: self = .scanLine
-        case .orb where packId == "fern": self = .leafLight
+        case .orb where packId == ThemePack.fern.id: self = .leafLight
         default: return nil
         }
     }
@@ -41,7 +41,7 @@ enum CreatureBeat: Equatable {
         switch style {
         case .glow where old == .needsYou && new == .working: self = .relit
         case .monogram where old != .needsYou && new == .needsYou: self = .flip
-        case .sunDisc where packId == "neo-mirai" && old != .needsYou && new == .needsYou: self = .sunrise
+        case .sunDisc where packId == ThemePack.neoMirai.id && old != .needsYou && new == .needsYou: self = .sunrise
         default: return nil
         }
     }
@@ -138,7 +138,7 @@ enum CreatureSignature {
 
     /// Night opens its panel dark and uncovers the glows, so only glowing packs that move do it.
     static func revealsGlow(packId: String, glow: GlowStyle, motion: MotionStyle) -> Bool {
-        packId == "night" && glow != .off && motion != .still
+        packId == ThemePack.night.id && glow != .off && motion != .still
     }
 
     /// One creature's glow at shared reveal progress 0...1: after the panel's own fade, rank 0 (needs-you) first,

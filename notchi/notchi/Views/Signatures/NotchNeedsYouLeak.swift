@@ -16,7 +16,7 @@ enum NotchNeedsYouLeak {
     }
 
     static func isEnabled(_ theme: ResolvedTheme) -> Bool {
-        theme.packId == "night" && theme.glow != .off
+        theme.packId == ThemePack.night.id && theme.glow != .off
     }
 
     static func animates(_ theme: ResolvedTheme, reduceMotion: Bool) -> Bool {
