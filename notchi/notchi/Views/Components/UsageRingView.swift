@@ -3,6 +3,8 @@ import SwiftUI
 struct UsageRingView: View {
     let content: NotchContentView.CollapsedRingContent
     var isStale: Bool = false
+    /// Names the window the ring shows, e.g. "Claude weekly · 95% · resets Fri 11:09 · in 2d".
+    var windowLabel: String?
 
     private static let standardDiameter: CGFloat = 15
     private static let standardLineWidth: CGFloat = 3
@@ -84,7 +86,8 @@ struct UsageRingView: View {
     }
 
     private var accessibilityText: String {
-        isUnlimited ? String(localized: "No spending cap") : String(localized: "\(clampedPercentage)% of usage limit used")
+        if let windowLabel { return windowLabel }
+        return isUnlimited ? String(localized: "No spending cap") : String(localized: "\(clampedPercentage)% of usage limit used")
     }
 }
 

@@ -441,6 +441,9 @@ struct UsageDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+            limitsStrip
+                .padding(.bottom, -6)
+
             header
                 .padding(.bottom, -4)
 
@@ -517,6 +520,47 @@ struct UsageDetailView: View {
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
+        }
+    }
+
+    /// Each provider's tightest fresh window, for comparing headroom without switching tabs.
+    var limitsStripEntries: [UsageWindow] {
+        let windows = UsageWindow.all(
+            claude: claudeAccounts.isEmpty ? [claudeUsage] : claudeAccounts.map(\.usage),
+            codex: codexUsage, devin: devinUsage, antigravity: antigravity)
+        let sources = windows.reduce(into: [UsageWindow.Source]()) { if !$0.contains($1.source) { $0.append($1.source) } }
+        return sources.compactMap { source in
+            UsageWindow.tightest(windows.filter { $0.source == source }, preferring: defaultProvider)
+        }
+    }
+
+    @ViewBuilder private var limitsStrip: some View {
+        let entries = limitsStripEntries
+        if entries.count > 1 {
+            HStack(spacing: 6) {
+                ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                    if index > 0 {
+                        Text("·").foregroundColor(TerminalColors.secondaryText)
+                    }
+                    let tab: UsageTab = switch entry.source {
+                    case .provider(let provider): .provider(provider)
+                    case .antigravity: .antigravity
+                    }
+                    Button(action: { selectedTab = tab }) {
+                        HStack(spacing: 4) {
+                            Circle().fill(entry.source.dotColor).frame(width: 6, height: 6)
+                            Text(entry.isWeekly ? "\(entry.source.displayName) \(entry.percentage)% wk" : "\(entry.source.displayName) \(entry.percentage)%")
+                                .foregroundColor(TerminalColors.secondaryText)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(entry.tooltip())
+                    .accessibilityLabel(entry.tooltip())
+                }
+            }
+            .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
+            .lineLimit(1)
         }
     }
 
