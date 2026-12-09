@@ -2,11 +2,30 @@ import SwiftUI
 
 struct ActivityRowView: View {
     let event: SessionEvent
+    @State private var markerCenterY: CGFloat = 12
 
     var body: some View {
+        let isNeoMirai = NeoRail.isEnabled
+        let content = rowContent(isNeoMirai: isNeoMirai)
+            .padding(.vertical, 4)
+
+        if isNeoMirai {
+            content
+                .modifier(NeoRailSpineModifier(
+                    position: NeoRail.position(forToolEventId: event.id),
+                    isFinished: event.status != .running,
+                    markerClearance: NeoRail.markerClearance,
+                    markerCenterY: markerCenterY
+                ))
+        } else {
+            content
+        }
+    }
+
+    private func rowContent(isNeoMirai: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                bullet
+            HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
+                bullet(isNeoMirai: isNeoMirai)
                 toolName
                 if event.status != .running {
                     statusLabel
@@ -22,12 +41,22 @@ struct ActivityRowView: View {
                     .padding(.leading, 13)
             }
         }
-        .padding(.vertical, 4)
     }
 
-    private var bullet: some View {
-        ToolStatusMark(status: event.status, color: bulletColor)
+    @ViewBuilder
+    private func bullet(isNeoMirai: Bool) -> some View {
+        if isNeoMirai {
+            NeoRailMarker(
+                status: event.status,
+                aliveColor: NightPalette.glowInk,
+                faultColor: TerminalColors.red
+            )
+            .trackNeoRailMarkerCenter($markerCenterY)
             .accessibilityHidden(true)
+        } else {
+            ToolStatusMark(status: event.status, color: bulletColor)
+                .accessibilityHidden(true)
+        }
     }
 
     private var bulletColor: Color {
