@@ -38,9 +38,7 @@ final class SessionStore {
     private var invalidateGitPullRequestCache: @Sendable (String) -> Void = { cwd in
         GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)
     }
-    private var gitBranchGenerations: [ProviderSessionKey: Int] = [:]
-    private var codexPermissionModeGenerations: [ProviderSessionKey: Int] = [:]
-    private var claudeSessionNameGenerations: [ProviderSessionKey: Int] = [:]
+    private var refreshGenerations: [RefreshKey: Int] = [:]
     private var promptBackfillAttempted: Set<ProviderSessionKey> = []
     private var noteClaudeAccountSession: @MainActor (URL?, String?) -> Void = { directory, configDir in
         ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
@@ -434,26 +432,55 @@ final class SessionStore {
         }
     }
 
-    private func refreshGitBranch(for session: SessionData, sessionKey: ProviderSessionKey, cwd: String) {
-        let generation = (gitBranchGenerations[sessionKey] ?? 0) + 1
-        gitBranchGenerations[sessionKey] = generation
-        let resolvePullRequest = resolveGitPullRequest
+    private enum RefreshKind { case gitBranch, sessionName, permissionMode }
+    private struct RefreshKey: Hashable {
+        let session: ProviderSessionKey
+        let kind: RefreshKind
+    }
+
+    /// Latest request per session and kind wins: resolves off the main actor, then applies only if the
+    /// session is still the same object and no newer request of this kind started meanwhile.
+    private func refreshLatest<T: Sendable>(
+        _ kind: RefreshKind,
+        session: SessionData,
+        sessionKey: ProviderSessionKey,
+        after delay: Duration = .zero,
+        resolve: @escaping @Sendable () -> T,
+        apply: @escaping @MainActor (T) -> Void
+    ) {
+        let key = RefreshKey(session: sessionKey, kind: kind)
+        let generation = (refreshGenerations[key] ?? 0) + 1
+        refreshGenerations[key] = generation
         Task.detached(priority: .utility) {
-            let branch = GitBranchReader.branch(forRepositoryAt: cwd)
-            await MainActor.run {
-                guard self.sessions[sessionKey] === session,
-                      self.gitBranchGenerations[sessionKey] == generation else { return }
-                if session.gitBranch != branch {
-                    session.updateGitPullRequest(nil)
-                }
-                session.updateGitBranch(branch)
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
             }
-            let lookup = branch.map { resolvePullRequest($0, cwd) } ?? .resolved(nil)
+            let value = resolve()
             await MainActor.run {
                 guard self.sessions[sessionKey] === session,
-                      session.gitBranch == branch,
-                      case .resolved(let pullRequest) = lookup else { return }
-                session.updateGitPullRequest(pullRequest)
+                      self.refreshGenerations[key] == generation else { return }
+                apply(value)
+            }
+        }
+    }
+
+    private func refreshGitBranch(for session: SessionData, sessionKey: ProviderSessionKey, cwd: String) {
+        let resolvePullRequest = resolveGitPullRequest
+        refreshLatest(.gitBranch, session: session, sessionKey: sessionKey) {
+            GitBranchReader.branch(forRepositoryAt: cwd)
+        } apply: { branch in
+            if session.gitBranch != branch {
+                session.updateGitPullRequest(nil)
+            }
+            session.updateGitBranch(branch)
+            Task.detached(priority: .utility) {
+                let lookup = branch.map { resolvePullRequest($0, cwd) } ?? .resolved(nil)
+                await MainActor.run {
+                    guard self.sessions[sessionKey] === session,
+                          session.gitBranch == branch,
+                          case .resolved(let pullRequest) = lookup else { return }
+                    session.updateGitPullRequest(pullRequest)
+                }
             }
         }
     }
@@ -480,24 +507,16 @@ final class SessionStore {
         processId: Int,
         after delay: Duration = .zero
     ) {
-        let generation = (claudeSessionNameGenerations[sessionKey] ?? 0) + 1
-        claudeSessionNameGenerations[sessionKey] = generation
         let resolve = resolveClaudeSessionName
         let sessionId = session.rawSessionId
         let configDirectory = session.claudeConfigDirectory
-        Task.detached(priority: .utility) {
-            if delay > .zero {
-                try? await Task.sleep(for: delay)
-            }
-            let name = resolve(processId, sessionId, configDirectory)
-            await MainActor.run {
-                guard self.sessions[sessionKey] === session,
-                      self.claudeSessionNameGenerations[sessionKey] == generation else { return }
-                let previousName = session.claudeSessionName
-                session.updateClaudeSessionName(name)
-                if session.claudeSessionName != previousName {
-                    self.recomputeDisplaySessionNumbers()
-                }
+        refreshLatest(.sessionName, session: session, sessionKey: sessionKey, after: delay) {
+            resolve(processId, sessionId, configDirectory)
+        } apply: { name in
+            let previousName = session.claudeSessionName
+            session.updateClaudeSessionName(name)
+            if session.claudeSessionName != previousName {
+                self.recomputeDisplaySessionNumbers()
             }
         }
     }
@@ -508,24 +527,20 @@ final class SessionStore {
         transcriptPath: String?
     ) {
         guard let transcriptPath, !transcriptPath.isEmpty else { return }
-        let generation = (codexPermissionModeGenerations[sessionKey] ?? 0) + 1
-        codexPermissionModeGenerations[sessionKey] = generation
         let resolve = resolveCodexPermissionMode
-        Task.detached(priority: .utility) {
-            guard let mode = resolve(transcriptPath) else { return }
-            await MainActor.run {
-                guard self.sessions[sessionKey] === session,
-                      self.codexPermissionModeGenerations[sessionKey] == generation else { return }
-                session.updatePermissionMode(mode)
-            }
+        refreshLatest(.permissionMode, session: session, sessionKey: sessionKey) {
+            resolve(transcriptPath)
+        } apply: { mode in
+            if let mode { session.updatePermissionMode(mode) }
         }
     }
 
     private func removeSession(_ sessionKey: ProviderSessionKey) {
         sessions.removeValue(forKey: sessionKey)
-        gitBranchGenerations.removeValue(forKey: sessionKey)
-        codexPermissionModeGenerations.removeValue(forKey: sessionKey)
-        claudeSessionNameGenerations.removeValue(forKey: sessionKey)
+        for kind in [RefreshKind.gitBranch, .sessionName, .permissionMode] {
+            refreshGenerations.removeValue(forKey: RefreshKey(session: sessionKey, kind: kind))
+        }
+        promptBackfillAttempted.remove(sessionKey)
         armedPullRequestInvalidations.removeValue(forKey: sessionKey)
         recomputeDisplaySessionNumbers()
         postActiveSessionCountChange()
