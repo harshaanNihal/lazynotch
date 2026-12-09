@@ -61,6 +61,93 @@ enum CostStatFormatter {
     }
 }
 
+/// Computes per-bar grow-in progress (0...1) from the baseline on range/period changes.
+struct CostChartSweep: Equatable {
+    static let maxStaggerSpread: TimeInterval = 0.08
+    static let maxStepDelay: TimeInterval = 0.02
+    static let springResponse: TimeInterval = 0.32
+
+    let id: UUID
+    let range: CostRange
+    let startDate: Date
+    let style: MotionStyle
+
+    init(id: UUID = UUID(), range: CostRange, startDate: Date, style: MotionStyle) {
+        self.id = id
+        self.range = range
+        self.startDate = startDate
+        self.style = style
+    }
+
+    static func supportsSweep(style: MotionStyle, reduceMotion: Bool) -> Bool {
+        Motion.select(style, reduceMotion: reduceMotion) != nil
+    }
+
+    static func stepDelay(barCount: Int) -> TimeInterval {
+        guard barCount > 1 else { return 0 }
+        return min(maxStepDelay, maxStaggerSpread / Double(barCount - 1))
+    }
+
+    static func delay(at index: Int, barCount: Int) -> TimeInterval {
+        guard index > 0, barCount > 1 else { return 0 }
+        return Double(min(index, barCount - 1)) * stepDelay(barCount: barCount)
+    }
+
+    static func totalDuration(barCount: Int) -> TimeInterval {
+        delay(at: max(0, barCount - 1), barCount: barCount) + springResponse
+    }
+
+    func progress(
+        at index: Int,
+        barCount: Int,
+        date: Date,
+        motionStyle: MotionStyle,
+        reduceMotion: Bool
+    ) -> Double {
+        guard Self.supportsSweep(style: motionStyle, reduceMotion: reduceMotion) else {
+            return 1
+        }
+        let elapsedSinceStart = date.timeIntervalSince(startDate)
+        if elapsedSinceStart >= Self.totalDuration(barCount: barCount) {
+            return 1
+        }
+        let barElapsed = elapsedSinceStart - Self.delay(at: index, barCount: barCount)
+        guard barElapsed > 0 else { return 0 }
+        let dampingRatio: Double = motionStyle == .lively ? 0.82 : 1.0
+        let spring = Spring(response: Self.springResponse, dampingRatio: dampingRatio)
+        return max(0, spring.value(target: 1.0, time: barElapsed))
+    }
+
+    static func progress(
+        at index: Int,
+        barCount: Int,
+        currentRange: CostRange,
+        settledRange: CostRange?,
+        activeSweep: CostChartSweep?,
+        date: Date,
+        motionStyle: MotionStyle,
+        reduceMotion: Bool
+    ) -> Double {
+        guard supportsSweep(style: motionStyle, reduceMotion: reduceMotion) else {
+            return 1
+        }
+        if let activeSweep, activeSweep.range == currentRange {
+            return activeSweep.progress(
+                at: index,
+                barCount: barCount,
+                date: date,
+                motionStyle: motionStyle,
+                reduceMotion: reduceMotion
+            )
+        }
+        if let settledRange, settledRange != currentRange {
+            // Range changed on this render pass; hold at baseline until onChange starts the sweep.
+            return 0
+        }
+        return 1
+    }
+}
+
 @MainActor
 struct CostDashboardView: View {
     let report: DailyCostReport?
@@ -76,6 +163,13 @@ struct CostDashboardView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: DailyCostReport.DayEntry?
+    @State private var settledRange: CostRange?
+    @State private var activeSweep: CostChartSweep?
+
+    private var isSweeping: Bool {
+        CostChartSweep.supportsSweep(style: ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+            && activeSweep?.range == range
+    }
 
     private var scaledChartHeight: CGFloat { chartHeight * panelScale }
     private var scaledStatRowHeight: CGFloat {
@@ -130,8 +224,29 @@ struct CostDashboardView: View {
                     .frame(height: scaledStatRowHeight + Self.sectionSpacing + scaledChartHeight)
             }
         }
-        .onChange(of: range) { _, _ in
+        .onAppear {
+            if settledRange == nil {
+                settledRange = range
+            }
+        }
+        .onChange(of: range) { _, newRange in
             selected = nil
+            settledRange = newRange
+            let style = ThemeStore.shared.resolved.motion
+            if CostChartSweep.supportsSweep(style: style, reduceMotion: reduceMotion),
+               let report, !Self.isEmpty(report) {
+                activeSweep = CostChartSweep(range: newRange, startDate: Date(), style: style)
+            } else {
+                activeSweep = nil
+            }
+        }
+        .task(id: activeSweep?.id) {
+            guard let sweep = activeSweep else { return }
+            let barCount = report?.entries.count ?? 0
+            let duration = CostChartSweep.totalDuration(barCount: barCount)
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled, activeSweep?.id == sweep.id else { return }
+            activeSweep = nil
         }
     }
 
@@ -623,19 +738,45 @@ struct CostDashboardView: View {
     }
 
     @ViewBuilder private func chart(_ r: DailyCostReport) -> some View {
-        let gap = (r.entries.map(r.chartValue).max() ?? 0) * Self.segmentGapPixels / scaledChartHeight
+        let motionStyle = ThemeStore.shared.resolved.motion
+        let maxY = r.entries.map(r.chartValue).max() ?? 0
+        TimelineView(.animation(paused: !isSweeping)) { timeline in
+            chartPlot(r, at: timeline.date, motionStyle: motionStyle, maxY: maxY)
+        }
+    }
+
+    @ViewBuilder private func chartPlot(
+        _ r: DailyCostReport,
+        at date: Date,
+        motionStyle: MotionStyle,
+        maxY: Double
+    ) -> some View {
+        let gap = maxY * Self.segmentGapPixels / scaledChartHeight
         let unit: Calendar.Component = r.granularity == .month ? .month : .day
-        Chart(r.entries) { e in
-            ForEach(Self.stackedSegments(e, in: r, gap: gap)) { s in
-                BarMark(
-                    x: .value("Period", e.date, unit: unit),
-                    yStart: .value("Cost", s.yStart),
-                    yEnd: .value("Cost", s.yEnd))
-                    .foregroundStyle(segmentColor(s.segment, reportProvider: r.provider))
-                    .opacity(selected == nil || selected?.id == e.id ? 1 : Self.unselectedDayOpacity)
+        Chart {
+            ForEach(Array(r.entries.enumerated()), id: \.element.id) { index, e in
+                let scale = CostChartSweep.progress(
+                    at: index,
+                    barCount: r.entries.count,
+                    currentRange: range,
+                    settledRange: settledRange,
+                    activeSweep: activeSweep,
+                    date: date,
+                    motionStyle: motionStyle,
+                    reduceMotion: reduceMotion
+                )
+                ForEach(Self.stackedSegments(e, in: r, gap: gap)) { s in
+                    BarMark(
+                        x: .value("Period", e.date, unit: unit),
+                        yStart: .value("Cost", s.yStart * scale),
+                        yEnd: .value("Cost", s.yEnd * scale))
+                        .foregroundStyle(segmentColor(s.segment, reportProvider: r.provider))
+                        .opacity(selected == nil || selected?.id == e.id ? 1 : Self.unselectedDayOpacity)
+                }
             }
         }
         .chartXScale(domain: Self.xDomain(r, calendar: calendar))
+        .chartYScale(domain: 0 ... max(maxY, 1e-9))
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
