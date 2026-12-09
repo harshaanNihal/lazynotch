@@ -338,7 +338,7 @@ struct PrivacySettingsView: View {
             SettingsRowView(icon: "antenna.radiowaves.left.and.right", title: "Sends data over the network") {
                 EmptyView()
             }
-            Text("Only Anthropic and OpenAI usage endpoints when live quota is on, plus pricing catalogs for cost estimates:")
+            Text("Anthropic and OpenAI usage endpoints when live quota is on, and pricing catalogs for cost estimates:")
                 .panelFont(size: 11)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -346,6 +346,8 @@ struct PrivacySettingsView: View {
                 Text(verbatim: "• api.anthropic.com/api/oauth/usage & api.anthropic.com/v1/messages (Claude live quota + fallback)")
                 Text(verbatim: "• chatgpt.com/backend-api/wham/usage (Codex live quota)")
                 Text(verbatim: "• models.dev/api.json (model pricing catalog)")
+                Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
+                Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 if localServiceCount > 0 {
                     Text(verbatim: "• \(localServicesCountLabel) configured in Local Services")
                 }

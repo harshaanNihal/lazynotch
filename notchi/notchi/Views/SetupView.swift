@@ -136,12 +136,12 @@ struct SetupView: View {
                         .foregroundColor(TerminalColors.secondaryText)
                     Text(configPath)
                         .panelFont(size: 10)
-                        .foregroundColor(NightPalette.slate)
+                        .foregroundColor(TerminalColors.dimmedText)
                 }
                 Spacer()
                 Text("Never touch")
                     .panelFont(size: 10, weight: .medium)
-                    .foregroundColor(NightPalette.slate)
+                    .foregroundColor(TerminalColors.dimmedText)
             }
             .padding(.horizontal, 10 * panelScale)
             .padding(.vertical, 8 * panelScale)
@@ -201,11 +201,13 @@ struct SetupView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Show changes for \(name)")
 
-                Toggle("", isOn: isOn)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    .accessibilityLabel("Connect \(name)")
+                Button { isOn.wrappedValue.toggle() } label: {
+                    ToggleSwitch(isOn: isOn.wrappedValue)
+                }
+                .buttonStyle(PressableButtonStyle())
+                .accessibilityLabel("Connect \(name)")
+                .accessibilityValue(isOn.wrappedValue ? String(localized: "On") : String(localized: "Off"))
+                .accessibilityAddTraits(.isToggle)
             }
 
             if isExpanded {
@@ -255,14 +257,19 @@ struct SetupView: View {
     }
 
     private func extraToggle(title: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            Text(title)
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.primaryText)
+        Button { isOn.wrappedValue.toggle() } label: {
+            HStack {
+                Text(title)
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.primaryText)
+                Spacer()
+                ToggleSwitch(isOn: isOn.wrappedValue)
+            }
         }
-        .toggleStyle(.switch)
-        .controlSize(.mini)
+        .buttonStyle(PressableButtonStyle())
         .accessibilityLabel("Enable \(title) section")
+        .accessibilityValue(isOn.wrappedValue ? String(localized: "On") : String(localized: "Off"))
+        .accessibilityAddTraits(.isToggle)
     }
 
     private var actionButtons: some View {
@@ -312,22 +319,10 @@ struct SetupView: View {
                 .background(NightPalette.well.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
             }
 
-            if testCompleted {
-                HStack(spacing: 6 * panelScale) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .panelIcon(size: 13)
-                        .foregroundColor(NightPalette.glowInk)
-                    Text("It works")
-                        .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(NightPalette.glowInk)
-                }
-                .accessibilityLabel("It works")
-            }
-
             HStack(spacing: 8 * panelScale) {
                 if !testCompleted {
                     Button(action: runLiveTest) {
-                        Text(isRunningTest ? "Testing…" : "Send a test")
+                        Text(isRunningTest ? "Testing…" : "Preview the creature")
                             .panelFont(size: 11, weight: .semibold)
                             .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
                             .padding(.horizontal, 14 * panelScale)
@@ -336,7 +331,7 @@ struct SetupView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(isRunningTest)
-                    .accessibilityLabel("Send a test event")
+                    .accessibilityLabel("Preview the creature")
                 }
 
                 Button(action: finishSetup) {

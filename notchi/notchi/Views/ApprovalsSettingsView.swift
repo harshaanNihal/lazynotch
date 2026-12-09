@@ -106,8 +106,12 @@ private struct ApprovalLogRow: View {
 
             HStack(spacing: 6) {
                 Text(riskLabel)
-                    .panelFont(size: 10, weight: .medium)
+                    .panelFont(size: 10, weight: riskWeight)
                     .foregroundColor(riskColor)
+
+                Text(verbatim: "·")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
 
                 Text(actorLabel)
                     .panelFont(size: 10)
@@ -134,7 +138,7 @@ private struct ApprovalLogRow: View {
         case .allowRemember:
             String(localized: "Remembered")
         case .deny:
-            String(localized: "Denied")
+            "✕ " + String(localized: "Denied")
         }
     }
 
@@ -143,7 +147,7 @@ private struct ApprovalLogRow: View {
         case .allow, .allowRemember:
             NightPalette.glowInk
         case .deny:
-            TerminalColors.red
+            TerminalColors.secondaryText
         }
     }
 
@@ -152,7 +156,7 @@ private struct ApprovalLogRow: View {
         case .safe:
             String(localized: "Read-only")
         case .review:
-            String(localized: "Review")
+            String(localized: "Needs review")
         case .danger:
             String(localized: "Danger")
         }
@@ -165,14 +169,16 @@ private struct ApprovalLogRow: View {
         case .review:
             TerminalColors.secondaryText
         case .danger:
-            TerminalColors.red
+            TerminalColors.primaryText
         }
     }
+
+    private var riskWeight: Font.Weight { record.risk == .danger ? .semibold : .medium }
 
     private var actorLabel: String {
         switch record.by {
         case .user:
-            String(localized: "by user")
+            String(localized: "you")
         case .approveAll:
             String(localized: "via approve-all")
         case .collapsed:
