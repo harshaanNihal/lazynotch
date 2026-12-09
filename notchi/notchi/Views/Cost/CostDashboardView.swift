@@ -2,153 +2,6 @@ import Accessibility
 import Charts
 import SwiftUI
 
-enum CostStatFormatter {
-    private static let usdFormatter: NumberFormatter = {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.locale = Locale(identifier: "en_US")
-        f.currencyCode = "USD"
-        f.currencySymbol = "$"
-        f.usesGroupingSeparator = true
-        f.minimumFractionDigits = 2
-        f.maximumFractionDigits = 2
-        return f
-    }()
-
-    static func tokens(_ n: Int) -> String {
-        // Token counts read as K/M/B everywhere; en_IN would otherwise give "430Cr".
-        n.formatted(.number.notation(.compactName).locale(Locale(identifier: "en_US")))
-    }
-
-    static func usd(_ amount: Double) -> String {
-        usdFormatter.string(from: NSNumber(value: amount)) ?? String(format: "$%.2f", amount)
-    }
-
-    private static let gptPrefix = "GPT-"
-    private static let longestPrefixedGptName = "GPT-5.5"
-
-    /// `compact`: drop "GPT-" from long GPT names so they fit a stat column; rows with room pass false.
-    static func modelName(_ raw: String, compact: Bool = true) -> String {
-        var s = raw
-        if let slash = s.lastIndex(of: "/") { s = String(s[s.index(after: slash)...]) }
-        // Antigravity names carry the effort level ("Gemini 4 Hydrogen (High)"); the stat needs only the model.
-        if s.hasSuffix(")"), let open = s.lastIndex(of: "("), open > s.startIndex {
-            s = String(s[..<open]).trimmingCharacters(in: .whitespaces)
-        }
-        if s.lowercased().hasPrefix("gpt") {
-            let named = "GPT" + s.dropFirst(3)
-            guard compact, named.count > longestPrefixedGptName.count, named.hasPrefix(gptPrefix) else {
-                return named
-            }
-            return String(named.dropFirst(gptPrefix.count))
-        }
-        if s.hasPrefix("claude-") { s.removeFirst("claude-".count) }
-        if s.lowercased().hasPrefix("swe-") {
-            return sweModelName(s.split(separator: "-").dropFirst().map(String.init))
-        }
-        let parts = s.split(separator: "-").map(String.init)
-        guard let family = parts.first, !family.isEmpty else { return raw }
-        let name = family.prefix(1).uppercased() + family.dropFirst()
-        let version = parts.dropFirst().joined(separator: ".")
-        return version.isEmpty ? name : "\(name) \(version)"
-    }
-
-    private static func sweModelName(_ parts: [String]) -> String {
-        let version = parts.prefix { Int($0) != nil }
-        guard !version.isEmpty else {
-            return (["SWE"] + parts.map { $0.prefix(1).uppercased() + $0.dropFirst() }).joined(separator: " ")
-        }
-        return "SWE-" + version.joined(separator: ".")
-    }
-}
-
-/// Computes per-bar grow-in progress (0...1) from the baseline on range/period changes.
-struct CostChartSweep: Equatable {
-    static let maxStaggerSpread: TimeInterval = 0.08
-    static let maxStepDelay: TimeInterval = 0.02
-    static let springResponse: TimeInterval = 0.32
-
-    let id: UUID
-    let range: CostRange
-    let startDate: Date
-    let style: MotionStyle
-
-    init(id: UUID = UUID(), range: CostRange, startDate: Date, style: MotionStyle) {
-        self.id = id
-        self.range = range
-        self.startDate = startDate
-        self.style = style
-    }
-
-    static func supportsSweep(style: MotionStyle, reduceMotion: Bool) -> Bool {
-        Motion.select(style, reduceMotion: reduceMotion) != nil
-    }
-
-    static func stepDelay(barCount: Int) -> TimeInterval {
-        guard barCount > 1 else { return 0 }
-        return min(maxStepDelay, maxStaggerSpread / Double(barCount - 1))
-    }
-
-    static func delay(at index: Int, barCount: Int) -> TimeInterval {
-        guard index > 0, barCount > 1 else { return 0 }
-        return Double(min(index, barCount - 1)) * stepDelay(barCount: barCount)
-    }
-
-    static func totalDuration(barCount: Int) -> TimeInterval {
-        delay(at: max(0, barCount - 1), barCount: barCount) + springResponse
-    }
-
-    func progress(
-        at index: Int,
-        barCount: Int,
-        date: Date,
-        motionStyle: MotionStyle,
-        reduceMotion: Bool
-    ) -> Double {
-        guard Self.supportsSweep(style: motionStyle, reduceMotion: reduceMotion) else {
-            return 1
-        }
-        let elapsedSinceStart = date.timeIntervalSince(startDate)
-        if elapsedSinceStart >= Self.totalDuration(barCount: barCount) {
-            return 1
-        }
-        let barElapsed = elapsedSinceStart - Self.delay(at: index, barCount: barCount)
-        guard barElapsed > 0 else { return 0 }
-        let dampingRatio: Double = motionStyle == .lively ? 0.82 : 1.0
-        let spring = Spring(response: Self.springResponse, dampingRatio: dampingRatio)
-        return max(0, spring.value(target: 1.0, time: barElapsed))
-    }
-
-    static func progress(
-        at index: Int,
-        barCount: Int,
-        currentRange: CostRange,
-        settledRange: CostRange?,
-        activeSweep: CostChartSweep?,
-        date: Date,
-        motionStyle: MotionStyle,
-        reduceMotion: Bool
-    ) -> Double {
-        guard supportsSweep(style: motionStyle, reduceMotion: reduceMotion) else {
-            return 1
-        }
-        if let activeSweep, activeSweep.range == currentRange {
-            return activeSweep.progress(
-                at: index,
-                barCount: barCount,
-                date: date,
-                motionStyle: motionStyle,
-                reduceMotion: reduceMotion
-            )
-        }
-        if let settledRange, settledRange != currentRange {
-            // Range changed on this render pass; hold at baseline until onChange starts the sweep.
-            return 0
-        }
-        return 1
-    }
-}
-
 @MainActor
 struct CostDashboardView: View {
     let report: DailyCostReport?
@@ -240,7 +93,7 @@ struct CostDashboardView: View {
             let style = ThemeStore.shared.resolved.motion
             if CostChartSweep.supportsSweep(style: style, reduceMotion: reduceMotion),
                let report, !Self.isEmpty(report) {
-                activeSweep = CostChartSweep(range: newRange, startDate: Date(), style: style)
+                activeSweep = CostChartSweep(range: newRange, startDate: Date())
             } else {
                 activeSweep = nil
             }
@@ -332,42 +185,6 @@ struct CostDashboardView: View {
         }
     }
 
-    static func periodLabel(range: CostRange, now: Date, calendar: Calendar) -> String {
-        switch range {
-        case .month(let offset):
-            let current = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
-            let target = calendar.date(byAdding: .month, value: offset, to: current) ?? current
-            return monthYearLongFormatter(calendar: calendar).string(from: target)
-        case .year(let offset):
-            let current = calendar.date(from: calendar.dateComponents([.year], from: now)) ?? now
-            let target = calendar.date(byAdding: .year, value: offset, to: current) ?? current
-            return yearFormatter(calendar: calendar).string(from: target)
-        case .last7:
-            return String(localized: "7d")
-        case .last30:
-            return String(localized: "30d")
-        case .last90:
-            return String(localized: "90d")
-        case .allTime:
-            return String(localized: "All time")
-        }
-    }
-
-    static func emptyRangeMessage(range: CostRange, now: Date, calendar: Calendar) -> String {
-        switch range {
-        case .last7:
-            String(localized: "No usage in the last 7 days")
-        case .last30:
-            String(localized: "No usage in the last 30 days")
-        case .last90:
-            String(localized: "No usage in the last 90 days")
-        case .month, .year:
-            String(localized: "No usage in \(periodLabel(range: range, now: now, calendar: calendar))")
-        case .allTime:
-            String(localized: "No usage yet")
-        }
-    }
-
     private static func isEmpty(_ r: DailyCostReport) -> Bool {
         r.entries.allSatisfy { $0.requestCount == 0 && $0.costUSD == 0 && $0.totalTokens == 0 }
     }
@@ -376,104 +193,6 @@ struct CostDashboardView: View {
     private static let singleColumnWeights: [CGFloat] = [0.42, 0.24, 0.34]
     private static let statSpacing: CGFloat = 12
     private static let statValueBaseSize: CGFloat = 15
-
-    static func statItems(
-        _ r: DailyCostReport,
-        selected: DailyCostReport.DayEntry?,
-        range: CostRange = .last30,
-        now: Date = Date(),
-        calendar: Calendar = .autoupdatingCurrent
-    ) -> [(title: String, value: String, subtitle: String?)] {
-        let tokenOnly = r.provider.isTokenBased
-        switch range {
-        case .last30, .last7, .last90:
-            let df = dayFormatter(calendar: calendar)
-            let windowTitle = switch range {
-            case .last7: String(localized: "7 days")
-            case .last90: String(localized: "90 days")
-            default: String(localized: "30 days")
-            }
-            let selectedTokens = CostStatFormatter.tokens(selected?.totalTokens ?? r.todayTokens)
-            let windowTokens = CostStatFormatter.tokens(r.windowTokens)
-            return [
-                (
-                    selected.map { df.string(from: $0.date) } ?? String(localized: "Today"),
-                    tokenOnly ? selectedTokens : CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD),
-                    tokenOnly ? apiEstimate(selected?.costUSD ?? r.todayCostUSD) : String(localized: "\(selectedTokens) tokens · at API prices")
-                ),
-                (
-                    windowTitle,
-                    tokenOnly ? windowTokens : CostStatFormatter.usd(r.windowCostUSD),
-                    tokenOnly ? apiEstimate(r.windowCostUSD) : String(localized: "\(windowTokens) tokens · at API prices")
-                ),
-                (
-                    String(localized: "Top model"),
-                    (selected.map(\.topModel) ?? r.topModel).map { CostStatFormatter.modelName($0) } ?? "—",
-                    nil
-                ),
-            ]
-        case .month, .year, .allTime:
-            if let selected {
-                let label = r.granularity == .month
-                    ? monthYearShortFormatter(calendar: calendar).string(from: selected.date)
-                    : dayFormatter(calendar: calendar).string(from: selected.date)
-                let items: [(title: String, value: String, subtitle: String?)] = [
-                    (label, CostStatFormatter.usd(selected.costUSD), nil),
-                    (String(localized: "Tokens"), CostStatFormatter.tokens(selected.totalTokens), nil),
-                    (
-                        String(localized: "Top model"),
-                        selected.topModel.map { CostStatFormatter.modelName($0) } ?? "—",
-                        nil
-                    ),
-                ]
-                // No dollar column for a token-only provider: its tokens take the first column.
-                return tokenOnly ? [(label, items[1].value, nil), items[2]] : items
-            }
-            let title: String
-            if case .allTime = range {
-                if let earliest = r.earliestDate {
-                    let dateText = sinceFormatter(calendar: calendar).string(from: earliest)
-                    title = String(localized: "All time · since \(dateText)")
-                } else {
-                    title = String(localized: "All time")
-                }
-            } else {
-                title = periodLabel(range: range, now: now, calendar: calendar)
-            }
-            let items: [(title: String, value: String, subtitle: String?)] = [
-                (title, CostStatFormatter.usd(r.windowCostUSD), nil),
-                (String(localized: "Tokens"), CostStatFormatter.tokens(r.windowTokens), nil),
-                (
-                    String(localized: "Top model"),
-                    r.topModel.map { CostStatFormatter.modelName($0) } ?? "—",
-                    nil
-                ),
-            ]
-            return tokenOnly ? [(title, items[1].value, nil), items[2]] : items
-        }
-    }
-
-    /// A token-based provider's subtitle: what the tokens would cost at API prices, never presented as spend.
-    static func apiEstimate(_ usd: Double) -> String {
-        String(localized: "≈ \(CostStatFormatter.usd(usd)) at API prices")
-    }
-
-    private static let modelSizingReference = "Opus 4.8"
-
-    /// Model names are sized as the reference so a long one truncates instead of shrinking every value.
-    static func sizingValueSets(
-        _ r: DailyCostReport,
-        range: CostRange = .last30,
-        now: Date = Date(),
-        calendar: Calendar = .autoupdatingCurrent
-    ) -> [[String]] {
-        let selections = [nil] + r.entries.filter { $0.requestCount > 0 }
-        return selections.map { entry in
-            var values = statItems(r, selected: entry, range: range, now: now, calendar: calendar).map(\.value)
-            values[values.count - 1] = modelSizingReference
-            return values
-        }
-    }
 
     @ViewBuilder private func statsRow(_ r: DailyCostReport) -> some View {
         let items = Self.statItems(r, selected: currentEntry(r), range: range, now: now, calendar: calendar)
@@ -584,64 +303,6 @@ struct CostDashboardView: View {
         )
     }
 
-    private static let defaultDayFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.setLocalizedDateFormatFromTemplate("MMMd")
-        return f
-    }()
-
-    private static let defaultMonthYearShortFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.setLocalizedDateFormatFromTemplate("yyyyMMM")
-        return f
-    }()
-
-    private static func dayFormatter(calendar: Calendar) -> DateFormatter {
-        if calendar.timeZone == TimeZone.current && calendar.identifier == Calendar.current.identifier {
-            return defaultDayFormatter
-        }
-        let f = DateFormatter()
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.setLocalizedDateFormatFromTemplate("MMMd")
-        return f
-    }
-
-    private static func monthYearShortFormatter(calendar: Calendar) -> DateFormatter {
-        if calendar.timeZone == TimeZone.current && calendar.identifier == Calendar.current.identifier {
-            return defaultMonthYearShortFormatter
-        }
-        let f = DateFormatter()
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.setLocalizedDateFormatFromTemplate("yyyyMMM")
-        return f
-    }
-
-    private static func monthYearLongFormatter(calendar: Calendar) -> DateFormatter {
-        let f = DateFormatter()
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.setLocalizedDateFormatFromTemplate("yyyyMMMM")
-        return f
-    }
-
-    private static func yearFormatter(calendar: Calendar) -> DateFormatter {
-        let f = DateFormatter()
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.setLocalizedDateFormatFromTemplate("yyyy")
-        return f
-    }
-
-    private static func sinceFormatter(calendar: Calendar) -> DateFormatter {
-        let f = DateFormatter()
-        f.calendar = calendar
-        f.timeZone = calendar.timeZone
-        f.setLocalizedDateFormatFromTemplate("dMMMy")
-        return f
-    }
-
     private static let unselectedDayOpacity = 0.55
 
     /// The day an arrow key lands on: the first press starts from the latest day.
@@ -735,8 +396,8 @@ struct CostDashboardView: View {
 
     private func tooltipTitle(for entry: DailyCostReport.DayEntry, granularity: CostGranularity) -> String {
         switch granularity {
-        case .day: Self.dayFormatter(calendar: calendar).string(from: entry.date)
-        case .month: Self.monthYearShortFormatter(calendar: calendar).string(from: entry.date)
+        case .day: Self.formatter("MMMd", calendar: calendar).string(from: entry.date)
+        case .month: Self.formatter("yyyyMMM", calendar: calendar).string(from: entry.date)
         }
     }
 

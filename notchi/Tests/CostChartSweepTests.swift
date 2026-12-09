@@ -9,7 +9,7 @@ final class CostChartSweepTests: XCTestCase {
         }
 
         let start = Date(timeIntervalSince1970: 1_000)
-        let sweep = CostChartSweep(range: .last7, startDate: start, style: .lively)
+        let sweep = CostChartSweep(range: .last7, startDate: start)
         let midSweep = start.addingTimeInterval(0.06)
 
         let leftProgress = CostChartSweep.progress(

@@ -116,10 +116,10 @@ final class UsageDisplayTests: XCTestCase {
     }
 
     func testCurrencyFormatsWholeFractionalAndGroupedAmounts() {
-        XCTAssertEqual(ExtraUsageRowView.currency(20), "$20")
-        XCTAssertEqual(ExtraUsageRowView.currency(4.2), "$4.20")
-        XCTAssertEqual(ExtraUsageRowView.currency(1000), "$1,000")
-        XCTAssertEqual(ExtraUsageRowView.currency(1234.5), "$1,234.50")
+        XCTAssertEqual(CostStatFormatter.usdTrimmed(20), "$20")
+        XCTAssertEqual(CostStatFormatter.usdTrimmed(4.2), "$4.20")
+        XCTAssertEqual(CostStatFormatter.usdTrimmed(1000), "$1,000")
+        XCTAssertEqual(CostStatFormatter.usdTrimmed(1234.5), "$1,234.50")
     }
 
     func testTokenFormatterUsesCompactSuffixes() {
