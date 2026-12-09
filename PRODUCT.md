@@ -32,7 +32,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 ## Brand Commitments
 - Name must contain the word "notch" so it is findable. Working name: **NotchDeck** (sections are cards dealt into the deck).
 - The upstream pixel mascots and grass island are retired; the identity is the night field with glowing creatures (DESIGN.md).
-- Theming is two layers: five packs (Night, Daylight, Minimal Mono, Neo Mirai, Lab) chosen in Settings > Appearance > Theme, then per-element Customize on top. Every pack obeys the theme contract in DESIGN.md. Amber, the needs-you colour, is reserved and never offered as an accent.
+- Theming is two layers: six packs (Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern) chosen in Settings > Appearance > Theme, then per-element Customize on top. Every pack obeys the theme contract in DESIGN.md. Amber, the needs-you colour, is reserved and never offered as an accent.
 
 ## Evidence on Hand
 - Real data only: live agent sessions, real calendar/reminders, real usage numbers. No fabricated stats in the UI.

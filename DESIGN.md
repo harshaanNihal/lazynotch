@@ -232,6 +232,15 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 ### Day Strip
 The top of Day > Today carries a one-line timeline: a thin track from 08:00 to 20:00 (widened to fit the day's timed items), event capsules in slate or well, reminder ticks, a lime now marker that moves each minute, and one caption ("Up next · Standup in 12m"). Hidden without calendar access or timed items.
 
+### Live Ears
+Off by default (Settings > Appearance). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
+
+### Usage Ring
+The closed-notch ring shows the fullest fresh usage window across every enabled provider and account (Claude session or weekly, Codex, Devin, Antigravity), so a nearly spent weekly limit is never hidden behind a light session. Its tooltip names the window ("Claude weekly · 95% · resets Fri 11:09 · in 2d"). Usage detail opens with a one-line strip of each provider's tightest window.
+
+### Plan Progress
+When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of "busy · 12m" and the feed's working line shows the current step. A plan-mode approval shows the plan itself in a 110pt scroll box above the options.
+
 ### Quiet Focus
 While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a pill under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the pill reads "3 finished while you focused" until clicked. A General setting turns it off.
 
@@ -259,6 +268,9 @@ Light panel under the black band. Lime and amber stay bright as fills; each avat
 
 ### Minimal Mono
 Near-monochrome panel; state reads from avatar shape and weight, with a single restrained accent for alive and the reserved needs-you colour.
+
+### Fern
+Modelled on Paperman and the Zen Garden themes: moss ground (#131C11), cream ink (#F0ECE0), sage for alive (#85B57E, clear of Mono's lime and Lab's blue), New York serif type, orb avatars, soft corners, calm motion, no glow.
 
 ### Lab
 Modelled on a research-lab brand reference: warm matte carbon ground (#16140F), bone ink (#E5DDD2), pale sky-blue for alive (#9CC4E4, kept clear of Codex indigo and Antigravity teal), monospaced system type, square corners, calm motion, no glow, monogram avatars.
