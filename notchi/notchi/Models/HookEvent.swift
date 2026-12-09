@@ -134,6 +134,23 @@ struct AgentHookEnvelope: Decodable, Sendable {
     }
 }
 
+extension HookEvent {
+    /// The `.sessionEnded` event raised when a tracked session's process or thread is gone.
+    static func syntheticEnd(for session: SessionData) -> HookEvent {
+        HookEvent(
+            provider: session.provider,
+            rawSessionId: session.rawSessionId,
+            transcriptPath: nil,
+            cwd: session.cwd,
+            event: .sessionEnded,
+            status: "ended",
+            interactive: session.isInteractive,
+            codexProcessId: session.codexProcessId,
+            codexOrigin: session.codexOrigin
+        )
+    }
+}
+
 struct HookEvent: Sendable {
     let provider: AgentProvider
     let sessionKey: ProviderSessionKey

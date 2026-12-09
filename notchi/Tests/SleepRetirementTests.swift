@@ -14,7 +14,7 @@ final class SleepRetirementTests: XCTestCase {
         SessionStore.shared.setClaudeAccountObserverForTesting { _, _ in }
         // Keep the real last-used mascot preference out of tests.
         SessionStore.shared.setLastUsedProviderRecorderForTesting { _ in }
-        NotchiStateMachine.shared.sleepRetirementAge = { Self.fiveHours }
+        NotchiStateMachine.shared.dependencies.sleepRetirementAge = { Self.fiveHours }
     }
 
     override func tearDown() async throws {
@@ -44,7 +44,7 @@ final class SleepRetirementTests: XCTestCase {
     }
 
     func testShorterRetirementAgeRetiresASessionSooner() {
-        NotchiStateMachine.shared.sleepRetirementAge = { Self.thirtyMinutes }
+        NotchiStateMachine.shared.dependencies.sleepRetirementAge = { Self.thirtyMinutes }
         let session = makeSession(task: .sleeping)
 
         NotchiStateMachine.shared.retireLongSleepingSessions(
@@ -63,7 +63,7 @@ final class SleepRetirementTests: XCTestCase {
     }
 
     func testLongSleepingSessionStaysWhenRetirementIsSetToNever() {
-        NotchiStateMachine.shared.sleepRetirementAge = { nil }
+        NotchiStateMachine.shared.dependencies.sleepRetirementAge = { nil }
         let session = makeSession(task: .sleeping)
 
         NotchiStateMachine.shared.retireLongSleepingSessions(now: session.lastActivity.addingTimeInterval(Self.sixHours))
