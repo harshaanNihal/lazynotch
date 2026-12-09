@@ -123,12 +123,17 @@ final class NotchPanelManagerTests: XCTestCase {
         ))
         codex.currentUsage = QuotaPeriod(utilization: 40, resetDate: nil)
 
-        let content = CollapsedRing.content(for: nil, claude: ClaudeUsageService(), codex: codex)
-        XCTAssertEqual(content, NotchContentView.CollapsedRingContent.percentage(40))
+        // Explicit inputs only: the live Claude accounts, Devin and Antigravity stores can hold real usage in the test host.
+        let window = UsageWindow.tightest(
+            UsageWindow.all(claude: [ClaudeUsageService()], codex: codex, devin: nil, antigravity: nil),
+            preferring: AppSettings.lastUsedAgentProvider
+        )
+        XCTAssertEqual(window?.source, .provider(.codex))
+        XCTAssertEqual(window?.percentage, 40)
 
         let defaults = makeDefaults()
         defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
-        let manager = makeManager(sessionCount: SessionCountBox(0), defaults: defaults, ringVisible: RingVisibleBox(content != nil))
+        let manager = makeManager(sessionCount: SessionCountBox(0), defaults: defaults, ringVisible: RingVisibleBox(window != nil))
         configureGeometry(for: manager)
         XCTAssertEqual(manager.collapsedMode, NotchPanelManager.CollapsedMode.normalCollapsed)
     }
