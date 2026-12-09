@@ -1,0 +1,127 @@
+import SwiftUI
+
+/// A slow ambient drift a working creature runs inside its timeline, at well under 30fps.
+enum CreatureDrift: Equatable {
+    /// Neo Mirai: the sun disc's band cuts sink and widen.
+    case horizon
+    /// Lab: a faint hairline sweeps down the monogram tile.
+    case scanLine
+    /// Fern: the orb's highlight wanders as if under moving leaves.
+    case leafLight
+
+    init?(style: AvatarStyle, mood: PetMood, packId: String, size: CGFloat) {
+        guard mood == .working else { return nil }
+        switch style {
+        // At ear size moving cuts shimmer, so the bands hold still there.
+        case .sunDisc where size > 15: self = .horizon
+        case .monogram: self = .scanLine
+        case .orb where packId == "fern": self = .leafLight
+        default: return nil
+        }
+    }
+
+    var frameInterval: Double {
+        switch self {
+        case .horizon, .scanLine: 1.0 / 20
+        case .leafLight: 1.0 / 12
+        }
+    }
+}
+
+/// A one-shot moment a mood change plays on the creature itself.
+enum CreatureBeat: Equatable {
+    /// Night: answered, the amber creature flares once and cuts to lime.
+    case relit
+    /// Lab: needs-you flips the tile like a split-flap display.
+    case flip
+
+    init?(from old: PetMood, to new: PetMood, style: AvatarStyle) {
+        switch style {
+        case .glow where old == .needsYou && new == .working: self = .relit
+        case .monogram where old != .needsYou && new == .needsYou: self = .flip
+        default: return nil
+        }
+    }
+}
+
+/// One frame of a beat's keyframes. The resting values draw nothing extra.
+struct CreatureBeatFrame {
+    /// Relit's 1.3x glow layer, 0...1.
+    var flare = 0.0
+    /// Relit holds the needs-you colour until the drop's midpoint, then cuts.
+    var amber = 0.0
+    /// Split-flap progress, 1 when the tile rests.
+    var flip = 1.0
+    /// The needs-you badge waits for the flip to land.
+    var badge = 1.0
+
+    static let start = CreatureBeatFrame(flare: 0, amber: 1, flip: 0, badge: 0)
+}
+
+/// One band cut across the sun disc, as fractions of its diameter.
+struct SunBand: Equatable {
+    var top: Double
+    var height: Double
+    var opacity: Double = 1
+
+    static let resting = [SunBand(top: 0.56, height: 0.05), SunBand(top: 0.7, height: 0.07), SunBand(top: 0.85, height: 0.09)]
+}
+
+enum CreatureSignature {
+    static let horizonPeriod = 7.0
+    static let scanPeriod = 4.0
+    static let flipDuration = 0.35
+
+    /// The three cuts sink from the disc's centre past its rim and widen, a third of a period apart,
+    /// each fading in at the top of its travel.
+    static func horizonBands(at t: Double) -> [SunBand] {
+        (0..<3).map { k in
+            let p = fraction(t / horizonPeriod + Double(k) / 3)
+            let eased = pow(p, 1.6)
+            let height = 0.015 + 0.106 * eased
+            return SunBand(top: 0.5 + 0.535 * eased - height / 2, height: height, opacity: min(1, p / 0.1))
+        }
+    }
+
+    /// Lab's scan line: its top as a fraction of the tile height and its opacity, or nil between sweeps.
+    static func scanLine(at t: Double) -> (y: Double, opacity: Double)? {
+        let p = fraction(t / scanPeriod)
+        guard p < 0.4 else { return nil }
+        return (p / 0.4, 0.22 * min(1, p / 0.04, (0.4 - p) / 0.04))
+    }
+
+    /// Fern's highlight centre: two ease-in-out sweeps, x 0.30...0.42 each 3.5s and y 0.26...0.34 each 4.6s.
+    static func leafLight(at t: Double) -> UnitPoint {
+        UnitPoint(x: 0.36 - 0.06 * cos(.pi * t / 3.5), y: 0.30 - 0.04 * cos(.pi * t / 4.6))
+    }
+
+    /// Split-flap halves in degrees: the old top folds down first (0 to 90), then the new bottom lands (-90 to 0).
+    static func flapAngles(progress p: Double) -> (top: Double, bottom: Double) {
+        let p = min(max(p, 0), 1)
+        if p < 0.5 {
+            let x = p / 0.5
+            return (90 * x * x * x, -90)
+        }
+        let x = (p - 0.5) / 0.5
+        return (90, -90 * pow(1 - x, 3))
+    }
+
+    static let revealDuration = 0.87
+
+    /// Night opens its panel dark and uncovers the glows, so only glowing packs that move do it.
+    static func revealsGlow(packId: String, glow: GlowStyle, motion: MotionStyle) -> Bool {
+        packId == "night" && glow != .off && motion != .still
+    }
+
+    /// One creature's glow at shared reveal progress 0...1: after the panel's own fade, needs-you first, the rest a beat later.
+    static func revealStrength(progress: Double, needsYou: Bool) -> Double {
+        guard progress < 1 else { return 1 }
+        let delay = needsYou ? 0.30 : 0.42
+        let x = min(max((progress * revealDuration - delay) / 0.45, 0), 1)
+        return 1 - pow(1 - x, 3)
+    }
+
+    private static func fraction(_ x: Double) -> Double {
+        x - floor(x)
+    }
+}

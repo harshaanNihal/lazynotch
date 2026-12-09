@@ -47,6 +47,8 @@ struct ExpandedPanelView: View {
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
     @State private var pendingLiveQuotaConfirmation: LiveQuotaProvider?
     @State private var selectedHooklessMemberId: String?
+    /// Night's glows start covered when the panel opens and come up once the strip appears.
+    @State private var flockGlowRevealed = false
 
     static let compactFeedMaxHeight: CGFloat = 320
 
@@ -351,6 +353,8 @@ struct ExpandedPanelView: View {
                                 selectedId: selectedFlockMemberId,
                                 onSelect: selectFlockMember
                             )
+                            .modifier(GlowRevealModifier(progress: flockGlowRevealed || !revealsFlockGlow ? 1 : 0))
+                            .onAppear(perform: revealFlockGlow)
                             .padding(.horizontal, 12)
                             .transition(.opacity)
 
@@ -1212,6 +1216,20 @@ struct ExpandedPanelView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Approve \(count) read-only"))
             .padding(.bottom, 6)
+        }
+    }
+
+    private var revealsFlockGlow: Bool {
+        let resolved = ThemeStore.shared.resolved
+        return CreatureSignature.revealsGlow(packId: resolved.packId, glow: resolved.glow, motion: resolved.motion)
+    }
+
+    private func revealFlockGlow() {
+        guard !flockGlowRevealed else { return }
+        if reduceMotion || isAnimationPaused || !revealsFlockGlow {
+            flockGlowRevealed = true
+        } else {
+            withAnimation(.linear(duration: CreatureSignature.revealDuration)) { flockGlowRevealed = true }
         }
     }
 
