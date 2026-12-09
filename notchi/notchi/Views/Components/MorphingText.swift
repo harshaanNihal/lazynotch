@@ -43,7 +43,7 @@ struct MorphingText: View {
             .compositingGroup()
             .onChange(of: text) { _, newText in
                 guard newText != displayedText else { return }
-                guard !reduceMotion else {
+                guard !reduceMotion, ThemeStore.shared.resolved.motion != .still else {
                     displayedText = newText
                     return
                 }

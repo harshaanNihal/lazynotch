@@ -290,7 +290,7 @@ struct ExpandedPanelView: View {
             period: devinPeriod
         ) : nil
 
-        return Self.sharedUsageBarState(
+        let state = Self.sharedUsageBarState(
             contextSession: usageContextSession,
             claude: claude,
             codex: codex,
@@ -298,6 +298,23 @@ struct ExpandedPanelView: View {
             lastUsedProvider: AppSettings.lastUsedAgentProvider,
             claudeUsageEnabled: claudeUsageService.isUsageEnabled,
             codexUsageEnabled: codexUsageService.isUsageEnabled
+        )
+        guard let note = Self.tightestWindowNote(for: state, tightest: tightestUsageWindow) else { return state }
+        return state?.withStatusMessage(note)
+    }
+
+    /// The same window the closed-notch ring shows.
+    private var tightestUsageWindow: UsageWindow? {
+        guard AppSettings.isUsageEnabled else { return nil }
+        let claude = claudeAccountUsages.map(\.usage)
+        return UsageWindow.tightest(
+            UsageWindow.all(
+                claude: claude.isEmpty ? [usageService] : claude,
+                codex: codexUsageService,
+                devin: devinUsageService,
+                antigravity: AntigravityUsageStore.shared
+            ),
+            preferring: AppSettings.lastUsedAgentProvider
         )
     }
 
@@ -377,8 +394,9 @@ struct ExpandedPanelView: View {
                         }
 
                         if visibleAuxPage == nil && !isShowingUsageDetail,
-                           let bannerCollision = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots).first {
-                            collisionBanner(bannerCollision)
+                           case let banners = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots),
+                           let bannerCollision = banners.first {
+                            collisionBanner(bannerCollision, moreCount: banners.count - 1)
                                 .padding(.horizontal, 12)
                                 .padding(.bottom, 4)
                                 .transition(.opacity)
@@ -543,17 +561,17 @@ struct ExpandedPanelView: View {
         return MergeGuard.collisions(sessions: snapshots, now: Date())
     }
 
-    private func collisionCaption(for sessionId: String, in collisions: [MergeGuard.Collision]) -> String? {
+    private func collisionCaption(for sessionId: String, in collisions: [MergeGuard.Collision]) -> (long: String, short: String)? {
         if collisions.contains(where: { $0.severity == .file && $0.sessionIds.contains(sessionId) }) {
-            return String(localized: "same file")
+            return (String(localized: "same file"), String(localized: "file", comment: "Short form of 'same file' for a narrow column."))
         }
         if collisions.contains(where: { $0.severity == .tree && $0.sessionIds.contains(sessionId) }) {
-            return String(localized: "same tree")
+            return (String(localized: "same tree"), String(localized: "tree", comment: "Short form of 'same tree' for a narrow column."))
         }
         return nil
     }
 
-    private func collisionBanner(_ collision: MergeGuard.Collision) -> some View {
+    private func collisionBanner(_ collision: MergeGuard.Collision, moreCount: Int) -> some View {
         let showBothShape = RoundedRectangle(cornerRadius: themedRadius(10), style: .continuous)
         let bannerTitle = Text(MergeGuard.bannerTitle(for: collision, fileNameOnly: true))
             .panelFont(size: 11, weight: .medium)
@@ -571,21 +589,46 @@ struct ExpandedPanelView: View {
             } else {
                 bannerTitle
             }
+            if moreCount > 0 {
+                Text("+\(moreCount) more")
+                    .panelFont(size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
             Spacer(minLength: 6)
             Button(String(localized: "Show both")) {
                 showCollidingSessions(collision.sessionIds)
             }
             .panelFont(size: 10, weight: .semibold)
             .foregroundColor(TerminalColors.primaryText)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
+            .padding(.horizontal, 8 * panelScale)
+            .padding(.vertical, 3 * panelScale)
             .background(showBothShape.fill(TerminalColors.primaryText.opacity(0.14)))
             .contentShape(showBothShape)
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Show both"))
+            if let repoRoot = collision.repoRoot {
+                Menu {
+                    Button(String(localized: "Mute for this repo")) {
+                        MergeGuard.muteRepo(repoRoot)
+                        mutedRepoRoots.insert(repoRoot)
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .panelIcon(size: 10, weight: .semibold)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .frame(width: 20 * panelScale, height: 20 * panelScale)
+                        .contentShape(Rectangle())
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel(String(localized: "More options"))
+            }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, 5 * panelScale)
         .background(
             RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
                 .fill(TerminalColors.red.opacity(0.12))
@@ -670,13 +713,14 @@ struct ExpandedPanelView: View {
 
     private func makeFlockMembers(collisions: [MergeGuard.Collision]) -> [FlockMember] {
         let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
-        let sessions = sessionStore.sortedSessions.map { session in
+        let sessions = sessionStore.stableSessions.map { session in
             FlockMember(
                 id: session.id,
                 title: sessionStore.shortLabel(for: session),
                 mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
                 startedAt: session.sessionStartTime,
-                collision: collisionCaption(for: session.id, in: collisions),
+                collision: collisionCaption(for: session.id, in: collisions)?.long,
+                collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
                 helperCount: session.runningHelpers.count,
                 planFraction: session.planProgress?.fraction
             )
@@ -1136,7 +1180,10 @@ struct ExpandedPanelView: View {
                                         provider: questionProvider,
                                         responseHint: Self.questionResponseHint(for: effectiveSession),
                                         permissionRisk: permissionRisk,
-                                        onSubmitAnswers: submitAnswers
+                                        onSubmitAnswers: submitAnswers,
+                                        onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
+                                            ? { if let session = effectiveSession { TerminalJumpService.shared.jump(to: session) } }
+                                            : nil
                                     )
                                     .id("question-prompt")
                                 }
@@ -1246,12 +1293,12 @@ struct ExpandedPanelView: View {
             if let hooksInstalled {
                 let presenceOnly = hooksInstalled && !flockMembers.isEmpty
                 let title = presenceOnly
-                    ? String(localized: "No hooked activity yet")
+                    ? String(localized: "No activity from these agents yet")
                     : hooksInstalled ? String(localized: "Waiting for activity") : String(localized: "Hooks not installed")
                 let subtitle = presenceOnly
                     ? (readHooklessAgentActivity
                         ? String(localized: "Click an agent without hooks to see what it's doing.")
-                        : String(localized: "Agents without hooks show presence only. Click one to jump to its terminal."))
+                        : String(localized: "NotchDeck can see these agents running, but not what they are doing. Click one to jump to its terminal."))
                     : hooksInstalled
                     ? String(localized: "Start Claude Code, Codex or Devin to begin tracking")
                     : String(localized: "Open settings to set up Claude Code, Codex or Devin integration")
@@ -1270,6 +1317,18 @@ struct ExpandedPanelView: View {
                     alignment: .center,
                     lineLimit: 2
                 )
+                if !hooksInstalled {
+                    Button { showingSettings = true } label: {
+                        Text("Set up hooks")
+                            .panelFont(size: 11, weight: .semibold)
+                            .foregroundColor(TerminalColors.primaryText)
+                            .padding(.horizontal, 12 * panelScale)
+                            .padding(.vertical, 5 * panelScale)
+                            .background(RoundedRectangle(cornerRadius: themedRadius(10), style: .continuous).fill(TerminalColors.primaryText.opacity(0.14)))
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                    .padding(.top, 4 * panelScale)
+                }
             }
         }
         .frame(maxWidth: .infinity)

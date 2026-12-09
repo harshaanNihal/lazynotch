@@ -111,7 +111,9 @@ struct UsageWindow: Equatable {
     var percentage: Int { period.usagePercentage }
 
     /// "Claude weekly", "Codex session".
-    var name: String { "\(source.displayName) \(title.lowercased())" }
+    var name: String {
+        String(localized: "\(source.displayName) \(title.lowercased(with: .autoupdatingCurrent))", comment: "A quota window's name: provider, then the period in lower case, for example Claude weekly.")
+    }
 
     /// "Claude weekly · 95% · resets Fri 11:09 · in 2d"
     func tooltip(now: Date = Date()) -> String {

@@ -14,7 +14,13 @@ enum EdgeGlowColorMode: String, CaseIterable {
 enum EdgeGlowIntensity: String, CaseIterable {
     case subtle, normal, bright
 
-    var label: String { rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .subtle: String(localized: "Subtle")
+        case .normal: String(localized: "Normal")
+        case .bright: String(localized: "Bright")
+        }
+    }
     var coreOpacity: Float { [0.55, 0.8, 1][index] }
     var bloomOpacity: Float { [0.35, 0.55, 0.8][index] }
     private var index: Int { Self.allCases.firstIndex(of: self)! }
@@ -23,7 +29,12 @@ enum EdgeGlowIntensity: String, CaseIterable {
 enum EdgeGlowThickness: String, CaseIterable {
     case thin, medium
 
-    var label: String { rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .thin: String(localized: "Thin")
+        case .medium: String(localized: "Medium")
+        }
+    }
     /// The visible width inside the screen edge; the stroke is twice this, because the screen clips the outer half.
     var visibleWidth: CGFloat { self == .thin ? 3 : 6 }
 }
@@ -31,7 +42,14 @@ enum EdgeGlowThickness: String, CaseIterable {
 enum EdgeGlowDuration: String, CaseIterable {
     case short, long
 
-    var label: String { rawValue.capitalized }
+    var label: String {
+        let seconds = Duration.seconds(EdgeGlowTiming(self, still: false).total)
+            .formatted(.units(allowed: [.seconds], width: .narrow, fractionalPart: .hide(rounded: .toNearestOrAwayFromZero)))
+        switch self {
+        case .short: return String(localized: "Short · \(seconds)", comment: "Edge glow length; the argument is its duration, for example 2s.")
+        case .long: return String(localized: "Long · \(seconds)", comment: "Edge glow length; the argument is its duration, for example 3s.")
+        }
+    }
 }
 
 /// The burst's phases in seconds. Still (Reduce Motion or the Still motion style) fades in place instead of pouring.

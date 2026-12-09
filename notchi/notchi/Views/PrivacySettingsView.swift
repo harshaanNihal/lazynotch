@@ -264,15 +264,15 @@ struct PrivacySettingsView: View {
     }
 
     private var clipboardRow: some View {
-        SettingsToggleRow(icon: "doc.on.clipboard", title: "Reads the clipboard every second (memory only, skips password managers)", accessibilityLabel: "Reads the clipboard every second", showsStateText: true, isOn: showRewrite, action: toggleClipboard)
+        SettingsToggleRow(icon: "doc.on.clipboard", title: "Reads the clipboard every second (memory only, skips password managers). Turning it off hides the Rewrite section.", accessibilityLabel: "Reads the clipboard every second", showsStateText: true, isOn: showRewrite, action: toggleClipboard)
     }
 
     private var clipsRow: some View {
-        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only)", accessibilityLabel: "Reads your screenshot folder", showsStateText: true, isOn: showClips, action: toggleClips)
+        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Clips section.", accessibilityLabel: "Reads your screenshot folder", showsStateText: true, isOn: showClips, action: toggleClips)
     }
 
     private var calendarRow: some View {
-        SettingsToggleRow(icon: "calendar", title: "Reads Calendar and Reminders", showsStateText: true, isOn: showDay, action: { showDay.toggle() })
+        SettingsToggleRow(icon: "calendar", title: "Reads Calendar and Reminders. Turning it off hides the Day section.", showsStateText: true, isOn: showDay, action: { showDay.toggle() })
     }
 
     private var processDiscoveryRow: some View {

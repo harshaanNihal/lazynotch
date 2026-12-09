@@ -1,3 +1,4 @@
+import Accessibility
 import Charts
 import SwiftUI
 
@@ -499,7 +500,27 @@ struct CostDashboardView: View {
 
     private static let statLayoutSafetyMargin: CGFloat = 2
 
+    private struct FitKey: Hashable {
+        let valueSets: [[String]]
+        let widths: [CGFloat]
+        let scale: CGFloat
+        let packId: String
+    }
+
+    /// Measuring walks every value at every size, and `body` reruns on each hover, so remember the last few fits.
+    @MainActor private static var fitCache: [FitKey: CGFloat] = [:]
+
+    @MainActor
     private static func fittedValueFontSize(valueSets: [[String]], widths: [CGFloat], scale: CGFloat) -> CGFloat {
+        let key = FitKey(valueSets: valueSets, widths: widths, scale: scale, packId: ThemeStore.shared.resolved.packId)
+        if let cached = fitCache[key] { return cached }
+        let size = measuredValueFontSize(valueSets: valueSets, widths: widths, scale: scale)
+        if fitCache.count >= 16 { fitCache.removeAll() }
+        fitCache[key] = size
+        return size
+    }
+
+    private static func measuredValueFontSize(valueSets: [[String]], widths: [CGFloat], scale: CGFloat) -> CGFloat {
         let pairs = valueSets.flatMap { Array(zip($0, widths)) }
         var size = statValueBaseSize
         while size > 8 {
@@ -712,7 +733,7 @@ struct CostDashboardView: View {
                 name = String(localized: "Other")
             }
             return (segmentColor(s, reportProvider: r.provider),
-                    "\(name) \(Self.segmentDetail(s, provider: r.provider))")
+                    String(localized: "\(name) \(Self.segmentDetail(s, provider: r.provider))", comment: "A chart tooltip row: the model or account name, then its cost or token count."))
         }
     }
 
@@ -784,6 +805,16 @@ struct CostDashboardView: View {
         .chartLegend(.hidden)
         .animation(Motion.select(motionStyle, reduceMotion: reduceMotion), value: selected)
         .frame(height: scaledChartHeight)
+        .accessibilityChartDescriptor(CostChartDescriptor(
+            points: r.entries.map { e in
+                (
+                    label: tooltipTitle(for: e, granularity: r.granularity),
+                    value: r.chartValue(e),
+                    summary: tooltipRows(e, r: r).map(\.label).joined(separator: ", ")
+                )
+            },
+            isTokens: r.provider.isTokenBased
+        ))
         .chartOverlay { proxy in
             GeometryReader { geo in
                 Rectangle()
@@ -823,6 +854,43 @@ struct CostDashboardView: View {
                 }
             }
         }
+    }
+}
+
+/// Lets VoiceOver read the chart as one series, one spoken line per day.
+private struct CostChartDescriptor: AXChartDescriptorRepresentable {
+    let points: [(label: String, value: Double, summary: String)]
+    let isTokens: Bool
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let top = max(points.map(\.value).max() ?? 0, 1)
+        let xAxis = AXCategoricalDataAxisDescriptor(
+            title: String(localized: "Day", comment: "Chart axis title for the period."),
+            categoryOrder: points.map(\.label)
+        )
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: isTokens ? String(localized: "Tokens") : String(localized: "Cost"),
+            range: 0...top,
+            gridlinePositions: [],
+            valueDescriptionProvider: { isTokens ? CostStatFormatter.tokens(Int($0)) : CostStatFormatter.usd($0) }
+        )
+        let series = AXDataSeriesDescriptor(
+            name: isTokens ? String(localized: "Tokens") : String(localized: "Cost"),
+            isContinuous: false,
+            dataPoints: points.map { AXDataPoint(x: $0.label, y: $0.value, additionalValues: [], label: $0.summary) }
+        )
+        return AXChartDescriptor(
+            title: String(localized: "Usage by day"),
+            summary: nil,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [series]
+        )
+    }
+
+    func updateChartDescriptor(_ descriptor: AXChartDescriptor) {
+        descriptor.series = makeChartDescriptor().series
     }
 }
 

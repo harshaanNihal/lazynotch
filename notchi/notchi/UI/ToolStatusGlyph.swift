@@ -38,8 +38,8 @@ struct ToolStatusMark: View {
     static let drawInDuration: TimeInterval = 0.25
     static let strokeStyle = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
 
-    nonisolated static func drawInAnimation(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .easeOut(duration: drawInDuration)
+    nonisolated static func drawInAnimation(reduceMotion: Bool, still: Bool = false) -> Animation? {
+        reduceMotion || still ? nil : .easeOut(duration: drawInDuration)
     }
 
     let status: ToolStatus
@@ -68,7 +68,7 @@ struct ToolStatusMark: View {
         .onChange(of: status) { _, new in
             guard new != .running else { progress = 0; return }
             progress = 0
-            withAnimation(Self.drawInAnimation(reduceMotion: reduceMotion)) { progress = 1 }
+            withAnimation(Self.drawInAnimation(reduceMotion: reduceMotion, still: ThemeStore.shared.resolved.motion == .still)) { progress = 1 }
         }
     }
 }

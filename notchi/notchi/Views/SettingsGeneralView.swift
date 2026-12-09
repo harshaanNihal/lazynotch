@@ -195,6 +195,7 @@ private struct KeyboardShortcutsList: View {
         ("⌘ R", "Reply to the agent"),
         ("1–9", "Answer a question with option 1 to 9"),
         ("⌘ 1–9", "Load a clipboard entry in Rewrite"),
+        ("⇧ ⌘ C", "Copy the latest Rewrite reply"),
         ("⌘ ↩", "In Notes, turn the current line into a task"),
         ("esc", "Close the panel"),
     ]

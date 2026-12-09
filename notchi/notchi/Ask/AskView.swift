@@ -12,7 +12,7 @@ struct AskView: View {
             AskResultArea(store: store)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             // At the bottom, like a chat, so a follow-up goes right under the reply it changes.
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 3 * panelScale) {
                 instructionField
                 Text(store.commandNote ?? String(localized: "> task <text>  ·  > focus <minutes>  ·  > open <url>"))
                     .panelFont(size: 10)
@@ -40,7 +40,7 @@ struct AskView: View {
     }
 
     private var instructionField: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
             Image(systemName: "sparkles")
                 .panelIcon(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
@@ -69,6 +69,7 @@ struct AskView: View {
 // MARK: - Source
 
 private struct AskSourceCard: View {
+    @Environment(\.panelScale) private var panelScale
     // Shows the whole source in practice while never laying out an unbounded string.
     private static let previewLength = 20_000
 
@@ -79,8 +80,8 @@ private struct AskSourceCard: View {
         if store.sourceText.isEmpty {
             PanelPillButton(title: "Paste clipboard", systemImage: "doc.on.clipboard", action: store.loadClipboard)
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 4 * panelScale) {
+                HStack(spacing: 6 * panelScale) {
                     Text("Source")
                         .panelFont(size: 11, weight: .semibold)
                         .foregroundColor(TerminalColors.secondaryText)
@@ -92,7 +93,7 @@ private struct AskSourceCard: View {
                         Image(systemName: "xmark")
                             .panelIcon(size: 9, weight: .bold)
                             .foregroundColor(TerminalColors.dimmedText)
-                            .frame(width: 16, height: 16)
+                            .frame(width: 16 * panelScale, height: 16 * panelScale)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(PressableButtonStyle())
@@ -112,7 +113,7 @@ private struct AskSourceCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: store.phase == .idle)
             }
-            .padding(8)
+            .padding(8 * panelScale)
             .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
         }
     }
@@ -121,11 +122,12 @@ private struct AskSourceCard: View {
 // MARK: - Actions
 
 private struct AskActionChips: View {
+    @Environment(\.panelScale) private var panelScale
     let store: AskStore
 
     var body: some View {
         let isEnabled = !store.sourceText.isEmpty || store.result != nil
-        AskFlowLayout(spacing: 5) {
+        AskFlowLayout(spacing: 5 * panelScale) {
             Group {
                 ForEach(AskAction.allCases) { action in
                     AskChip(title: action.title) { store.run(action: action) }
@@ -163,7 +165,7 @@ private struct AskChip: View {
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
-                .padding(.horizontal, 7)
+                .padding(.horizontal, 7 * panelScale)
                 .frame(height: 22 * panelScale)
                 .background(
                     RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
@@ -218,18 +220,19 @@ private struct AskFlowLayout: Layout {
 // MARK: - Clipboard history
 
 private struct AskClipboardHistoryList: View {
+    @Environment(\.panelScale) private var panelScale
     let store: AskStore
     private let history = ClipboardHistory.shared
 
     var body: some View {
         if !history.entries.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 3 * panelScale) {
                 Text("Recent clipboard")
                     .panelFont(size: 11, weight: .semibold)
                     .foregroundColor(TerminalColors.secondaryText)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 4 * panelScale)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 1 * panelScale) {
                         ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
                             AskHistoryRow(number: index + 1, text: entry) { store.setSource(entry) }
                         }
@@ -242,6 +245,7 @@ private struct AskClipboardHistoryList: View {
 }
 
 private struct AskHistoryRow: View {
+    @Environment(\.panelScale) private var panelScale
     let number: Int
     let text: String
     let action: () -> Void
@@ -249,7 +253,7 @@ private struct AskHistoryRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
                 Text(verbatim: "⌘\(number)")
                     .panelFont(size: 10, transform: { $0.monospacedDigit() })
                     .foregroundColor(TerminalColors.dimmedText)
@@ -261,8 +265,8 @@ private struct AskHistoryRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 2)
+            .padding(.horizontal, 4 * panelScale)
+            .padding(.vertical, 2 * panelScale)
             .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(isHovered ? TerminalColors.hoverBackground : .clear))
             .contentShape(Rectangle())
         }
@@ -293,6 +297,7 @@ private struct AskResultArea: View {
 }
 
 private struct AskThread: View {
+    @Environment(\.panelScale) private var panelScale
     private static let bottomID = "bottom"
     private static let insertTransition: AnyTransition = .opacity.combined(with: .offset(y: 6))
 
@@ -304,7 +309,7 @@ private struct AskThread: View {
 
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 10 * panelScale) {
                     ForEach(Array(store.turns.enumerated()), id: \.offset) { index, turn in
                         AskRequestBubble(text: turn.request)
                         AskReplyCard(text: turn.reply)
@@ -323,7 +328,7 @@ private struct AskThread: View {
                         if let failed = store.failedRequestText {
                             AskRequestBubble(text: failed)
                         }
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 4 * panelScale) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .panelIcon(size: 10, weight: .semibold)
                                 .accessibilityHidden(true)
@@ -339,7 +344,7 @@ private struct AskThread: View {
                     }
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, 2 * panelScale)
                 .animation(motion, value: store.turns.count)
                 .animation(motion, value: store.pendingRequest)
             }
@@ -355,7 +360,7 @@ private struct AskThread: View {
     }
 
     private var runningRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 * panelScale) {
             ProcessingSpinner().accessibilityHidden(true)
             Text("Asking Claude…")
                 .panelFont(size: 11, weight: .medium)
@@ -363,11 +368,11 @@ private struct AskThread: View {
             Spacer(minLength: 0)
             PanelPillButton(title: "Cancel", systemImage: "xmark", action: store.cancel)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 4 * panelScale)
     }
 
     private var latestReplyActions: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 * panelScale) {
             PanelPillButton(
                 title: store.isShowingCopied ? "Copied" : "Copy",
                 systemImage: store.isShowingCopied ? "checkmark" : "doc.on.doc",
@@ -382,6 +387,7 @@ private struct AskThread: View {
 
 /// What the user asked, right-aligned so the chat reads as a conversation.
 private struct AskRequestBubble: View {
+    @Environment(\.panelScale) private var panelScale
     let text: String
 
     var body: some View {
@@ -391,14 +397,15 @@ private struct AskRequestBubble: View {
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.secondaryText)
                 .textSelection(.enabled)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 8 * panelScale)
+                .padding(.vertical, 5 * panelScale)
                 .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
         }
     }
 }
 
 private struct AskReplyCard: View {
+    @Environment(\.panelScale) private var panelScale
     let text: String
 
     var body: some View {
@@ -407,7 +414,7 @@ private struct AskReplyCard: View {
             .foregroundColor(TerminalColors.primaryText)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
+            .padding(8 * panelScale)
             .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
     }
 }

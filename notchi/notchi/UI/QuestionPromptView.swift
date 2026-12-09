@@ -133,6 +133,8 @@ struct QuestionPromptView: View {
     let responseHint: String?
     let permissionRisk: (risk: PermissionRisk, reason: String)?
     let onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)?
+    let onAnswerInAgent: (() -> Void)?
+    @State private var submitFailed = false
     @State private var currentIndex = 0
     @State private var selectedOptionIndexesByQuestion: [Int: Int] = [:]
     @State private var customAnswersByQuestion: [Int: String] = [:]
@@ -152,13 +154,15 @@ struct QuestionPromptView: View {
         provider: AgentProvider = .claude,
         responseHint: String? = nil,
         permissionRisk: (risk: PermissionRisk, reason: String)? = nil,
-        onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil
+        onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
+        onAnswerInAgent: (() -> Void)? = nil
     ) {
         self.questions = questions
         self.provider = provider
         self.responseHint = responseHint
         self.permissionRisk = permissionRisk
         self.onSubmitAnswers = onSubmitAnswers
+        self.onAnswerInAgent = onAnswerInAgent
     }
 
     private var clampedIndex: Int {
@@ -190,9 +194,26 @@ struct QuestionPromptView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .padding(.top, 7)
                     .modifier(QuestionHintShake(animatableData: responseHintShakePhase))
+                if let onAnswerInAgent {
+                    Button(action: onAnswerInAgent) {
+                        Text("Answer in \(provider.displayName)")
+                            .panelFont(size: 11, weight: .semibold)
+                            .foregroundColor(accentColor)
+                            .padding(.vertical, 3 * panelScale)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 3 * panelScale)
+                }
+            }
+            if submitFailed {
+                Text("Couldn't send. Answer in the terminal (⌘J).")
+                    .panelFont(size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .padding(.top, 7 * panelScale)
+                    .modifier(QuestionHintShake(animatableData: responseHintShakePhase))
             }
         }
-        .padding(10)
+        .padding(10 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TerminalColors.subtleBackground)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(8)))
@@ -272,10 +293,10 @@ struct QuestionPromptView: View {
             .foregroundColor(color)
             .lineLimit(1)
             .truncationMode(.tail)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .padding(.horizontal, 6 * panelScale)
+            .padding(.vertical, 2 * panelScale)
             .background(color.opacity(0.15))
-            .clipShape(Capsule())
+            .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
             .accessibilityLabel(text)
     }
 
@@ -285,6 +306,8 @@ struct QuestionPromptView: View {
                 Image(systemName: "chevron.left")
                     .panelFont(size: 9, weight: .semibold)
                     .foregroundColor(currentIndex > 0 ? TerminalColors.primaryText : TerminalColors.dimmedText)
+                    .frame(width: 20 * panelScale, height: 20 * panelScale)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Previous question"))
@@ -294,6 +317,8 @@ struct QuestionPromptView: View {
                 Image(systemName: "chevron.right")
                     .panelFont(size: 9, weight: .semibold)
                     .foregroundColor(currentIndex < questions.count - 1 ? TerminalColors.primaryText : TerminalColors.dimmedText)
+                    .frame(width: 20 * panelScale, height: 20 * panelScale)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Next question"))
@@ -349,30 +374,22 @@ struct QuestionPromptView: View {
                     if editingFreeTextQuestionIndex == clampedIndex {
                         freeTextInputRow(index: index, option: option)
                     } else {
-                        highlightedOptionRow(
-                            index: index,
-                            option: (
-                                label: option.label,
-                                description: freeTextDescription(for: clampedIndex)
-                            ),
-                            isSelected: customAnswersByQuestion[clampedIndex]?.isEmpty == false,
-                            isPressed: pressedOptionIndex == index
-                        )
-                        .onTapGesture {
+                        Button {
                             beginFreeTextEntry()
+                        } label: {
+                            highlightedOptionRow(
+                                index: index,
+                                option: (
+                                    label: option.label,
+                                    description: freeTextDescription(for: clampedIndex)
+                                ),
+                                isSelected: customAnswersByQuestion[clampedIndex]?.isEmpty == false,
+                                isPressed: pressedOptionIndex == index
+                            )
                         }
+                        .buttonStyle(.plain)
                         .simultaneousGesture(pressGesture(for: index))
                     }
-                } else if shouldRenderDisplayOnlyRowsHighlighted {
-                    highlightedOptionRow(
-                        index: index,
-                        option: option,
-                        isPressed: pressedOptionIndex == index
-                    )
-                    .onTapGesture {
-                        wiggleResponseHint()
-                    }
-                    .simultaneousGesture(pressGesture(for: index))
                 } else {
                     optionRow(index: index, option: option)
                         .onTapGesture {
@@ -435,8 +452,8 @@ struct QuestionPromptView: View {
             .accessibilityLabel(String(localized: "Submit answer"))
             .disabled(!isSelected || isSubmitting)
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 7 * panelScale)
+        .padding(.vertical, 5 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
@@ -503,8 +520,8 @@ struct QuestionPromptView: View {
                 .foregroundColor(TerminalColors.secondaryText)
             }
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 7 * panelScale)
+        .padding(.vertical, 5 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
@@ -633,6 +650,7 @@ struct QuestionPromptView: View {
             return
         }
 
+        submitFailed = false
         selectedOptionIndexesByQuestion[clampedIndex] = optionIndex
         customAnswersByQuestion[clampedIndex] = nil
         editingFreeTextQuestionIndex = nil
@@ -652,6 +670,7 @@ struct QuestionPromptView: View {
             HapticService.shared.playNavigationTap()
         } else {
             isSubmitting = false
+            reportSubmitFailure()
         }
     }
 
@@ -705,11 +724,18 @@ struct QuestionPromptView: View {
             isSubmitting = false
             editingFreeTextQuestionIndex = questionIndex
             focusedFreeTextQuestionIndex = questionIndex
+            reportSubmitFailure()
         }
     }
 
+    private func reportSubmitFailure() {
+        submitFailed = true
+        AccessibilityNotification.Announcement(String(localized: "Couldn't send. Answer in the terminal (⌘J).")).post()
+        wiggleResponseHint()
+    }
+
     private func wiggleResponseHint() {
-        guard responseHint != nil else { return }
+        guard responseHint != nil || submitFailed else { return }
         withAnimation(motionOff ? nil : .easeInOut(duration: 0.28)) {
             responseHintShakePhase += 1
         }
@@ -745,6 +771,7 @@ struct QuestionPromptView: View {
         hoveredOptionIndex = nil
         pressedOptionIndex = nil
         isSubmitting = false
+        submitFailed = false
     }
 
     private func optionRow(
@@ -778,10 +805,6 @@ struct QuestionPromptView: View {
 
     private var deepAccentColor: Color {
         NightPalette.needsYou
-    }
-
-    private var shouldRenderDisplayOnlyRowsHighlighted: Bool {
-        provider == .codex
     }
 
     private var isPermissionRequest: Bool {

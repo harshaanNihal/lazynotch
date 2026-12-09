@@ -563,7 +563,7 @@ final class SessionStoreTests: XCTestCase {
         let named = await waitUntil(timeout: 1) { session.claudeSessionName != nil }
         XCTAssertTrue(named)
         XCTAssertEqual(store.displaySessionLabel(for: session), "tally-domain-audit")
-        XCTAssertEqual(store.displayTitle(for: session), "tally-domain-audit - check the audit")
+        XCTAssertEqual(store.displayTitle(for: session), "tally-domain-audit · check the audit")
     }
 
     func testClaudeSessionNameIsReadFromTheSessionsOwnAccountDirectory() async {
@@ -1743,7 +1743,7 @@ final class SessionStoreTests: XCTestCase {
 
         XCTAssertEqual(store.displaySessionNumber(for: third), 1)
         XCTAssertEqual(store.displaySessionLabel(for: third), "notchi #1")
-        XCTAssertEqual(store.displayTitle(for: third), "notchi #1 - three")
+        XCTAssertEqual(store.displayTitle(for: third), "notchi #1 · three")
     }
 
     func testMixedProvidersShareProjectNumberingAndAvoidIdentityCollisions() {
@@ -1801,7 +1801,7 @@ final class SessionStoreTests: XCTestCase {
         _ = store.refreshCodexThreadMetadataForTesting()
 
         XCTAssertEqual(session.codexTitle, "Review uncommitted changes")
-        XCTAssertEqual(store.displayTitle(for: session), "notchi #1 - Review uncommitted changes")
+        XCTAssertEqual(store.displayTitle(for: session), "notchi #1 · Review uncommitted changes")
     }
 
     func testRefreshCodexThreadMetadataReturnsArchivedSessionsAndUpdatesTitle() {

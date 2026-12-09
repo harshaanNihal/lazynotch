@@ -59,6 +59,8 @@ struct ContextUsageBar: View {
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: usage.usedLabel)
         }
         .help(usage.usedOfWindowLabel)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(usage.usedOfWindowLabel)
     }
 }
 

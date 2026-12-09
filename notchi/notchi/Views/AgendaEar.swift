@@ -52,7 +52,9 @@ struct AgendaEar<Fallback: View>: View {
             let palette = ThemeStore.shared.resolved.palette
             switch content {
             case .focus(let remaining):
-                label(Self.timeString(remaining), color: palette.bandAlive)
+                let time = Self.timeString(remaining)
+                label(time, color: palette.bandAlive)
+                    .accessibilityLabel(String(localized: "Focus, \(time) left"))
             case .focusPaused(let remaining):
                 let time = Self.timeString(remaining)
                 HStack(spacing: 2) {
@@ -72,7 +74,11 @@ struct AgendaEar<Fallback: View>: View {
                     .accessibilityLabel(String(localized: "Focus session complete"))
             case .meeting(let minutes):
                 // Amber is for agents; an imminent meeting is only bolder.
-                label("\(minutes)m", color: minutes <= 5 ? palette.bandInk : palette.bandInkSecondary)
+                label(
+                    Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .narrow)),
+                    color: minutes <= 5 ? palette.bandInk : palette.bandInkSecondary
+                )
+                .accessibilityLabel(String(localized: "Next meeting in \(Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .wide)))"))
             case nil:
                 fallback
             }
