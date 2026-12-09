@@ -122,7 +122,7 @@ extension EarSessionSnapshot {
         let lastFinished = session.recentEvents.last { $0.status != .running }
         self.init(
             id: session.id,
-            name: session.projectName,
+            name: SessionStore.shared.shortLabel(for: session),
             task: session.task,
             failed: lastFinished.map { $0.status == .error && $0.timestamp >= since } ?? false
         )

@@ -301,7 +301,13 @@ struct ExpandedPanelView: View {
         )
     }
 
+    private var motionOff: Bool { reduceMotion || ThemeStore.shared.resolved.motion == .still }
+
+    /// The 0.25s layout ease, switched off for Reduce Motion and Still.
+    private var layoutEase: Animation? { motionOff ? nil : .easeInOut(duration: 0.25) }
+
     private var primaryContentTransition: AnyTransition {
+        if ThemeStore.shared.resolved.motion == .still { return .identity }
         if reduceMotion { return AnyTransition.opacity.animation(.easeInOut(duration: 0.25)) }
         return .asymmetric(
             insertion: .modifier(
@@ -318,6 +324,7 @@ struct ExpandedPanelView: View {
     }
 
     private var settingsContentTransition: AnyTransition {
+        if ThemeStore.shared.resolved.motion == .still { return .identity }
         if reduceMotion { return .opacity }
         return .asymmetric(
             insertion: .modifier(
@@ -334,7 +341,10 @@ struct ExpandedPanelView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
+        // Built once per pass: each read sorts the sessions and walks their git roots.
+        let collisions = activeCollisions
+        let members = makeFlockMembers(collisions: collisions)
+        return GeometryReader { geometry in
             ZStack {
                 if !showingSettings && SetupState.shared.isSetupShowing {
                     SetupView(sessionStore: sessionStore)
@@ -343,13 +353,13 @@ struct ExpandedPanelView: View {
                 } else if !showingSettings {
                     VStack(alignment: .leading, spacing: 0) {
                         if showsPageTabs {
-                            pageTabsHeader
+                            pageTabsHeader(members: members)
                                 .transition(.opacity)
                         }
 
-                        if visibleAuxPage == nil && !isShowingUsageDetail && !flockMembers.isEmpty {
+                        if visibleAuxPage == nil && !isShowingUsageDetail && !members.isEmpty {
                             FlockStrip(
-                                members: flockMembers,
+                                members: members,
                                 selectedId: selectedFlockMemberId,
                                 onSelect: selectFlockMember
                             )
@@ -367,7 +377,7 @@ struct ExpandedPanelView: View {
                         }
 
                         if visibleAuxPage == nil && !isShowingUsageDetail,
-                           let bannerCollision = MergeGuard.bannerCollisions(from: activeCollisions, mutedRepoRoots: mutedRepoRoots).first {
+                           let bannerCollision = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots).first {
                             collisionBanner(bannerCollision)
                                 .padding(.horizontal, 12)
                                 .padding(.bottom, 4)
@@ -444,7 +454,7 @@ struct ExpandedPanelView: View {
                     // One transaction for the strip and everything it pushes, so the layout moves with the pet.
                     .animation(
                         Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion || isAnimationPaused),
-                        value: needsYouIds
+                        value: Self.needsYouIds(members)
                     )
                 }
 
@@ -455,13 +465,13 @@ struct ExpandedPanelView: View {
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: showingSettings)
-        .animation(.easeInOut(duration: 0.25), value: SetupState.shared.isSetupShowing)
-        .animation(.easeInOut(duration: 0.25), value: showingUsageDetail)
+        .animation(layoutEase, value: showingSettings)
+        .animation(layoutEase, value: SetupState.shared.isSetupShowing)
+        .animation(layoutEase, value: showingUsageDetail)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: auxPage)
-        .animation(.easeInOut(duration: 0.25), value: shouldShowSessionPicker)
-        .animation(.easeInOut(duration: 0.25), value: selectedHooklessTarget?.memberId)
-        .animation(.easeInOut(duration: 0.25), value: showsPageTabs)
+        .animation(layoutEase, value: shouldShowSessionPicker)
+        .animation(layoutEase, value: selectedHooklessTarget?.memberId)
+        .animation(layoutEase, value: showsPageTabs)
         .onChange(of: showingSettings) { _, isShowing in
             if !isShowing {
                 settingsPath = []
@@ -495,12 +505,12 @@ struct ExpandedPanelView: View {
         }
     }
 
-    private var pageTabsHeader: some View {
+    private func pageTabsHeader(members: [FlockMember]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             PanelPageTabs(
                 selection: visibleAuxPage,
-                summary: flockSummary,
-                needsYouCount: flockNeedsYouCount,
+                summary: flockSummary(members),
+                needsYouCount: members.filter { $0.mood == .needsYou }.count,
                 onSelect: selectPage
             )
                 .padding(.horizontal, 12)
@@ -508,13 +518,9 @@ struct ExpandedPanelView: View {
         }
     }
 
-    private var flockNeedsYouCount: Int {
-        flockMembers.filter { $0.mood == .needsYou }.count
-    }
-
     /// Guide words for the tab row: what the flock is doing right now.
-    private var flockSummary: String? {
-        let moods = flockMembers.map(\.mood)
+    private func flockSummary(_ members: [FlockMember]) -> String? {
+        let moods = members.map(\.mood)
         let needing = moods.filter { $0 == .needsYou }.count
         let busy = moods.filter { $0 == .working }.count
         let parts = [
@@ -655,13 +661,14 @@ struct ExpandedPanelView: View {
         var bottom = false
     }
 
-    private var needsYouIds: [String] {
-        flockMembers.filter { $0.mood == .needsYou }.map(\.id).sorted()
+    private static func needsYouIds(_ members: [FlockMember]) -> [String] {
+        members.filter { $0.mood == .needsYou }.map(\.id).sorted()
     }
 
     /// Needs-you agents first, then hooked sessions, Herdr-only agents, and discovered processes.
-    private var flockMembers: [FlockMember] {
-        let collisions = activeCollisions
+    private var flockMembers: [FlockMember] { makeFlockMembers(collisions: activeCollisions) }
+
+    private func makeFlockMembers(collisions: [MergeGuard.Collision]) -> [FlockMember] {
         let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
         let sessions = sessionStore.sortedSessions.map { session in
             FlockMember(
@@ -942,7 +949,7 @@ struct ExpandedPanelView: View {
                 onConnect: connectHandler(for: state),
                 onRetry: state.provider == .claude && state.isProviderSpecific ? { claudeUsageService.retryNow() } : nil,
                 onOpenDetail: hasUsageDetailData ? {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    withAnimation(motionOff ? nil : .spring(response: 0.35, dampingFraction: 0.85)) {
                         showingUsageDetail = true
                     }
                 } : nil
@@ -1169,7 +1176,7 @@ struct ExpandedPanelView: View {
                         }
                         .onChange(of: activityItems.last?.id) { _, newId in
                             if let id = newId {
-                                withAnimation(.easeOut(duration: 0.2)) {
+                                withAnimation(motionOff ? nil : .easeOut(duration: 0.2)) {
                                     proxy.scrollTo(id, anchor: .bottom)
                                 }
                             }
@@ -1226,7 +1233,7 @@ struct ExpandedPanelView: View {
 
     private func revealFlockGlow() {
         guard !flockGlowRevealed else { return }
-        if reduceMotion || isAnimationPaused || !revealsFlockGlow {
+        if motionOff || isAnimationPaused || !revealsFlockGlow {
             flockGlowRevealed = true
         } else {
             withAnimation(.linear(duration: CreatureSignature.revealDuration)) { flockGlowRevealed = true }
@@ -1285,7 +1292,7 @@ struct ExpandedPanelView: View {
         Task { @MainActor in
             await Task.yield()
             let anchor: UnitPoint = expanded ? .top : .bottom
-            withAnimation(.easeInOut(duration: 0.22)) {
+            withAnimation(motionOff ? nil : .easeInOut(duration: 0.22)) {
                 proxy.scrollTo(id, anchor: anchor)
             }
         }
@@ -1294,7 +1301,7 @@ struct ExpandedPanelView: View {
     private func scrollToQuestionPrompt(proxy: ScrollViewProxy) {
         Task { @MainActor in
             await Task.yield()
-            withAnimation(.easeOut(duration: 0.2)) {
+            withAnimation(motionOff ? nil : .easeOut(duration: 0.2)) {
                 proxy.scrollTo("question-prompt", anchor: .bottom)
             }
         }

@@ -12,6 +12,7 @@ struct AssistantTextRowView: View {
     var onExpansionChange: ((Bool) -> Void)? = nil
 
     @State private var isExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var markerCenterY: CGFloat = 12.5
     private static let maxDisplayLength = 120
 
@@ -20,13 +21,11 @@ struct AssistantTextRowView: View {
         let content = rowContent(isNeoMirai: isNeoMirai)
             .padding(.vertical, 4)
             .contentShape(Rectangle())
-            .onTapGesture {
-                guard isTruncatable else { return }
-                let nextExpandedState = !isExpanded
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isExpanded = nextExpandedState
-                }
-                onExpansionChange?(nextExpandedState)
+            .onTapGesture(perform: toggleExpansion)
+            .accessibilityAddTraits(isTruncatable ? .isButton : [])
+            .accessibilityValue(isTruncatable ? (isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed")) : "")
+            .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand")) {
+                toggleExpansion()
             }
 
         if isNeoMirai {
@@ -40,6 +39,15 @@ struct AssistantTextRowView: View {
         } else {
             content
         }
+    }
+
+    private func toggleExpansion() {
+        guard isTruncatable else { return }
+        let nextExpandedState = !isExpanded
+        withAnimation(ThemeStore.shared.resolved.motion == .still || reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            isExpanded = nextExpandedState
+        }
+        onExpansionChange?(nextExpandedState)
     }
 
     private func rowContent(isNeoMirai: Bool) -> some View {
@@ -105,7 +113,7 @@ struct AssistantTextRowView: View {
         // Truncate at max length if still too long
         if text.count > Self.maxDisplayLength {
             let index = text.index(text.startIndex, offsetBy: Self.maxDisplayLength)
-            text = String(text[..<index]) + "..."
+            text = String(text[..<index]) + "…"
         }
 
         return text
