@@ -149,6 +149,21 @@ final class NotchPanel: NSPanel {
             return true
         }
 
+        // Same condition as the pill: two or more read-only requests are waiting.
+        if event.type == .keyDown,
+           Self.isApproveAllShortcut(keyCode: event.keyCode, modifiers: event.modifierFlags, isRepeat: event.isARepeat),
+           Self.canHandlePanelShortcut(
+               isExpanded: NotchPanelManager.shared.isExpanded,
+               isKeyWindow: isKeyWindow,
+               firstResponder: firstResponder
+           ),
+           !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty {
+            if SessionStore.shared.approveAllSafePermissionRequests() > 0 {
+                HapticService.shared.playNavigationTap()
+            }
+            return true
+        }
+
         if event.type == .keyDown,
            Self.canHandlePanelShortcut(
                isExpanded: NotchPanelManager.shared.isExpanded,
@@ -185,6 +200,13 @@ final class NotchPanel: NSPanel {
         firstResponder: AnyObject?
     ) -> Bool {
         isExpanded && isKeyWindow && !(firstResponder is NSTextView) && !(firstResponder is NSTextField)
+    }
+
+    /// Shift-Command-Return, ignoring key repeat.
+    nonisolated static func isApproveAllShortcut(keyCode: UInt16, modifiers: NSEvent.ModifierFlags, isRepeat: Bool) -> Bool {
+        !isRepeat
+            && modifiers.intersection([.command, .control, .option, .shift]) == [.command, .shift]
+            && (keyCode == UInt16(kVK_Return) || keyCode == UInt16(kVK_ANSI_KeypadEnter))
     }
 
     /// Cmd+1…9 as a zero-based clipboard history index.

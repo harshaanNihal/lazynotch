@@ -20,6 +20,12 @@ struct ApproveAllSafeButton: View {
                         .panelIcon(size: 10, weight: .semibold)
                     Text("Approve \(count) read-only")
                         .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
+                    Text(verbatim: "⇧⌘↩")
+                        .panelFont(size: 9, weight: .medium)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous).fill(NightPalette.glowInk.opacity(0.18)))
+                        .accessibilityHidden(true)
                 }
                 .foregroundColor(NightPalette.glowInk)
                 .padding(.horizontal, 10)
@@ -29,6 +35,7 @@ struct ApproveAllSafeButton: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Approve \(count) read-only"))
+            .accessibilityHint(String(localized: "Shortcut: Shift Command Return"))
             .padding(.bottom, 6)
         }
     }
