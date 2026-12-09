@@ -370,12 +370,34 @@ nonisolated enum TerminalBackends {
     nonisolated static func isItermSessionFocused(
         sessionId: String,
         enabled: Bool = AppSettings.controlsTerminalTabs,
-        run: (String) -> String? = { runAppleScript($0) }
+        run: (String) -> String? = { runAppleScript($0, timeout: 1.5) }
     ) -> Bool? {
         guard enabled,
               sessionId.wholeMatch(of: itermUniqueIdPattern) != nil,
               NSRunningApplication.runningApplications(withBundleIdentifier: itermBundleId).isEmpty == false,
               let out = run(itermIsFocusedScript(sessionId: sessionId)) else { return nil }
+        return out == "true"
+    }
+
+    static func appleTerminalIsFocusedScript(tty: String) -> String {
+        """
+        tell application "Terminal"
+            if not frontmost then return "false"
+            return ((tty of selected tab of front window) is \(appleScriptLiteral(tty))) as text
+        end tell
+        """
+    }
+
+    /// Read-only seam, same contract as `isItermSessionFocused`: is this Terminal.app tab the selected tab of the front window?
+    nonisolated static func isAppleTerminalTabFocused(
+        tty: String,
+        enabled: Bool = AppSettings.controlsTerminalTabs,
+        run: (String) -> String? = { runAppleScript($0, timeout: 1.5) }
+    ) -> Bool? {
+        guard enabled,
+              tty.wholeMatch(of: ttyPattern) != nil,
+              NSRunningApplication.runningApplications(withBundleIdentifier: appleTerminalBundleId).isEmpty == false,
+              let out = run(appleTerminalIsFocusedScript(tty: tty)) else { return nil }
         return out == "true"
     }
 

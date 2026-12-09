@@ -13,12 +13,7 @@ struct SettingsAlertsView: View {
 
             SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
 
-            VStack(alignment: .leading, spacing: 2) {
-                SettingsToggleRow(icon: "eye.slash", title: "Stay quiet when you're already in that agent's pane", isOn: stayQuietInPane, action: { stayQuietInPane.toggle() })
-                Text("Skips the glow and sound when its terminal pane is in front.")
-                    .panelFont(size: 9)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
+            SettingsToggleRow(icon: "eye.slash", title: "Stay quiet when you're already in that agent's pane", hint: "Skips the glow and sound when its terminal pane is in front.", isOn: stayQuietInPane, action: { stayQuietInPane.toggle() })
 
             SettingsToggleRow(icon: "bell.badge", title: "Remind me once if an agent is still waiting", isOn: waitReminderEnabled, action: { waitReminderEnabled.toggle() })
             if waitReminderEnabled {

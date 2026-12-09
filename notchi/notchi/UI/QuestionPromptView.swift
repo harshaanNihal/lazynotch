@@ -174,9 +174,8 @@ struct QuestionPromptView: View {
 
     private var keyHints: some View {
         let showsAllReadOnly = !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty
+        // ⌘↩ and ⌘⌫ already sit on the Yes and No rows, so the line only names the keys shown nowhere else.
         let hints: [(keys: String, label: String)] = [
-            ("⌘↩", String(localized: "Yes")),
-            ("⌘⌫", String(localized: "No")),
             ("⌘J", String(localized: "Terminal")),
         ] + (showsAllReadOnly ? [("⇧⌘↩", String(localized: "all read-only"))] : [])
         return HStack(spacing: 6) {

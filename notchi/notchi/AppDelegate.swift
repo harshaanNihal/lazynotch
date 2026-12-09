@@ -77,6 +77,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NotificationCenter.default.post(name: .notchDeckOpenPage, object: page)
         }
         #if DEBUG
+        // `NOTCHDECK_DEMO=permissions` seeds fake sessions with pending permission requests (see `seedDemoPermissionRequests`).
+        if ProcessInfo.processInfo.environment["NOTCHDECK_DEMO"] == "permissions" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { SessionStore.shared.seedDemoPermissionRequests() }
+            // `NOTCHDECK_DEMO_SELECT=db-tools` opens that demo session's feed once the panel is up.
+            if let name = ProcessInfo.processInfo.environment["NOTCHDECK_DEMO_SELECT"] {
+                // Re-selected for a few seconds: a real session's activity would otherwise override it.
+                for step in 0..<20 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4 + Double(step) * 0.5) { SessionStore.shared.selectDemoSession(name) }
+                }
+            }
+        }
         // `NOTCHDECK_SCROLL_END=1` scrolls every scroll view to its end, so a screenshot proves the bottom is reachable.
         if ProcessInfo.processInfo.environment["NOTCHDECK_SCROLL_END"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) {

@@ -52,21 +52,59 @@ nonisolated enum FocusedPane {
         terminalInFront ? pane() : .notFocused
     }
 
-    /// True when the setting is on and the session's pane is the one in front.
-    @MainActor
-    static func shouldStayQuiet(session: SessionData?) -> Bool {
-        guard AppSettings.stayQuietInPane(), let session else { return false }
-        return state(for: session) == .focused
+    /// What `check` needs, captured on the main thread so the check itself can run anywhere.
+    struct Probe: Sendable {
+        let target: TerminalTarget
+        let terminalInFront: Bool
+        let herdrFlag: Bool?
     }
 
+    /// True when the setting is on and the session's pane is the one in front. Never blocks the main thread;
+    /// a slow or failed check answers unknown, which alerts as before.
     @MainActor
-    static func state(for session: SessionData) -> State {
+    static func shouldStayQuiet(session: SessionData?) async -> Bool {
+        guard AppSettings.stayQuietInPane(), let session else { return false }
         let target = TerminalBackends.target(herdrPaneId: session.herdrPaneId, terminal: session.terminal)
-        return decide(terminalInFront: TerminalFocusDetector.isTerminalFocused()) {
-            switch target {
-            case .herdr(let paneId):
+        var flag: Bool?
+        if case .herdr(let id) = target { flag = HerdrService.shared.unhookedAgents.first { $0.paneId == id }?.focused }
+        let probe = Probe(target: target, terminalInFront: TerminalFocusDetector.isTerminalFocused(), herdrFlag: flag)
+        return await bounded(timeout: timeout(for: target)) { check(probe) } == .focused
+    }
+
+    static func timeout(for target: TerminalTarget) -> TimeInterval {
+        switch target {
+        case .iterm, .appleTerminal: 1.5
+        default: 0.5
+        }
+    }
+
+    /// Runs the blocking `work` off the main thread and answers `.unknown` if it takes longer than `timeout`.
+    static func bounded(timeout: TimeInterval, _ work: @escaping @Sendable () -> State) async -> State {
+        await withCheckedContinuation { continuation in
+            let once = Once(continuation)
+            DispatchQueue.global(qos: .userInitiated).async { once.resume(work()) }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) { once.resume(.unknown) }
+        }
+    }
+
+    private final class Once: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<State, Never>?
+        init(_ continuation: CheckedContinuation<State, Never>) { self.continuation = continuation }
+        func resume(_ state: State) {
+            lock.lock(); defer { lock.unlock() }
+            continuation?.resume(returning: state)
+            continuation = nil
+        }
+    }
+
+    /// Blocking: call off the main thread.
+    static func check(_ probe: Probe) -> State {
+        decide(terminalInFront: probe.terminalInFront) {
+            switch probe.target {
+            case .herdr:
                 // Reuses the 5 s poll; a flag up to 5 s old can only be wrong right after a pane switch.
-                herdr(focusedFlag: HerdrService.shared.unhookedAgents.first { $0.paneId == paneId }?.focused)
+                herdr(focusedFlag: probe.herdrFlag)
             case .tmux(let socket, let pane):
                 run("tmux", ["-S", socket, "display-message", "-p", "-t", pane, tmuxFormat])
                     .map { tmux(output: String(decoding: $0, as: UTF8.self)) } ?? .unknown
@@ -78,15 +116,21 @@ nonisolated enum FocusedPane {
                     extraPaths: ["/Applications/WezTerm.app/Contents/MacOS/wezterm"],
                     extra: socket.map { ["WEZTERM_UNIX_SOCKET": $0] } ?? [:])
                     .map { wezterm(clientsOutput: $0, pane: pane) } ?? .unknown
+            case .iterm(let sessionId):
+                appleScriptState(TerminalBackends.isItermSessionFocused(sessionId: sessionId))
+            case .appleTerminal(let tty):
+                appleScriptState(TerminalBackends.isAppleTerminalTabFocused(tty: tty))
             case .appOnly:
-                // iTerm2 and Terminal.app land here until tab jumping gives them a pane id to compare.
                 .unknown
             }
         }
     }
 
-    // ponytail: runs on the main thread with a 0.4 s cap; move to an async check if a slow server shows up.
-    @MainActor
+    /// nil (setting off, app not running, denied, timed out) is unknown.
+    static func appleScriptState(_ focused: Bool?) -> State {
+        focused.map { $0 ? .focused : .notFocused } ?? .unknown
+    }
+
     private static func run(_ name: String, _ arguments: [String], extraPaths: [String] = [], extra: [String: String] = [:]) -> Data? {
         guard let path = TerminalBackends.resolveExecutable(named: name, extraPaths: extraPaths),
               let result = runProcessWithStatus(
