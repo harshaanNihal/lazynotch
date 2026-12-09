@@ -59,7 +59,8 @@ final class ClaudeCostStoresTests: XCTestCase {
 
         stores.sync(with: [Self.work, Self.personal])
 
-        XCTAssertEqual(stores.trackedAccountKeys, [Self.personal.key])
+        XCTAssertNil(stores.store(for: Self.team))
+        XCTAssertNotNil(stores.store(for: Self.personal))
     }
 
     func testSwitchedOffAccountHasNoStore() {

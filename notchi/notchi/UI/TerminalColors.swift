@@ -59,15 +59,4 @@ extension AgentProvider {
             ThemeStore.shared.resolved.palette.devinTone
         }
     }
-
-    var deepAccentColor: Color {
-        switch self {
-        case .claude:
-            ThemeStore.shared.resolved.palette.claudeToneDeep
-        case .codex:
-            ThemeStore.shared.resolved.palette.codexToneDeep
-        case .devin:
-            ThemeStore.shared.resolved.palette.devinToneDeep
-        }
-    }
 }

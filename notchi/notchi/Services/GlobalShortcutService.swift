@@ -27,7 +27,6 @@ final class GlobalShortcutService {
     }
 
     nonisolated static let hotKeySignature: OSType = 0x4E544348
-    nonisolated static let togglePanelHotKeyID = EventHotKeyID(signature: hotKeySignature, id: 1)
 
     private let togglePanel: @MainActor () -> Void
     private let openAsk: @MainActor () -> Void
@@ -181,11 +180,6 @@ final class GlobalShortcutService {
 
     func handleHotKey(_ hotKeyID: EventHotKeyID) {
         handleHotKey(signature: hotKeyID.signature, id: hotKeyID.id)
-    }
-
-    nonisolated static func isTogglePanelHotKey(signature: OSType, id: UInt32) -> Bool {
-        signature == togglePanelHotKeyID.signature &&
-            id == togglePanelHotKeyID.id
     }
 
     private nonisolated static let hotKeyEventHandler: EventHandlerUPP = { _, eventRef, userData in

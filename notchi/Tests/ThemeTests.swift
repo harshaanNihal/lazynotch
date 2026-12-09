@@ -80,7 +80,6 @@ final class ThemeTests: XCTestCase {
 
         try assertColor(p.bandBlack, equals: (0, 0, 0))
         try assertColor(p.ground, equals: (0.039, 0.051, 0.102))
-        try assertColor(p.groundLift, equals: (0.078, 0.102, 0.2))
         try assertColor(p.well, equals: (0.086, 0.110, 0.212))
         try assertColor(p.inkPrimary, equals: (0.902, 0.910, 0.949))
         try assertColor(p.inkSecondary, equals: (0.62, 0.65, 0.78))
@@ -198,7 +197,6 @@ final class ThemeTests: XCTestCase {
 
         // Ground and inks never change under overrides.
         XCTAssertEqual(resolved.palette.ground, base.palette.ground)
-        XCTAssertEqual(resolved.palette.groundLift, base.palette.groundLift)
         XCTAssertEqual(resolved.palette.well, base.palette.well)
         XCTAssertEqual(resolved.palette.inkPrimary, base.palette.inkPrimary)
         XCTAssertEqual(resolved.palette.inkSecondary, base.palette.inkSecondary)

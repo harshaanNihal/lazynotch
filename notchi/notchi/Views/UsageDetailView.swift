@@ -383,11 +383,6 @@ struct UsageDetailView: View {
         resolvedProvider == .devin && devinUsage.hasNoQuota
     }
 
-    private var usageRowCount: Int {
-        periods.count + (extraUsage == nil ? 0 : 1) + (codexCreditsUSD == nil ? 0 : 1)
-            + (showsUnlimitedCredits ? 1 : 0) + (showsDevinNoQuotaPlan ? 1 : 0)
-    }
-
     @ViewBuilder private var usageRows: some View {
         ForEach(periods, id: \.title) { period in
             UsagePeriodRowView(display: period)

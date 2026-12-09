@@ -32,10 +32,6 @@ final class ClaudeCostStores {
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
-    var trackedAccountKeys: Set<String> {
-        accountKeysWithNotchi.subtracting([sharedStoreKey])
-    }
-
     /// Nil for an account that isn't running notchi.
     func store(for account: ClaudeAccount) -> CostHistoryStore? {
         guard accountKeysWithNotchi.contains(account.key) else { return nil }

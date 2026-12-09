@@ -94,10 +94,6 @@ final class UsagePaceStore {
         Guardrails.minutesLeft(samples: samplesByKey[key] ?? [], now: now, resetsAt: resetsAt)
     }
 
-    func sampleCount(for key: String) -> Int {
-        samplesByKey[key]?.count ?? 0
-    }
-
     static func claudeKey(for service: ClaudeUsageService) -> String {
         if service === ClaudeUsageService.shared {
             return "\(AgentProvider.claude.rawValue):default"

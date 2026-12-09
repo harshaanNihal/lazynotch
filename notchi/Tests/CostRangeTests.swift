@@ -281,11 +281,8 @@ final class CostRangeTests: XCTestCase {
     @MainActor
     func testBrandChartColorsRestoredAndNightTonesPreserved() {
         XCTAssertEqual(AgentProvider.claude.accentColor, TerminalColors.claudeOrange)
-        XCTAssertEqual(AgentProvider.claude.deepAccentColor, TerminalColors.claudeOrangeDeep)
         XCTAssertEqual(AgentProvider.codex.accentColor, TerminalColors.codexAccent)
-        XCTAssertEqual(AgentProvider.codex.deepAccentColor, TerminalColors.codexAccentDeep)
         XCTAssertEqual(AgentProvider.devin.accentColor, TerminalColors.devinAccent)
-        XCTAssertEqual(AgentProvider.devin.deepAccentColor, TerminalColors.devinAccentDeep)
 
         XCTAssertEqual(TerminalColors.claudeChartShades.first, TerminalColors.claudeOrangeDeep)
         XCTAssertEqual(TerminalColors.devinChartShades.first, TerminalColors.devinAccentDeep)

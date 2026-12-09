@@ -103,21 +103,6 @@ final class GlobalShortcutServiceTests: XCTestCase {
         XCTAssertNil(GlobalShortcut(event: event))
     }
 
-    func testTogglePanelHotKeyIDMatchesOnlyNotchiShortcut() {
-        XCTAssertTrue(
-            GlobalShortcutService.isTogglePanelHotKey(
-                signature: GlobalShortcutService.togglePanelHotKeyID.signature,
-                id: GlobalShortcutService.togglePanelHotKeyID.id
-            )
-        )
-        XCTAssertFalse(
-            GlobalShortcutService.isTogglePanelHotKey(
-                signature: GlobalShortcutService.togglePanelHotKeyID.signature,
-                id: GlobalShortcutService.togglePanelHotKeyID.id + 1
-            )
-        )
-    }
-
     func testNextBlockedHotkeyUsesStoredShortcutAndFallsBackToDefault() {
         let previousRaw = UserDefaults.standard.string(forKey: AppSettings.nextBlockedShortcutKey)
         defer {

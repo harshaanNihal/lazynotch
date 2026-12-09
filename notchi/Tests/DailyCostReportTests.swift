@@ -628,8 +628,9 @@ final class DailyCostReportTests: XCTestCase {
 
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
-        let report = DailyCostReport.combinedAcrossProviders(
-            [(.claude, claude), (.codex, codex)],
+        let report = DailyCostReport.combined(
+            [(key: CostProvider.claude.rawValue, buckets: claude), (key: CostProvider.codex.rawValue, buckets: codex)],
+            provider: .claude,
             windowStart: day("2026-06-22"), today: day("2026-06-24"), calendar: cal)
 
         let mixedDay = report.entries[1]
@@ -655,8 +656,10 @@ final class DailyCostReportTests: XCTestCase {
 
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
-        let report = DailyCostReport.combinedAcrossProviders(
-            [(.claude, claude), (.codex, codex), (.devin, devin)],
+        let report = DailyCostReport.combined(
+            [(key: CostProvider.claude.rawValue, buckets: claude), (key: CostProvider.codex.rawValue, buckets: codex),
+             (key: CostProvider.devin.rawValue, buckets: devin)],
+            provider: .claude,
             windowStart: day(dayKey), today: day(dayKey), calendar: cal)
 
         let entry = try XCTUnwrap(report.entries.last)

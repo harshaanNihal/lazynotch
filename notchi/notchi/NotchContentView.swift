@@ -208,12 +208,6 @@ struct NotchContentView: View {
         return baseOffset + 6
     }
 
-    private var collapsedHeaderSpriteOffsetY: CGFloat {
-        let baseOffset: CGFloat = -2
-        guard !motionOff, !isExpanded && panelManager.isCollapsedHovered else { return baseOffset }
-        return baseOffset + 3
-    }
-
     private func ringOffsetX(side: NotchSide) -> CGFloat {
         var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top
         if !motionOff, !isExpanded && panelManager.isCollapsedHovered {
