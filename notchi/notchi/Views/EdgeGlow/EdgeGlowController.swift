@@ -28,13 +28,17 @@ final class EdgeGlowController {
         }
     }
 
-    func trigger(_ status: EarReadout.Status, now: Date = Date()) {
+    func trigger(_ status: EarReadout.Status, session: SessionData? = nil, now: Date = Date()) {
         let settings = EdgeGlowSettings.load()
         let isMuted = AppSettings.isMuted || AppSettings.notificationSoundSelection == .system(.none)
         let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
         guard settings.shouldFire(status, isMuted: isMuted, holdFinishes: holdFinishes),
-              !AnimationVisibility.shared.isDisplayAsleep,
-              limiter.admit(status, now: now, burstLength: EdgeGlowTiming(settings.duration, still: Self.isStill).total) else { return }
+              !AnimationVisibility.shared.isDisplayAsleep else { return }
+        if FocusedPane.shouldStayQuiet(session: session) {
+            QuietDip.shared.fire()
+            return
+        }
+        guard limiter.admit(status, now: now, burstLength: EdgeGlowTiming(settings.duration, still: Self.isStill).total) else { return }
         burst(status, settings: settings)
     }
 

@@ -106,6 +106,7 @@ nonisolated struct EarSessionSnapshot: Equatable, Sendable {
     let failed: Bool
     /// The first pending question's text, when the session is waiting on one.
     var ask: String? = nil
+    var waitingSince: Date? = nil
 
     /// A turn that hit an error and then carried on (a later reply) is not a failure.
     static func endedOnError(lastFinished: SessionEvent?, lastReplyAt: Date?, since: Date) -> Bool {
@@ -143,7 +144,8 @@ extension EarSessionSnapshot {
                 lastReplyAt: session.recentAssistantMessages.last?.timestamp,
                 since: since
             ),
-            ask: session.pendingQuestions.first.map { $0.question.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+            ask: session.pendingQuestions.first.map { $0.question.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 },
+            waitingSince: session.waitingSince
         )
     }
 }
@@ -221,6 +223,15 @@ final class EarReadoutController {
                 queue = queue.offering(readout, holdFinishes: holdFinishes, now: now)
             }
         }
+        WaitReminder.shared.sync(waiting: sessions, now: now)
+        apply(now: now)
+    }
+
+    /// The one reminder for an agent still waiting: the right ear reads "waiting 5m" in place of its ask.
+    func remind(sessionId: String, name: String, minutes: Int, now: Date = Date()) {
+        guard AppSettings.liveEars, !isSuppressed else { return }
+        let readout = EarReadout(sessionId: sessionId, name: name, status: .needsYou, ask: String(localized: "waiting \(minutes)m"), now: now)
+        queue = queue.offering(readout, holdFinishes: false, now: now)
         apply(now: now)
     }
 
