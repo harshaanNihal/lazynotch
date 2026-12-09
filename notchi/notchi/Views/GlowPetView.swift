@@ -97,6 +97,10 @@ struct GlowPet: View {
     var label: String? = nil
     /// Session number shown beside the monogram letter when two names share a first letter.
     var labelNumber: Int? = nil
+    /// The flock strip masks the creature at its baseline, so a needs-you sun disc can rise from behind it.
+    var risesFromBaseline = false
+    /// Night's glow reveal order for a creature that does not need you: 1 is the first column after needs-you.
+    var revealRank = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -140,7 +144,9 @@ struct GlowPet: View {
         )
         let still = reduceMotion || isAnimationPaused || !moves
         let interval = CreatureDrift(style: style, mood: mood, packId: packId, size: size)?.frameInterval ?? 1.0 / 30
-        let pending = seenMood.flatMap { CreatureBeat(from: $0, to: mood, style: style) } != nil && beatsPlay(motion: motion)
+        let pending = seenMood.flatMap { beat(from: $0, to: mood, style: style, packId: packId) } != nil && beatsPlay(motion: motion)
+        // The needs-you badge waits for the flip or the sunrise to land.
+        let badgeWait = style == .sunDisc ? CreatureSignature.riseDuration : CreatureSignature.flipDuration
 
         // One timeline, paused rather than swapped out when still, so the morphing dot and the flip keep their identity across moods.
         KeyframeAnimator(initialValue: CreatureBeatFrame(), trigger: beat) { frame in
@@ -160,7 +166,7 @@ struct GlowPet: View {
             }
             KeyframeTrack(\.amber) {
                 MoveKeyframe(1)
-                LinearKeyframe(1, duration: 0.175)
+                LinearKeyframe(1, duration: CreatureSignature.relitHold)
                 MoveKeyframe(0)
             }
             KeyframeTrack(\.flip) {
@@ -169,17 +175,26 @@ struct GlowPet: View {
             }
             KeyframeTrack(\.badge) {
                 MoveKeyframe(0)
-                LinearKeyframe(0, duration: CreatureSignature.flipDuration)
+                LinearKeyframe(0, duration: badgeWait)
                 LinearKeyframe(1, duration: 0.2, timingCurve: .easeOut)
+            }
+            KeyframeTrack(\.rise) {
+                MoveKeyframe(0)
+                LinearKeyframe(1, duration: CreatureSignature.riseDuration, timingCurve: CreatureSignature.riseCurve)
             }
         }
         .onAppear { seenMood = mood }
         .onChange(of: mood) { old, new in
             seenMood = new
-            guard beatsPlay(motion: motion), CreatureBeat(from: old, to: new, style: style) != nil else { return }
+            guard beatsPlay(motion: motion), beat(from: old, to: new, style: style, packId: packId) != nil else { return }
             beatFrom = old
             beat += 1
         }
+    }
+
+    /// The sunrise needs the strip's baseline mask; anywhere else the sun disc keeps the plain pop.
+    private func beat(from old: PetMood, to new: PetMood, style: AvatarStyle, packId: String) -> CreatureBeat? {
+        CreatureBeat(from: old, to: new, style: style, packId: packId).flatMap { $0 == .sunrise && !risesFromBaseline ? nil : $0 }
     }
 
     private func beatsPlay(motion: MotionStyle) -> Bool {
@@ -204,6 +219,7 @@ struct GlowPet: View {
         let shown: PetMood = style == .glow && mood == .working && beat.amber > 0.5 ? .needsYou : mood
         let flipping = style == .monogram && mood == .needsYou && beat.flip < 1
         let flare = style == .glow ? beat.flare : 0
+        let rise = risesFromBaseline && style == .sunDisc && mood == .needsYou ? beat.rise : 1
         // The dot clicks its badge out; every other style keeps the plain fade.
         let click: Animation? = Motion.select(motion, reduceMotion: calm) == nil ? nil : .timingCurve(0.2, 0.9, 0.3, 1, duration: 0.12)
         let badgeTransition: AnyTransition = style == .dot
@@ -220,7 +236,8 @@ struct GlowPet: View {
                         oldFace: face(oldMood, at: t, still: still, flare: 0)
                     )
                 } else {
-                    face(shown, at: t, still: still, flare: flare)
+                    face(shown, at: t, still: still, flare: flare, rise: rise)
+                        .offset(y: (1 - rise) * size * 1.45)
                 }
             }
             // The flip and the dot cut colour at frame 0; they must not inherit the strip's pop spring.
@@ -250,7 +267,7 @@ struct GlowPet: View {
                             Circle().stroke(ringColor, lineWidth: 1)
                         }
                     }
-                    .opacity(style == .monogram ? beat.badge : 1)
+                    .opacity(style == .monogram || style == .sunDisc ? beat.badge : 1)
                     .transition(badgeTransition)
             }
             }
@@ -263,7 +280,7 @@ struct GlowPet: View {
     }
 
     /// The creature's body in one mood, without the badge or bob.
-    private func face(_ mood: PetMood, at t: Double, still: Bool, flare: Double) -> some View {
+    private func face(_ mood: PetMood, at t: Double, still: Bool, flare: Double, rise: Double = 1) -> some View {
         let resolved = ThemeStore.shared.resolved
         let palette = pack?.palette ?? resolved.palette
         let style = pack?.avatar ?? resolved.avatar
@@ -272,7 +289,9 @@ struct GlowPet: View {
         let motion = pack?.motion ?? resolved.motion
         let packId = pack?.id ?? resolved.packId
         let calm = reduceMotion || isAnimationPaused
-        let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
+        let settledColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
+        // The rising sun turns from the working gold to its needs-you colour as it clears the horizon.
+        let bodyColor = rise < 1 ? PetMood.working.color(in: palette).mix(with: settledColor, by: rise) : settledColor
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
         let ringColor = onBand ? nil : palette.avatarRing
         let typography = pack?.typography ?? resolved.typography
@@ -290,7 +309,7 @@ struct GlowPet: View {
         case .idle: 0.18 + 0.06 * wave(5)
         case .asleep: 0.06
         }
-        let glow = strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, needsYou: mood == .needsYou)
+        let glow = strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
         // A quick blink every few seconds; asleep eyes stay shut.
         let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
         let eyesClosed = blinking || mood == .idle || mood == .asleep
@@ -327,7 +346,7 @@ struct GlowPet: View {
         let dim = mood == .asleep && (style == .dot || style == .sunDisc || style == .monogram) ? 0.55 : 1.0
         let ringWidth = style == .monogram ? 1.5 : max(1.5, size * 0.09)
         let dotHole: CGFloat = hollow ? max(0, 1 - ringWidth / (size * 0.31)) : 0
-        let bands = drift == .horizon ? CreatureSignature.horizonBands(at: t) : SunBand.resting
+        let bands = CreatureSignature.compressed(drift == .horizon ? CreatureSignature.horizonBands(at: t) : SunBand.resting, rise: rise)
         let scan = drift == .scanLine ? CreatureSignature.scanLine(at: t) : nil
 
         // A resting orb is a flat pebble: no specular highlight.
@@ -550,7 +569,14 @@ struct FlockStrip: View {
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var scrollState = ScrollState()
+    /// The moods the strip last drew from. Until `onChange` catches up, a pending beat draws its first frame,
+    /// so the update that changes the mood never shows the post-beat look.
+    @State private var seen: [String: PetMood] = [:]
+    /// Beats whose column-level hold is still running, by member id.
+    @State private var beats: [String: CreatureBeat] = [:]
+    @State private var raking: Set<String> = []
 
     private static let columnIdealWidth: CGFloat = 75
     private static let columnMaxWidth: CGFloat = 96
@@ -571,6 +597,59 @@ struct FlockStrip: View {
         }
         .padding(.top, 6 * panelScale)
         .padding(.bottom, 4 * panelScale)
+        .onAppear { seen = moods }
+        .onChange(of: moods) { old, new in moodsChanged(from: old, to: new) }
+    }
+
+    private var moods: [String: PetMood] {
+        Dictionary(members.map { ($0.id, $0.mood) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private var playsMoments: Bool {
+        !reduceMotion && !isAnimationPaused && ThemeStore.shared.resolved.motion != .still
+    }
+
+    /// The beat a member's column is holding for: a running one, or one the mood change just started.
+    private func beat(for member: FlockMember) -> CreatureBeat? {
+        guard playsMoments else { return nil }
+        if let running = beats[member.id] { return running }
+        let resolved = ThemeStore.shared.resolved
+        return seen[member.id].flatMap { CreatureBeat(from: $0, to: member.mood, style: resolved.avatar, packId: resolved.packId) }
+    }
+
+    private func moodsChanged(from old: [String: PetMood], to new: [String: PetMood]) {
+        defer { seen = new }
+        guard playsMoments else { return }
+        let resolved = ThemeStore.shared.resolved
+        for (id, mood) in new {
+            guard let was = old[id] else { continue }
+            if let beat = CreatureBeat(from: was, to: mood, style: resolved.avatar, packId: resolved.packId) {
+                hold(beat, for: id)
+            }
+            if FlockMoment.rakes(from: was, to: mood, packId: resolved.packId) {
+                raking.insert(id)
+                Task {
+                    try? await Task.sleep(for: .seconds(FlockMoment.rakeTotal + 0.1))
+                    raking.remove(id)
+                }
+            }
+        }
+    }
+
+    /// Keeps the column on the beat's terms until it ends; the flip then hands over to the pop, the others just cut.
+    private func hold(_ beat: CreatureBeat, for id: String) {
+        beats[id] = beat
+        Task {
+            try? await Task.sleep(for: .seconds(beat.duration))
+            let pop = Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+            withAnimation(beat == .flip ? pop : nil) { beats[id] = nil }
+        }
+    }
+
+    /// Needs-you first, then the rest left to right.
+    private func revealRank(_ member: FlockMember) -> Int {
+        guard member.mood != .needsYou else { return 0 }
+        return members.prefix { $0.id != member.id }.filter { $0.mood != .needsYou }.count + 1
     }
 
     private var centredRow: some View {
@@ -710,31 +789,74 @@ struct FlockStrip: View {
         // Length is time: the shadow under a creature grows with how long its session has run.
         let minutes = member.startedAt.map { Date().timeIntervalSince($0) / 60 } ?? 0
         let shadowWidth = 8 + min(minutes / 120, 1) * 30
-        let petScale: CGFloat = mood == .needsYou ? 34.0 / 22 : 1
+        let resolved = ThemeStore.shared.resolved
+        let held = beat(for: member)
+        // Relit holds the name, caption and capsule in amber until the creature cuts to lime; the flip's pop waits for it to land.
+        let tint: PetMood = held == .relit ? .needsYou : mood
+        let raised = mood == .needsYou && held != .flip
+        let petScale: CGFloat = raised ? 34.0 / 22 : 1
+        let risesFromBaseline = resolved.packId == "neo-mirai"
+        let sunrising = held == .sunrise
 
         return Button(action: { onSelect(member.id) }) {
             VStack(spacing: 3 * panelScale) {
                 // Drawn at the resting size and scaled, so ring, eyes and badge text grow with the pop;
                 // an animated `size` would step the font and stroke values.
-                GlowPet(mood: mood, size: 22 * panelScale, label: member.title, labelNumber: monogramNumber(for: member))
+                GlowPet(
+                    mood: mood, size: 22 * panelScale, label: member.title, labelNumber: monogramNumber(for: member),
+                    risesFromBaseline: risesFromBaseline, revealRank: revealRank(member)
+                )
                     .scaleEffect(petScale, anchor: .bottom)
+                    // The sunrise replaces the pop's scale: the disc is already full size behind the baseline.
+                    .transaction { if sunrising { $0.animation = nil } }
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
-                    .padding(.bottom, (mood == .needsYou ? 6 : 0) * panelScale)
+                    .padding(.bottom, (raised ? 6 : 0) * panelScale)
+                    // Everything below the baseline is hidden until the sun has cleared it.
+                    .mask {
+                        if risesFromBaseline {
+                            Rectangle().padding(EdgeInsets(
+                                top: -60 * panelScale, leading: -60 * panelScale,
+                                bottom: sunrising ? -3 * panelScale : -60 * panelScale, trailing: -60 * panelScale
+                            ))
+                        } else {
+                            Rectangle().padding(-60 * panelScale)
+                        }
+                    }
                 // The shared ground line under every creature's feet, with its time shadow on it.
                 ZStack {
                     Rectangle()
                         .fill(NightPalette.slateDeep.opacity(0.5))
                         .frame(height: 1)
                     Capsule()
-                        .fill(mood.color.opacity(0.35))
+                        .fill(tint.color.opacity(0.35))
                         .frame(width: shadowWidth * panelScale, height: 2)
+                }
+                .overlay {
+                    if FlockMoment.liftsShadow(packId: resolved.packId) {
+                        // A soft ink ellipse that stays on the baseline while the orb lifts, wider and fainter at rest.
+                        Circle()
+                            .fill(RadialGradient(
+                                colors: [NightPalette.ink, NightPalette.ink.opacity(0)],
+                                center: .center, startRadius: 0, endRadius: 10 * panelScale
+                            ))
+                            .frame(width: 20 * panelScale, height: 20 * panelScale)
+                            .scaleEffect(x: mood == .needsYou ? 1.6 : 1, y: 0.2)
+                            .opacity(mood == .needsYou ? 0.14 : 0)
+                    }
+                }
+                .overlay {
+                    if raking.contains(member.id) {
+                        RakedArcs(color: PetMood.needsYou.color)
+                            // The column's width bounds the arcs so they never cross a neighbour's caption.
+                            .mask { Rectangle().padding(.vertical, -40 * panelScale) }
+                    }
                 }
                 VStack(spacing: 0) {
                     if showsNames {
                         Text(member.title)
                             .panelFont(size: 11, weight: .semibold)
                             .truncationMode(.middle)
-                            .foregroundColor(mood == .needsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink)
+                            .foregroundColor(tint == .needsYou ? resolved.palette.needsYouInk : NightPalette.ink)
                     }
                     if let collision = member.collision {
                         // Wide type can't fit "same file": fall back to "file", then to the link icon alone.
@@ -759,7 +881,7 @@ struct FlockStrip: View {
                     } else {
                         Text(Self.sessionCaption(mood: mood, minutes: minutes, helperCount: member.helperCount, planFraction: member.planFraction))
                             .panelFont(size: 10)
-                            .foregroundColor(mood == .needsYou && !showsNames ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText)
+                            .foregroundColor(tint == .needsYou && !showsNames ? resolved.palette.needsYouInk : TerminalColors.secondaryText)
                             .monospacedDigit()
                     }
                 }

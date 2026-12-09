@@ -99,25 +99,51 @@ final class CreatureSignatureTests: XCTestCase {
         }
     }
 
+    func testSunriseGateAndBandCompression() {
+        XCTAssertEqual(CreatureBeat(from: .working, to: .needsYou, style: .sunDisc, packId: "neo-mirai"), .sunrise)
+        XCTAssertNil(CreatureBeat(from: .working, to: .needsYou, style: .sunDisc))
+        XCTAssertNil(CreatureBeat(from: .needsYou, to: .working, style: .sunDisc, packId: "neo-mirai"))
+        XCTAssertEqual(CreatureSignature.compressed(SunBand.resting, rise: 1), SunBand.resting)
+        let stretched = CreatureSignature.compressed(SunBand.resting, rise: 0)
+        XCTAssertEqual(stretched[0].height, SunBand.resting[0].height * 1.8, accuracy: 1e-9)
+        XCTAssertGreaterThan(stretched[2].top, SunBand.resting[2].top)
+    }
+
+    func testRevealRanksStagger() {
+        let starts = (0...5).map { rank in
+            (0..<1000).first { CreatureSignature.revealStrength(progress: Double($0) / 1000, rank: rank) > 0 } ?? 1000
+        }
+        XCTAssertEqual(zip(starts, starts.dropFirst()).prefix(3).map { $1 - $0 }.allSatisfy { (55...65).contains($0) }, true)
+        XCTAssertEqual(starts[5], starts[4])
+        // The last glow is fully up before the reveal ends, so the final jump to 1 is invisible.
+        XCTAssertEqual(CreatureSignature.revealStrength(progress: 0.995, rank: 4), 1)
+    }
+
+    func testRakeFiresOnlyOnEntryForFern() {
+        XCTAssertTrue(FlockMoment.rakes(from: .working, to: .needsYou, packId: "fern"))
+        XCTAssertFalse(FlockMoment.rakes(from: .needsYou, to: .needsYou, packId: "fern"))
+        XCTAssertFalse(FlockMoment.rakes(from: .working, to: .needsYou, packId: "night"))
+    }
+
     func testGlowRevealGateAndOrder() {
         XCTAssertTrue(CreatureSignature.revealsGlow(packId: "night", glow: .soft, motion: .lively))
         XCTAssertFalse(CreatureSignature.revealsGlow(packId: "night", glow: .off, motion: .lively))
         XCTAssertFalse(CreatureSignature.revealsGlow(packId: "night", glow: .soft, motion: .still))
         XCTAssertFalse(CreatureSignature.revealsGlow(packId: "daylight", glow: .soft, motion: .calm))
 
-        XCTAssertEqual(CreatureSignature.revealStrength(progress: 0, needsYou: true), 0)
-        XCTAssertEqual(CreatureSignature.revealStrength(progress: 1, needsYou: false), 1)
-        XCTAssertEqual(CreatureSignature.revealStrength(progress: 1, needsYou: true), 1)
+        XCTAssertEqual(CreatureSignature.revealStrength(progress: 0, rank: 0), 0)
+        XCTAssertEqual(CreatureSignature.revealStrength(progress: 1, rank: 1), 1)
+        XCTAssertEqual(CreatureSignature.revealStrength(progress: 1, rank: 0), 1)
         // Needs-you comes up first.
         let mid = 0.5
         XCTAssertGreaterThan(
-            CreatureSignature.revealStrength(progress: mid, needsYou: true),
-            CreatureSignature.revealStrength(progress: mid, needsYou: false)
+            CreatureSignature.revealStrength(progress: mid, rank: 0),
+            CreatureSignature.revealStrength(progress: mid, rank: 1)
         )
         // Monotonic, so the glow never dips while uncovering.
         var last = 0.0
         for step in 0...100 {
-            let s = CreatureSignature.revealStrength(progress: Double(step) / 100, needsYou: false)
+            let s = CreatureSignature.revealStrength(progress: Double(step) / 100, rank: 1)
             XCTAssertGreaterThanOrEqual(s, last)
             last = s
         }
