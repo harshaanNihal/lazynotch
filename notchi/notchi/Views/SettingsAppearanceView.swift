@@ -58,107 +58,55 @@ struct SettingsAppearanceView: View {
 
 private struct NotchlessShapeSettingsView: View {
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
-    @State private var isExpanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SettingsPickerHeader(
-                icon: "capsule",
-                title: "On screens without a notch",
-                value: usePill ? String(localized: "Pill") : String(localized: "Notch"),
-                isExpanded: isExpanded
-            ) {
-                isExpanded.toggle()
-            }
-            .accessibilityLabel(String(localized: "On screens without a notch"))
-            .accessibilityValue(usePill ? String(localized: "Pill") : String(localized: "Notch"))
-
-            if isExpanded {
-                SettingsPicker(rowCount: 2) {
-                    SettingsPickerOption(title: String(localized: "Notch"), isSelected: !usePill) {
-                        usePill = false
-                        isExpanded = false
-                    }
-                    SettingsPickerOption(title: String(localized: "Pill"), isSelected: usePill) {
-                        usePill = true
-                        isExpanded = false
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRowView(icon: "capsule", title: "On screens without a notch") { EmptyView() }
+            SegmentedChoice(
+                options: [false, true],
+                selection: Binding(get: { usePill }, set: { usePill = $0 }),
+                name: { $0 ? String(localized: "Pill") : String(localized: "Notch") }
+            )
         }
-        .animation(.spring(response: 0.3), value: isExpanded)
     }
 }
 
 private struct PanelSizeSettingsView: View {
     @AppStorage(AppSettings.expandedPanelScaleKey) private var scaleRaw = ExpandedPanelScale.automatic.rawValue
-    @State private var isExpanded = false
 
     private var scale: ExpandedPanelScale { ExpandedPanelScale(rawValue: scaleRaw) ?? .automatic }
 
-    private func resolvedName(for option: ExpandedPanelScale) -> String {
-        option.resolved(visibleScreenHeight: NotchPanelManager.shared.visibleScreenHeight).displayName
+    private var automaticName: String {
+        ExpandedPanelScale.automatic.resolved(visibleScreenHeight: NotchPanelManager.shared.visibleScreenHeight).displayName
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SettingsPickerHeader(
-                icon: "arrow.up.left.and.arrow.down.right",
-                title: "Panel size",
-                value: scale.displayName,
-                isExpanded: isExpanded
-            ) {
-                isExpanded.toggle()
-            }
-
-            if isExpanded {
-                SettingsPicker(rowCount: ExpandedPanelScale.allCases.count) {
-                    ForEach(ExpandedPanelScale.allCases) { option in
-                        SettingsPickerOption(
-                            title: option.displayName,
-                            isSelected: scale == option,
-                            hint: option == .automatic ? resolvedName(for: option) : nil
-                        ) {
-                            AppSettings.expandedPanelScale = option
-                            isExpanded = false
-                        }
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRowView(icon: "arrow.up.left.and.arrow.down.right", title: "Panel size") { EmptyView() }
+            SegmentedChoice(
+                options: ExpandedPanelScale.allCases,
+                selection: Binding(get: { scale }, set: { AppSettings.expandedPanelScale = $0 }),
+                name: { $0.displayName },
+                hint: "Automatic: \(automaticName)"
+            )
         }
-        .animation(.spring(response: 0.3), value: isExpanded)
     }
 }
 
 private struct MainUsageBarSettingsView: View {
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var periodRaw = MainUsageBarPeriod.session.rawValue
-    @State private var isExpanded = false
 
     private var period: MainUsageBarPeriod { AppSettings.mainUsageBarPeriod(fromRaw: periodRaw) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SettingsPickerHeader(
-                icon: "chart.bar.xaxis",
-                title: "Main usage bar",
-                value: period.displayName,
-                isExpanded: isExpanded
-            ) {
-                isExpanded.toggle()
-            }
-
-            if isExpanded {
-                SettingsPicker(rowCount: MainUsageBarPeriod.allCases.count) {
-                    ForEach(MainUsageBarPeriod.allCases) { option in
-                        SettingsPickerOption(title: option.displayName, isSelected: period == option) {
-                            AppSettings.mainUsageBarPeriod = option
-                            isExpanded = false
-                        }
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRowView(icon: "chart.bar.xaxis", title: "Main usage bar") { EmptyView() }
+            SegmentedChoice(
+                options: MainUsageBarPeriod.allCases,
+                selection: Binding(get: { period }, set: { AppSettings.mainUsageBarPeriod = $0 }),
+                name: { $0.displayName }
+            )
         }
-        .animation(.spring(response: 0.3), value: isExpanded)
     }
 }
 
