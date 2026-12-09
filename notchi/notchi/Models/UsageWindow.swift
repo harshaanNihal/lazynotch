@@ -115,3 +115,37 @@ struct UsageWindow: Equatable {
         )
     }
 }
+
+/// What the closed-notch ring shows. One rule for the view and for `NotchPanelManager`'s idle-compaction check,
+/// so the notch never compacts away a ring the view would draw.
+enum CollapsedRing {
+    /// The fullest fresh window across every provider, account and Antigravity; failing that, the ring provider's
+    /// own usage, including "unlimited". `session` is the one the ring follows, `nil` when idle.
+    @MainActor
+    static func content(
+        for session: SessionData?,
+        claude: ClaudeUsageService = .shared,
+        codex: CodexUsageService = .shared,
+        devin: DevinUsageService = .shared
+    ) -> NotchContentView.CollapsedRingContent? {
+        guard AppSettings.isUsageEnabled else { return nil }
+        let provider = NotchContentView.collapsedRingProvider(
+            spriteSession: session, effectiveSession: nil, lastUsedProvider: AppSettings.lastUsedAgentProvider
+        )
+        if let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider) {
+            return .percentage(window.percentage)
+        }
+        let ringClaude = ClaudeUsageServices.shared.service(forSession: session)
+        return NotchContentView.collapsedRingContent(
+            isUsageEnabled: true,
+            provider: provider,
+            claudeUsage: ringClaude.currentUsage,
+            codexSessionUsage: codex.currentUsage,
+            codexWeeklyUsage: codex.currentWeeklyUsage,
+            codexHasUnlimitedCredits: codex.hasUnlimitedCredits,
+            devinDailyUsage: devin.currentUsage,
+            devinWeeklyUsage: devin.currentWeeklyUsage,
+            devinHasNoQuota: devin.hasNoQuota
+        )
+    }
+}

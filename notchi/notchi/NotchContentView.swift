@@ -285,18 +285,7 @@ struct NotchContentView: View {
     }
 
     private var collapsedRingContent: CollapsedRingContent? {
-        if let tightestWindow { return .percentage(tightestWindow.percentage) }
-        return Self.collapsedRingContent(
-            isUsageEnabled: AppSettings.isUsageEnabled,
-            provider: ringProvider,
-            claudeUsage: ringClaudeUsageService.currentUsage,
-            codexSessionUsage: codexUsageService.currentUsage,
-            codexWeeklyUsage: codexUsageService.currentWeeklyUsage,
-            codexHasUnlimitedCredits: codexUsageService.hasUnlimitedCredits,
-            devinDailyUsage: devinUsageService.currentUsage,
-            devinWeeklyUsage: devinUsageService.currentWeeklyUsage,
-            devinHasNoQuota: devinUsageService.hasNoQuota
-        )
+        CollapsedRing.content(for: collapsedSpriteSession ?? activeSession, claude: usageService, codex: codexUsageService, devin: devinUsageService)
     }
 
     private var isCollapsedRingVisible: Bool {
@@ -521,29 +510,10 @@ struct NotchContentView: View {
             case "rewrite": showAskPage()
             case "day": showAskPage(); auxPage = .planner
             case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
-            #if DEBUG
-            // Screenshots only: the usage dashboard and settings have no tab of their own.
-            case "usage":
-                auxPage = nil
-                usageDetailProvider = .claude
-                showingUsageDetail = true
-            case "settings":
-                auxPage = nil
-                showingPanelSettings = true
-            case "settings-general", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
-                auxPage = nil
-                showingPanelSettings = true
-                settingsPath = [Self.debugSettingsScreen(note.object as? String ?? "")]
-            case "settings-themes":
-                auxPage = nil
-                showingPanelSettings = true
-                settingsPath = [.appearance, .themes]
-            case "clips": showAskPage(); auxPage = .clips
-            case "day-today", "day-focus", "day-notes":
-                UserDefaults.standard.set(String((note.object as? String ?? "").dropFirst(4)), forKey: PlannerSection.storageKey)
-                showAskPage(); auxPage = .planner
-            #endif
             default:
+                #if DEBUG
+                if openDebugRoute(note.object as? String ?? "") { break }
+                #endif
                 auxPage = nil
                 showingUsageDetail = false
                 showingPanelSettings = false
@@ -689,6 +659,33 @@ struct NotchContentView: View {
     }
 
     #if DEBUG
+    /// Screenshots only: the usage dashboard and settings have no tab of their own. False when `route` is not one of them.
+    private func openDebugRoute(_ route: String) -> Bool {
+        switch route {
+        case "usage":
+            auxPage = nil
+            usageDetailProvider = .claude
+            showingUsageDetail = true
+        case "settings":
+            auxPage = nil
+            showingPanelSettings = true
+        case "settings-general", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
+            auxPage = nil
+            showingPanelSettings = true
+            settingsPath = [Self.debugSettingsScreen(route)]
+        case "settings-themes":
+            auxPage = nil
+            showingPanelSettings = true
+            settingsPath = [.appearance, .themes]
+        case "clips": showAskPage(); auxPage = .clips
+        case "day-today", "day-focus", "day-notes":
+            UserDefaults.standard.set(String(route.dropFirst(4)), forKey: PlannerSection.storageKey)
+            showAskPage(); auxPage = .planner
+        default: return false
+        }
+        return true
+    }
+
     private static func debugSettingsScreen(_ route: String) -> SettingsScreen {
         switch route {
         case "settings-appearance": .appearance
@@ -846,7 +843,6 @@ struct NotchContentView: View {
         guard let sprite = spriteContent(for: content, side: side) else { return String(localized: "NotchDeck") }
         let mood = PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing)
         var parts = [[sprite.label, mood.label].compactMap { $0 }.joined(separator: ", ")]
-        let needsYouCount = sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
         if needsYouCount > 1 {
             parts.append(String(localized: "\(needsYouCount) agents need you"))
         }
@@ -907,7 +903,6 @@ struct NotchContentView: View {
     @ViewBuilder
     private func spriteSlot(content: HeaderSpriteContent?, side: NotchSide) -> some View {
         if let content {
-            let needsYouCount = sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
             let showBrokenHookDot = side == .left && needsYouCount == 0 && HookHealthService.shared.hasBrokenProvider
             GlowPet(
                 mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),

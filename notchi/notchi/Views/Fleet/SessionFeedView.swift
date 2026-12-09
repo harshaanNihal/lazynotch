@@ -192,6 +192,7 @@ struct SessionFeedView: View {
             provider: questionProvider,
             responseHint: ExpandedPanelView.questionResponseHint(for: session),
             permissionRisk: permissionRisk,
+            isPermissionRequest: session.pendingQuestionResponseContext?.kind == .permissionRequest,
             answerLanding: answerNamespace.flatMap { namespace in
                 session.pendingQuestionResponseContext.map { ($0.requestId, namespace) }
             },

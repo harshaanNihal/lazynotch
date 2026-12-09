@@ -124,15 +124,7 @@ final class NotchPanelManager {
                   AppSettings.notchLeftContent == .ring || AppSettings.notchRightContent == .ring else {
                 return false
             }
-            return NotchContentView.collapsedRingPercentage(
-                isUsageEnabled: AppSettings.isUsageEnabled,
-                provider: AppSettings.lastUsedAgentProvider,
-                claudeUsage: ClaudeUsageServices.shared.service(forSession: nil).currentUsage,
-                codexSessionUsage: CodexUsageService.shared.currentUsage,
-                codexWeeklyUsage: CodexUsageService.shared.currentWeeklyUsage,
-                devinDailyUsage: DevinUsageService.shared.currentUsage,
-                devinWeeklyUsage: DevinUsageService.shared.currentWeeklyUsage
-            ) != nil
+            return CollapsedRing.content(for: nil) != nil
         },
         anyNeedsYouProvider: @escaping @MainActor () -> Bool = {
             SessionStore.shared.sortedSessions.contains { $0.state.task == .waiting }
