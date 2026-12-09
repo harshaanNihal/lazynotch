@@ -133,6 +133,7 @@ struct PanelSettingsView: View {
         switch screen {
         case .general: "General"
         case .appearance: "Appearance"
+        case .alerts: "Alerts"
         case .themes: "Theme"
         case .localServices: "Local services"
         case .approvals: "Approvals"
@@ -148,6 +149,8 @@ struct PanelSettingsView: View {
             SettingsGeneralView()
         case .appearance:
             SettingsAppearanceView(path: $path)
+        case .alerts:
+            SettingsAlertsView()
         case .themes:
             ThemesSettingsView()
         case .localServices:
@@ -167,6 +170,7 @@ struct PanelSettingsView: View {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
+                    navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
                     navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What NotchDeck touches", screen: .privacy)
