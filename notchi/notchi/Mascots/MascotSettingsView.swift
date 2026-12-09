@@ -65,28 +65,10 @@ struct MascotSettingsView: View {
     }
 
     private func option(name: String, isSelected: Bool, preview: some View, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(isSelected ? NightPalette.glowInk : Color.clear)
-                    .frame(width: 6, height: 6)
-                preview
-                    .frame(width: 30, height: 26, alignment: .bottom)
-                    .accessibilityHidden(true)
-                Text(name)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                    .lineLimit(1)
-                Spacer()
-            }
-            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
-            .padding(.vertical, 2)
-            .background(isSelected ? TerminalColors.hoverBackground : Color.clear)
-            .cornerRadius(themedRadius(4))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        SettingsPickerOption(
+            title: name, isSelected: isSelected,
+            leading: AnyView(preview.frame(width: 22, height: 22, alignment: .bottom).accessibilityHidden(true)),
+            action: action
+        )
     }
 }
