@@ -294,9 +294,9 @@ struct PrivacySettingsView: View {
                 EmptyView()
             }
             ledgerPath("~/Library/Application Support/Notchi/", "notes, approvals log, socket, rewrite chips, sounds", color: TerminalColors.secondaryText)
-            ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.dimmedText)
-            ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.dimmedText)
-            ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.dimmedText)
+            ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.secondaryText)
+            ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.secondaryText)
+            ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
         }
     }
 
