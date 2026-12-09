@@ -18,7 +18,7 @@ struct SectionDeckPreview: View {
         if showDay { names.append(String(localized: "Day")) }
         if showClips { names.append(String(localized: "Clips")) }
         if showRewrite { names.append(String(localized: "Rewrite")) }
-        if showDispatch, HerdrService.isAvailable || TmuxService.shared.isAvailable { names.append(String(localized: "Dispatch")) }
+        if showDispatch, DispatchBackend.current != nil { names.append(String(localized: "Dispatch")) }
         return names
     }
 

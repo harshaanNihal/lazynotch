@@ -67,25 +67,21 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
                 showClips.toggle()
-                if showClips { ClipStore.shared.start() } else { ClipStore.shared.stop() }
+                SectionServices.clipsChanged()
             })
 
             SettingsToggleRow(icon: "text.redaction", title: "Rewrite section", isOn: showRewrite, action: {
                 showRewrite.toggle()
-                if showRewrite { ClipboardHistory.shared.start() } else { ClipboardHistory.shared.stop() }
+                SectionServices.rewriteChanged()
             })
 
-            if HerdrService.isAvailable || TmuxService.shared.isAvailable {
+            if DispatchBackend.current != nil {
                 SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
             }
 
             SettingsToggleRow(icon: "eye", title: "Show agents without hooks", isOn: showHooklessAgents, action: {
                 showHooklessAgents.toggle()
-                if showHooklessAgents {
-                    ProcessDiscoveryService.shared.start()
-                } else {
-                    ProcessDiscoveryService.shared.stop()
-                }
+                SectionServices.hooklessChanged()
             })
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
@@ -94,11 +90,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "cup.and.saucer", title: "Keep Mac awake while agents work", isOn: keepAwakeWhileAgentsWork, action: {
                 keepAwakeWhileAgentsWork.toggle()
-                if keepAwakeWhileAgentsWork {
-                    KeepAwake.shared.start()
-                } else {
-                    KeepAwake.shared.stop()
-                }
+                SectionServices.keepAwakeChanged()
             })
 
             SleepRetirementSettingsView()
@@ -157,9 +149,7 @@ struct SettingsGeneralView: View {
 }
 
 private struct SleepRetirementSettingsView: View {
-    @AppStorage(AppSettings.sleepRetirementKey) private var retirementRaw = SleepRetirement.fiveHours.rawValue
-
-    private var retirement: SleepRetirement { AppSettings.sleepRetirement(fromRaw: retirementRaw) }
+    @AppStorage(AppSettings.sleepRetirementKey) private var retirement = SleepRetirement.fiveHours
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.pickerInset) {
@@ -172,7 +162,7 @@ private struct SleepRetirementSettingsView: View {
 
             SegmentedChoice(
                 options: SleepRetirement.allCases,
-                selection: Binding(get: { retirement }, set: { AppSettings.sleepRetirement = $0 }),
+                selection: $retirement,
                 name: { $0.shortName },
                 title: "Retire sleeping sessions"
             )

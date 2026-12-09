@@ -262,7 +262,7 @@ struct NotchContentView: View {
     }
 
     private var ringClaudeUsageService: ClaudeUsageService {
-        ClaudeUsageServices.shared.service(forSession: collapsedSpriteSession ?? activeSession) ?? usageService
+        ClaudeUsageServices.shared.service(forSession: collapsedSpriteSession ?? activeSession)
     }
 
     private var ringIsStale: Bool {
