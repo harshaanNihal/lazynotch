@@ -51,42 +51,42 @@ struct ThemeCustomizeSection: View {
             CustomizeRow(
                 title: "Avatar", defaultName: pack.avatar.label, options: AvatarStyle.allCases,
                 selection: Binding(get: { store.overrides.avatar }, set: { store.overrides.avatar = $0 }),
-                name: \.label
+                name: { $0.label }
             ) { style in
-                GlowPet(mood: .working, size: 16, pack: pack.previewing(style, palette: live.palette))
+                AnyView(GlowPet(mood: .working, size: 16, pack: pack.previewing(style, palette: live.palette)))
             }
 
             CustomizeRow(
                 title: "Accent", defaultName: "Pack", options: AccentChoice.allCases,
                 selection: Binding(get: { store.overrides.accent }, set: { store.overrides.accent = $0 }),
-                name: \.label
+                name: { $0.label }
             ) { choice in
-                Circle().fill(choice.fill).frame(width: 10, height: 10)
+                AnyView(Circle().fill(choice.fill).frame(width: 10, height: 10))
             }
 
             CustomizeRow(
                 title: "Font", defaultName: pack.fontLabel, options: ThemeFontDesign.allCases,
                 selection: Binding(get: { store.overrides.fontDesign }, set: { store.overrides.fontDesign = $0 }),
-                name: \.label, design: \.fontDesign
-            ) { _ in EmptyView() }
+                name: { $0.label }, design: { $0.fontDesign }
+            )
 
             CustomizeRow(
                 title: "Corners", defaultName: pack.corners.label, options: CornerStyle.allCases,
                 selection: Binding(get: { store.overrides.corners }, set: { store.overrides.corners = $0 }),
-                name: \.label
-            ) { _ in EmptyView() }
+                name: { $0.label }
+            )
 
             CustomizeRow(
                 title: "Motion", defaultName: pack.motion.label, options: MotionStyle.allCases,
                 selection: Binding(get: { store.overrides.motion }, set: { store.overrides.motion = $0 }),
-                name: \.label, hint: "Still also follows Reduce Motion."
-            ) { _ in EmptyView() }
+                name: { $0.label }, hint: "Still also follows Reduce Motion."
+            )
 
             CustomizeRow(
                 title: "Glow", defaultName: pack.glow.label, options: GlowStyle.allCases,
                 selection: Binding(get: { store.overrides.glow }, set: { store.overrides.glow = $0 }),
-                name: \.label
-            ) { _ in EmptyView() }
+                name: { $0.label }
+            )
 
             if !store.overrides.isEmpty {
                 Button("Reset to \(pack.displayName) defaults") {
@@ -100,80 +100,26 @@ struct ThemeCustomizeSection: View {
     }
 }
 
-/// One inline segmented control. A single well slides between segments; `nil` is "Default" (follow the pack).
-/// A row too wide for the 450pt panel scrolls sideways rather than wrapping, so the well keeps one line to slide along.
-private struct CustomizeRow<Option: Hashable, Leading: View>: View {
+/// A customize row: a dimmed title over a `SegmentedChoice` whose leading segment is "Default (pack)".
+private struct CustomizeRow<Option: Hashable>: View {
     let title: LocalizedStringKey
     let defaultName: String
     let options: [Option]
-    @Binding var selection: Option?
-    let name: KeyPath<Option, String>
-    var design: KeyPath<Option, Font.Design>? = nil
+    let selection: Binding<Option?>
+    let name: (Option) -> String
+    var design: ((Option) -> Font.Design?)? = nil
     var hint: LocalizedStringKey? = nil
-    @ViewBuilder let leading: (Option) -> Leading
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var well
+    var leading: ((Option) -> AnyView)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
-            ScrollView(.horizontal) {
-                HStack(spacing: 2) {
-                    segment(isSelected: selection == nil, label: "Default (\(defaultName))", a11y: "Default") {
-                        selection = nil
-                    } content: {
-                        Text("Default").foregroundColor(nil == selection ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                        + Text(" (\(defaultName))").foregroundColor(TerminalColors.dimmedText)
-                    }
-                    ForEach(options, id: \.self) { option in
-                        segment(isSelected: selection == option, label: option[keyPath: name], a11y: option[keyPath: name]) {
-                            selection = option
-                        } content: {
-                            Text(option[keyPath: name])
-                                .foregroundColor(selection == option ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                        } leading: {
-                            leading(option)
-                        } design: {
-                            design.map { option[keyPath: $0] }
-                        }
-                    }
-                }
-            }
-            .scrollIndicators(.never)
-            if let hint {
-                Text(hint).panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
-            }
+            SegmentedChoice(
+                options: options, selection: selection, name: name, defaultName: defaultName,
+                hint: hint, design: design, leading: leading
+            )
         }
-        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: selection)
-    }
-
-    private func segment(
-        isSelected: Bool, label: String, a11y: String,
-        action: @escaping () -> Void,
-        @ViewBuilder content: () -> Text,
-        @ViewBuilder leading: () -> some View = { EmptyView() },
-        design: () -> Font.Design? = { nil }
-    ) -> some View {
-        let shape = RoundedRectangle(cornerRadius: themedRadius(8))
-        return Button(action: action) {
-            HStack(spacing: 5) {
-                leading()
-                content().panelFont(size: 11, weight: .medium, design: design()).lineLimit(1)
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .background {
-                if isSelected {
-                    shape.fill(NightPalette.well).matchedGeometryEffect(id: "well", in: well)
-                }
-            }
-            .contentShape(shape)
-        }
-        .buttonStyle(PressableButtonStyle())
-        .accessibilityLabel(a11y)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
