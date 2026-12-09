@@ -162,12 +162,13 @@ struct UsageDetailView: View {
         let stale = usage.isUsageStale
         let heldOver = usage.isWeeklyUsageHeldOver
         return [
-            UsageMetrics.periodDisplay(title: String(localized: "Session"), usage: usage.currentUsage, isStale: stale),
-            UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: usage.currentWeeklyUsage, isStale: heldOver),
+            UsageMetrics.periodDisplay(title: String(localized: "Session"), usage: usage.currentUsage, isStale: stale, length: UsageMetrics.sessionLength),
+            UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: usage.currentWeeklyUsage, isStale: heldOver, length: UsageMetrics.weekLength),
             UsageMetrics.periodDisplay(
                 title: usage.currentModelUsageName.map { String(localized: "\($0) weekly") } ?? String(localized: "Model"),
                 usage: usage.currentModelUsage,
-                isStale: heldOver
+                isStale: heldOver,
+                length: UsageMetrics.weekLength
             ),
         ].compactMap { $0 }
     }
@@ -278,14 +279,14 @@ struct UsageDetailView: View {
         case .codex:
             let stale = codexUsage.isUsageStale
             return [
-                UsageMetrics.periodDisplay(title: String(localized: "Session"), usage: codexUsage.currentUsage, isStale: stale),
-                UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: codexUsage.currentWeeklyUsage, isStale: stale),
+                UsageMetrics.periodDisplay(title: String(localized: "Session"), usage: codexUsage.currentUsage, isStale: stale, length: UsageMetrics.sessionLength),
+                UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: codexUsage.currentWeeklyUsage, isStale: stale, length: UsageMetrics.weekLength),
                 UsageMetrics.periodDisplay(title: String(localized: "Reviews"), usage: codexUsage.currentReviewsUsage, isStale: stale),
             ].compactMap { $0 }
         case .devin:
             return [
-                UsageMetrics.periodDisplay(title: String(localized: "Daily"), usage: devinUsage.currentUsage, isStale: devinUsage.isUsageStale),
-                UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: devinUsage.currentWeeklyUsage, isStale: devinUsage.isUsageStale),
+                UsageMetrics.periodDisplay(title: String(localized: "Daily"), usage: devinUsage.currentUsage, isStale: devinUsage.isUsageStale, length: UsageMetrics.dayLength),
+                UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: devinUsage.currentWeeklyUsage, isStale: devinUsage.isUsageStale, length: UsageMetrics.weekLength),
             ].compactMap { $0 }
         }
     }
@@ -717,34 +718,19 @@ struct UsageDetailView: View {
     }
 
     private var providerToggle: some View {
-        HStack(spacing: 4) {
-            ForEach(tabs, id: \.self) { tab in
-                let tabShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale))
-                Button(action: { selectedTab = tab }) {
-                    Text(Self.tabTitle(tab))
-                        .panelFont(size: 11, weight: .semibold)
-                        .foregroundColor(
-                            resolvedTab == tab
-                                ? TerminalColors.primaryText
-                                : TerminalColors.secondaryText
-                        )
-                        .lineLimit(1)
-                        .padding(.horizontal, 10)
-                        .frame(height: 22 * panelScale)
-                        .background(tabShape.fill(resolvedTab == tab ? NightPalette.well : .clear))
-                        .contentShape(tabShape)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(resolvedTab == tab ? .isSelected : [])
-            }
-        }
-        .padding(.leading, -10)
+        SegmentedChoice(
+            options: tabs,
+            selection: Binding(get: { resolvedTab }, set: { selectedTab = $0 }),
+            name: Self.tabTitle
+        )
+        .padding(.leading, -8)
     }
 }
 
 private struct UsageProgressBar: View {
     let percentUsed: Int
     let color: Color
+    var paceFraction: Double? = nil
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
@@ -755,6 +741,13 @@ private struct UsageProgressBar: View {
                 RoundedRectangle(cornerRadius: 3)
                     .fill(color)
                     .frame(width: geometry.size.width * Double(min(max(percentUsed, 0), 100)) / 100)
+                if let paceFraction {
+                    Rectangle()
+                        .fill(TerminalColors.primaryText.opacity(0.7))
+                        .frame(width: 1, height: 9 * panelScale)
+                        .offset(x: geometry.size.width * paceFraction - 0.5)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .frame(height: 5 * panelScale)
@@ -782,7 +775,7 @@ struct UsagePeriodRowView: View {
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
                 } else if let resetText = display.resetText {
-                    Text(resetText)
+                    Text(display.isAheadOfPace ? String(localized: "\(resetText) · ahead of pace") : resetText)
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
@@ -796,7 +789,7 @@ struct UsagePeriodRowView: View {
                     .contentTransition(.numericText())
                     .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: display.percentUsed)
             }
-            UsageProgressBar(percentUsed: display.percentUsed, color: color)
+            UsageProgressBar(percentUsed: display.percentUsed, color: color, paceFraction: display.isStale ? nil : display.paceFraction)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(display.title)

@@ -12,6 +12,10 @@ struct SegmentedChoice<Option: Hashable>: View {
     var hint: LocalizedStringKey? = nil
     var design: ((Option) -> Font.Design?)? = nil
     var leading: ((Option) -> AnyView)? = nil
+    /// Secondary rows (a range under a provider tab): smaller, shorter, idle segments dimmer.
+    var compact = false
+    /// Segments share the row's width equally while it fits.
+    var expands = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
@@ -50,6 +54,7 @@ struct SegmentedChoice<Option: Hashable>: View {
                     }
                 }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
+                .frame(minWidth: expands ? viewportWidth : nil)
             }
             .scrollIndicators(.never)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
@@ -84,10 +89,11 @@ struct SegmentedChoice<Option: Hashable>: View {
         return Button(action: action) {
             HStack(spacing: 5) {
                 if let leading { leading }
-                content().panelFont(size: 11, weight: .medium, design: design).lineLimit(1)
+                content().panelFont(size: compact ? 10 : 11, weight: .medium, design: design).lineLimit(1)
             }
             .padding(.horizontal, 8 * panelScale)
-            .frame(height: 24 * panelScale)
+            .frame(maxWidth: expands ? .infinity : nil)
+            .frame(height: (compact ? 20 : 24) * panelScale)
             .background {
                 if isSelected {
                     shape.fill(NightPalette.well).matchedGeometryEffect(id: "well", in: well)
@@ -108,7 +114,9 @@ extension SegmentedChoice {
         selection: Binding<Option>,
         name: @escaping (Option) -> String,
         title: LocalizedStringKey? = nil,
-        hint: LocalizedStringKey? = nil
+        hint: LocalizedStringKey? = nil,
+        compact: Bool = false,
+        expands: Bool = false
     ) {
         self.init(
             options: options,
@@ -118,7 +126,9 @@ extension SegmentedChoice {
             ),
             name: name,
             title: title,
-            hint: hint
+            hint: hint,
+            compact: compact,
+            expands: expands
         )
     }
 }

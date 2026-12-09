@@ -201,9 +201,9 @@ final class CostRangeTests: XCTestCase {
         let stats30 = CostDashboardView.statItems(report30, selected: nil, range: .last30, now: now, calendar: utcCalendar)
         XCTAssertEqual(stats30.count, 3)
         XCTAssertEqual(stats30[0].title, String(localized: "Today"))
-        XCTAssertEqual(stats30[0].subtitle, String(localized: "1K tokens"))
+        XCTAssertEqual(stats30[0].subtitle, String(localized: "1K tokens · at API prices"))
         XCTAssertEqual(stats30[1].title, String(localized: "30 days"))
-        XCTAssertEqual(stats30[1].subtitle, String(localized: "1K tokens"))
+        XCTAssertEqual(stats30[1].subtitle, String(localized: "1K tokens · at API prices"))
         XCTAssertEqual(stats30[2].title, String(localized: "Top model"))
 
         let report7 = DailyCostReport.make(
@@ -213,7 +213,7 @@ final class CostRangeTests: XCTestCase {
         let stats7 = CostDashboardView.statItems(report7, selected: hovered, range: .last7, now: now, calendar: utcCalendar)
         XCTAssertEqual(stats7.count, 3)
         XCTAssertEqual(stats7[1].title, String(localized: "7 days"))
-        XCTAssertEqual(stats7[0].subtitle, String(localized: "1K tokens"))
+        XCTAssertEqual(stats7[0].subtitle, String(localized: "1K tokens · at API prices"))
 
         let reportMonth = DailyCostReport.make(
             provider: .claude, buckets: buckets, range: .month(offset: -1), now: now, calendar: utcCalendar

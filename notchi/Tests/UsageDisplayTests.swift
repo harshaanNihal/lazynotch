@@ -154,3 +154,22 @@ final class UsageDisplayTests: XCTestCase {
         XCTAssertEqual(CostStatFormatter.modelName("claude-fable-5"), "Fable 5")
     }
 }
+
+final class UsagePaceTests: XCTestCase {
+    func testPaceFraction() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let reset = now.addingTimeInterval(2 * 3600)
+        XCTAssertEqual(UsageMetrics.paceFraction(resetDate: reset, length: 5 * 3600, now: now)!, 0.6, accuracy: 1e-9)
+        XCTAssertNil(UsageMetrics.paceFraction(resetDate: reset, length: nil, now: now))
+        XCTAssertNil(UsageMetrics.paceFraction(resetDate: now.addingTimeInterval(-1), length: 3600, now: now))
+    }
+
+    func testAheadOfPaceOnlyWhenClearlyPast() {
+        func d(_ pct: Int, stale: Bool = false) -> UsagePeriodDisplay {
+            UsagePeriodDisplay(title: "t", percentUsed: pct, resetText: nil, isStale: stale, paceFraction: 0.5)
+        }
+        XCTAssertTrue(d(60).isAheadOfPace)
+        XCTAssertFalse(d(51).isAheadOfPace)
+        XCTAssertFalse(d(90, stale: true).isAheadOfPace)
+    }
+}
