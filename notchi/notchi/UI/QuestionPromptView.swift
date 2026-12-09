@@ -11,6 +11,8 @@ struct QuestionPromptView: View {
     /// The request and namespace the chosen option morphs into its feed row through; nil without full motion.
     let answerLanding: (requestId: String, namespace: Namespace.ID)?
     let onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)?
+    /// The agent asked for a tool permission, not an ordinary question. Only answerable in place.
+    private let isPermissionRequest: Bool
     let onAnswerInAgent: (() -> Void)?
     @State private var submitFailed = false
     @State private var currentIndex = 0
@@ -42,6 +44,7 @@ struct QuestionPromptView: View {
         provider: AgentProvider = .claude,
         responseHint: String? = nil,
         permissionRisk: (risk: PermissionRisk, reason: String)? = nil,
+        isPermissionRequest: Bool = false,
         answerLanding: (requestId: String, namespace: Namespace.ID)? = nil,
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
         onAnswerInAgent: (() -> Void)? = nil
@@ -52,6 +55,7 @@ struct QuestionPromptView: View {
         self.permissionRisk = permissionRisk
         self.answerLanding = answerLanding
         self.onSubmitAnswers = onSubmitAnswers
+        self.isPermissionRequest = isPermissionRequest && onSubmitAnswers != nil
         self.onAnswerInAgent = onAnswerInAgent
     }
 
@@ -700,12 +704,6 @@ struct QuestionPromptView: View {
 
     private var deepAccentColor: Color {
         NightPalette.needsYou
-    }
-
-    private var isPermissionRequest: Bool {
-        onSubmitAnswers != nil
-            && current.options.contains { $0.label == PermissionRequestDecision.allowOnceLabel }
-            && current.options.contains { $0.label == PermissionRequestDecision.denyLabel }
     }
 
     private func permissionShortcutSymbols(for optionLabel: String) -> [String]? {

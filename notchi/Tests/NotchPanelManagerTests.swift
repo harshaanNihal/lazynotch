@@ -113,6 +113,26 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertEqual(manager.activeCollapsedRect.width, manager.notchRect.width, accuracy: 0.5)
     }
 
+    func testIdleNotchKeepsRingWhenOnlyANonLastUsedProviderHasUsage() async {
+        let saved = (AppSettings.isUsageEnabled, AppSettings.lastUsedAgentProvider)
+        defer { (AppSettings.isUsageEnabled, AppSettings.lastUsedAgentProvider) = saved }
+        AppSettings.isUsageEnabled = true
+        AppSettings.lastUsedAgentProvider = .claude
+        let codex = CodexUsageService(dependencies: CodexUsageServiceDependencies(
+            loadAuth: { .signedOut }, fetchAPIUsage: { _ in nil }, now: { Date() }
+        ))
+        codex.currentUsage = QuotaPeriod(utilization: 40, resetDate: nil)
+
+        let content = CollapsedRing.content(for: nil, claude: ClaudeUsageService(), codex: codex)
+        XCTAssertEqual(content, NotchContentView.CollapsedRingContent.percentage(40))
+
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(0), defaults: defaults, ringVisible: RingVisibleBox(content != nil))
+        configureGeometry(for: manager)
+        XCTAssertEqual(manager.collapsedMode, NotchPanelManager.CollapsedMode.normalCollapsed)
+    }
+
     func testHiddenRingWithActiveSessionKeepsNormalCollapsed() async {
         let defaults = makeDefaults()
         defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)

@@ -144,14 +144,10 @@ struct ExpandedPanelView: View {
     /// The same window the closed-notch ring shows.
     private var tightestUsageWindow: UsageWindow? {
         guard AppSettings.isUsageEnabled else { return nil }
-        let claude = claudeAccountUsages.map(\.usage)
         return UsageWindow.tightest(
-            UsageWindow.all(
-                claude: claude.isEmpty ? [usageService] : claude,
-                codex: codexUsageService,
-                devin: devinUsageService,
-                antigravity: AntigravityUsageStore.shared
-            ),
+            defaultClaude: usageService,
+            codex: codexUsageService,
+            devin: devinUsageService,
             preferring: AppSettings.lastUsedAgentProvider
         )
     }
