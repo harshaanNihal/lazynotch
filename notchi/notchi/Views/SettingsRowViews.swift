@@ -21,9 +21,10 @@ struct SettingsStatusBadge: View {
             .truncationMode(.tail)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(color.opacity(0.15))
+            .background(TerminalColors.hoverBackground)
             .cornerRadius(themedRadius(4))
             .frame(maxWidth: 160 * panelScale, alignment: .trailing)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -174,16 +175,8 @@ struct SettingsPicker<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        Group {
-            if let viewportHeight = SettingsLayout.pickerViewportHeight(rowCount: rowCount) {
-                ScrollView {
-                    rows
-                }
-                .frame(height: viewportHeight)
-            } else {
-                rows
-            }
-        }
+        // The page already scrolls, so a long list grows instead of nesting a second scroll view.
+        rows
         .background(TerminalColors.subtleBackground)
         .cornerRadius(themedRadius(8))
         .padding(.top, SettingsLayout.pickerInset)
@@ -214,6 +207,7 @@ struct SettingsPickerValue: View {
             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                 .panelFont(size: 9)
                 .foregroundColor(TerminalColors.dimmedText)
+                .accessibilityHidden(true)
         }
     }
 }
@@ -240,6 +234,7 @@ struct SettingsPickerHeader: View {
             }
         }
         .buttonStyle(PressableButtonStyle())
+        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
     }
 }
 
@@ -276,14 +271,14 @@ struct SettingsPickerOptionLabel: View {
                     .lineLimit(1)
                 if let subtitle {
                     Text(subtitle)
-                        .panelFont(size: 9)
+                        .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                 }
             }
             Spacer()
             if let hint {
                 Text(hint)
-                    .panelFont(size: 9)
+                    .panelFont(size: 10)
                     .foregroundColor(TerminalColors.dimmedText)
             }
             trailing

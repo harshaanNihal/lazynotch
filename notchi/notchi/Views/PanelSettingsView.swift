@@ -52,13 +52,11 @@ enum PanelUsageBadgeState: Equatable {
 struct PanelSettingsView: View {
     @Binding private var path: [SettingsScreen]
     private let sessionStore: SessionStore
-    @State private var hookStatuses = Dictionary(
-        uniqueKeysWithValues: AgentProvider.allCases.map { ($0, IntegrationCoordinator.shared.installStatus(for: $0)) }
-    )
-    @State private var hooksEnabled = Dictionary(
-        uniqueKeysWithValues: AgentProvider.allCases.map { ($0, AppSettings.areHooksEnabled(for: $0)) }
-    )
-    @State private var antigravityConnected = AntigravityUsageStore.shared.isConnected
+    // Filled by `refreshHookStatuses()` off the main thread; a @State default would re-read disk on every re-init.
+    @State private var hookStatuses: [AgentProvider: AgentHookInstallStatus] = [:]
+    @State private var hooksEnabled: [AgentProvider: Bool] = [:]
+    @State private var availableAccountKeys: Set<String> = []
+    @State private var antigravityConnected = false
     @State private var antigravityFailed = false
     @State private var areHooksExpanded = false
     @State private var failedAccountKeys: Set<String> = []
@@ -130,7 +128,6 @@ struct PanelSettingsView: View {
                     subScreenContent(for: screen)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .scrollIndicators(.never)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .id(screen)
             }
@@ -188,7 +185,6 @@ struct PanelSettingsView: View {
                     aboutSection
                 }
             }
-            .scrollIndicators(.never)
 
             Spacer()
 
@@ -226,10 +222,12 @@ struct PanelSettingsView: View {
                         Image(systemName: areHooksExpanded ? "chevron.up" : "chevron.down")
                             .panelFont(size: 9, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
+                            .accessibilityHidden(true)
                     }
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityValue(areHooksExpanded ? Text("Expanded") : Text("Collapsed"))
 
             if areHooksExpanded {
                 hooksProviderList
@@ -337,7 +335,7 @@ struct PanelSettingsView: View {
 
     /// Each Claude config folder is its own provider entry, like Codex and Devin.
     private func claudeAccountRow(_ account: ClaudeAccount) -> some View {
-        let isAvailable = FileManager.default.fileExists(atPath: account.directory.path)
+        let isAvailable = availableAccountKeys.contains(account.key)
         let status: AgentHookInstallStatus = if !isAvailable {
             .providerUnavailable
         } else if failedAccountKeys.contains(account.key) {
@@ -634,13 +632,23 @@ struct PanelSettingsView: View {
 
     private func refreshHookStatuses() {
         ClaudeAccountStore.shared.refresh()
-        for provider in AgentProvider.allCases {
-            hookStatuses[provider] = IntegrationCoordinator.shared.installStatus(for: provider)
-            hooksEnabled[provider] = AppSettings.areHooksEnabled(for: provider)
+        let accounts = ClaudeAccountStore.shared.accounts.map { ($0.key, $0.directory.path) }
+        Task {
+            let snapshot = await Task.detached(priority: .userInitiated) {
+                (
+                    AgentProvider.allCases.map { ($0, IntegrationCoordinator.shared.installStatus(for: $0), AppSettings.areHooksEnabled(for: $0)) },
+                    Set(accounts.filter { FileManager.default.fileExists(atPath: $0.1) }.map(\.0))
+                )
+            }.value
+            for (provider, status, enabled) in snapshot.0 {
+                hookStatuses[provider] = status
+                hooksEnabled[provider] = enabled
+            }
+            availableAccountKeys = snapshot.1
+            AntigravityUsageStore.shared.reload()
+            antigravityConnected = AntigravityUsageStore.shared.isConnected
+            codexCheckRevision += 1
         }
-        AntigravityUsageStore.shared.reload()
-        antigravityConnected = AntigravityUsageStore.shared.isConnected
-        codexCheckRevision += 1
     }
 
 }
