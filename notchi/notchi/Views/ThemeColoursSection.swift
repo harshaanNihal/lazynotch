@@ -27,7 +27,7 @@ extension ThemeColourWarning {
 }
 
 /// One row per colour role: the pack's default, curated presets and a full colour picker. Choosing Default clears the override.
-struct ThemeColorsSection: View {
+struct ThemeColoursSection: View {
     var body: some View {
         let store = ThemeStore.shared
         let pack = store.currentPack

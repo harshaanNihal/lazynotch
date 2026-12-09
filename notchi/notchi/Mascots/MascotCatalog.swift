@@ -29,6 +29,9 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
         default: nil
         }
     }
+
+    /// The sheets draw their own amber "!" and bob, so the creature adds neither.
+    var drawsOwnAlert: Bool { upstreamFamily != nil }
 }
 
 /// An agent family that can have its own mascot. Hooked and unhooked agents of one family share a slot.
@@ -144,21 +147,10 @@ final class MascotSettings {
         defaults.set(choice.rawValue, forKey: AppSettings.mascotChoiceKey(for: slot))
     }
 
-    func choice(for slot: MascotSlot) -> MascotChoice {
-        guard enabled else { return .theme }
+    /// What a creature of this slot draws; `.theme` when the slot is unknown or mascots are off.
+    func choice(for slot: MascotSlot?) -> MascotChoice {
+        guard enabled, let slot else { return .theme }
         return Self.resolve(choice: choices[slot], slot: slot)
-    }
-
-    /// The mascot a creature of this slot draws, or nil for an avatar.
-    func kind(for slot: MascotSlot?) -> MascotKind? {
-        guard let slot, case .mascot(let kind) = choice(for: slot) else { return nil }
-        return kind
-    }
-
-    /// The theme avatar style this slot picked, or nil for a mascot or "Theme creature".
-    func avatar(for slot: MascotSlot?) -> AvatarStyle? {
-        guard let slot, case .avatar(let style) = choice(for: slot) else { return nil }
-        return style
     }
 
     nonisolated static func resolve(choice: String?, slot: MascotSlot) -> MascotChoice {

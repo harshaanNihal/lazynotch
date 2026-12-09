@@ -168,3 +168,17 @@ func bobOffset(at date: Date, duration: Double, amplitude: CGFloat) -> CGFloat {
     let eased = u < 0.5 ? 4 * u * u * u : 1 - pow(-2 * u + 2, 3) / 2
     return (inFirstHalf ? 1 - 2 * eased : -1 + 2 * eased) * amplitude
 }
+
+extension MascotView {
+    /// A mascot in the mood colours of `palette`, on the closed-notch band when `onBand`.
+    init(
+        kind: MascotKind, mood: PetMood, size: CGFloat, emotion: MascotEmotion.Kind, compacting: Bool,
+        palette: ThemePalette, onBand: Bool
+    ) {
+        self.init(
+            kind: kind, mood: mood, size: size, emotion: emotion, compacting: compacting,
+            color: onBand ? mood.bandColor(in: palette) : mood.color(in: palette),
+            eye: onBand ? palette.bandOnAccent : palette.onAccent
+        )
+    }
+}

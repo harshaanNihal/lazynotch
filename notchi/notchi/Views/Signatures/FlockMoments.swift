@@ -8,12 +8,12 @@ enum FlockMoment {
 
     /// Fern: thin amber arcs spread along the ground line, once per transition into needs-you.
     static func rakes(from old: PetMood, to new: PetMood, packId: String) -> Bool {
-        packId == "fern" && old != .needsYou && new == .needsYou
+        packId == ThemePack.fern.id && old != .needsYou && new == .needsYou
     }
 
     /// Daylight: the needs-you orb casts a soft shadow that stays on the baseline while the orb lifts.
     static func liftsShadow(packId: String) -> Bool {
-        packId == "daylight"
+        packId == ThemePack.daylight.id
     }
 
     static var rakeTotal: Double { rakeStagger * Double(rakeCount - 1) + rakeDuration }

@@ -136,10 +136,10 @@ final class SettingsOverdriveTests: XCTestCase {
         XCTAssertEqual(trial.accent, .orchid)
         XCTAssertNil(ThemeCustomizeSection.trial(committed, setting: \.accent, to: nil).accent)
 
-        let previewed = ThemePack.night.applying(trial)
+        let previewed = ResolvedTheme.resolve(pack: .night, overrides: trial)
         XCTAssertEqual(previewed.avatar, .orb)
-        XCTAssertEqual(previewed.id, ThemePack.night.id)
-        XCTAssertEqual(ThemePack.night.applying(ThemeOverrides()).avatar, ThemePack.night.avatar)
+        XCTAssertEqual(previewed.packId, ThemePack.night.id)
+        XCTAssertEqual(ResolvedTheme.resolve(pack: .night, overrides: ThemeOverrides()).avatar, ThemePack.night.avatar)
     }
 }
 

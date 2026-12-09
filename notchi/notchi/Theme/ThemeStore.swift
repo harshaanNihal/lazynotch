@@ -2,6 +2,11 @@ import AppKit
 import Foundation
 import Observation
 
+struct ThemeSelection: Equatable, Sendable {
+    var packId: String
+    var overrides: ThemeOverrides
+}
+
 @Observable
 @MainActor
 final class ThemeStore {
@@ -20,19 +25,30 @@ final class ThemeStore {
 
     private let defaults: UserDefaults
 
-    var packId: String {
+    /// The pack and its overrides change together, so `resolved` never holds a theme the user did not choose.
+    private(set) var selection: ThemeSelection {
         didSet {
-            defaults.setEncoded(packId, forKey: AppSettings.themePackIdKey)
+            if selection.packId != oldValue.packId {
+                defaults.setEncoded(selection.packId, forKey: AppSettings.themePackIdKey)
+            }
+            if selection.overrides != oldValue.overrides {
+                defaults.setEncoded(selection.overrides.isEmpty ? nil : selection.overrides, forKey: AppSettings.themeOverridesKey)
+            }
             recompute()
         }
     }
 
-    var overrides: ThemeOverrides {
-        didSet {
-            defaults.setEncoded(overrides.isEmpty ? nil : overrides, forKey: AppSettings.themeOverridesKey)
-            recompute()
-        }
+    var packId: String {
+        get { selection.packId }
+        set { selection.packId = newValue }
     }
+
+    var overrides: ThemeOverrides {
+        get { selection.overrides }
+        set { selection.overrides = newValue }
+    }
+
+    func apply(_ selection: ThemeSelection) { self.selection = selection }
 
     /// Mirrors System Settings > Accessibility > Display > Increase contrast.
     private(set) var increaseContrast: Bool
@@ -64,8 +80,7 @@ final class ThemeStore {
         effectivePackId = storedPackId
         #endif
 
-        self.packId = effectivePackId
-        self.overrides = storedOverrides
+        self.selection = ThemeSelection(packId: effectivePackId, overrides: storedOverrides)
         let pack = ThemePack.pack(id: effectivePackId) ?? .night
         self.resolved = ResolvedTheme.resolve(pack: pack, overrides: storedOverrides, increaseContrast: increaseContrast)
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -87,8 +102,19 @@ final class ThemeStore {
     }
 
     private func recompute() {
-        let pack = ThemePack.pack(id: packId) ?? .night
-        resolved = ResolvedTheme.resolve(pack: pack, overrides: overrides, increaseContrast: increaseContrast)
+        resolved = ResolvedTheme.resolve(pack: currentPack, overrides: overrides, increaseContrast: increaseContrast)
+    }
+}
+
+extension ThemeStore {
+    var currentPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
+
+    /// Switches pack and drops per-element customizations; returns whether any were cleared.
+    @discardableResult
+    func select(_ pack: ThemePack) -> Bool {
+        let hadOverrides = !overrides.isEmpty
+        apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
+        return hadOverrides
     }
 }
 

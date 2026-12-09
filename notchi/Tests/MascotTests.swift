@@ -99,6 +99,7 @@ final class MascotTests: XCTestCase {
             }
         }
         for kind in MascotKind.allCases {
+            XCTAssertEqual(kind.drawsOwnAlert, kind.upstreamFamily != nil)
             if let family = kind.upstreamFamily {
                 XCTAssertNotNil(MascotSheets.upstreamKey(family: family, task: .working, emotion: .neutral))
                 XCTAssertNotNil(MascotSheets.sheet(forKey: "\(family)_idle_neutral"))
@@ -111,11 +112,11 @@ final class MascotTests: XCTestCase {
     func testDefaultsMapEachProviderToItsOwnMascot() {
         let settings = MascotSettings(defaults: UserDefaults(suiteName: "mascot-defaults-\(UUID())")!)
         XCTAssertTrue(settings.enabled)
-        XCTAssertEqual(settings.kind(for: .claude), .claude)
-        XCTAssertEqual(settings.kind(for: .codex), .codex)
-        XCTAssertEqual(settings.kind(for: .devin), .devin)
-        XCTAssertEqual(settings.kind(for: .antigravity), .gopherPixel)
-        XCTAssertNil(settings.kind(for: nil))
+        XCTAssertEqual(settings.choice(for: .claude), .mascot(.claude))
+        XCTAssertEqual(settings.choice(for: .codex), .mascot(.codex))
+        XCTAssertEqual(settings.choice(for: .devin), .mascot(.devin))
+        XCTAssertEqual(settings.choice(for: .antigravity), .mascot(.gopherPixel))
+        XCTAssertEqual(settings.choice(for: nil), .theme)
     }
 
     func testSlotMapsAgentNamesCaseInsensitively() {
@@ -134,8 +135,8 @@ final class MascotTests: XCTestCase {
         defaults.set("owl", forKey: "mascot.claude")
         defaults.set("bot", forKey: "mascot.antigravity")
         let settings = MascotSettings(defaults: defaults)
-        XCTAssertEqual(settings.kind(for: .claude), .owl)
-        XCTAssertEqual(settings.kind(for: .antigravity), .bot)
+        XCTAssertEqual(settings.choice(for: .claude), .mascot(.owl))
+        XCTAssertEqual(settings.choice(for: .antigravity), .mascot(.bot))
     }
 
     func testChoicePersistsAndThemeCreatureTurnsTheMascotOff() {
@@ -143,10 +144,10 @@ final class MascotTests: XCTestCase {
         let settings = MascotSettings(defaults: defaults)
         settings.setChoice(.mascot(.ferris), for: .codex)
         settings.setChoice(.theme, for: .devin)
-        XCTAssertEqual(MascotSettings(defaults: defaults).kind(for: .codex), .ferris)
-        XCTAssertNil(MascotSettings(defaults: defaults).kind(for: .devin))
+        XCTAssertEqual(MascotSettings(defaults: defaults).choice(for: .codex), .mascot(.ferris))
+        XCTAssertEqual(MascotSettings(defaults: defaults).choice(for: .devin), .theme)
         settings.setEnabled(false)
-        XCTAssertNil(MascotSettings(defaults: defaults).kind(for: .codex))
+        XCTAssertEqual(MascotSettings(defaults: defaults).choice(for: .codex), .theme)
         XCTAssertFalse(MascotSettings.isEnabled(in: defaults))
     }
 
@@ -170,13 +171,10 @@ final class MascotTests: XCTestCase {
         settings.setChoice(.theme, for: .codex)
         XCTAssertEqual(defaults.string(forKey: "mascot.claude"), "avatar.dot")
         let reloaded = MascotSettings(defaults: defaults)
-        XCTAssertEqual(reloaded.avatar(for: .claude), .dot)
-        XCTAssertNil(reloaded.kind(for: .claude))
-        XCTAssertNil(reloaded.avatar(for: .codex))
-        XCTAssertNil(reloaded.kind(for: .codex))
-        XCTAssertNil(reloaded.avatar(for: .devin))
-        XCTAssertEqual(reloaded.kind(for: .devin), .devin)
+        XCTAssertEqual(reloaded.choice(for: .claude), .avatar(.dot))
+        XCTAssertEqual(reloaded.choice(for: .codex), .theme)
+        XCTAssertEqual(reloaded.choice(for: .devin), .mascot(.devin))
         settings.setEnabled(false)
-        XCTAssertNil(settings.avatar(for: .claude))
+        XCTAssertEqual(settings.choice(for: .claude), .theme)
     }
 }

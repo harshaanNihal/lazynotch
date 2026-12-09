@@ -38,6 +38,15 @@ enum GlowStyle: String, Codable, CaseIterable, Equatable, Sendable {
     case off
     case soft
     case bright
+
+    /// How much of the mood glow shows.
+    var strength: Double {
+        switch self {
+        case .off: 0
+        case .soft: 1
+        case .bright: 1.4
+        }
+    }
 }
 
 enum ThemeFontDesign: String, Codable, CaseIterable, Equatable, Sendable {
@@ -102,8 +111,6 @@ enum AccentChoice: String, Codable, CaseIterable, Equatable, Sendable {
         case .orchid: Color(red: 245.0 / 255.0, green: 176.0 / 255.0, blue: 236.0 / 255.0)  // #f5b0ec
         }
     }
-
-    var ink: Color { fill }
 
     func resolved(for colorScheme: ColorScheme?, on ground: Color) -> (fill: Color, ink: Color) {
         switch colorScheme {

@@ -1,101 +1,8 @@
 import SwiftUI
 
-/// Display names for the customize choices. Voice is deliberately absent from the section:
-/// no view reads `ThemeStore.resolved.voice` yet, so a control would do nothing.
-extension AvatarStyle {
-    var label: String {
-        switch self {
-        case .glow: String(localized: "Glow")
-        case .orb: String(localized: "Orb")
-        case .monogram: String(localized: "Monogram")
-        case .dot: String(localized: "Dot")
-        case .sunDisc: String(localized: "Sun disc")
-        }
-    }
-}
-extension ThemeFontDesign {
-    var label: String {
-        switch self {
-        case .rounded: String(localized: "Rounded")
-        case .system: String(localized: "System")
-        case .serif: String(localized: "Serif")
-        case .monospaced: String(localized: "Mono")
-        }
-    }
-}
-extension CornerStyle {
-    var label: String {
-        switch self {
-        case .round: String(localized: "Round")
-        case .soft: String(localized: "Soft")
-        case .square: String(localized: "Square")
-        }
-    }
-}
-extension MotionStyle {
-    var label: String {
-        switch self {
-        case .lively: String(localized: "Lively")
-        case .calm: String(localized: "Calm")
-        case .still: String(localized: "Still")
-        }
-    }
-}
-extension GlowStyle {
-    var label: String {
-        switch self {
-        case .off: String(localized: "Off")
-        case .soft: String(localized: "Soft")
-        case .bright: String(localized: "Bright")
-        }
-    }
-}
-extension AccentChoice {
-    var label: String {
-        switch self {
-        case .lime: String(localized: "Lime")
-        case .mint: String(localized: "Mint")
-        case .glacier: String(localized: "Glacier")
-        case .lilac: String(localized: "Lilac")
-        case .orchid: String(localized: "Orchid")
-        }
-    }
-}
-
-extension ThemePack {
-    /// The font choice this pack's typography corresponds to, for the "Default (...)" hint.
-    var fontLabel: String {
-        if let family = typography.customFamily { return family }
-        return ThemeFontDesign.allCases.first { $0.fontDesign == typography.design }?.label ?? String(localized: "System")
-    }
-
-    /// This pack as it would look with `overrides`, for the gallery card; never touches the live theme.
-    func applying(_ overrides: ThemeOverrides) -> ThemePack {
-        let theme = ResolvedTheme.resolve(pack: self, overrides: overrides)
-        return ThemePack(
-            id: id, displayName: displayName, palette: theme.palette, typography: theme.typography,
-            avatar: theme.avatar, corners: theme.corners, motion: theme.motion, voice: theme.voice, glow: theme.glow,
-            colorScheme: colorScheme
-        )
-    }
-
-    /// A copy that draws with `style`, so GlowPet can preview an avatar without touching the live theme.
-    func previewing(_ style: AvatarStyle, palette: ThemePalette) -> ThemePack {
-        ThemePack(
-            id: id, displayName: displayName, palette: palette, typography: typography,
-            avatar: style, corners: corners, motion: motion, voice: voice, glow: glow,
-            colorScheme: colorScheme
-        )
-    }
-}
-
 struct ThemeCustomizeSection: View {
     /// The overrides a hovered option would make; the gallery's selected card draws them. Never committed.
     @Binding var pending: ThemeOverrides?
-
-    init(pending: Binding<ThemeOverrides?> = .constant(nil)) {
-        _pending = pending
-    }
 
     var body: some View {
         let store = ThemeStore.shared
@@ -112,7 +19,7 @@ struct ThemeCustomizeSection: View {
                 title: "Avatar", defaultName: pack.avatar.label, options: AvatarStyle.allCases,
                 field: \.avatar, pending: $pending, name: { $0.label },
                 leading: { style in
-                    AnyView(GlowPet(mood: .working, size: 16, pack: pack.previewing(style, palette: live.palette), label: "A"))
+                    AnyView(GlowPet(mood: .working, size: 16, theme: live.withAvatar(style), label: "A"))
                 }
             )
 
@@ -142,7 +49,7 @@ struct ThemeCustomizeSection: View {
                 field: \.glow, pending: $pending, name: { $0.label }
             )
 
-            ThemeColorsSection()
+            ThemeColoursSection()
 
             if !store.overrides.isEmpty {
                 Button("Reset to \(pack.displayName) defaults") {

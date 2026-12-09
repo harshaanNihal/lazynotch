@@ -54,7 +54,7 @@ struct MascotSettingsView: View {
                 .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
                 .padding(.top, 4)
             ForEach(AvatarStyle.allCases, id: \.self) { style in
-                option(name: style.label, isSelected: current == .avatar(style), preview: GlowPet(mood: .working, size: 22, pack: ThemeStore.shared.currentPack.previewing(style, palette: ThemeStore.shared.resolved.palette), label: "A")) {
+                option(name: style.label, isSelected: current == .avatar(style), preview: GlowPet(mood: .working, size: 22, theme: ThemeStore.shared.resolved.withAvatar(style), label: "A")) {
                     settings.setChoice(.avatar(style), for: slot)
                 }
             }

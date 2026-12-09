@@ -6,7 +6,7 @@ enum FernPaperGrain {
     static let tile: CGImage? = makeTile(size: 128, seed: 0x5EED_F3A7)
 
     static func isEnabled(_ theme: ResolvedTheme) -> Bool {
-        theme.packId == "fern" && !ThemeStore.shared.increaseContrast
+        theme.packId == ThemePack.fern.id && !ThemeStore.shared.increaseContrast
     }
 
     /// Horizontal fibres plus fine speckle, wrapped at the edges so tiles join seamlessly.
