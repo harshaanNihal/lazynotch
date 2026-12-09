@@ -104,6 +104,15 @@ final class PermissionPolicyTests: XCTestCase {
             Case(label: "diskutil erase", tool: "Bash", toolInput: ["command": "diskutil eraseDisk APFS Test disk9"], expected: .danger),
             Case(label: "launchctl", tool: "Bash", toolInput: ["command": "launchctl unload foo.plist"], expected: .danger),
             Case(label: "redirect /dev/", tool: "Bash", toolInput: ["command": "echo x > /dev/null"], expected: .danger),
+            Case(label: "DROP TABLE", tool: "Bash", toolInput: ["command": "psql -c \"DROP TABLE users\""], expected: .danger),
+            Case(label: "drop table lowercase", tool: "Bash", toolInput: ["command": "sqlite3 app.db drop table users"], expected: .danger),
+            Case(label: "DROP DATABASE", tool: "Bash", toolInput: ["command": "psql -c \"DROP DATABASE app\""], expected: .danger),
+            Case(label: "DROP SCHEMA", tool: "Bash", toolInput: ["command": "psql -c \"DROP SCHEMA public CASCADE\""], expected: .danger),
+            Case(label: "TRUNCATE TABLE", tool: "Bash", toolInput: ["command": "psql -c \"TRUNCATE TABLE users\""], expected: .danger),
+            Case(label: "bare TRUNCATE statement", tool: "Bash", toolInput: ["command": "psql -c \"truncate users\""], expected: .danger),
+            Case(label: "terraform destroy", tool: "Bash", toolInput: ["command": "terraform destroy -auto-approve"], expected: .danger),
+            Case(label: "kubectl delete", tool: "Bash", toolInput: ["command": "kubectl delete pod web-1"], expected: .danger),
+            Case(label: "docker system prune", tool: "Bash", toolInput: ["command": "docker system prune -af"], expected: .danger),
         ]
 
         XCTAssertGreaterThanOrEqual(cases.count, 35)
@@ -133,6 +142,38 @@ final class PermissionPolicyTests: XCTestCase {
             )
             XCTAssertEqual(result.risk, .review, "Forbidden character \(ch.debugDescription) did not force .review")
         }
+    }
+
+    func testHarmlessMentionsOfDropAndTruncateInPathsAreNotDanger() {
+        // Choice: the SQL phrases match only as words (spaces), so file and directory names do not trigger them.
+        // A `truncate` followed by a flag is the shell command, not SQL.
+        let commands = [
+            "cat db/drop-table-notes.md",
+            "ls drop_table_migrations",
+            "cat src/drop_table.swift",
+            "truncate -s 0 build.log",
+        ]
+        for command in commands {
+            let result = PermissionRisk.classify(
+                tool: "Bash",
+                toolInput: ["command": command],
+                cwd: cwd,
+                home: home
+            )
+            XCTAssertNotEqual(result.risk, .danger, "Harmless command flagged as danger: \(command)")
+        }
+    }
+
+    func testGrepForSqlPhraseIsDangerByDesign() {
+        // Choice: a command that merely contains the phrase is danger, the same as existing entries
+        // (e.g. `echo sudo`). Being conservative costs one extra approval, never a silent destructive run.
+        let result = PermissionRisk.classify(
+            tool: "Bash",
+            toolInput: ["command": "grep -rn \"DROP TABLE\" migrations"],
+            cwd: cwd,
+            home: home
+        )
+        XCTAssertEqual(result.risk, .danger)
     }
 
     func testFindDeleteIsNeverSafe() {
