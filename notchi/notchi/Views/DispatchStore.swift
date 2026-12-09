@@ -14,7 +14,7 @@ nonisolated enum DispatchStep: Sendable {
     }
 }
 
-/// The Dispatch page's state. It lives here rather than in the view so a typed task, the folder and profile,
+/// Dispatch's state, behind the prompt line's agent mode. It lives here rather than in the view so a typed task, the folder and profile,
 /// and a dispatch in flight survive the panel collapsing or another tab being selected.
 @MainActor
 @Observable
@@ -46,9 +46,11 @@ final class DispatchStore {
     var startDisabledReason: String {
         if trimmedTask.isEmpty { return String(localized: "Type what the agent should do") }
         if directory == nil { return String(localized: "Choose a folder") }
-        if accountKey == nil { return String(localized: "Choose a profile") }
+        if accountKey == nil { return accounts.isEmpty ? Self.noProfileNote : String(localized: "Choose a profile") }
         return ""
     }
+
+    static var noProfileNote: String { String(localized: "Turn a Claude profile on in Settings to dispatch.") }
 
     var isInGitRepository: Bool {
         guard let directory else { return false }

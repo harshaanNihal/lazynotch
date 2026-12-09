@@ -12,6 +12,12 @@ struct PanelPageTabs: View {
     static func summaryUsesNeedsYouColor(needsYouCount: Int) -> Bool {
         needsYouCount > 0
     }
+
+    /// Rewrite and Dispatch share one prompt-line tab; it shows while either can work, named for what it does.
+    static func promptTabTitle(showRewrite: Bool, showDispatch: Bool, canDispatch: Bool) -> LocalizedStringKey? {
+        if showRewrite { return "Rewrite" }
+        return showDispatch && canDispatch ? "Dispatch" : nil
+    }
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
@@ -23,9 +29,14 @@ struct PanelPageTabs: View {
     private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
         var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
         if showDay { tabs.append((.planner, "Day")) }
-        if showClips { tabs.append((.clips, "Clips")) }
-        if showRewrite { tabs.append((.ask, "Rewrite")) }
-        if showDispatch, HerdrService.isAvailable || TmuxService.shared.isAvailable { tabs.append((.dispatch, "Dispatch")) }
+        if showClips { tabs.append((.clips, "Screens")) }
+        if let title = Self.promptTabTitle(
+            showRewrite: showRewrite,
+            showDispatch: showDispatch,
+            canDispatch: HerdrService.isAvailable || TmuxService.shared.isAvailable
+        ) {
+            tabs.append((.ask, title))
+        }
         return tabs
     }
 
@@ -36,6 +47,7 @@ struct PanelPageTabs: View {
                     title: tab.title,
                     isSelected: tab.page == selection,
                     showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
+                    springsOpen: tab.page == nil && selection != nil,
                     namespace: tabWell
                 ) {
                     onSelect(tab.page)
@@ -70,10 +82,15 @@ private struct PanelPageTab: View {
     let title: LocalizedStringKey
     let isSelected: Bool
     var showsDot = false
+    /// Fleet opens under a dragged screenshot, so it can be dropped on a creature.
+    var springsOpen = false
     let namespace: Namespace.ID
     let action: () -> Void
     @State private var isHovered = false
+    @State private var isSpringTarget = false
+    @State private var springTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
             let tabShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale))
@@ -98,10 +115,30 @@ private struct PanelPageTab: View {
                     }
                 }
                 .contentShape(tabShape)
+                .overlay {
+                    if isSpringTarget {
+                        tabShape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1)
+                    }
+                }
             }
         .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
+        .dropDestination(for: URL.self) { _, _ in false } isTargeted: { springOpen(isOver: $0) }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(showsDot ? String(localized: "new") : "")
+    }
+
+    /// A short dwell, as a Dock folder has, so a drag only passing over doesn't switch pages; instant under Reduce Motion.
+    private func springOpen(isOver: Bool) {
+        springTask?.cancel()
+        isSpringTarget = isOver && springsOpen
+        guard isSpringTarget else { return }
+        let dwells = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion) != nil
+        springTask = Task { @MainActor in
+            if dwells { try? await Task.sleep(for: .milliseconds(400)) }
+            guard !Task.isCancelled else { return }
+            isSpringTarget = false
+            action()
+        }
     }
 }

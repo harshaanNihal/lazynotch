@@ -40,7 +40,7 @@ struct ClipsView: View {
     }
 
     private var emptyState: some View {
-        Text("Screenshots you take show up here. Drag one into a terminal to give it to an agent.")
+        Text("Screenshots you take show up here. Drag one onto an agent on the Fleet tab, or into a terminal, to give it to that agent.")
             .panelFont(size: 12)
             .foregroundColor(TerminalColors.secondaryText)
             .multilineTextAlignment(.center)
@@ -105,6 +105,14 @@ private struct ClipCell: View {
                             .foregroundColor(TerminalColors.dimmedText)
                     }
                 }
+                // Rests under a ground veil so a white capture can't outshine the panel; hover lifts it.
+                .overlay {
+                    if thumbnail != nil {
+                        NightPalette.ground.opacity(isHovered ? 0 : 0.12)
+                            .animation(motion, value: isHovered)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .overlay {
                     if isCopied {
                         ZStack {
@@ -141,7 +149,7 @@ private struct ClipCell: View {
         .focusable()
         .onKeyPress(.return) { copyFile(); return .handled }
         .onKeyPress(.space) { copyFile(); return .handled }
-        .help(String(localized: "Click to copy · drag into a terminal") + "\n" + clip.name)
+        .help(String(localized: "Click to copy · drag onto an agent or into a terminal") + "\n" + clip.name)
         .onDrag {
             NSItemProvider(object: clip.url as NSURL)
         }
@@ -149,7 +157,7 @@ private struct ClipCell: View {
             Button(String(localized: "Copy path"), action: copyPath)
             Button(String(localized: "Show in Finder"), action: showInFinder)
             Divider()
-            Button(String(localized: "Remove from Clips"), action: onRemove)
+            Button(String(localized: "Hide from Screens"), action: onRemove)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
@@ -157,7 +165,7 @@ private struct ClipCell: View {
         .accessibilityAction(named: String(localized: "Copy"), copyFile)
         .accessibilityAction(named: String(localized: "Copy path"), copyPath)
         .accessibilityAction(named: String(localized: "Show in Finder"), showInFinder)
-        .accessibilityAction(named: String(localized: "Remove from Clips"), onRemove)
+        .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
         .task(id: clip.url) {
             if let cached = ThumbnailCache.images.object(forKey: clip.url as NSURL) {
                 thumbnail = cached

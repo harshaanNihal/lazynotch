@@ -268,7 +268,7 @@ struct PrivacySettingsView: View {
     }
 
     private var clipsRow: some View {
-        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Clips section.", accessibilityLabel: "Reads your screenshot folder", showsStateText: true, isOn: showClips, action: toggleClips)
+        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Screens section.", accessibilityLabel: "Reads your screenshot folder", showsStateText: true, isOn: showClips, action: toggleClips)
     }
 
     private var calendarRow: some View {
