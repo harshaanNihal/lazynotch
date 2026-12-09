@@ -58,6 +58,9 @@ final class PlannerStore {
     private(set) var remindersAccess: EventKitAccess
     private(set) var events: [PlannerEvent] = []
     private(set) var tasks: [PlannerTask] = []
+    /// Whether each reminder a Notes "→" line points at is completed; a deleted reminder has no entry.
+    private(set) var linkedCompletion: [String: Bool] = [:]
+    private var linkedIds: Set<String> = []
 
     private struct RolledReminderSnapshot {
         let id: String
@@ -116,6 +119,11 @@ final class PlannerStore {
 
     @discardableResult
     func addTask(title: String) -> TaskPhrase? {
+        addReminder(title: title)?.phrase
+    }
+
+    /// Adds a task and returns its reminder's `calendarItemIdentifier`, so a Notes line can follow it.
+    func addReminder(title: String) -> (phrase: TaskPhrase, id: String)? {
         let phrase = TaskPhrase.parse(title)
         guard !phrase.title.isEmpty, remindersAccess == .granted else { return nil }
         guard let calendar = eventStore.defaultCalendarForNewReminders() else {
@@ -136,7 +144,34 @@ final class PlannerStore {
             return nil
         }
         scheduleReload()
-        return phrase
+        return (phrase, reminder.calendarItemIdentifier)
+    }
+
+    func watchLinkedReminders(_ ids: Set<String>) {
+        guard ids != linkedIds else { return }
+        linkedIds = ids
+        resolveLinkedReminders()
+    }
+
+    /// Completed reminders leave the incomplete fetch, so linked ones are looked up one by one.
+    private func resolveLinkedReminders() {
+        var result: [String: Bool] = [:]
+        if remindersAccess == .granted {
+            for id in linkedIds {
+                if let reminder = eventStore.calendarItem(withIdentifier: id) as? EKReminder {
+                    result[id] = reminder.isCompleted
+                }
+            }
+        }
+        if result != linkedCompletion { linkedCompletion = result }
+    }
+
+    func openReminder(id: String) {
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        if let url = URL(string: "x-apple-reminderkit://REMCDReminder/\(encoded)"), NSWorkspace.shared.open(url) {
+            return
+        }
+        openReminders()
     }
 
     func rollUnfinishedToTomorrow() -> Int {
@@ -232,6 +267,7 @@ final class PlannerStore {
         } else {
             completedTasks[id] = nil
         }
+        resolveLinkedReminders()
     }
 
     func openInCalendar(_ event: PlannerEvent) {
@@ -267,6 +303,7 @@ final class PlannerStore {
         let now = Date()
         events = calendarAccess == .granted ? fetchTodayEvents(now: now) : []
 
+        resolveLinkedReminders()
         guard remindersAccess == .granted else {
             tasks = []
             return

@@ -632,19 +632,31 @@ private struct PlannerFocusView: View {
 
 private struct PlannerNotesView: View {
     @Bindable private var notes = PlannerNotes.shared
-    @State private var selection: TextSelection?
+    private let store = PlannerStore.shared
     @State private var failedHint: String?
+    @State private var ticks: [NotesTaskTick] = []
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TextEditor(text: $notes.text, selection: $selection)
-            .accessibilityLabel(String(localized: "Notes"))
-            .scrollContentBackground(.hidden)
-            .panelFont(size: 13)
-            .foregroundColor(TerminalColors.primaryText)
+        let linked = PlannerNotes.linkedLines(in: notes.text, links: notes.taskLinks)
+        let resolved = ThemeStore.shared.resolved
+        NotesTextView(
+            text: $notes.text,
+            linkedLines: linked,
+            doneIds: Set(store.linkedCompletion.filter(\.value).keys),
+            font: resolved.typography.nsFont(size: 13 * PanelTypography.fontScale(panelScale: panelScale)),
+            textColor: NSColor(TerminalColors.primaryText),
+            linkColor: NSColor(TerminalColors.secondaryText),
+            accessibilityLabel: String(localized: "Notes"),
+            onCommandReturn: convertLineToTask,
+            onOpenReminder: store.openReminder,
+            onTicks: { ticks = $0 }
+        )
             .padding(6)
             .overlay(alignment: .topLeading) {
                 if notes.text.isEmpty {
-                    Text(PlannerStore.shared.remindersAccess == .granted
+                    Text(store.remindersAccess == .granted
                          ? "Jot something down. Press ⌘↩ to turn a line into a task."
                          : "Jot something down.")
                         .panelFont(size: 13)
@@ -654,6 +666,7 @@ private struct PlannerNotesView: View {
                         .allowsHitTesting(false)
                 }
             }
+            .overlay(alignment: .topLeading) { doneTicks }
             .overlay(alignment: .bottomLeading) {
                 if let failedHint {
                     Text(failedHint)
@@ -666,32 +679,44 @@ private struct PlannerNotesView: View {
             }
             .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
             .onChange(of: notes.text) { _, _ in failedHint = nil }
-            .onKeyPress(.return, phases: .down) { press in
-                guard press.modifiers.contains(.command) else { return .ignored }
-                return convertCurrentLineToTask() ? .handled : .ignored
-            }
+            .onChange(of: linked.map(\.reminderId), initial: true) { _, ids in store.watchLinkedReminders(Set(ids)) }
             .onDisappear(perform: notes.saveNow)
     }
 
-    private func convertCurrentLineToTask() -> Bool {
-        let caret: String.Index
-        if case .selection(let range) = selection?.indices {
-            caret = range.lowerBound
-        } else {
-            caret = notes.text.endIndex
+    /// A tick after each "→" line whose reminder is done; it pops in, or simply appears under Reduce Motion and Still.
+    private var doneTicks: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(ticks) { tick in
+                Image(systemName: "checkmark")
+                    .panelIcon(size: 9, weight: .bold)
+                    .foregroundColor(NightPalette.glowInk)
+                    .frame(width: 12 * panelScale, height: 12 * panelScale)
+                    .offset(x: tick.point.x + 3 * panelScale, y: tick.point.y - 6 * panelScale)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    .accessibilityLabel(String(localized: "\(tick.title) is done in Reminders"))
+            }
         }
-        guard let extraction = PlannerNotes.extractTaskFromLine(in: notes.text, at: caret) else {
-            return false
+        .padding(6)
+        .clipped()
+        .allowsHitTesting(false)
+        .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: ticks.map(\.id))
+    }
+
+    private func convertLineToTask(caret offset: Int) -> NotesCommandReturn {
+        let text = notes.text
+        let caret = String.Index(utf16Offset: min(offset, text.utf16.count), in: text)
+        guard let extraction = PlannerNotes.extractTaskFromLine(in: text, at: caret) else {
+            return .ignored
         }
-        guard PlannerStore.shared.addTask(title: extraction.taskTitle) != nil else {
-            failedHint = PlannerStore.shared.remindersAccess == .granted
+        guard let added = store.addReminder(title: extraction.taskTitle) else {
+            failedHint = store.remindersAccess == .granted
                 ? String(localized: "Couldn't save the task. Check Reminders and try again.")
                 : String(localized: "Allow Reminders in Day › Today to make tasks.")
-            return true
+            return .handled
         }
-        notes.text = extraction.newText
-        selection = TextSelection(insertionPoint: extraction.newCaret)
-        return true
+        notes.link(line: extraction.taskTitle, toReminder: added.id)
+        return .replaced(text: extraction.newText, caret: extraction.newCaret.utf16Offset(in: extraction.newText))
     }
 }
 

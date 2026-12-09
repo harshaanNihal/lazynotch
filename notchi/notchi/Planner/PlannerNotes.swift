@@ -22,6 +22,9 @@ final class PlannerNotes {
         }
     }
 
+    /// Reminder ids for "→" lines, keyed by the line's text after the arrow; kept beside the notes, not in them.
+    private(set) var taskLinks: [String: String]
+
     private let fileURL: URL
     private var hasUnsavedChanges = false
     private var saveTask: Task<Void, Never>?
@@ -37,6 +40,8 @@ final class PlannerNotes {
             logger.error("Failed to read planner notes: \(error.localizedDescription, privacy: .public)")
             text = ""
         }
+        taskLinks = (try? Data(contentsOf: Self.linksURL(for: fileURL)))
+            .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification,
             object: nil,
@@ -45,6 +50,24 @@ final class PlannerNotes {
             MainActor.assumeIsolated {
                 self?.saveNow()
             }
+        }
+    }
+
+    private static func linksURL(for fileURL: URL) -> URL {
+        fileURL.deletingPathExtension().appendingPathExtension("links.json")
+    }
+
+    func link(line: String, toReminder id: String) {
+        taskLinks[line] = id
+        saveLinks()
+    }
+
+    private func saveLinks() {
+        do {
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(taskLinks).write(to: Self.linksURL(for: fileURL), options: .atomic)
+        } catch {
+            logger.error("Failed to save planner note links: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -64,6 +87,11 @@ final class PlannerNotes {
             )
             try text.write(to: fileURL, atomically: true, encoding: .utf8)
             hasUnsavedChanges = false
+            let kept = taskLinks.filter { line, _ in text.contains(line) }
+            if kept.count != taskLinks.count {
+                taskLinks = kept
+                saveLinks()
+            }
         } catch {
             logger.error("Failed to save planner notes: \(error.localizedDescription, privacy: .public)")
         }
@@ -73,6 +101,33 @@ final class PlannerNotes {
         let newText: String
         let taskTitle: String
         let newCaret: String.Index
+    }
+
+    nonisolated struct LinkedLine: Equatable, Sendable {
+        /// The "→" glyph, as an NSString range for the editor.
+        let arrow: NSRange
+        /// The line without its line break.
+        let line: NSRange
+        let title: String
+        let reminderId: String
+    }
+
+    /// Every "→ " line whose text has a linked reminder.
+    nonisolated static func linkedLines(in text: String, links: [String: String]) -> [LinkedLine] {
+        guard !links.isEmpty else { return [] }
+        let string = text as NSString
+        var result: [LinkedLine] = []
+        string.enumerateSubstrings(in: NSRange(location: 0, length: string.length), options: .byLines) { line, lineRange, _, _ in
+            guard let line else { return }
+            let indent = line.prefix { $0 == " " || $0 == "\t" }
+            let rest = line.dropFirst(indent.count)
+            guard rest.hasPrefix("→ ") else { return }
+            let title = rest.dropFirst(2).trimmingCharacters(in: .whitespaces)
+            guard let id = links[title] else { return }
+            let arrow = NSRange(location: lineRange.location + (indent as Substring).utf16.count, length: 1)
+            result.append(LinkedLine(arrow: arrow, line: lineRange, title: title, reminderId: id))
+        }
+        return result
     }
 
     nonisolated static func extractTaskFromLine(
