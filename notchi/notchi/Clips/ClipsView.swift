@@ -49,6 +49,10 @@ struct ClipsView: View {
     }
 }
 
+private enum ThumbnailCache {
+    static let images = NSCache<NSURL, NSImage>()
+}
+
 private struct ClipCell: View {
     private static let aspectRatio: CGFloat = 140 / 88
 
@@ -58,6 +62,7 @@ private struct ClipCell: View {
 
     @State private var thumbnail: NSImage?
     @State private var isCopied = false
+    @State private var isHovered = false
     @State private var copyResetTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -66,11 +71,26 @@ private struct ClipCell: View {
         ClipStore.relativeTime(from: clip.createdAt, to: now)
     }
 
+    private var motion: Animation? {
+        Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+    }
+
+    /// macOS names captures by date and time, which tells twelve of them apart no better than the age does.
+    // ponytail: a name holding an ISO date counts as the default; renamed files show their name.
+    private var caption: String {
+        guard clip.name.range(of: #"\d{4}-\d{2}-\d{2}"#, options: .regularExpression) != nil else { return clip.name }
+        return clip.createdAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+    }
+
+    private var spokenAge: String {
+        RelativeDateTimeFormatter().localizedString(for: clip.createdAt, relativeTo: now)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 3 * panelScale) {
             // The fixed-ratio well sets the cell's size; the thumbnail fills it from an overlay and is clipped,
             // so a wide screenshot can't push the cell past its column and over its neighbours.
-            RoundedRectangle(cornerRadius: 8 * panelScale, style: .continuous)
+            RoundedRectangle(cornerRadius: themedRadius(8 * panelScale), style: .continuous)
                 .fill(NightPalette.well)
                 .aspectRatio(Self.aspectRatio, contentMode: .fit)
                 .overlay {
@@ -78,6 +98,7 @@ private struct ClipCell: View {
                         Image(nsImage: thumbnail)
                             .resizable()
                             .scaledToFill()
+                            .transition(.opacity)
                     } else {
                         Image(systemName: "photo")
                             .panelIcon(size: 16, weight: .medium)
@@ -95,12 +116,12 @@ private struct ClipCell: View {
                         .transition(.opacity)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 8 * panelScale, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: themedRadius(8 * panelScale), style: .continuous))
 
             HStack(spacing: 4 * panelScale) {
-                Text(verbatim: clip.name)
+                Text(verbatim: caption)
                     .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
@@ -115,8 +136,12 @@ private struct ClipCell: View {
             }
         }
         .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
         .onTapGesture(perform: copyFile)
-        .help(String(localized: "Click to copy · drag into a terminal"))
+        .focusable()
+        .onKeyPress(.return) { copyFile(); return .handled }
+        .onKeyPress(.space) { copyFile(); return .handled }
+        .help(String(localized: "Click to copy · drag into a terminal") + "\n" + clip.name)
         .onDrag {
             NSItemProvider(object: clip.url as NSURL)
         }
@@ -128,18 +153,26 @@ private struct ClipCell: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(String(localized: "Screenshot, \(clip.name), \(relativeTime)"))
+        .accessibilityLabel(String(localized: "Screenshot, \(caption), \(spokenAge)"))
         .accessibilityAction(named: String(localized: "Copy"), copyFile)
+        .accessibilityAction(named: String(localized: "Copy path"), copyPath)
+        .accessibilityAction(named: String(localized: "Show in Finder"), showInFinder)
+        .accessibilityAction(named: String(localized: "Remove from Clips"), onRemove)
         .task(id: clip.url) {
+            if let cached = ThumbnailCache.images.object(forKey: clip.url as NSURL) {
+                thumbnail = cached
+                return
+            }
             let request = QLThumbnailGenerator.Request(
                 fileAt: clip.url,
-                size: CGSize(width: 140 * panelScale, height: 88 * panelScale),
-                scale: 2,
+                size: CGSize(width: 160 * panelScale, height: 100 * panelScale),
+                scale: NSScreen.main?.backingScaleFactor ?? 2,
                 representationTypes: .thumbnail
             )
             let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
-            guard !Task.isCancelled else { return }
-            thumbnail = representation?.nsImage
+            guard !Task.isCancelled, let image = representation?.nsImage else { return }
+            ThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
+            withAnimation(motion) { thumbnail = image }
         }
     }
 
@@ -159,13 +192,13 @@ private struct ClipCell: View {
 
     private func showCopiedFeedback() {
         copyResetTask?.cancel()
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+        withAnimation(motion) {
             isCopied = true
         }
         copyResetTask = Task {
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
+            withAnimation(motion) {
                 isCopied = false
             }
         }

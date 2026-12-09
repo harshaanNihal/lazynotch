@@ -144,13 +144,15 @@ struct AgentReplyField: View {
 // MARK: - Dispatch
 
 enum DispatchError: LocalizedError {
-    case herdrMissing, tabNotCreated, agentDidNotStart
+    case herdrMissing, tabNotCreated, agentDidNotStart, accountExcluded, taskNotSent
 
     var errorDescription: String? {
         switch self {
         case .herdrMissing: String(localized: "Herdr isn't installed.")
         case .tabNotCreated: String(localized: "Herdr couldn't open a tab there.")
         case .agentDidNotStart: String(localized: "Claude didn't start in the new tab.")
+        case .accountExcluded: String(localized: "This Claude profile is excluded.")
+        case .taskNotSent: String(localized: "Claude started, but the task wasn't sent. It is still in the box.")
         }
     }
 }
@@ -177,9 +179,15 @@ extension HerdrService {
     }
 
     /// Opens a Herdr tab in `directory`, starts Claude there under `account`, and hands it `task`.
-    nonisolated static func dispatch(task: String, directory: URL, account: ClaudeAccount) async throws {
+    nonisolated static func dispatch(
+        task: String,
+        directory: URL,
+        account: ClaudeAccount,
+        onStep: @Sendable (DispatchStep) -> Void = { _ in }
+    ) async throws {
         guard executablePath != nil else { throw DispatchError.herdrMissing }
-        guard !excludedKeys().contains(account.key) else { throw DispatchError.agentDidNotStart }
+        guard !excludedKeys().contains(account.key) else { throw DispatchError.accountExcluded }
+        onStep(.tab)
         var create = ["tab", "create", "--cwd", directory.path, "--label", String(task.prefix(24)), "--no-focus"]
         if let configDir = configDirEnvironment(for: account.directory, home: FileManager.default.homeDirectoryForCurrentUser) {
             create += ["--env", "CLAUDE_CONFIG_DIR=\(configDir)"]
@@ -187,11 +195,12 @@ extension HerdrService {
         guard let paneId = run(create, timeout: 5).flatMap(rootPaneId(fromTabCreate:)) else {
             throw DispatchError.tabNotCreated
         }
+        onStep(.claude)
         let name = "notchdeck-\(Int(Date().timeIntervalSince1970))"
         guard run(["agent", "start", name, "--kind", "claude", "--pane", paneId, "--timeout", "60000"], timeout: 65) != nil else {
             throw DispatchError.agentDidNotStart
         }
-        _ = run(["agent", "prompt", paneId, task], timeout: 10)
+        guard run(["agent", "prompt", paneId, task], timeout: 10) != nil else { throw DispatchError.taskNotSent }
     }
 
     nonisolated private static func excludedKeys() -> Set<String> {
