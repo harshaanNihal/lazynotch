@@ -6,6 +6,7 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.edgeFlashEnabledKey) private var edgeFlashEnabled = false
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
+    @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
 
     init(path: Binding<[SettingsScreen]> = .constant([])) {
         _path = path
@@ -45,6 +46,8 @@ struct SettingsAppearanceView: View {
             SettingsToggleRow(icon: "bolt", title: "Flash the screen edge when muted", isOn: edgeFlashEnabled, action: { edgeFlashEnabled.toggle() })
 
             SettingsToggleRow(icon: "eye.slash", title: "Hide in fullscreen apps", isOn: hideInFullscreen, action: { hideInFullscreen.toggle() })
+
+            SettingsToggleRow(icon: "text.line.first.and.arrowtriangle.forward", title: "Live ears: show agent name and status beside the notch", isOn: liveEars, action: { liveEars.toggle() })
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 

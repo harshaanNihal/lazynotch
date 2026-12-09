@@ -74,6 +74,8 @@ final class NotchPanelManager {
     private(set) var notchRect: CGRect = .zero
     private(set) var compactNotchRect: CGRect = .zero
     nonisolated static let earExtraWidth: CGFloat = 16
+    /// Extra width on each side of the closed notch while an ear readout is showing.
+    private(set) var earGrowth: CGFloat = 0
     private(set) var panelRect: CGRect = .zero
     private(set) var panelScale: CGFloat = 1
     private(set) var visibleScreenHeight: CGFloat = 0
@@ -96,7 +98,13 @@ final class NotchPanelManager {
 
     var activeCollapsedRect: CGRect {
         guard !isHiddenForFullscreen else { return .zero }
-        return isCollapsedHovered ? Self.makeCollapsedHoverRect(baseRect: collapsedBaseRect) : collapsedBaseRect
+        let rect = isCollapsedHovered ? Self.makeCollapsedHoverRect(baseRect: collapsedBaseRect) : collapsedBaseRect
+        return rect.insetBy(dx: -earGrowth, dy: 0)
+    }
+
+    func setEarGrowth(_ growth: CGFloat) {
+        guard earGrowth != growth else { return }
+        earGrowth = growth
     }
 
     var collapsedTrackingRect: CGRect {
@@ -295,6 +303,7 @@ final class NotchPanelManager {
         cancelPendingHoverCollapseTask()
         hasCursorEnteredExpandedPanel = false
         setCollapsedHovered(false)
+        setEarGrowth(0)
         isExpanded = true
         refreshIdleMode()
         notificationCenter.post(name: .notchiPanelExpansionDidChange, object: self)
