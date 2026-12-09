@@ -244,8 +244,28 @@ struct NotchContentView: View {
         }
     }
 
+    /// The fullest fresh window across all providers and Claude accounts, as the Usage limits strip lists them.
+    private var tightestWindow: UsageWindow? {
+        guard AppSettings.isUsageEnabled else { return nil }
+        let accounts = ClaudeAccountStore.shared
+        let claude = accounts.accounts.filter(\.isNotchiEnabled).map { account -> ClaudeUsageService in
+            let usageAccount = accounts.usageAccount(for: account)
+            return usageAccount == .default ? usageService : ClaudeUsageServices.shared.service(for: usageAccount)
+        }
+        return UsageWindow.tightest(
+            UsageWindow.all(
+                claude: claude.isEmpty ? [usageService] : claude,
+                codex: codexUsageService,
+                devin: devinUsageService,
+                antigravity: AntigravityUsageStore.shared
+            ),
+            preferring: ringProvider
+        )
+    }
+
     private var collapsedRingContent: CollapsedRingContent? {
-        Self.collapsedRingContent(
+        if let tightestWindow { return .percentage(tightestWindow.percentage) }
+        return Self.collapsedRingContent(
             isUsageEnabled: AppSettings.isUsageEnabled,
             provider: ringProvider,
             claudeUsage: ringClaudeUsageService.currentUsage,
@@ -759,7 +779,11 @@ struct NotchContentView: View {
 
     private func openUsageFromRing() {
         guard !isExpanded else { return }
-        usageDetailProvider = ringProvider
+        if let window = tightestWindow, case .provider(let provider) = window.source {
+            usageDetailProvider = provider
+        } else {
+            usageDetailProvider = ringProvider
+        }
         usageDetailClaudeAccountId = ClaudeUsageServices.shared.account(forSession: collapsedSpriteSession ?? activeSession)?.id
         showingUsageDetail = true
         panelManager.expand()
@@ -768,7 +792,8 @@ struct NotchContentView: View {
     @ViewBuilder
     private func ringSlot(side: NotchSide) -> some View {
         if let collapsedRingContent {
-            UsageRingView(content: collapsedRingContent, isStale: ringIsStale)
+            let window = tightestWindow
+            UsageRingView(content: collapsedRingContent, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip())
                 .opacity(isExpanded ? 0 : 1)
                 .animation(collapsedHeaderSpriteVisibilityAnimation, value: isExpanded)
                 .frame(width: sideWidth)
