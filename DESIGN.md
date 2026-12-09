@@ -162,7 +162,9 @@ The flock strip places up to five creatures on one shared baseline, each in a co
 Surfaces are flat and separate by tone: black band, night field, night well. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood. The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
 
 ### Named Rules
-**The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms Firefly Lime from beneath (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel.
+**The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms Firefly Lime from beneath (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel. Like every motion it is also skipped under the Still motion style, and in packs whose glow is off.
+
+The **edge glow** is the second exception, opt-in and off by default: a soft light pours out from under the notch and runs both ways around the screen's own outline, meeting at the bottom centre, then fades (1.8s or 3s). It lies only inside the screen edge and passes under the black notch, never over the band. Colour follows meaning: needs-you amber (the only place amber appears), fault red for a failure, and for a finish the pack's alive ink or a slowly turning spectrum of the five accent colours, which is amber-free by construction. Under Reduce Motion or Still the outline fades in and out in place. It is held during Focus except for needs-you, and limited to one burst per 3s. Settings > Appearance > Edge glow sets triggers, colour, intensity, thickness, duration and screens.
 
 **The Length Is Time Rule.** A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%.
 
@@ -251,6 +253,8 @@ Each pack names an avatar style, and every style carries mood by shape as well a
 - **Dot** (Minimal Mono): solid when working, a hollow ring when idle, small and dim asleep, larger with the badge when it needs you.
 - **Sun disc** (Neo Mirai): a disc cut by three bands across its lower half, with the dot's mood cues.
 - **Monogram** (Lab): a square or rounded tile holding the agent's first letter, full ink when working or needing you, dimmed at rest.
+
+Resting reads by form in every style: the glow creature's asleep body settles lower, the orb's idle form is a flat pebble without highlight and its asleep form is smaller, the monogram's resting tile is outlined (asleep smaller still), and same-letter sessions read "N1", "N2". The needs-you badge carries a 1pt knockout ring in the surface colour so it never fuses with the body at 15pt.
 
 Glow strength is off, soft or bright (1.4x). Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option follows the pack. Picking another pack clears the overrides. Voice has no control yet because nothing reads it.
 
