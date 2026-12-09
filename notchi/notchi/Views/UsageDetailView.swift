@@ -579,7 +579,7 @@ struct UsageDetailView: View {
                             Circle().fill(entry.source.dotColor).frame(width: 6 * panelScale, height: 6 * panelScale)
                             Text(entry.isWeekly
                                  ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
-                                 : String(localized: "\(entry.source.displayName) \(entry.percentage)%"))
+                                 : String(localized: "\(entry.name) \(entry.percentage)%"))
                                 .foregroundColor(TerminalColors.secondaryText)
                         }
                         .padding(.vertical, 4)
