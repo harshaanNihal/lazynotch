@@ -11,11 +11,14 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 app="$root/build/Build/Products/Release/notchi.app"
 identity=-
+# The build number is the commit count, so every new build installs with a higher number and nothing is committed to bump it.
+build_number="$(git -C "$root" rev-list --count HEAD)"
 security find-certificate -c "NotchDeck Local Dev" >/dev/null 2>&1 && identity="NotchDeck Local Dev"
 
 xcodebuild -project "$root/notchi/notchi.xcodeproj" -scheme notchi -configuration Release \
   -derivedDataPath "$root/build" \
   CODE_SIGN_IDENTITY="$identity" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO \
+  CURRENT_PROJECT_VERSION="$build_number" \
   build > "$root/build.log" 2>&1 || { grep -E "error:" "$root/build.log" | head -20; echo "build failed, see build.log" >&2; exit 1; }
 codesign --verify --deep --strict "$app"
 echo "built $app (signed: $identity)"
