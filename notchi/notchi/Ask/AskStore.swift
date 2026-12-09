@@ -7,7 +7,7 @@ private let logger = Logger(subsystem: "com.ruban.notchi", category: "AskStore")
 nonisolated enum AskPhase: Equatable, Sendable {
     case idle
     case running
-    case done(String)
+    case done
     case failed(String)
 }
 
@@ -93,10 +93,8 @@ final class AskStore {
         isAgentMode = false
         let truncated = String(text.prefix(Self.maxSourceLength))
         guard truncated != sourceText else { return }
-        cancel()
+        resetChat()
         sourceText = truncated
-        turns = []
-        phase = .idle
     }
 
     /// Cmd+1…9: loads that clipboard history entry, but only while the Rewrite page is on screen.
@@ -198,13 +196,8 @@ final class AskStore {
 
     /// The task after a leading `> agent`, or nil when the line doesn't start with it.
     nonisolated static func agentTask(in line: String) -> String? {
-        var rest = Substring(line).drop(while: \.isWhitespace)
-        guard rest.first == ">" else { return nil }
-        rest = rest.dropFirst().drop(while: \.isWhitespace)
-        guard rest.prefix(5).lowercased() == "agent" else { return nil }
-        rest = rest.dropFirst(5)
-        guard rest.first?.isWhitespace ?? true else { return nil }
-        return String(rest.drop(while: \.isWhitespace))
+        guard let (verb, rest) = RewriteCommand.split(line), verb == "agent" else { return nil }
+        return rest
     }
 
     /// Typing `> agent` turns the line into Dispatch's, carrying anything after it over as the task.
@@ -218,9 +211,7 @@ final class AskStore {
 
     /// Clears the chat but keeps the source.
     func newChat() {
-        cancel()
-        turns = []
-        phase = .idle
+        resetChat()
         requestFocus()
     }
 
@@ -234,7 +225,10 @@ final class AskStore {
                 phase = .failed(String(localized: "Allow Reminders on the Day tab to add tasks."))
                 return
             }
-            PlannerStore.shared.addTask(title: title)
+            guard PlannerStore.shared.addTask(title: title) != nil else {
+                phase = .failed(String(localized: "Couldn't save the task. Check Reminders and try again."))
+                return
+            }
             note = String(localized: "Added to Reminders: \(title)")
         case .focus(let minutes):
             FocusTimer.shared.start(.focus, duration: TimeInterval(minutes * 60))
@@ -276,15 +270,18 @@ final class AskStore {
     }
 
     func clearSource() {
-        cancel()
+        resetChat()
         sourceText = ""
+    }
+
+    private func resetChat() {
+        cancel()
         turns = []
         phase = .idle
     }
 
     private func start(_ request: ClaudeAskRequest, asking: String, typed: Bool = false) {
         cancel()
-        runGeneration &+= 1
         let generation = runGeneration
         pendingRequest = asking
         lastRequest = (request, asking, typed)
@@ -292,9 +289,9 @@ final class AskStore {
         isShowingCopied = false
         let runner = runner
         runTask = Task { [weak self] in
-            let outcome: AskPhase?
+            let outcome: Result<String, Error>?
             do {
-                outcome = .done(try await runner(request) { text in
+                outcome = .success(try await runner(request) { text in
                     Task { @MainActor [weak self] in
                         guard let self, self.runGeneration == generation, self.phase == .running else { return }
                         self.partialReply = text
@@ -304,21 +301,20 @@ final class AskStore {
                 outcome = nil
             } catch {
                 logger.error("Ask failed: \(error.localizedDescription, privacy: .public)")
-                outcome = .failed(error.localizedDescription)
+                outcome = .failure(error)
             }
             guard let self, self.runGeneration == generation, let outcome else { return }
             switch outcome {
-            case .done(let reply):
+            case .success(let reply):
                 self.turns.append(AskTurn(request: asking, reply: reply, isTyped: typed))
                 AccessibilityNotification.Announcement(String(localized: "Reply ready")).post()
-            case .failed(let message):
-                AccessibilityNotification.Announcement(message).post()
-            default:
-                break
+                self.phase = .done
+            case .failure(let error):
+                AccessibilityNotification.Announcement(error.localizedDescription).post()
+                self.phase = .failed(error.localizedDescription)
             }
             self.pendingRequest = nil
             self.partialReply = ""
-            self.phase = outcome
             self.runTask = nil
         }
     }

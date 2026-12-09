@@ -76,18 +76,8 @@ struct DispatchControls: View {
                 LaunchLine(progress: progress)
             }
             if let status = store.status {
-                if store.statusIsError {
-                    if store.progress?.failure == nil {
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .panelIcon(size: 10, weight: .semibold)
-                                .accessibilityHidden(true)
-                            Text(status)
-                        }
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.red)
-                    }
-                } else {
+                // A failed run shows its error on the launch line.
+                if !store.statusIsError {
                     HStack(spacing: 6 * panelScale) {
                         if store.hatch != nil { HatchCreature(session: hatched) }
                         Text(status)

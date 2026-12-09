@@ -20,7 +20,7 @@ struct AskView: View {
     }
 
     private var canDispatch: Bool {
-        showDispatch && (HerdrService.isAvailable || TmuxService.shared.isAvailable)
+        showDispatch && DispatchBackend.current != nil
     }
 
     /// With Rewrite off the page is Dispatch alone, so every line is an agent's task.
@@ -45,16 +45,12 @@ struct AskView: View {
                 if isAgentLine {
                     DispatchControls()
                         .padding(.top, 3 * panelScale)
-                    Text(HerdrService.isAvailable
-                        ? String(localized: "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
-                        : String(localized: "Opens a tmux window in the folder, starts Claude under the profile, and sends the task."))
+                    Text((DispatchBackend.current ?? .tmux).opensNote)
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                         .padding(.horizontal, 8 * panelScale)
                 } else {
-                    Text(store.commandNote ?? (canDispatch
-                        ? String(localized: "> agent <task>  ·  > task <text>  ·  > focus <minutes>  ·  > open <url>")
-                        : String(localized: "> task <text>  ·  > focus <minutes>  ·  > open <url>")))
+                    Text(store.commandNote ?? RewriteCommand.hint(canDispatch: canDispatch))
                         .panelFont(size: 10)
                         .foregroundColor(store.commandNote == nil ? TerminalColors.dimmedText : TerminalColors.secondaryText)
                         .lineLimit(1)
@@ -209,8 +205,6 @@ struct AskView: View {
 
 private struct AskSourceCard: View {
     @Environment(\.panelScale) private var panelScale
-    // Shows the whole source in practice while never laying out an unbounded string.
-    private static let previewLength = 20_000
 
     let store: AskStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -241,7 +235,7 @@ private struct AskSourceCard: View {
                 }
 
                 ScrollView {
-                    Text(String(store.sourceText.prefix(Self.previewLength)))
+                    Text(store.sourceText)
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
                         .textSelection(.enabled)
@@ -538,8 +532,8 @@ private struct AskThread: View {
             .onChange(of: store.turns.count) {
                 isChangesPinned = false
                 changes = nil
+                scrollToBottom(proxy)
             }
-            .onChange(of: store.turns.count) { scrollToBottom(proxy) }
             .onChange(of: store.pendingRequest) { scrollToBottom(proxy) }
             // Per chunk, so no animation: a spring per token would chase the text.
             .onChange(of: store.partialReply) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
