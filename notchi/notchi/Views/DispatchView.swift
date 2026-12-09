@@ -159,7 +159,7 @@ private struct RingCheckboxStyle: ToggleStyle {
                 configuration.label
                     .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText)
             }
-            .contentShape(Rectangle())
+            .widenHitArea(h: 4, v: 4)
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }

@@ -24,6 +24,7 @@ struct ClipsView: View {
                                 ClipCell(
                                     clip: clip,
                                     now: context.date,
+                                    isFocused: focusedClipURL == clip.url,
                                     quickLook: quickLook,
                                     onHoverChanged: { isHovered in
                                         quickLook.setHoveredClip(clip.url, isHovered: isHovered)
@@ -81,6 +82,7 @@ private struct ClipCell: View {
 
     let clip: Clip
     let now: Date
+    let isFocused: Bool
     let quickLook: ClipQuickLookController
     let onHoverChanged: (Bool) -> Void
     let onQuickLook: () -> Void
@@ -92,6 +94,8 @@ private struct ClipCell: View {
     @State private var copyResetTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isActive: Bool { isHovered || isFocused }
 
     private var relativeTime: String {
         ClipStore.relativeTime(from: clip.createdAt, to: now)
@@ -134,8 +138,15 @@ private struct ClipCell: View {
                 // On dark themes, rest under a ground veil so a white capture can't outshine the panel; hover lifts it.
                 .overlay {
                     if thumbnail != nil, ThemeStore.shared.resolved.colorScheme != .light {
-                        NightPalette.ground.opacity(isHovered ? 0 : 0.12)
-                            .animation(motion, value: isHovered)
+                        NightPalette.ground.opacity(isActive ? 0 : 0.12)
+                            .animation(motion, value: isActive)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .overlay {
+                    if isFocused {
+                        RoundedRectangle(cornerRadius: themedRadius(8 * panelScale), style: .continuous)
+                            .strokeBorder(TerminalColors.secondaryText, lineWidth: 1.5)
                             .allowsHitTesting(false)
                     }
                 }
@@ -159,7 +170,7 @@ private struct ClipCell: View {
                 Text(verbatim: caption)
                     .panelFont(size: 10)
                     .monospacedDigit()
-                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .foregroundColor(isActive ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
 

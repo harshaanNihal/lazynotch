@@ -98,9 +98,16 @@ final class DispatchStore {
     var flightActive = false
 
     var task = ""
-    var directory: URL?
+    var directory: URL? {
+        didSet {
+            if directory != oldValue {
+                isInGitRepository = Self.checkGitRepository(for: directory)
+            }
+        }
+    }
     var accountKey: String?
     var useNewWorktree = false
+    private(set) var isInGitRepository = false
     private(set) var status: String?
     private(set) var statusIsError = false
     /// The launch line's steps; kept after the dispatch ends so the line still reads as a record.
@@ -140,7 +147,7 @@ final class DispatchStore {
 
     static var noProfileNote: String { String(localized: "Turn a Claude profile on in Settings to dispatch.") }
 
-    var isInGitRepository: Bool {
+    private static func checkGitRepository(for directory: URL?) -> Bool {
         guard let directory else { return false }
         return GitBranchReader.roots(forRepositoryAt: directory.path) != nil
     }
@@ -153,6 +160,7 @@ final class DispatchStore {
         var seen = Set<String>()
         directories = (live + recent).filter { seen.insert($0.path).inserted }
         if directory == nil { directory = directories.first }
+        isInGitRepository = Self.checkGitRepository(for: directory)
         if accountKey == nil || !accounts.contains(where: { $0.key == accountKey }) {
             accountKey = (accounts.first(where: \.isNotchiEnabled) ?? accounts.first)?.key
         }

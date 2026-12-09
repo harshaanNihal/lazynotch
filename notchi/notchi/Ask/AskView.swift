@@ -185,7 +185,7 @@ struct AskView: View {
             .panelFont(size: 12, weight: .medium)
             .foregroundColor(NightPalette.glowInk)
         if showRewrite {
-            Button { setAgentMode(false) } label: { token.contentShape(Rectangle()) }
+            Button { setAgentMode(false) } label: { token.widenHitArea(h: 4, v: 4) }
                 .buttonStyle(PressableButtonStyle())
                 .help(String(localized: "Back to Rewrite"))
                 .accessibilityLabel(String(localized: "Back to Rewrite"))
@@ -595,6 +595,7 @@ private struct AskRequestBubble: View {
     @State private var name = ""
     @State private var frame = CGRect.zero
     @FocusState private var isNameFocused: Bool
+    @FocusState private var isBubbleFocused: Bool
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4 * panelScale) {
@@ -608,11 +609,13 @@ private struct AskRequestBubble: View {
                     .padding(.vertical, 5 * panelScale)
                     .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(AskView.pageSpace)) } action: { frame = $0 }
+                    .focusable(onSave != nil)
+                    .focused($isBubbleFocused)
                     .contextMenu {
                         if onSave != nil { Button(String(localized: "Save as chip"), action: beginNaming) }
                     }
                     .overlay(alignment: .leading) {
-                        if onSave != nil, isHovered, !isNaming {
+                        if onSave != nil, isHovered || isBubbleFocused, !isNaming {
                             Button(String(localized: "Save as chip"), action: beginNaming)
                                 .buttonStyle(.plain)
                                 .panelFont(size: 10, weight: .medium)
