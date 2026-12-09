@@ -50,7 +50,7 @@ struct PanelPageTabs: View {
                     Text(summary)
                     Text(summary.components(separatedBy: " · ").first ?? summary)
                 }
-                .panelFont(size: 11, weight: .medium)
+                .panelFont(size: 11, weight: .medium, transform: { $0.monospacedDigit() })
                 .foregroundColor(color)
                 .lineLimit(1)
                 .layoutPriority(-1)
@@ -85,7 +85,7 @@ private struct PanelPageTab: View {
                         .lineLimit(1)
                     if showsDot {
                         Circle()
-                            .fill(NightPalette.glow)
+                            .fill(NightPalette.glowInk)
                             .frame(width: 5 * panelScale, height: 5 * panelScale)
                             .accessibilityHidden(true)
                     }

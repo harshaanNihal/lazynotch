@@ -69,7 +69,7 @@ struct MarkdownText: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(NightPalette.ink.opacity(0.08))
-            .cornerRadius(6)
+            .cornerRadius(themedRadius(6))
         }
     }
 

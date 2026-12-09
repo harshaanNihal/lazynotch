@@ -411,7 +411,7 @@ struct DayStripView: View {
             width: 0
         )
 
-        VStack(alignment: .leading, spacing: 2 * panelScale) {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
             GeometryReader { geometry in
                 let width = geometry.size.width
                 let layout = DayStripLayout.make(
@@ -428,7 +428,7 @@ struct DayStripView: View {
             .frame(height: 21 * panelScale)
 
             Text(verbatim: baseLayout.captionText)
-                .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+                .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
                 .foregroundColor(TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -443,7 +443,7 @@ struct DayStripView: View {
         let trackHeight = 2 * panelScale
 
         return ZStack(alignment: .leading) {
-            Capsule()
+            RoundedRectangle(cornerRadius: themedRadius(trackHeight / 2))
                 .fill(NightPalette.slateDeep.opacity(0.5))
                 .frame(width: width, height: trackHeight)
 
@@ -504,15 +504,20 @@ struct DayStripView: View {
             : firstLaneCenterOffset + CGFloat(span.lane) * (capsuleHeight + laneGap)
 
         let isPast = span.event.end <= now
-        let fillColor = isPast ? NightPalette.well : NightPalette.slate.opacity(0.55)
+        let shape = RoundedRectangle(cornerRadius: themedRadius(capsuleHeight / 2))
 
         return Button {
             onSelectEvent(span.event)
         } label: {
-            Capsule()
-                .fill(fillColor)
-                .frame(width: capsuleWidth, height: capsuleHeight)
-                .contentShape(Rectangle().inset(by: -2))
+            Group {
+                if isPast {
+                    shape.strokeBorder(NightPalette.slate, lineWidth: 1)
+                } else {
+                    shape.fill(NightPalette.slate.opacity(0.55))
+                }
+            }
+            .frame(width: capsuleWidth, height: capsuleHeight)
+            .contentShape(Rectangle().inset(by: -2))
         }
         .buttonStyle(.plain)
         .help(span.event.title)

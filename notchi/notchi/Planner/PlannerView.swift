@@ -37,7 +37,7 @@ struct PlannerView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 22 * panelScale)
                         .background(
-                            RoundedRectangle(cornerRadius: 5)
+                            RoundedRectangle(cornerRadius: themedRadius(5))
                                 .fill(isSelected ? TerminalColors.hoverBackground : .clear)
                         )
                         .contentShape(Rectangle())
@@ -47,7 +47,7 @@ struct PlannerView: View {
             }
         }
         .padding(2)
-        .background(RoundedRectangle(cornerRadius: 7).fill(TerminalColors.subtleBackground))
+        .background(RoundedRectangle(cornerRadius: themedRadius(7)).fill(TerminalColors.subtleBackground))
     }
 }
 
@@ -328,7 +328,7 @@ private struct PlannerEventRow: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
                 .background(
-                    RoundedRectangle(cornerRadius: 5)
+                    RoundedRectangle(cornerRadius: themedRadius(5))
                         .fill(isHovered ? TerminalColors.hoverBackground : .clear)
                 )
                 .contentShape(Rectangle())
@@ -338,6 +338,7 @@ private struct PlannerEventRow: View {
             .onHover { isHovered = $0 }
 
             if let joinURL = event.joinURL, showJoin {
+                let joinShape = RoundedRectangle(cornerRadius: themedRadius(10 * panelScale))
                 Button {
                     NSWorkspace.shared.open(joinURL)
                 } label: {
@@ -350,8 +351,8 @@ private struct PlannerEventRow: View {
                     .foregroundColor(TerminalColors.primaryText)
                     .padding(.horizontal, 8)
                     .frame(height: 20 * panelScale)
-                    .background(Capsule().fill(TerminalColors.hoverBackground))
-                    .contentShape(Capsule())
+                    .background(joinShape.fill(TerminalColors.hoverBackground))
+                    .contentShape(joinShape)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Join \(event.title)")
@@ -485,7 +486,7 @@ private struct PlannerFocusView: View {
                 .padding(.horizontal, 8)
                 .frame(height: 20 * panelScale)
                 .background(
-                    RoundedRectangle(cornerRadius: 5)
+                    RoundedRectangle(cornerRadius: themedRadius(5))
                         .fill(isSelected ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
                 )
                 .contentShape(Rectangle())
@@ -504,7 +505,7 @@ private struct PlannerFocusView: View {
                 .padding(.horizontal, 8)
                 .frame(height: 20 * panelScale)
                 .background(
-                    RoundedRectangle(cornerRadius: 5)
+                    RoundedRectangle(cornerRadius: themedRadius(5))
                         .fill(isSelected ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
                 )
                 .contentShape(Rectangle())
@@ -514,11 +515,12 @@ private struct PlannerFocusView: View {
     }
 
     private func progressBar(fraction: Double) -> some View {
-        GeometryReader { geometry in
+        let barShape = RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale))
+        return GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(TerminalColors.subtleBackground)
-                Capsule()
-                    .fill(timer.currentKind == .focus ? NightPalette.glow : TerminalColors.secondaryText)
+                barShape.fill(TerminalColors.subtleBackground)
+                barShape
+                    .fill(timer.currentKind == .focus ? NightPalette.glowInk : TerminalColors.secondaryText)
                     .frame(width: geometry.size.width * min(max(fraction, 0), 1))
             }
         }
@@ -587,7 +589,7 @@ private struct PlannerNotesView: View {
                         .allowsHitTesting(false)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 8).fill(TerminalColors.subtleBackground))
+            .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
             .onKeyPress(.return, phases: .down) { press in
                 guard press.modifiers.contains(.command) else { return .ignored }
                 return convertCurrentLineToTask() ? .handled : .ignored

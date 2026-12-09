@@ -252,7 +252,7 @@ struct PanelSettingsView: View {
         }
         .padding(.vertical, SettingsLayout.pickerInset)
         .background(TerminalColors.subtleBackground)
-        .cornerRadius(8)
+        .cornerRadius(themedRadius(8))
     }
 
     /// Opt-in: points the Antigravity CLI's statusline at NotchDeck's relay, restoring it when turned off.
