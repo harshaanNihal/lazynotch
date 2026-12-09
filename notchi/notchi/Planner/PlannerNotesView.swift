@@ -90,7 +90,9 @@ struct PlannerNotesView: View {
     }
 
     private var doneTicks: some View {
-        ZStack(alignment: .topLeading) {
+        let pop = Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let transition: AnyTransition = pop != nil ? .scale(scale: 0.3).combined(with: .opacity) : .opacity
+        return ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(ticks) { tick in
                 Image(systemName: "checkmark")
@@ -98,14 +100,14 @@ struct PlannerNotesView: View {
                     .foregroundColor(NightPalette.glowInk)
                     .frame(width: 12 * panelScale, height: 12 * panelScale)
                     .offset(x: tick.point.x + 3 * panelScale, y: tick.point.y - 6 * panelScale)
-                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    .transition(transition)
                     .accessibilityLabel(String(localized: "\(tick.title) is done in Reminders"))
             }
         }
         .padding(6)
         .clipped()
         .allowsHitTesting(false)
-        .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: ticks.map(\.id))
+        .animation(pop, value: ticks.map(\.id))
     }
 
     /// ⌘⇧↩: the line becomes a new Claude task, marked "⇢" as one undoable edit. The store announces how the launch ends.

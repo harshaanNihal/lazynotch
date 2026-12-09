@@ -55,6 +55,7 @@ struct AskView: View {
                 }
             }
         }
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isAgentLine)
         .onAppear {
             if showRewrite {
                 store.isPageVisible = true
@@ -443,7 +444,6 @@ private struct AskResultArea: View {
 private struct AskThread: View {
     @Environment(\.panelScale) private var panelScale
     private static let bottomID = "bottom"
-    private static let insertTransition: AnyTransition = .opacity.combined(with: .offset(y: 6))
 
     let store: AskStore
     let onSaveChip: (String, String, CGRect) -> Void
@@ -465,6 +465,7 @@ private struct AskThread: View {
 
     var body: some View {
         let motion = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let insertTransition: AnyTransition = motion != nil ? .opacity.combined(with: .offset(y: 6)) : .opacity
 
         ScrollViewReader { proxy in
             ScrollView {
@@ -475,19 +476,19 @@ private struct AskThread: View {
                             onSaveChip(name, turn.request, frame)
                         } : nil)
                         AskReplyCard(text: turn.reply, changes: isLatest && showsChanges ? changes : nil, isDone: isLatest)
-                            .transition(Self.insertTransition)
+                            .transition(insertTransition)
                         if isLatest {
                             latestReplyActions
                         }
                     }
                     if let pending = store.pendingRequest {
                         AskRequestBubble(text: pending)
-                            .transition(Self.insertTransition)
+                            .transition(insertTransition)
                         if !store.partialReply.isEmpty {
                             AskReplyCard(text: store.partialReply, changes: nil, isDone: false)
                         }
                         runningRow
-                            .transition(Self.insertTransition)
+                            .transition(insertTransition)
                     }
                     if case .failed(let message) = store.phase {
                         if let failed = store.failedRequestText {

@@ -315,7 +315,9 @@ private struct LaunchStepMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 4 * panelScale) {
+        let pop = Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let markTransition: AnyTransition = pop != nil ? .scale.combined(with: .opacity) : .opacity
+        return HStack(spacing: 4 * panelScale) {
             ZStack {
                 switch state {
                 case .pending:
@@ -324,14 +326,14 @@ private struct LaunchStepMark: View {
                     Circle().fill(NightPalette.glowInk).frame(width: 5 * panelScale, height: 5 * panelScale)
                 case .done:
                     Image(systemName: "checkmark").panelIcon(size: 8, weight: .bold).foregroundColor(NightPalette.slate)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(markTransition)
                 case .failed:
                     Image(systemName: "xmark").panelIcon(size: 8, weight: .bold).foregroundColor(TerminalColors.red)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(markTransition)
                 }
             }
             .frame(width: 10 * panelScale, height: 10 * panelScale)
-            .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: state)
+            .animation(pop, value: state)
             Text(step.title)
                 .panelFont(size: 11)
                 .foregroundColor(state == .pending ? TerminalColors.dimmedText : TerminalColors.secondaryText)
