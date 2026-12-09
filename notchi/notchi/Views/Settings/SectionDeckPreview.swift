@@ -14,12 +14,10 @@ struct SectionDeckPreview: View {
     private var deck: [Bool] { [showDay, showClips, showRewrite, showDispatch] }
 
     private var tabNames: [String] {
-        var names = [String(localized: "Fleet")]
-        if showDay { names.append(String(localized: "Day")) }
-        if showClips { names.append(String(localized: "Clips")) }
-        if showRewrite { names.append(String(localized: "Rewrite")) }
-        if showDispatch, DispatchBackend.current != nil { names.append(String(localized: "Dispatch")) }
-        return names
+        PanelPageTabs.visibleTabs(
+            showDay: showDay, showClips: showClips, showRewrite: showRewrite,
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil
+        ).map { String(localized: String.LocalizationValue($0.title)) }
     }
 
     var body: some View {

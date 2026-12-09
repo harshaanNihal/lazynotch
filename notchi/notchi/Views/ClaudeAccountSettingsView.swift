@@ -33,7 +33,7 @@ struct ClaudeAccountSettingsView: View {
                 }
 
                 SettingsRowView(icon: "paintpalette", title: "Color") {
-                    HStack(spacing: 8 * panelScale) {
+                    HStack(spacing: 2 * panelScale) {
                         ForEach(ClaudeAccountColor.allCases, id: \.self) { color in
                             swatch(color, isSelected: color == account.color, account: account)
                         }
@@ -49,8 +49,13 @@ struct ClaudeAccountSettingsView: View {
                 }
 
                 let isExcluded = ClaudeAccountStore.shared.isExcluded(account)
-                SettingsToggleRow(icon: "hand.raised", title: "Never touch", isOn: isExcluded, action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) })
-                .help("NotchDeck won't add hooks to this account's settings or run Rewrite with it.")
+                SettingsToggleRow(
+                    icon: "hand.raised",
+                    title: "Never touch",
+                    hint: "NotchDeck won't add hooks to this account's settings or run Rewrite with it.",
+                    isOn: isExcluded,
+                    action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) }
+                )
 
                 if agentToolsEnabled,
                    !HerdrService.dispatchAccounts([account], excludedKeys: ClaudeAccountStore.excludedKeys()).isEmpty {
@@ -125,7 +130,7 @@ struct ClaudeAccountSettingsView: View {
                 .padding(.vertical, SettingsLayout.fieldVerticalPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(TerminalColors.subtleBackground)
-                .cornerRadius(6)
+                .cornerRadius(themedRadius(6))
         }
     }
 
@@ -133,6 +138,9 @@ struct ClaudeAccountSettingsView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(command, forType: .string)
         copiedCommand = command
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if copiedCommand == command { copiedCommand = nil }
+        }
     }
 
     private var nameField: some View {
@@ -143,7 +151,8 @@ struct ClaudeAccountSettingsView: View {
             .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
             .padding(.vertical, SettingsLayout.fieldVerticalPadding)
             .background(NightPalette.ink.opacity(0.06))
-            .cornerRadius(6)
+            .cornerRadius(themedRadius(6))
+            .accessibilityLabel(Text("Account name"))
             .focused($isNameFocused)
             .onSubmit(saveName)
     }
@@ -158,8 +167,11 @@ struct ClaudeAccountSettingsView: View {
                         Circle()
                             .stroke(NightPalette.ink, lineWidth: Self.selectedRingWidth)
                             .padding(Self.selectedRingInset)
+                    } else {
+                        Circle().strokeBorder(TerminalColors.dimmedText, lineWidth: 1)
                     }
                 }
+                .frame(width: 24 * panelScale, height: 24 * panelScale)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

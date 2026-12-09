@@ -24,9 +24,8 @@ struct LocalServiceLightsView: View {
     private func light(for service: LocalService, status: LocalServiceStatus) -> some View {
         Button(action: { openURL(service.url) }) {
             HStack(spacing: 4 * panelScale) {
-                Circle()
-                    .fill(Self.color(for: status))
-                    .frame(width: 5 * panelScale, height: 5 * panelScale)
+                LocalServiceStatusLight(status: status)
+                    .accessibilityHidden(true)
                 Text(verbatim: service.name)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.secondaryText)

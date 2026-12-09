@@ -94,7 +94,7 @@ struct PrivacySettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             hooksSection
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            groupHeader("Reads")
 
             claudeUsageRow
             if pendingQuotaConfirmation == .claude {
@@ -127,7 +127,7 @@ struct PrivacySettingsView: View {
             agentToolsRow
             terminalTabsRow
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            groupHeader("Runs")
 
             infoRow(
                 icon: "terminal",
@@ -153,6 +153,7 @@ struct PrivacySettingsView: View {
                 value: "lsof"
             )
 
+            groupHeader("Writes and network")
             filesRow
             networkRow
 
@@ -160,6 +161,14 @@ struct PrivacySettingsView: View {
 
             uninstallSection
         }
+    }
+
+    private func groupHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .panelFont(size: 10, weight: .semibold)
+            .foregroundColor(TerminalColors.dimmedText)
+            .padding(.top, SettingsLayout.sectionSpacing)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var hooksSection: some View {
@@ -284,19 +293,19 @@ struct PrivacySettingsView: View {
             SettingsRowView(icon: "folder", title: "Writes files") {
                 EmptyView()
             }
-            Text(verbatim: "~/Library/Application Support/Notchi/ (notes, approvals log, socket, rewrite chips, sounds)")
-                .panelFont(size: 10, design: .monospaced)
-                .foregroundColor(TerminalColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: "~/Library/Caches/CostUsage/ (cost cache and pricing snapshots)")
-                .panelFont(size: 10, design: .monospaced)
-                .foregroundColor(TerminalColors.dimmedText)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: "~/.notchdeck/ (Antigravity relay and token log, only if connected)")
-                .panelFont(size: 10, design: .monospaced)
-                .foregroundColor(TerminalColors.dimmedText)
-                .fixedSize(horizontal: false, vertical: true)
+            ledgerPath("~/Library/Application Support/Notchi/", "notes, approvals log, socket, rewrite chips, sounds", color: TerminalColors.secondaryText)
+            ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.dimmedText)
+            ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.dimmedText)
+            ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.dimmedText)
         }
+    }
+
+    /// A path stays verbatim; only its description is localized.
+    private func ledgerPath(_ path: String, _ description: LocalizedStringKey, color: Color) -> some View {
+        (Text(verbatim: path + " (") + Text(description) + Text(verbatim: ")"))
+            .panelFont(size: 10, design: .monospaced)
+            .foregroundColor(color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var networkRow: some View {
@@ -311,13 +320,13 @@ struct PrivacySettingsView: View {
             // Receipts are relative times, so a minute tick is enough, and only while this page is open.
             TimelineView(.everyMinute) { context in
             VStack(alignment: .leading, spacing: 2) {
-                receiptLine("• api.anthropic.com/api/oauth/usage & api.anthropic.com/v1/messages (Claude live quota + fallback)", host: "api.anthropic.com", now: context.date)
-                receiptLine("• chatgpt.com/backend-api/wham/usage (Codex live quota)", host: "chatgpt.com", now: context.date)
-                receiptLine("• models.dev/api.json (model pricing catalog)", host: "models.dev", now: context.date)
+                receiptLine("• api.anthropic.com/api/oauth/usage & api.anthropic.com/v1/messages", "Claude live quota + fallback", host: "api.anthropic.com", now: context.date)
+                receiptLine("• chatgpt.com/backend-api/wham/usage", "Codex live quota", host: "chatgpt.com", now: context.date)
+                receiptLine("• models.dev/api.json", "model pricing catalog", host: "models.dev", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 if localServiceCount > 0 {
-                    Text(verbatim: "• \(localServicesCountLabel) configured in Local Services")
+                    Text("• \(localServicesCountLabel) configured in Local Services")
                 }
             }
             .panelFont(size: 10)
@@ -329,10 +338,10 @@ struct PrivacySettingsView: View {
     }
 
     /// A ledger line with when NotchDeck last reached that host this run.
-    private func receiptLine(_ line: String, host: String, now: Date) -> Text {
-        Text(verbatim: line)
+    private func receiptLine(_ path: String, _ description: LocalizedStringKey, host: String, now: Date) -> Text {
+        Text(verbatim: path + " (") + Text(description) + Text(verbatim: ")")
             + Text(verbatim: " · ").foregroundColor(TerminalColors.dimmedText)
-            + Text(NetworkReceipts.receipt(host: host, now: now)).foregroundColor(TerminalColors.secondaryText)
+            + Text(NetworkReceipts.receipt(host: host, now: now)).foregroundColor(TerminalColors.secondaryText).monospacedDigit()
     }
 
     /// A quiet count under a read row of what that read currently holds; nothing while the read is off.
@@ -342,7 +351,7 @@ struct PrivacySettingsView: View {
             Text(text)
                 .panelFont(size: 10, transform: { $0.monospacedDigit() })
                 .foregroundColor(TerminalColors.dimmedText)
-                .padding(.leading, 28)
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: SettingsLayout.scale))
                 .padding(.top, -SettingsLayout.sectionSpacing / 2)
         }
     }
@@ -351,7 +360,7 @@ struct PrivacySettingsView: View {
     private var uninstallSection: some View {
         if showingUninstallConfirmation {
             ConfirmationCard(
-                confirm: CapsuleButton(title: "Uninstall everything", kind: .destructive, accessibilityLabel: String(localized: "Confirm uninstall"), action: performUninstall),
+                confirm: CapsuleButton(title: "Uninstall everything", kind: .destructive, accessibilityLabel: String(localized: "Confirm uninstall"), role: .destructive, action: performUninstall),
                 cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: { showingUninstallConfirmation = false })
             ) {
             Text("This will remove:")
@@ -361,7 +370,7 @@ struct PrivacySettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("• NotchDeck hooks from Claude, Codex, and Devin configs (never touches Never touch profiles or Claude Code logins)")
                 Text("• NotchDeck's own Keychain entries (com.ruban.notchi)")
-                Text("• ~/Library/Application Support/Notchi/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
+                Text("• ~/Library/Application Support/Notchi/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.ruban.notchi)")
             }
             .panelFont(size: 10)
@@ -399,7 +408,7 @@ struct PrivacySettingsView: View {
                 .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
                 .padding(.horizontal, SettingsLayout.quitButtonHorizontalPadding)
                 .background(
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: themedRadius(8))
                         .fill(TerminalColors.red.opacity(0.1))
                         .padding(.horizontal, -SettingsLayout.quitButtonHorizontalPadding)
                 )
@@ -466,7 +475,7 @@ struct PrivacySettingsView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
+        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
     }
 
     // MARK: - Actions

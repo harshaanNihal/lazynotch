@@ -17,6 +17,7 @@ struct HookHealthRow: View {
 
             Text(reasonText)
                 .panelFont(size: 10)
+                .monospacedDigit()
                 .foregroundColor(item.state.isBroken ? TerminalColors.red : TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -31,6 +32,8 @@ struct HookHealthRow: View {
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(TerminalColors.red))
+                        .frame(minHeight: 22)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Reconnect hooks"))

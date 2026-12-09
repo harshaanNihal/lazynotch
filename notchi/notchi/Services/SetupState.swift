@@ -9,6 +9,55 @@ final class SetupState {
 
     var isSetupShowing = false
 
+    // Setup progress lives here, not in the view, so closing the panel mid-setup (the Codex /hooks trip) keeps it.
+    var didConnect = false
+    var connectedCodex = false
+    var connectedProviders: [AgentProvider] = []
+    /// Providers whose first real (non-test) hook event has landed since Connect.
+    var heardFrom: Set<AgentProvider> = []
+    var isRunningTest = false
+    var testSessionId: String?
+    var testOutcome: SetupHookTest.Outcome?
+
+    var testCompleted: Bool {
+        if case .received = testOutcome { return true }
+        return false
+    }
+
+    func isAwake(_ provider: AgentProvider) -> Bool {
+        if heardFrom.contains(provider) { return true }
+        if case .received(provider) = testOutcome { return true }
+        return false
+    }
+
+    func listenForEvents() {
+        NotchiStateMachine.shared.onEventArrived = { [weak self] event in
+            self?.noteArrival(rawSessionId: event.sessionKey.rawSessionId, provider: event.provider)
+        }
+    }
+
+    func noteArrival(rawSessionId: String, provider: AgentProvider) {
+        guard SetupHookTest.isTestSession(rawSessionId) else {
+            heardFrom.insert(provider)
+            return
+        }
+        guard isRunningTest, rawSessionId == testSessionId else { return }
+        isRunningTest = false
+        testOutcome = .received(provider)
+    }
+
+    /// Setup finished or restarted: forget progress and stop listening.
+    func resetProgress() {
+        NotchiStateMachine.shared.onEventArrived = nil
+        didConnect = false
+        connectedCodex = false
+        connectedProviders = []
+        heardFrom = []
+        isRunningTest = false
+        testSessionId = nil
+        testOutcome = nil
+    }
+
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
