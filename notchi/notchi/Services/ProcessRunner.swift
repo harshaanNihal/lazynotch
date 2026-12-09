@@ -5,7 +5,7 @@ nonisolated func runProcessWithStatus(
     executablePath: String,
     arguments: [String],
     environment: [String: String]? = nil,
-    commandTimeout: TimeInterval
+    commandTimeout: TimeInterval = 3
 ) -> (status: Int32, stdout: Data)? {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: executablePath)

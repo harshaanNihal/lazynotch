@@ -23,6 +23,8 @@ struct CodexProviderAdapter: AgentProviderAdapter {
         CodexHookInstaller.codexDirectoryExists()
     }
 
+    nonisolated var hookScriptURL: URL { CodexHookInstaller.hookScriptURL }
+
     nonisolated func isInstalled() -> Bool {
         CodexHookInstaller.isInstalled()
     }

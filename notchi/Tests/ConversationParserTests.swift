@@ -477,6 +477,34 @@ final class ConversationParserTests: XCTestCase {
         XCTAssertEqual(marked.peakContextTokens, Self.precompactTokens)
     }
 
+    func testExtendedWindowSearchRunsOncePerSessionEvenAfterTruncation() async throws {
+        let transcriptPath = tempDirectoryURL.appendingPathComponent("\(UUID().uuidString).jsonl").path
+        let filler = #"{"type":"user","message":{"role":"user","content":""# + String(repeating: "x", count: Self.fillerCharacters) + #""}}"#
+        let lines = [
+            usageReplyLine(uuid: "a1", usage: Self.precompactUsage),
+            filler,
+            usageReplyLine(uuid: "a2", usage: Self.postcompactUsage),
+        ]
+        FileManager.default.createFile(atPath: transcriptPath, contents: Data((lines.joined(separator: "\n") + "\n").utf8))
+        let sessionId = "search-once-\(UUID().uuidString)"
+        let parser = ConversationParser.shared
+
+        let first = await parser.markCurrentPosition(sessionId: sessionId, transcriptPath: transcriptPath)
+        XCTAssertEqual(first.peakContextTokens, Self.precompactTokens)
+
+        let second = await parser.markCurrentPosition(sessionId: sessionId, transcriptPath: transcriptPath)
+        XCTAssertNotEqual(second.peakContextTokens, Self.precompactTokens, "the search must not repeat on a later mark")
+
+        // Truncating the file resets the cursor but keeps the once-per-session search flag.
+        FileManager.default.createFile(atPath: transcriptPath, contents: Data((lines[2] + "\n").utf8))
+        _ = await parser.parseIncremental(sessionId: sessionId, transcriptPath: transcriptPath)
+        FileManager.default.createFile(atPath: transcriptPath, contents: Data((lines.joined(separator: "\n") + "\n").utf8))
+        let third = await parser.markCurrentPosition(sessionId: sessionId, transcriptPath: transcriptPath)
+        XCTAssertNotEqual(third.peakContextTokens, Self.precompactTokens)
+
+        await parser.resetState(for: sessionId)
+    }
+
     private func assistantUsageLine(uuid: String, speed: String) -> String {
         """
         {"type":"assistant","uuid":"\(uuid)","timestamp":"2026-10-28T17:00:00.000Z","message":{"model":"claude-opus-5-5","role":"assistant","content":[{"type":"tool_use","id":"t-\(uuid)","name":"Bash","input":{}}],"usage":{"input_tokens":1,"output_tokens":1,"speed":"\(speed)"}}}

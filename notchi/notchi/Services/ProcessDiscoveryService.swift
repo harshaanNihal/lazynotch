@@ -428,15 +428,7 @@ final class ProcessDiscoveryService {
                 continue
             }
 
-            let configDir: ClaudeConfigEnv
-            if agentName == "claude" && isNode {
-                // Already parsed above, keep as-is.
-                configDir = procArgs.claudeConfigDir
-            } else if agentName == "claude" {
-                configDir = procArgs.claudeConfigDir
-            } else {
-                configDir = .unset
-            }
+            let configDir: ClaudeConfigEnv = agentName == "claude" ? procArgs.claudeConfigDir : .unset
 
             candidates.append(Candidate(entry: entry, agentName: agentName, claudeConfigDir: configDir))
         }
@@ -554,22 +546,13 @@ final class ProcessDiscoveryService {
         for matches in [{ (a: String, b: String) in a == b }, isRelated] {
             openSessions.removeAll { session in
                 guard let index = remaining.firstIndex(where: {
-                    !$0.cwd.isEmpty && agentProvider(for: $0.agent.name) == session.provider && matches($0.cwd, session.cwd)
+                    !$0.cwd.isEmpty && AgentProvider(rawValue: $0.agent.name) == session.provider && matches($0.cwd, session.cwd)
                 }) else { return false }
                 remaining.remove(at: index)
                 return true
             }
         }
         return remaining.map(\.agent)
-    }
-
-    nonisolated private static func agentProvider(for name: String) -> AgentProvider? {
-        switch name {
-        case "claude": .claude
-        case "codex": .codex
-        case "devin": .devin
-        default: nil
-        }
     }
 
     nonisolated private static func normalizePath(_ path: String) -> String {

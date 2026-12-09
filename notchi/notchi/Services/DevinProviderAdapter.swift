@@ -30,6 +30,8 @@ struct DevinProviderAdapter: AgentProviderAdapter {
         DevinHookInstaller.devinDirectoryExists()
     }
 
+    nonisolated var hookScriptURL: URL { DevinHookInstaller.hookScriptURL }
+
     nonisolated func isInstalled() -> Bool {
         DevinHookInstaller.isInstalled()
     }

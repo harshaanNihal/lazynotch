@@ -28,6 +28,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         nonisolated func uninstall() { onUninstall() }
         nonisolated func isProviderAvailable() -> Bool { available }
         nonisolated func isInstalled() -> Bool { installed }
+        nonisolated var hookScriptURL: URL { URL(fileURLWithPath: "/dev/null") }
         nonisolated func configureForLaunch() {}
         nonisolated func normalize(_ envelope: AgentHookEnvelope) -> HookEvent? { nil }
     }

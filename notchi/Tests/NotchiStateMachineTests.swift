@@ -129,7 +129,7 @@ final class NotchiStateMachineTests: XCTestCase {
     func testSessionStartForwardsToClaudeUsageHandler() {
         let stateMachine = NotchiStateMachine.shared
         var receivedTriggers: [ClaudeUsageResumeTrigger] = []
-        stateMachine.handleClaudeUsageResumeTrigger = { trigger in
+        stateMachine.dependencies.handleClaudeUsageResumeTrigger = { trigger in
             receivedTriggers.append(trigger)
         }
 
@@ -145,7 +145,7 @@ final class NotchiStateMachineTests: XCTestCase {
     func testInteractiveUserPromptSubmitForwardsToClaudeUsageHandler() {
         let stateMachine = NotchiStateMachine.shared
         var receivedTriggers: [ClaudeUsageResumeTrigger] = []
-        stateMachine.handleClaudeUsageResumeTrigger = { trigger in
+        stateMachine.dependencies.handleClaudeUsageResumeTrigger = { trigger in
             receivedTriggers.append(trigger)
         }
 
@@ -162,7 +162,7 @@ final class NotchiStateMachineTests: XCTestCase {
     func testLocalSlashUserPromptSubmitDoesNotForwardToClaudeUsageHandler() {
         let stateMachine = NotchiStateMachine.shared
         var receivedTriggers: [ClaudeUsageResumeTrigger] = []
-        stateMachine.handleClaudeUsageResumeTrigger = { trigger in
+        stateMachine.dependencies.handleClaudeUsageResumeTrigger = { trigger in
             receivedTriggers.append(trigger)
         }
 
@@ -179,7 +179,7 @@ final class NotchiStateMachineTests: XCTestCase {
     func testNonInteractiveUserPromptSubmitDoesNotForwardToClaudeUsageHandler() {
         let stateMachine = NotchiStateMachine.shared
         var receivedTriggers: [ClaudeUsageResumeTrigger] = []
-        stateMachine.handleClaudeUsageResumeTrigger = { trigger in
+        stateMachine.dependencies.handleClaudeUsageResumeTrigger = { trigger in
             receivedTriggers.append(trigger)
         }
 
@@ -212,7 +212,7 @@ final class NotchiStateMachineTests: XCTestCase {
     func testCodexPromptSubmitDoesNotForwardToClaudeUsageHandler() {
         let stateMachine = NotchiStateMachine.shared
         var receivedTriggers: [ClaudeUsageResumeTrigger] = []
-        stateMachine.handleClaudeUsageResumeTrigger = { trigger in
+        stateMachine.dependencies.handleClaudeUsageResumeTrigger = { trigger in
             receivedTriggers.append(trigger)
         }
 
@@ -373,7 +373,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
     func testCodexCLISessionEndsAfterProcessMisses() {
         let stateMachine = NotchiStateMachine.shared
-        stateMachine.isProcessAlive = { _ in false }
+        stateMachine.dependencies.isProcessAlive = { _ in false }
         let sessionId = "codex-cli-exit-\(UUID().uuidString)"
         let sessionKey = ProviderSessionKey(provider: .codex, rawSessionId: sessionId)
 
@@ -398,7 +398,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
     func testClaudeSessionEndsAfterProcessMisses() {
         let stateMachine = NotchiStateMachine.shared
-        stateMachine.isProcessAlive = { _ in false }
+        stateMachine.dependencies.isProcessAlive = { _ in false }
         let sessionId = "claude-exit-\(UUID().uuidString)"
         let sessionKey = ProviderSessionKey(provider: .claude, rawSessionId: sessionId)
 
@@ -422,7 +422,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
     func testDevinSessionEndsAfterProcessMisses() {
         let stateMachine = NotchiStateMachine.shared
-        stateMachine.isProcessAlive = { _ in false }
+        stateMachine.dependencies.isProcessAlive = { _ in false }
         let sessionId = "devin-exit-\(UUID().uuidString)"
         let sessionKey = ProviderSessionKey(provider: .devin, rawSessionId: sessionId)
 
@@ -447,7 +447,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
     func testClaudeSessionWithoutProcessIdIsNotRemovedByProcessMonitor() {
         let stateMachine = NotchiStateMachine.shared
-        stateMachine.isProcessAlive = { _ in false }
+        stateMachine.dependencies.isProcessAlive = { _ in false }
         let sessionId = "claude-no-pid-\(UUID().uuidString)"
         let sessionKey = ProviderSessionKey(provider: .claude, rawSessionId: sessionId)
 
@@ -465,7 +465,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
     func testCodexDesktopSessionIsNotRemovedByProcessMonitor() {
         let stateMachine = NotchiStateMachine.shared
-        stateMachine.isProcessAlive = { _ in false }
+        stateMachine.dependencies.isProcessAlive = { _ in false }
         let sessionId = "codex-desktop-\(UUID().uuidString)"
         let sessionKey = ProviderSessionKey(provider: .codex, rawSessionId: sessionId)
 
@@ -487,7 +487,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
     func testCodexDesktopSessionHostedByKnownAppEndsAfterProcessMisses() {
         let stateMachine = NotchiStateMachine.shared
-        stateMachine.isProcessAlive = { _ in false }
+        stateMachine.dependencies.isProcessAlive = { _ in false }
         SessionStore.shared.setHostBundleIdentifierResolverForTesting { _ in "com.t3tools.t3code" }
         defer { SessionStore.shared.resetHostBundleIdentifierResolverForTesting() }
         let sessionId = "codex-hosted-exit-\(UUID().uuidString)"
@@ -606,7 +606,7 @@ final class NotchiStateMachineTests: XCTestCase {
         let stateMachine = NotchiStateMachine.shared
         stateMachine.setCodexThreadMetadataAutoRefreshEnabledForTesting(false)
         var endedHookCalls = 0
-        stateMachine.onCodexSessionsEnded = { endedHookCalls += 1 }
+        stateMachine.dependencies.onCodexSessionsEnded = { endedHookCalls += 1 }
         defer {
             stateMachine.resetTestingHooks()
             CodexUsageService.shared.clear()
@@ -732,7 +732,7 @@ final class NotchiStateMachineTests: XCTestCase {
     func testClaudeEventsWithoutCodexSessionsNeverTriggerCodexUsageRefresh() {
         let stateMachine = NotchiStateMachine.shared
         var endedHookCalls = 0
-        stateMachine.onCodexSessionsEnded = { endedHookCalls += 1 }
+        stateMachine.dependencies.onCodexSessionsEnded = { endedHookCalls += 1 }
         let sessionId = "claude-only-\(UUID().uuidString)"
 
         stateMachine.handleEvent(makeEvent(

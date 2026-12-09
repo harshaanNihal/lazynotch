@@ -116,42 +116,22 @@ final class HookHealthService {
             ))
         }
 
-        if CodexHookInstaller.codexDirectoryExists(fileManager: fileManager) {
-            let shouldHaveHooks = AppSettings.areHooksEnabled(for: .codex)
-            let configHasHooks = CodexHookInstaller.isInstalled()
-            let scriptExecutable = fileManager.isExecutableFile(atPath: CodexHookInstaller.hookScriptURL.path)
+        let coordinator = IntegrationCoordinator.shared
+        for provider in [AgentProvider.codex, .devin] where coordinator.isProviderAvailable(for: provider) {
+            let scriptExecutable = coordinator.hookScriptURL(for: provider)
+                .map { fileManager.isExecutableFile(atPath: $0.path) } ?? false
             let state = Self.status(
-                shouldHaveHooks: shouldHaveHooks,
+                shouldHaveHooks: AppSettings.areHooksEnabled(for: provider),
                 isExcluded: false,
-                configHasHooks: configHasHooks,
+                configHasHooks: coordinator.isInstalled(for: provider),
                 scriptExecutable: scriptExecutable,
                 pythonOK: pythonOK
             )
             items.append(HookHealthItem(
-                id: AgentProvider.codex.rawValue,
-                provider: .codex,
+                id: provider.rawValue,
+                provider: provider,
                 state: state,
-                lastEventAt: lastEventAtByProvider[.codex],
-                isReconnectable: state.isBroken
-            ))
-        }
-
-        if DevinHookInstaller.devinDirectoryExists(fileManager: fileManager) {
-            let shouldHaveHooks = AppSettings.areHooksEnabled(for: .devin)
-            let configHasHooks = DevinHookInstaller.isInstalled()
-            let scriptExecutable = fileManager.isExecutableFile(atPath: DevinHookInstaller.hookScriptURL.path)
-            let state = Self.status(
-                shouldHaveHooks: shouldHaveHooks,
-                isExcluded: false,
-                configHasHooks: configHasHooks,
-                scriptExecutable: scriptExecutable,
-                pythonOK: pythonOK
-            )
-            items.append(HookHealthItem(
-                id: AgentProvider.devin.rawValue,
-                provider: .devin,
-                state: state,
-                lastEventAt: lastEventAtByProvider[.devin],
+                lastEventAt: lastEventAtByProvider[provider],
                 isReconnectable: state.isBroken
             ))
         }
@@ -183,10 +163,8 @@ final class HookHealthService {
                 return
             }
             _ = ClaudeAccountStore.shared.setNotchiEnabled(true, for: account)
-        case .codex:
-            _ = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: .codex)
-        case .devin:
-            _ = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: .devin)
+        case .codex, .devin:
+            _ = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: item.provider)
         }
         refresh()
     }

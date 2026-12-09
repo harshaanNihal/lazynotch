@@ -26,16 +26,22 @@ final class NotchiStateMachine {
     private var codexThreadMetadataAutoRefreshEnabled = true
     private var processMissCounts: [ProviderSessionKey: Int] = [:]
     private var fileWatchers: [ProviderSessionKey: (source: DispatchSourceFileSystemObject, fd: Int32)] = [:]
-    var handleClaudeUsageResumeTrigger: (ClaudeUsageResumeTrigger) -> Void = { trigger in
-        ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
+    struct Dependencies {
+        var handleClaudeUsageResumeTrigger: (ClaudeUsageResumeTrigger) -> Void = { trigger in
+            ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
+        }
+        var isProcessAlive: (Int) -> Bool = NotchiStateMachine.defaultProcessAlive
+        var sleepRetirementAge: () -> TimeInterval? = { AppSettings.sleepRetirement.duration }
+        var onCodexSessionsEnded: () -> Void = {
+            Task { await CodexUsageService.shared.refreshFromAPI() }
+        }
+
+        static let live = Dependencies()
     }
-    var isProcessAlive: (Int) -> Bool
-    var sleepRetirementAge: () -> TimeInterval? = NotchiStateMachine.defaultSleepRetirementAge
+
+    var dependencies = Dependencies.live
     /// Read-only: Setup's "Send a test" watches for its own event here. It never alters the event.
     @ObservationIgnored var onEventArrived: ((HookEvent) -> Void)?
-    var onCodexSessionsEnded: () -> Void = {
-        Task { await CodexUsageService.shared.refreshFromAPI() }
-    }
 
     private static let syncDebounce: Duration = .milliseconds(100)
     private static let waitingClearGuard: TimeInterval = 2.0
@@ -47,14 +53,9 @@ final class NotchiStateMachine {
     private nonisolated static let codexCompactionSignalMinRefreshInterval: Duration = .seconds(2)
     private static let processMissLimit = 2
     private static let sleepRetirementCheckInterval: Duration = .seconds(60)
-    private static let defaultSleepRetirementAge: () -> TimeInterval? = {
-        AppSettings.sleepRetirement.duration
-    }
     private static let pendingSessionStartMaxAge: TimeInterval = 10 * 60
 
-    private init() {
-        isProcessAlive = Self.defaultProcessAlive
-    }
+    private init() {}
 
     func handleEvent(_ event: HookEvent) {
         onEventArrived?(event)
@@ -75,20 +76,7 @@ final class NotchiStateMachine {
         if event.event == .sessionStarted,
            sessionStore.session(for: event.sessionKey) == nil {
             pendingSessionStartTimes[event.sessionKey] = Date()
-
-            switch event.provider {
-            case .codex:
-                refreshCodexSessionStartTracking(
-                    sessionKey: event.sessionKey,
-                    transcriptPath: transcriptPath,
-                    isInteractive: event.interactive ?? true
-                )
-            default:
-                if event.provider.capabilities.supportsUsageResumeTriggers {
-                    handleClaudeUsageResumeTrigger(.sessionStart)
-                }
-            }
-
+            handleSessionStart(event, transcriptPath: transcriptPath, isInteractive: event.interactive ?? true)
             return
         }
 
@@ -118,13 +106,7 @@ final class NotchiStateMachine {
         switch event.event {
         case .userPromptSubmitted:
             if let transcriptPath {
-                pendingPositionMarks[event.sessionKey] = Task {
-                    let marked = await ConversationParser.shared.markCurrentPosition(
-                        sessionKey: event.sessionKey,
-                        transcriptPath: transcriptPath
-                    )
-                    applyReplyUsage(marked, for: event.sessionKey)
-                }
+                markTranscriptPosition(event.sessionKey, transcriptPath)
             } else {
                 pendingPositionMarks.removeValue(forKey: event.sessionKey)?.cancel()
             }
@@ -136,7 +118,7 @@ final class NotchiStateMachine {
             if session.isInteractive,
                event.provider.capabilities.supportsUsageResumeTriggers,
                !SessionStore.isLocalSlashCommand(event.userPrompt) {
-                handleClaudeUsageResumeTrigger(.userPromptSubmit)
+                dependencies.handleClaudeUsageResumeTrigger(.userPromptSubmit)
             }
 
         case .preToolUse:
@@ -155,20 +137,10 @@ final class NotchiStateMachine {
             }
 
         case .sessionStarted:
-            if event.provider == .codex {
-                // WHY: Existing Codex sessions can emit SessionStart on resume,
-                // and we still want to refresh the parser baseline/watcher even
-                // though the visible session already exists.
-                refreshCodexSessionStartTracking(
-                    sessionKey: event.sessionKey,
-                    transcriptPath: transcriptPath,
-                    isInteractive: session.isInteractive
-                )
-            }
-
-            if event.provider.capabilities.supportsUsageResumeTriggers {
-                handleClaudeUsageResumeTrigger(.sessionStart)
-            }
+            // WHY: Existing Codex sessions can emit SessionStart on resume,
+            // and we still want to refresh the parser baseline/watcher even
+            // though the visible session already exists.
+            handleSessionStart(event, transcriptPath: transcriptPath, isInteractive: session.isInteractive)
 
         case .stop:
             if previousTask == .working || previousTask == .compacting {
@@ -251,13 +223,7 @@ final class NotchiStateMachine {
         }
     }
 
-    private func refreshCodexSessionStartTracking(
-        sessionKey: ProviderSessionKey,
-        transcriptPath: String?,
-        isInteractive: Bool
-    ) {
-        guard let transcriptPath else { return }
-
+    private func markTranscriptPosition(_ sessionKey: ProviderSessionKey, _ transcriptPath: String) {
         pendingPositionMarks[sessionKey] = Task {
             let marked = await ConversationParser.shared.markCurrentPosition(
                 sessionKey: sessionKey,
@@ -265,9 +231,17 @@ final class NotchiStateMachine {
             )
             applyReplyUsage(marked, for: sessionKey)
         }
+    }
 
-        if isInteractive {
-            startFileWatcher(sessionKey: sessionKey, transcriptPath: transcriptPath)
+    private func handleSessionStart(_ event: HookEvent, transcriptPath: String?, isInteractive: Bool) {
+        if event.provider == .codex, let transcriptPath {
+            markTranscriptPosition(event.sessionKey, transcriptPath)
+            if isInteractive {
+                startFileWatcher(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
+            }
+        }
+        if event.provider.capabilities.supportsUsageResumeTriggers {
+            dependencies.handleClaudeUsageResumeTrigger(.sessionStart)
         }
     }
 
@@ -342,7 +316,7 @@ final class NotchiStateMachine {
         for session in trackedSessions {
             guard let processId = session.monitoredProcessId else { continue }
 
-            if isProcessAlive(processId) {
+            if dependencies.isProcessAlive(processId) {
                 processMissCounts.removeValue(forKey: session.sessionKey)
                 continue
             }
@@ -357,19 +331,7 @@ final class NotchiStateMachine {
 
         for session in endedSessions {
             processMissCounts.removeValue(forKey: session.sessionKey)
-            handleEvent(
-                HookEvent(
-                    provider: session.provider,
-                    rawSessionId: session.rawSessionId,
-                    transcriptPath: nil,
-                    cwd: session.cwd,
-                    event: .sessionEnded,
-                    status: "ended",
-                    interactive: session.isInteractive,
-                    codexProcessId: session.codexProcessId,
-                    codexOrigin: session.codexOrigin
-                )
-            )
+            handleEvent(.syntheticEnd(for: session))
         }
 
         refreshProcessMonitoring()
@@ -383,19 +345,7 @@ final class NotchiStateMachine {
         for session in sessions {
             // WHY: Route archive/delete removal through the normal SessionEnd path so
             // watcher/parser/sound cleanup stays identical to a real end event.
-            handleEvent(
-                HookEvent(
-                    provider: .codex,
-                    rawSessionId: session.rawSessionId,
-                    transcriptPath: nil,
-                    cwd: session.cwd,
-                    event: .sessionEnded,
-                    status: "ended",
-                    interactive: session.isInteractive,
-                    codexProcessId: session.codexProcessId,
-                    codexOrigin: session.codexOrigin
-                )
-            )
+            handleEvent(.syntheticEnd(for: session))
         }
     }
 
@@ -475,7 +425,7 @@ final class NotchiStateMachine {
 
     /// Dismisses sessions that have slept too long; like any dismissed session, the next event brings one back.
     func retireLongSleepingSessions(now: Date = Date()) {
-        guard let age = sleepRetirementAge() else { return }
+        guard let age = dependencies.sleepRetirementAge() else { return }
         let retired = sessionStore.sessions.values.filter { $0.hasSlept(for: age, now: now) }
         for session in retired {
             dismissSession(matchingStableId: session.id)
@@ -535,7 +485,7 @@ final class NotchiStateMachine {
             cancelCodexCompactionSignalRefresh()
             codexThreadMetadataImmediateRefreshKeys.removeAll()
             if wasMonitoring {
-                onCodexSessionsEnded()
+                dependencies.onCodexSessionsEnded()
             }
         }
     }
@@ -655,16 +605,11 @@ final class NotchiStateMachine {
         return result == 0 || errno == EPERM
     }
 
+#if DEBUG
     func resetTestingHooks() {
-        handleClaudeUsageResumeTrigger = { trigger in
-            ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
-        }
-        isProcessAlive = Self.defaultProcessAlive
+        dependencies = .live
         sleepRetirementTimer?.cancel()
         sleepRetirementTimer = nil
-        onCodexSessionsEnded = {
-            Task { await CodexUsageService.shared.refreshFromAPI() }
-        }
         processMonitorTask?.cancel()
         processMonitorTask = nil
         codexThreadMetadataMonitorTask?.cancel()
@@ -678,10 +623,8 @@ final class NotchiStateMachine {
         codexThreadMetadataAutoRefreshEnabled = true
         processMissCounts.removeAll()
         pendingSessionStartTimes.removeAll()
-        sleepRetirementAge = Self.defaultSleepRetirementAge
     }
 
-#if DEBUG
     func reconcileProcessLivenessForTesting() {
         reconcileProcessLiveness()
     }
