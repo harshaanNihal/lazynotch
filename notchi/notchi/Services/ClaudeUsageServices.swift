@@ -64,12 +64,12 @@ final class ClaudeUsageServices {
     }
 
     /// The usage service for a Claude session's account, or the most recently active account when
-    /// there's no Claude session; nil for the default account, whose service callers already hold.
-    func service(forSession session: SessionData?, accounts: ClaudeAccountStore = .shared) -> ClaudeUsageService? {
+    /// there's no Claude session; the default account's service when it has none.
+    func service(forSession session: SessionData?, accounts: ClaudeAccountStore = .shared) -> ClaudeUsageService {
         guard let account = account(forSession: session, accounts: accounts),
-              !accounts.isExcluded(account) else { return nil }
+              !accounts.isExcluded(account) else { return defaultService }
         let usageAccount = accounts.usageAccount(for: account)
-        return usageAccount == .default ? nil : service(for: usageAccount)
+        return usageAccount == .default ? defaultService : service(for: usageAccount)
     }
 
     /// The account name to show next to Claude usage, only when more than one account is on.
@@ -109,6 +109,7 @@ final class ClaudeUsageServices {
     }
 
     func stopPolling() {
+        defaultService.stopPolling()
         services.values.forEach { $0.stopPolling() }
     }
 

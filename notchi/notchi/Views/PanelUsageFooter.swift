@@ -16,7 +16,7 @@ struct PanelUsageFooter: View {
 
     /// The Claude usage for the account being looked at, else the most recently active one.
     private var claudeUsageService: ClaudeUsageService {
-        ClaudeUsageServices.shared.service(forSession: contextSession) ?? usageService
+        ClaudeUsageServices.shared.service(forSession: contextSession)
     }
 
     /// Counted like the usage page does: accounts running notchi, else the default store.

@@ -38,18 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeWakeNotifications()
         startProviderServices()
         LocalServiceMonitor.shared.start()
-        if UserDefaults.standard.bool(forKey: AppSettings.keepAwakeWhileAgentsWorkKey) {
-            KeepAwake.shared.start()
-        }
         HerdrService.shared.startPolling()
-        ProcessDiscoveryService.shared.start()
-        // Clipboard history is Rewrite's; with Rewrite off the app never reads the clipboard.
-        if UserDefaults.standard.bool(forKey: AppSettings.showRewriteSectionKey) {
-            ClipboardHistory.shared.start()
-        }
-        if UserDefaults.standard.bool(forKey: AppSettings.showClipsSectionKey) {
-            ClipStore.shared.start()
-        }
+        SectionServices.startEnabled()
         if shouldShowSetup {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 NotchPanelManager.shared.expand()
@@ -131,7 +121,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         removeMinimizeShortcutGuard()
         globalShortcutService.stop()
         integrationCoordinator.stop()
-        ClaudeUsageService.shared.stopPolling()
         ClaudeUsageServices.shared.stopPolling()
         CodexUsageService.shared.stopPolling()
         DevinUsageService.shared.stopPolling()

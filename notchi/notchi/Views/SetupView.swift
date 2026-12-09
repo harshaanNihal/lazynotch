@@ -6,10 +6,10 @@ struct SetupView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = false
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = false
+    @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = false
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = true
 
     private var accountStore: ClaudeAccountStore { .shared }
 
@@ -62,15 +62,11 @@ struct SetupView: View {
         .onChange(of: accountStore.accounts) { _, _ in
             seedSelections()
         }
-        .onChange(of: showRewriteSection) { _, enabled in
-            if enabled {
-                ClipboardHistory.shared.start()
-            } else {
-                ClipboardHistory.shared.stop()
-            }
+        .onChange(of: showRewriteSection) {
+            SectionServices.rewriteChanged()
         }
-        .onChange(of: showClipsSection) { _, enabled in
-            if enabled { ClipStore.shared.start() } else { ClipStore.shared.stop() }
+        .onChange(of: showClipsSection) {
+            SectionServices.clipsChanged()
         }
         .onDisappear {
             testTask?.cancel()
@@ -255,7 +251,7 @@ struct SetupView: View {
                 extraToggle(title: String(localized: "Day · calendar & focus"), isOn: $showDaySection)
                 extraToggle(title: String(localized: "Screens · screenshots"), isOn: $showClipsSection)
                 extraToggle(title: String(localized: "Rewrite · clipboard"), isOn: $showRewriteSection)
-                if HerdrService.isAvailable || TmuxService.shared.isAvailable {
+                if DispatchBackend.current != nil {
                     extraToggle(title: String(localized: "Dispatch · start agents"), isOn: $showDispatchSection)
                 }
                 Spacer()

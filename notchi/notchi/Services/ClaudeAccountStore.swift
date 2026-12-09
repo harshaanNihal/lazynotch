@@ -12,8 +12,8 @@ final class ClaudeAccountStore {
     private(set) var accounts: [ClaudeAccount] = []
     private(set) var mostRecentlyActiveAccountKey: String?
 
-    nonisolated private static let preferencesKey = "claudeAccountPreferences"
-    nonisolated private static let accountsWithNotchiKey = "claudeAccountsWithNotchi"
+    nonisolated static let preferencesKey = "claudeAccountPreferences"
+    nonisolated static let accountsWithNotchiKey = "claudeAccountsWithNotchi"
     nonisolated static let excludedAccountsKey = "claudeAccountsExcluded"
     nonisolated private static let accountFolderPrefix = ".claude"
     // A real config dir holds transcripts or its own login state; other `.claude*` folders

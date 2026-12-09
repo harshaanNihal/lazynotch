@@ -83,8 +83,8 @@ struct AppSettings {
         claudeExtraUsageObservationKey,
         lastUsedAgentProviderKey,
         agentHooksDisabledProvidersKey,
-        "claudeAccountsWithNotchi",
-        "claudeAccountPreferences",
+        ClaudeAccountStore.accountsWithNotchiKey,
+        ClaudeAccountStore.preferencesKey,
         ClaudeAccountStore.excludedAccountsKey,
     ]
 
@@ -303,16 +303,8 @@ struct AppSettings {
     }
 
     static var panelToggleShortcut: GlobalShortcut {
-        get {
-            guard let rawValue = UserDefaults.standard.string(forKey: panelToggleShortcutKey),
-                  let shortcut = GlobalShortcut(rawValue: rawValue) else {
-                return .defaultTogglePanel
-            }
-            return shortcut
-        }
-        set {
-            UserDefaults.standard.set(newValue.rawValue, forKey: panelToggleShortcutKey)
-        }
+        get { shortcut(forKey: panelToggleShortcutKey, default: .defaultTogglePanel) }
+        set { setShortcut(newValue, forKey: panelToggleShortcutKey) }
     }
 
     static var askShortcut: GlobalShortcut {

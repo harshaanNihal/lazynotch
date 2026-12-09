@@ -80,7 +80,6 @@ struct Uninstaller {
                 },
                 stopServices: {
                     IntegrationCoordinator.shared.stop()
-                    ClaudeUsageService.shared.stopPolling()
                     ClaudeUsageServices.shared.stopPolling()
                     CodexUsageService.shared.stopPolling()
                     DevinUsageService.shared.stopPolling()

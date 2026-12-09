@@ -33,7 +33,7 @@ struct PanelPageTabs: View {
         if let title = Self.promptTabTitle(
             showRewrite: showRewrite,
             showDispatch: showDispatch,
-            canDispatch: HerdrService.isAvailable || TmuxService.shared.isAvailable
+            canDispatch: DispatchBackend.current != nil
         ) {
             tabs.append((.ask, title))
         }

@@ -284,11 +284,7 @@ struct PrivacySettingsView: View {
     private var processDiscoveryRow: some View {
         SettingsToggleRow(icon: "eye", title: "Lists running agent processes on this Mac (names and folders only)", showsStateText: true, isOn: showHooklessAgents, action: {
             showHooklessAgents.toggle()
-            if showHooklessAgents {
-                ProcessDiscoveryService.shared.start()
-            } else {
-                ProcessDiscoveryService.shared.stop()
-            }
+            SectionServices.hooklessChanged()
         })
     }
 
@@ -551,7 +547,6 @@ struct PrivacySettingsView: View {
     private func toggleClaudeUsage() {
         if isClaudeUsageEnabled {
             AppSettings.isUsageEnabled = false
-            ClaudeUsageService.shared.stopPolling()
             ClaudeUsageServices.shared.stopPolling()
             isClaudeUsageEnabled = false
             if pendingQuotaConfirmation == .claude { pendingQuotaConfirmation = nil }
@@ -586,20 +581,12 @@ struct PrivacySettingsView: View {
 
     private func toggleClipboard() {
         showRewrite.toggle()
-        if showRewrite {
-            ClipboardHistory.shared.start()
-        } else {
-            ClipboardHistory.shared.stop()
-        }
+        SectionServices.rewriteChanged()
     }
 
     private func toggleClips() {
         showClips.toggle()
-        if showClips {
-            ClipStore.shared.start()
-        } else {
-            ClipStore.shared.stop()
-        }
+        SectionServices.clipsChanged()
     }
 
     private func performUninstall() {
