@@ -5,6 +5,13 @@ nonisolated struct UsagePeriodDisplay: Equatable {
     let percentUsed: Int
     let resetText: String?
     var isStale: Bool = false
+    /// Where usage would be at an even pace (0...1), when the window's length is known.
+    var paceFraction: Double? = nil
+
+    var isAheadOfPace: Bool {
+        guard let paceFraction, !isStale else { return false }
+        return Double(percentUsed) / 100 > paceFraction + 0.02
+    }
 }
 
 nonisolated struct ExtraUsageDisplay: Equatable {
@@ -18,14 +25,26 @@ nonisolated struct ExtraUsageDisplay: Equatable {
 }
 
 nonisolated enum UsageMetrics {
-    static func periodDisplay(title: String, usage: QuotaPeriod?, isStale: Bool = false) -> UsagePeriodDisplay? {
+    static let sessionLength: TimeInterval = 5 * 3600
+    static let dayLength: TimeInterval = 24 * 3600
+    static let weekLength: TimeInterval = 7 * dayLength
+
+    static func paceFraction(resetDate: Date?, length: TimeInterval?, now: Date = Date()) -> Double? {
+        guard let resetDate, let length, length > 0, resetDate > now else { return nil }
+        return min(max(1 - resetDate.timeIntervalSince(now) / length, 0), 1)
+    }
+
+    static func periodDisplay(
+        title: String, usage: QuotaPeriod?, isStale: Bool = false, length: TimeInterval? = nil, now: Date = Date()
+    ) -> UsagePeriodDisplay? {
         guard let usage else { return nil }
         let resetText = usage.formattedResetTime.map { String(localized: "resets in \($0)") }
         return UsagePeriodDisplay(
             title: title,
             percentUsed: min(max(usage.usagePercentage, 0), 100),
             resetText: resetText,
-            isStale: isStale
+            isStale: isStale,
+            paceFraction: paceFraction(resetDate: usage.resetDate, length: length, now: now)
         )
     }
 

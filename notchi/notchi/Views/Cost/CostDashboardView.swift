@@ -254,19 +254,17 @@ struct CostDashboardView: View {
     @ViewBuilder
     private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 2) {
-                ForEach(CostRange.Kind.allCases, id: \.self) { kind in
-                    RangePill(
-                        title: Self.rangeKindTitle(kind),
-                        accessibilityLabel: kind == .allTime ? String(localized: "All time") : nil,
-                        isSelected: range.kind == kind
-                    ) {
-                        if range.kind != kind {
-                            onRangeChange(CostRange.fromKind(kind))
-                        }
+            SegmentedChoice(
+                options: Array(CostRange.Kind.allCases),
+                selection: Binding(
+                    get: { range.kind },
+                    set: { kind in
+                        if range.kind != kind { onRangeChange(CostRange.fromKind(kind)) }
                     }
-                }
-            }
+                ),
+                name: Self.rangeKindTitle,
+                compact: true
+            )
             if range.showsStepper {
                 stepperRow(onRangeChange: onRangeChange)
             }
@@ -319,14 +317,14 @@ struct CostDashboardView: View {
         .frame(height: 18 * panelScale)
     }
 
-    private static func rangeKindTitle(_ kind: CostRange.Kind) -> LocalizedStringKey {
+    private static func rangeKindTitle(_ kind: CostRange.Kind) -> String {
         switch kind {
-        case .last7: "7D"
-        case .last30: "30D"
-        case .last90: "90D"
-        case .month: "Month"
-        case .year: "Year"
-        case .allTime: "All time"
+        case .last7: String(localized: "7D")
+        case .last30: String(localized: "30D")
+        case .last90: String(localized: "90D")
+        case .month: String(localized: "Month")
+        case .year: String(localized: "Year")
+        case .allTime: String(localized: "All time")
         }
     }
 
@@ -397,12 +395,12 @@ struct CostDashboardView: View {
                 (
                     selected.map { df.string(from: $0.date) } ?? String(localized: "Today"),
                     tokenOnly ? selectedTokens : CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD),
-                    tokenOnly ? apiEstimate(selected?.costUSD ?? r.todayCostUSD) : String(localized: "\(selectedTokens) tokens")
+                    tokenOnly ? apiEstimate(selected?.costUSD ?? r.todayCostUSD) : String(localized: "\(selectedTokens) tokens · at API prices")
                 ),
                 (
                     windowTitle,
                     tokenOnly ? windowTokens : CostStatFormatter.usd(r.windowCostUSD),
-                    tokenOnly ? apiEstimate(r.windowCostUSD) : String(localized: "\(windowTokens) tokens")
+                    tokenOnly ? apiEstimate(r.windowCostUSD) : String(localized: "\(windowTokens) tokens · at API prices")
                 ),
                 (
                     String(localized: "Top model"),
@@ -796,6 +794,15 @@ struct CostDashboardView: View {
                         .foregroundStyle(segmentColor(s.segment, reportProvider: r.provider))
                         .opacity(selected == nil || selected?.id == e.id ? 1 : Self.unselectedDayOpacity)
                 }
+                if r.granularity != .month, calendar.isDate(e.date, inSameDayAs: now), e.requestCount > 0 {
+                    // Today is still filling: a dashed top edge keeps a partial day from reading as a light one.
+                    RuleMark(
+                        xStart: .value("Period", e.date),
+                        xEnd: .value("Period", calendar.date(byAdding: .day, value: 1, to: e.date) ?? e.date),
+                        y: .value("Cost", r.chartValue(e) * scale))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
+                        .foregroundStyle(TerminalColors.primaryText.opacity(0.7))
+                }
             }
         }
         .chartXScale(domain: Self.xDomain(r, calendar: calendar))
@@ -891,32 +898,6 @@ private struct CostChartDescriptor: AXChartDescriptorRepresentable {
 
     func updateChartDescriptor(_ descriptor: AXChartDescriptor) {
         descriptor.series = makeChartDescriptor().series
-    }
-}
-
-private struct RangePill: View {
-    let title: LocalizedStringKey
-    var accessibilityLabel: String? = nil
-    let isSelected: Bool
-    let action: () -> Void
-    @State private var isHovered = false
-    @Environment(\.panelScale) private var panelScale
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                .lineLimit(1)
-                .padding(.horizontal, 8)
-                .frame(height: 22 * panelScale)
-                .background(Capsule().fill(isSelected ? NightPalette.well : .clear))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityLabel(accessibilityLabel.map(Text.init) ?? Text(title))
     }
 }
 

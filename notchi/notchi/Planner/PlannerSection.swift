@@ -12,4 +12,12 @@ enum PlannerSection: String, CaseIterable {
         case .notes: "Notes"
         }
     }
+
+    var localizedTitle: String {
+        switch self {
+        case .today: String(localized: "Today")
+        case .focus: String(localized: "Focus")
+        case .notes: String(localized: "Notes")
+        }
+    }
 }

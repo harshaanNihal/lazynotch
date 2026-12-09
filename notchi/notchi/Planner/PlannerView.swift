@@ -27,27 +27,12 @@ struct PlannerView: View {
     }
 
     private var sectionSwitcher: some View {
-        HStack(spacing: 2) {
-            ForEach(PlannerSection.allCases, id: \.self) { item in
-                let isSelected = item == section
-                Button(action: { section = item }) {
-                    Text(item.title)
-                        .panelFont(size: 11, weight: .semibold)
-                        .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 22 * panelScale)
-                        .background(
-                            RoundedRectangle(cornerRadius: themedRadius(5))
-                                .fill(isSelected ? TerminalColors.hoverBackground : .clear)
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(2)
-        .background(RoundedRectangle(cornerRadius: themedRadius(7)).fill(TerminalColors.subtleBackground))
+        SegmentedChoice(
+            options: PlannerSection.allCases,
+            selection: $section,
+            name: { $0.localizedTitle },
+            expands: true
+        )
     }
 }
 
@@ -407,7 +392,7 @@ private struct PlannerTaskRow: View {
             if let due = task.due, !task.isCompleted {
                 dueLabel(due)
                     .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
-                    .foregroundColor(task.isOverdue(at: now) ? TerminalColors.red.opacity(0.85) : TerminalColors.secondaryText)
+                    .foregroundColor(task.isOverdue(at: now) ? TerminalColors.red : TerminalColors.secondaryText)
                     .lineLimit(1)
             }
         }
@@ -508,57 +493,30 @@ private struct PlannerFocusView: View {
     }
 
     private var kindPicker: some View {
-        HStack(spacing: 6) {
-            kindChip(.focus, title: LocalizedStringKey("Focus · \(timer.focusMinutes)m"))
-            kindChip(.rest, title: "Break · 5m")
-        }
+        SegmentedChoice(
+            options: [FocusKind.focus, .rest],
+            selection: Binding(get: { timer.currentKind }, set: { timer.selectedKind = $0 }),
+            name: { kind in
+                switch kind {
+                case .focus:
+                    let minutes = isIdle || timer.currentKind != .focus ? timer.focusMinutes : Int((timer.currentDuration / 60).rounded())
+                    return String(localized: "Focus · \(minutes)m")
+                case .rest: return String(localized: "Break · 5m")
+                }
+            },
+            compact: true
+        )
         .disabled(!isIdle)
         .opacity(isIdle ? 1 : 0.5)
     }
 
     private var lengthPicker: some View {
-        HStack(spacing: 6) {
-            ForEach(FocusTimer.allowedFocusMinutes, id: \.self) { minutes in
-                lengthChip(minutes)
-            }
-        }
-    }
-
-    private func lengthChip(_ minutes: Int) -> some View {
-        let isSelected = timer.focusMinutes == minutes
-        return Button(action: { timer.focusMinutes = minutes }) {
-            Text("\(minutes)m")
-                .panelFont(size: 10, weight: .semibold)
-                .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                .padding(.horizontal, 8)
-                .frame(height: 20 * panelScale)
-                .background(
-                    RoundedRectangle(cornerRadius: themedRadius(5))
-                        .fill(isSelected ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "\(minutes) minutes"))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private func kindChip(_ kind: FocusKind, title: LocalizedStringKey) -> some View {
-        let isSelected = timer.currentKind == kind
-        return Button(action: { timer.selectedKind = kind }) {
-            Text(title)
-                .panelFont(size: 10, weight: .semibold)
-                .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                .padding(.horizontal, 8)
-                .frame(height: 20 * panelScale)
-                .background(
-                    RoundedRectangle(cornerRadius: themedRadius(5))
-                        .fill(isSelected ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        SegmentedChoice(
+            options: FocusTimer.allowedFocusMinutes,
+            selection: Binding(get: { timer.focusMinutes }, set: { timer.focusMinutes = $0 }),
+            name: { String(localized: "\($0)m") },
+            compact: true
+        )
     }
 
     private func progressBar(fraction: Double) -> some View {

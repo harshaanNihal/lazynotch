@@ -507,7 +507,7 @@ struct DayStripView: View {
                 if isPast {
                     shape.strokeBorder(NightPalette.slate, lineWidth: 1)
                 } else {
-                    shape.fill(NightPalette.slate.opacity(0.55))
+                    shape.fill(NightPalette.slate)
                 }
             }
             .frame(width: capsuleWidth, height: capsuleHeight)
