@@ -24,6 +24,13 @@ final class NotchPanelTests: XCTestCase {
         XCTAssertFalse(NotchPanel.canHandlePanelShortcut(isExpanded: true, isKeyWindow: true, firstResponder: NSTextField()))
     }
 
+    @MainActor
+    func testNotchPanelRejectsPreviewPanelControlWhenScreensTabIsHidden() {
+        ClipStore.shared.isPageVisible = false
+        let panel = NotchPanel(frame: .zero)
+        XCTAssertFalse(panel.acceptsPreviewPanelControl(nil))
+    }
+
     private func keyEvent(keyCode: Int, modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
         try XCTUnwrap(NSEvent.keyEvent(
             with: .keyDown,

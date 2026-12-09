@@ -4,6 +4,8 @@ import SwiftUI
 
 struct ClipsView: View {
     private let store = ClipStore.shared
+    private let quickLook = ClipQuickLookController.shared
+    @FocusState private var focusedClipURL: URL?
     @Environment(\.panelScale) private var panelScale
 
     private var columns: [GridItem] {
@@ -19,9 +21,21 @@ struct ClipsView: View {
                     ScrollView(showsIndicators: false) {
                         LazyVGrid(columns: columns, spacing: 8 * panelScale) {
                             ForEach(store.clips) { clip in
-                                ClipCell(clip: clip, now: context.date) {
-                                    store.hide(clip)
-                                }
+                                ClipCell(
+                                    clip: clip,
+                                    now: context.date,
+                                    quickLook: quickLook,
+                                    onHoverChanged: { isHovered in
+                                        quickLook.setHoveredClip(clip.url, isHovered: isHovered)
+                                    },
+                                    onQuickLook: {
+                                        quickLook.toggle(for: clip.url, clips: store.clips)
+                                    },
+                                    onRemove: {
+                                        store.hide(clip)
+                                    }
+                                )
+                                .focused($focusedClipURL, equals: clip.url)
                             }
                         }
                         .padding(.bottom, 4 * panelScale)
@@ -33,9 +47,17 @@ struct ClipsView: View {
         .onAppear {
             store.isPageVisible = true
             store.markSeen()
+            quickLook.syncClips(store.clips)
         }
         .onDisappear {
             store.isPageVisible = false
+            quickLook.clearTargets()
+        }
+        .onChange(of: store.clips) { _, clips in
+            quickLook.syncClips(clips)
+        }
+        .onChange(of: focusedClipURL) { _, url in
+            quickLook.setFocusedClip(url)
         }
     }
 
@@ -49,7 +71,7 @@ struct ClipsView: View {
     }
 }
 
-private enum ThumbnailCache {
+enum ClipThumbnailCache {
     static let images = NSCache<NSURL, NSImage>()
 }
 
@@ -58,6 +80,9 @@ private struct ClipCell: View {
 
     let clip: Clip
     let now: Date
+    let quickLook: ClipQuickLookController
+    let onHoverChanged: (Bool) -> Void
+    let onQuickLook: () -> Void
     let onRemove: () -> Void
 
     @State private var thumbnail: NSImage?
@@ -125,6 +150,9 @@ private struct ClipCell: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: themedRadius(8 * panelScale), style: .continuous))
+                .background {
+                    ClipFrameAnchor(url: clip.url, controller: quickLook)
+                }
 
             HStack(spacing: 4 * panelScale) {
                 Text(verbatim: caption)
@@ -144,11 +172,20 @@ private struct ClipCell: View {
             }
         }
         .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
+        .onHover { hovering in
+            isHovered = hovering
+            onHoverChanged(hovering)
+        }
+        .onDisappear {
+            if isHovered {
+                isHovered = false
+                onHoverChanged(false)
+            }
+        }
         .onTapGesture(perform: copyFile)
         .focusable()
         .onKeyPress(.return) { copyFile(); return .handled }
-        .onKeyPress(.space) { copyFile(); return .handled }
+        .onKeyPress(.space) { onQuickLook(); return .handled }
         .help(String(localized: "Click to copy · drag onto an agent or into a terminal") + "\n" + clip.name)
         .onDrag {
             NSItemProvider(object: clip.url as NSURL)
@@ -162,12 +199,13 @@ private struct ClipCell: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(String(localized: "Screenshot, \(caption), \(spokenAge)"))
+        .accessibilityAction(named: String(localized: "Quick Look"), onQuickLook)
         .accessibilityAction(named: String(localized: "Copy"), copyFile)
         .accessibilityAction(named: String(localized: "Copy path"), copyPath)
         .accessibilityAction(named: String(localized: "Show in Finder"), showInFinder)
         .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
         .task(id: clip.url) {
-            if let cached = ThumbnailCache.images.object(forKey: clip.url as NSURL) {
+            if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
                 thumbnail = cached
                 return
             }
@@ -179,7 +217,7 @@ private struct ClipCell: View {
             )
             let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
             guard !Task.isCancelled, let image = representation?.nsImage else { return }
-            ThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
+            ClipThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
             withAnimation(motion) { thumbnail = image }
         }
     }
@@ -214,5 +252,46 @@ private struct ClipCell: View {
 
     private func showInFinder() {
         NSWorkspace.shared.activateFileViewerSelecting([clip.url])
+    }
+}
+
+private struct ClipFrameAnchor: NSViewRepresentable {
+    let url: URL
+    let controller: ClipQuickLookController
+
+    func makeNSView(context: Context) -> AnchorView {
+        let view = AnchorView()
+        view.bind(url: url, controller: controller)
+        return view
+    }
+
+    func updateNSView(_ nsView: AnchorView, context: Context) {
+        nsView.bind(url: url, controller: controller)
+    }
+
+    final class AnchorView: NSView {
+        private var registeredURL: URL?
+        private weak var controller: ClipQuickLookController?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        func bind(url: URL, controller: ClipQuickLookController) {
+            if let registeredURL, registeredURL != url {
+                self.controller?.unregisterFrameView(self, for: registeredURL)
+            }
+            registeredURL = url
+            self.controller = controller
+            controller.registerFrameView(self, for: url)
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let registeredURL else { return }
+            if window == nil {
+                controller?.unregisterFrameView(self, for: registeredURL)
+            } else {
+                controller?.registerFrameView(self, for: registeredURL)
+            }
+        }
     }
 }
