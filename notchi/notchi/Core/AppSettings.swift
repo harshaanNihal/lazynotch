@@ -11,6 +11,7 @@ struct AppSettings {
     static let edgeFlashEnabledKey = "edgeFlashEnabled"
     static let keepAwakeWhileAgentsWorkKey = "keepAwakeWhileAgentsWork"
     static let holdSoundsDuringFocusKey = "holdSoundsDuringFocus"
+    static let liveEarsKey = "liveEars"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
@@ -243,6 +244,10 @@ struct AppSettings {
     static var hideInFullscreen: Bool {
         get { hideInFullscreen(in: .standard) }
         set { UserDefaults.standard.set(newValue, forKey: hideInFullscreenKey) }
+    }
+
+    static var liveEars: Bool {
+        UserDefaults.standard.bool(forKey: liveEarsKey)
     }
 
     static var holdSoundsDuringFocus: Bool {

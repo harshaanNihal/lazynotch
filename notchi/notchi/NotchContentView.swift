@@ -36,6 +36,7 @@ struct NotchContentView: View {
     var codexUsageService: CodexUsageService = .shared
     var devinUsageService: DevinUsageService = .shared
     var haptics: HapticService = .shared
+    var earReadouts: EarReadoutController = .shared
     var animationVisibility: AnimationVisibility = .shared
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.ring.rawValue
@@ -105,6 +106,22 @@ struct NotchContentView: View {
         !isExpanded && panelManager.isCollapsedHovered
             ? NotchPanelManager.collapsedHoverBottomInset
             : 0
+    }
+
+    private var earGrowth: CGFloat {
+        isExpanded ? 0 : panelManager.earGrowth
+    }
+
+    private var earSnapshots: [EarSessionSnapshot] {
+        sessionStore.sortedSessions.map(EarSessionSnapshot.init(session:))
+    }
+
+    private var earAnimation: Animation? {
+        Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: accessibilityReduceMotion)
+    }
+
+    private var earTextAnimation: Animation? {
+        accessibilityReduceMotion ? .easeInOut(duration: 0.15) : earAnimation
     }
 
     private var panelAnimation: Animation {
@@ -326,7 +343,7 @@ struct NotchContentView: View {
             .horizontal,
             isExpanded
                 ? cornerRadiusInsets.opened.top
-                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset
+                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowth
         )
         .padding(.bottom, isExpanded ? 12 : collapsedHoverBottomInset)
         .background {
@@ -342,6 +359,7 @@ struct NotchContentView: View {
                 }
             }
         }
+        .overlay(alignment: .top) { earReadoutOverlay }
         .preferredColorScheme(ThemeStore.shared.resolved.colorScheme)
         .clipShape(notchClipShape)
         .overlay {
@@ -362,8 +380,15 @@ struct NotchContentView: View {
         .animation(panelAnimation, value: isExpanded)
         .animation(.easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
+        .animation(earAnimation, value: panelManager.earGrowth)
+        .animation(earTextAnimation, value: earReadouts.current)
         .animation(accessibilityReduceMotion ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
         .task { await playWakeGlow() }
+        .task { earReadouts.ingest(earSnapshots) }
+        .onChange(of: earSnapshots) { _, snapshots in earReadouts.ingest(snapshots) }
+        .onChange(of: panelManager.isCollapsedHovered) { _, hovered in
+            if hovered { earReadouts.cancel() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
             if let activeSession, !activeSession.pendingQuestions.isEmpty {
                 sessionStore.cancelPendingQuestion(in: activeSession.sessionKey)
@@ -432,6 +457,7 @@ struct NotchContentView: View {
         .onChange(of: isExpanded) { _, expanded in
             updateHeaderSpriteSettledState(for: expanded)
             updateKeyboardFocus(for: expanded)
+            if expanded { earReadouts.cancel() }
             if !expanded {
                 showingPanelSettings = false
                 settingsPath = []
@@ -455,6 +481,44 @@ struct NotchContentView: View {
             panelManager.refreshIdleMode()
         }
         .environment(\.isAnimationPaused, animationVisibility.isPaused)
+    }
+
+    /// The two ear lines sit in the width the shape gains, clear of the creature and ring.
+    @ViewBuilder
+    private var earReadoutOverlay: some View {
+        if !isExpanded, let readout = earReadouts.current, earGrowth > 0 {
+            let palette = ThemeStore.shared.resolved.palette
+            let width = earGrowth
+            HStack(spacing: 0) {
+                earLine(readout.name, color: palette.bandInk, width: width, alignment: .leading)
+                Spacer(minLength: 0)
+                earLine(EarLayout.statusWord(readout.status), color: earStatusColor(readout.status), width: width, alignment: .trailing)
+            }
+            .frame(height: notchSize.height)
+            .transition(.opacity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(readout.name), \(EarLayout.statusWord(readout.status))")
+        }
+    }
+
+    private func earLine(_ text: String, color: Color, width: CGFloat, alignment: Alignment) -> some View {
+        Text(verbatim: text)
+            .panelFont(size: 10.5, weight: .semibold)
+            .foregroundColor(color)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .padding(.leading, alignment == .leading ? EarLayout.outerInset : EarLayout.innerInset)
+            .padding(.trailing, alignment == .leading ? EarLayout.innerInset : EarLayout.outerInset)
+            .frame(width: width, alignment: alignment)
+    }
+
+    private func earStatusColor(_ status: EarReadout.Status) -> Color {
+        let palette = ThemeStore.shared.resolved.palette
+        switch status {
+        case .needsYou: return palette.bandNeedsYou
+        case .done: return palette.bandInkSecondary
+        case .failed: return palette.bandFault
+        }
     }
 
     @ViewBuilder
