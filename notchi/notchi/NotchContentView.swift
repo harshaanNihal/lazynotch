@@ -47,6 +47,9 @@ struct NotchContentView: View {
     @State private var showsWakeGlow = false
     @State private var wakeGlowOpacity = 0.0
     @MainActor private static var hasPlayedWakeGlow = false
+    @State private var leakOpacity = 0.0
+    @State private var leakGeneration = 0
+    @State private var leakSide = NotchEarSide.both
     @State private var settingsPath: [SettingsScreen] = []
     @State private var showingUsageDetail = false
     @State private var usageDetailProvider: AgentProvider?
@@ -364,6 +367,46 @@ struct NotchContentView: View {
         showsWakeGlow = false
     }
 
+    private var needsYouCount: Int {
+        sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
+    }
+
+    private func earShowsNeedsYou(_ content: NotchSlotContent, side: NotchSide) -> Bool {
+        spriteContent(for: content, side: side)?.state.task == .waiting
+    }
+
+    private func leakNeedsYouChanged(from old: Int, to new: Int) {
+        let theme = ThemeStore.shared.resolved
+        guard NotchNeedsYouLeak.isEnabled(theme) else { return }
+        guard NotchNeedsYouLeak.animates(theme, reduceMotion: accessibilityReduceMotion) else {
+            leakOpacity = NotchNeedsYouLeak.steadyOpacity(count: new, expanded: isExpanded)
+            return
+        }
+        guard NotchNeedsYouLeak.shouldFire(previous: old, current: new, expanded: isExpanded) else { return }
+        let left = earShowsNeedsYou(leftContent, side: .left), right = earShowsNeedsYou(rightContent, side: .right)
+        leakSide = left == right ? .both : (left ? .left : .right)
+        leakGeneration += 1
+        let generation = leakGeneration
+        Task {
+            withAnimation(.easeOut(duration: 0.6)) { leakOpacity = 1 }
+            try? await Task.sleep(for: .seconds(0.6 + NotchNeedsYouLeak.hold))
+            guard generation == leakGeneration else { return }
+            withAnimation(.easeInOut(duration: 1.2)) { leakOpacity = 0 }
+        }
+    }
+
+    /// Opening the panel cancels a running swell; Reduce Motion restores the steady edge on close.
+    private func settleLeakIfNeeded() {
+        let theme = ThemeStore.shared.resolved
+        guard NotchNeedsYouLeak.isEnabled(theme) else { return }
+        leakGeneration += 1
+        if NotchNeedsYouLeak.animates(theme, reduceMotion: accessibilityReduceMotion) {
+            leakOpacity = 0
+        } else {
+            leakOpacity = NotchNeedsYouLeak.steadyOpacity(count: needsYouCount, expanded: isExpanded)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             notchLayout
@@ -385,6 +428,9 @@ struct NotchContentView: View {
                             panelHeight: proxy.size.height
                         )
                     }
+                    if FernPaperGrain.isEnabled(ThemeStore.shared.resolved) {
+                        FernPaperGrainView(bandHeight: expandedBandHeight)
+                    }
                 }
             }
         }
@@ -394,6 +440,11 @@ struct NotchContentView: View {
         .overlay {
             if showsWakeGlow && !isExpanded {
                 NotchWakeGlow(shape: notchClipShape, opacity: wakeGlowOpacity)
+            }
+        }
+        .overlay {
+            if !isExpanded, NotchNeedsYouLeak.isEnabled(ThemeStore.shared.resolved), leakOpacity > 0 {
+                NotchNeedsYouLeakView(shape: notchClipShape, opacity: leakOpacity, side: leakSide)
             }
         }
         .shadow(
@@ -413,6 +464,9 @@ struct NotchContentView: View {
         .animation(earTextAnimation, value: earReadouts.current)
         .animation(accessibilityReduceMotion ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
         .task { await playWakeGlow() }
+        .task { settleLeakIfNeeded() }
+        .onChange(of: needsYouCount) { old, new in leakNeedsYouChanged(from: old, to: new) }
+        .onChange(of: isExpanded) { _, _ in settleLeakIfNeeded() }
         .task { earReadouts.ingest(earSnapshots) }
         .onChange(of: earSnapshots) { _, snapshots in earReadouts.ingest(snapshots) }
         .onChange(of: panelManager.isCollapsedHovered) { _, hovered in

@@ -6,14 +6,15 @@ import SwiftUI
 struct NotchWakeGlow<S: Shape>: View {
     let shape: S
     let opacity: Double
+    var color: Color = NightPalette.glow
 
     static var bleed: CGFloat { 26 }
 
     var body: some View {
         let outline = InsetShape(base: shape, inset: Self.bleed)
         ZStack {
-            outline.stroke(NightPalette.glow, lineWidth: 16).blur(radius: 13).opacity(0.5)
-            outline.stroke(NightPalette.glow, lineWidth: 3).blur(radius: 2.5).opacity(0.75)
+            outline.stroke(color, lineWidth: 16).blur(radius: 13).opacity(0.5)
+            outline.stroke(color, lineWidth: 3).blur(radius: 2.5).opacity(0.75)
         }
         .mask {
             ZStack {
