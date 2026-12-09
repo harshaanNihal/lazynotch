@@ -25,48 +25,43 @@ struct ClaudeAccountSettingsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-                if let account {
-                    SettingsRowView(icon: "person", title: "Name") {
-                        nameField
-                            .frame(maxWidth: Self.nameFieldMaxWidth * panelScale)
-                    }
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            if let account {
+                SettingsRowView(icon: "person", title: "Name") {
+                    nameField
+                        .frame(maxWidth: Self.nameFieldMaxWidth * panelScale)
+                }
 
-                    SettingsRowView(icon: "paintpalette", title: "Color") {
-                        HStack(spacing: 8 * panelScale) {
-                            ForEach(ClaudeAccountColor.allCases, id: \.self) { color in
-                                swatch(color, isSelected: color == account.color, account: account)
-                            }
+                SettingsRowView(icon: "paintpalette", title: "Color") {
+                    HStack(spacing: 8 * panelScale) {
+                        ForEach(ClaudeAccountColor.allCases, id: \.self) { color in
+                            swatch(color, isSelected: color == account.color, account: account)
                         }
                     }
-
-                    SettingsRowView(icon: "folder", title: "Folder") {
-                        Text(Self.displayPath(for: account.directory))
-                            .panelFont(size: 10, design: .monospaced)
-                            .foregroundColor(TerminalColors.secondaryText)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-
-                    let isExcluded = ClaudeAccountStore.shared.isExcluded(account)
-                    SettingsToggleRow(icon: "hand.raised", title: "Never touch", isOn: isExcluded, action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) })
-                    .help("NotchDeck won't add hooks to this account's settings or run Rewrite with it.")
-
-                    if agentToolsEnabled,
-                       !HerdrService.dispatchAccounts([account], excludedKeys: ClaudeAccountStore.excludedKeys()).isEmpty {
-                        agentToolsSection(for: account)
-                    }
-                } else {
-                    Text("This account is no longer on this Mac.")
-                        .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.secondaryText)
                 }
+
+                SettingsRowView(icon: "folder", title: "Folder") {
+                    Text(Self.displayPath(for: account.directory))
+                        .panelFont(size: 10, design: .monospaced)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+
+                let isExcluded = ClaudeAccountStore.shared.isExcluded(account)
+                SettingsToggleRow(icon: "hand.raised", title: "Never touch", isOn: isExcluded, action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) })
+                .help("NotchDeck won't add hooks to this account's settings or run Rewrite with it.")
+
+                if agentToolsEnabled,
+                   !HerdrService.dispatchAccounts([account], excludedKeys: ClaudeAccountStore.excludedKeys()).isEmpty {
+                    agentToolsSection(for: account)
+                }
+            } else {
+                Text("This account is no longer on this Mac.")
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .scrollIndicators(.never)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear { nameInput = account?.name ?? "" }
         .onChange(of: isNameFocused) { _, focused in
             if !focused { saveName() }

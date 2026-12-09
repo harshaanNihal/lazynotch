@@ -1,10 +1,5 @@
 import SwiftUI
 
-private struct StatusBadge {
-    let text: String
-    let color: Color
-}
-
 enum PanelUsageBadgeState: Equatable {
     case connected
     case setup
@@ -57,12 +52,12 @@ enum PanelUsageBadgeState: Equatable {
 struct PanelSettingsView: View {
     @Binding private var path: [SettingsScreen]
     private let sessionStore: SessionStore
-    @State private var claudeHooksStatus = IntegrationCoordinator.shared.installStatus(for: .claude)
-    @State private var codexHooksStatus = IntegrationCoordinator.shared.installStatus(for: .codex)
-    @State private var devinHooksStatus = IntegrationCoordinator.shared.installStatus(for: .devin)
-    @State private var claudeHooksEnabled = AppSettings.areHooksEnabled(for: .claude)
-    @State private var codexHooksEnabled = AppSettings.areHooksEnabled(for: .codex)
-    @State private var devinHooksEnabled = AppSettings.areHooksEnabled(for: .devin)
+    @State private var hookStatuses = Dictionary(
+        uniqueKeysWithValues: AgentProvider.allCases.map { ($0, IntegrationCoordinator.shared.installStatus(for: $0)) }
+    )
+    @State private var hooksEnabled = Dictionary(
+        uniqueKeysWithValues: AgentProvider.allCases.map { ($0, AppSettings.areHooksEnabled(for: $0)) }
+    )
     @State private var antigravityConnected = AntigravityUsageStore.shared.isConnected
     @State private var antigravityFailed = false
     @State private var areHooksExpanded = false
@@ -73,6 +68,10 @@ struct PanelSettingsView: View {
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
     @State private var showingUsageConfirmation = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private func hookStatus(_ provider: AgentProvider) -> AgentHookInstallStatus {
+        hookStatuses[provider] ?? .notInstalled
+    }
+
     private var usageConnected: Bool { ClaudeUsageServices.shared.isAnyAccountConnected }
 
     init(
@@ -88,18 +87,12 @@ struct PanelSettingsView: View {
         ZStack {
             if path.isEmpty {
                 mainSettings
-                    .transition(.asymmetric(
-                        insertion: !slides ? .opacity : .move(edge: .leading).combined(with: .opacity),
-                        removal: !slides ? .opacity : .move(edge: .leading).combined(with: .opacity)
-                    ))
+                    .transition(Self.slide(.leading, slides))
             }
 
             if let screen = path.last {
                 subScreen(for: screen)
-                    .transition(.asymmetric(
-                        insertion: !slides ? .opacity : .move(edge: .trailing).combined(with: .opacity),
-                        removal: !slides ? .opacity : .move(edge: .trailing).combined(with: .opacity)
-                    ))
+                    .transition(Self.slide(.trailing, slides))
             }
         }
         .animation(ThemeStore.shared.resolved.motion == .still ? nil : .easeInOut(duration: 0.2), value: path)
@@ -117,6 +110,10 @@ struct PanelSettingsView: View {
         }
     }
 
+    private static func slide(_ edge: Edge, _ slides: Bool) -> AnyTransition {
+        slides ? .move(edge: edge).combined(with: .opacity) : .opacity
+    }
+
     private func subScreen(for screen: SettingsScreen) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             if let title = subScreenTitle(screen) {
@@ -125,7 +122,18 @@ struct PanelSettingsView: View {
                     .foregroundColor(TerminalColors.primaryText)
                     .accessibilityAddTraits(.isHeader)
             }
-            subScreenContent(for: screen)
+            switch screen {
+            case .approvals, .localServices:
+                subScreenContent(for: screen) // pin their own header and scroll only a list
+            default:
+                ScrollView {
+                    subScreenContent(for: screen)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+                .scrollIndicators(.never)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .id(screen)
+            }
         }
     }
 
@@ -212,7 +220,7 @@ struct PanelSettingsView: View {
                                 ProvidersFlock(members: members, summary: status.text)
                             }
                             if members.isEmpty || hooksSummaryNeedsAction {
-                                statusBadge(status)
+                                status
                             }
                         }
                         Image(systemName: areHooksExpanded ? "chevron.up" : "chevron.down")
@@ -230,7 +238,7 @@ struct PanelSettingsView: View {
             Button(action: connectUsage) {
                 SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Usage") {
                     let status = usageStatus()
-                    statusBadge(status)
+                    status
                 }
             }
             .buttonStyle(.plain)
@@ -260,13 +268,13 @@ struct PanelSettingsView: View {
                     }
                 }
             }
-            hookProviderRow(for: .codex, status: codexHooksStatus)
+            hookProviderRow(for: .codex, status: hookStatus(.codex))
             if let codexHealth = HookHealthService.shared.item(for: .codex) {
                 HookHealthRow(item: codexHealth) {
                     reconnectHook(codexHealth)
                 }
             }
-            if codexHooksStatus == .installed, codexSetup?.readiness != .approved {
+            if hookStatus(.codex) == .installed, codexSetup?.readiness != .approved {
                 CodexHookSetupView(
                     setup: codexSetup,
                     isChecking: isCheckingCodex,
@@ -274,7 +282,7 @@ struct PanelSettingsView: View {
                     recheck: refreshHookStatuses
                 )
             }
-            hookProviderRow(for: .devin, status: devinHooksStatus)
+            hookProviderRow(for: .devin, status: hookStatus(.devin))
             if let devinHealth = HookHealthService.shared.item(for: .devin) {
                 HookHealthRow(item: devinHealth) {
                     reconnectHook(devinHealth)
@@ -320,7 +328,7 @@ struct PanelSettingsView: View {
             detail: nil,
             heartbeat: HookHealthService.shared.lastEventAtByProvider[provider],
             badge: provider == .codex && status == .installed ? codexSetupBadge() : hookProviderStatus(status),
-            isOn: hooksEnabled(for: provider),
+            isOn: hooksEnabled[provider] ?? false,
             isAvailable: status != .providerUnavailable,
             toggle: { toggleHooks(for: provider) },
             open: nil
@@ -357,7 +365,7 @@ struct PanelSettingsView: View {
         title: String,
         detail: String?,
         heartbeat: Date?,
-        badge: StatusBadge,
+        badge: SettingsStatusBadge,
         isOn: Bool,
         isAvailable: Bool,
         toggle: @escaping () -> Void,
@@ -381,7 +389,7 @@ struct PanelSettingsView: View {
 
                     Spacer()
 
-                    statusBadge(badge)
+                    badge
 
                     // A provider that isn't installed can't be on, whatever the saved preference says.
                     ToggleSwitch(isOn: isOn && isAvailable)
@@ -425,8 +433,7 @@ struct PanelSettingsView: View {
         } else {
             failedAccountKeys.insert(account.key)
         }
-        claudeHooksEnabled = AppSettings.areHooksEnabled(for: .claude)
-        claudeHooksStatus = IntegrationCoordinator.shared.installStatus(for: .claude)
+        hookStatuses[.claude] = IntegrationCoordinator.shared.installStatus(for: .claude)
         HookHealthService.shared.refresh()
     }
 
@@ -479,46 +486,46 @@ struct PanelSettingsView: View {
         }
     }
 
-    private func hooksSummaryStatus() -> StatusBadge {
+    private func hooksSummaryStatus() -> SettingsStatusBadge {
         let states = availableHookStates()
 
         guard !states.isEmpty else {
-            return StatusBadge(text: String(localized: "Unavailable"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Unavailable"), color: TerminalColors.secondaryText)
         }
 
         let enabledStates = states.filter { $0 != .disabled }
         guard !enabledStates.isEmpty else {
-            return StatusBadge(text: String(localized: "Off"), color: TerminalColors.dimmedText)
+            return SettingsStatusBadge(text: String(localized: "Off"), color: TerminalColors.dimmedText)
         }
 
         if enabledStates.contains(.failed) {
-            return StatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
+            return SettingsStatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
         }
 
-        if codexHooksStatus == .installed, codexSetup?.readiness != .approved {
+        if hookStatus(.codex) == .installed, codexSetup?.readiness != .approved {
             return codexSetupBadge(includeProvider: true)
         }
 
         let installedCount = enabledStates.filter { $0 == .installed }.count
         if installedCount == enabledStates.count {
-            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
+            return SettingsStatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         }
 
         if installedCount > 0 {
-            return StatusBadge(text: String(localized: "Partial"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Partial"), color: TerminalColors.secondaryText)
         }
 
-        return StatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
+        return SettingsStatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
     }
 
     /// Error and "Codex needs approval" keep their words beside the flock; every other summary is the flock alone.
     private var hooksSummaryNeedsAction: Bool {
         availableHookStates().contains(.failed)
-            || (codexHooksStatus == .installed && codexSetup != nil && codexSetup?.readiness != .approved)
+            || (hookStatus(.codex) == .installed && codexSetup != nil && codexSetup?.readiness != .approved)
     }
 
     private func flockMembers() -> [ProvidersFlock.Member] {
-        [(AgentProvider.claude, claudeHooksStatus), (.codex, codexHooksStatus), (.devin, devinHooksStatus)]
+        [(AgentProvider.claude, hookStatus(.claude)), (.codex, hookStatus(.codex)), (.devin, hookStatus(.devin))]
             .filter { $0.1 != .providerUnavailable }
             .map { provider, status in
                 ProvidersFlock.Member(
@@ -530,23 +537,23 @@ struct PanelSettingsView: View {
     }
 
     private func availableHookStates() -> [AgentHookInstallStatus] {
-        [claudeHooksStatus, codexHooksStatus, devinHooksStatus].filter { status in
+        [hookStatus(.claude), hookStatus(.codex), hookStatus(.devin)].filter { status in
             status != .providerUnavailable
         }
     }
 
-    private func hookProviderStatus(_ status: AgentHookInstallStatus) -> StatusBadge {
+    private func hookProviderStatus(_ status: AgentHookInstallStatus) -> SettingsStatusBadge {
         switch status {
         case .installed:
-            StatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
+            SettingsStatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         case .notInstalled:
-            StatusBadge(text: String(localized: "Install"), color: TerminalColors.secondaryText)
+            SettingsStatusBadge(text: String(localized: "Install"), color: TerminalColors.secondaryText)
         case .providerUnavailable:
-            StatusBadge(text: String(localized: "Not found"), color: TerminalColors.secondaryText)
+            SettingsStatusBadge(text: String(localized: "Not found"), color: TerminalColors.secondaryText)
         case .failed:
-            StatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
+            SettingsStatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
         case .disabled:
-            StatusBadge(text: String(localized: "Off"), color: TerminalColors.dimmedText)
+            SettingsStatusBadge(text: String(localized: "Off"), color: TerminalColors.dimmedText)
         }
     }
 
@@ -554,29 +561,28 @@ struct PanelSettingsView: View {
         sessionStore.sortedSessions.contains { $0.provider == .codex }
     }
 
-    private func codexSetupBadge(includeProvider: Bool = false) -> StatusBadge {
+    private func codexSetupBadge(includeProvider: Bool = false) -> SettingsStatusBadge {
         guard let codexSetup else {
-            return StatusBadge(text: String(localized: "Checking…"), color: TerminalColors.dimmedText)
+            return SettingsStatusBadge(text: String(localized: "Checking…"), color: TerminalColors.dimmedText)
         }
         switch codexSetup.readiness {
         case .approved:
-            return StatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
+            return SettingsStatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         case .needsApproval:
-            return StatusBadge(
-                text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),
+            return SettingsStatusBadge(                text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),
                 color: TerminalColors.secondaryText
             )
         case .disabled:
-            return StatusBadge(text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
         case .notRegistered:
-            return StatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
         case .unverified:
-            return StatusBadge(text: String(localized: "Not verified"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Not verified"), color: TerminalColors.secondaryText)
         }
     }
 
     private func checkCodexSetup() async {
-        guard codexHooksStatus == .installed else {
+        guard hookStatus(.codex) == .installed else {
             codexSetup = nil
             isCheckingCodex = false
             return
@@ -598,73 +604,45 @@ struct PanelSettingsView: View {
         isCheckingCodex = false
     }
 
-    private func usageStatus() -> StatusBadge {
+    private func usageStatus() -> SettingsStatusBadge {
         let sessions = sessionStore.sortedSessions
         let state = PanelUsageBadgeState.resolve(
             isClaudeUsageConnected: usageConnected,
             hasActiveClaudeSession: sessions.contains { $0.provider == .claude },
             hasActiveCodexSession: sessions.contains { $0.provider == .codex },
-            codexHooksInstalled: codexHooksStatus == .installed,
+            codexHooksInstalled: hookStatus(.codex) == .installed,
             hasActiveDevinSessionWithUsage: sessions.contains { $0.provider == .devin }
                 && DevinUsageService.shared.hasUsageData
         )
-        return StatusBadge(text: state.text, color: state.color)
-    }
-
-    private func hooksEnabled(for provider: AgentProvider) -> Bool {
-        switch provider {
-        case .claude:
-            claudeHooksEnabled
-        case .codex:
-            codexHooksEnabled
-        case .devin:
-            devinHooksEnabled
-        }
+        return SettingsStatusBadge(text: state.text, color: state.color)
     }
 
     private func toggleHooks(for provider: AgentProvider) {
-        let requestedEnabled = !hooksEnabled(for: provider)
+        let requestedEnabled = !(hooksEnabled[provider] ?? false)
         let status = IntegrationCoordinator.shared.setHooksEnabled(requestedEnabled, for: provider)
         // Enabling can fail (provider missing, install error), in which case the
         // preference is not persisted — read it back instead of assuming.
         let enabled = AppSettings.areHooksEnabled(for: provider)
 
-        switch provider {
-        case .claude:
-            claudeHooksEnabled = enabled
-            claudeHooksStatus = status
-            ClaudeAccountStore.shared.refresh()
-        case .codex:
-            codexHooksEnabled = enabled
-            codexHooksStatus = status
+        hooksEnabled[provider] = enabled
+        hookStatuses[provider] = status
+        if provider == .codex {
             codexSetup = nil
             codexCheckRevision += 1
-        case .devin:
-            devinHooksEnabled = enabled
-            devinHooksStatus = status
         }
     }
 
     private func refreshHookStatuses() {
         ClaudeAccountStore.shared.refresh()
-        claudeHooksStatus = IntegrationCoordinator.shared.installStatus(for: .claude)
-        codexHooksStatus = IntegrationCoordinator.shared.installStatus(for: .codex)
-        devinHooksStatus = IntegrationCoordinator.shared.installStatus(for: .devin)
-        claudeHooksEnabled = AppSettings.areHooksEnabled(for: .claude)
-        codexHooksEnabled = AppSettings.areHooksEnabled(for: .codex)
-        devinHooksEnabled = AppSettings.areHooksEnabled(for: .devin)
+        for provider in AgentProvider.allCases {
+            hookStatuses[provider] = IntegrationCoordinator.shared.installStatus(for: provider)
+            hooksEnabled[provider] = AppSettings.areHooksEnabled(for: provider)
+        }
         AntigravityUsageStore.shared.reload()
         antigravityConnected = AntigravityUsageStore.shared.isConnected
         codexCheckRevision += 1
     }
 
-    private func statusBadge(_ text: String, color: Color) -> some View {
-        SettingsStatusBadge(text: text, color: color)
-    }
-
-    private func statusBadge(_ status: StatusBadge) -> some View {
-        statusBadge(status.text, color: status.color)
-    }
 }
 
 /// One 9pt creature per hooked provider in the collapsed Providers row: lime after an event in the last

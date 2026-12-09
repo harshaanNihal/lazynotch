@@ -121,18 +121,13 @@ struct PrivacySettingsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-                if let report = uninstallReport {
-                    uninstallSummaryView(report)
-                } else {
-                    mainContent
-                }
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            if let report = uninstallReport {
+                uninstallSummaryView(report)
+            } else {
+                mainContent
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .scrollIndicators(.never)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear(perform: refreshState)
     }
 

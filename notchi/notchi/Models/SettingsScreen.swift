@@ -1,4 +1,4 @@
-enum SettingsScreen: Equatable {
+enum SettingsScreen: Hashable {
     case general
     case appearance
     case alerts
