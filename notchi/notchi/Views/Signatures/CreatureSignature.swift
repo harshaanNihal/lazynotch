@@ -34,12 +34,24 @@ enum CreatureBeat: Equatable {
     case relit
     /// Lab: needs-you flips the tile like a split-flap display.
     case flip
+    /// Neo Mirai: needs-you lifts the disc from behind the baseline.
+    case sunrise
 
-    init?(from old: PetMood, to new: PetMood, style: AvatarStyle) {
+    init?(from old: PetMood, to new: PetMood, style: AvatarStyle, packId: String = "") {
         switch style {
         case .glow where old == .needsYou && new == .working: self = .relit
         case .monogram where old != .needsYou && new == .needsYou: self = .flip
+        case .sunDisc where packId == "neo-mirai" && old != .needsYou && new == .needsYou: self = .sunrise
         default: return nil
+        }
+    }
+
+    /// How long the flock column waits on the beat: Relit holds its colours, the flip holds the pop, the sunrise holds the baseline mask.
+    var duration: Double {
+        switch self {
+        case .relit: CreatureSignature.relitHold
+        case .flip: CreatureSignature.flipDuration
+        case .sunrise: CreatureSignature.riseDuration
         }
     }
 }
@@ -52,10 +64,12 @@ struct CreatureBeatFrame {
     var amber = 0.0
     /// Split-flap progress, 1 when the tile rests.
     var flip = 1.0
-    /// The needs-you badge waits for the flip to land.
+    /// The needs-you badge waits for the flip or the sunrise to land.
     var badge = 1.0
+    /// Neo Mirai's sunrise progress, 1 when the disc rests.
+    var rise = 1.0
 
-    static let start = CreatureBeatFrame(flare: 0, amber: 1, flip: 0, badge: 0)
+    static let start = CreatureBeatFrame(flare: 0, amber: 1, flip: 0, badge: 0, rise: 0)
 }
 
 /// One band cut across the sun disc, as fractions of its diameter.
@@ -71,6 +85,20 @@ enum CreatureSignature {
     static let horizonPeriod = 7.0
     static let scanPeriod = 4.0
     static let flipDuration = 0.35
+    /// Relit's amber hold before the cut to lime.
+    static let relitHold = 0.175
+    static let riseDuration = 0.9
+    static let riseCurve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.16, y: 1), endControlPoint: UnitPoint(x: 0.3, y: 1))
+
+    /// The sunrise stretches the bands to 1.8x about the disc's centre and lets them settle as the disc clears the horizon.
+    static func compressed(_ bands: [SunBand], rise: Double) -> [SunBand] {
+        guard rise < 1 else { return bands }
+        let k = 1 + 0.8 * (1 - rise)
+        return bands.map { band in
+            let height = band.height * k
+            return SunBand(top: 0.5 + (band.top + band.height / 2 - 0.5) * k - height / 2, height: height, opacity: band.opacity)
+        }
+    }
 
     /// The three cuts sink from the disc's centre past its rim and widen, a third of a period apart,
     /// each fading in at the top of its travel.
@@ -106,17 +134,18 @@ enum CreatureSignature {
         return (90, -90 * pow(1 - x, 3))
     }
 
-    static let revealDuration = 0.87
+    static let revealDuration = 1.0
 
     /// Night opens its panel dark and uncovers the glows, so only glowing packs that move do it.
     static func revealsGlow(packId: String, glow: GlowStyle, motion: MotionStyle) -> Bool {
         packId == "night" && glow != .off && motion != .still
     }
 
-    /// One creature's glow at shared reveal progress 0...1: after the panel's own fade, needs-you first, the rest a beat later.
-    static func revealStrength(progress: Double, needsYou: Bool) -> Double {
+    /// One creature's glow at shared reveal progress 0...1: after the panel's own fade, rank 0 (needs-you) first,
+    /// then the others by column, 60ms apart, the last within 240ms of the first.
+    static func revealStrength(progress: Double, rank: Int) -> Double {
         guard progress < 1 else { return 1 }
-        let delay = needsYou ? 0.30 : 0.42
+        let delay = 0.30 + 0.06 * Double(min(max(rank, 0), 4))
         let x = min(max((progress * revealDuration - delay) / 0.45, 0), 1)
         return 1 - pow(1 - x, 3)
     }
