@@ -195,14 +195,21 @@ nonisolated enum MergeGuard {
         return (filePath as NSString).lastPathComponent
     }
 
-    static func bannerTitle(for collision: Collision) -> String {
+    static func bannerTitle(for collision: Collision, fileNameOnly: Bool = false) -> String {
         let count = collision.sessionIds.count
         switch collision.severity {
         case .file:
-            let path = displayPath(
-                for: collision.filePath ?? "",
-                relativeTo: collision.worktreeRoot ?? collision.repoRoot
-            )
+            let path: String
+            if fileNameOnly {
+                let raw = collision.filePath ?? ""
+                let name = (raw as NSString).lastPathComponent
+                path = name.isEmpty ? raw : name
+            } else {
+                path = displayPath(
+                    for: collision.filePath ?? "",
+                    relativeTo: collision.worktreeRoot ?? collision.repoRoot
+                )
+            }
             return String(localized: "\(count) agents editing \(path)")
         case .tree:
             return String(localized: "\(count) agents in the same working tree")

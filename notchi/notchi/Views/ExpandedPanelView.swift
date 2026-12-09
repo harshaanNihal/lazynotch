@@ -544,15 +544,23 @@ struct ExpandedPanelView: View {
     }
 
     private func collisionBanner(_ collision: MergeGuard.Collision) -> some View {
-        HStack(spacing: 6) {
+        let showBothShape = RoundedRectangle(cornerRadius: themedRadius(10), style: .continuous)
+        let bannerTitle = Text(MergeGuard.bannerTitle(for: collision, fileNameOnly: true))
+            .panelFont(size: 11, weight: .medium)
+            .foregroundColor(TerminalColors.primaryText)
+            .lineLimit(1)
+            .truncationMode(.middle)
+
+        return HStack(spacing: 6) {
             Image(systemName: "link")
                 .panelIcon(size: 10, weight: .semibold)
                 .foregroundColor(TerminalColors.red)
-            Text(MergeGuard.bannerTitle(for: collision))
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.red)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            if let filePath = collision.filePath, !filePath.isEmpty {
+                bannerTitle
+                    .help(SetupState.abbreviatingHomeInText(filePath))
+            } else {
+                bannerTitle
+            }
             Spacer(minLength: 6)
             Button(String(localized: "Show both")) {
                 showCollidingSessions(collision.sessionIds)
@@ -561,14 +569,15 @@ struct ExpandedPanelView: View {
             .foregroundColor(TerminalColors.primaryText)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Capsule().fill(NightPalette.well))
+            .background(showBothShape.fill(TerminalColors.primaryText.opacity(0.14)))
+            .contentShape(showBothShape)
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Show both"))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
                 .fill(TerminalColors.red.opacity(0.12))
         )
         .contextMenu {
@@ -704,7 +713,7 @@ struct ExpandedPanelView: View {
         let caption = activity?.shortModelName ?? agent.kind
         return FlockMember(
             id: "herdr:\(agent.paneId)",
-            title: folderName(agent.cwd, fallback: agent.kind),
+            title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.kind),
             mood: mood,
             startedAt: activity?.startedAt,
             caption: caption,
@@ -717,12 +726,19 @@ struct ExpandedPanelView: View {
         let caption = activity?.shortModelName ?? agent.name
         return FlockMember(
             id: "proc:\(agent.pid)",
-            title: folderName(agent.cwd, fallback: agent.name),
+            title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.name),
             mood: mood,
             startedAt: activity?.startedAt,
             caption: caption,
             isUnhooked: true
         )
+    }
+
+    private static func hooklessFlockTitle(activity: HooklessActivity?, cwd: String, fallback: String) -> String {
+        if let name = activity?.sessionName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            return name
+        }
+        return folderName(cwd, fallback: fallback)
     }
 
     static func ordered(_ members: [FlockMember]) -> [FlockMember] {
@@ -1002,7 +1018,7 @@ struct ExpandedPanelView: View {
                                 .foregroundColor(NightPalette.glowInk)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(Capsule().fill(NightPalette.well))
+                                .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
                                 .lineLimit(1)
                                 .fixedSize()
                                 .accessibilityLabel(label)
@@ -1019,6 +1035,7 @@ struct ExpandedPanelView: View {
                         }
 
                         if let session = effectiveSession, let diffSummary = session.diffSummary {
+                            let diffBadgeShape = RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                             Button {
                                 let folder = GitBranchReader.worktreeRoot(forRepositoryAt: session.cwd) ?? session.cwd
                                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder, isDirectory: true)])
@@ -1028,7 +1045,8 @@ struct ExpandedPanelView: View {
                                     .foregroundColor(TerminalColors.secondaryText)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Capsule().fill(NightPalette.well))
+                                    .background(diffBadgeShape.fill(NightPalette.well))
+                                    .contentShape(diffBadgeShape)
                                     .lineLimit(1)
                                     .fixedSize()
                             }
@@ -1172,6 +1190,7 @@ struct ExpandedPanelView: View {
     private var approveAllSafeButton: some View {
         let count = approvableSafePermissionCount
         if count > 0 {
+            let pillShape = RoundedRectangle(cornerRadius: themedRadius(12 * panelScale), style: .continuous)
             Button {
                 let approved = sessionStore.approveAllSafePermissionRequests()
                 if approved > 0 {
@@ -1187,8 +1206,8 @@ struct ExpandedPanelView: View {
                 .foregroundColor(NightPalette.glowInk)
                 .padding(.horizontal, 10)
                 .frame(height: 24 * panelScale)
-                .background(Capsule().fill(NightPalette.glowInk.opacity(0.14)))
-                .contentShape(Capsule())
+                .background(pillShape.fill(NightPalette.glowInk.opacity(0.14)))
+                .contentShape(pillShape)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Approve \(count) read-only"))

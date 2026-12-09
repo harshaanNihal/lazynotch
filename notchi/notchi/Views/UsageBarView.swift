@@ -185,7 +185,7 @@ struct UsageBarView: View {
                 } else if let usage, let resetTime = usage.formattedResetTime {
                     HStack(alignment: .center, spacing: 4) {
                         Text(resetLabelText(for: resetTime))
-                            .panelFont(size: 11, weight: .medium)
+                            .panelFont(size: 11, weight: .medium, transform: { $0.monospacedDigit() })
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                         if let statusMessage {
@@ -290,13 +290,14 @@ struct UsageBarView: View {
     }
 
     private var progressBar: some View {
-        GeometryReader { geometry in
+        let barShape = RoundedRectangle(cornerRadius: themedRadius(2))
+        return GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(TerminalColors.subtleBackground)
+                barShape
+                    .fill(NightPalette.slateDeep.opacity(0.5))
 
                 if usage != nil {
-                    RoundedRectangle(cornerRadius: 2)
+                    barShape
                         .fill(usageColor)
                         .frame(width: geometry.size.width * Double(barFillPercentage) / 100)
                 }

@@ -20,8 +20,8 @@ struct SessionRowView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(title)
-                            .panelFont(size: 12, weight: .medium)
-                            .foregroundColor(TerminalColors.primaryText)
+                            .panelFont(size: 12, weight: isSelected || isHovered ? .semibold : .medium)
+                            .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                             .lineLimit(1)
                             .layoutPriority(1)
 
@@ -102,13 +102,14 @@ private struct ClaudeAccountBadge: View {
     private static let backgroundOpacity = 0.18
 
     var body: some View {
+        let badgeShape = RoundedRectangle(cornerRadius: themedRadius(8 * panelScale))
         Text(account.name)
             .panelFont(size: 9, weight: .semibold)
             .foregroundColor(account.color.color)
             .lineLimit(1)
             .padding(.horizontal, Self.horizontalPadding * panelScale)
             .padding(.vertical, Self.verticalPadding * panelScale)
-            .background(account.color.color.opacity(Self.backgroundOpacity), in: Capsule())
+            .background(account.color.color.opacity(Self.backgroundOpacity), in: badgeShape)
             .fixedSize()
     }
 }
