@@ -37,7 +37,7 @@ struct HookRemovalConfirmationCard: View {
 
     var body: some View {
         ConfirmationCard(
-            confirm: CapsuleButton(title: "Remove", kind: .destructive, accessibilityLabel: String(localized: "Remove all hooks"), role: .destructive, action: onConfirm),
+            confirm: CapsuleButton(title: "Remove all hooks", kind: .destructive, accessibilityLabel: String(localized: "Remove all hooks"), role: .destructive, action: onConfirm),
             cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: onCancel)
         ) {
             ConfirmationMessage("This removes NotchDeck's hooks from the config files listed below. Agents won't report to NotchDeck until you add the hooks again.")
