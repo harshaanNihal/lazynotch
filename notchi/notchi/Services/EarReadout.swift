@@ -23,17 +23,23 @@ nonisolated struct EarReadout: Equatable, Sendable {
     let sessionId: String
     let name: String
     let status: Status
+    /// What a needs-you agent is asking, like "Allow Bash?"; the right ear shows it after `askDelay`.
+    let ask: String?
     let until: Date
 
-    init(sessionId: String, name: String, status: Status, now: Date) {
+    /// How long "needs you" holds before the ask replaces it.
+    static let askDelay: TimeInterval = 1.5
+
+    init(sessionId: String, name: String, status: Status, ask: String? = nil, now: Date) {
         self.sessionId = sessionId
         self.name = name
         self.status = status
+        self.ask = status == .needsYou ? ask : nil
         self.until = now.addingTimeInterval(status.dwell)
     }
 
     fileprivate func restamped(now: Date) -> EarReadout {
-        EarReadout(sessionId: sessionId, name: name, status: status, now: now)
+        EarReadout(sessionId: sessionId, name: name, status: status, ask: ask, now: now)
     }
 }
 
@@ -96,8 +102,16 @@ nonisolated struct EarSessionSnapshot: Equatable, Sendable {
     let id: String
     let name: String
     let task: NotchiTask
-    /// The turn's last finished tool call errored.
+    /// The turn ended on a failed tool call.
     let failed: Bool
+    /// The first pending question's text, when the session is waiting on one.
+    var ask: String? = nil
+
+    /// A turn that hit an error and then carried on (a later reply) is not a failure.
+    static func endedOnError(lastFinished: SessionEvent?, lastReplyAt: Date?, since: Date) -> Bool {
+        guard let lastFinished, lastFinished.status == .error, lastFinished.timestamp >= since else { return false }
+        return lastReplyAt.map { $0 <= lastFinished.timestamp } ?? true
+    }
 }
 
 nonisolated enum EarTransitions {
@@ -106,7 +120,7 @@ nonisolated enum EarTransitions {
         current.compactMap { session in
             let before = previous[session.id]?.task
             if session.task == .waiting, before != .waiting {
-                return EarReadout(sessionId: session.id, name: session.name, status: .needsYou, now: now)
+                return EarReadout(sessionId: session.id, name: session.name, status: .needsYou, ask: session.ask, now: now)
             }
             if session.task == .idle, before == .working || before == .compacting {
                 return EarReadout(sessionId: session.id, name: session.name, status: session.failed ? .failed : .done, now: now)
@@ -124,7 +138,12 @@ extension EarSessionSnapshot {
             id: session.id,
             name: SessionStore.shared.shortLabel(for: session),
             task: session.task,
-            failed: lastFinished.map { $0.status == .error && $0.timestamp >= since } ?? false
+            failed: Self.endedOnError(
+                lastFinished: lastFinished,
+                lastReplyAt: session.recentAssistantMessages.last?.timestamp,
+                since: since
+            ),
+            ask: session.pendingQuestions.first.map { $0.question.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         )
     }
 }
@@ -149,13 +168,18 @@ nonisolated enum EarLayout {
         }
     }
 
+    /// The right ear's line: the status word, or the ask once it has taken over.
+    static func statusLine(_ readout: EarReadout, showingAsk: Bool) -> String {
+        showingAsk ? readout.ask ?? statusWord(readout.status) : statusWord(readout.status)
+    }
+
     /// How far each side of the closed notch grows to hold the longer of the two lines.
     @MainActor
-    static func growth(for readout: EarReadout) -> CGFloat {
+    static func growth(for readout: EarReadout, showingAsk: Bool = false) -> CGFloat {
         let attributes = [NSAttributedString.Key.font: font]
         let widest = max(
             (readout.name as NSString).size(withAttributes: attributes).width,
-            (statusWord(readout.status) as NSString).size(withAttributes: attributes).width
+            (statusLine(readout, showingAsk: showingAsk) as NSString).size(withAttributes: attributes).width
         )
         return min(maxGrowth, max(minGrowth, ceil(widest) + outerInset + innerInset))
     }
@@ -168,10 +192,13 @@ final class EarReadoutController {
     static let shared = EarReadoutController()
 
     private(set) var current: EarReadout?
+    /// True once a needs-you readout has handed the right ear over to its ask.
+    private(set) var showsAsk = false
 
     @ObservationIgnored private var queue = EarQueue()
     @ObservationIgnored private var previous: [String: EarSessionSnapshot]?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
+    @ObservationIgnored private var askTask: Task<Void, Never>?
     @ObservationIgnored private let panelManager: NotchPanelManager
 
     init(panelManager: NotchPanelManager = .shared) {
@@ -208,8 +235,12 @@ final class EarReadoutController {
 
     private func apply(now: Date) {
         queue = queue.ticked(now: now)
+        if current != queue.current {
+            showsAsk = false
+            scheduleAsk(for: queue.current)
+        }
         current = queue.current
-        panelManager.setEarGrowth(current.map(EarLayout.growth(for:)) ?? 0)
+        panelManager.setEarGrowth(current.map { EarLayout.growth(for: $0, showingAsk: showsAsk) } ?? 0)
 
         tickTask?.cancel()
         guard let until = current?.until else { return }
@@ -217,6 +248,17 @@ final class EarReadoutController {
             try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow) + 0.02))
             guard !Task.isCancelled else { return }
             self?.apply(now: Date())
+        }
+    }
+
+    private func scheduleAsk(for readout: EarReadout?) {
+        askTask?.cancel()
+        guard let readout, readout.ask != nil else { return }
+        askTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(EarReadout.askDelay))
+            guard !Task.isCancelled, let self, self.current == readout else { return }
+            showsAsk = true
+            panelManager.setEarGrowth(EarLayout.growth(for: readout, showingAsk: true))
         }
     }
 }

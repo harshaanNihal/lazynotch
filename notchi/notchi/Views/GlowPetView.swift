@@ -95,6 +95,8 @@ struct GlowPet: View {
     var risesFromBaseline = false
     /// Night's glow reveal order for a creature that does not need you: 1 is the first column after needs-you.
     var revealRank = 1
+    /// When this agent began waiting; a needs-you badge shows a 1pt arc that closes over its first five minutes.
+    var waitingSince: Date? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -270,6 +272,12 @@ struct GlowPet: View {
                             Circle().stroke(ringColor, lineWidth: 1)
                         }
                     }
+                    .overlay {
+                        if let waitingSince {
+                            BlockedArc(since: waitingSince, color: badgeColor)
+                                .padding(-(size * 0.1 + 1))
+                        }
+                    }
                     .opacity(style == .monogram || style == .sunDisc ? beat.badge : 1)
                     .transition(badgeTransition)
             }
@@ -297,6 +305,8 @@ struct GlowPet: View {
         let bodyColor = rise < 1 ? PetMood.working.color(in: palette).mix(with: settledColor, by: rise) : settledColor
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
         let ringColor = onBand ? nil : palette.avatarRing
+        // The asleep body is a deep slate that cannot reach 3:1 alone, so a dusk-slate ring carries its shape.
+        let asleepRing: Color? = mood == .asleep ? (onBand ? palette.bandSlate : palette.inkDim) : nil
         let typography = pack?.typography ?? resolved.typography
         let drift = still ? nil : CreatureDrift(style: style, mood: mood, packId: packId, size: size)
 
@@ -346,7 +356,7 @@ struct GlowPet: View {
         }
         let hollow = mood == .idle && (style == .dot || style == .sunDisc || style == .monogram)
             || mood == .asleep && style == .monogram
-        let dim = mood == .asleep && (style == .dot || style == .sunDisc || style == .monogram) ? 0.55 : 1.0
+        let dim = mood == .asleep && (style == .dot || style == .sunDisc) ? 0.55 : 1.0
         let ringWidth = style == .monogram ? 1.5 : max(1.5, size * 0.09)
         let dotHole: CGFloat = hollow ? max(0, 1 - ringWidth / (size * 0.31)) : 0
         let bands = CreatureSignature.compressed(drift == .horizon ? CreatureSignature.horizonBands(at: t) : SunBand.resting, rise: rise)
@@ -366,7 +376,7 @@ struct GlowPet: View {
             if style == .dot {
                 MorphingDot(color: bodyColor, hole: dotHole, motion: motion, reduceMotion: calm)
             } else if hollow {
-                bodyShape.stroke(bodyColor, lineWidth: ringWidth).padding(ringWidth / 2)
+                bodyShape.stroke(mood == .asleep ? asleepRing ?? bodyColor : bodyColor, lineWidth: ringWidth).padding(ringWidth / 2)
             } else {
                 bodyShape.fill(fill)
             }
@@ -387,8 +397,8 @@ struct GlowPet: View {
                 }
             }
             .overlay {
-                if let ringColor, !hollow {
-                    bodyShape.stroke(ringColor, lineWidth: 1)
+                if let ring = ringColor ?? asleepRing, !hollow {
+                    bodyShape.stroke(ring, lineWidth: 1)
                 }
             }
             .overlay {
@@ -404,7 +414,7 @@ struct GlowPet: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .frame(width: bodyFrame.width - 2 * ringWidth)
-                            .foregroundStyle(solid ? accentForeground : palette.inkDimText.opacity(mood == .asleep ? 0.55 : 1))
+                            .foregroundStyle(solid ? accentForeground : palette.inkDimText)
                     }
                 case .dot, .sunDisc:
                     EmptyView()
@@ -485,6 +495,8 @@ struct FlockMember: Identifiable {
     let title: String
     let mood: PetMood
     let startedAt: Date?
+    /// When a needs-you session began waiting; nil for agents seen only through Herdr or a process scan.
+    var waitingSince: Date? = nil
     var caption: String? = nil
     var collision: String? = nil
     /// The collision caption for a column too narrow for `collision`.
@@ -493,6 +505,39 @@ struct FlockMember: Identifiable {
     var planFraction: String? = nil
     /// Found by process scan, so presence only: no activity, approvals or reply.
     var isUnhooked = false
+}
+
+/// A 1pt arc that closes around a needs-you badge over the first five minutes of waiting, in 10s steps, then stays full.
+/// The steps are the same with Reduce Motion: nothing eases.
+struct BlockedArc: View {
+    let since: Date
+    let color: Color
+
+    static let span: TimeInterval = 300
+    static let step: TimeInterval = 10
+
+    /// How much of the circle is drawn after `waited` seconds.
+    static func fraction(waited: TimeInterval) -> Double {
+        min(1, (max(0, waited) / step).rounded(.down) * step / span)
+    }
+
+    var body: some View {
+        if Date().timeIntervalSince(since) >= Self.span {
+            arc(1)
+        } else {
+            TimelineView(.periodic(from: since, by: Self.step)) { context in
+                arc(Self.fraction(waited: context.date.timeIntervalSince(since)))
+            }
+        }
+    }
+
+    private func arc(_ fraction: Double) -> some View {
+        Circle()
+            .trim(from: 0, to: fraction)
+            .stroke(color, style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            .rotationEffect(.degrees(-90))
+            .accessibilityHidden(true)
+    }
 }
 
 /// Pagination dots whose active pill stretches: the leading edge springs stiffly, the trailing edge lags.
@@ -517,7 +562,7 @@ private struct PageDots: View {
                 ForEach(0..<count, id: \.self) { page in
                     Button { onSelect(page) } label: {
                         Circle()
-                            .fill(NightPalette.slate.opacity(0.5))
+                            .fill(NightPalette.slate)
                             .frame(width: dot * panelScale, height: dot * panelScale)
                             .opacity(page == current ? 0 : 1)
                             .overlay {
@@ -597,9 +642,12 @@ struct FlockStrip: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            centredRow
-            overflowRow
+        // Captions count minutes from `Date()`, so the strip redraws once a minute to keep them true on a pinned panel.
+        TimelineView(.periodic(from: .now, by: 60)) { _ in
+            ViewThatFits(in: .horizontal) {
+                centredRow
+                overflowRow
+            }
         }
         .padding(.top, 6 * panelScale)
         .padding(.bottom, 4 * panelScale)
@@ -794,6 +842,8 @@ struct FlockStrip: View {
         // Length is time: the shadow under a creature grows with how long its session has run.
         let minutes = member.startedAt.map { Date().timeIntervalSince($0) / 60 } ?? 0
         let shadowWidth = 8 + min(minutes / 120, 1) * 30
+        // A needs-you caption counts the wait, not the session's age.
+        let captionMinutes = mood == .needsYou ? member.waitingSince.map { Date().timeIntervalSince($0) / 60 } ?? 0 : minutes
         let resolved = ThemeStore.shared.resolved
         let held = beat(for: member)
         // Relit holds the name, caption and capsule in amber until the creature cuts to lime; the flip's pop waits for it to land.
@@ -809,7 +859,8 @@ struct FlockStrip: View {
                 // an animated `size` would step the font and stroke values.
                 GlowPet(
                     mood: mood, size: 22 * panelScale, label: member.title, labelNumber: monogramNumber(for: member),
-                    risesFromBaseline: risesFromBaseline, revealRank: revealRank(member)
+                    risesFromBaseline: risesFromBaseline, revealRank: revealRank(member),
+                    waitingSince: member.waitingSince
                 )
                     .scaleEffect(petScale, anchor: .bottom)
                     // The sunrise replaces the pop's scale: the disc is already full size behind the baseline.
@@ -832,8 +883,9 @@ struct FlockStrip: View {
                     Rectangle()
                         .fill(NightPalette.slateDeep.opacity(0.5))
                         .frame(height: 1)
+                    // Resting and asleep tones are dim, so they run full to hold 3:1 against the ground.
                     Capsule()
-                        .fill(tint.color.opacity(0.35))
+                        .fill((tint == .asleep ? PetMood.idle : tint).inkColor.opacity(tint == .idle || tint == .asleep ? 1 : 0.75))
                         .frame(width: shadowWidth * panelScale, height: 2)
                 }
                 .overlay {
@@ -861,7 +913,7 @@ struct FlockStrip: View {
                         Text(member.title)
                             .panelFont(size: 11, weight: .semibold)
                             .truncationMode(.middle)
-                            .foregroundColor(tint == .needsYou ? resolved.palette.needsYouInk : NightPalette.ink)
+                            .foregroundColor(nameColor(tint: tint, isSelected: isSelected, resolved: resolved))
                     }
                     if let collision = member.collision {
                         // Wide type can't fit "same file": fall back to "file", then to the link icon alone.
@@ -871,7 +923,7 @@ struct FlockStrip: View {
                             collisionLabel(nil)
                         }
                         .frame(height: captionHeight)
-                        .foregroundColor(TerminalColors.red)
+                        .foregroundColor(TerminalColors.secondaryText)
                     } else if let caption = member.caption {
                         HStack(spacing: 2 * panelScale) {
                             if member.isUnhooked {
@@ -886,7 +938,7 @@ struct FlockStrip: View {
                         .frame(height: captionHeight)
                         .foregroundColor(TerminalColors.secondaryText)
                     } else {
-                        Text(Self.sessionCaption(mood: mood, minutes: minutes, helperCount: member.helperCount, planFraction: member.planFraction))
+                        Text(Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction))
                             .panelFont(size: 10)
                             .foregroundColor(tint == .needsYou && !showsNames ? resolved.palette.needsYouInk : TerminalColors.secondaryText)
                             .monospacedDigit()
@@ -923,6 +975,12 @@ struct FlockStrip: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    /// With a selection, unselected names step back to Mist Ink so the selected one reads; amber stays for needs-you.
+    private func nameColor(tint: PetMood, isSelected: Bool, resolved: ResolvedTheme) -> Color {
+        if tint == .needsYou { return resolved.palette.needsYouInk }
+        return selectedId != nil && !isSelected ? TerminalColors.secondaryText : NightPalette.ink
+    }
+
     /// One caption height for every column, so the link glyph cannot step the shared baseline.
     private var captionHeight: CGFloat { 13 * panelScale }
 
@@ -930,6 +988,7 @@ struct FlockStrip: View {
         HStack(spacing: 2 * panelScale) {
             Image(systemName: "link")
                 .panelIcon(size: 9, weight: .semibold)
+                .foregroundColor(TerminalColors.red)
             if let text {
                 Text(text)
                     .panelFont(size: 10, weight: .medium)

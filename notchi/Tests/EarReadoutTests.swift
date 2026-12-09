@@ -90,4 +90,50 @@ final class EarReadoutTests: XCTestCase {
         manager.setEarGrowth(0)
         XCTAssertEqual(manager.activeCollapsedRect, base)
     }
+
+    func testNeedsYouReadoutCarriesTheAskButOtherStatusesDoNot() {
+        let asking = EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "Allow Bash?", now: now)
+        XCTAssertEqual(asking.ask, "Allow Bash?")
+        XCTAssertEqual(EarLayout.statusLine(asking, showingAsk: false), "needs you")
+        XCTAssertEqual(EarLayout.statusLine(asking, showingAsk: true), "Allow Bash?")
+        let done = EarReadout(sessionId: "a", name: "a", status: .done, ask: "ignored", now: now)
+        XCTAssertNil(done.ask)
+        XCTAssertEqual(EarLayout.statusLine(done, showingAsk: true), "done")
+    }
+
+    func testTransitionCopiesTheAskIntoTheReadout() {
+        let waiting = EarSessionSnapshot(id: "a", name: "a", task: .waiting, failed: false, ask: "Edit NotchShape.swift?")
+        let found = EarTransitions.readouts(previous: ["a": snap("a", .working)], current: [waiting], now: now)
+        XCTAssertEqual(found.first?.ask, "Edit NotchShape.swift?")
+    }
+
+    func testFailedOnlyWhenTheTurnEndedOnTheError() {
+        let since = now
+        func event(_ status: ToolStatus, after seconds: Double) -> SessionEvent {
+            SessionEvent(timestamp: now.addingTimeInterval(seconds), type: "PostToolUse", tool: "Bash", status: status, toolUseId: nil, description: nil)
+        }
+        let failedTool = event(.error, after: 5)
+        XCTAssertTrue(EarSessionSnapshot.endedOnError(lastFinished: failedTool, lastReplyAt: nil, since: since))
+        XCTAssertTrue(EarSessionSnapshot.endedOnError(lastFinished: failedTool, lastReplyAt: now.addingTimeInterval(2), since: since))
+        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: failedTool, lastReplyAt: now.addingTimeInterval(9), since: since))
+        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: event(.success, after: 5), lastReplyAt: nil, since: since))
+        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: event(.error, after: -5), lastReplyAt: nil, since: since))
+        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: nil, lastReplyAt: nil, since: since))
+    }
+
+    func testBlockedArcClosesInTenSecondStepsOverFiveMinutes() {
+        XCTAssertEqual(BlockedArc.fraction(waited: 0), 0)
+        XCTAssertEqual(BlockedArc.fraction(waited: 9.9), 0)
+        XCTAssertEqual(BlockedArc.fraction(waited: 10), 1.0 / 30)
+        XCTAssertEqual(BlockedArc.fraction(waited: 150), 0.5)
+        XCTAssertEqual(BlockedArc.fraction(waited: 300), 1)
+        XCTAssertEqual(BlockedArc.fraction(waited: 4_000), 1)
+        XCTAssertEqual(BlockedArc.fraction(waited: -3), 0)
+    }
+
+    func testRollCallPutsNeedsYouFirstAndCapsTheDots() {
+        let ordered = RollCallDots.ordered([.idle, .working, .needsYou, .asleep, .needsYou])
+        XCTAssertEqual(ordered, [.needsYou, .needsYou, .idle])
+        XCTAssertTrue(RollCallDots.ordered([]).isEmpty)
+    }
 }
