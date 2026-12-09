@@ -198,3 +198,32 @@ final class FocusTimer {
         return "plannerFocusSessions-\(day)"
     }
 }
+
+/// The Focus centrepiece: one creature whose glow drains with the run and whose eyes close in its last minute.
+enum FocusCreature {
+    static let lastMinute: TimeInterval = 60
+    /// The drained glow, as a share of full: the asleep 6% over the working 85%.
+    static let drainedGlow = 0.07
+
+    static func mood(phase: FocusPhase, remaining: TimeInterval) -> PetMood {
+        switch phase {
+        case .idle: .working
+        case .running(.rest, _), .paused(.rest, _): .idle
+        case .running(.focus, _), .paused(.focus, _): remaining <= lastMinute ? .idle : .working
+        }
+    }
+
+    /// Full at the start, `drainedGlow` at the end; `stepped` holds it to whole minutes for Reduce Motion and Still.
+    static func glowLevel(elapsed: TimeInterval, duration: TimeInterval, stepped: Bool) -> Double {
+        guard duration > 0 else { return 1 }
+        let shown = stepped ? (elapsed / 60).rounded(.down) * 60 : elapsed
+        let fraction = min(max(shown / duration, 0), 1)
+        return 1 - (1 - drainedGlow) * fraction
+    }
+
+    /// The `glowReveal` progress at which a rank-0 creature's glow stands at `level`; inverts `CreatureSignature.revealStrength`.
+    static func revealProgress(forGlow level: Double) -> Double {
+        let x = 1 - cbrt(1 - min(max(level, 0), 1))
+        return 0.30 + 0.45 * x
+    }
+}

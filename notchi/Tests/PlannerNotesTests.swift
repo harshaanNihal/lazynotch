@@ -29,4 +29,32 @@ final class PlannerNotesTests: XCTestCase {
 
         XCTAssertNil(PlannerNotes.extractTaskFromLine(in: text, at: caret))
     }
+
+    func testLinkedLinesFindArrowLinesWithAReminderAndTheirArrowRange() {
+        let text = "plan\n→ Call Sam tomorrow\n  → Ship it\n→ Unlinked\n"
+        let lines = PlannerNotes.linkedLines(in: text, links: ["Call Sam tomorrow": "r1", "Ship it": "r2", "plan": "r3"])
+        XCTAssertEqual(lines.map(\.reminderId), ["r1", "r2"])
+        let string = text as NSString
+        XCTAssertEqual(string.substring(with: lines[0].arrow), "→")
+        XCTAssertEqual(string.substring(with: lines[0].line), "→ Call Sam tomorrow")
+        XCTAssertEqual(string.substring(with: lines[1].arrow), "→")
+        XCTAssertEqual(lines[1].title, "Ship it")
+        XCTAssertTrue(PlannerNotes.linkedLines(in: text, links: [:]).isEmpty)
+    }
+
+    @MainActor
+    func testLinksPersistBesideTheNotesAndDropWithTheirLine() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("notes-\(UUID().uuidString).md")
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: url.deletingPathExtension().appendingPathExtension("links.json"))
+        }
+        let notes = PlannerNotes(fileURL: url)
+        notes.text = "→ Ship it"
+        notes.link(line: "Ship it", toReminder: "r1")
+        XCTAssertEqual(PlannerNotes(fileURL: url).taskLinks, ["Ship it": "r1"])
+        notes.text = "gone"
+        notes.saveNow()
+        XCTAssertEqual(PlannerNotes(fileURL: url).taskLinks, [:])
+    }
 }

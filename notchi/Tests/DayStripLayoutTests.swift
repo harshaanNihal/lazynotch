@@ -190,4 +190,28 @@ final class DayStripLayoutTests: XCTestCase {
         XCTAssertEqual(doneLayout.caption, .nothingElse)
         XCTAssertEqual(doneLayout.captionText, "Nothing else today")
     }
+
+    func testClosingGapRunsFromNowToTheNextEventWithinFifteenMinutes() {
+        let standup = event("1", "Standup", start: date(hour: 10, minute: 12), end: date(hour: 10, minute: 30))
+        func layout(at now: Date) -> DayStripLayout {
+            DayStripLayout.make(events: [standup], reminders: [], now: now, calendar: calendar, width: 240)
+        }
+
+        let gap = layout(at: date(hour: 10, minute: 0)).closingGap
+        XCTAssertEqual(gap?.lowerBound ?? -1, 40, accuracy: 0.01)
+        XCTAssertEqual(gap?.upperBound ?? -1, 44, accuracy: 0.01)
+        XCTAssertNil(layout(at: date(hour: 9, minute: 40)).closingGap)
+        XCTAssertNil(layout(at: date(hour: 10, minute: 15)).closingGap)
+    }
+
+    func testScrubReadsTimeAndEventUnderPointer() {
+        let standup = event("1", "Standup", start: date(hour: 10, minute: 0), end: date(hour: 10, minute: 30))
+        let layout = DayStripLayout.make(
+            events: [standup], reminders: [], now: date(hour: 9), calendar: calendar, width: 240
+        )
+        XCTAssertEqual(layout.date(atFraction: 0.5), date(hour: 14))
+        XCTAssertEqual(layout.date(atFraction: 2), date(hour: 20))
+        XCTAssertEqual(layout.eventTitle(at: date(hour: 10, minute: 10)), "Standup")
+        XCTAssertNil(layout.eventTitle(at: date(hour: 10, minute: 30)))
+    }
 }

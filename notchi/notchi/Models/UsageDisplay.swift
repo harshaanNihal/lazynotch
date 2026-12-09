@@ -9,8 +9,7 @@ nonisolated struct UsagePeriodDisplay: Equatable {
     var paceFraction: Double? = nil
 
     var isAheadOfPace: Bool {
-        guard let paceFraction, !isStale else { return false }
-        return Double(percentUsed) / 100 > paceFraction + 0.02
+        !isStale && UsageMetrics.isAheadOfPace(percentUsed: percentUsed, paceFraction: paceFraction)
     }
 }
 
@@ -32,6 +31,26 @@ nonisolated enum UsageMetrics {
     static func paceFraction(resetDate: Date?, length: TimeInterval?, now: Date = Date()) -> Double? {
         guard let resetDate, let length, length > 0, resetDate > now else { return nil }
         return min(max(1 - resetDate.timeIntervalSince(now) / length, 0), 1)
+    }
+
+    static func isAheadOfPace(percentUsed: Int, paceFraction: Double?) -> Bool {
+        guard let paceFraction else { return false }
+        return Double(percentUsed) / 100 > paceFraction + 0.02
+    }
+
+    /// The even-pace fraction for the ring's window; Antigravity's non-weekly window has no known length.
+    @MainActor
+    static func paceFraction(for window: UsageWindow, now: Date = Date()) -> Double? {
+        let length: TimeInterval? = if window.isWeekly {
+            weekLength
+        } else {
+            switch window.source {
+            case .provider(.devin): dayLength
+            case .provider: sessionLength
+            case .antigravity: nil
+            }
+        }
+        return paceFraction(resetDate: window.period.resetDate, length: length, now: now)
     }
 
     static func periodDisplay(

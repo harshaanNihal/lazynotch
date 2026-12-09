@@ -413,7 +413,11 @@ private struct PlannerTaskRow: View {
 
 private struct PlannerFocusView: View {
     private let timer = FocusTimer.shared
+    private let quiet = QuietFocus.shared
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @State private var wakeCount = 0
     @State private var resetUndoVisible = false
     @State private var resetUndoTask: Task<Void, Never>?
 
@@ -429,14 +433,17 @@ private struct PlannerFocusView: View {
             TimelineView(.animation(minimumInterval: 1, paused: !isRunning)) { context in
                 let remaining = timer.remaining(at: context.date)
                 VStack(spacing: 8) {
+                    creature(remaining: remaining)
+
                     Text(Self.clockString(remaining))
-                        .panelFont(size: 44, weight: .light, transform: { $0.monospacedDigit() })
-                        .foregroundColor(TerminalColors.primaryText)
+                        .panelFont(size: 15, weight: .semibold, transform: { $0.monospacedDigit() })
+                        .foregroundColor(TerminalColors.secondaryText)
                         .accessibilityLabel(String(localized: "Time remaining"))
                         .accessibilityAddTraits(.updatesFrequently)
 
                     progressBar(fraction: 1 - remaining / timer.currentDuration)
                         .accessibilityHidden(true)
+                        .overlay(alignment: .bottomLeading) { finishesOnBar }
                 }
             }
 
@@ -477,6 +484,68 @@ private struct PlannerFocusView: View {
     }
 
     private var isIdle: Bool { timer.phase == .idle }
+
+    private var motionStyle: MotionStyle { ThemeStore.shared.resolved.motion }
+
+    /// The run's creature: its glow drains as the run goes, it dozes off in the last minute and pops awake when Focus ends.
+    private func creature(remaining: TimeInterval) -> some View {
+        let stepped = reduceMotion || motionStyle == .still
+        let level = isIdle ? 1 : FocusCreature.glowLevel(
+            elapsed: timer.currentDuration - remaining, duration: timer.currentDuration, stepped: stepped
+        )
+        let mood = FocusCreature.mood(phase: timer.phase, remaining: remaining)
+        return GlowPet(mood: mood, size: 44 * panelScale, pack: timer.currentKind == .focus ? Self.dozingPack : nil, revealRank: 0)
+            .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
+            // It breathes only while the run goes; a waiting or paused timer holds it still.
+            .environment(\.isAnimationPaused, isAnimationPaused || !isRunning)
+            .keyframeAnimator(initialValue: 1.0, trigger: wakeCount) { content, scale in
+                content.scaleEffect(scale)
+            } keyframes: { _ in
+                MoveKeyframe(1.28)
+                CubicKeyframe(1, duration: 0.45)
+            }
+            .onChange(of: timer.lastFocusCompletedAt) { _, completedAt in
+                guard completedAt != nil, Motion.pop(motionStyle, reduceMotion: reduceMotion) != nil else { return }
+                wakeCount += 1
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// The live theme with the resting colour set to the alive one, so the creature keeps its lime as its eyes close.
+    private static var dozingPack: ThemePack {
+        let theme = ThemeStore.shared.resolved
+        var palette = theme.palette
+        palette.inkDim = palette.aliveFill
+        return ThemePack(
+            id: theme.packId, displayName: "", palette: palette, typography: theme.typography, avatar: theme.avatar,
+            corners: theme.corners, motion: theme.motion, voice: theme.voice, glow: theme.glow, colorScheme: theme.colorScheme
+        )
+    }
+
+    /// Agents that finished during this run, resting on the bar where the run stood when each finished.
+    @ViewBuilder
+    private var finishesOnBar: some View {
+        // The container stays for the whole run, so even the first finish plays its drop.
+        if timer.currentKind == .focus, !isIdle {
+            let size = 10 * panelScale
+            let barWidth = 180 * panelScale
+            ZStack(alignment: .bottomLeading) {
+                ForEach(quiet.held) { finish in
+                    GlowPet(mood: .idle, size: size, label: finish.name)
+                        .offset(x: barWidth * finish.barFraction(runDuration: timer.currentDuration) - size * 0.65, y: size * 0.17 - 3 * panelScale)
+                        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+                }
+            }
+            .frame(width: barWidth, alignment: .bottomLeading)
+            .animation(Motion.pop(motionStyle, reduceMotion: reduceMotion), value: quiet.held.map(\.id))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "\(quiet.held.count) agents finished during Focus"))
+            .accessibilityValue(quiet.held.map { finish in
+                String(localized: "\(finish.name) finished at \(finish.finishedAt.formatted(date: .omitted, time: .shortened))")
+            }.joined(separator: ", "))
+            .accessibilityHidden(quiet.held.isEmpty)
+        }
+    }
 
     private var isRunning: Bool {
         if case .running = timer.phase { true } else { false }
@@ -577,19 +646,31 @@ private struct PlannerFocusView: View {
 
 private struct PlannerNotesView: View {
     @Bindable private var notes = PlannerNotes.shared
-    @State private var selection: TextSelection?
+    private let store = PlannerStore.shared
     @State private var failedHint: String?
+    @State private var ticks: [NotesTaskTick] = []
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TextEditor(text: $notes.text, selection: $selection)
-            .accessibilityLabel(String(localized: "Notes"))
-            .scrollContentBackground(.hidden)
-            .panelFont(size: 13)
-            .foregroundColor(TerminalColors.primaryText)
+        let linked = PlannerNotes.linkedLines(in: notes.text, links: notes.taskLinks)
+        let resolved = ThemeStore.shared.resolved
+        NotesTextView(
+            text: $notes.text,
+            linkedLines: linked,
+            doneIds: Set(store.linkedCompletion.filter(\.value).keys),
+            font: resolved.typography.nsFont(size: 13 * PanelTypography.fontScale(panelScale: panelScale)),
+            textColor: NSColor(TerminalColors.primaryText),
+            linkColor: NSColor(TerminalColors.secondaryText),
+            accessibilityLabel: String(localized: "Notes"),
+            onCommandReturn: convertLineToTask,
+            onOpenReminder: store.openReminder,
+            onTicks: { ticks = $0 }
+        )
             .padding(6)
             .overlay(alignment: .topLeading) {
                 if notes.text.isEmpty {
-                    Text(PlannerStore.shared.remindersAccess == .granted
+                    Text(store.remindersAccess == .granted
                          ? "Jot something down. Press ⌘↩ to turn a line into a task."
                          : "Jot something down.")
                         .panelFont(size: 13)
@@ -599,6 +680,7 @@ private struct PlannerNotesView: View {
                         .allowsHitTesting(false)
                 }
             }
+            .overlay(alignment: .topLeading) { doneTicks }
             .overlay(alignment: .bottomLeading) {
                 if let failedHint {
                     Text(failedHint)
@@ -611,32 +693,44 @@ private struct PlannerNotesView: View {
             }
             .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
             .onChange(of: notes.text) { _, _ in failedHint = nil }
-            .onKeyPress(.return, phases: .down) { press in
-                guard press.modifiers.contains(.command) else { return .ignored }
-                return convertCurrentLineToTask() ? .handled : .ignored
-            }
+            .onChange(of: linked.map(\.reminderId), initial: true) { _, ids in store.watchLinkedReminders(Set(ids)) }
             .onDisappear(perform: notes.saveNow)
     }
 
-    private func convertCurrentLineToTask() -> Bool {
-        let caret: String.Index
-        if case .selection(let range) = selection?.indices {
-            caret = range.lowerBound
-        } else {
-            caret = notes.text.endIndex
+    /// A tick after each "→" line whose reminder is done; it pops in, or simply appears under Reduce Motion and Still.
+    private var doneTicks: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(ticks) { tick in
+                Image(systemName: "checkmark")
+                    .panelIcon(size: 9, weight: .bold)
+                    .foregroundColor(NightPalette.glowInk)
+                    .frame(width: 12 * panelScale, height: 12 * panelScale)
+                    .offset(x: tick.point.x + 3 * panelScale, y: tick.point.y - 6 * panelScale)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    .accessibilityLabel(String(localized: "\(tick.title) is done in Reminders"))
+            }
         }
-        guard let extraction = PlannerNotes.extractTaskFromLine(in: notes.text, at: caret) else {
-            return false
+        .padding(6)
+        .clipped()
+        .allowsHitTesting(false)
+        .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: ticks.map(\.id))
+    }
+
+    private func convertLineToTask(caret offset: Int) -> NotesCommandReturn {
+        let text = notes.text
+        let caret = String.Index(utf16Offset: min(offset, text.utf16.count), in: text)
+        guard let extraction = PlannerNotes.extractTaskFromLine(in: text, at: caret) else {
+            return .ignored
         }
-        guard PlannerStore.shared.addTask(title: extraction.taskTitle) != nil else {
-            failedHint = PlannerStore.shared.remindersAccess == .granted
+        guard let added = store.addReminder(title: extraction.taskTitle) else {
+            failedHint = store.remindersAccess == .granted
                 ? String(localized: "Couldn't save the task. Check Reminders and try again.")
                 : String(localized: "Allow Reminders in Day › Today to make tasks.")
-            return true
+            return .handled
         }
-        notes.text = extraction.newText
-        selection = TextSelection(insertionPoint: extraction.newCaret)
-        return true
+        notes.link(line: extraction.taskTitle, toReminder: added.id)
+        return .replaced(text: extraction.newText, caret: extraction.newCaret.utf16Offset(in: extraction.newText))
     }
 }
 
