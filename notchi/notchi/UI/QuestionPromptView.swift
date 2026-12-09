@@ -195,6 +195,13 @@ struct QuestionPromptView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiQuestionOptionShortcut)) { notification in
             guard let optionNumber = notification.object as? Int else { return }
+            // Same rule as ⌘↩: a danger-classified permission can't be allowed with a single keystroke.
+            if isPermissionRequest, permissionRisk?.risk == .danger,
+               current.options.indices.contains(optionNumber - 1),
+               current.options[optionNumber - 1].label == PermissionRequestDecision.allowOnceLabel {
+                wiggleResponseHint()
+                return
+            }
             selectOption(index: optionNumber - 1)
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
