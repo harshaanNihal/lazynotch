@@ -35,6 +35,8 @@ struct ThemesSettingsView: View {
                     }
                 }
 
+                ThemeCustomizeSection()
+
                 if didResetCustomizations {
                     Text("Customizations reset")
                         .panelFont(size: 10)
