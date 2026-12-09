@@ -50,7 +50,6 @@ enum HooklessAgentTarget: Equatable {
 
 struct HooklessAgentDetailView: View {
     let target: HooklessAgentTarget
-    let onBack: () -> Void
 
     @Environment(\.panelScale) private var panelScale
     @State private var didCopyPath = false
@@ -66,28 +65,12 @@ struct HooklessAgentDetailView: View {
                 AgentReplyField(target: .herdr(paneId: paneId))
             }
         }
-        .padding(.top, 4)
+        .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var headerRow: some View {
-        HStack(spacing: 8 * panelScale) {
-            Button(action: onBack) {
-                HStack(spacing: 5 * panelScale) {
-                    Image(systemName: "chevron.left")
-                        .panelFont(size: 11, weight: .semibold)
-                    Text("Back")
-                        .panelFont(size: 12, weight: .medium)
-                }
-                .foregroundColor(NightPalette.ink.opacity(0.7))
-                .frame(minHeight: 22 * panelScale)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Back"))
-
-            Spacer(minLength: 6)
-
+        HStack(spacing: 6 * panelScale) {
             Text(ExpandedPanelView.folderName(target.cwd, fallback: target.agentKind))
                 .panelFont(size: 12, weight: .semibold)
                 .foregroundColor(TerminalColors.primaryText)
@@ -98,6 +81,8 @@ struct HooklessAgentDetailView: View {
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.secondaryText)
                 .lineLimit(1)
+
+            Spacer(minLength: 0)
         }
     }
 

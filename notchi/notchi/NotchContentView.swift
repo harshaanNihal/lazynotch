@@ -96,6 +96,7 @@ struct NotchContentView: View {
     // Sound pickers also write this key, so read it live rather than caching it at launch.
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
     @State private var hoveredSessionId: String?
+    @State private var selectedHooklessMemberId: String?
     @State private var headerSettleGeneration = 0
     // Set once the expanded panel has finished fading out the collapsed header sprites.
     @State private var hasExpandedPanelSettled = false
@@ -358,6 +359,7 @@ struct NotchContentView: View {
     private var shouldShowBackButton: Bool {
         showingPanelSettings ||
         showingUsageDetail ||
+        selectedHooklessMemberId != nil ||
         (sessionStore.activeSessionCount >= 2 && showingSessionActivity)
     }
 
@@ -568,6 +570,7 @@ struct NotchContentView: View {
                 auxPage = nil
                 usageDetailProvider = nil
                 hoveredSessionId = nil
+                selectedHooklessMemberId = nil
             }
         }
         // However usage closes (Back, Settings, collapsing), the ring's account only applies to the next ring click.
@@ -648,7 +651,8 @@ struct NotchContentView: View {
                         showingSessionActivity: $showingSessionActivity,
                         showingUsageDetail: $showingUsageDetail,
                         auxPage: $auxPage,
-                        hoveredSessionId: $hoveredSessionId
+                        hoveredSessionId: $hoveredSessionId,
+                        selectedHooklessMemberId: $selectedHooklessMemberId
                     )
                     .environment(\.panelScale, panelScale)
                     .frame(
@@ -777,6 +781,8 @@ struct NotchContentView: View {
         } else if showingUsageDetail {
             showingUsageDetail = false
             usageDetailProvider = nil
+        } else if selectedHooklessMemberId != nil {
+            selectedHooklessMemberId = nil
         } else if showingSessionActivity {
             showingSessionActivity = false
             sessionStore.clearSelectedSession()

@@ -108,10 +108,6 @@ struct SessionFeedView: View {
 
                             let questions = session.pendingQuestions
                             if !questions.isEmpty {
-                                // The pill acts on read-only requests; here it shows only above one of them.
-                                if SessionStore.approvableSafePermissionSessions(from: sessionStore.sortedSessions).contains(where: { $0.id == session.id }) {
-                                    ApproveAllSafeButton(sessionStore: sessionStore)
-                                }
                                 questionCard(questions)
                                 waitingFooter
                             }

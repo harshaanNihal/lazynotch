@@ -661,4 +661,12 @@ final class ExpandedPanelViewTests: XCTestCase {
 
         XCTAssertEqual(prefix, "Session")
     }
+
+    func testWorkingIndicatorHidesWhileWaitingRequestCardIsShown() {
+        XCTAssertTrue(ExpandedPanelView.shouldShowWorkingIndicator(task: .working, hasPendingQuestions: true))
+        XCTAssertTrue(ExpandedPanelView.shouldShowWorkingIndicator(task: .compacting, hasPendingQuestions: false))
+        XCTAssertTrue(ExpandedPanelView.shouldShowWorkingIndicator(task: .waiting, hasPendingQuestions: false))
+        XCTAssertFalse(ExpandedPanelView.shouldShowWorkingIndicator(task: .waiting, hasPendingQuestions: true))
+        XCTAssertFalse(ExpandedPanelView.shouldShowWorkingIndicator(task: .idle, hasPendingQuestions: false))
+    }
 }
