@@ -1,0 +1,308 @@
+import AppKit
+import SwiftUI
+
+enum ActivityItem: Identifiable {
+    case tool(SessionEvent)
+    case assistant(AssistantMessage)
+    case answer(SessionAnswer)
+
+    var id: String {
+        switch self {
+        case .tool(let event): return "tool-\(event.id.uuidString)"
+        case .assistant(let msg): return "assistant-\(msg.id)"
+        case .answer(let answer): return answer.id
+        }
+    }
+
+    var timestamp: Date {
+        switch self {
+        case .tool(let event): return event.timestamp
+        case .assistant(let msg): return msg.timestamp
+        case .answer(let answer): return answer.timestamp
+        }
+    }
+
+    var neoRailEntry: NeoRailFeedEntry {
+        let isFinished: Bool
+        if case .tool(let event) = self { isFinished = event.status != .running } else { isFinished = true }
+        return NeoRailFeedEntry(id: id, timestamp: timestamp, isFinished: isFinished)
+    }
+}
+
+/// One session's feed: its header row, the scrolling activity, and the pending question card.
+struct SessionFeedView: View {
+    let session: SessionData
+    let sessionStore: SessionStore
+    /// The card's chosen option and the feed row it becomes share this; nil when the option should not morph.
+    let answerNamespace: Namespace.ID?
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @State private var feedEdges = FeedEdges()
+    /// Bumped by each answer sent from the card; switching sessions also changes the last answer, so it can't drive this.
+    @State private var sentAnswers = 0
+
+    private struct FeedEdges: Equatable {
+        var top = false
+        var bottom = false
+    }
+
+    private var motionOff: Bool { reduceMotion || ThemeStore.shared.resolved.motion == .still }
+
+    private var answerAnimation: Animation? {
+        let style = ThemeStore.shared.resolved.motion
+        if style == .still { return nil }
+        return reduceMotion ? .easeInOut(duration: 0.2) : Motion.select(style, reduceMotion: isAnimationPaused)
+    }
+
+    private var unifiedActivityItems: [ActivityItem] {
+        let toolItems = session.recentEvents.map { ActivityItem.tool($0) }
+        let messageItems = session.recentAssistantMessages.map { ActivityItem.assistant($0) }
+        let answerItems = session.recentAnswers.map { ActivityItem.answer($0) }
+        return (toolItems + messageItems + answerItems).sorted { $0.timestamp < $1.timestamp }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            let activityItems = unifiedActivityItems
+            // Neo Mirai's rail needs each row's neighbours, which only the whole list knows.
+            let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.map(\.neoRailEntry)) : nil
+            VStack(alignment: .leading, spacing: 0) {
+                SessionFeedHeader(session: session, sessionStore: sessionStore)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+
+                ScrollViewReader { proxy in
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            if session.lastUserPrompt != nil || session.lastUserPromptHasAttachments {
+                                UserPromptBubbleView(
+                                    text: session.lastUserPrompt,
+                                    hasOtherAttachments: session.lastUserPromptHasOtherAttachments,
+                                    imageAttachments: session.lastUserPromptImageAttachments
+                                )
+                                .padding(.bottom, 8)
+                            }
+
+                            ForEach(activityItems) { item in
+                                let rail = neoRailPositions.map { $0[item.id] ?? .standalone }
+                                switch item {
+                                case .tool(let event):
+                                    ActivityRowView(event: event, neoRail: rail)
+                                        .id(item.id)
+                                case .assistant(let message):
+                                    AssistantTextRowView(message: message, neoRail: rail) { isExpanded in
+                                        scrollActivityItem(
+                                            item.id,
+                                            expanded: isExpanded,
+                                            proxy: proxy
+                                        )
+                                    }
+                                    .id(item.id)
+                                case .answer(let answer):
+                                    AnswerRowView(answer: answer, neoRail: rail)
+                                        .modifier(MatchedLanding(id: answer.id, namespace: answerNamespace))
+                                        .id(item.id)
+                                }
+                            }
+
+                            let questions = session.pendingQuestions
+                            if !questions.isEmpty {
+                                ApproveAllSafeButton(sessionStore: sessionStore)
+                                questionCard(questions)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        // Nearer than the strip's pop, so the card and its answer row move on select.
+                        .animation(answerAnimation, value: sentAnswers)
+                    }
+                    .frame(maxHeight: ExpandedPanelView.feedMaxHeight(panelScale: panelScale))
+                    .onScrollGeometryChange(for: FeedEdges.self) { geo in
+                        FeedEdges(
+                            top: geo.contentOffset.y > 1,
+                            bottom: geo.contentOffset.y + geo.containerSize.height < geo.contentSize.height - 1
+                        )
+                    } action: { _, new in
+                        if feedEdges != new { feedEdges = new }
+                    }
+                    .mask {
+                        GeometryReader { geo in
+                            let stop = min(16 * panelScale, geo.size.height / 4) / max(geo.size.height, 1)
+                            LinearGradient(
+                                stops: [
+                                    .init(color: feedEdges.top ? .clear : .black, location: 0),
+                                    .init(color: .black, location: stop),
+                                    .init(color: .black, location: 1 - stop),
+                                    .init(color: feedEdges.bottom ? .clear : .black, location: 1),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                    }
+                    .onAppear {
+                        if !session.pendingQuestions.isEmpty {
+                            scrollToQuestionPrompt(proxy: proxy)
+                        } else if let lastItem = activityItems.last {
+                            proxy.scrollTo(lastItem.id, anchor: .bottom)
+                        }
+                    }
+                    .onChange(of: activityItems.last?.id) { _, newId in
+                        if let id = newId {
+                            withAnimation(motionOff ? nil : .easeOut(duration: 0.2)) {
+                                proxy.scrollTo(id, anchor: .bottom)
+                            }
+                        }
+                    }
+                    .onChange(of: session.pendingQuestions.count) { _, count in
+                        if count > 0 {
+                            scrollToQuestionPrompt(proxy: proxy)
+                        }
+                    }
+                }
+            }
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    private func questionCard(_ questions: [PendingQuestion]) -> some View {
+        let sessionKey = session.sessionKey
+        let questionProvider = session.provider
+        let permissionRisk = session.pendingQuestionResponseContext?.permissionRiskClassification(
+            fallbackCwd: session.cwd
+        )
+        let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? =
+            session.pendingQuestionResponseContext == nil ? nil : { selectedOptionIndexesByQuestion, customAnswersByQuestion in
+                let sent = sessionStore.answerPendingQuestions(
+                    in: sessionKey,
+                    selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
+                    customAnswersByQuestion: customAnswersByQuestion
+                )
+                if sent {
+                    sentAnswers += 1
+                    if let text = sessionStore.session(for: sessionKey)?.recentAnswers.last?.text {
+                        AccessibilityNotification.Announcement(text).post()
+                    }
+                }
+                return sent
+            }
+        QuestionPromptView(
+            questions: questions,
+            provider: questionProvider,
+            responseHint: ExpandedPanelView.questionResponseHint(for: session),
+            permissionRisk: permissionRisk,
+            answerLanding: answerNamespace.flatMap { namespace in
+                session.pendingQuestionResponseContext.map { ($0.requestId, namespace) }
+            },
+            onSubmitAnswers: submitAnswers,
+            onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
+                ? { TerminalJumpService.shared.jump(to: session) }
+                : nil
+        )
+        .id("question-prompt")
+    }
+
+    private func scrollActivityItem(_ id: String, expanded: Bool, proxy: ScrollViewProxy) {
+        Task { @MainActor in
+            await Task.yield()
+            let anchor: UnitPoint = expanded ? .top : .bottom
+            withAnimation(motionOff ? nil : .easeInOut(duration: 0.22)) {
+                proxy.scrollTo(id, anchor: anchor)
+            }
+        }
+    }
+
+    private func scrollToQuestionPrompt(proxy: ScrollViewProxy) {
+        Task { @MainActor in
+            await Task.yield()
+            withAnimation(motionOff ? nil : .easeOut(duration: 0.2)) {
+                proxy.scrollTo("question-prompt", anchor: .bottom)
+            }
+        }
+    }
+}
+
+private struct SessionFeedHeader: View {
+    let session: SessionData
+    let sessionStore: SessionStore
+    @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
+
+    var body: some View {
+        HStack {
+            MorphingText(
+                text: sessionStore.displaySessionLabel(for: session),
+                fontSize: 11,
+                fontWeight: .medium,
+                color: TerminalColors.secondaryText
+            )
+            .layoutPriority(1)
+            if showGitBranchAndPullRequest, let branch = session.gitBranch {
+                GitBranchLabel(branch: branch)
+                if let pullRequest = session.gitPullRequest {
+                    GitPullRequestLabel(pullRequest: pullRequest)
+                        .layoutPriority(1)
+                }
+            }
+
+            Spacer()
+
+            if !session.runningHelpers.isEmpty {
+                let label = ExpandedPanelView.runningHelpersHeaderText(count: session.runningHelpers.count)
+                Text(label)
+                    .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
+                    .foregroundColor(NightPalette.glowInk)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel(label)
+            }
+
+            if let contextTokens = session.contextTokens {
+                ContextUsageRing(
+                    usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens)
+                )
+            }
+
+            if let mode = session.currentModeDisplay {
+                ModeBadgeView(mode: mode, rawMode: session.permissionMode)
+            }
+
+            if let diffSummary = session.diffSummary {
+                let diffBadgeShape = RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
+                Button {
+                    let folder = GitBranchReader.worktreeRoot(forRepositoryAt: session.cwd) ?? session.cwd
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder, isDirectory: true)])
+                } label: {
+                    Text(diffSummary.badgeText)
+                        .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(diffBadgeShape.fill(NightPalette.well))
+                        .contentShape(diffBadgeShape)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(diffSummary.badgeText)
+            }
+
+            if session.provider == .claude, session.task == .idle, !session.isProcessing {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date) {
+                        let mins = seconds / 60
+                        let secs = seconds % 60
+                        Text(String(format: "cache warm %d:%02d", mins, secs))
+                            .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+                            .foregroundColor(seconds < 60 ? NightPalette.glowInk : TerminalColors.secondaryText)
+                            .lineLimit(1)
+                            .accessibilityLabel(Text("Prompt cache warm \(mins) minutes \(secs) seconds"))
+                    }
+                }
+            }
+        }
+    }
+}

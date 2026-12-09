@@ -9,6 +9,8 @@ import SwiftUI
 
 struct AssistantTextRowView: View {
     let message: AssistantMessage
+    /// Where the row sits on Neo Mirai's spine; nil in every other pack.
+    let neoRail: NeoRailPosition?
     var onExpansionChange: ((Bool) -> Void)? = nil
 
     @State private var isExpanded = false
@@ -17,8 +19,7 @@ struct AssistantTextRowView: View {
     private static let maxDisplayLength = 120
 
     var body: some View {
-        let isNeoMirai = NeoRail.isEnabled
-        let content = rowContent(isNeoMirai: isNeoMirai)
+        rowContent(isNeoMirai: neoRail != nil)
             .padding(.vertical, 4)
             .contentShape(Rectangle())
             .onTapGesture(perform: toggleExpansion)
@@ -27,18 +28,12 @@ struct AssistantTextRowView: View {
             .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand")) {
                 toggleExpansion()
             }
-
-        if isNeoMirai {
-            content
-                .modifier(NeoRailSpineModifier(
-                    position: NeoRail.position(forAssistantMessageId: message.id),
-                    isFinished: true,
-                    markerClearance: 0,
-                    markerCenterY: markerCenterY
-                ))
-        } else {
-            content
-        }
+            .neoRailRow(
+                position: neoRail,
+                isFinished: true,
+                markerClearance: 0,
+                markerCenterY: markerCenterY
+            )
     }
 
     private func toggleExpansion() {

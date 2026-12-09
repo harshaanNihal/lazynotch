@@ -528,7 +528,7 @@ struct NotchContentView: View {
             switch note.object as? String {
             case "rewrite": showAskPage()
             case "day": showAskPage(); auxPage = .planner
-            case "dispatch": showAskPage(); auxPage = .dispatch
+            case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
             #if DEBUG
             // Screenshots only: the usage dashboard and settings have no tab of their own.
             case "usage":

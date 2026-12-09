@@ -77,6 +77,101 @@ nonisolated struct SharedUsageBarState {
     )
 }
 
+extension SharedUsageBarState {
+    /// The bar the panel footer shows for the sessions in view, or nil when it should not show.
+    @MainActor
+    static func resolve(
+        activeSessions: [SessionData],
+        contextSession: SessionData?,
+        period: MainUsageBarPeriod,
+        claudeService: ClaudeUsageService,
+        claudeAccountName: String?,
+        codexService: CodexUsageService,
+        devinService: DevinUsageService,
+        tightestWindow: UsageWindow?
+    ) -> SharedUsageBarState? {
+        typealias Panel = ExpandedPanelView
+        guard Panel.shouldShowSharedUsageBar(contextSession: contextSession, activeSessions: activeSessions) else {
+            return nil
+        }
+        if activeSessions.isEmpty {
+            return .noActiveSession
+        }
+
+        let claudePeriod = Panel.effectiveMainUsagePeriod(
+            for: period,
+            sessionUsage: claudeService.currentUsage,
+            weeklyUsage: claudeService.currentWeeklyUsage
+        )
+        let claude = Panel.includesClaudeUsage(activeSessions: activeSessions) ? SharedUsageBarState(
+            provider: .claude,
+            usage: Panel.mainUsage(for: claudePeriod, sessionUsage: claudeService.currentUsage, weeklyUsage: claudeService.currentWeeklyUsage),
+            isUsingExtraUsage: Panel.mainUsageIsUsingExtraUsage(for: claudePeriod, isUsingExtraUsage: claudeService.isUsingExtraUsage),
+            isFastMode: Panel.claudeIsFastMode(activeSessions: activeSessions),
+            isLoading: claudeService.isLoading,
+            error: claudeService.error,
+            statusMessage: claudeService.statusMessage,
+            isStale: Panel.mainUsageIsStale(
+                for: claudePeriod,
+                isUsageStale: claudeService.isUsageStale,
+                isWeeklyUsageHeldOver: claudeService.isWeeklyUsageHeldOver
+            ),
+            recoveryAction: claudeService.recoveryAction,
+            accountName: claudeAccountName,
+            period: claudePeriod
+        ) : nil
+
+        // Codex and Devin report the same way: no loading, error or recovery, only a staleness flag.
+        func quota(
+            _ provider: AgentProvider,
+            session: QuotaPeriod?,
+            weekly: QuotaPeriod?,
+            isStale: Bool,
+            statusMessage: String?
+        ) -> SharedUsageBarState {
+            let effective = Panel.effectiveMainUsagePeriod(for: period, sessionUsage: session, weeklyUsage: weekly)
+            return SharedUsageBarState(
+                provider: provider,
+                usage: Panel.mainUsage(for: effective, sessionUsage: session, weeklyUsage: weekly),
+                isUsingExtraUsage: false,
+                isLoading: false,
+                error: nil,
+                statusMessage: statusMessage,
+                isStale: isStale,
+                recoveryAction: .none,
+                period: effective
+            )
+        }
+        let codex = Panel.includesCodexUsage(activeSessions: activeSessions) ? quota(
+            .codex,
+            session: codexService.currentUsage,
+            weekly: codexService.currentWeeklyUsage,
+            isStale: codexService.isUsageStale,
+            statusMessage: codexService.hasUnlimitedCredits && codexService.displayUsage == nil
+                ? String(localized: "No spending cap") : nil
+        ) : nil
+        let devin = Panel.includesDevinUsage(activeSessions: activeSessions) ? quota(
+            .devin,
+            session: devinService.currentUsage,
+            weekly: devinService.currentWeeklyUsage,
+            isStale: devinService.isUsageStale,
+            statusMessage: nil
+        ) : nil
+
+        let state = Panel.sharedUsageBarState(
+            contextSession: contextSession,
+            claude: claude,
+            codex: codex,
+            devin: devin,
+            lastUsedProvider: AppSettings.lastUsedAgentProvider,
+            claudeUsageEnabled: claudeService.isUsageEnabled,
+            codexUsageEnabled: codexService.isUsageEnabled
+        )
+        guard let note = Panel.tightestWindowNote(for: state, tightest: tightestWindow) else { return state }
+        return state?.withStatusMessage(note)
+    }
+}
+
 extension ExpandedPanelView {
     static func shouldShowSharedUsageBar(contextSession: SessionData?, activeSessions: [SessionData]) -> Bool {
         !activeSessions.isEmpty || contextSession == nil
