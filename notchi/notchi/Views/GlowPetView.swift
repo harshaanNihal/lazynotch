@@ -11,8 +11,8 @@ struct GlowPet: View {
     var glowSpread: CGFloat = 0.45
     /// Closed-notch ears always sit on `#000000` and read the band-safe palette roles.
     var onBand: Bool = false
-    /// Draws from this pack instead of the live theme; gallery previews use it.
-    var pack: ThemePack? = nil
+    /// Draws from this theme instead of the live one, with no mascot; previews use it.
+    var theme: ResolvedTheme? = nil
     /// The agent's name; the monogram avatar shows its first letter.
     var label: String? = nil
     /// Session number shown beside the monogram letter when two names share a first letter.
@@ -39,11 +39,33 @@ struct GlowPet: View {
     /// so the update that changes the mood never shows the post-beat look.
     @State private var seenMood: PetMood?
 
-    /// Gallery previews carry a pack and no mascot slot, so they keep the theme avatar.
-    private var mascot: MascotKind? { pack == nil ? MascotSettings.shared.kind(for: mascotSlot) : nil }
+    /// What this creature draws with: the theme (the slot's avatar pick applied, drawn in the live palette)
+    /// and the mascot standing in for the avatar, if any. A preview theme keeps the theme avatar.
+    private struct Look {
+        let theme: ResolvedTheme
+        let mascot: MascotKind?
+    }
 
-    /// An avatar style picked for this agent's slot; it draws in the live palette.
-    private var slotAvatar: AvatarStyle? { pack == nil ? MascotSettings.shared.avatar(for: mascotSlot) : nil }
+    private var look: Look {
+        let base = theme ?? ThemeStore.shared.resolved
+        switch theme == nil ? MascotSettings.shared.choice(for: mascotSlot) : .theme {
+        case .mascot(let kind): return Look(theme: base, mascot: kind)
+        case .avatar(let style): return Look(theme: base.withAvatar(style), mascot: nil)
+        case .theme: return Look(theme: base, mascot: nil)
+        }
+    }
+
+    /// The mood glow's opacity: the theme's strength, the mood's wave, and Night's reveal order.
+    private func glowOpacity(_ mood: PetMood, glow: GlowStyle, at t: Double) -> Double {
+        let wave = { (period: Double) in sin(t * 2 * .pi / period) }
+        let baseGlow: Double = switch mood {
+        case .needsYou: 0.75 + 0.2 * wave(1.6)
+        case .working: 0.55 + 0.3 * wave(2.4)
+        case .idle: 0.18 + 0.06 * wave(5)
+        case .asleep: 0.06
+        }
+        return glow.strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
+    }
 
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
     static func animates(
@@ -75,12 +97,12 @@ struct GlowPet: View {
     }
 
     var body: some View {
-        let resolved = ThemeStore.shared.resolved
-        let style = pack?.avatar ?? slotAvatar ?? resolved.avatar
-        let motion = pack?.motion ?? resolved.motion
-        let packId = pack?.id ?? resolved.packId
+        let look = self.look
+        let style = look.theme.avatar
+        let motion = look.theme.motion
+        let packId = look.theme.packId
         let moves = Self.animates(
-            mood: mood, style: style, glow: pack?.glow ?? resolved.glow, motion: motion,
+            mood: mood, style: style, glow: look.theme.glow, motion: motion,
             packId: packId, size: size
         )
         let still = reduceMotion || isAnimationPaused || !moves
@@ -93,6 +115,7 @@ struct GlowPet: View {
         KeyframeAnimator(initialValue: CreatureBeatFrame(), trigger: beat) { frame in
             TimelineView(.animation(minimumInterval: interval, paused: still)) { context in
                 pet(
+                    look,
                     at: still ? 0 : context.date.timeIntervalSinceReferenceDate,
                     still: still,
                     beat: pending ? .start : frame,
@@ -142,20 +165,22 @@ struct GlowPet: View {
         !reduceMotion && !isAnimationPaused && motion != .still
     }
 
-    private func pet(at t: Double, still: Bool, beat: CreatureBeatFrame, from oldMood: PetMood) -> some View {
-        let resolved = ThemeStore.shared.resolved
-        let palette = pack?.palette ?? resolved.palette
-        let style = pack?.avatar ?? slotAvatar ?? resolved.avatar
-        let typography = pack?.typography ?? resolved.typography
+    private func pet(_ look: Look, at t: Double, still: Bool, beat: CreatureBeatFrame, from oldMood: PetMood) -> some View {
+        let theme = look.theme
+        let mascot = look.mascot
+        let palette = theme.palette
+        let style = theme.avatar
+        let typography = theme.typography
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
         let badgeColor = onBand ? palette.bandNeedsYou : palette.needsYouFill
         let ringColor = onBand ? nil : palette.avatarRing
         let surface = onBand ? palette.bandBlack : palette.ground
-        let motion = pack?.motion ?? resolved.motion
+        let motion = theme.motion
         let calm = reduceMotion || isAnimationPaused
+        let ownsAlert = mascot?.drawsOwnAlert == true
 
         let bobMotion = Self.bob(for: motion)
-        let bob: CGFloat = mood == .needsYou && mascot?.upstreamFamily == nil ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
+        let bob: CGFloat = mood == .needsYou && !ownsAlert ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
         // Relit: the answered creature keeps its needs-you colour until the drop's midpoint, then cuts to lime.
         let shown: PetMood = style == .glow && mood == .working && beat.amber > 0.5 ? .needsYou : mood
         let flipping = style == .monogram && mood == .needsYou && beat.flip < 1 && mascot == nil
@@ -173,13 +198,13 @@ struct GlowPet: View {
                     SplitFlap(
                         progress: beat.flip,
                         seam: surface,
-                        newFace: face(mood, at: t, still: still, flare: 0),
-                        oldFace: face(oldMood, at: t, still: still, flare: 0)
+                        newFace: face(mood, theme, at: t, still: still, flare: 0),
+                        oldFace: face(oldMood, theme, at: t, still: still, flare: 0)
                     )
                 } else if let mascot {
-                    mascotFace(mascot, at: t)
+                    mascotFace(mascot, theme, at: t)
                 } else {
-                    face(shown, at: t, still: still, flare: flare, rise: rise)
+                    face(shown, theme, at: t, still: still, flare: flare, rise: rise)
                         .offset(y: (1 - rise) * size * 1.45)
                 }
             }
@@ -189,7 +214,7 @@ struct GlowPet: View {
             // The offset sits outside the transition, so the dot's badge scales about its own centre.
             ZStack {
             // The upstream sheets draw their own amber "!"; the badge stays only to carry a count.
-            if mood == .needsYou && (mascot?.upstreamFamily == nil || needsYouCount > 1) {
+            if mood == .needsYou && (!ownsAlert || needsYouCount > 1) {
                 Group {
                     if needsYouCount > 1 {
                         Text("\(min(needsYouCount, 9))")
@@ -230,14 +255,12 @@ struct GlowPet: View {
     }
 
     /// The creature's body in one mood, without the badge or bob.
-    private func face(_ mood: PetMood, at t: Double, still: Bool, flare: Double, rise: Double = 1) -> some View {
-        let resolved = ThemeStore.shared.resolved
-        let palette = pack?.palette ?? resolved.palette
-        let style = pack?.avatar ?? slotAvatar ?? resolved.avatar
-        let glowStyle = pack?.glow ?? resolved.glow
-        let corners = pack?.corners ?? resolved.corners
-        let motion = pack?.motion ?? resolved.motion
-        let packId = pack?.id ?? resolved.packId
+    private func face(_ mood: PetMood, _ theme: ResolvedTheme, at t: Double, still: Bool, flare: Double, rise: Double = 1) -> some View {
+        let palette = theme.palette
+        let style = theme.avatar
+        let corners = theme.corners
+        let motion = theme.motion
+        let packId = theme.packId
         let calm = reduceMotion || isAnimationPaused
         let settledColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
         // The rising sun turns from the working gold to its needs-you colour as it clears the horizon.
@@ -246,22 +269,10 @@ struct GlowPet: View {
         let ringColor = onBand ? nil : palette.avatarRing
         // The asleep body is a deep slate that cannot reach 3:1 alone, so a dusk-slate ring carries its shape.
         let asleepRing: Color? = mood == .asleep ? (onBand ? palette.bandSlate : palette.inkDim) : nil
-        let typography = pack?.typography ?? resolved.typography
+        let typography = theme.typography
         let drift = still ? nil : CreatureDrift(style: style, mood: mood, packId: packId, size: size)
 
-        let wave = { (period: Double) in sin(t * 2 * .pi / period) }
-        let strength: Double = switch glowStyle {
-        case .off: 0
-        case .soft: 1
-        case .bright: 1.4
-        }
-        let baseGlow: Double = switch mood {
-        case .needsYou: 0.75 + 0.2 * wave(1.6)
-        case .working: 0.55 + 0.3 * wave(2.4)
-        case .idle: 0.18 + 0.06 * wave(5)
-        case .asleep: 0.06
-        }
-        let glow = strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
+        let glow = glowOpacity(mood, glow: theme.glow, at: t)
         // A quick blink every few seconds; asleep eyes stay shut.
         let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
         let eyesClosed = blinking || mood == .idle || mood == .asleep
@@ -332,7 +343,7 @@ struct GlowPet: View {
                         .blur(radius: size * glowSpread / 2)
                         .scaleEffect(1.3)
                         .offset(y: size * glowSpread * 0.3)
-                        .opacity(0.8 * flare * strength)
+                        .opacity(0.8 * flare * theme.glow.strength)
                 }
             }
             .overlay {
@@ -380,28 +391,14 @@ struct GlowPet: View {
     }
 
     /// A mascot stands where the avatar would, with the same mood glow behind it.
-    private func mascotFace(_ kind: MascotKind, at t: Double) -> some View {
-        let resolved = ThemeStore.shared.resolved
-        let palette = pack?.palette ?? resolved.palette
+    private func mascotFace(_ kind: MascotKind, _ theme: ResolvedTheme, at t: Double) -> some View {
+        let palette = theme.palette
         let color = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
-        let strength: Double = switch resolved.glow {
-        case .off: 0
-        case .soft: 1
-        case .bright: 1.4
-        }
-        let wave = { (period: Double) in sin(t * 2 * .pi / period) }
-        let baseGlow: Double = switch mood {
-        case .needsYou: 0.75 + 0.2 * wave(1.6)
-        case .working: 0.55 + 0.3 * wave(2.4)
-        case .idle: 0.18 + 0.06 * wave(5)
-        case .asleep: 0.06
-        }
-        let glow = strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
         return MascotView(
             kind: kind, mood: mood, size: size, emotion: emotion, compacting: compacting,
-            color: color, eye: onBand ? palette.bandOnAccent : palette.onAccent
+            palette: palette, onBand: onBand
         )
-        .shadow(color: color.opacity(glow), radius: size * glowSpread, y: size * glowSpread * 0.3)
+        .shadow(color: color.opacity(glowOpacity(mood, glow: theme.glow, at: t)), radius: size * glowSpread, y: size * glowSpread * 0.3)
     }
 
     /// Three cuts across the lower half of the disc: a rising-sun silhouette.

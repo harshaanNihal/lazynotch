@@ -28,15 +28,21 @@ struct ThemePack: Identifiable, Equatable, Sendable {
 }
 
 struct ResolvedTheme: Equatable, Sendable {
-    let packId: String
-    let palette: ThemePalette
-    let typography: ThemeTypography
-    let avatar: AvatarStyle
-    let corners: CornerStyle
-    let motion: MotionStyle
-    let voice: VoiceStyle
-    let glow: GlowStyle
-    let colorScheme: ColorScheme?
+    var packId: String
+    var palette: ThemePalette
+    var typography: ThemeTypography
+    var avatar: AvatarStyle
+    var corners: CornerStyle
+    var motion: MotionStyle
+    var voice: VoiceStyle
+    var glow: GlowStyle
+    var colorScheme: ColorScheme?
+
+    func withAvatar(_ style: AvatarStyle) -> ResolvedTheme {
+        var theme = self
+        theme.avatar = style
+        return theme
+    }
 
     static func resolve(pack: ThemePack, overrides: ThemeOverrides, increaseContrast: Bool = false) -> ResolvedTheme {
         var palette = pack.palette

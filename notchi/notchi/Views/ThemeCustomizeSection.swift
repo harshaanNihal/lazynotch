@@ -1,33 +1,8 @@
 import SwiftUI
-extension ThemePack {
-
-    /// This pack as it would look with `overrides`, for the gallery card; never touches the live theme.
-    func applying(_ overrides: ThemeOverrides) -> ThemePack {
-        let theme = ResolvedTheme.resolve(pack: self, overrides: overrides)
-        return ThemePack(
-            id: id, displayName: displayName, palette: theme.palette, typography: theme.typography,
-            avatar: theme.avatar, corners: theme.corners, motion: theme.motion, voice: theme.voice, glow: theme.glow,
-            colorScheme: colorScheme
-        )
-    }
-
-    /// A copy that draws with `style`, so GlowPet can preview an avatar without touching the live theme.
-    func previewing(_ style: AvatarStyle, palette: ThemePalette) -> ThemePack {
-        ThemePack(
-            id: id, displayName: displayName, palette: palette, typography: typography,
-            avatar: style, corners: corners, motion: motion, voice: voice, glow: glow,
-            colorScheme: colorScheme
-        )
-    }
-}
 
 struct ThemeCustomizeSection: View {
     /// The overrides a hovered option would make; the gallery's selected card draws them. Never committed.
     @Binding var pending: ThemeOverrides?
-
-    init(pending: Binding<ThemeOverrides?> = .constant(nil)) {
-        _pending = pending
-    }
 
     var body: some View {
         let store = ThemeStore.shared
@@ -44,7 +19,7 @@ struct ThemeCustomizeSection: View {
                 title: "Avatar", defaultName: pack.avatar.label, options: AvatarStyle.allCases,
                 field: \.avatar, pending: $pending, name: { $0.label },
                 leading: { style in
-                    AnyView(GlowPet(mood: .working, size: 16, pack: pack.previewing(style, palette: live.palette), label: "A"))
+                    AnyView(GlowPet(mood: .working, size: 16, theme: live.withAvatar(style), label: "A"))
                 }
             )
 

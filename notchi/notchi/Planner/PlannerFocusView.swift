@@ -75,7 +75,7 @@ struct PlannerFocusView: View {
             elapsed: timer.currentDuration - remaining, duration: timer.currentDuration, stepped: stepped
         )
         let mood = FocusCreature.mood(phase: timer.phase, remaining: remaining)
-        return GlowPet(mood: mood, size: 44 * panelScale, pack: timer.currentKind == .focus ? Self.dozingPack : nil, revealRank: 0)
+        return GlowPet(mood: mood, size: 44 * panelScale, theme: timer.currentKind == .focus ? Self.dozingTheme : nil, revealRank: 0)
             .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
             // It breathes only while the run goes; a waiting or paused timer holds it still.
             .environment(\.isAnimationPaused, isAnimationPaused || !isRunning)
@@ -93,14 +93,10 @@ struct PlannerFocusView: View {
     }
 
     /// The live theme with the resting colour set to the alive one, so the creature keeps its lime as its eyes close.
-    private static var dozingPack: ThemePack {
-        let theme = ThemeStore.shared.resolved
-        var palette = theme.palette
-        palette.inkDim = palette.aliveFill
-        return ThemePack(
-            id: theme.packId, displayName: "", palette: palette, typography: theme.typography, avatar: theme.avatar,
-            corners: theme.corners, motion: theme.motion, voice: theme.voice, glow: theme.glow, colorScheme: theme.colorScheme
-        )
+    private static var dozingTheme: ResolvedTheme {
+        var theme = ThemeStore.shared.resolved
+        theme.palette.inkDim = theme.palette.aliveFill
+        return theme
     }
 
     /// Agents that finished during this run, resting on the bar where the run stood when each finished.

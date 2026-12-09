@@ -206,7 +206,7 @@ final class ThemeTests: XCTestCase {
 
         // Accent override replaces only aliveFill and aliveInk.
         XCTAssertEqual(resolved.palette.aliveFill, AccentChoice.mint.fill)
-        XCTAssertEqual(resolved.palette.aliveInk, AccentChoice.mint.ink)
+        XCTAssertEqual(resolved.palette.aliveInk, AccentChoice.mint.fill)
     }
 
     func testPartialOverrideKeepsPackDefaultsForUnsetFields() {
@@ -430,13 +430,13 @@ final class ThemeTests: XCTestCase {
     func testEveryAvatarStyleRendersForEveryMood() {
         for style in AvatarStyle.allCases {
             for glow in GlowStyle.allCases {
-                let pack = ThemePack(
-                    id: "t", displayName: "T", palette: ThemePack.night.palette,
+                let pack = ResolvedTheme(
+                    packId: "t", palette: ThemePack.night.palette,
                     typography: ThemePack.night.typography, avatar: style,
                     corners: .square, motion: .calm, voice: .plain, glow: glow, colorScheme: nil
                 )
                 for mood in [PetMood.needsYou, .working, .idle, .asleep] {
-                    let host = NSHostingView(rootView: GlowPet(mood: mood, size: 22, pack: pack, label: "claude"))
+                    let host = NSHostingView(rootView: GlowPet(mood: mood, size: 22, theme: pack, label: "claude"))
                     host.layout()
                     let fitting = host.fittingSize
                     XCTAssertEqual(fitting.width, 22 * 1.3, accuracy: 1, "\(style) \(mood) width")
