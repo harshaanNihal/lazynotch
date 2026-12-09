@@ -104,6 +104,19 @@ final class NeoRailTests: XCTestCase {
         XCTAssertNil(NeoRail.position(for: "missing", in: entries))
     }
 
+    func testPositionsMapsEveryEntryAndMatchesSingleLookup() {
+        let base = Date(timeIntervalSince1970: 1_000)
+        let entries = [
+            NeoRailFeedEntry(id: "b", timestamp: base.addingTimeInterval(5), isFinished: false),
+            NeoRailFeedEntry(id: "a", timestamp: base, isFinished: true),
+        ]
+        let positions = NeoRail.positions(in: entries)
+        XCTAssertEqual(positions.count, 2)
+        XCTAssertEqual(positions["a"], NeoRailPosition(hasPrevious: false, hasNext: true, isPreviousFinished: false))
+        XCTAssertEqual(positions["b"], NeoRailPosition(hasPrevious: true, hasNext: false, isPreviousFinished: true))
+        XCTAssertEqual(positions["b"], NeoRail.position(for: "b", in: entries))
+    }
+
     func testAlignmentAndGeometryConstants() {
         XCTAssertEqual(NeoRail.spineWidth, 0.75)
         XCTAssertEqual(NeoRail.gutterWidth + NeoRail.spacing, 13)

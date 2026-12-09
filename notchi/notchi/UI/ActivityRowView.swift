@@ -2,24 +2,19 @@ import SwiftUI
 
 struct ActivityRowView: View {
     let event: SessionEvent
+    /// Where the row sits on Neo Mirai's spine; nil in every other pack.
+    let neoRail: NeoRailPosition?
     @State private var markerCenterY: CGFloat = 12
 
     var body: some View {
-        let isNeoMirai = NeoRail.isEnabled
-        let content = rowContent(isNeoMirai: isNeoMirai)
+        rowContent(isNeoMirai: neoRail != nil)
             .padding(.vertical, 4)
-
-        if isNeoMirai {
-            content
-                .modifier(NeoRailSpineModifier(
-                    position: NeoRail.position(forToolEventId: event.id),
-                    isFinished: event.status != .running,
-                    markerClearance: NeoRail.markerClearance,
-                    markerCenterY: markerCenterY
-                ))
-        } else {
-            content
-        }
+            .neoRailRow(
+                position: neoRail,
+                isFinished: event.status != .running,
+                markerClearance: NeoRail.markerClearance,
+                markerCenterY: markerCenterY
+            )
     }
 
     private func rowContent(isNeoMirai: Bool) -> some View {
@@ -84,11 +79,12 @@ struct ActivityRowView: View {
 /// An answer sent from the question card, kept on record as one line in the feed.
 struct AnswerRowView: View {
     let answer: SessionAnswer
+    let neoRail: NeoRailPosition?
     @State private var markerCenterY: CGFloat = 10
 
     var body: some View {
-        let isNeoMirai = NeoRail.isEnabled
-        let content = HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
+        let isNeoMirai = neoRail != nil
+        HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
             if isNeoMirai {
                 marker
                     .frame(width: NeoRail.gutterWidth)
@@ -104,18 +100,12 @@ struct AnswerRowView: View {
                 .truncationMode(.middle)
         }
         .padding(.vertical, 4)
-
-        if isNeoMirai {
-            content
-                .modifier(NeoRailSpineModifier(
-                    position: NeoRail.position(forAnswerId: answer.id),
-                    isFinished: true,
-                    markerClearance: NeoRail.markerClearance,
-                    markerCenterY: markerCenterY
-                ))
-        } else {
-            content
-        }
+        .neoRailRow(
+            position: neoRail,
+            isFinished: true,
+            markerClearance: NeoRail.markerClearance,
+            markerCenterY: markerCenterY
+        )
     }
 
     private var marker: some View {

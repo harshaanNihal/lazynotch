@@ -16,7 +16,6 @@ struct NeoRailPosition: Equatable, Sendable {
 
 /// Neo Mirai's feed rail constants, position lookup, and Reduce Motion / Still timing predicates.
 enum NeoRail {
-    nonisolated static let packId = "neo-mirai"
     nonisolated static let gutterWidth: CGFloat = 7
     nonisolated static let spineX: CGFloat = 3.5
     nonisolated static let spacing: CGFloat = 6
@@ -30,7 +29,7 @@ enum NeoRail {
 
     @MainActor
     static var isEnabled: Bool {
-        ThemeStore.shared.resolved.packId == packId
+        ThemeStore.shared.resolved.packId == ThemePack.neoMirai.id
     }
 
     nonisolated static func animates(motion: MotionStyle, reduceMotion: Bool, isAnimationPaused: Bool) -> Bool {
@@ -78,42 +77,22 @@ enum NeoRail {
         position.hasNext && isFinished
     }
 
-    nonisolated static func position(for itemId: String, in entries: [NeoRailFeedEntry]) -> NeoRailPosition? {
+    /// Each entry's place in the feed, ordered by time.
+    nonisolated static func positions(in entries: [NeoRailFeedEntry]) -> [String: NeoRailPosition] {
         let sorted = entries.sorted { $0.timestamp < $1.timestamp }
-        guard let index = sorted.firstIndex(where: { $0.id == itemId }) else { return nil }
-        return NeoRailPosition(
-            hasPrevious: index > 0,
-            hasNext: index < sorted.count - 1,
-            isPreviousFinished: index > 0 ? sorted[index - 1].isFinished : false
-        )
-    }
-
-    @MainActor
-    static func position(forToolEventId id: UUID) -> NeoRailPosition {
-        position(forItemId: "tool-\(id.uuidString)")
-    }
-
-    @MainActor
-    static func position(forAssistantMessageId id: String) -> NeoRailPosition {
-        position(forItemId: "assistant-\(id)")
-    }
-
-    @MainActor
-    static func position(forAnswerId id: String) -> NeoRailPosition {
-        position(forItemId: id)
-    }
-
-    @MainActor
-    private static func position(forItemId itemId: String) -> NeoRailPosition {
-        guard let session = SessionStore.shared.effectiveSession else { return .standalone }
-        let entries = session.recentEvents.map {
-            NeoRailFeedEntry(id: "tool-\($0.id.uuidString)", timestamp: $0.timestamp, isFinished: $0.status != .running)
-        } + session.recentAssistantMessages.map {
-            NeoRailFeedEntry(id: "assistant-\($0.id)", timestamp: $0.timestamp, isFinished: true)
-        } + session.recentAnswers.map {
-            NeoRailFeedEntry(id: $0.id, timestamp: $0.timestamp, isFinished: true)
+        var result: [String: NeoRailPosition] = [:]
+        for (index, entry) in sorted.enumerated() {
+            result[entry.id] = NeoRailPosition(
+                hasPrevious: index > 0,
+                hasNext: index < sorted.count - 1,
+                isPreviousFinished: index > 0 ? sorted[index - 1].isFinished : false
+            )
         }
-        return position(for: itemId, in: entries) ?? .standalone
+        return result
+    }
+
+    nonisolated static func position(for itemId: String, in entries: [NeoRailFeedEntry]) -> NeoRailPosition? {
+        positions(in: entries)[itemId]
     }
 }
 
@@ -297,6 +276,26 @@ struct NeoRailSpineModifier: ViewModifier {
 }
 
 extension View {
+    /// Joins the row to Neo Mirai's spine; a nil position (any other pack) leaves it as it is.
+    @ViewBuilder
+    func neoRailRow(
+        position: NeoRailPosition?,
+        isFinished: Bool,
+        markerClearance: CGFloat,
+        markerCenterY: CGFloat
+    ) -> some View {
+        if let position {
+            modifier(NeoRailSpineModifier(
+                position: position,
+                isFinished: isFinished,
+                markerClearance: markerClearance,
+                markerCenterY: markerCenterY
+            ))
+        } else {
+            self
+        }
+    }
+
     func trackNeoRailMarkerCenter(_ markerCenterY: Binding<CGFloat>) -> some View {
         onGeometryChange(for: CGFloat.self) { proxy in
             proxy.frame(in: .named(NeoRail.coordinateSpaceName)).midY

@@ -6,7 +6,7 @@ enum ScreenHandoff {
     /// and never while the agent waits on a question, which the keystrokes would answer.
     static func target(memberId: String, mood: PetMood, sessionTarget: TerminalTarget?) -> TerminalTarget? {
         guard mood != .needsYou else { return nil }
-        if memberId.hasPrefix("herdr:") { return .herdr(paneId: String(memberId.dropFirst("herdr:".count))) }
+        if case .herdr(let paneId) = FlockMemberID(memberId) { return .herdr(paneId: paneId) }
         return sessionTarget
     }
 

@@ -59,4 +59,13 @@ final class FlockOrderTests: XCTestCase {
             "Allows Bash(npm test:*) in this project, for you only"
         )
     }
+
+    func testFlockMemberIDRoundTripsEveryKind() {
+        for raw in ["herdr:w1:p1", "proc:4242", "session-key"] {
+            XCTAssertEqual(FlockMemberID(raw).raw, raw)
+        }
+        XCTAssertEqual(FlockMemberID("herdr:w1:p1"), .herdr(paneId: "w1:p1"))
+        XCTAssertEqual(FlockMemberID("proc:4242"), .process(pid: 4242))
+        XCTAssertEqual(FlockMemberID("proc:abc"), .session("proc:abc"))
+    }
 }
