@@ -160,10 +160,15 @@ struct PrivacySettingsView: View {
                 )
             }
 
+            SectionDeckPreview()
             clipboardRow
+            readReceipt(showRewrite, String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
             clipsRow
+            readReceipt(showClips, String(localized: "\(ClipStore.shared.clips.count) listed"))
             calendarRow
+            readReceipt(showDay, String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
             processDiscoveryRow
+            readReceipt(showHooklessAgents, String(localized: "\(ProcessDiscoveryService.shared.agents.count) found"))
             hooklessAgentActivityRow
             agentToolsRow
 
@@ -185,6 +190,12 @@ struct PrivacySettingsView: View {
                 icon: "network",
                 title: "Checks local web services",
                 value: localServicesCountLabel
+            )
+
+            infoRow(
+                icon: "dot.radiowaves.left.and.right",
+                title: "Lists your listening localhost ports to suggest services, only while Local services is empty",
+                value: "lsof"
             )
 
             filesRow
@@ -342,10 +353,12 @@ struct PrivacySettingsView: View {
                 .panelFont(size: 11)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+            // Receipts are relative times, so a minute tick is enough, and only while this page is open.
+            TimelineView(.everyMinute) { context in
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "• api.anthropic.com/api/oauth/usage & api.anthropic.com/v1/messages (Claude live quota + fallback)")
-                Text(verbatim: "• chatgpt.com/backend-api/wham/usage (Codex live quota)")
-                Text(verbatim: "• models.dev/api.json (model pricing catalog)")
+                receiptLine("• api.anthropic.com/api/oauth/usage & api.anthropic.com/v1/messages (Claude live quota + fallback)", host: "api.anthropic.com", now: context.date)
+                receiptLine("• chatgpt.com/backend-api/wham/usage (Codex live quota)", host: "chatgpt.com", now: context.date)
+                receiptLine("• models.dev/api.json (model pricing catalog)", host: "models.dev", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 if localServiceCount > 0 {
@@ -355,8 +368,28 @@ struct PrivacySettingsView: View {
             .panelFont(size: 10)
             .foregroundColor(TerminalColors.dimmedText)
             .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
+    }
+
+    /// A ledger line with when NotchDeck last reached that host this run.
+    private func receiptLine(_ line: String, host: String, now: Date) -> Text {
+        Text(verbatim: line)
+            + Text(verbatim: " · ").foregroundColor(TerminalColors.dimmedText)
+            + Text(NetworkReceipts.receipt(host: host, now: now)).foregroundColor(TerminalColors.secondaryText)
+    }
+
+    /// A quiet count under a read row of what that read currently holds; nothing while the read is off.
+    @ViewBuilder
+    private func readReceipt(_ isOn: Bool, _ text: String) -> some View {
+        if isOn {
+            Text(text)
+                .panelFont(size: 10, transform: { $0.monospacedDigit() })
+                .foregroundColor(TerminalColors.dimmedText)
+                .padding(.leading, 28)
+                .padding(.top, -SettingsLayout.sectionSpacing / 2)
+        }
     }
 
     @ViewBuilder

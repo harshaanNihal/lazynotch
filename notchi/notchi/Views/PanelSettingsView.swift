@@ -203,7 +203,13 @@ struct PanelSettingsView: View {
                     HStack(spacing: 6) {
                         if !areHooksExpanded {
                             let status = hooksSummaryStatus()
-                            statusBadge(status)
+                            let members = flockMembers()
+                            if !members.isEmpty {
+                                ProvidersFlock(members: members, summary: status.text)
+                            }
+                            if members.isEmpty || hooksSummaryNeedsAction {
+                                statusBadge(status)
+                            }
                         }
                         Image(systemName: areHooksExpanded ? "chevron.up" : "chevron.down")
                             .panelFont(size: 9, weight: .semibold)
@@ -286,6 +292,7 @@ struct PanelSettingsView: View {
             dotColor: TerminalColors.antigravityAccent,
             title: UsageDetailView.antigravityName,
             detail: nil,
+            heartbeat: nil,
             badge: hookProviderStatus(antigravityFailed ? .failed : antigravityConnected ? .installed : .notInstalled),
             isOn: antigravityConnected,
             isAvailable: true,
@@ -307,6 +314,7 @@ struct PanelSettingsView: View {
             dotColor: provider.accentColor,
             title: provider.displayName,
             detail: nil,
+            heartbeat: HookHealthService.shared.lastEventAtByProvider[provider],
             badge: provider == .codex && status == .installed ? codexSetupBadge() : hookProviderStatus(status),
             isOn: hooksEnabled(for: provider),
             isAvailable: status != .providerUnavailable,
@@ -329,6 +337,8 @@ struct PanelSettingsView: View {
             dotColor: account.color.color,
             title: AgentProvider.claude.displayName,
             detail: ClaudeAccountStore.shared.accounts.count > 1 ? account.name : nil,
+            // ponytail: events carry no per-account signal here, so every Claude account's dot breathes together.
+            heartbeat: HookHealthService.shared.lastEventAtByProvider[.claude],
             badge: hookProviderStatus(status),
             isOn: account.isNotchiEnabled,
             isAvailable: isAvailable,
@@ -342,6 +352,7 @@ struct PanelSettingsView: View {
         dotColor: Color,
         title: String,
         detail: String?,
+        heartbeat: Date?,
         badge: StatusBadge,
         isOn: Bool,
         isAvailable: Bool,
@@ -351,9 +362,7 @@ struct PanelSettingsView: View {
         HStack(spacing: 8) {
             Button(action: toggle) {
                 HStack(spacing: 8) {
-                    Circle()
-                        .fill(dotColor)
-                        .frame(width: Self.providerDotSize * SettingsLayout.scale, height: Self.providerDotSize * SettingsLayout.scale)
+                    HeartbeatDot(color: dotColor, size: Self.providerDotSize * SettingsLayout.scale, beat: heartbeat)
 
                     HStack(spacing: 4) {
                         Text(title)
@@ -528,6 +537,24 @@ struct PanelSettingsView: View {
         return StatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
     }
 
+    /// Error and "Codex needs approval" keep their words beside the flock; every other summary is the flock alone.
+    private var hooksSummaryNeedsAction: Bool {
+        availableHookStates().contains(.failed)
+            || (codexHooksStatus == .installed && codexSetup != nil && codexSetup?.readiness != .approved)
+    }
+
+    private func flockMembers() -> [ProvidersFlock.Member] {
+        [(AgentProvider.claude, claudeHooksStatus), (.codex, codexHooksStatus), (.devin, devinHooksStatus)]
+            .filter { $0.1 != .providerUnavailable }
+            .map { provider, status in
+                ProvidersFlock.Member(
+                    provider: provider,
+                    isInstalled: status == .installed,
+                    lastEventAt: HookHealthService.shared.lastEventAtByProvider[provider]
+                )
+            }
+    }
+
     private func availableHookStates() -> [AgentHookInstallStatus] {
         [claudeHooksStatus, codexHooksStatus, devinHooksStatus].filter { status in
             status != .providerUnavailable
@@ -663,6 +690,99 @@ struct PanelSettingsView: View {
 
     private func statusBadge(_ status: StatusBadge) -> some View {
         statusBadge(status.text, color: status.color)
+    }
+}
+
+/// One 9pt creature per hooked provider in the collapsed Providers row: lime after an event in the last
+/// five minutes, asleep when quiet, a hollow ring when not installed. Never amber, and always still.
+struct ProvidersFlock: View {
+    struct Member: Equatable {
+        let provider: AgentProvider
+        let isInstalled: Bool
+        let lastEventAt: Date?
+    }
+
+    enum Look: Equatable { case recent, quiet, notInstalled }
+
+    static let recentWindow: TimeInterval = 5 * 60
+
+    static func look(for member: Member, now: Date) -> Look {
+        guard member.isInstalled else { return .notInstalled }
+        guard let lastEventAt = member.lastEventAt, now.timeIntervalSince(lastEventAt) < recentWindow else { return .quiet }
+        return .recent
+    }
+
+    let members: [Member]
+    let summary: String
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        // The five-minute boundary is re-read once a minute, only while this row is on screen.
+        TimelineView(.everyMinute) { context in
+            HStack(spacing: 3 * panelScale) {
+                ForEach(members, id: \.provider) { member in
+                    creature(member, look: Self.look(for: member, now: context.date))
+                }
+            }
+            .environment(\.isAnimationPaused, true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: ([summary] + members.map { description($0, now: context.date) }).joined(separator: ". ")))
+        }
+    }
+
+    @ViewBuilder
+    private func creature(_ member: Member, look: Look) -> some View {
+        let size = 9 * panelScale
+        switch look {
+        case .recent:
+            GlowPet(mood: .working, size: size, glowSpread: 0.25, label: member.provider.displayName)
+        case .quiet:
+            GlowPet(mood: .asleep, size: size, glowSpread: 0.25, label: member.provider.displayName)
+        case .notInstalled:
+            Circle()
+                .strokeBorder(NightPalette.slate, lineWidth: 1)
+                .frame(width: size, height: size)
+        }
+    }
+
+    private func description(_ member: Member, now: Date) -> String {
+        let name = member.provider.displayName
+        switch Self.look(for: member, now: now) {
+        case .recent: return String(localized: "\(name), event in the last 5 minutes")
+        case .quiet: return String(localized: "\(name), quiet")
+        case .notInstalled: return String(localized: "\(name), not connected")
+        }
+    }
+}
+
+/// A provider's dot that gives one soft lime breath when a real hook event lands.
+private struct HeartbeatDot: View {
+    let color: Color
+    let size: CGFloat
+    let beat: Date?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isLit = false
+    @State private var lastBeat = Date.distantPast
+
+    /// Tool events arrive in bursts; one breath per burst is enough.
+    private static let minimumGap: TimeInterval = 2
+
+    var body: some View {
+        let animation = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        Circle()
+            .fill(isLit ? NightPalette.glowInk : color)
+            // Reduce Motion and Still: the ink alone cuts to lime for 0.4s.
+            .scaleEffect(isLit && animation != nil ? 1.5 : 1)
+            .frame(width: size, height: size)
+            .onChange(of: beat) { _, beat in
+                guard let beat, beat.timeIntervalSince(lastBeat) > Self.minimumGap else { return }
+                lastBeat = beat
+                withAnimation(animation) { isLit = true }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(400))
+                    withAnimation(animation) { isLit = false }
+                }
+            }
     }
 }
 

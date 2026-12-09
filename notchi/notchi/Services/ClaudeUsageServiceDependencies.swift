@@ -58,7 +58,8 @@ extension ClaudeUsageServiceDependencies {
 
         var dependencies = Self(
             fetchUsage: { request in
-                try await URLSession.shared.data(for: request)
+                NetworkReceipts.note(request.url)
+                return try await URLSession.shared.data(for: request)
             },
             getOAuthTokenFromEnvironment: {
                 // An environment token belongs to whichever login started notchi, i.e. the default account.

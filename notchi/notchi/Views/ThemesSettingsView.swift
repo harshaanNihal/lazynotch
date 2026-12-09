@@ -16,6 +16,9 @@ extension ThemeStore {
 struct ThemesSettingsView: View {
     /// What the last pack pick replaced, so it can be undone.
     @State private var undo: (packId: String, overrides: ThemeOverrides)?
+    /// A hovered Customize option, previewed on the selected card only.
+    @State private var pending: ThemeOverrides?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
@@ -29,7 +32,9 @@ struct ThemesSettingsView: View {
                             let previous = (packId: store.packId, overrides: store.overrides)
                             undo = store.select(pack) ? previous : nil
                         } label: {
-                            ThemePackCard(pack: pack, isSelected: store.packId == pack.id)
+                            let isSelected = store.packId == pack.id
+                            ThemePackCard(pack: isSelected ? pack.applying(pending ?? store.overrides) : pack, isSelected: isSelected)
+                                .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
                         }
                         .buttonStyle(NoHighlightButtonStyle())
                         .accessibilityLabel(pack.displayName)
@@ -53,7 +58,7 @@ struct ThemesSettingsView: View {
                     }
                 }
 
-                ThemeCustomizeSection()
+                ThemeCustomizeSection(pending: $pending)
 
                 if store.packId == ThemePack.neoMirai.id {
                     Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
@@ -73,6 +78,7 @@ private struct ThemePackCard: View {
     let pack: ThemePack
     let isSelected: Bool
     @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let palette = pack.palette
@@ -115,7 +121,9 @@ private struct ThemePackCard: View {
         .environment(\.isAnimationPaused, !isSelected && !isHovered)
         .onHover { isHovered = $0 }
         .overlay {
-            shape.stroke(isSelected ? NightPalette.glowInk : palette.inkDim.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+            // When the creatures can't wake (Reduce Motion or a Still pack), hover lifts the outline's ink instead.
+            let lifts = isHovered && (reduceMotion || pack.motion == .still)
+            shape.stroke(isSelected ? NightPalette.glowInk : palette.inkDim.opacity(lifts ? 0.6 : 0.3), lineWidth: isSelected ? 2 : 1)
         }
     }
 }

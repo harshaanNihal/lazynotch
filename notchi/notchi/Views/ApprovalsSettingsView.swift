@@ -3,7 +3,11 @@ import SwiftUI
 
 struct ApprovalsSettingsView: View {
     private let log: ApprovalLog
+    /// Enough history to fill the 24-hour strip; the list shows the newest `defaultRecentLimit`.
     @State private var records: [ApprovalRecord] = []
+    @State private var expanded: Set<String> = []
+
+    private static let stripRecordLimit = 2000
 
     init(log: ApprovalLog = .shared) {
         self.log = log
@@ -29,10 +33,14 @@ struct ApprovalsSettingsView: View {
                     .padding(.top, 8)
                 Spacer()
             } else {
+                DecisionStripView(records: records)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(records.enumerated()), id: \.offset) { _, record in
-                            ApprovalLogRow(record: record)
+                        ForEach(Array(records.prefix(ApprovalLog.defaultRecentLimit).enumerated()), id: \.offset) { _, record in
+                            let key = ApprovalLogRow.key(for: record)
+                            ApprovalLogRow(record: record, isExpanded: expanded.contains(key)) {
+                                if expanded.contains(key) { expanded.remove(key) } else { expanded.insert(key) }
+                            }
                         }
                     }
                 }
@@ -45,7 +53,7 @@ struct ApprovalsSettingsView: View {
     }
 
     private func reload() {
-        records = log.recent(limit: ApprovalLog.defaultRecentLimit)
+        records = log.recent(limit: Self.stripRecordLimit)
     }
 
     private func revealInFinder() {
@@ -66,6 +74,13 @@ struct ApprovalsSettingsView: View {
 
 private struct ApprovalLogRow: View {
     let record: ApprovalRecord
+    let isExpanded: Bool
+    let toggle: () -> Void
+
+    /// Records carry no id; the time, session and summary together are stable across reloads.
+    static func key(for record: ApprovalRecord) -> String {
+        "\(record.time.timeIntervalSince1970)|\(record.sessionId)|\(record.summary)"
+    }
 
     private static let timestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -85,6 +100,22 @@ private struct ApprovalLogRow: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Button(action: toggle) { summaryLines }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(isExpanded ? String(localized: "Hides the details") : String(localized: "Shows the full command, folder and session"))
+            if isExpanded {
+                ApprovalRecordDetail(record: record)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(TerminalColors.subtleBackground)
+        .cornerRadius(6)
+    }
+
+    private var summaryLines: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 Text(record.summary)
@@ -124,11 +155,7 @@ private struct ApprovalLogRow: View {
                     .foregroundColor(TerminalColors.dimmedText)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(TerminalColors.subtleBackground)
-        .cornerRadius(6)
-        .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
     }
 
     private var decisionLabel: String {
@@ -183,6 +210,68 @@ private struct ApprovalLogRow: View {
             String(localized: "via approve-all")
         case .collapsed:
             String(localized: "on collapse")
+        }
+    }
+}
+
+/// What the log recorded for one decision: the command as stored, the folder and the session, with Copy.
+private struct ApprovalRecordDetail: View {
+    let record: ApprovalRecord
+
+    /// The log keeps only the first `summaryDetailMaxLength` characters of a command.
+    private var isCapped: Bool {
+        guard let separator = record.summary.range(of: ": ") else { return false }
+        return record.summary[separator.upperBound...].count >= ApprovalLog.summaryDetailMaxLength
+    }
+
+    private var sessionName: String {
+        let key = ProviderSessionKey(provider: record.provider, rawSessionId: record.sessionId)
+        guard let session = SessionStore.shared.session(for: key) else { return record.sessionId }
+        return session.claudeSessionName ?? session.projectName
+    }
+
+    private var folder: String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return record.cwd.hasPrefix(home) ? "~" + record.cwd.dropFirst(home.count) : record.cwd
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: record.summary)
+                .panelFont(size: 10, design: .monospaced)
+                .foregroundColor(TerminalColors.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            if isCapped {
+                Text("Only the first \(ApprovalLog.summaryDetailMaxLength) characters are recorded.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
+            detailLine("Folder", folder)
+            detailLine("Session", "\(record.provider.displayName) · \(sessionName)")
+            HStack {
+                Spacer()
+                PanelPillButton(title: "Copy", systemImage: "doc.on.doc") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(record.summary, forType: .string)
+                }
+                .accessibilityLabel(String(localized: "Copy command"))
+            }
+        }
+        .padding(.top, 3)
+    }
+
+    private func detailLine(_ title: LocalizedStringKey, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(title)
+                .panelFont(size: 10, weight: .medium)
+                .foregroundColor(TerminalColors.dimmedText)
+            Text(verbatim: value)
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.secondaryText)
+                .lineLimit(2)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
         }
     }
 }

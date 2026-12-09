@@ -64,6 +64,7 @@ struct SettingsGeneralView: View {
             SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            SectionDeckPreview()
 
             SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
 

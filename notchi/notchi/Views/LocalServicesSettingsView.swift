@@ -6,6 +6,7 @@ struct LocalServicesSettingsView: View {
     @State private var newName = ""
     @State private var newURL = ""
     @State private var showsInvalidURL = false
+    @State private var suggestions: [ListeningPort] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -22,6 +23,7 @@ struct LocalServicesSettingsView: View {
                             .foregroundColor(TerminalColors.dimmedText)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 8)
+                        suggestionChips
                     }
                     ForEach(Array(monitor.services.enumerated()), id: \.element.id) { index, service in
                         LocalServiceSettingsRow(
@@ -40,6 +42,33 @@ struct LocalServicesSettingsView: View {
             .scrollIndicators(.never)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Listed in the Privacy ledger: lsof runs only while the watch list is empty.
+        .task(id: monitor.services.isEmpty) {
+            guard monitor.services.isEmpty else { return }
+            suggestions = await Task.detached(priority: .utility) { ListeningPorts.scan() }.value
+        }
+    }
+
+    @ViewBuilder
+    private var suggestionChips: some View {
+        if !suggestions.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Listening on this Mac")
+                    .panelFont(size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.dimmedText)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        ForEach(suggestions) { suggestion in
+                            PanelPillButton(title: LocalizedStringKey(suggestion.label), systemImage: "plus") {
+                                monitor.services.append(LocalService(name: suggestion.command, url: suggestion.url))
+                            }
+                            .accessibilityLabel(String(localized: "Watch port \(suggestion.port), \(suggestion.command)"))
+                        }
+                    }
+                }
+                .scrollIndicators(.never)
+            }
+        }
     }
 
     private var addForm: some View {
@@ -112,6 +141,7 @@ private struct LocalServiceSettingsRow: View {
     @State private var nameInput = ""
     @FocusState private var isNameFocused: Bool
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 6) {
@@ -150,18 +180,25 @@ private struct LocalServiceSettingsRow: View {
         .onDisappear(perform: saveName)
     }
 
-    /// Down is a hollow ring, so the state doesn't rest on colour alone.
+    /// Checking is an open arc, down a hollow ring, up a filled dot, so the state doesn't rest on colour alone.
+    /// A new row's first check closes the arc and, if the URL answers, fills it.
     private var statusLight: some View {
         let color = LocalServiceLightsView.color(for: status)
         let size = 5 * panelScale
+        let lineWidth: CGFloat = 1.2
         return ZStack {
-            if status == .down {
-                Circle().strokeBorder(color, lineWidth: 1.2)
-            } else {
-                Circle().fill(color)
-            }
+            Circle()
+                .trim(from: 0, to: status == .unknown ? 0.75 : 1)
+                .stroke(color, lineWidth: lineWidth)
+                .rotationEffect(.degrees(-90))
+                .padding(lineWidth / 2)
+            Circle()
+                .fill(color)
+                .scaleEffect(status == .up ? 1 : 0.01)
+                .opacity(status == .up ? 1 : 0)
         }
         .frame(width: size, height: size)
+        .animation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: status)
         .accessibilityElement()
         .accessibilityLabel(Text("Status"))
         .accessibilityValue(statusName)

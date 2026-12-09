@@ -144,6 +144,7 @@ nonisolated final class PricingCatalog: ClaudePricingProviding, @unchecked Senda
 
     static func fetchModelsDev() async -> Data? {
         guard let url = URL(string: "https://models.dev/api.json") else { return nil }
+        NetworkReceipts.note(url)
         return try? await URLSession.shared.data(from: url).0
     }
 

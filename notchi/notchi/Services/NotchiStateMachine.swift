@@ -31,6 +31,8 @@ final class NotchiStateMachine {
     }
     var isProcessAlive: (Int) -> Bool
     var sleepRetirementAge: () -> TimeInterval? = NotchiStateMachine.defaultSleepRetirementAge
+    /// Read-only: Setup's "Send a test" watches for its own event here. It never alters the event.
+    @ObservationIgnored var onEventArrived: ((HookEvent) -> Void)?
     var onCodexSessionsEnded: () -> Void = {
         Task { await CodexUsageService.shared.refreshFromAPI() }
     }
@@ -55,6 +57,7 @@ final class NotchiStateMachine {
     }
 
     func handleEvent(_ event: HookEvent) {
+        onEventArrived?(event)
         trimPendingSessionStartTimes()
         startSleepRetirementTimerIfNeeded()
 
