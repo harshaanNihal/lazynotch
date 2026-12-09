@@ -435,50 +435,12 @@ struct PanelSettingsView: View {
         refreshHookStatuses()
     }
 
-    /// NotchDeck has no update feed yet, so no update check; the credits name where it started and who drew the mascots.
+    /// NotchDeck has no update feed yet, so no update check; credits live in the README.
     private var aboutSection: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            externalLinkRow(icon: "info.circle", title: "Credits", action: openUpstreamRepo)
-                .overlay(alignment: .trailing) {
-                    Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
-                        .padding(.trailing, 22)
-                }
-            if ThemeStore.shared.packId == ThemePack.neoMirai.id {
-                Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .padding(.leading, 28)
-            }
-            Text("Started as a fork of Notchi by sk-ruban (GPL-3.0).")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
-                .padding(.leading, 28)
-            Text(verbatim: MascotCredits.line)
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
-                .padding(.leading, 28)
-            }
-    }
-
-    private func externalLinkRow(
-        icon: String,
-        title: LocalizedStringKey,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            SettingsRowView(icon: icon, title: title) {
-                Image(systemName: "arrow.up.right")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func openUpstreamRepo() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/sk-ruban/notchi")!)
+        Text("NotchDeck \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.dimmedText)
+            .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
     }
 
     private var quitSection: some View {

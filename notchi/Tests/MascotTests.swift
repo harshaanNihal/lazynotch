@@ -141,12 +141,42 @@ final class MascotTests: XCTestCase {
     func testChoicePersistsAndThemeCreatureTurnsTheMascotOff() {
         let defaults = UserDefaults(suiteName: "mascot-choice-\(UUID())")!
         let settings = MascotSettings(defaults: defaults)
-        settings.setChoice(.ferris, for: .codex)
-        settings.setChoice(nil, for: .devin)
+        settings.setChoice(.mascot(.ferris), for: .codex)
+        settings.setChoice(.theme, for: .devin)
         XCTAssertEqual(MascotSettings(defaults: defaults).kind(for: .codex), .ferris)
         XCTAssertNil(MascotSettings(defaults: defaults).kind(for: .devin))
         settings.setEnabled(false)
         XCTAssertNil(MascotSettings(defaults: defaults).kind(for: .codex))
         XCTAssertFalse(MascotSettings.isEnabled(in: defaults))
+    }
+
+    func testChoiceRawValuesRoundTripIncludingLegacy() {
+        for kind in MascotKind.allCases { XCTAssertEqual(MascotChoice(rawValue: kind.rawValue), .mascot(kind)) }
+        for style in AvatarStyle.allCases {
+            XCTAssertEqual(MascotChoice(rawValue: "avatar.\(style.rawValue)"), .avatar(style))
+            XCTAssertEqual(MascotChoice.avatar(style).rawValue, "avatar.\(style.rawValue)")
+        }
+        XCTAssertEqual(MascotChoice(rawValue: "theme"), .theme)
+        XCTAssertEqual(MascotChoice.theme.rawValue, "theme")
+        XCTAssertNil(MascotChoice(rawValue: "avatar.nope"))
+        XCTAssertEqual(MascotSettings.resolve(choice: "nope", slot: .codex), .theme)
+        XCTAssertEqual(MascotSettings.resolve(choice: nil, slot: .codex), .mascot(.codex))
+    }
+
+    func testAvatarChoiceResolvesToAStyleNotAMascot() {
+        let defaults = UserDefaults(suiteName: "mascot-avatar-\(UUID())")!
+        let settings = MascotSettings(defaults: defaults)
+        settings.setChoice(.avatar(.dot), for: .claude)
+        settings.setChoice(.theme, for: .codex)
+        XCTAssertEqual(defaults.string(forKey: "mascot.claude"), "avatar.dot")
+        let reloaded = MascotSettings(defaults: defaults)
+        XCTAssertEqual(reloaded.avatar(for: .claude), .dot)
+        XCTAssertNil(reloaded.kind(for: .claude))
+        XCTAssertNil(reloaded.avatar(for: .codex))
+        XCTAssertNil(reloaded.kind(for: .codex))
+        XCTAssertNil(reloaded.avatar(for: .devin))
+        XCTAssertEqual(reloaded.kind(for: .devin), .devin)
+        settings.setEnabled(false)
+        XCTAssertNil(settings.avatar(for: .claude))
     }
 }

@@ -75,6 +75,36 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What a slot's creature draws: an agent mascot, one of the theme avatar styles in the live palette, or the theme's own.
+/// Stored as a raw string under the per-slot key: a `MascotKind` raw value, "avatar.<style>", or "theme".
+enum MascotChoice: Equatable, Sendable {
+    case mascot(MascotKind)
+    case avatar(AvatarStyle)
+    case theme
+
+    private static let avatarPrefix = "avatar."
+
+    init?(rawValue: String) {
+        if rawValue == AppSettings.themeCreatureChoice {
+            self = .theme
+        } else if let kind = MascotKind(rawValue: rawValue) {
+            self = .mascot(kind)
+        } else if rawValue.hasPrefix(Self.avatarPrefix), let style = AvatarStyle(rawValue: String(rawValue.dropFirst(Self.avatarPrefix.count))) {
+            self = .avatar(style)
+        } else {
+            return nil
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .mascot(let kind): kind.rawValue
+        case .avatar(let style): Self.avatarPrefix + style.rawValue
+        case .theme: AppSettings.themeCreatureChoice
+        }
+    }
+}
+
 extension AppSettings {
     static let mascotsEnabledKey = "mascotsEnabled"
     /// Raw `MascotKind`, or `themeCreatureChoice`; absent means the provider's own mascot.
@@ -109,26 +139,30 @@ final class MascotSettings {
         defaults.set(value, forKey: AppSettings.mascotsEnabledKey)
     }
 
-    /// nil is "Theme creature".
-    func setChoice(_ kind: MascotKind?, for slot: MascotSlot) {
-        let raw = kind?.rawValue ?? AppSettings.themeCreatureChoice
-        choices[slot] = raw
-        defaults.set(raw, forKey: AppSettings.mascotChoiceKey(for: slot))
+    func setChoice(_ choice: MascotChoice, for slot: MascotSlot) {
+        choices[slot] = choice.rawValue
+        defaults.set(choice.rawValue, forKey: AppSettings.mascotChoiceKey(for: slot))
     }
 
-    /// The mascot a creature of this slot draws, or nil for the theme's own avatar.
-    func kind(for slot: MascotSlot?) -> MascotKind? {
-        guard enabled, let slot else { return nil }
+    func choice(for slot: MascotSlot) -> MascotChoice {
+        guard enabled else { return .theme }
         return Self.resolve(choice: choices[slot], slot: slot)
     }
 
-    nonisolated static func resolve(choice: String?, slot: MascotSlot) -> MascotKind? {
-        guard let choice else { return slot.defaultKind }
-        return MascotKind(rawValue: choice)
+    /// The mascot a creature of this slot draws, or nil for an avatar.
+    func kind(for slot: MascotSlot?) -> MascotKind? {
+        guard let slot, case .mascot(let kind) = choice(for: slot) else { return nil }
+        return kind
     }
-}
 
-/// Attribution the licences require; shown under "Credits" in Settings and repeated in the README.
-enum MascotCredits {
-    static let line = "Go gopher designed by Renee French, CC BY 4.0. Pixel gophers by Egon Elbre, CC0. Ferris the Rustacean by Karen Rustad Tölva, CC0. Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0."
+    /// The theme avatar style this slot picked, or nil for a mascot or "Theme creature".
+    func avatar(for slot: MascotSlot?) -> AvatarStyle? {
+        guard let slot, case .avatar(let style) = choice(for: slot) else { return nil }
+        return style
+    }
+
+    nonisolated static func resolve(choice: String?, slot: MascotSlot) -> MascotChoice {
+        guard let choice else { return .mascot(slot.defaultKind) }
+        return MascotChoice(rawValue: choice) ?? .theme
+    }
 }
