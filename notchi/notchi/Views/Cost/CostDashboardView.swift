@@ -468,7 +468,7 @@ struct CostDashboardView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, Self.tooltipVerticalPadding)
-        .background(RoundedRectangle(cornerRadius: 6).fill(NightPalette.well))
+        .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(NightPalette.well))
         .allowsHitTesting(false)
     }
 

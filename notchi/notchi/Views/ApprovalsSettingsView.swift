@@ -145,7 +145,7 @@ private struct ApprovalLogRow: View {
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
                     .background(decisionColor.opacity(0.15))
-                    .clipShape(Capsule())
+                    .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
             }
 
             HStack(spacing: 6) {

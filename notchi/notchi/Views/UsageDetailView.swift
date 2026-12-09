@@ -517,7 +517,7 @@ struct UsageDetailView: View {
                         .padding(.horizontal, 4)
                         .frame(height: Self.accountDotHitSize * panelScale)
                         .background(
-                            RoundedRectangle(cornerRadius: 4)
+                            RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous)
                                 .fill(isShowingAllClaudeAccounts ? TerminalColors.hoverBackground : .clear)
                         )
                         .contentShape(Rectangle())

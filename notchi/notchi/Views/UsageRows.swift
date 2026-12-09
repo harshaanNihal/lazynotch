@@ -9,9 +9,10 @@ struct UsageProgressBar: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 3)
+                let barShape = RoundedRectangle(cornerRadius: themedRadius(3), style: .continuous)
+                barShape
                     .fill(TerminalColors.subtleBackground)
-                RoundedRectangle(cornerRadius: 3)
+                barShape
                     .fill(color)
                     .frame(width: geometry.size.width * Double(min(max(percentUsed, 0), 100)) / 100)
                 if let paceFraction {
