@@ -253,7 +253,7 @@ struct SetupView: View {
 
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 extraToggle(title: String(localized: "Day · calendar & focus"), isOn: $showDaySection)
-                extraToggle(title: String(localized: "Clips · screenshots"), isOn: $showClipsSection)
+                extraToggle(title: String(localized: "Screens · screenshots"), isOn: $showClipsSection)
                 extraToggle(title: String(localized: "Rewrite · clipboard"), isOn: $showRewriteSection)
                 if HerdrService.isAvailable || TmuxService.shared.isAvailable {
                     extraToggle(title: String(localized: "Dispatch · start agents"), isOn: $showDispatchSection)
