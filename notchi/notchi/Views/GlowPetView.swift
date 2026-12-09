@@ -93,6 +93,8 @@ struct GlowPet: View {
     var onBand: Bool = false
     /// Draws from this pack instead of the live theme; gallery previews use it.
     var pack: ThemePack? = nil
+    /// The agent's name; the monogram avatar shows its first letter.
+    var label: String? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -108,36 +110,96 @@ struct GlowPet: View {
     }
 
     private func pet(at t: Double, still: Bool = false) -> some View {
-        let palette = pack?.palette ?? ThemeStore.shared.resolved.palette
+        let resolved = ThemeStore.shared.resolved
+        let palette = pack?.palette ?? resolved.palette
+        let style = pack?.avatar ?? resolved.avatar
+        let glowStyle = pack?.glow ?? resolved.glow
+        let corners = pack?.corners ?? resolved.corners
         let bodyColor = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
         let accentForeground = onBand ? palette.bandOnAccent : palette.onAccent
         let badgeColor = onBand ? palette.bandNeedsYou : palette.needsYouFill
         let ringColor = onBand ? nil : palette.avatarRing
-        let typography = pack?.typography ?? ThemeStore.shared.resolved.typography
+        let typography = pack?.typography ?? resolved.typography
 
         let wave = { (period: Double) in sin(t * 2 * .pi / period) }
-        let glow: Double = switch mood {
+        let strength: Double = switch glowStyle {
+        case .off: 0
+        case .soft: 1
+        case .bright: 1.4
+        }
+        let baseGlow: Double = switch mood {
         case .needsYou: 0.75 + 0.2 * wave(1.6)
         case .working: 0.55 + 0.3 * wave(2.4)
         case .idle: 0.18 + 0.06 * wave(5)
         case .asleep: 0.06
         }
+        let glow = strength * baseGlow
         let bob: CGFloat = mood == .needsYou ? CGFloat(-2.5 * wave(1.2)) * size / 22 : 0
         // A quick blink every few seconds; asleep eyes stay shut.
         let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
+        let eyesClosed = blinking || mood == .idle || mood == .asleep
+
+        let bodyShape: AnyShape = switch style {
+        case .glow: AnyShape(RoundedRectangle(cornerRadius: size * 0.46, style: .continuous))
+        case .monogram: AnyShape(RoundedRectangle(cornerRadius: corners.radius(size * 0.3), style: .continuous))
+        case .orb, .dot, .sunDisc: AnyShape(Circle())
+        }
+        // Dot and sun disc read mood by form: solid working, hollow idle, small asleep, large needs-you.
+        let discScale: CGFloat = switch mood {
+        case .needsYou: 1.15
+        case .working, .idle: 1
+        case .asleep: 0.6
+        }
+        let bodyFrame: CGSize = switch style {
+        case .glow, .monogram: CGSize(width: size, height: size * 0.86)
+        case .orb: CGSize(width: size * 0.9, height: size * 0.9)
+        case .dot: CGSize(width: size * 0.62 * discScale, height: size * 0.62 * discScale)
+        case .sunDisc: CGSize(width: size * 0.9 * discScale, height: size * 0.9 * discScale)
+        }
+        let hollow = mood == .idle && (style == .dot || style == .sunDisc)
+        let dim = mood == .asleep && (style == .dot || style == .sunDisc) ? 0.55 : 1.0
+        let ringWidth = max(1.5, size * 0.09)
+
+        let fill: AnyShapeStyle = style == .orb
+            ? AnyShapeStyle(RadialGradient(
+                colors: [bodyColor.mix(with: .white, by: 0.35), bodyColor, bodyColor.mix(with: .black, by: 0.25)],
+                center: UnitPoint(x: 0.35, y: 0.3),
+                startRadius: 0,
+                endRadius: size * 0.65
+            ))
+            : AnyShapeStyle(bodyColor)
 
         return ZStack {
-            RoundedRectangle(cornerRadius: size * 0.46, style: .continuous)
-                .fill(bodyColor)
-                .frame(width: size, height: size * 0.86)
-                .shadow(color: bodyColor.opacity(glow), radius: size * glowSpread, y: size * glowSpread * 0.3)
+            Group {
+                if hollow {
+                    bodyShape.stroke(bodyColor, lineWidth: ringWidth).padding(ringWidth / 2)
+                } else {
+                    bodyShape.fill(fill)
+                }
+            }
+                .frame(width: bodyFrame.width, height: bodyFrame.height)
+                .mask { if style == .sunDisc { sunBands } else { Color.black } }
+                .opacity(dim)
+                .shadow(color: bodyColor.opacity(glow * dim), radius: size * glowSpread, y: size * glowSpread * 0.3)
                 .overlay {
-                    if let ringColor {
-                        RoundedRectangle(cornerRadius: size * 0.46, style: .continuous)
-                            .stroke(ringColor, lineWidth: 1)
+                    if let ringColor, !hollow {
+                        bodyShape.stroke(ringColor, lineWidth: 1)
                     }
                 }
-                .overlay(eyes(closed: blinking || mood == .idle || mood == .asleep, color: accentForeground))
+                .overlay {
+                    switch style {
+                    case .glow, .orb:
+                        eyes(closed: eyesClosed, color: accentForeground)
+                    case .monogram:
+                        if let letter = label?.trimmingCharacters(in: .whitespaces).first {
+                            Text(String(letter).uppercased())
+                                .font(typography.font(size: size * 0.5, weight: .bold))
+                                .foregroundStyle(accentForeground.opacity(mood == .working || mood == .needsYou ? 1 : 0.55))
+                        }
+                    case .dot, .sunDisc:
+                        EmptyView()
+                    }
+                }
 
             if mood == .needsYou {
                 Group {
@@ -164,6 +226,23 @@ struct GlowPet: View {
         .frame(width: size * 1.3, height: size * 1.2)
         .accessibilityElement()
         .accessibilityLabel(mood.label)
+    }
+
+    /// Three cuts across the lower half of the disc: a rising-sun silhouette.
+    private var sunBands: some View {
+        GeometryReader { geo in
+            let h = geo.size.height
+            ZStack(alignment: .top) {
+                Rectangle().fill(.black)
+                ForEach([(0.56, 0.05), (0.7, 0.07), (0.85, 0.09)], id: \.0) { top, height in
+                    Rectangle()
+                        .frame(height: max(1, h * height))
+                        .offset(y: h * top)
+                        .blendMode(.destinationOut)
+                }
+            }
+            .compositingGroup()
+        }
     }
 
     private func eyes(closed: Bool, color: Color) -> some View {
@@ -370,7 +449,7 @@ struct FlockStrip: View {
             VStack(spacing: 3 * panelScale) {
                 // Drawn at the resting size and scaled, so ring, eyes and badge text grow with the pop;
                 // an animated `size` would step the font and stroke values.
-                GlowPet(mood: mood, size: 22 * panelScale)
+                GlowPet(mood: mood, size: 22 * panelScale, label: member.title)
                     .scaleEffect(petScale, anchor: .bottom)
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
                     .padding(.bottom, (mood == .needsYou ? 6 : 0) * panelScale)
