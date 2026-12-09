@@ -14,7 +14,9 @@ struct AppSettings {
     static let edgeGlowOnFinishedKey = "edgeGlowOnFinished"
     static let edgeGlowOnFailedKey = "edgeGlowOnFailed"
     static let edgeGlowOnlyWhenMutedKey = "edgeGlowOnlyWhenMuted"
-    static let edgeGlowColorModeKey = "edgeGlowColorMode"
+    /// Keeps the old colour-mode key: its "mood" and "spectrum" are presets now.
+    static let edgeGlowPresetKey = "edgeGlowColorMode"
+    static let edgeGlowAreasKey = "edgeGlowAreas"
     static let edgeGlowIntensityKey = "edgeGlowIntensity"
     static let edgeGlowThicknessKey = "edgeGlowThickness"
     static let edgeGlowDurationKey = "edgeGlowDuration"

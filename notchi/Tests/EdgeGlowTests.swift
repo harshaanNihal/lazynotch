@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import notchi
 
@@ -62,28 +63,75 @@ final class EdgeGlowTests: XCTestCase {
 
     func testAmberOnlyEverMeansNeedsYou() {
         for pack in ThemePack.allPacks {
-            for mode in EdgeGlowColorMode.allCases {
+            for preset in EdgeGlowPreset.allCases {
                 for status in statuses {
-                    let colors = EdgeGlowSettings.colors(for: status, mode: mode, palette: pack.palette)
+                    let colors = EdgeGlowSettings.colors(for: status, preset: preset, palette: pack.palette)
                     XCTAssertFalse(colors.isEmpty)
                     XCTAssertEqual(
                         colors.contains(pack.palette.needsYouFill), status == .needsYou,
-                        "\(pack.id) \(mode) \(status)"
+                        "\(pack.id) \(preset) \(status)"
                     )
                 }
-                XCTAssertEqual(EdgeGlowSettings.colors(for: .needsYou, mode: mode, palette: pack.palette), [pack.palette.needsYouFill])
-                XCTAssertEqual(EdgeGlowSettings.colors(for: .failed, mode: mode, palette: pack.palette), [pack.palette.fault])
+                XCTAssertEqual(EdgeGlowSettings.colors(for: .needsYou, preset: preset, palette: pack.palette), [pack.palette.needsYouFill])
+                XCTAssertEqual(EdgeGlowSettings.colors(for: .failed, preset: preset, palette: pack.palette), [pack.palette.fault])
             }
-            XCTAssertEqual(EdgeGlowSettings.colors(for: .done, mode: .mood, palette: pack.palette), [pack.palette.aliveInk])
+            XCTAssertEqual(EdgeGlowSettings.colors(for: .done, preset: .mood, palette: pack.palette), [pack.palette.aliveInk])
         }
     }
 
-    func testSpectrumIsTheAmberFreeAccentSet() {
-        XCTAssertEqual(EdgeGlowSettings.spectrum, AccentChoice.allCases.map(\.fill))
-        XCTAssertEqual(
-            EdgeGlowSettings.colors(for: .done, mode: .spectrum, palette: ThemePack.night.palette),
-            EdgeGlowSettings.spectrum
-        )
+    func testNoPresetColourIsNearAmber() {
+        let amber = hue(EdgeGlowPaint.rgb(Color(red: 1, green: 180.0 / 255, blue: 84.0 / 255)))
+        for preset in EdgeGlowPreset.allCases {
+            let colors = EdgeGlowSettings.colors(for: .done, preset: preset, palette: ThemePack.night.palette) + [preset.core].compactMap { $0 }
+            for color in colors {
+                let (degrees, chroma) = hue(EdgeGlowPaint.rgb(color))
+                let distance = min(abs(degrees - amber.degrees), 360 - abs(degrees - amber.degrees))
+                XCTAssertTrue(distance >= 25 || chroma < 0.12, "\(preset) has a colour \(Int(distance))° from amber")
+            }
+        }
+    }
+
+    func testSpectrumIsTheAccentSet() {
+        XCTAssertEqual(EdgeGlowPreset.spectrum.finish, AccentChoice.allCases.map(\.fill))
+    }
+
+    func testOldColourModesLoadAsPresets() {
+        let defaults = freshDefaults()
+        defaults.set("spectrum", forKey: AppSettings.edgeGlowPresetKey)
+        XCTAssertEqual(EdgeGlowSettings.load(from: defaults).preset, .spectrum)
+        defaults.set("mood", forKey: AppSettings.edgeGlowPresetKey)
+        XCTAssertEqual(EdgeGlowSettings.load(from: defaults).preset, .mood)
+        defaults.set("bogus", forKey: AppSettings.edgeGlowPresetKey)
+        XCTAssertEqual(EdgeGlowSettings.load(from: defaults).preset, .mood)
+    }
+
+    func testBandsBlendAroundTheStopsAndTileTheSpectrum() {
+        let stops: [SIMD3<Double>] = [SIMD3(1, 0, 0), SIMD3(0, 0, 1)]
+        let bands = EdgeGlowPaint.bands(stops, count: 4)
+        XCTAssertEqual(bands, [SIMD3(1, 0, 0), SIMD3(0.5, 0, 0.5), SIMD3(0, 0, 1), SIMD3(0.5, 0, 0.5)])
+
+        let dashes = EdgeGlowBands.dashes(lambda: 1000, count: 4)
+        XCTAssertEqual(dashes.map(\.phase), [0, 750, 500, 250])
+        XCTAssertEqual(dashes.map(\.length), [252, 252, 252, 250])
+    }
+
+    // MARK: - Areas
+
+    func testAreasLoadDefaultToWholeScreenAndNeverEmpty() {
+        let defaults = freshDefaults()
+        XCTAssertEqual(EdgeGlowSettings.load(from: defaults).areas, .screen)
+        defaults.set(0, forKey: AppSettings.edgeGlowAreasKey)
+        XCTAssertEqual(EdgeGlowSettings.load(from: defaults).areas, .screen)
+        defaults.set(EdgeGlowArea([.notch, .topBar]).rawValue, forKey: AppSettings.edgeGlowAreasKey)
+        XCTAssertEqual(EdgeGlowSettings.load(from: defaults).areas, [.notch, .topBar])
+    }
+
+    func testNotchlessScreensMoveTheNotchLightToTheTopBar() {
+        XCTAssertEqual(EdgeGlowArea.notch.resolved(hasNotch: false), .topBar)
+        XCTAssertEqual(EdgeGlowArea([.notch, .topBar]).resolved(hasNotch: false), .topBar)
+        XCTAssertEqual(EdgeGlowArea([.notch, .screen]).resolved(hasNotch: false), [.topBar, .screen])
+        XCTAssertEqual(EdgeGlowArea([.notch, .screen]).resolved(hasNotch: true), [.notch, .screen])
+        XCTAssertEqual(EdgeGlowArea.screen.resolved(hasNotch: false), .screen)
     }
 
     // MARK: - Rate limit
@@ -112,12 +160,12 @@ final class EdgeGlowTests: XCTestCase {
 
     // MARK: - Timing
 
-    func testDurationsAndStillKeepTheSameLength() {
-        XCTAssertEqual(EdgeGlowTiming(.short, still: false).total, 1.8, accuracy: 0.001)
-        XCTAssertEqual(EdgeGlowTiming(.long, still: false).total, 3.0, accuracy: 0.001)
-        for duration in EdgeGlowDuration.allCases {
-            XCTAssertEqual(EdgeGlowTiming(duration, still: true).total, EdgeGlowTiming(duration, still: false).total, accuracy: 0.001)
-        }
+    func testDurationsMatchTheLab() {
+        let phases = { (t: EdgeGlowTiming) in [t.reveal, t.hold, t.fade] }
+        XCTAssertEqual(phases(EdgeGlowTiming(.short, still: false)), [0.7, 0.35, 1.2])
+        XCTAssertEqual(phases(EdgeGlowTiming(.long, still: false)), [1.1, 1.0, 1.2])
+        XCTAssertEqual(phases(EdgeGlowTiming(.short, still: true)), [0.4, 0.9, 0.45])
+        XCTAssertEqual(phases(EdgeGlowTiming(.long, still: true)), [0.4, 1.75, 0.45])
     }
 
     // MARK: - Migration
@@ -156,33 +204,42 @@ final class EdgeGlowTests: XCTestCase {
 
     // MARK: - Geometry
 
-    func testRoundedRectPourStartsAtBottomCentreAndReachesTopCentreHalfway() throws {
+    func testWholeScreenRunsFromTopCentreDownBothSidesToBottomCentre() throws {
         let size = CGSize(width: 1000, height: 600)
         let outline = NSBezierPath(roundedRect: CGRect(origin: .zero, size: size), xRadius: 10, yRadius: 10)
-        let points = try polyline(EdgeGlowGeometry.pourPath(outline: outline, width: size.width))
+        let halves = try XCTUnwrap(EdgeGlowGeometry.halves(.screen, outline: outline, size: size, barHeight: 24))
 
-        XCTAssertEqual(points.first?.x ?? -1, 500, accuracy: 0.5)
-        XCTAssertEqual(points.first?.y ?? -1, 0, accuracy: 0.5)
-        XCTAssertEqual(points.last, points.first)
-        let half = point(along: points, fraction: 0.5)
-        XCTAssertEqual(half.x, 500, accuracy: 2)
-        XCTAssertEqual(half.y, 600, accuracy: 0.5)
+        XCTAssertEqual(halves.count, 2)
+        for half in halves {
+            XCTAssertEqual(half.first?.x ?? -1, 500, accuracy: 0.5)
+            XCTAssertEqual(half.first?.y ?? -1, 600, accuracy: 0.5)
+            XCTAssertEqual(half.last?.x ?? -1, 500, accuracy: 0.5)
+            XCTAssertEqual(half.last?.y ?? -1, 0, accuracy: 0.5)
+        }
+        XCTAssertEqual(EdgeGlowGeometry.length(halves[0]), EdgeGlowGeometry.length(halves[1]), accuracy: 1)
+        XCTAssertNotEqual(halves[0][1].x > 500, halves[1][1].x > 500)
     }
 
-    func testNotchedOutlinePoursFromTheNotch() throws {
-        // A screen-shaped outline in the order the system's bezel path uses: up the left, across the top through the notch.
-        let outline = NSBezierPath()
-        outline.move(to: NSPoint(x: 0, y: 0))
-        for point in [(0, 600), (400, 600), (400, 568), (600, 568), (600, 600), (1000, 600), (1000, 0)] {
-            outline.line(to: NSPoint(x: point.0, y: point.1))
+    func testNotchedScreenPoursFromTheNotchsLowerEdge() throws {
+        let halves = try XCTUnwrap(EdgeGlowGeometry.halves(.screen, outline: notchedOutline, size: notchedSize, barHeight: 32))
+        for half in halves {
+            XCTAssertEqual(half.first, CGPoint(x: 500, y: 568))
+            XCTAssertEqual(half.last, CGPoint(x: 500, y: 0))
         }
-        outline.close()
-        let points = try polyline(EdgeGlowGeometry.pourPath(outline: outline, width: 1000))
+    }
 
-        XCTAssertEqual(points.first, CGPoint(x: 500, y: 0))
-        let half = point(along: points, fraction: 0.5)
-        XCTAssertEqual(half.x, 500, accuracy: 0.5)
-        XCTAssertEqual(half.y, 568, accuracy: 0.5)
+    func testNotchOnlyHugsTheNotchThenRunsAlongTheTopEdge() throws {
+        let halves = try XCTUnwrap(EdgeGlowGeometry.halves(.notch, outline: notchedOutline, size: notchedSize, barHeight: 32))
+        let right = try XCTUnwrap(halves.first { $0[1].x > 500 })
+        // 100 across the notch's lower edge, 32 up its side, then the reach along the top edge.
+        XCTAssertEqual(right, [CGPoint(x: 500, y: 568), CGPoint(x: 600, y: 568), CGPoint(x: 600, y: 600), CGPoint(x: 600 + EdgeGlowGeometry.notchReach, y: 600)])
+        let left = try XCTUnwrap(halves.first { $0[1].x < 500 })
+        XCTAssertEqual(left.last, CGPoint(x: 400 - EdgeGlowGeometry.notchReach, y: 600))
+    }
+
+    func testTopBarRunsBothWaysAlongTheMenuBarsLowerEdge() throws {
+        let halves = try XCTUnwrap(EdgeGlowGeometry.halves(.topBar, outline: notchedOutline, size: notchedSize, barHeight: 32))
+        XCTAssertEqual(halves, [[CGPoint(x: 500, y: 568), CGPoint(x: 1000, y: 568)], [CGPoint(x: 500, y: 568), CGPoint(x: 0, y: 568)]])
     }
 
     // MARK: - Helpers
@@ -194,27 +251,24 @@ final class EdgeGlowTests: XCTestCase {
         return defaults
     }
 
-    private func polyline(_ path: CGPath?) throws -> [CGPoint] {
-        let path = try XCTUnwrap(path)
-        var points: [CGPoint] = []
-        path.applyWithBlock { element in
-            if element.pointee.type == .moveToPoint || element.pointee.type == .addLineToPoint {
-                points.append(element.pointee.points[0])
-            }
+    private let notchedSize = CGSize(width: 1000, height: 600)
+
+    /// A screen-shaped outline in the order the system's bezel path uses: up the left, across the top through the notch.
+    private var notchedOutline: NSBezierPath {
+        let outline = NSBezierPath()
+        outline.move(to: NSPoint(x: 0, y: 0))
+        for point in [(0, 600), (400, 600), (400, 568), (600, 568), (600, 600), (1000, 600), (1000, 0)] {
+            outline.line(to: NSPoint(x: point.0, y: point.1))
         }
-        return points
+        outline.close()
+        return outline
     }
 
-    private func point(along points: [CGPoint], fraction: CGFloat) -> CGPoint {
-        let segments = zip(points, points.dropFirst()).map { ($0, $1, hypot($1.x - $0.x, $1.y - $0.y)) }
-        var remaining = segments.reduce(0) { $0 + $1.2 } * fraction
-        for (a, b, length) in segments {
-            if remaining <= length, length > 0 {
-                let t = remaining / length
-                return CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
-            }
-            remaining -= length
-        }
-        return points.last ?? .zero
+    private func hue(_ c: SIMD3<Double>) -> (degrees: Double, chroma: Double) {
+        let high = c.max(), low = c.min(), chroma = high - low
+        guard chroma > 0 else { return (0, 0) }
+        let sector = high == c.x ? ((c.y - c.z) / chroma).truncatingRemainder(dividingBy: 6)
+            : high == c.y ? (c.z - c.x) / chroma + 2 : (c.x - c.y) / chroma + 4
+        return ((sector * 60 + 360).truncatingRemainder(dividingBy: 360), chroma)
     }
 }
