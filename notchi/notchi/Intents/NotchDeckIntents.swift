@@ -45,7 +45,7 @@ nonisolated struct StartFocusIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let stored = UserDefaults.standard.integer(forKey: IntentText.focusLengthMinutesKey)
+        let stored = UserDefaults.standard.integer(forKey: FocusTimer.focusLengthMinutesKey)
         let resolvedMinutes = IntentText.resolvedFocusMinutes(requested: minutes, storedDefault: stored)
         FocusTimer.shared.start(.focus, duration: TimeInterval(resolvedMinutes * 60))
         let unit = resolvedMinutes == 1 ? "minute" : "minutes"

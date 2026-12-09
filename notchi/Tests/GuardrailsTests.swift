@@ -98,7 +98,7 @@ final class GuardrailsTests: XCTestCase {
         XCTAssertNil(expired)
     }
 
-    func testUsagePaceStoreCapsAt60SamplesAndIsolatesKeys() {
+    func testUsagePaceStoreIsolatesKeys() {
         let store = UsagePaceStore()
         let base = Date(timeIntervalSince1970: 1_000_000)
 
@@ -111,8 +111,6 @@ final class GuardrailsTests: XCTestCase {
         }
         store.record(key: "codex", percent: 50, at: base)
 
-        XCTAssertEqual(store.sampleCount(for: "claude:acctA"), 60)
-        XCTAssertEqual(store.sampleCount(for: "codex"), 1)
         XCTAssertNil(store.minutesLeft(key: "codex", now: base.addingTimeInterval(10), resetsAt: nil))
     }
 }

@@ -368,21 +368,6 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
         return result
     }
 
-    static func combinedAcrossProviders(
-        _ perProvider: [(provider: CostProvider, buckets: DayModelBuckets)],
-        windowStart: Date, today: Date = Date(), end: Date? = nil,
-        calendar: Calendar, granularity: CostGranularity = .day,
-        earliestDate: Date? = nil) -> DailyCostReport
-    {
-        combined(
-            CostProvider.allCases.compactMap { provider in
-                perProvider.first { $0.provider == provider }.map { (provider.rawValue, $0.buckets) }
-            },
-            provider: perProvider.first?.provider ?? .claude,
-            windowStart: windowStart, today: today, end: end,
-            calendar: calendar, granularity: granularity, earliestDate: earliestDate)
-    }
-
     /// One bar segment per series (a provider, a Claude account, …), stacked in the given order;
     /// each segment's `models` holds just its series key.
     static func combined(

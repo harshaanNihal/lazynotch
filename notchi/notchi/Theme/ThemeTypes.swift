@@ -54,15 +54,6 @@ enum ThemeFontDesign: String, Codable, CaseIterable, Equatable, Sendable {
         case .monospaced: .monospaced
         }
     }
-
-    var nsFontDesign: NSFontDescriptor.SystemDesign {
-        switch self {
-        case .rounded: .rounded
-        case .system: .default
-        case .serif: .serif
-        case .monospaced: .monospaced
-        }
-    }
 }
 
 struct ThemeTypography: Equatable, Sendable {

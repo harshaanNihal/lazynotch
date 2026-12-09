@@ -91,7 +91,6 @@ extension ThemePack {
         let palette = ThemePalette(
             bandBlack: bandBlack,
             ground: ground,
-            groundLift: groundLift,
             well: well,
             inkPrimary: ink,
             inkSecondary: secondaryInk,
@@ -195,7 +194,6 @@ extension ThemePack {
         let palette = ThemePalette(
             bandBlack: bandBlack,
             ground: ground,
-            groundLift: ground,
             well: well,
             inkPrimary: inkPrimary,
             inkSecondary: inkSecondary,
@@ -283,7 +281,6 @@ extension ThemePack {
         let palette = ThemePalette(
             bandBlack: bandBlack,
             ground: ground,
-            groundLift: ground,
             well: well,
             inkPrimary: inkPrimary,
             inkSecondary: inkSecondary,
@@ -373,7 +370,6 @@ extension ThemePack {
         let palette = ThemePalette(
             bandBlack: bandBlack,
             ground: ground,
-            groundLift: ground,
             well: well,
             inkPrimary: inkPrimary,
             inkSecondary: inkSecondary,
@@ -461,7 +457,6 @@ extension ThemePack {
         let palette = ThemePalette(
             bandBlack: bandBlack,
             ground: ground,
-            groundLift: ground,
             well: well,
             inkPrimary: inkPrimary,
             inkSecondary: inkSecondary,
@@ -549,7 +544,6 @@ extension ThemePack {
         let palette = ThemePalette(
             bandBlack: bandBlack,
             ground: ground,
-            groundLift: ground,
             well: well,
             inkPrimary: inkPrimary,
             inkSecondary: inkSecondary,

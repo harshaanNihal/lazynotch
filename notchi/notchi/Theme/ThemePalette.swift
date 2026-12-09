@@ -4,7 +4,6 @@ import SwiftUI
 struct ThemePalette: Equatable, Sendable {
     let bandBlack: Color
     let ground: Color
-    let groundLift: Color
     var well: Color
 
     let inkPrimary: Color

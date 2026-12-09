@@ -4,7 +4,6 @@ nonisolated enum IntentText {
     static let maxSummaryEvents = 3
     static let defaultFocusMinutes = 25
     static let focusMinutesRange = 1...180
-    static let focusLengthMinutesKey = "focusLengthMinutes"
 
     static func upcomingEvents(
         from events: [PlannerEvent],
