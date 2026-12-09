@@ -208,7 +208,7 @@ Motion confirms a change and then gets out of the way. Three tokens in `Theme/Mo
 - **select** (spring, 0.32s): the tab well slide, toggles, rolling numbers, and chat insertions.
 - **pop** (spring, 0.42s): the needs-you creature growing and rising.
 
-Each token resolves from the pack's motion style. **Lively** (Night) overshoots slightly. **Calm** (Daylight, Minimal Mono, Neo Mirai) keeps the same timing with no overshoot. **Still** changes instantly. Numbers that change because of an event (cost, usage, counts) roll digit by digit. Clocks that tick do not roll.
+Each token resolves from the pack's motion style. **Lively** (Night) overshoots slightly. **Calm** (Daylight, Minimal Mono, Neo Mirai, Lab, Fern) keeps the same timing with no overshoot. **Still** changes instantly. Numbers that change because of an event (cost, usage, counts) roll digit by digit. Clocks that tick do not roll.
 
 ### Named Rules
 **The Reduce Motion Rule.** With Reduce Motion on, every token is instant: no scale, slide, bounce or blur. The panel opens and closes on a plain 0.15s ease with no spring and no content slide, page swaps crossfade, and spinners hold one frame.
