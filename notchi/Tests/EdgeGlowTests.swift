@@ -156,17 +156,30 @@ final class EdgeGlowTests: XCTestCase {
         XCTAssertTrue(limiter.admit(.done, now: start.addingTimeInterval(long + 0.3), burstLength: long))
     }
 
-    func testClosedShapeRunsHugTheVisibleNotch() {
+    func testClosedShapeRunsFollowTheBandsOwnShape() {
         let rect = CGRect(x: 400, y: 800, width: 300, height: 38)
-        let halves = EdgeGlowGeometry.closedShapeHalves(rect)
+        let halves = EdgeGlowGeometry.closedShapeHalves(rect, shape: NotchShape(topCornerRadius: 6, bottomCornerRadius: 14))
         XCTAssertEqual(halves.count, 2)
-        XCTAssertEqual(halves[0].first, CGPoint(x: rect.midX, y: rect.minY))
-        XCTAssertEqual(halves[1].first, CGPoint(x: rect.midX, y: rect.minY))
-        XCTAssertTrue(halves[0].contains(CGPoint(x: rect.maxX, y: rect.maxY)))
-        XCTAssertTrue(halves[1].contains(CGPoint(x: rect.minX, y: rect.maxY)))
+        XCTAssertEqual(halves[0].first!.x, rect.midX, accuracy: 0.01)
+        XCTAssertEqual(halves[0].first!.y, rect.minY, accuracy: 0.01)
+        XCTAssertEqual(halves[1].first!.y, rect.minY, accuracy: 0.01)
         XCTAssertEqual(halves[0].last!.x, rect.maxX + EdgeGlowGeometry.notchReach, accuracy: 0.01)
         XCTAssertEqual(halves[1].last!.x, rect.minX - EdgeGlowGeometry.notchReach, accuracy: 0.01)
+        XCTAssertEqual(halves[0].map(\.y).min()!, rect.minY, accuracy: 0.01)
         XCTAssertTrue(halves.joined().allSatisfy { $0.y >= rect.minY - 0.01 && $0.y <= rect.maxY + 0.01 })
+    }
+
+    func testClosedShapeRunsBottomOutAtTheSystemBandsBottomEdge() {
+        let curve = CGMutablePath()
+        curve.move(to: CGPoint(x: 0, y: 0))
+        curve.addCurve(to: CGPoint(x: 10, y: 32.27), control1: CGPoint(x: 0, y: 10), control2: CGPoint(x: 2, y: 32.27))
+        curve.addLine(to: CGPoint(x: 175, y: 32.27))
+        curve.addCurve(to: CGPoint(x: 185, y: 0), control1: CGPoint(x: 183, y: 32.27), control2: CGPoint(x: 185, y: 10))
+        curve.closeSubpath()
+        let rect = CGRect(x: 100, y: 900, width: 220, height: 32.5)
+        let halves = EdgeGlowGeometry.closedShapeHalves(rect, shape: SystemNotchShape(cgPath: curve))
+        XCTAssertEqual(halves[0].map(\.y).min()!, rect.minY, accuracy: 0.01)
+        XCTAssertEqual(halves[1].map(\.y).min()!, rect.minY, accuracy: 0.01)
     }
 
     func testHigherPriorityTakesOverInsideTheInterval() {

@@ -46,6 +46,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         openPageFromLaunchEnvironment()
+        previewGlowFromLaunchEnvironment()
+    }
+
+    private func previewGlowFromLaunchEnvironment() {
+        #if DEBUG
+        // `NOTCHDECK_GLOW=needsYou|done|failed` replays that glow from 3 s after launch, every 3 s for ~20 s, so a capture can catch it.
+        let statuses: [String: EarReadout.Status] = ["needsYou": .needsYou, "done": .done, "failed": .failed]
+        guard let raw = ProcessInfo.processInfo.environment["NOTCHDECK_GLOW"], let status = statuses[raw] else { return }
+        for step in 0..<7 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3 + Double(step) * 3) {
+                EdgeGlowController.shared.preview(status)
+            }
+        }
+        #endif
     }
 
     private static func registerBundledFonts() {
