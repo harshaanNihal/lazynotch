@@ -72,6 +72,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !NotchPanelManager.shared.isPinned { NotchPanelManager.shared.togglePin() }
             NotificationCenter.default.post(name: .notchDeckOpenPage, object: page)
         }
+        #if DEBUG
+        // `NOTCHDECK_SCROLL_END=1` scrolls every scroll view to its end, so a screenshot proves the bottom is reachable.
+        if ProcessInfo.processInfo.environment["NOTCHDECK_SCROLL_END"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                func scrollViews(in view: NSView) -> [NSScrollView] {
+                    ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollViews)
+                }
+                for scrollView in NSApp.windows.compactMap(\.contentView).flatMap(scrollViews) {
+                    guard let doc = scrollView.documentView else { continue }
+                    let overflow = doc.bounds.height - scrollView.contentView.bounds.height
+                    guard overflow > 0 else { continue }
+                    scrollView.contentView.scroll(to: NSPoint(x: scrollView.contentView.bounds.minX, y: doc.isFlipped ? overflow : 0))
+                    scrollView.reflectScrolledClipView(scrollView.contentView)
+                }
+            }
+        }
+        #endif
     }
 
     // WHY: launch preparation and hook installation can run shell probes with

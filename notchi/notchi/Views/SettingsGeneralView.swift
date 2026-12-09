@@ -18,6 +18,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             SettingsRowView(icon: "keyboard", title: "Toggle panel") {
                 ShortcutRecorderView(
@@ -106,6 +107,8 @@ struct SettingsGeneralView: View {
             KeyboardShortcutsList()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .scrollIndicators(.never)
         .onAppear {
             panelToggleShortcut = AppSettings.panelToggleShortcut
             askShortcut = AppSettings.askShortcut

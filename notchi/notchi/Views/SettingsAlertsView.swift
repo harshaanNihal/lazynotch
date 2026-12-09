@@ -5,6 +5,7 @@ struct SettingsAlertsView: View {
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             SoundPickerView()
 
@@ -23,5 +24,7 @@ struct SettingsAlertsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .scrollIndicators(.never)
     }
 }
