@@ -293,8 +293,6 @@ struct UsageBarView: View {
                 .accessibilityValue(paceMarkAccessibilityValue)
         } else {
             connectedView
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(paceMarkAccessibilityValue)
         }
     }
 
@@ -325,7 +323,9 @@ struct UsageBarView: View {
                         .fill(usageColor)
                         .frame(width: geometry.size.width * Double(barFillPercentage) / 100)
                 }
-
+            }
+            // An overlay, so the 8pt tick overhangs the 4pt track without growing it.
+            .overlay(alignment: .leading) {
                 switch paceMark {
                 case .tick(let fraction):
                     Rectangle()

@@ -54,6 +54,8 @@ struct ExpandedPanelView: View {
     @State private var flockGlowRevealed = false
     /// The card's chosen option and the feed row it becomes share this.
     @Namespace private var answerNamespace
+    /// Bumped by each answer sent from the card; switching sessions also changes the last answer, so it can't drive this.
+    @State private var sentAnswers = 0
     /// The empty state's sleeping creature and the strip's first column share this.
     @Namespace private var jarNamespace
     /// Bumped when the pointer enters the collision banner, so the two creatures it names hop.
@@ -1191,11 +1193,18 @@ struct ExpandedPanelView: View {
                                     let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? =
                                         effectiveSession?.pendingQuestionResponseContext == nil ? nil : { selectedOptionIndexesByQuestion, customAnswersByQuestion in
                                             guard let sessionKey = effectiveSession?.sessionKey else { return false }
-                                            return sessionStore.answerPendingQuestions(
+                                            let sent = sessionStore.answerPendingQuestions(
                                                 in: sessionKey,
                                                 selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
                                                 customAnswersByQuestion: customAnswersByQuestion
                                             )
+                                            if sent {
+                                                sentAnswers += 1
+                                                if let text = sessionStore.session(for: sessionKey)?.recentAnswers.last?.text {
+                                                    AccessibilityNotification.Announcement(text).post()
+                                                }
+                                            }
+                                            return sent
                                         }
                                     QuestionPromptView(
                                         questions: questions,
@@ -1215,7 +1224,7 @@ struct ExpandedPanelView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             // Nearer than the strip's pop, so the card and its answer row move on select.
-                            .animation(answerAnimation, value: effectiveSession?.recentAnswers.last?.id)
+                            .animation(answerAnimation, value: sentAnswers)
                         }
                         .frame(maxHeight: Self.feedMaxHeight(panelScale: panelScale))
                         .onScrollGeometryChange(for: FeedEdges.self) { geo in
@@ -1255,10 +1264,6 @@ struct ExpandedPanelView: View {
                                 }
                             }
                         }
-                        .onChange(of: effectiveSession?.recentAnswers.last?.id) { _, id in
-                            guard id != nil, let text = effectiveSession?.recentAnswers.last?.text else { return }
-                            AccessibilityNotification.Announcement(text).post()
-                        }
                         .onChange(of: effectiveSession?.pendingQuestions.count) { _, count in
                             if let count, count > 0 {
                                 scrollToQuestionPrompt(proxy: proxy)
@@ -1272,7 +1277,7 @@ struct ExpandedPanelView: View {
     }
 
     /// The chosen option morphs into its feed row only with full motion; Reduce Motion fades, Still swaps.
-    private var morphs: Bool { !motionOff && !isAnimationPaused }
+    private var morphs: Bool { !motionOff }
 
     /// The sleeping creature travels up into the strip on pop; Reduce Motion crossfades, Still swaps.
     private var jarAnimation: Animation? {

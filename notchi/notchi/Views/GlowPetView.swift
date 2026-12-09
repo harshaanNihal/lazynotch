@@ -819,7 +819,8 @@ struct FlockStrip: View {
     private var centredRow: some View {
         HStack(alignment: .bottom, spacing: 0) {
             ForEach(members) { member in
-                creature(member, landsJar: member.id == members.first?.id)
+                // Only a lone creature lands the jar: the first column changes whenever needs-you reorders the flock.
+                creature(member, landsJar: members.count == 1)
             }
         }
         .overlayPreferenceValue(FootAnchorKey.self, tetherThreads)

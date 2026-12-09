@@ -89,12 +89,14 @@ struct AnswerRowView: View {
     var body: some View {
         let isNeoMirai = NeoRail.isEnabled
         let content = HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
-            Image(systemName: "arrow.turn.down.right")
-                .panelIcon(size: 9, weight: .semibold)
-                .foregroundColor(NightPalette.slate)
-                .frame(width: isNeoMirai ? NeoRail.gutterWidth : 5)
-                .trackNeoRailMarkerCenter($markerCenterY)
-                .accessibilityHidden(true)
+            if isNeoMirai {
+                marker
+                    .frame(width: NeoRail.gutterWidth)
+                    .trackNeoRailMarkerCenter($markerCenterY)
+            } else {
+                marker
+                    .frame(width: 5)
+            }
             Text(answer.text)
                 .panelFont(size: 12, weight: .medium)
                 .foregroundColor(TerminalColors.secondaryText)
@@ -114,6 +116,13 @@ struct AnswerRowView: View {
         } else {
             content
         }
+    }
+
+    private var marker: some View {
+        Image(systemName: "arrow.turn.down.right")
+            .panelIcon(size: 9, weight: .semibold)
+            .foregroundColor(NightPalette.slate)
+            .accessibilityHidden(true)
     }
 }
 

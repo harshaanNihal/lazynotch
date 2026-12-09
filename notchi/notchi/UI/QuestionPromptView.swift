@@ -154,6 +154,8 @@ struct QuestionPromptView: View {
     @State private var holdProgress: CGFloat = 0
     @State private var holdTask: Task<Void, Never>?
     @State private var keyUpMonitor: Any?
+    /// The key holding the sweep, or nil when the pointer is.
+    @State private var heldKeyCode: UInt16?
     /// Two-step confirm: the row whose first click is waiting for a second.
     @State private var armedIndex: Int?
     @State private var armTask: Task<Void, Never>?
@@ -251,11 +253,14 @@ struct QuestionPromptView: View {
         .onDisappear { endHold(); disarm() }
         .onReceive(NotificationCenter.default.publisher(for: .notchiQuestionOptionShortcut)) { notification in
             guard let optionNumber = notification.object as? Int else { return }
+            // The panel posts every key repeat; a key still held after its card answered must not answer the next one.
+            let event = NSApp.currentEvent
+            if let event, event.type == .keyDown, event.isARepeat { return }
             // Same rule as ⌘↩: a danger-classified permission can't be allowed with a single keystroke.
-            // Holding its number key fills the sweep instead; the panel posts every repeat, so only the first press counts.
+            // Holding its number key fills the sweep instead.
             if current.options.indices.contains(optionNumber - 1),
                isGuardedAllow(current.options[optionNumber - 1].label) {
-                guard let event = NSApp.currentEvent, event.type == .keyDown, !event.isARepeat else { return }
+                guard let event, event.type == .keyDown else { return }
                 if confirmsTwice {
                     confirmTwice(optionNumber - 1)
                 } else {
@@ -435,6 +440,10 @@ struct QuestionPromptView: View {
                     .disabled(isSubmitting)
                     .simultaneousGesture(pressGesture(for: index))
                     .accessibilityHint(isGuarded ? String(localized: "Needs a second click to allow") : "")
+                    // Voice Control and Switch Control can't hold, so their press takes the two-step path.
+                    .accessibilityAction {
+                        if isGuarded { confirmTwice(index) } else { selectOption(index: index) }
+                    }
                 } else if isInteractive {
                     if editingFreeTextQuestionIndex == clampedIndex {
                         freeTextInputRow(index: index, option: option)
@@ -741,11 +750,20 @@ struct QuestionPromptView: View {
         withAnimation(.linear(duration: remaining)) { holdProgress = 1 }
         holdTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(remaining))
-            guard !Task.isCancelled, pressedOptionIndex == index else { return }
+            // Fails closed: a missed release event must not turn a tap into an allow.
+            guard !Task.isCancelled, pressedOptionIndex == index, isStillHeld else { return }
             holdTask = nil
             HapticService.shared.playToggle()
             selectOption(index: index)
         }
+    }
+
+    /// Reads the hardware, not the events, so a hold completes only while the key or button is really down.
+    private var isStillHeld: Bool {
+        if let heldKeyCode {
+            return CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(heldKeyCode))
+        }
+        return NSEvent.pressedMouseButtons & 1 != 0
     }
 
     /// Drains whatever the sweep had filled; a completed hold has already answered.
@@ -754,6 +772,7 @@ struct QuestionPromptView: View {
         holdTask = nil
         if let keyUpMonitor { NSEvent.removeMonitor(keyUpMonitor) }
         keyUpMonitor = nil
+        heldKeyCode = nil
         withAnimation(motionOff ? nil : .easeOut(duration: 0.25)) { holdProgress = 0 }
     }
 
@@ -766,6 +785,7 @@ struct QuestionPromptView: View {
             }
             return event
         }
+        heldKeyCode = keyCode
         pressedOptionIndex = index
     }
 
