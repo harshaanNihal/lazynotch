@@ -289,7 +289,7 @@ private struct AskActionChips: View {
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
                 .panelFont(size: 10)
-                .foregroundColor(TerminalColors.secondaryText)
+                .foregroundColor(TerminalColors.red)
         }
     }
 }

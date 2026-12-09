@@ -131,9 +131,9 @@ private struct ClipCell: View {
                             .foregroundColor(TerminalColors.dimmedText)
                     }
                 }
-                // Rests under a ground veil so a white capture can't outshine the panel; hover lifts it.
+                // On dark themes, rest under a ground veil so a white capture can't outshine the panel; hover lifts it.
                 .overlay {
-                    if thumbnail != nil {
+                    if thumbnail != nil, ThemeStore.shared.resolved.colorScheme != .light {
                         NightPalette.ground.opacity(isHovered ? 0 : 0.12)
                             .animation(motion, value: isHovered)
                             .allowsHitTesting(false)

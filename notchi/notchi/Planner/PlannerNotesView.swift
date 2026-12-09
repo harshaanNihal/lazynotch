@@ -79,7 +79,7 @@ struct PlannerNotesView: View {
             Text(text)
                 .panelFont(size: 10)
         }
-        .foregroundColor(TerminalColors.secondaryText)
+        .foregroundColor(TerminalColors.red)
     }
 
     /// A tick after each "→" line whose reminder is done; it pops in, or simply appears under Reduce Motion and Still.
