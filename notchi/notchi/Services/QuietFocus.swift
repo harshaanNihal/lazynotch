@@ -5,7 +5,14 @@ nonisolated struct HeldFinish: Equatable, Sendable, Identifiable {
     let sessionKey: ProviderSessionKey
     let name: String
     let finishedAt: Date
+    /// How far into the run it finished; unlike `finishedAt`, a pause does not shift it along the bar.
+    var elapsed: TimeInterval = 0
     var id: String { sessionKey.stableId }
+
+    /// Where this finish sits on the Focus bar, 0...1.
+    func barFraction(runDuration: TimeInterval) -> Double {
+        runDuration > 0 ? min(max(elapsed / runDuration, 0), 1) : 0
+    }
 }
 
 /// Holds "agent finished" sounds while a Focus run is going, then releases them as one sound and a summary.
@@ -44,7 +51,11 @@ final class QuietFocus {
         observePhase()
         summary = []
         held.removeAll { $0.sessionKey == sessionKey }
-        held.append(HeldFinish(sessionKey: sessionKey, name: name, finishedAt: Date()))
+        let now = Date()
+        held.append(HeldFinish(
+            sessionKey: sessionKey, name: name, finishedAt: now,
+            elapsed: timer.currentDuration - timer.remaining(at: now)
+        ))
         return true
     }
 

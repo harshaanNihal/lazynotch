@@ -413,7 +413,11 @@ private struct PlannerTaskRow: View {
 
 private struct PlannerFocusView: View {
     private let timer = FocusTimer.shared
+    private let quiet = QuietFocus.shared
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @State private var wakeCount = 0
     @State private var resetUndoVisible = false
     @State private var resetUndoTask: Task<Void, Never>?
 
@@ -429,14 +433,17 @@ private struct PlannerFocusView: View {
             TimelineView(.animation(minimumInterval: 1, paused: !isRunning)) { context in
                 let remaining = timer.remaining(at: context.date)
                 VStack(spacing: 8) {
+                    creature(remaining: remaining)
+
                     Text(Self.clockString(remaining))
-                        .panelFont(size: 44, weight: .light, transform: { $0.monospacedDigit() })
-                        .foregroundColor(TerminalColors.primaryText)
+                        .panelFont(size: 15, weight: .semibold, transform: { $0.monospacedDigit() })
+                        .foregroundColor(TerminalColors.secondaryText)
                         .accessibilityLabel(String(localized: "Time remaining"))
                         .accessibilityAddTraits(.updatesFrequently)
 
                     progressBar(fraction: 1 - remaining / timer.currentDuration)
                         .accessibilityHidden(true)
+                        .overlay(alignment: .bottomLeading) { finishesOnBar }
                 }
             }
 
@@ -477,6 +484,54 @@ private struct PlannerFocusView: View {
     }
 
     private var isIdle: Bool { timer.phase == .idle }
+
+    private var motionStyle: MotionStyle { ThemeStore.shared.resolved.motion }
+
+    /// The run's creature: its glow drains as the run goes, it dozes off in the last minute and pops awake when Focus ends.
+    private func creature(remaining: TimeInterval) -> some View {
+        let stepped = reduceMotion || motionStyle == .still
+        let level = isIdle ? 1 : FocusCreature.glowLevel(
+            elapsed: timer.currentDuration - remaining, duration: timer.currentDuration, stepped: stepped
+        )
+        return GlowPet(mood: FocusCreature.mood(phase: timer.phase, remaining: remaining), size: 44 * panelScale, revealRank: 0)
+            .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
+            // It breathes only while the run goes; a waiting or paused timer holds it still.
+            .environment(\.isAnimationPaused, isAnimationPaused || !isRunning)
+            .keyframeAnimator(initialValue: 1.0, trigger: wakeCount) { content, scale in
+                content.scaleEffect(scale)
+            } keyframes: { _ in
+                MoveKeyframe(1.28)
+                CubicKeyframe(1, duration: 0.45)
+            }
+            .onChange(of: timer.lastFocusCompletedAt) { _, completedAt in
+                guard completedAt != nil, Motion.pop(motionStyle, reduceMotion: reduceMotion) != nil else { return }
+                wakeCount += 1
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// Agents that finished during this run, resting on the bar where the run stood when each finished.
+    @ViewBuilder
+    private var finishesOnBar: some View {
+        if timer.currentKind == .focus, !isIdle, !quiet.held.isEmpty {
+            let size = 10 * panelScale
+            let barWidth = 180 * panelScale
+            ZStack(alignment: .bottomLeading) {
+                ForEach(quiet.held) { finish in
+                    GlowPet(mood: .idle, size: size, label: finish.name)
+                        .offset(x: barWidth * finish.barFraction(runDuration: timer.currentDuration) - size * 0.65, y: size * 0.17 - 3 * panelScale)
+                        .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
+                }
+            }
+            .frame(width: barWidth, alignment: .bottomLeading)
+            .animation(Motion.pop(motionStyle, reduceMotion: reduceMotion), value: quiet.held.map(\.id))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "\(quiet.held.count) agents finished during Focus"))
+            .accessibilityValue(quiet.held.map { finish in
+                String(localized: "\(finish.name) finished at \(finish.finishedAt.formatted(date: .omitted, time: .shortened))")
+            }.joined(separator: ", "))
+        }
+    }
 
     private var isRunning: Bool {
         if case .running = timer.phase { true } else { false }
