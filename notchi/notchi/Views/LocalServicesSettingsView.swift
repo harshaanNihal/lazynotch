@@ -56,17 +56,14 @@ struct LocalServicesSettingsView: View {
                 Text("Listening on this Mac")
                     .panelFont(size: 10, weight: .medium)
                     .foregroundColor(TerminalColors.dimmedText)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        ForEach(suggestions) { suggestion in
-                            PanelPillButton(title: LocalizedStringKey(suggestion.label), systemImage: "plus") {
-                                monitor.services.append(LocalService(name: suggestion.command, url: suggestion.url))
-                            }
-                            .accessibilityLabel(String(localized: "Watch port \(suggestion.port), \(suggestion.command)"))
+                PortChipFlow(spacing: 6) {
+                    ForEach(suggestions) { suggestion in
+                        PanelPillButton(title: LocalizedStringKey(suggestion.label), systemImage: "plus") {
+                            monitor.services.append(LocalService(name: suggestion.command, url: suggestion.url))
                         }
+                        .accessibilityLabel(String(localized: "Watch port \(suggestion.port), \(suggestion.command)"))
                     }
                 }
-                .scrollIndicators(.never)
             }
         }
     }
@@ -96,7 +93,7 @@ struct LocalServicesSettingsView: View {
             .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
             .padding(.vertical, SettingsLayout.fieldVerticalPadding)
             .background(NightPalette.ink.opacity(0.06))
-            .cornerRadius(6)
+            .cornerRadius(themedRadius(6))
             .onSubmit(add)
     }
 
@@ -152,7 +149,7 @@ private struct LocalServiceSettingsRow: View {
                     .textFieldStyle(.plain)
                     .panelFont(size: 12)
                     .foregroundColor(TerminalColors.primaryText)
-                    .accessibilityLabel(Text("Name"))
+                    .accessibilityLabel(Text("Name for \(service.url.absoluteString)"))
                     .focused($isNameFocused)
                     .onSubmit(saveName)
                 Text(verbatim: service.url.absoluteString)
@@ -167,11 +164,12 @@ private struct LocalServiceSettingsRow: View {
             iconButton("chevron.up", label: "Move up", isEnabled: canMoveUp) { move(-1) }
             iconButton("chevron.down", label: "Move down", isEnabled: canMoveDown) { move(1) }
             iconButton("xmark", label: "Remove", isEnabled: true, action: remove)
+                .padding(.leading, 6)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(TerminalColors.subtleBackground)
-        .cornerRadius(6)
+        .cornerRadius(themedRadius(6))
         .onAppear { nameInput = service.name }
         .onChange(of: service.name) { _, name in nameInput = name }
         .onChange(of: isNameFocused) { _, focused in
@@ -180,13 +178,49 @@ private struct LocalServiceSettingsRow: View {
         .onDisappear(perform: saveName)
     }
 
-    /// Checking is an open arc, down a hollow ring, up a filled dot, so the state doesn't rest on colour alone.
-    /// A new row's first check closes the arc and, if the URL answers, fills it.
-    private var statusLight: some View {
+    private var statusLight: some View { LocalServiceStatusLight(status: status) }
+
+    private func iconButton(
+        _ systemImage: String,
+        label: LocalizedStringKey,
+        isEnabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .panelFont(size: 9, weight: .semibold)
+                .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
+                .frame(width: 22 * panelScale, height: 22 * panelScale)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .help(Text(label))
+        .accessibilityLabel(Text(label))
+    }
+
+    private func saveName() {
+        let trimmed = nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            nameInput = service.name
+        } else if trimmed != service.name {
+            rename(trimmed)
+        }
+    }
+}
+
+/// Checking is an open arc, down a hollow ring, up a filled dot, so the state doesn't rest on colour alone.
+/// A new row's first check closes the arc and, if the URL answers, fills it.
+struct LocalServiceStatusLight: View {
+    let status: LocalServiceStatus
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         let color = LocalServiceLightsView.color(for: status)
-        let size = 5 * panelScale
-        let lineWidth: CGFloat = 1.2
-        return ZStack {
+        let size = 7 * panelScale
+        let lineWidth: CGFloat = 1.4
+        ZStack {
             Circle()
                 .trim(from: 0, to: status == .unknown ? 0.75 : 1)
                 .stroke(color, lineWidth: lineWidth)
@@ -211,32 +245,38 @@ private struct LocalServiceSettingsRow: View {
         case .unknown: String(localized: "Checking")
         }
     }
+}
 
-    private func iconButton(
-        _ systemImage: String,
-        label: LocalizedStringKey,
-        isEnabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .panelFont(size: 9, weight: .semibold)
-                .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
-                .frame(width: 18 * panelScale, height: 18 * panelScale)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .help(Text(label))
-        .accessibilityLabel(Text(label))
+/// Wraps the port chips onto new rows instead of hiding the overflow in a sideways scroll.
+private struct PortChipFlow: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, maxWidth: proposal.width ?? .infinity).size
     }
 
-    private func saveName() {
-        let trimmed = nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            nameInput = service.name
-        } else if trimmed != service.name {
-            rename(trimmed)
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(subviews, maxWidth: bounds.width).frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
+    }
+
+    private func arrange(_ subviews: Subviews, maxWidth: CGFloat) -> (frames: [CGRect], size: CGSize) {
+        var frames: [CGRect] = []
+        var origin = CGPoint.zero
+        var rowHeight: CGFloat = 0
+        var width: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if origin.x > 0, origin.x + size.width > maxWidth {
+                origin = CGPoint(x: 0, y: origin.y + rowHeight + spacing)
+                rowHeight = 0
+            }
+            frames.append(CGRect(origin: origin, size: size))
+            width = max(width, origin.x + size.width)
+            origin.x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return (frames, CGSize(width: width, height: origin.y + rowHeight))
     }
 }

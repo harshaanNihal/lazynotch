@@ -42,6 +42,7 @@ final class UninstallerTests: XCTestCase {
                 [
                     sharedScript.path,
                     appSupport.appendingPathComponent("Notchi").path,
+                    appSupport.appendingPathComponent("NotchDeck").path,
                     caches.appendingPathComponent("CostUsage").path,
                     home.appendingPathComponent(".notchi").path,
                     home.appendingPathComponent(".notchdeck").path,
@@ -95,6 +96,7 @@ final class UninstallerTests: XCTestCase {
             "keychain:com.ruban.notchi:openAIApiKey",
             "stopServices",
             "dir:Notchi",
+            "dir:NotchDeck",
             "dir:CostUsage",
             "dir:.notchi",
             "dir:.notchdeck",
@@ -186,6 +188,14 @@ final class UninstallerTests: XCTestCase {
             Uninstaller.validatedFallbackNotchiURL(in: home)?.lastPathComponent,
             ".notchi"
         )
+        XCTAssertEqual(
+            Uninstaller.validatedApplicationSupportNotchDeckURL(in: appSupport)?.lastPathComponent,
+            "NotchDeck"
+        )
+        XCTAssertNil(Uninstaller.validatedApplicationSupportNotchDeckURL(in: nil))
+        // Every cost ledger lives under the validated NotchDeck folder.
+        let ledger = CostLedger.ledgerURL(forCacheFile: "claude-cache.json", applicationSupportDirectory: appSupport)
+        XCTAssertTrue(ledger.path.hasPrefix(Uninstaller.validatedApplicationSupportNotchDeckURL(in: appSupport)!.path + "/"))
         XCTAssertNil(Uninstaller.validatedApplicationSupportNotchiURL(in: nil))
         XCTAssertNil(Uninstaller.validatedCachesCostUsageURL(in: nil))
     }

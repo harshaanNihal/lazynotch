@@ -26,7 +26,7 @@ struct CapsuleButton: View {
     private var ink: Color {
         switch kind {
         case .primary: ThemeStore.shared.resolved.palette.onAccent
-        case .destructive: NightPalette.ink
+        case .destructive: NightPalette.ground
         case .quiet: TerminalColors.secondaryText
         }
     }
@@ -56,6 +56,6 @@ struct ConfirmationCard<Content: View>: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(NightPalette.well))
+        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
     }
 }

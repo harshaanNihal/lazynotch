@@ -55,8 +55,13 @@ struct ApprovalsSettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reload() }
     }
 
+    /// The log can hold 2,000 records in up to 5 MB; read and decode off the main thread.
     private func reload() {
-        records = log.recent(limit: Self.stripRecordLimit)
+        let log = log
+        Task {
+            let loaded = await Task.detached(priority: .userInitiated) { log.recent(limit: Self.stripRecordLimit) }.value
+            records = loaded
+        }
     }
 
     private func revealInFinder() {
@@ -115,7 +120,7 @@ private struct ApprovalLogRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(TerminalColors.subtleBackground)
-        .cornerRadius(6)
+        .cornerRadius(themedRadius(6))
     }
 
     private var summaryLines: some View {
@@ -136,7 +141,7 @@ private struct ApprovalLogRow: View {
 
                 Text(decisionLabel)
                     .panelFont(size: 10, weight: .medium)
-                    .foregroundColor(decisionColor)
+                    .foregroundColor(decisionTextColor)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
                     .background(decisionColor.opacity(0.15))
@@ -175,6 +180,11 @@ private struct ApprovalLogRow: View {
         case .deny:
             "✕ " + String(localized: "Denied")
         }
+    }
+
+    /// Ink on the tinted pill: the tint alone drops Daylight's "Allowed" under 4.5:1.
+    private var decisionTextColor: Color {
+        record.decision == .deny ? decisionColor : TerminalColors.primaryText
     }
 
     private var decisionColor: Color {

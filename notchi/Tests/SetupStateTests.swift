@@ -113,4 +113,29 @@ final class SetupStateTests: XCTestCase {
 
         XCTAssertEqual(SetupState.abbreviatingHome(sibling, home: home), "/Users/alice2/repo")
     }
+
+    func testProgressSurvivesViewTeardownAndResetsOnFinish() {
+        let state = SetupState()
+        state.didConnect = true
+        state.connectedProviders = [.claude]
+        state.isRunningTest = true
+        state.testSessionId = SetupHookTest.sessionIdPrefix + "x"
+
+        // A real event lands while no setup view exists (panel closed).
+        state.noteArrival(rawSessionId: "real-session", provider: .claude)
+        XCTAssertTrue(state.isAwake(.claude))
+        state.noteArrival(rawSessionId: SetupHookTest.sessionIdPrefix + "other", provider: .claude)
+        XCTAssertNil(state.testOutcome)
+        state.noteArrival(rawSessionId: SetupHookTest.sessionIdPrefix + "x", provider: .claude)
+        XCTAssertEqual(state.testOutcome, .received(.claude))
+        XCTAssertTrue(state.testCompleted)
+        XCTAssertFalse(state.isRunningTest)
+        XCTAssertTrue(state.didConnect)
+
+        state.resetProgress()
+        XCTAssertFalse(state.didConnect)
+        XCTAssertTrue(state.heardFrom.isEmpty)
+        XCTAssertNil(state.testOutcome)
+        XCTAssertTrue(state.connectedProviders.isEmpty)
+    }
 }

@@ -22,20 +22,15 @@ struct SetupView: View {
     @State private var isCodexAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .codex)
     @State private var isDevinAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .devin)
 
-    @State private var didConnect = false
-    @State private var connectedCodex = false
-    @State private var connectedProviders: [AgentProvider] = []
-    /// Providers whose first real (non-test) hook event has landed since Connect.
-    @State private var heardFrom: Set<AgentProvider> = []
-    @State private var isRunningTest = false
-    @State private var testSessionId: String?
-    @State private var testOutcome: SetupHookTest.Outcome?
     @State private var testTask: Task<Void, Never>?
 
-    private var testCompleted: Bool {
-        if case .received = testOutcome { return true }
-        return false
-    }
+    private var setup: SetupState { .shared }
+    private var didConnect: Bool { setup.didConnect }
+    private var connectedCodex: Bool { setup.connectedCodex }
+    private var connectedProviders: [AgentProvider] { setup.connectedProviders }
+    private var isRunningTest: Bool { setup.isRunningTest }
+    private var testOutcome: SetupHookTest.Outcome? { setup.testOutcome }
+    private var testCompleted: Bool { setup.testCompleted }
 
     var body: some View {
         ScrollView {
@@ -56,8 +51,9 @@ struct SetupView: View {
         .scrollIndicators(.hidden)
         .onAppear {
             seedSelections()
-            // The panel can close and reopen mid-setup (the Codex /hooks trip); listen again.
-            if didConnect { listenForEvents() }
+        }
+        .onChange(of: setup.testOutcome) { _, outcome in
+            if let outcome { AccessibilityNotification.Announcement(SetupHookTest.message(for: outcome)).post() }
         }
         .onChange(of: accountStore.accounts) { _, _ in
             seedSelections()
@@ -69,8 +65,9 @@ struct SetupView: View {
             SectionServices.clipsChanged()
         }
         .onDisappear {
+            // An abandoned test can't finish without its timeout task; the rest of the progress stays in SetupState.
             testTask?.cancel()
-            NotchiStateMachine.shared.onEventArrived = nil
+            setup.isRunningTest = false
         }
     }
 
@@ -151,7 +148,8 @@ struct SetupView: View {
             }
             .padding(.horizontal, 10 * panelScale)
             .padding(.vertical, 8 * panelScale)
-            .background(NightPalette.well.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+            .background(NightPalette.well.opacity(0.35), in: RoundedRectangle(cornerRadius: themedRadius(6)))
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(title), Never touch")
         } else {
             let binding = Binding<Bool>(
@@ -203,6 +201,8 @@ struct SetupView: View {
                             .panelFont(size: 10, weight: .medium)
                     }
                     .foregroundColor(TerminalColors.secondaryText)
+                    .frame(minHeight: 22)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Show changes for \(name)")
@@ -226,19 +226,19 @@ struct SetupView: View {
 
                     ScrollView(.horizontal) {
                         Text(preview.fragment)
-                            .font(PanelTypography.font(size: 9 * panelScale, design: .monospaced))
+                            .font(PanelTypography.font(size: 10 * panelScale, design: .monospaced))
                             .foregroundColor(TerminalColors.secondaryText)
                             .textSelection(.enabled)
                     }
                     .frame(maxHeight: 110 * panelScale)
                     .padding(6 * panelScale)
-                    .background(NightPalette.ground, in: RoundedRectangle(cornerRadius: 4))
+                    .background(NightPalette.ground, in: RoundedRectangle(cornerRadius: themedRadius(4)))
                 }
             }
         }
         .padding(.horizontal, 10 * panelScale)
         .padding(.vertical, 8 * panelScale)
-        .background(NightPalette.well.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+        .background(NightPalette.well.opacity(0.5), in: RoundedRectangle(cornerRadius: themedRadius(6)))
     }
 
     private var extrasSection: some View {
@@ -259,7 +259,7 @@ struct SetupView: View {
         }
         .padding(.horizontal, 10 * panelScale)
         .padding(.vertical, 8 * panelScale)
-        .background(NightPalette.well.opacity(0.35), in: RoundedRectangle(cornerRadius: 6))
+        .background(NightPalette.well.opacity(0.35), in: RoundedRectangle(cornerRadius: themedRadius(6)))
     }
 
     private func extraToggle(title: String, isOn: Binding<Bool>) -> some View {
@@ -326,7 +326,7 @@ struct SetupView: View {
                 }
                 .padding(.horizontal, 10 * panelScale)
                 .padding(.vertical, 8 * panelScale)
-                .background(NightPalette.well.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+                .background(NightPalette.well.opacity(0.5), in: RoundedRectangle(cornerRadius: themedRadius(6)))
             }
 
             HStack(spacing: 8 * panelScale) {
@@ -388,7 +388,7 @@ struct SetupView: View {
     private var connectedFlock: some View {
         HStack(spacing: 12 * panelScale) {
             ForEach(connectedProviders, id: \.self) { provider in
-                let awake = isAwake(provider)
+                let awake = setup.isAwake(provider)
                 HStack(spacing: 5 * panelScale) {
                     GlowPet(mood: awake ? .working : .asleep, size: 12 * panelScale, label: provider.displayName, mascotSlot: MascotSlot(provider))
                     Text(verbatim: provider.displayName)
@@ -401,12 +401,6 @@ struct SetupView: View {
             }
             Spacer(minLength: 0)
         }
-    }
-
-    private func isAwake(_ provider: AgentProvider) -> Bool {
-        if heardFrom.contains(provider) { return true }
-        if case .received(provider) = testOutcome { return true }
-        return false
     }
 
     private func togglePreview(_ id: String) {
@@ -447,10 +441,10 @@ struct SetupView: View {
             let status = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: .codex)
             let installed = status == .installed
             AppSettings.setHooksEnabled(installed, for: .codex)
-            connectedCodex = installed
+            setup.connectedCodex = installed
         } else {
             AppSettings.setHooksEnabled(false, for: .codex)
-            connectedCodex = false
+            setup.connectedCodex = false
         }
 
         if isDevinAvailable && devinEnabled {
@@ -461,9 +455,9 @@ struct SetupView: View {
         }
 
         UserDefaults.standard.set(true, forKey: AppSettings.setupCompletedKey)
-        connectedProviders = AgentProvider.allCases.filter { AppSettings.areHooksEnabled(for: $0) }
-        listenForEvents()
-        didConnect = true
+        setup.connectedProviders = AgentProvider.allCases.filter { AppSettings.areHooksEnabled(for: $0) }
+        setup.listenForEvents()
+        setup.didConnect = true
     }
 
     private func skipSetup() {
@@ -476,35 +470,18 @@ struct SetupView: View {
 
     private func finishSetup() {
         testTask?.cancel()
-        NotchiStateMachine.shared.onEventArrived = nil
+        setup.resetProgress()
         SetupState.shared.isSetupShowing = false
-    }
-
-    private func listenForEvents() {
-        NotchiStateMachine.shared.onEventArrived = { event in
-            noteArrival(event)
-        }
-    }
-
-    private func noteArrival(_ event: HookEvent) {
-        guard SetupHookTest.isTestSession(event.sessionKey.rawSessionId) else {
-            heardFrom.insert(event.provider)
-            return
-        }
-        guard isRunningTest, event.sessionKey.rawSessionId == testSessionId else { return }
-        testTask?.cancel()
-        isRunningTest = false
-        testOutcome = .received(event.provider)
     }
 
     /// Runs the installed hook script with a real payload and waits for that event to arrive through the socket.
     private func runLiveTest() {
         guard !isRunningTest, let provider = SetupHookTest.provider(toTest: connectedProviders) else { return }
-        listenForEvents()
+        setup.listenForEvents()
         let sessionId = SetupHookTest.sessionIdPrefix + UUID().uuidString
-        testSessionId = sessionId
-        testOutcome = nil
-        isRunningTest = true
+        setup.testSessionId = sessionId
+        setup.testOutcome = nil
+        setup.isRunningTest = true
 
         let payload = SetupHookTest.payload(
             sessionId: sessionId,
@@ -512,8 +489,8 @@ struct SetupView: View {
         )
         guard let script = SetupHookTest.scriptURL(for: provider),
               SetupHookTest.fire(script: script, payload: payload) else {
-            isRunningTest = false
-            testOutcome = .couldNotRun(provider)
+            setup.isRunningTest = false
+            setup.testOutcome = .couldNotRun(provider)
             return
         }
 
@@ -524,8 +501,8 @@ struct SetupView: View {
             HookHealthService.shared.refresh()
             let reason = HookHealthService.shared.statuses
                 .first { $0.provider == provider && $0.state.isBroken }?.state.reason
-            isRunningTest = false
-            testOutcome = .noEvent(provider, reason: reason)
+            setup.isRunningTest = false
+            setup.testOutcome = .noEvent(provider, reason: reason)
         }
     }
 }

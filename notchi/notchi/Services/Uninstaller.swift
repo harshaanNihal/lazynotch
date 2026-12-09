@@ -148,7 +148,7 @@ struct Uninstaller {
         // 2. Delete NotchDeck's own Keychain items only (never "Claude Code-credentials").
         performKeychainCleanup(into: &report)
 
-        // 3. Stop socket server and delete ~/Library/Application Support/Notchi/, ~/Library/Caches/CostUsage/, ~/.notchi/.
+        // 3. Stop socket server and delete ~/Library/Application Support/Notchi/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.notchi/.
         runStep(label: "Stop background services", into: &report) {
             try dependencies.stopServices()
         }
@@ -234,6 +234,7 @@ struct Uninstaller {
     private func performDirectoryCleanup(into report: inout UninstallReport) {
         let targets = [
             Self.validatedApplicationSupportNotchiURL(in: dependencies.applicationSupportDirectory()),
+            Self.validatedApplicationSupportNotchDeckURL(in: dependencies.applicationSupportDirectory()),
             Self.validatedCachesCostUsageURL(in: dependencies.cachesDirectory()),
             Self.validatedFallbackNotchiURL(in: dependencies.homeDirectory()),
             Self.validatedChildURL(named: ".notchdeck", in: dependencies.homeDirectory()),
@@ -271,6 +272,11 @@ struct Uninstaller {
 
     nonisolated static func validatedApplicationSupportNotchiURL(in applicationSupport: URL?) -> URL? {
         validatedChildURL(named: "Notchi", in: applicationSupport)
+    }
+
+    /// Holds the per-provider cost ledgers (`NotchDeck/CostLedger/`).
+    nonisolated static func validatedApplicationSupportNotchDeckURL(in applicationSupport: URL?) -> URL? {
+        validatedChildURL(named: "NotchDeck", in: applicationSupport)
     }
 
     nonisolated static func validatedCachesCostUsageURL(in caches: URL?) -> URL? {

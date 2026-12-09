@@ -14,10 +14,23 @@ struct PanelPageTabs: View {
     }
 
     /// Rewrite and Dispatch share one prompt-line tab; it shows while either can work, named for what it does.
-    static func promptTabTitle(showRewrite: Bool, showDispatch: Bool, canDispatch: Bool) -> LocalizedStringKey? {
+    static func promptTabTitle(showRewrite: Bool, showDispatch: Bool, canDispatch: Bool) -> String? {
         if showRewrite { return "Rewrite" }
         return showDispatch && canDispatch ? "Dispatch" : nil
     }
+    /// The one source for which tabs show, shared with the Settings deck preview's VoiceOver label.
+    static func visibleTabs(
+        showDay: Bool, showClips: Bool, showRewrite: Bool, showDispatch: Bool, canDispatch: Bool
+    ) -> [(page: AuxPage?, title: String)] {
+        var tabs: [(page: AuxPage?, title: String)] = [(nil, "Fleet")]
+        if showDay { tabs.append((.planner, "Day")) }
+        if showClips { tabs.append((.clips, "Screens")) }
+        if let title = promptTabTitle(showRewrite: showRewrite, showDispatch: showDispatch, canDispatch: canDispatch) {
+            tabs.append((.ask, title))
+        }
+        return tabs
+    }
+
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
@@ -26,25 +39,18 @@ struct PanelPageTabs: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tabWell
 
-    private var tabs: [(page: AuxPage?, title: LocalizedStringKey)] {
-        var tabs: [(page: AuxPage?, title: LocalizedStringKey)] = [(nil, "Fleet")]
-        if showDay { tabs.append((.planner, "Day")) }
-        if showClips { tabs.append((.clips, "Screens")) }
-        if let title = Self.promptTabTitle(
-            showRewrite: showRewrite,
-            showDispatch: showDispatch,
-            canDispatch: DispatchBackend.current != nil
-        ) {
-            tabs.append((.ask, title))
-        }
-        return tabs
+    private var tabs: [(page: AuxPage?, title: String)] {
+        Self.visibleTabs(
+            showDay: showDay, showClips: showClips, showRewrite: showRewrite,
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil
+        )
     }
 
     var body: some View {
         HStack(spacing: 2) {
             ForEach(tabs, id: \.page) { tab in
                 PanelPageTab(
-                    title: tab.title,
+                    title: LocalizedStringKey(tab.title),
                     isSelected: tab.page == selection,
                     showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
                     springsOpen: tab.page == nil && selection != nil,
