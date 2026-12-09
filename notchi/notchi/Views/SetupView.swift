@@ -8,6 +8,7 @@ struct SetupView: View {
 
     @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = false
+    @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = false
 
     private var accountStore: ClaudeAccountStore { .shared }
@@ -59,6 +60,9 @@ struct SetupView: View {
             } else {
                 ClipboardHistory.shared.stop()
             }
+        }
+        .onChange(of: showClipsSection) { _, enabled in
+            if enabled { ClipStore.shared.start() } else { ClipStore.shared.stop() }
         }
         .onDisappear {
             testTask?.cancel()
@@ -231,15 +235,17 @@ struct SetupView: View {
 
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
-            Text("Extras: Day (calendar & focus), Rewrite (clipboard), Dispatch (start agents)")
+            Text("Extras")
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 12 * panelScale) {
-                extraToggle(title: String(localized: "Day"), isOn: $showDaySection)
-                extraToggle(title: String(localized: "Rewrite"), isOn: $showRewriteSection)
-                extraToggle(title: String(localized: "Dispatch"), isOn: $showDispatchSection)
+            VStack(alignment: .leading, spacing: 6 * panelScale) {
+                extraToggle(title: String(localized: "Day · calendar & focus"), isOn: $showDaySection)
+                extraToggle(title: String(localized: "Clips · screenshots"), isOn: $showClipsSection)
+                extraToggle(title: String(localized: "Rewrite · clipboard"), isOn: $showRewriteSection)
+                if HerdrService.isAvailable || TmuxService.shared.isAvailable {
+                    extraToggle(title: String(localized: "Dispatch · start agents"), isOn: $showDispatchSection)
+                }
                 Spacer()
             }
         }
@@ -350,7 +356,7 @@ struct SetupView: View {
     }
 
     private func togglePreview(_ id: String) {
-        if reduceMotion {
+        if reduceMotion || ThemeStore.shared.resolved.motion == .still {
             if expandedPreviews.contains(id) { expandedPreviews.remove(id) } else { expandedPreviews.insert(id) }
         } else {
             withAnimation(.easeInOut(duration: 0.18)) {

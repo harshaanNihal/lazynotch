@@ -8,20 +8,28 @@ struct SegmentedChoice<Option: Hashable>: View {
     let selection: Binding<Option?>
     let name: (Option) -> String
     var defaultName: String? = nil
+    var title: LocalizedStringKey? = nil
     var hint: LocalizedStringKey? = nil
     var design: ((Option) -> Font.Design?)? = nil
     var leading: ((Option) -> AnyView)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
     @Namespace private var well
+    @State private var contentWidth: CGFloat = 0
+    @State private var viewportWidth: CGFloat = 0
+
+    private var overflows: Bool { contentWidth > viewportWidth + 1 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
+            ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: 2) {
                     if let defaultName {
                         segment(
-                            isSelected: selection.wrappedValue == nil, a11y: String(localized: "Default"),
+                            isSelected: selection.wrappedValue == nil,
+                            a11y: String(localized: "Default, \(defaultName)"),
                             action: { selection.wrappedValue = nil }
                         ) {
                             Text("Default").foregroundColor(selection.wrappedValue == nil ? TerminalColors.primaryText : TerminalColors.secondaryText)
@@ -38,15 +46,31 @@ struct SegmentedChoice<Option: Hashable>: View {
                             Text(name(option))
                                 .foregroundColor(selection.wrappedValue == option ? TerminalColors.primaryText : TerminalColors.secondaryText)
                         }
+                        .id(option)
                     }
                 }
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { contentWidth = $0 }
             }
             .scrollIndicators(.never)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
+            .mask {
+                if overflows {
+                    LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
+                } else {
+                    Color.black
+                }
+            }
+            .onAppear {
+                if let selected = selection.wrappedValue { proxy.scrollTo(selected, anchor: .center) }
+            }
+            }
             if let hint {
                 Text(hint).panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
             }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: selection.wrappedValue)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title.map { Text($0) } ?? Text(verbatim: ""))
     }
 
     private func segment(
@@ -62,8 +86,8 @@ struct SegmentedChoice<Option: Hashable>: View {
                 if let leading { leading }
                 content().panelFont(size: 11, weight: .medium, design: design).lineLimit(1)
             }
-            .padding(.horizontal, 8)
-            .frame(height: 24)
+            .padding(.horizontal, 8 * panelScale)
+            .frame(height: 24 * panelScale)
             .background {
                 if isSelected {
                     shape.fill(NightPalette.well).matchedGeometryEffect(id: "well", in: well)
@@ -83,6 +107,7 @@ extension SegmentedChoice {
         options: [Option],
         selection: Binding<Option>,
         name: @escaping (Option) -> String,
+        title: LocalizedStringKey? = nil,
         hint: LocalizedStringKey? = nil
     ) {
         self.init(
@@ -92,6 +117,7 @@ extension SegmentedChoice {
                 set: { if let value = $0 { selection.wrappedValue = value } }
             ),
             name: name,
+            title: title,
             hint: hint
         )
     }

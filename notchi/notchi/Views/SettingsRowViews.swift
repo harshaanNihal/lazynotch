@@ -94,17 +94,18 @@ struct SettingsRowView<Trailing: View>: View {
 struct ToggleSwitch: View {
     let isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
                 .fill(isOn ? NightPalette.glowInk : NightPalette.slateDeep)
-                .frame(width: 32, height: 18)
+                .frame(width: 32 * panelScale, height: 18 * panelScale)
 
             Circle()
                 .fill(isOn ? ThemeStore.shared.resolved.palette.onAliveInk : NightPalette.ink)
-                .frame(width: 14, height: 14)
-                .padding(2)
+                .frame(width: 14 * panelScale, height: 14 * panelScale)
+                .padding(2 * panelScale)
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isOn)
     }
@@ -133,7 +134,7 @@ struct SettingsToggleRow: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(Text(accessibilityLabel ?? title))
         .accessibilityValue(state)
         .accessibilityAddTraits(.isToggle)
@@ -210,7 +211,7 @@ struct SettingsPickerHeader: View {
                 )
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }
 

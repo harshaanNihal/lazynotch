@@ -24,6 +24,7 @@ struct SettingsGeneralView: View {
 
             SettingsRowView(icon: "keyboard", title: "Toggle panel") {
                 ShortcutRecorderView(
+                    title: "Toggle panel",
                     shortcut: panelToggleShortcut,
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
@@ -34,6 +35,7 @@ struct SettingsGeneralView: View {
 
             SettingsRowView(icon: "sparkles", title: "Rewrite") {
                 ShortcutRecorderView(
+                    title: "Rewrite",
                     shortcut: askShortcut,
                     defaultShortcut: .defaultAsk,
                     onBeginRecording: beginPanelShortcutRecording,
@@ -45,6 +47,7 @@ struct SettingsGeneralView: View {
 
             SettingsRowView(icon: "bell.badge", title: "Next agent waiting") {
                 ShortcutRecorderView(
+                    title: "Next agent waiting",
                     shortcut: nextBlockedShortcut,
                     defaultShortcut: .defaultNextBlocked,
                     onBeginRecording: beginPanelShortcutRecording,
@@ -91,7 +94,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
 
-            SettingsToggleRow(icon: "power", title: "Launch at Login", isOn: launchAtLogin, action: toggleLaunchAtLogin)
+            SettingsToggleRow(icon: "power", title: "Launch at login", isOn: launchAtLogin, action: toggleLaunchAtLogin)
 
             SettingsToggleRow(icon: "cup.and.saucer", title: "Keep Mac awake while agents work", isOn: keepAwakeWhileAgentsWork, action: {
                 keepAwakeWhileAgentsWork.toggle()
@@ -161,51 +164,24 @@ struct SettingsGeneralView: View {
 private struct SleepRetirementSettingsView: View {
     @AppStorage(AppSettings.sleepRetirementKey) private var retirementRaw = SleepRetirement.fiveHours.rawValue
 
-    private static let chipSpacing: CGFloat = 6
-    private static let chipCornerRadius: CGFloat = 6
-    private static let chipMinimumTextScale: CGFloat = 0.7
-
     private var retirement: SleepRetirement { AppSettings.sleepRetirement(fromRaw: retirementRaw) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.pickerInset) {
-            SettingsRowView(icon: "moon.zzz", title: "Retire Sleeping Sessions") {
+            SettingsRowView(icon: "moon.zzz", title: "Retire sleeping sessions") {
                 Text(retirement.displayName)
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
             }
 
-            HStack(spacing: Self.chipSpacing) {
-                ForEach(SleepRetirement.allCases) { option in
-                    chip(option)
-                }
-            }
+            SegmentedChoice(
+                options: SleepRetirement.allCases,
+                selection: Binding(get: { retirement }, set: { AppSettings.sleepRetirement = $0 }),
+                name: { $0.shortName },
+                title: "Retire sleeping sessions"
+            )
         }
-    }
-
-    private func chip(_ option: SleepRetirement) -> some View {
-        let isSelected = retirement == option
-        return Button(action: { AppSettings.sleepRetirement = option }) {
-            Text(option.shortName)
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(Self.chipMinimumTextScale)
-                .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
-                .frame(maxWidth: .infinity)
-                .background(TerminalColors.subtleBackground)
-                .clipShape(RoundedRectangle(cornerRadius: Self.chipCornerRadius))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Self.chipCornerRadius)
-                        .stroke(isSelected ? NightPalette.glow : .clear, lineWidth: 1)
-                }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(option.displayName)
-        .accessibilityLabel(option.displayName)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ScreenPickerRow: View {
     @ObservedObject var screenSelector: ScreenSelector
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -10,35 +11,19 @@ struct ScreenPickerRow: View {
                 expandedPicker
             }
         }
-        .animation(.spring(response: 0.3), value: screenSelector.isPickerExpanded)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: screenSelector.isPickerExpanded)
     }
 
     private var collapsedRow: some View {
-        Button(action: {
+        SettingsPickerHeader(
+            icon: "display",
+            title: "Screen",
+            value: currentSelectionLabel,
+            isExpanded: screenSelector.isPickerExpanded,
+            valueLineLimit: 1
+        ) {
             screenSelector.isPickerExpanded.toggle()
-        }) {
-            HStack {
-                Image(systemName: "display")
-                    .panelFont(size: 12)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .frame(width: 20)
-
-                Text("Screen")
-                    .panelFont(size: 12)
-                    .foregroundColor(TerminalColors.primaryText)
-
-                Spacer()
-
-                SettingsPickerValue(
-                    value: currentSelectionLabel,
-                    isExpanded: screenSelector.isPickerExpanded,
-                    lineLimit: 1
-                )
-            }
-            .padding(.vertical, SettingsLayout.rowVerticalPadding)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
     }
 
     private var expandedPicker: some View {

@@ -41,6 +41,7 @@ struct ApprovalsSettingsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear(perform: reload)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reload() }
     }
 
     private func reload() {
@@ -72,6 +73,16 @@ private struct ApprovalLogRow: View {
         formatter.timeStyle = .medium
         return formatter
     }()
+    private static let dayTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEE jj:mm:ss")
+        return formatter
+    }()
+
+    private var timestamp: String {
+        let formatter = Calendar.current.isDateInToday(record.time) ? Self.timestampFormatter : Self.dayTimeFormatter
+        return formatter.string(from: record.time)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -104,7 +115,7 @@ private struct ApprovalLogRow: View {
 
                 Spacer(minLength: 4)
 
-                Text(Self.timestampFormatter.string(from: record.time))
+                Text(timestamp)
                     .panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.dimmedText)
             }
@@ -113,6 +124,7 @@ private struct ApprovalLogRow: View {
         .padding(.vertical, 5)
         .background(TerminalColors.subtleBackground)
         .cornerRadius(6)
+        .accessibilityElement(children: .combine)
     }
 
     private var decisionLabel: String {

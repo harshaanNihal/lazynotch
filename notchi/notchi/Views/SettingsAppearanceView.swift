@@ -112,6 +112,7 @@ private struct EdgeGlowSettingsView: View {
         .onChange(of: thickness) { schedulePreview() }
         .onChange(of: duration) { schedulePreview() }
         .onChange(of: allScreens) { schedulePreview() }
+        .onChange(of: previewStatus) { schedulePreview() }
     }
 
     private var previewRow: some View {
@@ -119,6 +120,7 @@ private struct EdgeGlowSettingsView: View {
             SettingsRowView(icon: "play.circle", title: "Preview as") {
                 PanelPillButton(title: "Preview", systemImage: "play.fill") { schedulePreview(delay: 0) }
             }
+            .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
                 options: [EarReadout.Status.needsYou, .done, .failed],
                 selection: $previewStatus,
@@ -128,7 +130,8 @@ private struct EdgeGlowSettingsView: View {
                     case .done: String(localized: "Finished")
                     case .failed: String(localized: "Failed")
                     }
-                }
+                },
+                title: "Preview as"
             )
         }
     }
@@ -157,7 +160,8 @@ private struct EdgeGlowSettingsView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: icon, title: title) { EmptyView() }
-            SegmentedChoice(options: options, selection: selection, name: name, hint: hint)
+                .accessibilityAddTraits(.isHeader)
+            SegmentedChoice(options: options, selection: selection, name: name, title: title, hint: hint)
         }
     }
 }
@@ -168,10 +172,12 @@ private struct NotchlessShapeSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "capsule", title: "On screens without a notch") { EmptyView() }
+                .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
                 options: [false, true],
                 selection: Binding(get: { usePill }, set: { usePill = $0 }),
-                name: { $0 ? String(localized: "Pill") : String(localized: "Notch") }
+                name: { $0 ? String(localized: "Pill") : String(localized: "Notch") },
+                title: "On screens without a notch"
             )
         }
     }
@@ -189,11 +195,13 @@ private struct PanelSizeSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "arrow.up.left.and.arrow.down.right", title: "Panel size") { EmptyView() }
+                .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
                 options: ExpandedPanelScale.allCases,
                 selection: Binding(get: { scale }, set: { AppSettings.expandedPanelScale = $0 }),
                 name: { $0.displayName },
-                hint: "Automatic: \(automaticName)"
+                title: "Panel size",
+                hint: "Automatic picks \(automaticName) on this screen."
             )
         }
     }
@@ -207,10 +215,12 @@ private struct MainUsageBarSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "chart.bar.xaxis", title: "Main usage bar") { EmptyView() }
+                .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
                 options: MainUsageBarPeriod.allCases,
                 selection: Binding(get: { period }, set: { AppSettings.mainUsageBarPeriod = $0 }),
-                name: { $0.displayName }
+                name: { $0.displayName },
+                title: "Main usage bar"
             )
         }
     }
@@ -223,6 +233,7 @@ private struct NotchLayoutSettingsView: View {
     @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.latest.rawValue
     @State private var isLeftExpanded = false
     @State private var isRightExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .ring }
     private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .latest }
@@ -232,8 +243,8 @@ private struct NotchLayoutSettingsView: View {
             sideRow(.left, icon: "rectangle.lefthalf.filled", title: "Notch left", isExpanded: $isLeftExpanded)
             sideRow(.right, icon: "rectangle.righthalf.filled", title: "Notch right", isExpanded: $isRightExpanded)
         }
-        .animation(.spring(response: 0.3), value: isLeftExpanded)
-        .animation(.spring(response: 0.3), value: isRightExpanded)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isLeftExpanded)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isRightExpanded)
     }
 
     @ViewBuilder
