@@ -377,7 +377,7 @@ private struct HatchCreature: View {
             guard let session else { return }
             NotificationCenter.default.post(name: .notchDeckShowHatched, object: session.id)
         } label: {
-            GlowPet(mood: mood, size: 16 * panelScale, provider: session?.provider, emotion: session?.mascotEmotion ?? .neutral)
+            GlowPet(mood: mood, size: 16 * panelScale, mascotSlot: session.map { MascotSlot($0.provider) }, emotion: session?.mascotEmotion ?? .neutral)
                 .modifier(MatchedLanding(id: DispatchStore.hatchLandingId, namespace: hatchNamespace))
                 .contentShape(Rectangle())
         }

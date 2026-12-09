@@ -16,7 +16,7 @@ struct SessionRowView: View {
         Button(action: onTap) {
             HStack(spacing: 10) {
                 // The row's creature, at the Focus pill's scale: it ties each row to its mood and strip column.
-                GlowPet(mood: mood, size: 12, onBand: false, provider: session.provider, emotion: session.mascotEmotion, compacting: session.task == .compacting)
+                GlowPet(mood: mood, size: 12, onBand: false, mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion, compacting: session.task == .compacting)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {

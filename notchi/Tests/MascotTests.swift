@@ -114,7 +114,28 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(settings.kind(for: .claude), .claude)
         XCTAssertEqual(settings.kind(for: .codex), .codex)
         XCTAssertEqual(settings.kind(for: .devin), .devin)
+        XCTAssertEqual(settings.kind(for: .antigravity), .gopherPixel)
         XCTAssertNil(settings.kind(for: nil))
+    }
+
+    func testSlotMapsAgentNamesCaseInsensitively() {
+        XCTAssertEqual(MascotSlot(agentName: "Claude"), .claude)
+        XCTAssertEqual(MascotSlot(agentName: "claude-code"), .claude)
+        XCTAssertEqual(MascotSlot(agentName: "codex"), .codex)
+        XCTAssertEqual(MascotSlot(agentName: "devin"), .devin)
+        XCTAssertEqual(MascotSlot(agentName: "agy"), .antigravity)
+        XCTAssertEqual(MascotSlot(agentName: "gemini"), .antigravity)
+        XCTAssertNil(MascotSlot(agentName: "aider"))
+        XCTAssertEqual(MascotSlot(.devin), .devin)
+    }
+
+    func testStoredKeysAreUnchanged() {
+        let defaults = UserDefaults(suiteName: "mascot-keys-\(UUID())")!
+        defaults.set("owl", forKey: "mascot.claude")
+        defaults.set("bot", forKey: "mascot.antigravity")
+        let settings = MascotSettings(defaults: defaults)
+        XCTAssertEqual(settings.kind(for: .claude), .owl)
+        XCTAssertEqual(settings.kind(for: .antigravity), .bot)
     }
 
     func testChoicePersistsAndThemeCreatureTurnsTheMascotOff() {
