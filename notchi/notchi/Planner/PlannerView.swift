@@ -64,16 +64,33 @@ private struct PlannerTodayView: View {
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
-                calendarSection
-                remindersSection
+        TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
+            let now = context.date
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    if store.calendarAccess == .granted,
+                       DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {
+                        DayStripView(
+                            events: store.events,
+                            reminders: store.tasks,
+                            now: now,
+                            onSelectEvent: store.openInCalendar
+                        )
+                    }
+                    calendarSection(now: now)
+                    remindersSection(now: now)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private var calendarSection: some View {
+    private static func minuteTimelineStart() -> Date {
+        let now = Date()
+        return Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
+    }
+
+    private func calendarSection(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             PlannerSectionHeader(title: "Calendar")
 
@@ -82,7 +99,6 @@ private struct PlannerTodayView: View {
                 if store.events.isEmpty {
                     PlannerEmptyLabel(text: "No events today")
                 } else {
-                    let now = Date()
                     ForEach(store.events) { event in
                         PlannerEventRow(event: event, now: now) {
                             store.openInCalendar(event)
@@ -103,7 +119,7 @@ private struct PlannerTodayView: View {
         }
     }
 
-    private var remindersSection: some View {
+    private func remindersSection(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             PlannerSectionHeader(title: "Reminders") {
                 if store.remindersAccess == .granted {
@@ -124,7 +140,6 @@ private struct PlannerTodayView: View {
                 if store.tasks.isEmpty {
                     PlannerEmptyLabel(text: "Nothing due")
                 } else {
-                    let now = Date()
                     ForEach(store.tasks) { task in
                         PlannerTaskRow(task: task, now: now) {
                             store.toggleTask(id: task.id)
