@@ -74,6 +74,7 @@ final class PlannerStore {
     private var completedTasks: [String: PlannerTask] = [:]
     private var lastRollSnapshot: [RolledReminderSnapshot] = []
     private var changeObserver: NSObjectProtocol?
+    private var linkedResolveTask: Task<Void, Never>?
 
     private init() {
         calendarAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .event))
@@ -152,17 +153,27 @@ final class PlannerStore {
         resolveLinkedReminders()
     }
 
-    /// Completed reminders leave the incomplete fetch, so linked ones are looked up one by one.
+    /// Completed reminders leave the incomplete fetch, so linked ones are looked up one by one, off the main thread.
     private func resolveLinkedReminders() {
+        let ids = linkedIds
+        let granted = remindersAccess == .granted
+        linkedResolveTask?.cancel()
+        linkedResolveTask = Task {
+            let result = granted ? await Task.detached { Self.linkedCompletion(for: ids) }.value : [:]
+            guard !Task.isCancelled else { return }
+            if result != linkedCompletion { linkedCompletion = result }
+        }
+    }
+
+    private nonisolated static func linkedCompletion(for ids: Set<String>) -> [String: Bool] {
+        let store = EKEventStore()
         var result: [String: Bool] = [:]
-        if remindersAccess == .granted {
-            for id in linkedIds {
-                if let reminder = eventStore.calendarItem(withIdentifier: id) as? EKReminder {
-                    result[id] = reminder.isCompleted
-                }
+        for id in ids {
+            if let reminder = store.calendarItem(withIdentifier: id) as? EKReminder {
+                result[id] = reminder.isCompleted
             }
         }
-        if result != linkedCompletion { linkedCompletion = result }
+        return result
     }
 
     func openReminder(id: String) {
@@ -249,24 +260,32 @@ final class PlannerStore {
     }
 
     func toggleTask(id: String) {
-        guard let index = tasks.firstIndex(where: { $0.id == id }),
-              let reminder = eventStore.calendarItem(withIdentifier: id) as? EKReminder
-        else { return }
+        guard let index = tasks.firstIndex(where: { $0.id == id }) else { return }
         let completing = !tasks[index].isCompleted
-        reminder.isCompleted = completing
+        tasks[index].isCompleted = completing
+        completedTasks[id] = completing ? tasks[index] : nil
+        let store = eventStore
+        Task {
+            let saved = await Task.detached { Self.setCompleted(completing, id: id, in: store) }.value
+            if saved {
+                resolveLinkedReminders()
+            } else if let index = tasks.firstIndex(where: { $0.id == id }) {
+                tasks[index].isCompleted = !completing
+                completedTasks[id] = completing ? nil : tasks[index]
+            }
+        }
+    }
+
+    private nonisolated static func setCompleted(_ completed: Bool, id: String, in store: EKEventStore) -> Bool {
+        guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else { return false }
+        reminder.isCompleted = completed
         do {
-            try eventStore.save(reminder, commit: true)
+            try store.save(reminder, commit: true)
+            return true
         } catch {
             logger.error("Failed to update reminder: \(error.localizedDescription, privacy: .public)")
-            return
+            return false
         }
-        tasks[index].isCompleted = completing
-        if completing {
-            completedTasks[id] = tasks[index]
-        } else {
-            completedTasks[id] = nil
-        }
-        resolveLinkedReminders()
     }
 
     func openInCalendar(_ event: PlannerEvent) {
@@ -300,7 +319,7 @@ final class PlannerStore {
         remindersAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .reminder))
 
         let now = Date()
-        events = calendarAccess == .granted ? fetchTodayEvents(now: now) : []
+        events = calendarAccess == .granted ? await Task.detached { Self.fetchTodayEvents(now: now) }.value : []
 
         resolveLinkedReminders()
         guard remindersAccess == .granted else {
@@ -313,7 +332,8 @@ final class PlannerStore {
         tasks = Self.todayTasks(from: reminders, keeping: Array(completedTasks.values), now: now)
     }
 
-    private func fetchTodayEvents(now: Date) -> [PlannerEvent] {
+    private nonisolated static func fetchTodayEvents(now: Date) -> [PlannerEvent] {
+        let eventStore = EKEventStore()
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: now)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }

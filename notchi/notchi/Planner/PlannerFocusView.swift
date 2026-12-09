@@ -29,6 +29,7 @@ struct PlannerFocusView: View {
                         .panelFont(size: 15, weight: .semibold, transform: { $0.monospacedDigit() })
                         .foregroundColor(TerminalColors.secondaryText)
                         .accessibilityLabel(String(localized: "Time remaining"))
+                        .accessibilityValue(Self.spokenRemaining(remaining))
                         .accessibilityAddTraits(.updatesFrequently)
 
                     progressBar(fraction: 1 - remaining / timer.currentDuration)
@@ -208,6 +209,13 @@ struct PlannerFocusView: View {
                 PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: resetTimer)
             }
         }
+    }
+
+    /// Whole minutes until the last one, so VoiceOver isn't re-reading every second.
+    static func spokenRemaining(_ remaining: TimeInterval) -> String {
+        let seconds = max(0, remaining)
+        let rounded = seconds >= 60 ? (seconds / 60).rounded(.up) * 60 : seconds.rounded(.up)
+        return Duration.seconds(rounded).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
     }
 
     private static func clockString(_ remaining: TimeInterval) -> String {

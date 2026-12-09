@@ -80,6 +80,7 @@ struct NotesTextView: NSViewRepresentable {
             let selection = textView.selectedRange()
             textView.string = text
             textView.setSelectedRange(NSRange(location: min(selection.location, (text as NSString).length), length: 0))
+            coordinator.styleKey = nil
         }
         coordinator.applyStyle()
     }
@@ -92,6 +93,15 @@ struct NotesTextView: NSViewRepresentable {
         var parent: NotesTextView
         weak var textView: NSTextView?
         private var lastTicks: [NotesTaskTick] = []
+        /// What the storage was last styled with; typing that moves no link and changes no token skips the whole-document restyle.
+        var styleKey: StyleKey?
+
+        struct StyleKey: Equatable {
+            let font: NSFont
+            let textColor: NSColor
+            let linkColor: NSColor
+            let links: [PlannerNotes.LinkedLine]
+        }
 
         init(_ parent: NotesTextView) { self.parent = parent }
 
@@ -102,13 +112,17 @@ struct NotesTextView: NSViewRepresentable {
         func applyStyle() {
             // Restyling mid-composition would break Japanese, Korean and Chinese input.
             guard let textView, let storage = textView.textStorage, !textView.hasMarkedText() else { return }
-            let whole = NSRange(location: 0, length: storage.length)
-            storage.beginEditing()
-            storage.setAttributes(plainAttributes, range: whole)
-            for linked in parent.linkedLines where NSMaxRange(linked.arrow) <= storage.length {
-                storage.addAttribute(.link, value: linked.reminderId, range: linked.arrow)
+            let key = StyleKey(font: parent.font, textColor: parent.textColor, linkColor: parent.linkColor, links: parent.linkedLines)
+            if key != styleKey {
+                styleKey = key
+                let whole = NSRange(location: 0, length: storage.length)
+                storage.beginEditing()
+                storage.setAttributes(plainAttributes, range: whole)
+                for linked in parent.linkedLines where NSMaxRange(linked.arrow) <= storage.length {
+                    storage.addAttribute(.link, value: linked.reminderId, range: linked.arrow)
+                }
+                storage.endEditing()
             }
-            storage.endEditing()
             textView.typingAttributes = plainAttributes
             textView.linkTextAttributes = [.foregroundColor: parent.linkColor, .cursor: NSCursor.pointingHand]
             textView.insertionPointColor = parent.textColor
@@ -172,6 +186,7 @@ struct NotesTextView: NSViewRepresentable {
                     textView.didChangeText()
                 }
                 textView.setSelectedRange(NSRange(location: caret, length: 0))
+                styleKey = nil
                 return true
             }
         }
@@ -188,5 +203,11 @@ private final class CommandReturnTextView: NSTextView {
         if isReturn, modifiers == .command, onCommandReturn() { return }
         if isReturn, modifiers == [.command, .shift], onSendLine() { return }
         super.keyDown(with: event)
+    }
+
+    /// Esc would open the word-completion popup; here it closes the panel like everywhere else.
+    override func cancelOperation(_ sender: Any?) {
+        if hasMarkedText() { super.cancelOperation(sender); return }
+        NotificationCenter.default.post(name: .notchiShouldCollapse, object: nil)
     }
 }

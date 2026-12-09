@@ -84,4 +84,10 @@ final class FocusTimerTests: XCTestCase {
             XCTFail("Expected timer to pause on willSleepNotification, got \(timer.phase)")
         }
     }
+
+    func testSpokenRemainingRoundsToWholeMinutesUntilTheLast() {
+        XCTAssertEqual(PlannerFocusView.spokenRemaining(1_499), PlannerFocusView.spokenRemaining(1_500))
+        XCTAssertNotEqual(PlannerFocusView.spokenRemaining(45), PlannerFocusView.spokenRemaining(44))
+        XCTAssertFalse(PlannerFocusView.spokenRemaining(1_500).isEmpty)
+    }
 }

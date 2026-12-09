@@ -227,7 +227,7 @@ private struct AskSourceCard: View {
                             .panelIcon(size: 9, weight: .bold)
                             .foregroundColor(TerminalColors.dimmedText)
                             .frame(width: 16 * panelScale, height: 16 * panelScale)
-                            .contentShape(Rectangle())
+                            .widenHitArea(h: 4, v: 4)
                     }
                     .buttonStyle(PressableButtonStyle())
                     .help(String(localized: "Clear source"))
@@ -609,6 +609,9 @@ private struct AskRequestBubble: View {
                     .padding(.vertical, 5 * panelScale)
                     .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(AskView.pageSpace)) } action: { frame = $0 }
+                    .contextMenu {
+                        if onSave != nil { Button(String(localized: "Save as chip"), action: beginNaming) }
+                    }
                     .overlay(alignment: .leading) {
                         if onSave != nil, isHovered, !isNaming {
                             Button(String(localized: "Save as chip"), action: beginNaming)
@@ -616,6 +619,7 @@ private struct AskRequestBubble: View {
                                 .panelFont(size: 10, weight: .medium)
                                 .foregroundColor(TerminalColors.secondaryText)
                                 .fixedSize()
+                                .widenHitArea(h: 4, v: 5)
                                 .alignmentGuide(.leading) { $0[.trailing] + 6 * panelScale }
                         }
                     }
@@ -692,7 +696,7 @@ private struct AskReplyCard: View {
         if isDone {
             Image(systemName: "checkmark").panelIcon(size: 8, weight: .bold).foregroundColor(NightPalette.slate)
         } else {
-            Circle().fill(NightPalette.glow).frame(width: 5 * panelScale, height: 5 * panelScale)
+            Circle().fill(NightPalette.glowInk).frame(width: 5 * panelScale, height: 5 * panelScale)
         }
     }
 }

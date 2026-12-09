@@ -20,6 +20,18 @@ enum ScreenHandoff {
         )
     }
 
+    /// The creatures a screenshot can go to now, for the menu that stands in for dragging.
+    @MainActor
+    static func liveTargets() -> [FlockMember] {
+        let defaults = UserDefaults.standard
+        let roster = FlockRoster(
+            sessionStore: SessionStore.shared,
+            showHooklessAgents: defaults.object(forKey: AppSettings.showHooklessAgentsKey) as? Bool ?? true,
+            readHooklessAgentActivity: AppSettings.readHooklessAgentActivity()
+        )
+        return roster.makeFlockMembers(collisions: roster.activeCollisions).filter { target(for: $0) != nil }
+    }
+
     static func give(_ url: URL, to member: FlockMember) -> Bool {
         guard url.isFileURL, let target = target(for: member) else { return false }
         TerminalBackends.reply(to: target, text: url.path)

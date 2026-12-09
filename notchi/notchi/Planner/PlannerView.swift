@@ -33,6 +33,22 @@ struct PlannerView: View {
             name: { $0.localizedTitle },
             expands: true
         )
+        .overlay(alignment: .bottom) { selectedUnderline }
+    }
+
+    /// The selected well is 1.02:1 on Night's top gradient, so the selected tab also gets a rule that isn't colour alone.
+    private var selectedUnderline: some View {
+        GeometryReader { proxy in
+            let count = CGFloat(PlannerSection.allCases.count)
+            let index = CGFloat(PlannerSection.allCases.firstIndex(of: section) ?? 0)
+            let width = (proxy.size.width - 2 * (count - 1)) / count
+            RoundedRectangle(cornerRadius: 1)
+                .fill(TerminalColors.secondaryText)
+                .frame(width: 14, height: 2)
+                .position(x: index * (width + 2) + width / 2, y: proxy.size.height - 3)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -92,6 +108,14 @@ struct PlannerAccessDeniedView: View {
     }
 }
 
+extension View {
+    /// Grows the click area by `h`/`v` on each side without moving anything.
+    func widenHitArea(h: CGFloat = 0, v: CGFloat = 0) -> some View {
+        padding(.horizontal, h).padding(.vertical, v).contentShape(Rectangle())
+            .padding(.horizontal, -h).padding(.vertical, -v)
+    }
+}
+
 struct UndoToast: View {
     let text: LocalizedStringKey
     let textWeight: Font.Weight
@@ -107,6 +131,7 @@ struct UndoToast: View {
                 .buttonStyle(.plain)
                 .panelFont(size: 11, weight: .semibold)
                 .foregroundColor(TerminalColors.primaryText)
+                .widenHitArea(h: 6, v: 5)
                 .accessibilityLabel(undoLabel)
         }
     }

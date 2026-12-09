@@ -18,9 +18,9 @@ struct AgentReplyField: View {
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .panelFont(size: 11, weight: .bold)
-                    .foregroundColor(ThemeStore.shared.resolved.palette.onAccent)
-                    .frame(width: 20, height: 20)
-                    .background(Circle().fill(text.isEmpty ? NightPalette.slate : NightPalette.glow))
+                    .foregroundColor(ThemeStore.shared.resolved.palette.onAliveInk)
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(text.isEmpty ? NightPalette.slate : NightPalette.glowInk))
             }
             .buttonStyle(.plain)
             .disabled(text.isEmpty)

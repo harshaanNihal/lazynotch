@@ -31,10 +31,10 @@ struct DispatchControls: View {
                     Text(store.isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
                         .panelFont(size: 11, weight: .semibold)
                         // Disabled sits in a plain well with Dusk Slate Text, so the page's main action stays readable.
-                        .foregroundColor(store.canSend ? ThemeStore.shared.resolved.palette.onAccent : TerminalColors.dimmedText)
+                        .foregroundColor(store.canSend ? ThemeStore.shared.resolved.palette.onAliveInk : TerminalColors.dimmedText)
                         .padding(.horizontal, 10 * panelScale)
                         .frame(height: 22 * panelScale)
-                        .background(Capsule().fill(store.canSend ? NightPalette.glow : NightPalette.well))
+                        .background(Capsule().fill(store.canSend ? NightPalette.glowInk : NightPalette.well))
                 }
                 .buttonStyle(PressableButtonStyle())
                 .disabled(!store.canSend)
@@ -105,6 +105,9 @@ struct DispatchControls: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
+        // The notch panel floats above modal panels, so raise this one over it.
+        panel.level = .mainMenu + 4
+        NSApp.activate()
         if panel.runModal() == .OK { store.directory = panel.url }
     }
 }
@@ -312,7 +315,7 @@ private struct LaunchStepMark: View {
                 case .pending:
                     Circle().strokeBorder(TerminalColors.dimmedText, lineWidth: 1).frame(width: 5 * panelScale, height: 5 * panelScale)
                 case .running:
-                    Circle().fill(NightPalette.glow).frame(width: 5 * panelScale, height: 5 * panelScale)
+                    Circle().fill(NightPalette.glowInk).frame(width: 5 * panelScale, height: 5 * panelScale)
                 case .done:
                     Image(systemName: "checkmark").panelIcon(size: 8, weight: .bold).foregroundColor(NightPalette.slate)
                         .transition(.scale.combined(with: .opacity))

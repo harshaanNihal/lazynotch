@@ -77,6 +77,7 @@ enum ClipThumbnailCache {
 
 private struct ClipCell: View {
     private static let aspectRatio: CGFloat = 140 / 88
+    private static let ageFormatter = RelativeDateTimeFormatter()
 
     let clip: Clip
     let now: Date
@@ -108,7 +109,7 @@ private struct ClipCell: View {
     }
 
     private var spokenAge: String {
-        RelativeDateTimeFormatter().localizedString(for: clip.createdAt, relativeTo: now)
+        ClipCell.ageFormatter.localizedString(for: clip.createdAt, relativeTo: now)
     }
 
     var body: some View {
@@ -141,7 +142,7 @@ private struct ClipCell: View {
                 .overlay {
                     if isCopied {
                         ZStack {
-                            NightPalette.ground.opacity(0.78)
+                            NightPalette.ground.opacity(0.9)
                             Text("Copied")
                                 .panelFont(size: 11, weight: .semibold)
                                 .foregroundColor(NightPalette.glowInk)
@@ -157,6 +158,7 @@ private struct ClipCell: View {
             HStack(spacing: 4 * panelScale) {
                 Text(verbatim: caption)
                     .panelFont(size: 10)
+                    .monospacedDigit()
                     .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -191,6 +193,14 @@ private struct ClipCell: View {
             NSItemProvider(object: clip.url as NSURL)
         }
         .contextMenu {
+            let targets = ScreenHandoff.liveTargets()
+            if !targets.isEmpty {
+                Menu(String(localized: "Send to agent")) {
+                    ForEach(targets) { member in
+                        Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
+                    }
+                }
+            }
             Button(String(localized: "Copy path"), action: copyPath)
             Button(String(localized: "Show in Finder"), action: showInFinder)
             Divider()
@@ -204,6 +214,11 @@ private struct ClipCell: View {
         .accessibilityAction(named: String(localized: "Copy path"), copyPath)
         .accessibilityAction(named: String(localized: "Show in Finder"), showInFinder)
         .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
+        .accessibilityActions {
+            ForEach(ScreenHandoff.liveTargets()) { member in
+                Button(String(localized: "Send to \(member.title)")) { _ = ScreenHandoff.give(clip.url, to: member) }
+            }
+        }
         .task(id: clip.url) {
             if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
                 thumbnail = cached

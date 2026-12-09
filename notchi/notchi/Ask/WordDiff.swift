@@ -12,12 +12,27 @@ nonisolated enum WordDiff {
     /// Past this many tokens a side is too long to compare cheaply, so no comparison is offered.
     static let maxTokens = 3_000
 
+    /// Han, kana and fullwidth text has no spaces between words, so each character is its own token.
+    private static func isUnspaced(_ character: Character) -> Bool {
+        character.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, 0x20000...0x2FA1F, 0xFF66...0xFF9F: return true
+            default: return false
+            }
+        }
+    }
+
     /// Words and the whitespace between them, so joining the segments rebuilds both texts exactly.
     static func tokens(_ text: String) -> [String] {
         var tokens: [String] = []
         var current = ""
         var currentIsSpace: Bool?
         for character in text {
+            if isUnspaced(character) {
+                if !current.isEmpty { tokens.append(current); current = ""; currentIsSpace = nil }
+                tokens.append(String(character))
+                continue
+            }
             let isSpace = character.isWhitespace
             if let currentIsSpace, currentIsSpace != isSpace {
                 tokens.append(current)
