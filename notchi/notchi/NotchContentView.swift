@@ -868,7 +868,7 @@ struct NotchContentView: View {
     private func ringSlot(side: NotchSide) -> some View {
         if let collapsedRingContent {
             let window = tightestWindow
-            UsageRingView(content: collapsedRingContent, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip())
+            UsageRingView(content: collapsedRingContent, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip(), paceFraction: window.flatMap { UsageMetrics.paceFraction(for: $0) })
                 .opacity(isExpanded ? 0 : 1)
                 .animation(collapsedHeaderSpriteVisibilityAnimation, value: isExpanded)
                 .frame(width: sideWidth)
