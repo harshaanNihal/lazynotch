@@ -579,8 +579,8 @@ struct NotchContentView: View {
                 HStack {
                     HStack(spacing: 8 * panelScale) {
                         if shouldShowBackButton {
-                            backButton
-                                .padding(.leading, 15 * panelScale)
+                            PanelHeaderButton(sfSymbol: "chevron.left", label: String(localized: "Back"), action: goBack)
+                                .padding(.leading, 12 * panelScale)
                         } else {
                             PanelHeaderButton(
                                 sfSymbol: isMuted ? "bell.slash" : "bell",
@@ -648,21 +648,6 @@ struct NotchContentView: View {
             PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), action: { panelManager.collapse() })
         }
         .padding(.trailing, 8)
-    }
-
-    private var backButton: some View {
-        Button(action: goBack) {
-            HStack(spacing: 5 * panelScale) {
-                Image(systemName: "chevron.left")
-                    .panelFont(size: 11, weight: .semibold)
-                Text("Back")
-                    .panelFont(size: 12, weight: .medium)
-            }
-            .foregroundColor(ThemeStore.shared.resolved.palette.bandInk.opacity(0.7))
-            .frame(minHeight: 32 * panelScale)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     private func goBack() {

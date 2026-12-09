@@ -303,7 +303,7 @@ private struct PageDots: View {
                                         .frame(width: (dot + 3) * panelScale, height: (dot + 3) * panelScale)
                                 }
                             }
-                            .frame(width: pitch * panelScale, height: 8 * panelScale)
+                            .frame(width: pitch * panelScale, height: 16 * panelScale)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -311,6 +311,8 @@ private struct PageDots: View {
                     .accessibilityAddTraits(page == current ? .isSelected : [])
                 }
             }
+            // Taller hit area without growing the row: the 16pt frame overhangs 4pt above and below.
+            .padding(.vertical, -4 * panelScale)
             Capsule()
                 .fill(NightPalette.ink.opacity(0.7))
                 .frame(
