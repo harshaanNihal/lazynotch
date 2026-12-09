@@ -142,7 +142,7 @@ struct CostDashboardView: View {
                     .panelIcon(size: 10, weight: .semibold)
                     .foregroundStyle(TerminalColors.secondaryText)
                     .frame(width: 20 * panelScale, height: 18 * panelScale)
-                    .contentShape(Rectangle())
+                    .widenHitArea(v: 1)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(prevLabel)
@@ -163,7 +163,7 @@ struct CostDashboardView: View {
                     .panelIcon(size: 10, weight: .semibold)
                     .foregroundStyle(range.canStepForward ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
                     .frame(width: 20 * panelScale, height: 18 * panelScale)
-                    .contentShape(Rectangle())
+                    .widenHitArea(v: 1)
             }
             .buttonStyle(.plain)
             .disabled(!range.canStepForward)

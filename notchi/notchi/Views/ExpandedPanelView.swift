@@ -325,7 +325,7 @@ struct ExpandedPanelView: View {
                                     tightestWindow: tightestUsageWindow,
                                     pendingConfirmation: $pendingLiveQuotaConfirmation,
                                     onOpenDetail: {
-                                        withAnimation(motionOff ? nil : .spring(response: 0.35, dampingFraction: 0.85)) {
+                                        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
                                             showingUsageDetail = true
                                         }
                                     }

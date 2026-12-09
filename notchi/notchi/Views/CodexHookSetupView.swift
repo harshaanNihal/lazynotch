@@ -43,6 +43,9 @@ struct CodexHookSetupView: View {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            copied = false
+                        }
                     }
                     .buttonStyle(CodexSetupButtonStyle())
                 }

@@ -71,6 +71,7 @@ struct SessionRowView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help(String(localized: "Remove session"))
                 .accessibilityLabel(String(localized: "Remove session"))
                 .onHover { isTrashHovered = $0 }
             }

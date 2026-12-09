@@ -100,7 +100,7 @@ struct ContextUsageRing: View {
         }
         .contentShape(Rectangle())
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) { isHovered = hovering }
+            withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { isHovered = hovering }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(usage.usedOfWindowLabel)

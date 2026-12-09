@@ -396,12 +396,8 @@ struct SetupView: View {
     }
 
     private func togglePreview(_ id: String) {
-        if reduceMotion || ThemeStore.shared.resolved.motion == .still {
+        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
             if expandedPreviews.contains(id) { expandedPreviews.remove(id) } else { expandedPreviews.insert(id) }
-        } else {
-            withAnimation(.easeInOut(duration: 0.18)) {
-                if expandedPreviews.contains(id) { expandedPreviews.remove(id) } else { expandedPreviews.insert(id) }
-            }
         }
     }
 

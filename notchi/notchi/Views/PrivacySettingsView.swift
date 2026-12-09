@@ -389,12 +389,8 @@ struct PrivacySettingsView: View {
             }
         } else {
             Button(action: {
-                if reduceMotion || ThemeStore.shared.resolved.motion == .still {
+                withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
                     showingUninstallConfirmation = true
-                } else {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        showingUninstallConfirmation = true
-                    }
                 }
             }) {
                 HStack(spacing: 6) {

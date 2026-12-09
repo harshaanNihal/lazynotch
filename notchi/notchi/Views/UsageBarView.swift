@@ -24,6 +24,7 @@ struct UsageBarView: View {
     var periodLength: TimeInterval?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var isPulsing = false
 
     init(
@@ -301,6 +302,10 @@ struct UsageBarView: View {
         }
     }
 
+    private var shouldPulse: Bool {
+        !reduceMotion && ThemeStore.shared.resolved.motion != .still && !isAnimationPaused
+    }
+
     private var recoveryButton: some View {
         Button(action: performRecoveryAction) {
             Image(systemName: "arrow.clockwise")
@@ -308,12 +313,13 @@ struct UsageBarView: View {
                 .foregroundColor(isStale ? TerminalColors.secondaryText : TerminalColors.red.opacity(0.8))
                 .opacity(isPulsing ? 0.8 : 1.0)
                 .offset(y: -1)
-                .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: isPulsing)
+                .animation(isPulsing ? .easeInOut(duration: 1.4).repeatForever(autoreverses: true) : nil, value: isPulsing)
         }
         .buttonStyle(RecoveryButtonStyle())
         .help(recoveryActionLabel)
         .accessibilityLabel(recoveryActionLabel)
-        .onAppear { isPulsing = !reduceMotion && ThemeStore.shared.resolved.motion != .still }
+        .onAppear { isPulsing = shouldPulse }
+        .onChange(of: shouldPulse) { _, active in isPulsing = active }
     }
 
     private var progressBar: some View {
