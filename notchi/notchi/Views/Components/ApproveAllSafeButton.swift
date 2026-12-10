@@ -4,6 +4,7 @@ import SwiftUI
 struct ApproveAllSafeButton: View {
     let sessionStore: SessionStore
     @Environment(\.panelScale) private var panelScale
+    @State private var isHovered = false
 
     var body: some View {
         let count = SessionStore.approvableSafePermissionSessions(from: sessionStore.sortedSessions).count
@@ -21,7 +22,7 @@ struct ApproveAllSafeButton: View {
                     Image(systemName: "checkmark.shield")
                         .panelIcon(size: 10, weight: .semibold)
                     Text("Approve \(count) read-only")
-                        .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
+                        .panelFont(size: 11, weight: isHovered ? .semibold : .medium) { $0.monospacedDigit() }
                     Text(verbatim: "⇧⌘↩")
                         .panelFont(size: 10, weight: .medium)
                         .padding(.horizontal, 4)
@@ -37,12 +38,14 @@ struct ApproveAllSafeButton: View {
                         .accessibilityHidden(true)
                 }
                 .foregroundColor(NightPalette.glowInk)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 8 * panelScale)
                 .frame(height: 24 * panelScale)
-                .background(pillShape.fill(NightPalette.glowInk.opacity(light ? 0.08 : 0.14)))
+                .background(pillShape.fill(isHovered ? NightPalette.well : .clear))
                 .contentShape(pillShape)
             }
             .buttonStyle(.plain)
+            .onHover { isHovered = $0 }
+            .padding(.leading, -8 * panelScale)
             .accessibilityLabel(String(localized: "Approve \(count) read-only"))
             .accessibilityHint(String(localized: "Shortcut: Shift Command Return"))
             .padding(.bottom, 6)

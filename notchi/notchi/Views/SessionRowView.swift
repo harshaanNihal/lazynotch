@@ -5,6 +5,8 @@ struct SessionRowView: View {
     let title: String
     let isSelected: Bool
     let isHovered: Bool
+    /// The first agent that needs you: its name is set larger and its ask gets its own line.
+    var isLead = false
     let onTap: () -> Void
     let onHover: (Bool) -> Void
     let onDelete: () -> Void
@@ -23,7 +25,7 @@ struct SessionRowView: View {
                     HStack(spacing: 6) {
                         // The name is what the eye scans for; the prompt it was given steps back.
                         Text(SessionStore.shared.displaySessionLabel(for: session))
-                            .panelFont(size: 12, weight: .semibold)
+                            .panelFont(size: leads ? 16 : 12, weight: .semibold)
                             .foregroundColor(TerminalColors.primaryText)
                             .lineLimit(1)
                             .layoutPriority(1)
@@ -42,14 +44,25 @@ struct SessionRowView: View {
                     }
 
                     if mood == .needsYou {
-                        Text(needsYouCaption)
-                            .panelFont(size: 10, weight: .medium)
-                            .foregroundColor(PetMood.needsYou.inkColor)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                        let layout = leads ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))
+                        layout {
+                            Text(PetMood.needsYou.label)
+                                .panelKicker(isNeedsYou: true)
+                                .foregroundColor(PetMood.needsYou.inkColor)
+                                .fixedSize()
+                            if let ask = needsYouAsk {
+                                Text(ask)
+                                    .panelMachineText()
+                                    .foregroundColor(PetMood.needsYou.inkColor)
+                                    .truncationMode(.tail)
+                                    .lineLimit(leads ? 2 : 1)
+                            }
+                        }
+                        .lineLimit(leads ? 3 : 1)
+                        .accessibilityElement(children: .ignore)
                     } else if let preview = session.activityPreview {
                         Text(SetupState.abbreviatingHomeInText(preview))
-                            .panelFont(size: 10)
+                            .panelMachineText()
                             .foregroundColor(TerminalColors.dimmedText)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -89,14 +102,19 @@ struct SessionRowView: View {
         .accessibilityAction(named: String(localized: "Remove session"), onDelete)
     }
 
+    private var leads: Bool { isLead && mood == .needsYou }
+
     private var mood: PetMood { PetMood(task: session.state.task, isProcessing: session.isProcessing) }
 
     /// Says what the agent needs, not only that it needs you.
-    private var needsYouCaption: String {
+    private var needsYouAsk: String? {
         guard let raw = session.pendingQuestions.first?.question.trimmingCharacters(in: .whitespacesAndNewlines),
-              !raw.isEmpty else { return PetMood.needsYou.label }
-        let ask = SetupState.abbreviatingHomeInText(raw)
-        return String(localized: "needs you · \(ask)")
+              !raw.isEmpty else { return nil }
+        return SetupState.abbreviatingHomeInText(raw)
+    }
+
+    private var needsYouCaption: String {
+        needsYouAsk.map { String(localized: "needs you · \($0)") } ?? PetMood.needsYou.label
     }
 
     private var badgeAccount: ClaudeAccount? {

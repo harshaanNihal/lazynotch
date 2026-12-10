@@ -197,7 +197,7 @@ struct QuestionPromptView: View {
         HStack(spacing: 6) {
             if let header = current.header {
                 Text(header)
-                    .panelFont(size: 11, weight: .semibold)
+                    .panelKicker()
                     .foregroundColor(accentColor)
             }
 
@@ -312,7 +312,7 @@ struct QuestionPromptView: View {
 
     private var questionText: some View {
         Text(SetupState.abbreviatingHomeInText(current.question))
-            .panelFont(size: 12, weight: .medium)
+            .modifier(QuestionTextRole(isCommand: isPermissionRequest))
             .foregroundColor(TerminalColors.primaryText)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -762,5 +762,13 @@ private struct QuestionHintShake: GeometryEffect {
                 y: 0
             )
         )
+    }
+}
+
+/// A permission request's question is a command, so it is machine text; any other question is prose.
+private struct QuestionTextRole: ViewModifier {
+    let isCommand: Bool
+    func body(content: Content) -> some View {
+        if isCommand { content.panelMachineText() } else { content.panelFont(size: 12, weight: .medium) }
     }
 }

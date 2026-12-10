@@ -6,6 +6,8 @@ struct PanelPageTabs: View {
 
     let selection: AuxPage?
     var summary: String? = nil
+    /// The Fleet page's headline; it takes the summary's place on the Fleet tab only.
+    var headline: String? = nil
     var needsYouCount: Int = 0
     let onSelect: (AuxPage?) -> Void
 
@@ -60,7 +62,16 @@ struct PanelPageTabs: View {
                 }
             }
             Spacer(minLength: 0)
-            if let summary {
+            if selection == nil, let headline {
+                Text(headline)
+                    .panelHeadline()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .layoutPriority(-1)
+                    .accessibilityAddTraits(.isHeader)
+                    .contentTransition(.numericText())
+                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: headline)
+            } else if let summary {
                 let color = Self.summaryUsesNeedsYouColor(needsYouCount: needsYouCount)
                     ? ThemeStore.shared.resolved.palette.needsYouInk
                     : TerminalColors.secondaryText
@@ -115,9 +126,12 @@ private struct PanelPageTab: View {
                 }
                 .padding(.horizontal, 10)
                 .frame(height: 22 * panelScale)
-                .background {
+                .overlay(alignment: .bottom) {
                     if isSelected {
-                        tabShape.fill(NightPalette.well).matchedGeometryEffect(id: "well", in: namespace)
+                        Capsule().fill(TerminalColors.secondaryText)
+                            .frame(height: 1.5 * panelScale)
+                            .padding(.horizontal, 10)
+                            .matchedGeometryEffect(id: "underline", in: namespace)
                     }
                 }
                 .contentShape(tabShape)

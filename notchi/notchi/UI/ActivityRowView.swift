@@ -29,7 +29,7 @@ struct ActivityRowView: View {
 
             if let description = event.description {
                 Text(SetupState.abbreviatingHomeInText(description))
-                    .panelFont(size: 12) { $0.italic() }
+                    .panelMachineText()
                     .foregroundColor(TerminalColors.dimmedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -71,7 +71,7 @@ struct ActivityRowView: View {
     private var statusLabel: some View {
         let isSuccess = event.status == .success
         return Text(isSuccess ? String(localized: "Completed") : String(localized: "Failed"))
-            .panelFont(size: 12)
+            .panelKicker()
             .foregroundColor(isSuccess ? TerminalColors.secondaryText : TerminalColors.red)
     }
 }
