@@ -23,6 +23,7 @@ struct PlannerNotesView: View {
                 font: resolved.typography.nsFont(size: 13 * PanelTypography.fontScale(panelScale: panelScale)),
                 textColor: NSColor(TerminalColors.primaryText),
                 linkColor: NSColor(TerminalColors.secondaryText),
+                isLightAppearance: ChartPalette.isLight(resolved.palette),
                 accessibilityLabel: String(localized: "Notes"),
                 onCommandReturn: convertLineToTask,
                 onSendLine: sendLineToAgent,
@@ -48,7 +49,7 @@ struct PlannerNotesView: View {
                 .padding(.horizontal, 11)
                 .padding(.bottom, 6)
         }
-            .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
+            .background(RoundedRectangle(cornerRadius: themedRadius(6)).fill(TerminalColors.subtleBackground))
             .onChange(of: notes.text) { _, _ in
                 failedHint = nil
                 if !dispatch.isSending { sentFromNotes = false }

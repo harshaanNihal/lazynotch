@@ -140,9 +140,9 @@ struct DayStripView: View {
         } label: {
             Capsule()
                 .fill(NightPalette.well)
-                .overlay(Capsule().strokeBorder(NightPalette.slate.opacity(isPast ? 0.55 : 1), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(isPast ? NightPalette.slateDeep : NightPalette.slate, lineWidth: 1))
                 .frame(width: capsuleWidth, height: capsuleHeight)
-                .contentShape(Rectangle().inset(by: -2))
+                .contentShape(Rectangle().inset(by: -6))
         }
         .buttonStyle(.plain)
         .help(span.event.title)
@@ -158,32 +158,35 @@ struct DayStripView: View {
             nil
         }
 
-        let startWidth = measuredLabelWidth(layout.startLabel, weight: .medium)
-        let endWidth = measuredLabelWidth(layout.endLabel, weight: .medium)
+        let activeWidth = activeCenter.map { measuredLabelWidth($0.text, weight: .semibold) } ?? 0
         let placement: DayStripLayout.CenterLabelPlacement? = activeCenter.map { center in
             DayStripLayout.placeCenterLabel(
                 markerX: center.markerX,
-                labelWidth: measuredLabelWidth(center.text, weight: .semibold),
-                startWidth: startWidth,
-                endWidth: endWidth,
+                labelWidth: activeWidth,
+                startWidth: 0,
+                endWidth: 0,
                 totalWidth: width,
                 minGap: 6 * panelScale
             )
         }
+        let minGap = 6 * panelScale
 
         return ZStack(alignment: .leading) {
-            HStack {
-                Text(layout.startLabel)
+            ForEach(layout.hourTicks) { tick in
+                let tickWidth = measuredLabelWidth(tick.label, weight: .medium)
+                let tickX: CGFloat = tick.hour == 24
+                    ? max(0, width - tickWidth)
+                    : min(max(0, tick.x - tickWidth / 2), max(0, width - tickWidth))
+                let overlapsActive: Bool = if let placement {
+                    tickX + tickWidth + minGap > placement.x && tickX < placement.x + min(activeWidth, width) + minGap
+                } else {
+                    false
+                }
+                Text(tick.label)
                     .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
                     .foregroundColor(TerminalColors.dimmedText)
-                    .opacity(placement?.showsStart ?? true ? 1 : 0)
-
-                Spacer(minLength: 0)
-
-                Text(layout.endLabel)
-                    .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .opacity(placement?.showsEnd ?? true ? 1 : 0)
+                    .opacity(overlapsActive ? 0 : 1)
+                    .offset(x: tickX)
             }
 
             if let activeCenter, let placement {
@@ -192,11 +195,11 @@ struct DayStripView: View {
                     .foregroundColor(activeCenter.isNow ? NightPalette.glowInk : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(maxWidth: max(0, width), alignment: .leading)
+                    .frame(maxWidth: max(0, width - placement.x), alignment: .leading)
                     .offset(x: placement.x)
             }
         }
-        .frame(width: width, alignment: .leading)
+        .frame(width: width, height: 14 * panelScale, alignment: .leading)
     }
 
     private func measuredLabelWidth(_ text: String, weight: NSFont.Weight) -> CGFloat {

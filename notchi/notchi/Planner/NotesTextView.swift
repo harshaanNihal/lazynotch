@@ -22,6 +22,7 @@ struct NotesTextView: NSViewRepresentable {
     let font: NSFont
     let textColor: NSColor
     let linkColor: NSColor
+    var isLightAppearance: Bool = false
     let accessibilityLabel: String
     var onCommandReturn: (_ caret: Int) -> NotesCommandReturn
     var onSendLine: (_ caret: Int) -> NotesCommandReturn = { _ in .ignored }
@@ -35,6 +36,7 @@ struct NotesTextView: NSViewRepresentable {
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
+        scrollView.appearance = NSAppearance(named: isLightAppearance ? .aqua : .darkAqua)
 
         // TextKit 1, since the ticks read line geometry from the layout manager.
         let textView = CommandReturnTextView(usingTextLayoutManager: false)
@@ -52,6 +54,7 @@ struct NotesTextView: NSViewRepresentable {
         textView.onCommandReturn = { [weak coordinator = context.coordinator] in coordinator?.commandReturn() ?? false }
         textView.onSendLine = { [weak coordinator = context.coordinator] in coordinator?.commandReturn(sendsLine: true) ?? false }
         textView.setAccessibilityLabel(accessibilityLabel)
+        textView.setAccessibilityHelp(String(localized: "Press Command Return to turn a line into a task, or Shift Command Return to send a line to an agent."))
         textView.string = text
         scrollView.documentView = textView
 
@@ -75,6 +78,7 @@ struct NotesTextView: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
+        scrollView.appearance = NSAppearance(named: isLightAppearance ? .aqua : .darkAqua)
         guard let textView = coordinator.textView else { return }
         if textView.string != text {
             let selection = textView.selectedRange()
@@ -147,10 +151,14 @@ struct NotesTextView: NSViewRepresentable {
                 let glyphs = layoutManager.glyphRange(forCharacterRange: lastChar, actualCharacterRange: nil)
                 let rect = layoutManager.boundingRect(forGlyphRange: glyphs, in: container)
                 let origin = textView.textContainerOrigin
+                let visibleY = rect.midY + origin.y - clip.bounds.minY
+                guard visibleY >= 0, visibleY <= clip.bounds.height else { return nil }
+                let rawX = rect.maxX + origin.x - clip.bounds.minX
+                let clampedX = min(rawX, max(0, clip.bounds.width - 18))
                 return NotesTaskTick(
                     id: linked.reminderId,
                     title: linked.title,
-                    point: CGPoint(x: rect.maxX + origin.x - clip.bounds.minX, y: rect.midY + origin.y - clip.bounds.minY)
+                    point: CGPoint(x: clampedX, y: visibleY)
                 )
             }
             guard ticks != lastTicks else { return }

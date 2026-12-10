@@ -18,8 +18,21 @@ final class DayHeadlineTests: XCTestCase {
     }
 
     func testAllDayAndPastEventsAreIgnored() {
-        let events = [event("Holiday", start: -3600, length: 86_400, allDay: true)]
-        XCTAssertEqual(DayHeadline.resolve(events: events, now: now), .clear)
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let dayStart = cal.startOfDay(for: now)
+        let dayEnd = cal.date(byAdding: .day, value: 1, to: dayStart)!
+        let explicitAllDay = event("Holiday", start: -3600, length: 86_400, allDay: true)
+        let implicitMidnightMarker = PlannerEvent(
+            id: "midnight", calendarItemIdentifier: "midnight", title: "GAIL: Earned Media Talk",
+            start: dayStart, end: dayStart, isAllDay: false, color: nil
+        )
+        let implicitFullDaySpan = PlannerEvent(
+            id: "span", calendarItemIdentifier: "span", title: "Conference",
+            start: dayStart, end: dayEnd, isAllDay: false, color: nil
+        )
+        XCTAssertEqual(DayHeadline.resolve(events: [explicitAllDay], now: now, calendar: cal), .clear)
+        XCTAssertEqual(DayHeadline.resolve(events: [implicitMidnightMarker, implicitFullDaySpan], now: now, calendar: cal), .clear)
     }
 
     func testDayWhoseEventsAreOverIsFinishedNotClear() {

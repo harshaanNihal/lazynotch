@@ -22,6 +22,7 @@ struct CostDashboardView: View {
     @FocusState private var chartFocused: Bool
     @State private var settledRange: CostRange?
     @State private var activeSweep: CostChartSweep?
+    @State private var statRowWidth: CGFloat = 378
 
     private var isSweeping: Bool {
         CostChartSweep.supportsSweep(style: ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
@@ -46,7 +47,7 @@ struct CostDashboardView: View {
             }
             if let report {
                 statsRow(report)
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
                     if Self.isEmpty(report) {
                         Text(Self.emptyRangeMessage(range: range, now: now, calendar: calendar))
                             .panelFont(size: 11)
@@ -69,7 +70,7 @@ struct CostDashboardView: View {
                         Text("Some models lack pricing, so cost is partial")
                             .panelFont(size: 10)
                             .foregroundStyle(TerminalColors.secondaryText)
-                            .padding(.bottom, -9)
+                            .padding(.bottom, -6 * panelScale)
                     }
                 }
             } else {
@@ -139,10 +140,10 @@ struct CostDashboardView: View {
                 Image(systemName: "chevron.left")
                     .panelIcon(size: 10, weight: .semibold)
                     .foregroundStyle(TerminalColors.secondaryText)
-                    .frame(width: 20 * panelScale, height: 18 * panelScale)
-                    .widenHitArea(v: 1)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(prevLabel)
 
             let periodText = Self.periodLabel(range: range, now: now, calendar: calendar)
@@ -160,16 +161,16 @@ struct CostDashboardView: View {
                 Image(systemName: "chevron.right")
                     .panelIcon(size: 10, weight: .semibold)
                     .foregroundStyle(range.canStepForward ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
-                    .frame(width: 20 * panelScale, height: 18 * panelScale)
-                    .widenHitArea(v: 1)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .disabled(!range.canStepForward)
             .accessibilityLabel(nextLabel)
 
             Spacer(minLength: 0)
         }
-        .frame(height: 18 * panelScale)
+        .frame(height: 24 * panelScale)
     }
 
     private static func rangeKindTitle(_ kind: CostRange.Kind) -> String {
@@ -196,22 +197,21 @@ struct CostDashboardView: View {
         let items = Self.statItems(r, selected: currentEntry(r), range: range, now: now, calendar: calendar)
         let peerValues = sizingPeerReports.flatMap { Self.cachedSizingValueSets($0, range: range, now: now, calendar: calendar) }
         let weights = range.showsToday ? Self.pairedColumnWeights : Self.singleColumnWeights
-        GeometryReader { geo in
-            let available = geo.size.width - Self.statSpacing * CGFloat(items.count - 1)
-            let widths = Array(weights.prefix(items.count)).map { $0 * available }
-            let valueSize = Self.fittedValueFontSize(
-                valueSets: Self.cachedSizingValueSets(r, range: range, now: now, calendar: calendar) + peerValues,
-                widths: widths,
-                scale: panelScale
-            )
-            HStack(alignment: .top, spacing: Self.statSpacing) {
-                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                    stat(item.title, item.value, subtitle: item.subtitle, valueSize: valueSize)
-                        .frame(width: widths[index], alignment: .leading)
-                }
+        let available = max(0, statRowWidth - Self.statSpacing * CGFloat(items.count - 1))
+        let widths = Array(weights.prefix(items.count)).map { $0 * available }
+        let valueSize = Self.fittedValueFontSize(
+            valueSets: Self.cachedSizingValueSets(r, range: range, now: now, calendar: calendar) + peerValues,
+            widths: widths,
+            scale: panelScale
+        )
+        HStack(alignment: .top, spacing: Self.statSpacing) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                stat(item.title, item.value, subtitle: item.subtitle, valueSize: valueSize)
+                    .frame(width: widths[index], alignment: .leading)
             }
         }
-        .frame(height: scaledStatRowHeight)
+        .frame(maxWidth: .infinity, minHeight: scaledStatRowHeight, alignment: .topLeading)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { statRowWidth = $0 }
     }
 
     private static let statRowHeight: CGFloat = 40
@@ -229,7 +229,7 @@ struct CostDashboardView: View {
     private struct ValueSetsKey: Hashable {
         let provider: CostProvider
         let range: CostRange
-        let now: Date
+        let todayStart: Date
         let calendarID: Calendar.Identifier
         let timeZoneID: String
         let entryCount: Int
@@ -244,8 +244,9 @@ struct CostDashboardView: View {
     /// is main-thread work in the gesture path, so build them once per report.
     @MainActor
     private static func cachedSizingValueSets(_ r: DailyCostReport, range: CostRange, now: Date, calendar: Calendar) -> [[String]] {
+        let todayStart = calendar.startOfDay(for: now)
         let key = ValueSetsKey(
-            provider: r.provider, range: range, now: now, calendarID: calendar.identifier,
+            provider: r.provider, range: range, todayStart: todayStart, calendarID: calendar.identifier,
             timeZoneID: calendar.timeZone.identifier, entryCount: r.entries.count, windowCost: r.windowCostUSD,
             windowTokens: r.windowTokens, lastEntryRequests: r.entries.last?.requestCount ?? 0)
         if let cached = valueSetsCache[key] { return cached }
@@ -415,8 +416,8 @@ struct CostDashboardView: View {
     }
 
     private static let tooltipRowHeight: CGFloat = 12
-    private static let tooltipRowSpacing: CGFloat = 3
-    private static let tooltipVerticalPadding: CGFloat = 5
+    private static let tooltipRowSpacing: CGFloat = 2
+    private static let tooltipVerticalPadding: CGFloat = 4
 
     private func tooltipTitle(for entry: DailyCostReport.DayEntry, granularity: CostGranularity) -> String {
         switch granularity {
@@ -449,24 +450,31 @@ struct CostDashboardView: View {
     }
 
     private func tooltip(title: String, rows: [(color: Color, label: String)]) -> some View {
-        VStack(alignment: .leading, spacing: Self.tooltipRowSpacing) {
+        let shownRows = Array(rows.prefix(4))
+        return VStack(alignment: .leading, spacing: Self.tooltipRowSpacing * panelScale) {
             Text(title)
                 .panelFont(size: 10, weight: .semibold)
                 .foregroundStyle(TerminalColors.secondaryText)
                 .lineLimit(1)
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 4) {
-                    Circle().fill(row.color).frame(width: 6, height: 6)
+            ForEach(Array(shownRows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 4 * panelScale) {
+                    Circle().fill(row.color).frame(width: 6 * panelScale, height: 6 * panelScale)
                     Text(row.label)
-                        .panelFont(size: 10)
+                        .panelFont(size: 10) { $0.monospacedDigit() }
                         .foregroundStyle(TerminalColors.primaryText)
                         .lineLimit(1)
                 }
-                .frame(height: Self.tooltipRowHeight)
+                .frame(minHeight: Self.tooltipRowHeight * panelScale)
+            }
+            if rows.count > shownRows.count {
+                Text(String(localized: "+\(rows.count - shownRows.count) more"))
+                    .panelFont(size: 10) { $0.monospacedDigit() }
+                    .foregroundStyle(TerminalColors.secondaryText)
+                    .lineLimit(1)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, Self.tooltipVerticalPadding)
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, Self.tooltipVerticalPadding * panelScale)
         .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(NightPalette.well))
         .allowsHitTesting(false)
     }
@@ -538,6 +546,13 @@ struct CostDashboardView: View {
         .chartLegend(.hidden)
         .animation(Motion.select(motionStyle, reduceMotion: reduceMotion), value: selected)
         .frame(height: scaledChartHeight)
+        .overlay {
+            if chartFocused {
+                RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
+                    .strokeBorder(NightPalette.ink.opacity(0.45), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+        }
         .focusable()
         .focused($chartFocused)
         .onKeyPress(.leftArrow) { step(by: -1, in: r); return .handled }

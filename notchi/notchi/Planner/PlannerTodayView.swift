@@ -15,10 +15,18 @@ struct PlannerTodayView: View {
     var body: some View {
         TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
             let now = context.date
+            let timeline = TodayTimeline.build(
+                events: store.calendarAccess == .granted ? store.events : [],
+                tasks: store.remindersAccess == .granted ? store.tasks : [],
+                now: now
+            )
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12 * panelScale) {
                     masthead(now: now)
-                    if store.calendarAccess == .granted,
+                    if store.calendarAccess == .granted, !timeline.allDayEvents.isEmpty {
+                        allDayLine(events: timeline.allDayEvents)
+                    }
+                    if (store.calendarAccess == .granted || store.remindersAccess == .granted),
                        DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {
                         DayStripView(
                             events: store.events,
@@ -27,8 +35,7 @@ struct PlannerTodayView: View {
                             onSelectEvent: store.openInCalendar
                         )
                     }
-                    calendarSection(now: now)
-                    remindersSection(now: now)
+                    todaySection(timeline: timeline, now: now)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -77,58 +84,76 @@ struct PlannerTodayView: View {
         }
     }
 
-    @ViewBuilder
-    private func calendarSection(now: Date) -> some View {
-        if store.calendarAccess == .granted, !store.events.isEmpty {
-            let highlightedId = Self.highlightedEventID(events: store.events, now: now)
-            VStack(alignment: .leading, spacing: 2) {
-                PlannerSectionHeader(title: "Calendar")
-                ForEach(store.events) { event in
-                    PlannerEventRow(event: event, now: now, isHighlighted: event.id == highlightedId) {
-                        store.openInCalendar(event)
+    private func allDayLine(events: [PlannerEvent]) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
+            Text("All day")
+                .panelKicker()
+                .layoutPriority(1)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6 * panelScale) {
+                    ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
+                        if index > 0 {
+                            Text("·")
+                                .panelFont(size: 11)
+                                .foregroundColor(TerminalColors.dimmedText)
+                                .accessibilityHidden(true)
+                        }
+                        AllDayEventLink(event: event) {
+                            store.openInCalendar(event)
+                        }
                     }
                 }
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
+        .padding(.horizontal, 6)
     }
 
-    private static func highlightedEventID(events: [PlannerEvent], now: Date) -> String? {
-        let timed = events.filter { !$0.isAllDay && $0.end > now }
-        if let current = timed.filter({ $0.start <= now }).min(by: { $0.start < $1.start }) {
-            return current.id
-        }
-        guard let next = timed.min(by: { $0.start < $1.start }),
-              next.start.timeIntervalSince(now) <= DayHeadline.countdownLimit
-        else { return nil }
-        return next.id
-    }
-
-    private func remindersSection(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            PlannerSectionHeader(title: "Reminders") {
+    private func todaySection(timeline: TodayTimeline, now: Date) -> some View {
+        let highlightedId = Self.highlightedEventID(events: store.events, now: now)
+        return VStack(alignment: .leading, spacing: 2 * panelScale) {
+            PlannerSectionHeader(title: "Today") {
                 if store.remindersAccess == .granted {
                     Button(action: store.openReminders) {
                         Image(systemName: "arrow.up.right")
                             .panelIcon(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
-                            .frame(width: 20 * panelScale, height: 20 * panelScale, alignment: .trailing)
+                            .frame(width: 24 * panelScale, height: 24 * panelScale, alignment: .trailing)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .accessibilityLabel(String(localized: "Open Reminders"))
+                }
+            }
+
+            if !timeline.timedItems.isEmpty {
+                ForEach(timeline.timedBeforeNow) { item in
+                    timelineRow(item, now: now, highlightedEventID: highlightedId)
+                }
+                NowDividerRow(now: now)
+                ForEach(timeline.timedAfterNow) { item in
+                    timelineRow(item, now: now, highlightedEventID: highlightedId)
+                }
+            }
+
+            if !timeline.anytimeTasks.isEmpty {
+                Text("Anytime")
+                    .panelKicker()
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, 6)
+                    .padding(.top, timeline.timedItems.isEmpty ? 2 * panelScale : 6 * panelScale)
+                    .padding(.bottom, 2 * panelScale)
+                ForEach(timeline.anytimeTasks) { task in
+                    PlannerTaskRow(task: task, now: now, showsTimeColumn: false, isPast: task.isCompleted) {
+                        store.toggleTask(id: task.id)
+                    }
                 }
             }
 
             switch store.remindersAccess {
             case .granted:
-                if store.tasks.isEmpty {
+                if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty {
                     PlannerEmptyLabel(text: "Nothing due")
-                } else {
-                    ForEach(store.tasks) { task in
-                        PlannerTaskRow(task: task, now: now) {
-                            store.toggleTask(id: task.id)
-                        }
-                    }
                 }
                 addTaskField
                 if let hint = addFailure ?? parsedDueHint ?? addedConfirmation {
@@ -154,6 +179,36 @@ struct PlannerTodayView: View {
         }
     }
 
+    @ViewBuilder
+    private func timelineRow(_ item: TodayTimeline.TimedItem, now: Date, highlightedEventID: String?) -> some View {
+        switch item {
+        case .event(let event, let isPast):
+            PlannerEventRow(
+                event: event,
+                now: now,
+                isPast: isPast,
+                isHighlighted: event.id == highlightedEventID
+            ) {
+                store.openInCalendar(event)
+            }
+        case .reminder(let task, _, let isPast):
+            PlannerTaskRow(task: task, now: now, showsTimeColumn: true, isPast: isPast) {
+                store.toggleTask(id: task.id)
+            }
+        }
+    }
+
+    private static func highlightedEventID(events: [PlannerEvent], now: Date) -> String? {
+        let timed = events.filter { !$0.isEffectivelyAllDay(on: now) && $0.end > now }
+        if let current = timed.filter({ $0.start <= now }).min(by: { $0.start < $1.start }) {
+            return current.id
+        }
+        guard let next = timed.min(by: { $0.start < $1.start }),
+              next.start.timeIntervalSince(now) <= DayHeadline.countdownLimit
+        else { return nil }
+        return next.id
+    }
+
     private var addTaskField: some View {
         HStack(spacing: 8) {
             Image(systemName: "plus")
@@ -173,7 +228,7 @@ struct PlannerTodayView: View {
                 }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 5)
+        .padding(.vertical, 4 * panelScale)
     }
 
     @ViewBuilder
@@ -187,18 +242,13 @@ struct PlannerTodayView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
         } else if store.tasks.contains(where: { !$0.isCompleted && $0.due != nil }) {
-            Button(action: wrapUp) {
-                HStack(spacing: 5) {
-                    Image(systemName: "arrow.turn.down.right")
-                        .panelIcon(size: 10)
-                    Text("Move unfinished to tomorrow")
-                        .panelFont(size: 11)
-                }
-                .foregroundColor(TerminalColors.secondaryText)
-                .widenHitArea(h: 6, v: 5)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Move unfinished to tomorrow"))
+            PanelTextAction(
+                title: "Move unfinished to tomorrow",
+                icon: "arrow.turn.down.right",
+                role: .quiet,
+                size: .small,
+                action: wrapUp
+            )
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
         }
@@ -267,21 +317,75 @@ struct PlannerTodayView: View {
     }
 }
 
+private struct AllDayEventLink: View {
+    let event: PlannerEvent
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(event.title)
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                .underline(isHovered)
+                .lineLimit(1)
+                .widenHitArea(h: 2, v: 6)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isHovered = $0 }
+        .help(String(localized: "Open in Calendar"))
+    }
+}
+
+private struct NowDividerRow: View {
+    let now: Date
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        HStack(spacing: 6 * panelScale) {
+            Text("now")
+                .panelFont(size: 10, weight: .semibold)
+                .foregroundColor(NightPalette.glowInk)
+            Text(now, format: .dateTime.hour().minute())
+                .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+                .foregroundColor(NightPalette.glowInk)
+            Rectangle()
+                .fill(NightPalette.glowInk.opacity(0.35))
+                .frame(height: 1)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4 * panelScale)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "now"))
+        .accessibilityValue(now.formatted(date: .omitted, time: .shortened))
+    }
+}
+
 private struct PlannerEventRow: View {
     let event: PlannerEvent
     let now: Date
+    let isPast: Bool
     let isHighlighted: Bool
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
 
-    private var isPast: Bool { event.end < now }
+    private var isInProgress: Bool {
+        !event.isAllDay && event.start <= now && event.end > now
+    }
 
     private var showJoin: Bool {
         event.joinURL != nil
             && !event.isAllDay
             && event.end > now
             && event.start <= now.addingTimeInterval(10 * 60)
+    }
+
+    private var accessibilityStatus: String? {
+        if isInProgress { return String(localized: "happening now") }
+        if isHighlighted { return String(localized: "up next") }
+        return nil
     }
 
     var body: some View {
@@ -291,6 +395,8 @@ private struct PlannerEventRow: View {
                     Circle()
                         .fill(event.color ?? TerminalColors.secondaryText)
                         .frame(width: 6 * panelScale, height: 6 * panelScale)
+                        .frame(width: PlannerTaskRow.checkboxWidth * panelScale)
+                        .accessibilityHidden(true)
 
                     Group {
                         if event.isAllDay {
@@ -300,7 +406,7 @@ private struct PlannerEventRow: View {
                         }
                     }
                     .panelFont(size: 11, transform: { $0.monospacedDigit() })
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .foregroundColor(isPast ? TerminalColors.dimmedText : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .frame(width: 58 * panelScale, alignment: .leading)
 
@@ -314,7 +420,7 @@ private struct PlannerEventRow: View {
 
                         Text(event.title)
                             .panelFont(size: 12)
-                            .foregroundColor(isPast ? TerminalColors.secondaryText : TerminalColors.primaryText)
+                            .foregroundColor(isPast ? TerminalColors.dimmedText : TerminalColors.primaryText)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
@@ -324,31 +430,26 @@ private struct PlannerEventRow: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
                 .background(
-                    RoundedRectangle(cornerRadius: themedRadius(5))
+                    RoundedRectangle(cornerRadius: themedRadius(6))
                         .fill(isHovered ? TerminalColors.hoverBackground : .clear)
                 )
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .help(String(localized: "Open in Calendar"))
+            .accessibilityValue(accessibilityStatus ?? "")
             .onHover { isHovered = $0 }
 
             if let joinURL = event.joinURL, showJoin {
-                Button {
+                PanelTextAction(
+                    title: "Join",
+                    icon: "video.fill",
+                    role: .normal,
+                    size: .tiny,
+                    accessibilityLabel: String(localized: "Join \(event.title)")
+                ) {
                     NSWorkspace.shared.open(joinURL)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "video.fill")
-                            .panelIcon(size: 9, weight: .semibold)
-                        Text("Join")
-                            .panelFont(size: 10, weight: .semibold)
-                    }
-                    .foregroundColor(TerminalColors.primaryText)
-                    .frame(height: 20 * panelScale)
-                    .widenHitArea(h: 6)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Join \(event.title)"))
             }
         }
     }
@@ -359,6 +460,8 @@ private struct PlannerTaskRow: View {
 
     let task: PlannerTask
     let now: Date
+    let showsTimeColumn: Bool
+    let isPast: Bool
     let onToggle: () -> Void
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -366,6 +469,8 @@ private struct PlannerTaskRow: View {
     var body: some View {
         let motion = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
         let motionAllowed = motion != nil
+        let overdue = !task.isCompleted && task.isOverdue(at: now)
+        let dimmed = task.isCompleted || isPast
 
         HStack(spacing: 8) {
             Button(action: onToggle) {
@@ -373,26 +478,34 @@ private struct PlannerTaskRow: View {
                     .panelIcon(size: 13)
                     .contentTransition(motionAllowed ? .symbolEffect(.replace) : .identity)
                     .symbolEffect(.bounce, value: motionAllowed ? task.isCompleted : false)
-                    .foregroundColor(task.isCompleted ? NightPalette.glowInk : TerminalColors.secondaryText)
-                    .frame(width: Self.checkboxWidth * panelScale, height: 22)
-                    .widenHitArea(h: 4)
+                    .foregroundColor(task.isCompleted ? NightPalette.glowInk : (dimmed ? TerminalColors.dimmedText : TerminalColors.secondaryText))
+                    .frame(width: Self.checkboxWidth * panelScale, height: 24 * panelScale)
+                    .widenHitArea(h: 5)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(task.isCompleted
                 ? String(localized: "Mark \(task.title) incomplete")
                 : String(localized: "Mark \(task.title) complete"))
+            .accessibilityValue(overdue ? String(localized: "overdue") : "")
+
+            if showsTimeColumn, let due = task.due {
+                Text(due, format: .dateTime.hour().minute())
+                    .panelFont(size: 11, transform: { $0.monospacedDigit() })
+                    .foregroundColor(dimmed ? TerminalColors.dimmedText : (overdue ? TerminalColors.primaryText : TerminalColors.secondaryText))
+                    .lineLimit(1)
+                    .frame(width: 58 * panelScale, alignment: .leading)
+            }
 
             Text(task.title)
                 .panelFont(size: 12)
                 .strikethrough(task.isCompleted, color: TerminalColors.dimmedText)
-                .foregroundColor(task.isCompleted ? TerminalColors.dimmedText : TerminalColors.primaryText)
+                .foregroundColor(dimmed ? TerminalColors.dimmedText : TerminalColors.primaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
             Spacer(minLength: 4)
 
-            if let due = task.due, !task.isCompleted {
-                let overdue = task.isOverdue(at: now)
+            if let due = task.due, !task.isCompleted, !showsTimeColumn || !Calendar.current.isDate(due, inSameDayAs: now) {
                 dueLabel(due)
                     .panelFont(size: 10, weight: overdue ? .semibold : .medium, transform: { $0.monospacedDigit() })
                     .foregroundColor(overdue ? TerminalColors.primaryText : TerminalColors.secondaryText)
@@ -400,7 +513,7 @@ private struct PlannerTaskRow: View {
             }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 1)
+        .padding(.vertical, 2 * panelScale)
         .animation(motion, value: task.isCompleted)
     }
 

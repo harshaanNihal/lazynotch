@@ -15,6 +15,21 @@ nonisolated struct PlannerEvent: Identifiable, Equatable, Sendable {
     let isAllDay: Bool
     let color: Color?
     var joinURL: URL? = nil
+
+    /// True when EventKit marks it all-day, or when a calendar encodes an all-day item as 00:00..24:00 or a 00:00 midnight marker.
+    func isEffectivelyAllDay(on day: Date, calendar: Calendar = .current) -> Bool {
+        if isAllDay { return true }
+        let dayStart = calendar.startOfDay(for: day)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(24 * 3600)
+        return Self.isImplicitAllDay(start: start, end: end, dayStart: dayStart, dayEnd: dayEnd)
+    }
+
+    static func isImplicitAllDay(start: Date, end: Date, dayStart: Date, dayEnd: Date) -> Bool {
+        if start <= dayStart && end >= dayEnd.addingTimeInterval(-60) {
+            return true
+        }
+        return start == dayStart && end == dayStart
+    }
 }
 
 nonisolated struct PlannerTask: Identifiable, Equatable, Sendable {
@@ -370,6 +385,12 @@ final class PlannerStore {
         let events = eventStore.events(matching: predicate)
             .map { event in
                 let identifier = event.calendarItemIdentifier
+                let effectivelyAllDay = event.isAllDay || PlannerEvent.isImplicitAllDay(
+                    start: event.startDate,
+                    end: event.endDate,
+                    dayStart: start,
+                    dayEnd: end
+                )
                 return PlannerEvent(
                     // Recurring occurrences share an identifier, so the start date keeps them distinct.
                     id: "\(identifier)-\(event.startDate.timeIntervalSinceReferenceDate)",
@@ -377,7 +398,7 @@ final class PlannerStore {
                     title: event.title ?? "",
                     start: event.startDate,
                     end: event.endDate,
-                    isAllDay: event.isAllDay,
+                    isAllDay: effectivelyAllDay,
                     color: event.calendar.map { Color(cgColor: $0.cgColor) },
                     joinURL: Self.joinURL(url: event.url, location: event.location, notes: event.notes)
                 )
@@ -522,7 +543,17 @@ final class PlannerStore {
         func time(_ hour: Int, _ minute: Int) -> Date {
             calendar.date(bySettingHour: hour, minute: minute, second: 0, of: dayStart) ?? dayStart
         }
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(24 * 3600)
         return [
+            PlannerEvent(
+                id: "debug-sample-allday",
+                calendarItemIdentifier: "debug-sample-allday",
+                title: "Team offsite",
+                start: dayStart,
+                end: dayEnd,
+                isAllDay: true,
+                color: nil
+            ),
             PlannerEvent(
                 id: "debug-sample-standup",
                 calendarItemIdentifier: "debug-sample-standup",

@@ -32,6 +32,7 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
         let x: CGFloat
 
         var id: Int { hour }
+        var label: String { String(format: "%02d", hour) }
     }
 
     enum Caption: Equatable, Sendable {
@@ -46,8 +47,7 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
         let showsEnd: Bool
     }
 
-    static let defaultStartHour = 9
-    static let defaultEndHour = 18
+    static let axisHours = [6, 12, 18, 24]
     /// How close the next event must be before the track between now and it is drawn.
     static let closingGapLead: TimeInterval = 15 * 60
 
@@ -133,7 +133,7 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
     ) -> Bool {
         let dayStart = calendar.startOfDay(for: now)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(24 * 3600)
-        return !timedEventsToday(from: events, dayStart: dayStart, dayEnd: dayEnd).isEmpty
+        return !timedEventsToday(from: events, dayStart: dayStart, dayEnd: dayEnd, calendar: calendar).isEmpty
             || !timedRemindersToday(from: reminders, dayStart: dayStart, dayEnd: dayEnd).isEmpty
     }
 
@@ -148,16 +148,10 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
         let dayStart = calendar.startOfDay(for: now)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(24 * 3600)
 
-        let todayEvents = timedEventsToday(from: events, dayStart: dayStart, dayEnd: dayEnd)
+        let todayEvents = timedEventsToday(from: events, dayStart: dayStart, dayEnd: dayEnd, calendar: calendar)
         let todayReminders = timedRemindersToday(from: reminders, dayStart: dayStart, dayEnd: dayEnd)
 
-        let window = computeWindow(
-            events: todayEvents,
-            reminders: todayReminders,
-            dayStart: dayStart,
-            dayEnd: dayEnd,
-            calendar: calendar
-        )
+        let window = Window(start: dayStart, end: dayEnd)
 
         let duration = window.duration
         func xPosition(for date: Date) -> CGFloat {
@@ -245,11 +239,12 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
     private static func timedEventsToday(
         from events: [PlannerEvent],
         dayStart: Date,
-        dayEnd: Date
+        dayEnd: Date,
+        calendar: Calendar
     ) -> [ClampedEvent] {
         events
             .filter { event in
-                guard !event.isAllDay else { return false }
+                guard !event.isEffectivelyAllDay(on: dayStart, calendar: calendar) else { return false }
                 if event.end > event.start {
                     return event.end > dayStart && event.start < dayEnd
                 }
@@ -284,47 +279,6 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
                 if lhs.task.title != rhs.task.title { return lhs.task.title < rhs.task.title }
                 return lhs.task.id < rhs.task.id
             }
-    }
-
-    private static func computeWindow(
-        events: [ClampedEvent],
-        reminders: [TimedReminder],
-        dayStart: Date,
-        dayEnd: Date,
-        calendar: Calendar
-    ) -> Window {
-        let defaultStart = calendar.date(bySettingHour: defaultStartHour, minute: 0, second: 0, of: dayStart)
-            ?? dayStart.addingTimeInterval(TimeInterval(defaultStartHour) * 3600)
-        let defaultEnd = calendar.date(bySettingHour: defaultEndHour, minute: 0, second: 0, of: dayStart)
-            ?? dayStart.addingTimeInterval(TimeInterval(defaultEndHour) * 3600)
-
-        let timestamps = events.flatMap { [$0.start, $0.end] } + reminders.map(\.due)
-        guard let earliest = timestamps.min(), let latest = timestamps.max() else {
-            return Window(start: defaultStart, end: defaultEnd)
-        }
-
-        let start: Date
-        if earliest < defaultStart {
-            let hourStart = calendar.dateInterval(of: .hour, for: earliest)?.start ?? earliest
-            start = max(dayStart, hourStart)
-        } else {
-            start = defaultStart
-        }
-
-        let end: Date
-        if latest > defaultEnd {
-            if latest >= dayEnd {
-                end = dayEnd
-            } else if let hourInterval = calendar.dateInterval(of: .hour, for: latest) {
-                end = latest == hourInterval.start ? latest : min(dayEnd, hourInterval.end)
-            } else {
-                end = min(dayEnd, latest)
-            }
-        } else {
-            end = defaultEnd
-        }
-
-        return Window(start: start, end: max(start, end))
     }
 
     private static func buildEventSpans(
@@ -383,11 +337,8 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
         calendar: Calendar,
         xPosition: (Date) -> CGFloat
     ) -> [HourTick] {
-        let spanHours = max(1, Int((window.duration / 3600).rounded()))
-        let stepHours = spanHours <= 12 ? 2 : 3
-
         var ticks: [HourTick] = []
-        for hourOffset in 0...24 where hourOffset % stepHours == 0 {
+        for hourOffset in axisHours {
             let candidate: Date? = if hourOffset == 24 {
                 dayEnd
             } else {
