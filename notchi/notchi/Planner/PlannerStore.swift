@@ -78,6 +78,16 @@ final class PlannerStore {
     private var reloadTask: Task<Void, Never>?
 
     private init() {
+        #if DEBUG
+        if Self.isDebugSampleEnabled {
+            calendarAccess = .granted
+            remindersAccess = .granted
+            let now = Date()
+            events = Self.debugSampleEvents(now: now)
+            tasks = Self.debugSampleTasks(now: now)
+            return
+        }
+        #endif
         calendarAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .event))
         remindersAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .reminder))
         changeObserver = NotificationCenter.default.addObserver(
@@ -265,6 +275,9 @@ final class PlannerStore {
         let completing = !tasks[index].isCompleted
         tasks[index].isCompleted = completing
         completedTasks[id] = completing ? tasks[index] : nil
+        #if DEBUG
+        if Self.isDebugSampleEnabled { return }
+        #endif
         let store = eventStore
         Task {
             let saved = await Task.detached { Self.setCompleted(completing, id: id, in: store) }.value
@@ -321,6 +334,16 @@ final class PlannerStore {
     }
 
     private func reload() async {
+        #if DEBUG
+        if Self.isDebugSampleEnabled {
+            calendarAccess = .granted
+            remindersAccess = .granted
+            let now = Date()
+            events = Self.debugSampleEvents(now: now)
+            tasks = Self.debugSampleTasks(now: now)
+            return
+        }
+        #endif
         calendarAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .event))
         remindersAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .reminder))
 
@@ -488,4 +511,83 @@ final class PlannerStore {
             .prefix(maxTasks)
             .map { $0 }
     }
+
+    #if DEBUG
+    private static var isDebugSampleEnabled: Bool {
+        ProcessInfo.processInfo.environment["NOTCHDECK_DAY_SAMPLE"] == "1"
+    }
+
+    private nonisolated static func debugSampleEvents(now: Date, calendar: Calendar = .current) -> [PlannerEvent] {
+        let dayStart = calendar.startOfDay(for: now)
+        func time(_ hour: Int, _ minute: Int) -> Date {
+            calendar.date(bySettingHour: hour, minute: minute, second: 0, of: dayStart) ?? dayStart
+        }
+        return [
+            PlannerEvent(
+                id: "debug-sample-standup",
+                calendarItemIdentifier: "debug-sample-standup",
+                title: "Standup",
+                start: time(10, 30),
+                end: time(11, 15),
+                isAllDay: false,
+                color: nil
+            ),
+            PlannerEvent(
+                id: "debug-sample-design-review",
+                calendarItemIdentifier: "debug-sample-design-review",
+                title: "Design review",
+                start: time(13, 0),
+                end: time(14, 15),
+                isAllDay: false,
+                color: nil
+            ),
+            PlannerEvent(
+                id: "debug-sample-one-on-one",
+                calendarItemIdentifier: "debug-sample-one-on-one",
+                title: "1:1",
+                start: time(16, 30),
+                end: time(17, 15),
+                isAllDay: false,
+                color: nil
+            ),
+        ]
+    }
+
+    private nonisolated static func debugSampleTasks(now: Date, calendar: Calendar = .current) -> [PlannerTask] {
+        let dayStart = calendar.startOfDay(for: now)
+        func time(_ hour: Int, _ minute: Int) -> Date {
+            calendar.date(bySettingHour: hour, minute: minute, second: 0, of: dayStart) ?? dayStart
+        }
+        return [
+            PlannerTask(
+                id: "debug-sample-task-1",
+                title: "Reply to release notes",
+                due: time(11, 30),
+                dueHasTime: true,
+                isCompleted: false
+            ),
+            PlannerTask(
+                id: "debug-sample-task-2",
+                title: "Renew the domain",
+                due: time(14, 45),
+                dueHasTime: true,
+                isCompleted: false
+            ),
+            PlannerTask(
+                id: "debug-sample-task-3",
+                title: "Book dentist",
+                due: dayStart,
+                dueHasTime: false,
+                isCompleted: false
+            ),
+            PlannerTask(
+                id: "debug-sample-task-4",
+                title: "Water the plants",
+                due: nil,
+                dueHasTime: false,
+                isCompleted: false
+            ),
+        ]
+    }
+    #endif
 }

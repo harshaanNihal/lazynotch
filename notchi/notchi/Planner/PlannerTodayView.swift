@@ -16,7 +16,7 @@ struct PlannerTodayView: View {
         TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
             let now = context.date
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     masthead(now: now)
                     if store.calendarAccess == .granted,
                        DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {
@@ -80,15 +80,27 @@ struct PlannerTodayView: View {
     @ViewBuilder
     private func calendarSection(now: Date) -> some View {
         if store.calendarAccess == .granted, !store.events.isEmpty {
+            let highlightedId = Self.highlightedEventID(events: store.events, now: now)
             VStack(alignment: .leading, spacing: 2) {
                 PlannerSectionHeader(title: "Calendar")
                 ForEach(store.events) { event in
-                    PlannerEventRow(event: event, now: now) {
+                    PlannerEventRow(event: event, now: now, isHighlighted: event.id == highlightedId) {
                         store.openInCalendar(event)
                     }
                 }
             }
         }
+    }
+
+    private static func highlightedEventID(events: [PlannerEvent], now: Date) -> String? {
+        let timed = events.filter { !$0.isAllDay && $0.end > now }
+        if let current = timed.filter({ $0.start <= now }).min(by: { $0.start < $1.start }) {
+            return current.id
+        }
+        guard let next = timed.min(by: { $0.start < $1.start }),
+              next.start.timeIntervalSince(now) <= DayHeadline.countdownLimit
+        else { return nil }
+        return next.id
     }
 
     private func remindersSection(now: Date) -> some View {
@@ -99,7 +111,7 @@ struct PlannerTodayView: View {
                         Image(systemName: "arrow.up.right")
                             .panelIcon(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
-                            .frame(width: 20 * panelScale, height: 20 * panelScale)
+                            .frame(width: 20 * panelScale, height: 20 * panelScale, alignment: .trailing)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -258,6 +270,7 @@ struct PlannerTodayView: View {
 private struct PlannerEventRow: View {
     let event: PlannerEvent
     let now: Date
+    let isHighlighted: Bool
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.panelScale) private var panelScale
@@ -291,11 +304,20 @@ private struct PlannerEventRow: View {
                     .lineLimit(1)
                     .frame(width: 58 * panelScale, alignment: .leading)
 
-                    Text(event.title)
-                        .panelFont(size: 12)
-                        .foregroundColor(isPast ? TerminalColors.secondaryText : TerminalColors.primaryText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                    HStack(spacing: 6) {
+                        if isHighlighted {
+                            Circle()
+                                .fill(NightPalette.glowInk)
+                                .frame(width: 5 * panelScale, height: 5 * panelScale)
+                                .accessibilityHidden(true)
+                        }
+
+                        Text(event.title)
+                            .panelFont(size: 12)
+                            .foregroundColor(isPast ? TerminalColors.secondaryText : TerminalColors.primaryText)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
 
                     Spacer(minLength: 0)
                 }
