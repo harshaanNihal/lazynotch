@@ -1047,7 +1047,8 @@ struct NotchContentView: View {
     }
 
     private func updateKeyboardFocus(for expanded: Bool) {
-        guard expanded, !panelManager.openedByHover,
+        guard expanded,
+              shouldTakeKeyboardFocus(reason: panelManager.openReason, setting: AppSettings.keyboardFocus()),
               let panel = NSApp.windows.first(where: { $0 is NotchPanel }) else { return }
         panel.makeKey()
     }

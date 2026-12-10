@@ -78,3 +78,23 @@ struct PulseKeysTests {
         #expect(AppSettings.doubleTapModifier(in: defaults) == .option)
     }
 }
+
+struct KeyboardFocusTests {
+    @Test func onlyADeliberateOpenTakesKeys() {
+        for mode in KeyboardFocusMode.allCases {
+            #expect(!shouldTakeKeyboardFocus(reason: .automatic, setting: mode))
+            #expect(!shouldTakeKeyboardFocus(reason: .hover, setting: mode))
+        }
+        #expect(shouldTakeKeyboardFocus(reason: .user, setting: .whenIOpenIt))
+        #expect(shouldTakeKeyboardFocus(reason: .user, setting: .always))
+        #expect(!shouldTakeKeyboardFocus(reason: .user, setting: .never))
+    }
+
+    @Test func settingDefaultsToWhenIOpenIt() {
+        let defaults = UserDefaults(suiteName: "KeyboardFocusTests")!
+        defaults.removePersistentDomain(forName: "KeyboardFocusTests")
+        #expect(AppSettings.keyboardFocus(in: defaults) == .whenIOpenIt)
+        defaults.set("never", forKey: AppSettings.keyboardFocusKey)
+        #expect(AppSettings.keyboardFocus(in: defaults) == .never)
+    }
+}
