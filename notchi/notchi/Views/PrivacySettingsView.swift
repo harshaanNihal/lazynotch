@@ -467,7 +467,7 @@ struct PrivacySettingsView: View {
             let accounts = ClaudeAccountStore.shared.accounts
             let excludedKeys = ClaudeAccountStore.excludedKeys()
             installedHookPaths = await Task.detached(priority: .utility) {
-                Uninstaller.installedHookConfigPaths(accounts: accounts, excludedKeys: excludedKeys)
+                Uninstaller.scanInstalledHookConfigPaths(accounts: accounts, excludedKeys: excludedKeys)
             }.value
         }
     }

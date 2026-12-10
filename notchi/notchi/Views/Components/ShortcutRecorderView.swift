@@ -29,7 +29,7 @@ struct ShortcutRecorderView: View {
                         .frame(width: 20 * panelScale, height: 20 * panelScale)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .help("Reset shortcut")
                 .accessibilityLabel(Text("Reset shortcut"))
             }
@@ -44,7 +44,7 @@ struct ShortcutRecorderView: View {
                     .background(buttonBackground)
                     .cornerRadius(themedRadius(6))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(Text(title))
             .accessibilityValue(buttonText)
             .accessibilityHint(Text("Press to record a new shortcut"))

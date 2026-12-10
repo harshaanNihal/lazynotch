@@ -166,7 +166,7 @@ struct ClaudeAccountSettingsView: View {
                 .frame(width: 24 * panelScale, height: 24 * panelScale)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .help(color.displayName)
         .accessibilityLabel(color.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -681,7 +681,7 @@ struct ProvidersFlock: View {
     var body: some View {
         // The five-minute boundary is re-read once a minute, only while this row is on screen.
         TimelineView(.everyMinute) { context in
-            HStack(spacing: 3 * panelScale) {
+            HStack(spacing: 4 * panelScale) {
                 ForEach(members, id: \.provider) { member in
                     creature(member, look: Self.look(for: member, now: context.date))
                 }

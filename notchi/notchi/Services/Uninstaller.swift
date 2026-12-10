@@ -298,12 +298,36 @@ struct Uninstaller {
     }
 
     /// Config files on this Mac that currently contain Notchfly hooks (abbreviated with `~`).
-    nonisolated static func installedHookConfigPaths(
+    @MainActor
+    static func installedHookConfigPaths(
         accounts: [ClaudeAccount] = ClaudeAccountStore.shared.accounts,
         excludedKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
         isClaudeHookInstalled: (URL) -> Bool = { HookInstaller.isHookInstalled(inAccount: $0) },
         isCodexInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .codex) },
         isDevinInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .devin) }
+    ) -> [String] {
+        hookConfigPaths(
+            accounts: accounts, excludedKeys: excludedKeys,
+            isClaudeHookInstalled: isClaudeHookInstalled, isCodexInstalled: isCodexInstalled, isDevinInstalled: isDevinInstalled
+        )
+    }
+
+    /// The same list with the real checks, callable off the main thread: it reads each config file.
+    nonisolated static func scanInstalledHookConfigPaths(accounts: [ClaudeAccount], excludedKeys: Set<String>) -> [String] {
+        hookConfigPaths(
+            accounts: accounts, excludedKeys: excludedKeys,
+            isClaudeHookInstalled: { HookInstaller.isHookInstalled(inAccount: $0) },
+            isCodexInstalled: { IntegrationCoordinator.shared.isInstalled(for: .codex) },
+            isDevinInstalled: { IntegrationCoordinator.shared.isInstalled(for: .devin) }
+        )
+    }
+
+    nonisolated private static func hookConfigPaths(
+        accounts: [ClaudeAccount],
+        excludedKeys: Set<String>,
+        isClaudeHookInstalled: (URL) -> Bool,
+        isCodexInstalled: () -> Bool,
+        isDevinInstalled: () -> Bool
     ) -> [String] {
         var paths: [String] = []
         for account in accounts where !excludedKeys.contains(account.key) {
