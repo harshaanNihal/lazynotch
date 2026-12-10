@@ -466,6 +466,7 @@ struct UsageDetailView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: Self.sectionSpacing) {
                     masthead
+                        .padding(.top, 8 * panelScale)
 
                     costDashboard
                         .padding(.bottom, 2)
