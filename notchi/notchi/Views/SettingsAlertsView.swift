@@ -9,6 +9,8 @@ struct SettingsAlertsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            SettingsKicker("Sound")
+
             SoundPickerView()
 
             SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
@@ -24,11 +26,11 @@ struct SettingsAlertsView: View {
                 )
             }
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            SettingsKicker("Glow")
 
             EdgeGlowSettingsView()
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            SettingsKicker("Ears")
 
             SettingsToggleRow(icon: "text.line.first.and.arrowtriangle.forward", title: "Live ears", hint: "Show agent name and status beside the notch.", isOn: liveEars, action: { liveEars.toggle() })
 

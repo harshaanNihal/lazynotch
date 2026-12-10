@@ -10,6 +10,8 @@ struct SettingsAppearanceView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             ClosedNotchPreview()
 
+            SettingsKicker("Look")
+
             SettingsNavigationRow(
                 icon: "swatchpalette",
                 title: "Theme",
@@ -26,7 +28,7 @@ struct SettingsAppearanceView: View {
 
             MascotSettingsView()
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            SettingsKicker("Visibility")
 
             SettingsToggleRow(icon: "pip.exit", title: "Show ears when no agent is running", isOn: showSpriteWhenIdle, action: { showSpriteWhenIdle.toggle() })
 
@@ -34,7 +36,7 @@ struct SettingsAppearanceView: View {
 
             SettingsToggleRow(icon: "eye.slash", title: "Hide in fullscreen apps", isOn: hideInFullscreen, action: { hideInFullscreen.toggle() })
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            SettingsKicker("Notch")
 
             NotchLayoutSettingsView()
         }
