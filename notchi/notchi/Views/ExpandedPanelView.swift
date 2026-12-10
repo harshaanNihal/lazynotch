@@ -130,6 +130,9 @@ struct ExpandedPanelView: View {
     }
 
     private var hasActivity: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["NOTCHDECK_EMPTY"] == "1" { return false }
+        #endif
         guard let session = effectiveSession else { return false }
         return !session.recentEvents.isEmpty ||
                !session.recentAssistantMessages.isEmpty ||
@@ -218,7 +221,12 @@ struct ExpandedPanelView: View {
         // Built once per pass: each read sorts the sessions and walks their git roots.
         let roster = self.roster
         let collisions = roster.activeCollisions
+        #if DEBUG
+        // `NOTCHDECK_EMPTY=1` forces the empty Fleet over live sessions, for captures.
+        let members = ProcessInfo.processInfo.environment["NOTCHDECK_EMPTY"] == "1" ? [] : roster.makeFlockMembers(collisions: collisions)
+        #else
         let members = roster.makeFlockMembers(collisions: collisions)
+        #endif
         let banners = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots)
         return GeometryReader { geometry in
             ZStack {

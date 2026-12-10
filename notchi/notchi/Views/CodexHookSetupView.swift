@@ -34,7 +34,15 @@ struct CodexHookSetupView: View {
                 }
             }
 
-            HStack(spacing: 6 * panelScale) {
+            if setup?.readiness != .approved, let command = setup?.launchCommand {
+                Text(command)
+                    .panelMachineText()
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+
+            HStack(spacing: 14 * panelScale) {
                 if setup?.readiness != .approved, let command = setup?.launchCommand {
                     Button("Open in Terminal", action: openTerminal)
                         .buttonStyle(CodexSetupButtonStyle())
@@ -69,10 +77,9 @@ struct CodexHookSetupView: View {
     private func setupStep<Content: View>(_ number: Int, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 8 * panelScale) {
             Text(number.formatted())
-                .panelFont(size: 10, weight: .semibold) { $0.monospacedDigit() }
+                .panelFont(size: 12, weight: .semibold, design: .serif)
                 .foregroundColor(TerminalColors.secondaryText)
-                .frame(width: 16 * panelScale, height: 16 * panelScale)
-                .background(TerminalColors.hoverBackground, in: Circle())
+                .frame(width: 14 * panelScale, alignment: .leading)
                 .accessibilityHidden(true)
 
             content()
@@ -127,6 +134,7 @@ struct CodexHookSetupView: View {
     }
 }
 
+/// Text-style action: no pill, underlined on hover.
 private struct CodexSetupButtonStyle: ButtonStyle {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.isEnabled) private var isEnabled
@@ -134,18 +142,15 @@ private struct CodexSetupButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .panelFont(size: 10, weight: .medium)
+            .panelFont(size: 11, weight: .semibold)
+            .underline(isHovered && isEnabled)
             .foregroundColor(TerminalColors.primaryText)
             .lineLimit(1)
-            .padding(.horizontal, 8 * panelScale)
-            .padding(.vertical, 5 * panelScale)
-            .background(
-                isHovered || configuration.isPressed ? TerminalColors.hoverBackground : TerminalColors.subtleBackground,
-                in: RoundedRectangle(cornerRadius: themedRadius(4 * panelScale), style: .continuous)
-            )
+            .padding(.vertical, 4 * panelScale)
+            .contentShape(Rectangle())
             .onHover { hovering in
                 isHovered = hovering
             }
-            .opacity(isEnabled ? 1 : 0.5)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.5)
     }
 }

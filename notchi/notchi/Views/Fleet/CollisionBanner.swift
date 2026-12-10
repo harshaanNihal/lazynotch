@@ -8,9 +8,9 @@ struct CollisionBanner: View {
     let onMute: (_ repoRoot: String) -> Void
     let onHover: () -> Void
     @Environment(\.panelScale) private var panelScale
+    @State private var showBothHovered = false
 
     var body: some View {
-        let showBothShape = RoundedRectangle(cornerRadius: themedRadius(10), style: .continuous)
         let bannerTitle = Text(MergeGuard.bannerTitle(for: collision, fileNameOnly: true))
             .panelFont(size: 11, weight: .medium)
             .foregroundColor(TerminalColors.primaryText)
@@ -39,13 +39,13 @@ struct CollisionBanner: View {
                 Text(String(localized: "Show both"))
                     .panelFont(size: 10, weight: .semibold)
                     .foregroundColor(TerminalColors.primaryText)
-                    .padding(.horizontal, 8 * panelScale)
+                    .underline(showBothHovered)
                     .frame(minHeight: 22 * panelScale)
-                    .background(showBothShape.fill(TerminalColors.primaryText.opacity(0.14)))
-                    .contentShape(showBothShape)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Show both"))
+            .onHover { showBothHovered = $0 }
+            .accessibilityLabel(String(localized: "Show both"))
             if let repoRoot = collision.repoRoot {
                 Menu {
                     muteButton(repoRoot)
