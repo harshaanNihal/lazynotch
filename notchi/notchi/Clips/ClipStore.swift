@@ -63,6 +63,11 @@ final class ClipStore {
         return result
     }
 
+    /// How many of `clips` were taken today, for the page headline.
+    nonisolated static func todayCount(_ clips: [Clip], now: Date = Date(), calendar: Calendar = .current) -> Int {
+        clips.filter { calendar.isDate($0.createdAt, inSameDayAs: now) }.count
+    }
+
     nonisolated static func relativeTime(from date: Date, to now: Date = Date()) -> String {
         let seconds = max(0, Int(now.timeIntervalSince(date)))
         if seconds < 60 { return String(localized: "now") }
@@ -74,10 +79,16 @@ final class ClipStore {
     /// Starts the live Spotlight query on the main thread. Safe to call repeatedly.
     func start() {
         guard query == nil else { return }
-        let folder = Self.screenshotFolder(
+        var folder = Self.screenshotFolder(
             defaultsLocation: UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"),
             home: NSHomeDirectory()
         )
+        #if DEBUG
+        // `NOTCHDECK_SCREENS_FOLDER=<dir>` points the page at another folder (an empty one shows the empty state), for screenshots.
+        if let override = ProcessInfo.processInfo.environment["NOTCHDECK_SCREENS_FOLDER"] {
+            folder = URL(fileURLWithPath: override, isDirectory: true)
+        }
+        #endif
 
         let metadataQuery = NSMetadataQuery()
         metadataQuery.predicate = NSPredicate(format: "kMDItemIsScreenCapture == 1")

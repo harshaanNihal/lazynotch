@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T11:21:54.286544+00:00",
-  "title": "Design System: NotchDeck",
+  "generatedAt": "2026-12-10T09:55:53.613020+00:00",
+  "title": "Design System: Notchfly",
   "extensions": {
     "colorMeta": {
       "notch-black": {
@@ -171,6 +171,18 @@
       }
     },
     "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page headlines only: New York semibold 20, Moon Ink, amber only while agents need you."
+      },
+      "machine": {
+        "displayName": "Machine",
+        "purpose": "Paths, commands, branches, file names: SF Mono 12, Mist Ink."
+      },
+      "kicker": {
+        "displayName": "Kicker",
+        "purpose": "Tracked uppercase section label, rounded semibold 10; data-bearing only; durations stay lowercase."
+      },
       "title": {
         "displayName": "Title",
         "purpose": "Tool names and row heads in the activity feed."
@@ -185,7 +197,7 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Tab pills, creature names, overflow count, guide-word summary (500)."
+        "purpose": "Quiet tab labels, creature names, overflow count, guide-word summary (500)."
       },
       "caption": {
         "displayName": "Caption",
@@ -260,12 +272,28 @@
   },
   "components": [
     {
-      "name": "Tab Pill",
+      "name": "Quiet Tabs",
       "kind": "nav",
-      "refersTo": "tab-pill",
-      "description": "Fleet / Day / Rewrite section switcher with guide words at right.",
-      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">Fleet</button><button class=\"ds-tab\">Day</button><button class=\"ds-tab\">Rewrite</button><span class=\"ds-guide ds-guide-amber\">1 needs you · 2 busy</span></div>",
-      "css": ".ds-tabs{display:flex;align-items:center;gap:2px;height:26px;width:380px;padding:0 8px;background:#0a0d1a;font-family:'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif} .ds-tab{height:22px;padding:0 10px;border:none;border-radius:9999px;background:transparent;color:#9ea6c7;font:600 11px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;cursor:pointer} .ds-tab:hover,.ds-tab:focus-visible{color:#e6e8f2;outline:none} .ds-tab-on{background:#161c36;color:#e6e8f2} .ds-guide{margin-left:auto;font:500 11px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#9ea6c7} .ds-guide-amber{color:#ffb454}"
+      "refersTo": "quiet-tab",
+      "description": "Fleet / Day / Screens section switcher: text tabs with a sliding 2pt underline (Motion.select) and guide words at right.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">Fleet</button><button class=\"ds-tab\">Day</button><button class=\"ds-tab\">Screens</button><span class=\"ds-guide ds-guide-amber\">1 needs you · 2 busy</span></div>",
+      "css": ".ds-tabs{display:flex;align-items:center;gap:18px;width:380px;padding:0 12px;background:#0a0d1a;font-family:'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif} .ds-tab{padding:5px 0;border:none;border-bottom:2px solid transparent;background:transparent;color:#9ea6c7;font:600 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;cursor:pointer;transition:border-color .2s} .ds-tab:hover,.ds-tab:focus-visible{color:#e6e8f2;outline:none} .ds-tab-on{color:#e6e8f2;border-bottom-color:#e6e8f2} .ds-guide{margin-left:auto;font:500 11px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#9ea6c7} .ds-guide-amber{color:#ffb454}"
+    },
+    {
+      "name": "Text Action",
+      "kind": "button",
+      "refersTo": "text-action",
+      "description": "The one text button: semibold, no pill, underline on hover; roles normal, quiet, alive, destructive, needs-you.",
+      "html": "<div class=\"ds-acts\"><button class=\"ds-act\">Open</button><button class=\"ds-act ds-quiet\">Later</button><button class=\"ds-act ds-alive\">Allow</button><button class=\"ds-act ds-bad\">Remove all hooks</button></div>",
+      "css": ".ds-acts{display:flex;gap:16px;padding:12px;background:#0a0d1a} .ds-act{background:none;border:none;padding:5px 4px;font:600 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#e6e8f2;cursor:pointer} .ds-act:hover,.ds-act:focus-visible{text-decoration:underline;outline:none} .ds-quiet{color:#9ea6c7} .ds-quiet:hover{color:#e6e8f2} .ds-alive{color:#e9f7a1} .ds-bad{color:#ff4d4d}"
+    },
+    {
+      "name": "Masthead Type",
+      "kind": "custom",
+      "refersTo": "headline",
+      "description": "Headline, data kicker and machine text together. Duration stays lowercase in the kicker.",
+      "html": "<div class=\"ds-mast\"><div class=\"ds-k\">Session<span>0m</span></div><h1>2 agents need you</h1><code>~/workspace/notchi · main</code></div>",
+      "css": ".ds-mast{width:380px;padding:12px;background:#0a0d1a} .ds-k{font:600 10px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#9ea6c7} .ds-k span{text-transform:none;letter-spacing:.09em;font-variant-numeric:tabular-nums} .ds-mast h1{margin:4px 0;font:600 20px 'New York', ui-serif, Georgia, serif;color:#ffb454} .ds-mast code{font:400 12px 'SF Mono', ui-monospace, Menlo, monospace;color:#9ea6c7}"
     },
     {
       "name": "Glow Pet",
@@ -295,19 +323,19 @@
       "name": "Panel Ground",
       "kind": "card",
       "refersTo": "",
-      "description": "Expanded panel background: pure black under the notch fading into the night field.",
+      "description": "Expanded panel background: pure black under the notch, a halved lift (Night Lift pulled halfway to the mid tone) into the night field.",
       "html": "<div class=\"ds-panel\"></div>",
       "css": ".ds-panel{width:300px;height:300px;border-radius:0 0 24px 24px;background:linear-gradient(to bottom,#000 0%,#000 8%,#141a33 20%,#0a0d1a 55%,#05060c 100%);box-shadow:0 0 6px rgba(0,0,0,0.7)}"
     }
   ],
   "narrative": {
     "northStar": "The Firefly Jar",
-    "overview": "Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.\n\nThe system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the type is SF Pro Rounded throughout, so the chrome shares the creatures' soft silhouette. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.",
+    "overview": "Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.\n\nThe system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the chrome type is SF Pro Rounded, so it shares the creatures' soft silhouette; each page gets a New York headline and machine text sets in SF Mono. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.",
     "keyCharacteristics": [
       "Pure black band under the notch fading into a night-blue field.",
       "One creature per agent session; mood is colour, glow, eyes and height.",
       "Lime means alive, amber means needs you, slate means resting or done.",
-      "SF Pro Rounded everywhere, tabular numerals for times and costs.",
+      "Rounded for UI, New York for page headlines, SF Mono for machine text; tabular numerals for times and costs.",
       "Depth is glow, not elevation."
     ],
     "rules": [
@@ -340,21 +368,35 @@
         "name": "The Length Is Time Rule",
         "body": "A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%.",
         "section": "elevation"
+      },
+      {
+        "name": "The Needs-You Headline Rule",
+        "body": "The Fleet headline is Needs-You Amber only while agents need you; otherwise Moon Ink.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lowercase Duration Rule",
+        "body": "Durations stay lowercase inside kickers (\"0m\", \"13h\", \"6d ago\"), so a unit never reads as millions or months.",
+        "section": "typography"
       }
     ],
     "dos": [
       "Do carry agent state on the creature (colour, glow, eyes, size, height), not on a separate dot or badge row.",
       "Do keep the top of every notch surface pure black (#000000) and let the night field start below it.",
       "Do use Firefly Lime for anything alive or running and slate for anything resting or finished.",
-      "Do use SF Pro Rounded for every panel string, with tabular numerals for times, counts and costs.",
-      "Do hold creatures still under Reduce Motion."
+      "Do use rounded for UI, serif for headlines, mono for machine text, with tabular numerals for times, counts and costs.",
+      "Do hold creatures still under Reduce Motion.",
+      "Do separate content by space and kickers, and draw every text button as PanelTextAction.",
+      "Do keep a kicker only when it carries data: the Day dateline, Session meta and the Usage window. The owner waived the \"kicker above a heading\" ban for these (2026-12)."
     ],
     "donts": [
       "Don't use amber, or any near-amber, for anything other than an agent that needs you.",
       "Don't draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.",
       "Don't use pure white or neutral grey text; use Moon Ink and Mist Ink.",
-      "Don't separate panel content with borders or cards; separate by tone.",
-      "Don't bring back the retired pixel mascots or grass island."
+      "Don't separate panel content with borders, cards, pills, wells or card grids; separate by space, kickers and tone.",
+      "Don't bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.",
+      "Don't add an eyebrow that only restates its headline; the waiver covers data-bearing kickers only.",
+      "Don't uppercase a duration or unit inside a kicker."
     ]
   }
 }

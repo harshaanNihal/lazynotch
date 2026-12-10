@@ -266,14 +266,30 @@ private struct SessionFeedHeader: View {
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            kicker
+            Text(sessionStore.displaySessionLabel(for: session))
+                .panelHeadline()
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityAddTraits(.isHeader)
+            meta
+        }
+    }
+
+    /// Provider · project · elapsed, minute by minute.
+    private var kicker: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
+            let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
+            let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
+            PanelKickerLine(head: [session.provider.displayName, session.projectName].joined(separator: " · "), detail: " · " + shown)
+                .lineLimit(1)
+        }
+    }
+
+    private var meta: some View {
         HStack {
-            MorphingText(
-                text: sessionStore.displaySessionLabel(for: session),
-                fontSize: 11,
-                fontWeight: .medium,
-                color: TerminalColors.secondaryText
-            )
-            .layoutPriority(1)
             if showGitBranchAndPullRequest, let branch = session.gitBranch {
                 GitBranchLabel(branch: branch)
                 if let pullRequest = session.gitPullRequest {
@@ -289,9 +305,6 @@ private struct SessionFeedHeader: View {
                 Text(label)
                     .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
                     .foregroundColor(NightPalette.glowInk)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
                     .lineLimit(1)
                     .fixedSize()
                     .accessibilityLabel(label)
@@ -314,11 +327,7 @@ private struct SessionFeedHeader: View {
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder, isDirectory: true)])
                 } label: {
                     Text(diffSummary.badgeText)
-                        .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(diffBadgeShape.fill(NightPalette.well))
+                        .panelMachineText()
                         .contentShape(diffBadgeShape)
                         .lineLimit(1)
                         .fixedSize()

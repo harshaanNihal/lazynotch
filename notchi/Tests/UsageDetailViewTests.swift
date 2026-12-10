@@ -389,4 +389,14 @@ final class UsageDetailViewTests: XCTestCase {
 
         XCTAssertTrue(view.claudeHasData)
     }
+
+    func testFocalPeriodIsTheFullestFreshWindow() {
+        let session = UsagePeriodDisplay(title: "Session", percentUsed: 17, resetText: nil)
+        let weekly = UsagePeriodDisplay(title: "Weekly", percentUsed: 53, resetText: nil)
+        let stale = UsagePeriodDisplay(title: "Old", percentUsed: 90, resetText: nil, isStale: true)
+
+        XCTAssertEqual(UsageDetailView.focalPeriod([session, weekly, stale]), weekly)
+        XCTAssertEqual(UsageDetailView.focalPeriod([stale]), stale)
+        XCTAssertNil(UsageDetailView.focalPeriod([]))
+    }
 }

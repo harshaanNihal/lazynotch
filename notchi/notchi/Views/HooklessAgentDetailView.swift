@@ -70,19 +70,15 @@ struct HooklessAgentDetailView: View {
     }
 
     private var headerRow: some View {
-        HStack(spacing: 6 * panelScale) {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(target.agentKind)
+                .panelKicker()
+                .lineLimit(1)
             Text(ExpandedPanelView.folderName(target.cwd, fallback: target.agentKind))
-                .panelFont(size: 12, weight: .semibold)
-                .foregroundColor(TerminalColors.primaryText)
+                .panelHeadline()
                 .lineLimit(1)
                 .truncationMode(.middle)
-
-            Text(target.agentKind)
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 
@@ -100,16 +96,14 @@ struct HooklessAgentDetailView: View {
             if let startedAt = target.activity.startedAt {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     Text(Self.formattedUptime(from: startedAt, now: context.date))
-                        .panelFont(size: 11) { $0.monospacedDigit() }
-                        .foregroundColor(TerminalColors.secondaryText)
+                        .panelMachineText()
                         .lineLimit(1)
                 }
             }
 
             if let modelName = target.activity.shortModelName {
                 Text(modelName)
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelMachineText()
                     .lineLimit(1)
             }
 
@@ -140,18 +134,13 @@ struct HooklessAgentDetailView: View {
                     }
 
                     if let reply = target.activity.lastReply {
-                        HStack(alignment: .top, spacing: 8) {
-                            Circle()
-                                .fill(NightPalette.slate)
-                                .frame(width: 5, height: 5)
-                                .padding(.top, 6)
-                            Text(FileChipText.inlineAttributed(reply))
-                                .panelFont(size: 12)
-                                .foregroundColor(TerminalColors.primaryText)
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(.vertical, 2)
+                        Text(FileChipText.inlineAttributed(reply))
+                            .panelFont(size: 13)
+                            .lineSpacing(2)
+                            .foregroundColor(TerminalColors.primaryText)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,17 +149,14 @@ struct HooklessAgentDetailView: View {
     }
 
     private var actionsRow: some View {
-        HStack(spacing: 8) {
-            PanelPillButton(title: "Jump", systemImage: "arrow.up.forward.app", action: jump)
-                .accessibilityLabel(String(localized: "Jump"))
+        HStack(spacing: 16) {
+            PanelTextAction(title: "Jump", role: .quiet, size: .kicker, action: jump)
 
             if !target.cwd.isEmpty {
-                PanelPillButton(
-                    title: didCopyPath ? "Copied" : "Copy path",
-                    systemImage: didCopyPath ? "checkmark" : "doc.on.doc",
-                    action: copyPath
+                PanelTextAction(
+                    title: didCopyPath ? "Copied" : "Copy path", role: .quiet, size: .kicker,
+                    accessibilityLabel: String(localized: "Copy path"), action: copyPath
                 )
-                .accessibilityLabel(String(localized: "Copy path"))
             }
 
             Spacer(minLength: 0)

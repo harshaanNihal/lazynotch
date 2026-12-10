@@ -27,12 +27,11 @@ struct PlannerView: View {
     }
 
     private var sectionSwitcher: some View {
-        SegmentedChoice(
-            options: PlannerSection.allCases,
-            selection: $section,
-            name: { $0.localizedTitle },
-            expands: true
+        QuietTabs(
+            items: PlannerSection.allCases.map { QuietTabItem(id: $0, title: $0.localizedTitle) },
+            selection: $section
         )
+        .padding(.horizontal, 6)
     }
 }
 
@@ -50,13 +49,13 @@ struct PlannerSectionHeader<Trailing: View>: View {
     var body: some View {
         HStack {
             Text(title)
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(TerminalColors.secondaryText)
+                .panelKicker()
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             trailing()
         }
         .padding(.horizontal, 6)
-        .padding(.bottom, 2)
+        .padding(.bottom, 4)
     }
 }
 
@@ -83,12 +82,11 @@ struct PlannerAccessDeniedView: View {
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            PanelPillButton(title: "Open System Settings", systemImage: "gearshape") {
+            PanelTextAction(title: "Open System Settings") {
                 guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(privacyAnchor)") else { return }
                 NSWorkspace.shared.open(url)
             }
         }
-        .padding(.horizontal, 6)
     }
 }
 

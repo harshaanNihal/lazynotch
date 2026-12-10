@@ -32,22 +32,17 @@ struct FleetEmptyState: View {
                 let presenceOnly = hooksInstalled && hasMembers
                 let title = presenceOnly
                     ? String(localized: "No activity from these agents yet")
-                    : hooksInstalled ? String(localized: "Waiting for activity") : String(localized: "Hooks not installed")
+                    : String(localized: "No agents yet")
                 let subtitle = presenceOnly
                     ? (readHooklessAgentActivity
                         ? String(localized: "Click an agent without hooks to see what it's doing.")
                         : String(localized: "Notchfly can see these agents running, but not what they are doing. Click one to jump to its terminal."))
                     : hooksInstalled
-                    ? String(localized: "Start Claude Code, Codex or Devin to begin tracking")
-                    : String(localized: "Open settings to set up Claude Code, Codex or Devin integration")
+                    ? String(localized: "Start one in a terminal and it shows up here.")
+                    : String(localized: "Notchfly needs its hooks to see your agents.")
 
-                MorphingText(
-                    text: title,
-                    fontSize: 14,
-                    fontWeight: .medium,
-                    color: TerminalColors.secondaryText,
-                    alignment: .center
-                )
+                PanelHeadline(title)
+                    .multilineTextAlignment(.center)
                 MorphingText(
                     text: subtitle,
                     fontSize: 12,
@@ -55,17 +50,14 @@ struct FleetEmptyState: View {
                     alignment: .center,
                     lineLimit: 2
                 )
+                if hooksInstalled && !presenceOnly {
+                    Text(verbatim: "claude  ·  codex")
+                        .panelMachineText()
+                        .padding(.top, 2 * panelScale)
+                }
                 if !hooksInstalled {
-                    Button(action: onOpenSettings) {
-                        Text("Set up hooks")
-                            .panelFont(size: 11, weight: .semibold)
-                            .foregroundColor(TerminalColors.primaryText)
-                            .padding(.horizontal, 12 * panelScale)
-                            .padding(.vertical, 5 * panelScale)
-                            .background(RoundedRectangle(cornerRadius: themedRadius(10), style: .continuous).fill(TerminalColors.primaryText.opacity(0.14)))
-                    }
-                    .buttonStyle(PressableButtonStyle())
-                    .padding(.top, 4 * panelScale)
+                    PanelTextAction(title: "Set up hooks", action: onOpenSettings)
+                        .padding(.top, 4 * panelScale)
                 }
             }
         }

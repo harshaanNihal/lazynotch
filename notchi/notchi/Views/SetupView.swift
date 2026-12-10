@@ -33,22 +33,21 @@ struct SetupView: View {
     private var testCompleted: Bool { setup.testCompleted }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10 * panelScale) {
-                header
-
-                if !didConnect {
-                    providerRows
-                    extrasSection
-                    actionButtons
-                } else {
-                    postConnectSection
-                }
+        VStack(spacing: 0) {
+            ScrollView {
+                steps
             }
-            .padding(.horizontal, 14 * panelScale)
-            .padding(.vertical, 10 * panelScale)
+            .scrollIndicators(.hidden)
+            // Connect and Skip stay in view: a quiet footer under a hairline, no well.
+            if !didConnect {
+                Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
+                    .accessibilityHidden(true)
+                actionButtons
+                    .padding(.leading, (14 + 26) * panelScale)
+                    .padding(.trailing, 14 * panelScale)
+                    .padding(.vertical, 8 * panelScale)
+            }
         }
-        .scrollIndicators(.hidden)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: didConnect)
         .onAppear {
             seedSelections()
@@ -72,23 +71,53 @@ struct SetupView: View {
         }
     }
 
+    private var steps: some View {
+        VStack(alignment: .leading, spacing: 14 * panelScale) {
+            header
+
+            if !didConnect {
+                connectStep
+                // Extras line up under the step text, past the number.
+                extrasSection
+                    .padding(.leading, 26 * panelScale)
+            } else {
+                postConnectSection
+            }
+        }
+        .padding(.horizontal, 14 * panelScale)
+        .padding(.vertical, 10 * panelScale)
+    }
+
     private var header: some View {
-        HStack(spacing: 8 * panelScale) {
-            // Asleep after Connect until the test's event actually arrives through the socket.
-            GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 5 * panelScale) {
+            HStack(spacing: 8 * panelScale) {
+                // Asleep after Connect until the test's event actually arrives through the socket.
+                GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
+                    .accessibilityHidden(true)
+                PanelHeadline("Watch your agents from the notch.")
+                Spacer(minLength: 0)
+            }
+            Text("Notchfly sits in your notch, shows what your coding agents are doing, and tells you when one needs you.")
+                .panelFont(size: 12)
+                .foregroundColor(TerminalColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
-            Text("Connect your agents")
-                .panelFont(size: 13, weight: .semibold)
+    /// Step 1 before Connect: pick the agents, see exactly what gets written.
+    private var connectStep: some View {
+        SetupStep(number: 1, kicker: "Connect your agents", isDone: false) {
+            Text("Pick the agents to watch. Each gets a small hook in its config.")
+                .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
-
-            Spacer()
+                .fixedSize(horizontal: false, vertical: true)
+            providerRows
         }
     }
 
     @ViewBuilder
     private var providerRows: some View {
-        VStack(alignment: .leading, spacing: 6 * panelScale) {
+        VStack(alignment: .leading, spacing: 0) {
             if isClaudeAvailable {
                 ForEach(accountStore.accounts) { account in
                     claudeRow(for: account)
@@ -139,17 +168,17 @@ struct SetupView: View {
                         .panelFont(size: 12, weight: .semibold)
                         .foregroundColor(TerminalColors.secondaryText)
                     Text(configPath)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
+                        .panelMachineText()
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
                 Spacer()
                 Text("Never touch")
                     .panelFont(size: 10, weight: .medium)
                     .foregroundColor(TerminalColors.dimmedText)
             }
-            .padding(.horizontal, 10 * panelScale)
             .padding(.vertical, 8 * panelScale)
-            .background(NightPalette.well.opacity(0.35), in: RoundedRectangle(cornerRadius: themedRadius(6)))
+            .overlay(alignment: .bottom) { SetupRule() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(title), Never touch")
         } else {
@@ -176,18 +205,11 @@ struct SetupView: View {
     ) -> some View {
         let isExpanded = expandedPreviews.contains(id)
 
-        return VStack(alignment: .leading, spacing: 6 * panelScale) {
-            HStack(spacing: 8 * panelScale) {
-                VStack(alignment: .leading, spacing: 2 * panelScale) {
-                    Text(name)
-                        .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(TerminalColors.primaryText)
-                    Text(configPath)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
+        return VStack(alignment: .leading, spacing: 3 * panelScale) {
+            HStack(spacing: 10 * panelScale) {
+                Text(name)
+                    .panelFont(size: 12, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
 
                 Spacer()
 
@@ -217,12 +239,18 @@ struct SetupView: View {
                 .accessibilityAddTraits(.isToggle)
             }
 
+            Text(configPath)
+                .panelMachineText()
+                .lineLimit(1)
+                .truncationMode(.middle)
+
             if isExpanded {
                 VStack(alignment: .leading, spacing: 4 * panelScale) {
                     ForEach(preview.files, id: \.self) { file in
                         Text(file)
-                            .panelFont(size: 10, weight: .medium)
-                            .foregroundColor(TerminalColors.primaryText)
+                            .panelMachineText()
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
 
                     ScrollView(.horizontal) {
@@ -237,16 +265,15 @@ struct SetupView: View {
                 }
             }
         }
-        .padding(.horizontal, 10 * panelScale)
         .padding(.vertical, 8 * panelScale)
-        .background(NightPalette.well.opacity(0.5), in: RoundedRectangle(cornerRadius: themedRadius(6)))
+        .overlay(alignment: .bottom) { SetupRule() }
     }
 
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             Text("Extras")
-                .panelFont(size: 10, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
+                .panelKicker()
+                .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 extraToggle(title: String(localized: "Day · calendar & focus"), isOn: $showDaySection)
@@ -255,12 +282,8 @@ struct SetupView: View {
                 if DispatchBackend.current != nil {
                     extraToggle(title: String(localized: "Dispatch · start agents"), isOn: $showDispatchSection)
                 }
-                Spacer()
             }
         }
-        .padding(.horizontal, 10 * panelScale)
-        .padding(.vertical, 8 * panelScale)
-        .background(NightPalette.well.opacity(0.35), in: RoundedRectangle(cornerRadius: themedRadius(6)))
     }
 
     private func extraToggle(title: String, isOn: Binding<Bool>) -> some View {
@@ -280,85 +303,84 @@ struct SetupView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: 8 * panelScale) {
-            CapsuleButton(
+        HStack(spacing: 16 * panelScale) {
+            PanelTextAction(
                 title: "Connect",
-                kind: .primary,
                 accessibilityLabel: String(localized: "Connect selected agents"),
-                horizontalPadding: 14 * panelScale,
-                verticalPadding: 6 * panelScale,
                 action: applyConnect
             )
 
-            CapsuleButton(
+            PanelTextAction(
                 title: "Skip for now",
-                kind: .quiet,
+                role: .quiet,
                 accessibilityLabel: String(localized: "Skip setup for now"),
-                horizontalPadding: 12 * panelScale,
-                verticalPadding: 6 * panelScale,
                 action: skipSetup
             )
 
             Spacer()
         }
-        .padding(.top, 2 * panelScale)
     }
 
     @ViewBuilder
     private var postConnectSection: some View {
-        VStack(alignment: .leading, spacing: 10 * panelScale) {
-            if !connectedProviders.isEmpty {
-                connectedFlock
+        let testable = SetupHookTest.provider(toTest: connectedProviders) != nil
+        let approveNumber = 2
+        let testNumber = connectedCodex ? 3 : 2
+        VStack(alignment: .leading, spacing: 14 * panelScale) {
+            SetupStep(number: 1, kicker: "Connect your agents", isDone: true) {
+                if !connectedProviders.isEmpty {
+                    connectedFlock
+                }
             }
 
             if connectedCodex {
-                VStack(alignment: .leading, spacing: 3 * panelScale) {
-                    Text("Codex hook approval")
-                        .panelFont(size: 11, weight: .semibold)
+                SetupStep(number: approveNumber, kicker: "Approve Codex hooks", isDone: false) {
+                    Text("Open Codex in Terminal, approve all 3 Notchfly hooks, then send a message in a new Codex chat.")
+                        .panelFont(size: 12)
                         .foregroundColor(TerminalColors.primaryText)
-                    Text("Open Codex in Terminal, run /hooks and approve all 3 Notchfly hooks (notchi-codex-hook.sh), then send a message in a new Codex chat.")
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: "/hooks · notchi-codex-hook.sh")
+                        .panelMachineText()
                 }
-                .padding(.horizontal, 10 * panelScale)
-                .padding(.vertical, 8 * panelScale)
-                .background(NightPalette.well.opacity(0.5), in: RoundedRectangle(cornerRadius: themedRadius(6)))
             }
 
-            HStack(spacing: 8 * panelScale) {
-                if !testCompleted, SetupHookTest.provider(toTest: connectedProviders) != nil {
-                    CapsuleButton(
-                        title: isRunningTest ? "Testing…" : "Send a test",
-                        kind: .primary,
-                        accessibilityLabel: isRunningTest ? String(localized: "Testing…") : String(localized: "Send a test"),
-                        horizontalPadding: 14 * panelScale,
-                        verticalPadding: 6 * panelScale,
-                        action: runLiveTest
-                    )
-                    .disabled(isRunningTest)
+            if testable {
+                SetupStep(number: testNumber, kicker: "Check the connection", isDone: testCompleted) {
+                    Text("Send a test event through the hook to see it arrive here.")
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !testCompleted {
+                        PanelTextAction(
+                            title: isRunningTest ? "Testing…" : "Send a test",
+                            accessibilityLabel: isRunningTest ? String(localized: "Testing…") : String(localized: "Send a test"),
+                            action: runLiveTest
+                        )
+                        .disabled(isRunningTest)
+                    }
+                    if let text = testStatusText {
+                        Text(text)
+                            .panelFont(size: 10)
+                            .foregroundColor(testStatusColor)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-
-                // With nothing to test (Codex alone), there is no test to skip.
-                let isDone = testCompleted || SetupHookTest.provider(toTest: connectedProviders) == nil
-                CapsuleButton(
-                    title: isDone ? "Done" : "Skip test",
-                    kind: isDone ? .primary : .quiet,
-                    accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
-                    horizontalPadding: 12 * panelScale,
-                    verticalPadding: 6 * panelScale,
-                    action: finishSetup
-                )
-
-                Spacer()
-            }
-
-            if let text = testStatusText {
+            } else if let text = testStatusText {
                 Text(text)
                     .panelFont(size: 10)
                     .foregroundColor(testStatusColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            // With nothing to test (Codex alone), there is no test to skip.
+            let isDone = testCompleted || !testable
+            PanelTextAction(
+                title: isDone ? "Done" : "Skip test",
+                role: isDone ? .normal : .quiet,
+                accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
+                action: finishSetup
+            )
+            .padding(.leading, 26 * panelScale)
         }
     }
 
@@ -495,3 +517,42 @@ struct SetupView: View {
         }
     }
 }
+
+/// One numbered step of the setup list: serif number, kicker, state, then its plain sentence and actions. No card.
+private struct SetupStep<Content: View>: View {
+    let number: Int
+    let kicker: LocalizedStringKey
+    let isDone: Bool
+    @ViewBuilder let content: Content
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
+            Text(number.formatted())
+                .panelFont(size: 16, weight: .semibold, design: .serif)
+                .foregroundColor(TerminalColors.secondaryText)
+                .frame(width: 16 * panelScale, alignment: .leading)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6 * panelScale) {
+                HStack(spacing: 8 * panelScale) {
+                    Text(kicker)
+                        .panelKicker()
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    Text(isDone ? "Done" : "To do")
+                        .panelFont(size: 10, weight: .medium)
+                        .foregroundColor(isDone ? NightPalette.glowInk : TerminalColors.dimmedText)
+                }
+                content
+            }
+        }
+    }
+}
+
+private struct SetupRule: View {
+    var body: some View {
+        Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
+            .accessibilityHidden(true)
+    }
+}
+

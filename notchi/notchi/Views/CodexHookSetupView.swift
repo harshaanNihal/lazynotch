@@ -34,12 +34,19 @@ struct CodexHookSetupView: View {
                 }
             }
 
-            HStack(spacing: 6 * panelScale) {
+            if setup?.readiness != .approved, let command = setup?.launchCommand {
+                Text(command)
+                    .panelMachineText()
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+
+            HStack(spacing: 14 * panelScale) {
                 if setup?.readiness != .approved, let command = setup?.launchCommand {
-                    Button("Open in Terminal", action: openTerminal)
-                        .buttonStyle(CodexSetupButtonStyle())
+                    PanelTextAction(title: "Open in Terminal", action: openTerminal)
                         .disabled(isLaunching)
-                    Button(copied ? "Copied" : "Copy command") {
+                    PanelTextAction(title: copied ? "Copied" : "Copy command") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
@@ -47,11 +54,9 @@ struct CodexHookSetupView: View {
                             copied = false
                         }
                     }
-                    .buttonStyle(CodexSetupButtonStyle())
                 }
 
-                Button(isChecking ? "Checking…" : "Check again", action: recheck)
-                    .buttonStyle(CodexSetupButtonStyle())
+                PanelTextAction(title: isChecking ? "Checking…" : "Check again", action: recheck)
                     .disabled(isChecking)
             }
 
@@ -69,10 +74,9 @@ struct CodexHookSetupView: View {
     private func setupStep<Content: View>(_ number: Int, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 8 * panelScale) {
             Text(number.formatted())
-                .panelFont(size: 10, weight: .semibold) { $0.monospacedDigit() }
+                .panelFont(size: 12, weight: .semibold, design: .serif)
                 .foregroundColor(TerminalColors.secondaryText)
-                .frame(width: 16 * panelScale, height: 16 * panelScale)
-                .background(TerminalColors.hoverBackground, in: Circle())
+                .frame(width: 14 * panelScale, alignment: .leading)
                 .accessibilityHidden(true)
 
             content()
@@ -124,28 +128,5 @@ struct CodexHookSetupView: View {
                 launchFailed = true
             }
         }
-    }
-}
-
-private struct CodexSetupButtonStyle: ButtonStyle {
-    @Environment(\.panelScale) private var panelScale
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovered = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .panelFont(size: 10, weight: .medium)
-            .foregroundColor(TerminalColors.primaryText)
-            .lineLimit(1)
-            .padding(.horizontal, 8 * panelScale)
-            .padding(.vertical, 5 * panelScale)
-            .background(
-                isHovered || configuration.isPressed ? TerminalColors.hoverBackground : TerminalColors.subtleBackground,
-                in: RoundedRectangle(cornerRadius: themedRadius(4 * panelScale), style: .continuous)
-            )
-            .onHover { hovering in
-                isHovered = hovering
-            }
-            .opacity(isEnabled ? 1 : 0.5)
     }
 }

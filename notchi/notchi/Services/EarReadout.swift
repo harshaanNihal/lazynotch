@@ -151,13 +151,12 @@ extension EarSessionSnapshot {
 }
 
 nonisolated enum EarLayout {
-    /// The pack's face at the ear's size, bold so the measure never undershoots the drawn semibold text.
+    /// The pack's face at the ear's size, heavy so the measure never undershoots the drawn bold needs-you text.
     @MainActor
-    static var font: NSFont {
-        let base = ThemeStore.shared.resolved.typography.nsFont(size: 10.5)
-        return NSFontManager.shared.convert(base, toHaveTrait: .boldFontMask)
-    }
+    static var font: NSFont { ThemeStore.shared.resolved.typography.nsFont(size: 10.5, weight: .heavy) }
     static let outerInset: CGFloat = 10
+    /// Points of tracking between status-line glyphs; `earText` draws it, `growth` measures it.
+    static let statusTracking: CGFloat = 0.3
     static let innerInset: CGFloat = 8
     static let minGrowth: CGFloat = 54
     static let maxGrowth: CGFloat = 104
@@ -179,9 +178,11 @@ nonisolated enum EarLayout {
     @MainActor
     static func growth(for readout: EarReadout, showingAsk: Bool = false) -> CGFloat {
         let attributes = [NSAttributedString.Key.font: font]
+        let status = statusLine(readout, showingAsk: showingAsk)
+        // The status line is drawn with `statusTracking` between every glyph.
         let widest = max(
             (readout.name as NSString).size(withAttributes: attributes).width,
-            (statusLine(readout, showingAsk: showingAsk) as NSString).size(withAttributes: attributes).width
+            (status as NSString).size(withAttributes: attributes).width + statusTracking * CGFloat(status.count)
         )
         return min(maxGrowth, max(minGrowth, ceil(widest) + outerInset + innerInset))
     }
@@ -255,6 +256,11 @@ final class EarReadoutController {
         }
     }
 
+    fileprivate func offerDebug(_ readout: EarReadout) {
+        queue = queue.offering(readout, holdFinishes: false, now: Date())
+        apply(now: Date())
+    }
+
     /// Hover or expanding wins: the ears go back to normal at once.
     func cancel() {
         previewTask?.cancel()
@@ -295,3 +301,12 @@ final class EarReadoutController {
         }
     }
 }
+
+#if DEBUG
+extension EarReadoutController {
+    /// Capture hook: shows a readout as if an agent had just changed state.
+    func debugOffer(_ status: EarReadout.Status) {
+        offerDebug(EarReadout(sessionId: "debug", name: "notchi", status: status, ask: ProcessInfo.processInfo.environment["NOTCHDECK_EAR_ASK"] == "1" ? "Allow Bash?" : nil, now: Date()))
+    }
+}
+#endif

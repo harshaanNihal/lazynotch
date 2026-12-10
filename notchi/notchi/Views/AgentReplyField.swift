@@ -19,17 +19,18 @@ struct AgentReplyField: View {
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .panelIcon(size: 11, weight: .bold)
-                    .foregroundColor(ThemeStore.shared.resolved.palette.onAliveInk)
+                    .foregroundColor(text.isEmpty ? NightPalette.slate : NightPalette.glowInk)
                     .frame(width: 22 * panelScale, height: 22 * panelScale)
-                    .background(Circle().fill(text.isEmpty ? NightPalette.slate : NightPalette.glowInk))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(text.isEmpty)
             .accessibilityLabel(String(localized: "Send to agent"))
         }
-        .padding(.horizontal, 10 * panelScale)
         .padding(.vertical, 6 * panelScale)
-        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
+        .overlay(alignment: .top) {
+            Rectangle().fill(NightPalette.slateDeep).frame(height: 1).accessibilityHidden(true)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             isFocused = true
         }

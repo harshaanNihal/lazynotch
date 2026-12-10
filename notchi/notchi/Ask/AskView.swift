@@ -30,29 +30,18 @@ struct AskView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
+            masthead
             // Rewrite off (or switched to > agent) hides the clipboard workspace so one task owns the panel.
             if showRewrite && !isAgentLine {
                 AskSourceCard(store: store)
                 AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
                 AskResultArea(store: store, onSaveChip: saveChip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                composer
             } else {
+                // Dispatch has no workspace, so the composer sits right under the headline.
+                composer
                 Spacer(minLength: 0)
-            }
-            // At the bottom, like a chat, so a follow-up goes right under the reply it changes.
-            VStack(alignment: .leading, spacing: 3 * panelScale) {
-                instructionField
-                if isAgentLine {
-                    DispatchControls()
-                        .padding(.top, 3 * panelScale)
-                } else {
-                    Text(store.commandNote ?? RewriteCommand.hint(canDispatch: canDispatch))
-                        .panelFont(size: 10)
-                        .foregroundColor(store.commandNote == nil ? TerminalColors.dimmedText : TerminalColors.secondaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 8 * panelScale)
-                }
             }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isAgentLine)
@@ -74,7 +63,52 @@ struct AskView: View {
         }
     }
 
+    /// At the bottom of Rewrite, like a chat, so a follow-up goes right under the reply it changes.
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: 3 * panelScale) {
+            PanelHairline()
+            instructionField
+            if isAgentLine {
+                DispatchControls()
+                    .padding(.top, 3 * panelScale)
+                    .padding(.horizontal, 6)
+            } else if let note = store.commandNote {
+                Text(note)
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+            } else {
+                CommandHint(text: RewriteCommand.hint(canDispatch: canDispatch))
+                    .padding(.horizontal, 6)
+            }
+        }
+    }
+
     fileprivate static let pageSpace = "askPage"
+
+    /// The page names what it is doing; the two modes are quiet text options beside it.
+    private var masthead: some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 4) {
+                PanelHeadline(isAgentLine ? String(localized: "Dispatch an agent") : String(localized: "Rewrite the clipboard"))
+            }
+            Spacer(minLength: 0)
+            if canDispatch, showRewrite {
+                QuietTabs(
+                    items: [
+                        QuietTabItem(id: false, title: String(localized: "Rewrite")),
+                        QuietTabItem(id: true, title: String(localized: "Dispatch")),
+                    ],
+                    selection: Binding(get: { isAgentLine }, set: setAgentMode),
+                    size: .compact
+                )
+                .fixedSize()
+            }
+        }
+        .padding(.horizontal, 6)
+    }
 
     /// Keeps a typed request as a chip. The flight is skipped when Reduce Motion or Still is on.
     private func saveChip(title: String, instruction: String, from: CGRect) {
@@ -111,11 +145,10 @@ struct AskView: View {
             let rect = flight.landed ? to : flight.from
             Text(flight.title)
                 .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
+                .foregroundColor(TerminalColors.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(width: rect.width, height: rect.height)
-                .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(TerminalColors.hoverBackground))
                 .position(x: rect.midX, y: rect.midY)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -168,14 +201,9 @@ struct AskView: View {
                 .focused($isInstructionFocused)
                 .onSubmit(isAgentLine ? dispatch.send : store.runCustom)
 
-            if canDispatch, showRewrite, !isAgentLine {
-                AskChip(title: String(localized: "Agent")) { setAgentMode(true) }
-                    .help(String(localized: "Start an agent with this line instead (or type > agent)"))
-            }
         }
-        .padding(.horizontal, 8 * panelScale)
+        .padding(.horizontal, 6)
         .padding(.vertical, 6 * panelScale)
-        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
     }
 
     /// `> agent` in the alive ink, leading the line in agent mode; clicking it goes back to Rewrite.
@@ -210,16 +238,16 @@ private struct AskSourceCard: View {
 
     var body: some View {
         if store.sourceText.isEmpty {
-            PanelPillButton(title: "Paste clipboard", systemImage: "doc.on.clipboard", action: store.loadClipboard)
+            PanelTextAction(title: "Paste clipboard", action: store.loadClipboard)
+                .padding(.horizontal, 6)
         } else {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
                 HStack(spacing: 6 * panelScale) {
                     Text("Source")
-                        .panelFont(size: 11, weight: .semibold)
-                        .foregroundColor(TerminalColors.secondaryText)
+                        .panelKicker()
                     Text("^[\(store.sourceText.count) character](inflect: true)")
                         .panelFont(size: 10, transform: { $0.monospacedDigit() })
-                        .foregroundColor(TerminalColors.dimmedText)
+                        .foregroundColor(TerminalColors.secondaryText)
                     Spacer(minLength: 0)
                     Button(action: store.clearSource) {
                         Image(systemName: "xmark")
@@ -245,8 +273,8 @@ private struct AskSourceCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: store.phase == .idle)
             }
-            .padding(8 * panelScale)
-            .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
+            .padding(.horizontal, 6)
+            .padding(.bottom, 4 * panelScale)
         }
     }
 }
@@ -262,7 +290,7 @@ private struct AskActionChips: View {
 
     var body: some View {
         let isEnabled = !store.sourceText.isEmpty || store.result != nil
-        AskFlowLayout(spacing: 5 * panelScale) {
+        AskFlowLayout(spacing: 14 * panelScale) {
             Group {
                 ForEach(AskAction.allCases) { action in
                     AskChip(title: action.title) { store.run(action: action) }
@@ -282,19 +310,23 @@ private struct AskActionChips: View {
             AskChip(title: String(localized: "Edit chips…"), action: store.editUserChips)
                 .help(String(localized: "Add your own chips in rewrite-actions.json"))
         }
+        .padding(.horizontal, 6)
         if !isEnabled {
             Text("Paste or pick some text first.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
+                .padding(.horizontal, 6)
         }
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
-                .panelFont(size: 10)
+                .panelFont(size: 10, design: .monospaced)
                 .foregroundColor(TerminalColors.red)
+                .padding(.horizontal, 6)
         }
     }
 }
 
+/// A rewrite action as quiet text: no well, brighter on hover.
 private struct AskChip: View {
     let title: String
     let action: () -> Void
@@ -305,16 +337,11 @@ private struct AskChip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .panelFont(size: 11, weight: .medium)
-                // Disabled keeps its well and drops to Dusk Slate Text: one dim, still readable.
+                .panelFont(size: 11, weight: .semibold)
                 .foregroundColor(!isEnabled ? TerminalColors.dimmedText : isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                .underline(isHovered && isEnabled)
                 .lineLimit(1)
-                .padding(.horizontal, 7 * panelScale)
                 .frame(height: 22 * panelScale)
-                .background(
-                    RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
-                        .fill(isHovered && isEnabled ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
-                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -371,10 +398,11 @@ private struct AskClipboardHistoryList: View {
     var body: some View {
         if !history.entries.isEmpty {
             VStack(alignment: .leading, spacing: 3 * panelScale) {
+                PanelHairline()
                 Text("Recent clipboard")
-                    .panelFont(size: 11, weight: .semibold)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .padding(.horizontal, 4 * panelScale)
+                    .panelKicker()
+                    .padding(.horizontal, 6)
+                    .padding(.top, 4 * panelScale)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 1 * panelScale) {
                         ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
@@ -399,8 +427,8 @@ private struct AskHistoryRow: View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
                 Text(verbatim: "⌘\(number)")
-                    .panelFont(size: 10, transform: { $0.monospacedDigit() })
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .panelFont(size: 10, design: .monospaced)
+                    .foregroundColor(TerminalColors.secondaryText)
                 // Two lines per entry, so a multi-line copy doesn't take over the list.
                 Text(String(text.prefix(400)).replacingOccurrences(of: "\n", with: " "))
                     .panelFont(size: 11)
@@ -409,9 +437,8 @@ private struct AskHistoryRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 4 * panelScale)
-            .padding(.vertical, 2 * panelScale)
-            .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(isHovered ? TerminalColors.hoverBackground : .clear))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3 * panelScale)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -505,12 +532,13 @@ private struct AskThread: View {
                         .foregroundColor(TerminalColors.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if store.failedRequestText != nil {
-                            PanelPillButton(title: "Try again", systemImage: "arrow.clockwise", action: store.retry)
+                            PanelTextAction(title: "Try again", action: store.retry)
                         }
                     }
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
                 .padding(.vertical, 2 * panelScale)
+                .padding(.horizontal, 6)
                 .animation(motion, value: store.turns.count)
                 .animation(motion, value: store.pendingRequest)
             }
@@ -561,24 +589,26 @@ private struct AskThread: View {
                     .foregroundColor(TerminalColors.secondaryText)
             }
             Spacer(minLength: 0)
-            PanelPillButton(title: "Cancel", systemImage: "xmark", action: store.cancel)
+            PanelTextAction(title: "Cancel", action: store.cancel)
         }
-        .padding(.horizontal, 4 * panelScale)
     }
 
     private var latestReplyActions: some View {
-        HStack(spacing: 8 * panelScale) {
-            PanelPillButton(
-                title: store.isShowingCopied ? "Copied" : "Copy",
-                systemImage: store.isShowingCopied ? "checkmark" : "doc.on.doc",
-                action: store.copyResult
-            )
+        HStack(spacing: 14 * panelScale) {
+            PanelTextAction(title: store.isShowingCopied ? "Copied" : "Copy", action: store.copyResult)
             if comparisonBase != nil {
-                PanelPillButton(title: "Changes", systemImage: "plusminus", isPrimary: showsChanges) { isChangesPinned.toggle() }
-                    .help(String(localized: "Show what changed (or hold Option)"))
+                Button { isChangesPinned.toggle() } label: {
+                    Text("Changes")
+                        .panelFont(size: 12, weight: .semibold)
+                        .foregroundColor(showsChanges ? NightPalette.glowInk : TerminalColors.primaryText)
+                        .widenHitArea(h: 4, v: 5)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(showsChanges ? .isSelected : [])
+                .help(String(localized: "Show what changed (or hold Option)"))
             }
             Spacer(minLength: 0)
-            PanelPillButton(title: "New chat", systemImage: "plus.bubble", action: store.newChat)
+            PanelTextAction(title: "New chat", action: store.newChat)
         }
     }
 }
@@ -605,9 +635,7 @@ private struct AskRequestBubble: View {
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.secondaryText)
                     .textSelection(.enabled)
-                    .padding(.horizontal, 8 * panelScale)
-                    .padding(.vertical, 5 * panelScale)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.hoverBackground))
+                    .multilineTextAlignment(.trailing)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(AskView.pageSpace)) } action: { frame = $0 }
                     .focusable(onSave != nil)
                     .focused($isBubbleFocused)
@@ -634,9 +662,8 @@ private struct AskRequestBubble: View {
                     .focused($isNameFocused)
                     .onSubmit(commit)
                     .onExitCommand { isNaming = false }
-                    .padding(.horizontal, 8 * panelScale)
                     .frame(width: 150 * panelScale, height: 22 * panelScale)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(TerminalColors.subtleBackground))
+                    .overlay(alignment: .bottom) { PanelHairline() }
             }
         }
         .onHover { isHovered = $0 }
@@ -670,10 +697,10 @@ private struct AskReplyCard: View {
             .panelFont(size: 12)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, 10 * panelScale)
-            .padding(8 * panelScale)
-            .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(TerminalColors.subtleBackground))
-            .overlay(alignment: .topTrailing) { marker.padding(6 * panelScale).accessibilityHidden(true) }
+            .padding(.trailing, 14 * panelScale)
+            .padding(.top, 8 * panelScale)
+            .overlay(alignment: .top) { PanelHairline() }
+            .overlay(alignment: .topTrailing) { marker.padding(.top, 12 * panelScale).accessibilityHidden(true) }
     }
 
     @ViewBuilder
@@ -700,5 +727,26 @@ private struct AskReplyCard: View {
         } else {
             Circle().fill(NightPalette.glowInk).frame(width: 5 * panelScale, height: 5 * panelScale)
         }
+    }
+}
+
+/// Commands are typed as written, so they read as machine text. One line: the last command drops before any wraps.
+private struct CommandHint: View {
+    let text: String
+
+    var body: some View {
+        let commands = text.components(separatedBy: "  ·  ")
+        ViewThatFits(in: .horizontal) {
+            ForEach((1...commands.count).reversed(), id: \.self) { count in
+                line(commands.prefix(count).joined(separator: "  ·  "))
+            }
+        }
+    }
+
+    private func line(_ string: String) -> some View {
+        Text(string)
+            .panelFont(size: 10, design: .monospaced)
+            .foregroundColor(TerminalColors.dimmedText)
+            .lineLimit(1)
     }
 }

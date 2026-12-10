@@ -15,6 +15,19 @@ colors:
   mist-ink: "#9ea6c7"
   fault-red: "#ff4d4d"
 typography:
+  headline:
+    fontFamily: "New York, ui-serif, Georgia, serif"
+    fontSize: "20px"
+    fontWeight: 600
+  machine:
+    fontFamily: "SF Mono, ui-monospace, Menlo, monospace"
+    fontSize: "12px"
+    fontWeight: 400
+  kicker:
+    fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
+    fontSize: "10px"
+    fontWeight: 600
+    letterSpacing: "0.09em"
   title:
     fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
     fontSize: "13px"
@@ -47,20 +60,29 @@ spacing:
   lg: "10px"
   xl: "12px"
 components:
-  tab-pill:
-    backgroundColor: "transparent"
+  quiet-tab:
     textColor: "{colors.mist-ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "0 10px"
-    height: "22px"
-  tab-pill-selected:
-    backgroundColor: "{colors.night-well}"
+    padding: "5px 0"
+  quiet-tab-selected:
     textColor: "{colors.moon-ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "0 10px"
-    height: "22px"
+    padding: "5px 0"
+  text-action:
+    textColor: "{colors.moon-ink}"
+    typography: "{typography.body-secondary}"
+  text-action-quiet:
+    textColor: "{colors.mist-ink}"
+    typography: "{typography.body-secondary}"
+  text-action-alive:
+    textColor: "{colors.firefly-lime}"
+    typography: "{typography.body-secondary}"
+  text-action-needs-you:
+    textColor: "{colors.needs-you-amber}"
+    typography: "{typography.body-secondary}"
+  text-action-destructive:
+    textColor: "{colors.fault-red}"
+    typography: "{typography.body-secondary}"
   flock-name-well-selected:
     backgroundColor: "{colors.night-well}"
     textColor: "{colors.moon-ink}"
@@ -92,13 +114,13 @@ The sections below describe the **Night pack**, the default theme. Other packs f
 
 Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.
 
-The system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the type is SF Pro Rounded throughout, so the chrome shares the creatures' soft silhouette. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.
+The system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the chrome type is SF Pro Rounded, so it shares the creatures' soft silhouette; each page gets a New York headline and machine text sets in SF Mono. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.
 
 **Key Characteristics:**
 - Pure black band under the notch fading into a night-blue field.
 - One creature per agent session; mood is colour, glow, eyes and height.
 - Lime means alive, amber means needs you, slate means resting or done.
-- SF Pro Rounded everywhere, tabular numerals for times and costs.
+- Rounded for UI, New York for page headlines, SF Mono for machine text; tabular numerals for times and costs.
 - Depth is glow, not elevation.
 
 ## Colors
@@ -115,12 +137,12 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Notch Black** (notch-black): the band that continues the hardware notch, the closed ears, and the top 8% of the expanded panel.
 - **Night Field** (night-field): the panel ground; also the ink of creature eyes and of the "!" glyph.
 - **Night Lift** (night-lift): the faint lift under the notch where the black band gives way (20% down the panel gradient).
-- **Night Well** (night-well): selected tab pill, selected flock name, hover rows; at 50% opacity, subtle row backgrounds.
+- **Night Well** (night-well): selected flock name, hover rows, the `well` hover of a text action; at 50% opacity, subtle row backgrounds.
 - **Dusk Slate** (dusk-slate): idle creatures, completed-tool bullets, assistant-message bullets, overflow count. Decoration only; it is below 4.5:1 on the field.
 - **Dusk Slate Text** (dusk-slate-text): the same hue lifted to 4.5:1 or more on both the field and the wells. Dimmed small text, hints, chevrons. Other packs carry their own equivalent; `ThemeTests` checks every pack.
 - **Deep Slate** (deep-slate): asleep creatures; the flock baseline at 50% opacity.
 - **Moon Ink** (moon-ink): primary text.
-- **Mist Ink** (mist-ink): secondary text, unselected tabs, the non-amber summary, and Auto-mode indicators.
+- **Mist Ink** (mist-ink): secondary text, unselected tabs, kickers, machine text, the non-amber summary, and Auto-mode indicators.
 - **Fault Red** (fault-red): failed tools, usage at 80% or more, the reason chip on a dangerous permission request, and destructive buttons (Remove all hooks, Uninstall everything). Errors and destructive actions only.
 
 ### Named Rules
@@ -136,32 +158,40 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 
 ## Typography
 
-**Display Font:** none; the system has no display role.
+**Display Font:** New York (system `.serif` design), semibold, page headlines only.
 **Body Font:** SF Pro Rounded (system `.rounded` design; falls back to SF Pro).
+**Machine Font:** SF Mono (system `.monospaced` design).
 
-**Character:** One rounded family at small sizes, weighted for hierarchy. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard.
+**Character:** Rounded for UI, serif for headlines, mono for machine text. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard; the serif gives each page a masthead.
 
 ### Hierarchy
+- **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline).
+- **Machine** (SF Mono 400, 12pt): paths, commands, branches and file names (`panelMachineText()`), Mist Ink.
+- **Kicker** (rounded 600, 10pt, uppercase, tracked about 0.09em): small section labels (`panelKicker()`), Mist Ink, or amber only when it means "needs you". Data-bearing kickers use `PanelKickerLine`: the word part is uppercase, the detail ("0m", "13h", "6d ago") keeps its case, semibold 10, tracked 0.9pt, tabular.
 - **Title** (600, 13pt): tool names and row heads in the activity feed.
 - **Body** (400, 13pt): assistant message text, two lines when collapsed.
 - **Body Secondary** (400, 12pt): tool descriptions (italic, dimmed), status words such as Completed and Failed.
-- **Label** (600, 11pt; summary at 500): tab pills, creature names, overflow count, guide-word summary.
+- **Label** (600, 11pt; summary at 500): tab labels (12pt when regular), creature names, overflow count, guide-word summary.
 - **Caption** (400, 10pt, tabular numerals): creature status line ("busy · 12m").
 
-All sizes scale by 1.125 when the panel is enlarged.
+All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never spelled out.
 
 ### Named Rules
+**The Needs-You Headline Rule.** The Fleet headline is Needs-You Amber only while agents need you (`headlineNeedsYou`); otherwise it is Moon Ink. Kickers follow the same switch.
+
+**The Lowercase Duration Rule.** Durations stay lowercase inside kickers ("0m", "13h", "6d ago"), so a unit never reads as millions or months. Set the word part in the kicker and the duration as `PanelKickerLine` detail.
+
 **The Tabular Time Rule.** Any time, duration, count or cost uses monospaced digits so values do not jitter as they tick.
 
 ## Layout
 
-The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (26pt tall: Fleet, Day, Screens, Rewrite pills at left, guide words at right; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission prompt.
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (Fleet, Day, Screens, Rewrite quiet tabs at left, guide words at right; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission prompt.
 
-The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a pill that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
+The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a pill that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no pills, wells or card grids. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
 ## Elevation & Depth
 
-Surfaces are flat and separate by tone: black band, night field, night well. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood. The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
+Surfaces are flat and separate by tone: black band, night field, night well. The night fade is halved: the lighter band under the black band is pulled halfway back toward the mid tone (`ThemePalette.fadeLiftSoftening` = 0.5), so Night Lift shows at half strength in the gradient. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood. The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
 
 ### Named Rules
 **The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms Firefly Lime from beneath (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel. Like every motion it is also skipped under the Still motion style, and in packs whose glow is off.
@@ -174,16 +204,23 @@ The glow is four stacked layers that pour out from the notch and then fade over 
 
 ## Shapes
 
-Everything is soft. Creatures are continuous-corner rounded rectangles (corner radius 0.46 by size, height 0.86 by width) with two capsule eyes in night field; closed eyes collapse to a 1pt line. Tabs and bullets are full capsules and circles. The selected flock name sits in a 6pt continuous-corner well. The panel clips to the notch's own curved outline. Hard corners and hairline borders around content do not appear; the single 1pt flock baseline is the only rule line.
+Everything is soft. Creatures are continuous-corner rounded rectangles (corner radius 0.46 by size, height 0.86 by width) with two capsule eyes in night field; closed eyes collapse to a 1pt line. Bullets are circles; tabs are text with an underline, not capsules. The selected flock name sits in a 6pt continuous-corner well. The panel clips to the notch's own curved outline. Hard corners and hairline borders around content do not appear; the single 1pt flock baseline is the only rule line.
 
 ## Components
 
-### Navigation (Tab Pills)
-- **Shape:** full capsule, 22pt tall, 10pt horizontal padding, 2pt gaps.
-- **Default:** transparent, Mist Ink label.
-- **Hover / Selected:** Moon Ink label; selected adds a Night Well fill. One well slides between tabs on the `select` spring, and tabs squash on press.
+### Navigation (Quiet Tabs)
+- **Shape:** left-aligned semibold rounded text, 12pt regular or 11pt compact and top; gaps of 18pt (regular), 14pt (compact), 2pt with 10pt padding (top). No capsule, no fill.
+- **Default:** Mist Ink label. **Hover / Selected:** Moon Ink label.
+- **Selected:** a 2pt Moon Ink underline that slides between tabs with `Motion.select` (matched geometry); instant under Reduce Motion. Tabs squash on press.
+- **Extras:** an optional 5pt lime dot after the title, announced as "new"; a dragged file dwelling 400ms on a spring-open tab opens it, with a 1pt Mist Ink outline while targeted.
 - **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, switching wholly to amber when anything needs you.
 - Disabled sections drop out of the row; if the open one is switched off, the panel falls back to Fleet.
+
+### Text Action
+Every text button in the panel is `PanelTextAction`: semibold, no pill, no border, an optional leading SF Symbol at one point smaller. Sizes: regular 12, small 11, tiny 10, kicker (11, set as a kicker).
+- **Roles:** normal (Moon Ink), quiet (Mist Ink, Moon Ink on hover; secondary actions), alive (Firefly Lime; the page's main action), destructive (Fault Red), needs-you (the theme's needs-you ink). Disabled is dimmed slate text.
+- **Hover:** underline by default; `well` swaps it for a 24pt-tall Night Well fill (12pt continuous corners, 8pt side padding) where a row needs a target. Press squashes on the `press` spring.
+- `PanelTextActionLabel` is the look alone, for labels a `Menu` owns.
 
 ### Glow Pet (Signature)
 One agent as a creature. Four moods:
@@ -225,14 +262,18 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Do** carry agent state on the creature (colour, glow, eyes, size, height), not on a separate dot or badge row.
 - **Do** keep the top of every notch surface pure black (#000000) and let the night field start below it.
 - **Do** use Firefly Lime for anything alive or running and slate for anything resting or finished.
-- **Do** use SF Pro Rounded for every panel string, with tabular numerals for times, counts and costs.
+- **Do** use rounded for UI, serif for headlines, mono for machine text, with tabular numerals for times, counts and costs.
+- **Do** separate content by space and kickers, and draw every text button as `PanelTextAction`.
+- **Do** keep a kicker only when it carries data: the Day dateline, Session meta and the Usage window. The owner waived the "kicker above a heading" ban for these (2026-12).
 - **Do** hold creatures still under Reduce Motion.
 
 ### Don't:
 - **Don't** use amber, or any near-amber, for anything other than an agent that needs you.
 - **Don't** draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.
 - **Don't** use pure white or neutral grey text; use Moon Ink and Mist Ink.
-- **Don't** separate panel content with borders or cards; separate by tone.
+- **Don't** separate panel content with borders, cards, pills, wells or card grids; separate by space, kickers and tone.
+- **Don't** add an eyebrow that only restates its headline; the waiver covers data-bearing kickers only.
+- **Don't** uppercase a duration or unit inside a kicker.
 - **Don't** bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.
 
 ### Agent mascots

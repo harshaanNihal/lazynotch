@@ -317,7 +317,7 @@ struct NotchContentView: View {
     }
 
     private var collapsedRingContent: CollapsedRingContent? {
-        CollapsedRing.content(for: collapsedSpriteSession ?? activeSession, claude: usageService, codex: codexUsageService, devin: devinUsageService)
+        DebugEarHooks.ringContent ?? CollapsedRing.content(for: collapsedSpriteSession ?? activeSession, claude: usageService, codex: codexUsageService, devin: devinUsageService)
     }
 
     private var isCollapsedRingVisible: Bool {
@@ -608,9 +608,9 @@ struct NotchContentView: View {
             let palette = ThemeStore.shared.resolved.palette
             let width = earGrowth
             HStack(spacing: 0) {
-                earLine(readout.name, color: palette.bandInk, width: width, alignment: .leading)
+                earLine(readout.name, color: palette.bandInkSecondary, width: width, alignment: .leading)
                 Spacer(minLength: 0)
-                earLine(EarLayout.statusLine(readout, showingAsk: earReadouts.showsAsk), color: earStatusColor(readout.status), width: width, alignment: .trailing)
+                earLine(EarLayout.statusLine(readout, showingAsk: earReadouts.showsAsk), color: earStatusColor(readout.status), width: width, alignment: .trailing, isNeedsYou: readout.status == .needsYou)
             }
             .frame(height: notchSize.height)
             .transition(.opacity)
@@ -619,9 +619,9 @@ struct NotchContentView: View {
         }
     }
 
-    private func earLine(_ text: String, color: Color, width: CGFloat, alignment: Alignment) -> some View {
+    private func earLine(_ text: String, color: Color, width: CGFloat, alignment: Alignment, isNeedsYou: Bool = false) -> some View {
         Text(verbatim: text)
-            .panelFont(size: 10.5, weight: .semibold)
+            .earText(isStatus: alignment == .trailing, isNeedsYou: isNeedsYou)
             .foregroundColor(color)
             .contentTransition(.opacity)
             .lineLimit(1)

@@ -6,6 +6,10 @@ struct PanelPageTabs: View {
 
     let selection: AuxPage?
     var summary: String? = nil
+    /// The Fleet page's headline; it takes the summary's place on the Fleet tab only.
+    var headline: String? = nil
+    /// Amber headline while an agent needs you.
+    var headlineNeedsYou = false
     var needsYouCount: Int = 0
     let onSelect: (AuxPage?) -> Void
 
@@ -37,7 +41,6 @@ struct PanelPageTabs: View {
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var tabWell
 
     private var tabs: [(page: AuxPage?, title: String)] {
         Self.visibleTabs(
@@ -47,20 +50,30 @@ struct PanelPageTabs: View {
     }
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(tabs, id: \.page) { tab in
-                PanelPageTab(
-                    title: LocalizedStringKey(tab.title),
-                    isSelected: tab.page == selection,
-                    showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
-                    springsOpen: tab.page == nil && selection != nil,
-                    namespace: tabWell
-                ) {
-                    onSelect(tab.page)
-                }
-            }
-            Spacer(minLength: 0)
-            if let summary {
+        HStack(spacing: 0) {
+            QuietTabs(
+                items: tabs.map { tab in
+                    QuietTabItem(
+                        id: tab.page, title: String(localized: String.LocalizationValue(tab.title)),
+                        showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
+                        springsOpen: tab.page == nil && selection != nil
+                    )
+                },
+                selection: Binding(get: { selection }, set: onSelect),
+                size: .top
+            )
+            .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 8)
+            if selection == nil, let headline {
+                Text(headline)
+                    .panelHeadline(isNeedsYou: headlineNeedsYou)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .layoutPriority(-1)
+                    .accessibilityAddTraits(.isHeader)
+                    .contentTransition(.numericText())
+                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: headline)
+            } else if let summary {
                 let color = Self.summaryUsesNeedsYouColor(needsYouCount: needsYouCount)
                     ? ThemeStore.shared.resolved.palette.needsYouInk
                     : TerminalColors.secondaryText
@@ -80,71 +93,6 @@ struct PanelPageTabs: View {
         // A section switched off while it's open falls back to the fleet.
         .onChange(of: tabs.map(\.page)) { _, pages in
             if !pages.contains(selection) { onSelect(nil) }
-        }
-    }
-}
-
-private struct PanelPageTab: View {
-    let title: LocalizedStringKey
-    let isSelected: Bool
-    var showsDot = false
-    /// Fleet opens under a dragged screenshot, so it can be dropped on a creature.
-    var springsOpen = false
-    let namespace: Namespace.ID
-    let action: () -> Void
-    @State private var isHovered = false
-    @State private var isSpringTarget = false
-    @State private var springTask: Task<Void, Never>?
-    @Environment(\.panelScale) private var panelScale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-            let tabShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale))
-            Button(action: action) {
-                HStack(spacing: 4) {
-                    Text(title)
-                        .panelFont(size: 11, weight: .semibold)
-                        .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                        .lineLimit(1)
-                    if showsDot {
-                        Circle()
-                            .fill(NightPalette.glowInk)
-                            .frame(width: 5 * panelScale, height: 5 * panelScale)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .padding(.horizontal, 10)
-                .frame(height: 22 * panelScale)
-                .background {
-                    if isSelected {
-                        tabShape.fill(NightPalette.well).matchedGeometryEffect(id: "well", in: namespace)
-                    }
-                }
-                .contentShape(tabShape)
-                .overlay {
-                    if isSpringTarget {
-                        tabShape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1)
-                    }
-                }
-            }
-        .buttonStyle(PressableButtonStyle())
-        .onHover { isHovered = $0 }
-        .dropDestination(for: URL.self) { _, _ in false } isTargeted: { springOpen(isOver: $0) }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(showsDot ? String(localized: "new") : "")
-    }
-
-    /// A short dwell, as a Dock folder has, so a drag only passing over doesn't switch pages; instant under Reduce Motion.
-    private func springOpen(isOver: Bool) {
-        springTask?.cancel()
-        isSpringTarget = isOver && springsOpen
-        guard isSpringTarget else { return }
-        let dwells = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion) != nil
-        springTask = Task { @MainActor in
-            if dwells { try? await Task.sleep(for: .milliseconds(400)) }
-            guard !Task.isCancelled else { return }
-            isSpringTarget = false
-            action()
         }
     }
 }

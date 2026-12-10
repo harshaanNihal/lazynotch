@@ -27,18 +27,8 @@ struct DispatchControls: View {
 
                 Spacer(minLength: 0)
 
-                let sendShape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale), style: .continuous)
-                Button(action: store.send) {
-                    Text(store.isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
-                        .panelFont(size: 11, weight: .semibold)
-                        // Disabled sits in a plain well with Dusk Slate Text, so the page's main action stays readable.
-                        .foregroundColor(store.canSend ? ThemeStore.shared.resolved.palette.onAliveInk : TerminalColors.dimmedText)
-                        .padding(.horizontal, 10 * panelScale)
-                        .frame(height: 22 * panelScale)
-                        .background(sendShape.fill(store.canSend ? NightPalette.glowInk : NightPalette.well))
-                        .contentShape(sendShape)
-                }
-                .buttonStyle(PressableButtonStyle())
+                // The page's main action is text in the alive ink; disabled drops to Dusk Slate Text, still readable.
+                PanelTextAction(title: store.isSending ? "Starting…" : "Start agent", role: .alive, action: store.send)
                 .disabled(!store.canSend)
                 .help(store.canSend ? String(localized: "Return starts it") : store.startDisabledReason)
             }
@@ -51,7 +41,7 @@ struct DispatchControls: View {
 
             if let note = worktreeNote {
                 Text(note)
-                    .panelFont(size: 10)
+                    .panelFont(size: 10, design: .monospaced)
                     .foregroundColor(TerminalColors.secondaryText)
             }
 
@@ -166,19 +156,22 @@ private struct RingCheckboxStyle: ToggleStyle {
     }
 }
 
-/// The look shared by the folder and profile chips: Mist caption, Moon value, on a well.
+/// The look shared by the folder and profile choices: a Mist kicker and a Moon value, no well.
 private struct DispatchChipLabel: View {
     let caption: String
     let value: String
     let isHovered: Bool
+    /// Folder names are paths: SF Mono.
+    var isMachine = false
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         HStack(spacing: 4 * panelScale) {
             Text(caption)
-                .foregroundColor(TerminalColors.secondaryText)
+                .panelKicker()
             Text(value)
-                .foregroundColor(TerminalColors.primaryText)
+                .panelFont(size: 11, weight: isMachine ? .regular : .medium, design: isMachine ? .monospaced : nil)
+                .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: 120 * panelScale, alignment: .leading)
@@ -187,13 +180,7 @@ private struct DispatchChipLabel: View {
                 .panelIcon(size: 8, weight: .semibold)
                 .foregroundColor(TerminalColors.dimmedText)
         }
-        .panelFont(size: 11, weight: .medium)
-        .padding(.horizontal, 7 * panelScale)
         .frame(height: 22 * panelScale)
-        .background(
-            RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous)
-                .fill(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
-        )
         .contentShape(Rectangle())
     }
 }
@@ -212,7 +199,8 @@ private struct FolderChip: View {
             DispatchChipLabel(
                 caption: String(localized: "Folder"),
                 value: store.directory?.lastPathComponent ?? String(localized: "Choose folder…"),
-                isHovered: isHovered
+                isHovered: isHovered,
+                isMachine: store.directory != nil
             )
         }
         .buttonStyle(.plain)
@@ -240,7 +228,7 @@ private struct FolderChip: View {
                 }
             }
             if !sessions.isEmpty || !recent.isEmpty { Divider().padding(.vertical, 3 * panelScale) }
-            FolderRow(path: String(localized: "Choose folder…"), mood: nil) {
+            FolderRow(path: String(localized: "Choose folder…"), isPath: false, mood: nil) {
                 isOpen = false
                 chooseFolder()
             }
@@ -252,6 +240,8 @@ private struct FolderChip: View {
 
 private struct FolderRow: View {
     let path: String
+    /// False for the "Choose folder…" row, which is words.
+    var isPath = true
     /// The live agent's mood; nil for a folder with no agent in it.
     let mood: PetMood?
     let action: () -> Void
@@ -270,7 +260,7 @@ private struct FolderRow: View {
                     Color.clear.frame(width: 12 * panelScale, height: 12 * panelScale)
                 }
                 Text(path)
-                    .panelFont(size: 11)
+                    .panelFont(size: 11, design: isPath ? .monospaced : nil)
                     .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)

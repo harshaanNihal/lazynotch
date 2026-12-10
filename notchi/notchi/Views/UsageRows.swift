@@ -36,11 +36,10 @@ struct UsagePeriodRowView: View {
         let color = display.isStale
             ? TerminalColors.dimmedText
             : TerminalColors.usageColor(forPercentUsed: display.percentUsed)
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(display.title)
-                    .panelFont(size: 13, weight: .semibold)
-                    .foregroundColor(TerminalColors.primaryText)
+                    .panelKicker()
                     .lineLimit(1)
                     .layoutPriority(1)
                 if display.isStale {
@@ -56,7 +55,7 @@ struct UsagePeriodRowView: View {
                 }
                 Spacer(minLength: 4)
                 Text("\(display.percentUsed)%")
-                    .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 14, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()
@@ -81,8 +80,7 @@ struct DevinNoQuotaPlanRowView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let planName {
                 Text("\(planName) plan")
-                    .panelFont(size: 13, weight: .semibold)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelKicker()
                     .lineLimit(1)
                     .layoutPriority(1)
             }
@@ -106,11 +104,10 @@ struct ExtraUsageRowView: View {
 
     var body: some View {
         let color = TerminalColors.usageColor(forPercentUsed: display.percentUsed)
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Extra usage")
-                    .panelFont(size: 13, weight: .semibold)
-                    .foregroundColor(TerminalColors.primaryText)
+                    .panelKicker()
                     .lineLimit(1)
                     .layoutPriority(1)
                 Text(verbatim: "\(CostStatFormatter.usdTrimmed(display.usedUSD)) / \(CostStatFormatter.usdTrimmed(display.monthlyLimitUSD))")
@@ -119,7 +116,7 @@ struct ExtraUsageRowView: View {
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 Text("\(display.percentUsed)%")
-                    .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 14, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()
@@ -137,8 +134,7 @@ struct CodexCreditsRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Extra usage")
-                .panelFont(size: 13, weight: .semibold)
-                .foregroundColor(TerminalColors.primaryText)
+                .panelKicker()
             HStack {
                 Text(String(localized: "\(CostStatFormatter.usd(remainingUSD)) remaining"))
                     .foregroundColor(TerminalColors.secondaryText)

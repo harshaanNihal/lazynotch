@@ -57,8 +57,8 @@ struct LocalServicesSettingsView: View {
         if !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Listening on this Mac")
-                    .panelFont(size: 10, weight: .medium)
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .panelKicker()
+                    .accessibilityAddTraits(.isHeader)
                 PortChipFlow(spacing: 6) {
                     ForEach(suggestions) { suggestion in
                         PanelPillButton(title: LocalizedStringKey(suggestion.label), systemImage: "plus") {

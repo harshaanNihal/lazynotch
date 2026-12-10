@@ -16,7 +16,8 @@ struct PlannerTodayView: View {
         TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
             let now = context.date
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 18) {
+                    masthead(now: now)
                     if store.calendarAccess == .granted,
                        DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {
                         DayStripView(
@@ -39,31 +40,53 @@ struct PlannerTodayView: View {
         return Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
     }
 
-    private func calendarSection(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            PlannerSectionHeader(title: "Calendar")
-
+    /// The dateline and the one thing that matters: what is next, or how to connect the calendar.
+    private func masthead(now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
+                .panelKicker()
             switch store.calendarAccess {
             case .granted:
-                if store.events.isEmpty {
-                    PlannerEmptyLabel(text: "No events today")
-                } else {
-                    ForEach(store.events) { event in
-                        PlannerEventRow(event: event, now: now) {
-                            store.openInCalendar(event)
-                        }
-                    }
-                }
+                PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, now: now)))
+                    .lineLimit(2)
             case .notDetermined:
-                PanelPillButton(title: "Allow Calendar", systemImage: "calendar") {
+                PanelHeadline(String(localized: "Connect your calendar to see what's next."))
+                PanelTextAction(title: "Allow Calendar") {
                     Task { await store.requestCalendarAccess() }
                 }
-                .padding(.horizontal, 6)
+                .padding(.top, 4)
             case .denied:
+                PanelHeadline(String(localized: "Connect your calendar to see what's next."))
                 PlannerAccessDeniedView(
                     message: "Turn on Calendar access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Calendars"
                 )
+                .padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, 6)
+    }
+
+    static func headlineText(_ headline: DayHeadline) -> String {
+        switch headline {
+        case .now(let title): String(localized: "\(title) is on now")
+        case .upNext(let title, let minutes): String(localized: "\(title) in \(minutes) min")
+        case .later(let title, let start): String(localized: "\(title) at \(start.formatted(date: .omitted, time: .shortened))")
+        case .clear: String(localized: "Nothing scheduled")
+        case .finished: String(localized: "Nothing more today")
+        }
+    }
+
+    @ViewBuilder
+    private func calendarSection(now: Date) -> some View {
+        if store.calendarAccess == .granted, !store.events.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                PlannerSectionHeader(title: "Calendar")
+                ForEach(store.events) { event in
+                    PlannerEventRow(event: event, now: now) {
+                        store.openInCalendar(event)
+                    }
+                }
             }
         }
     }
@@ -80,7 +103,6 @@ struct PlannerTodayView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(String(localized: "Open Reminders"))
                     .accessibilityLabel(String(localized: "Open Reminders"))
                 }
             }
@@ -106,7 +128,7 @@ struct PlannerTodayView: View {
                 }
                 wrapUpRow
             case .notDetermined:
-                PanelPillButton(title: "Allow Reminders", systemImage: "checklist") {
+                PanelTextAction(title: "Allow Reminders") {
                     Task { await store.requestRemindersAccess() }
                 }
                 .padding(.horizontal, 6)
@@ -115,6 +137,7 @@ struct PlannerTodayView: View {
                     message: "Turn on Reminders access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Reminders"
                 )
+                .padding(.horizontal, 6)
             }
         }
     }
@@ -289,7 +312,6 @@ private struct PlannerEventRow: View {
             .onHover { isHovered = $0 }
 
             if let joinURL = event.joinURL, showJoin {
-                let joinShape = RoundedRectangle(cornerRadius: themedRadius(10 * panelScale))
                 Button {
                     NSWorkspace.shared.open(joinURL)
                 } label: {
@@ -300,10 +322,8 @@ private struct PlannerEventRow: View {
                             .panelFont(size: 10, weight: .semibold)
                     }
                     .foregroundColor(TerminalColors.primaryText)
-                    .padding(.horizontal, 8)
                     .frame(height: 20 * panelScale)
-                    .background(joinShape.fill(TerminalColors.hoverBackground))
-                    .contentShape(joinShape)
+                    .widenHitArea(h: 6)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Join \(event.title)"))

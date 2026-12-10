@@ -169,8 +169,7 @@ struct PrivacySettingsView: View {
 
     private func groupHeader(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .panelFont(size: 10, weight: .semibold)
-            .foregroundColor(TerminalColors.dimmedText)
+            .panelKicker()
             .padding(.top, SettingsLayout.sectionSpacing)
             .accessibilityAddTraits(.isHeader)
     }

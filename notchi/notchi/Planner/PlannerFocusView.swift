@@ -26,8 +26,8 @@ struct PlannerFocusView: View {
                     creature(remaining: remaining)
 
                     Text(Self.clockString(remaining))
-                        .panelFont(size: 15, weight: .semibold, transform: { $0.monospacedDigit() })
-                        .foregroundColor(TerminalColors.secondaryText)
+                        .panelFont(size: 40, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
+                        .foregroundColor(NightPalette.ink)
                         .accessibilityLabel(String(localized: "Time remaining"))
                         .accessibilityValue(Self.spokenRemaining(remaining))
                         .accessibilityAddTraits(.updatesFrequently)
@@ -44,10 +44,9 @@ struct PlannerFocusView: View {
                     resetUndoVisible = false
                     timer.undoReset()
                 }
-            } else {
+            } else if let statusLabel {
                 Text(statusLabel)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelKicker()
             }
 
             controls
@@ -57,7 +56,7 @@ struct PlannerFocusView: View {
             if timer.completedFocusSessionsToday > 0 {
                 Text("^[\(timer.completedFocusSessionsToday) focus session](inflect: true) today")
                     .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .foregroundColor(TerminalColors.secondaryText)
             }
         }
         .frame(maxWidth: .infinity)
@@ -142,30 +141,27 @@ struct PlannerFocusView: View {
     }
 
     private var kindPicker: some View {
-        SegmentedChoice(
-            options: [FocusKind.focus, .rest],
+        let focusMinutes = isIdle || timer.currentKind != .focus ? timer.focusMinutes : Int((timer.currentDuration / 60).rounded())
+        return QuietTabs(
+            items: [
+                QuietTabItem(id: FocusKind.focus, title: String(localized: "Focus · \(focusMinutes)m")),
+                QuietTabItem(id: FocusKind.rest, title: String(localized: "Break · 5m")),
+            ],
             selection: Binding(get: { timer.currentKind }, set: { timer.selectedKind = $0 }),
-            name: { kind in
-                switch kind {
-                case .focus:
-                    let minutes = isIdle || timer.currentKind != .focus ? timer.focusMinutes : Int((timer.currentDuration / 60).rounded())
-                    return String(localized: "Focus · \(minutes)m")
-                case .rest: return String(localized: "Break · 5m")
-                }
-            },
-            compact: true
+            size: .compact
         )
+        .fixedSize()
         .disabled(!isIdle)
         .opacity(isIdle ? 1 : 0.5)
     }
 
     private var lengthPicker: some View {
-        SegmentedChoice(
-            options: FocusTimer.allowedFocusMinutes,
+        QuietTabs(
+            items: FocusTimer.allowedFocusMinutes.map { QuietTabItem(id: $0, title: String(localized: "\($0)m")) },
             selection: Binding(get: { timer.focusMinutes }, set: { timer.focusMinutes = $0 }),
-            name: { String(localized: "\($0)m") },
-            compact: true
+            size: .compact
         )
+        .fixedSize()
     }
 
     private func progressBar(fraction: Double) -> some View {
@@ -181,9 +177,10 @@ struct PlannerFocusView: View {
         .frame(width: 180 * panelScale, height: 3 * panelScale)
     }
 
-    private var statusLabel: LocalizedStringKey {
+    /// Nothing while idle: the Start button already says it.
+    private var statusLabel: LocalizedStringKey? {
         switch timer.phase {
-        case .idle: timer.selectedKind == .focus ? "Ready to focus" : "Ready for a break"
+        case .idle: nil
         case .running(let kind, _): kind == .focus ? "Focusing" : "On a break"
         case .paused: "Paused"
         }

@@ -22,14 +22,14 @@ struct ActivityRowView: View {
             HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
                 bullet(isNeoMirai: isNeoMirai)
                 toolName
-                if event.status != .running {
+                if event.status == .error {
                     statusLabel
                 }
             }
 
             if let description = event.description {
                 Text(SetupState.abbreviatingHomeInText(description))
-                    .panelFont(size: 12) { $0.italic() }
+                    .panelMachineText()
                     .foregroundColor(TerminalColors.dimmedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -64,15 +64,14 @@ struct ActivityRowView: View {
 
     private var toolName: some View {
         Text(event.tool ?? event.type)
-            .panelFont(size: 13, weight: .semibold)
-            .foregroundColor(TerminalColors.primaryText)
+            .panelKicker()
+            .accessibilityValue(event.status == .success ? String(localized: "Completed") : "")
     }
 
     private var statusLabel: some View {
-        let isSuccess = event.status == .success
-        return Text(isSuccess ? String(localized: "Completed") : String(localized: "Failed"))
-            .panelFont(size: 12)
-            .foregroundColor(isSuccess ? TerminalColors.secondaryText : TerminalColors.red)
+        Text("Failed")
+            .panelKicker()
+            .foregroundColor(TerminalColors.red)
     }
 }
 
