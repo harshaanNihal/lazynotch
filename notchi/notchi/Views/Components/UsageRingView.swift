@@ -74,7 +74,7 @@ struct UsageRingView: View {
                 }
                 if let valueLabel {
                     Text(valueLabel)
-                        .panelFont(size: Self.valueLabelFontSize, weight: .bold) { $0.monospacedDigit() }
+                        .panelFont(size: Self.valueLabelFontSize, weight: .heavy) { $0.monospacedDigit() }
                         .foregroundStyle(ringColor)
                         .opacity(Double(drawProgress))
                         .contentTransition(.numericText())
