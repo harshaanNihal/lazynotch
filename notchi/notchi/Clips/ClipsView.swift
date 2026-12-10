@@ -6,7 +6,11 @@ struct ClipsView: View {
     private let store = ClipStore.shared
     private let quickLook = ClipQuickLookController.shared
     @FocusState private var focusedClipURL: URL?
+    @State private var targets: [FlockMember] = []
+    @AppStorage(AppSettings.clipsLayoutKey) private var layoutRaw = ClipsLayout.list.rawValue
     @Environment(\.panelScale) private var panelScale
+
+    private var layout: ClipsLayout { ClipsLayout(rawValue: layoutRaw) ?? .list }
 
     /// "3 screens today", else what is true instead, so the page always says its state.
     static func headline(total: Int, today: Int) -> String {
@@ -16,35 +20,25 @@ struct ClipsView: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            VStack(alignment: .leading, spacing: 10 * panelScale) {
-                masthead(now: context.date)
-                if store.clips.isEmpty {
-                    emptyState
-                } else {
-                    ScrollView(showsIndicators: false) {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(store.clips) { clip in
-                                ClipRow(
-                                    clip: clip,
-                                    now: context.date,
-                                    isFocused: focusedClipURL == clip.url,
-                                    quickLook: quickLook,
-                                    onHoverChanged: { isHovered in
-                                        quickLook.setHoveredClip(clip.url, isHovered: isHovered)
-                                    },
-                                    onQuickLook: {
-                                        quickLook.toggle(for: clip.url, clips: store.clips)
-                                    },
-                                    onRemove: {
-                                        store.hide(clip)
-                                    }
-                                )
-                                .focused($focusedClipURL, equals: clip.url)
-                            }
+        VStack(alignment: .leading, spacing: 10 * panelScale) {
+            masthead
+            if store.clips.isEmpty {
+                emptyState
+            } else {
+                ScrollView(showsIndicators: false) {
+                    Group {
+                        if layout == .grid {
+                            LazyVGrid(
+                                columns: Array(repeating: GridItem(.flexible(), spacing: 12 * panelScale, alignment: .top), count: 2),
+                                alignment: .leading,
+                                spacing: 12 * panelScale
+                            ) { clipRows }
+                            .padding(.horizontal, 6)
+                        } else {
+                            LazyVStack(alignment: .leading, spacing: 0) { clipRows }
                         }
-                        .padding(.bottom, 4 * panelScale)
                     }
+                    .padding(.bottom, 4 * panelScale)
                 }
             }
         }
@@ -53,6 +47,7 @@ struct ClipsView: View {
             store.isPageVisible = true
             store.markSeen()
             quickLook.syncClips(store.clips)
+            targets = ScreenHandoff.liveTargets()
         }
         .onDisappear {
             store.isPageVisible = false
@@ -63,12 +58,54 @@ struct ClipsView: View {
         }
         .onChange(of: focusedClipURL) { _, url in
             quickLook.setFocusedClip(url)
+            if url != nil { targets = ScreenHandoff.liveTargets() }
+        }
+        .onChange(of: SessionStore.shared.stableSessions.map(\.id)) {
+            targets = ScreenHandoff.liveTargets()
         }
     }
 
-    private func masthead(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: now)))
+    private var clipRows: some View {
+        ForEach(store.clips) { clip in
+            ClipRow(
+                clip: clip,
+                layout: layout,
+                targets: targets,
+                isFocused: focusedClipURL == clip.url,
+                quickLook: quickLook,
+                onHoverChanged: { isHovered in
+                    quickLook.setHoveredClip(clip.url, isHovered: isHovered)
+                    if isHovered { targets = ScreenHandoff.liveTargets() }
+                },
+                onQuickLook: {
+                    quickLook.toggle(for: clip.url, clips: store.clips)
+                },
+                onRemove: {
+                    store.hide(clip)
+                }
+            )
+            .focused($focusedClipURL, equals: clip.url)
+        }
+    }
+
+    /// The headline names the page's state; the layout switch sits right of it. Only the minute tick re-renders the headline.
+    private var masthead: some View {
+        HStack(alignment: .bottom) {
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date)))
+            }
+            Spacer(minLength: 0)
+            if !store.clips.isEmpty {
+                QuietTabs(
+                    items: [
+                        QuietTabItem(id: ClipsLayout.grid, title: String(localized: "Grid")),
+                        QuietTabItem(id: ClipsLayout.list, title: String(localized: "List")),
+                    ],
+                    selection: Binding(get: { layout }, set: { layoutRaw = $0.rawValue }),
+                    size: .compact
+                )
+                .fixedSize()
+            }
         }
         .padding(.horizontal, 6)
     }
@@ -91,11 +128,14 @@ enum ClipThumbnailCache {
 }
 
 private struct ClipRow: View {
-    private static let aspectRatio: CGFloat = 140 / 88
+    private static let listAspectRatio: CGFloat = 140 / 88
+    private static let gridAspectRatio: CGFloat = 16 / 10
     private static let ageFormatter = RelativeDateTimeFormatter()
 
     let clip: Clip
-    let now: Date
+    let layout: ClipsLayout
+    /// Handed down once by the page, so a row never builds the creature roster itself.
+    let targets: [FlockMember]
     let isFocused: Bool
     let quickLook: ClipQuickLookController
     let onHoverChanged: (Bool) -> Void
@@ -105,16 +145,11 @@ private struct ClipRow: View {
     @State private var thumbnail: NSImage?
     @State private var isCopied = false
     @State private var isHovered = false
-    @State private var targets: [FlockMember] = []
     @State private var copyResetTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isActive: Bool { isHovered || isFocused }
-
-    private var relativeTime: String {
-        ClipStore.relativeTime(from: clip.createdAt, to: now)
-    }
 
     private var motion: Animation? {
         Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
@@ -128,103 +163,138 @@ private struct ClipRow: View {
     private var weekday: String { clip.createdAt.formatted(.dateTime.weekday(.abbreviated)) }
     private var time: String { clip.createdAt.formatted(.dateTime.hour().minute()) }
 
+    /// The age ticks once a minute inside this line alone, so the rest of the row stays still.
+    private var kicker: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            PanelKickerLine(
+                head: weekday,
+                detail: " · \(time) · \(ClipStore.relativeTime(from: clip.createdAt, to: context.date))"
+            )
+        }
+    }
+
     private var spokenAge: String {
-        ClipRow.ageFormatter.localizedString(for: clip.createdAt, relativeTo: now)
+        ClipRow.ageFormatter.localizedString(for: clip.createdAt, relativeTo: .now)
     }
 
     var body: some View {
+        content
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                isHovered = hovering
+                onHoverChanged(hovering)
+            }
+            .onDisappear {
+                if isHovered {
+                    isHovered = false
+                    onHoverChanged(false)
+                }
+            }
+            .focusable()
+            .onKeyPress(.return) { copyFile(); return .handled }
+            .onKeyPress(.space) { onQuickLook(); return .handled }
+            .contextMenu {
+                if !targets.isEmpty {
+                    Menu(String(localized: "Send to agent")) { sendButtons }
+                }
+                Button(String(localized: "Copy path"), action: copyPath)
+                Button(String(localized: "Show in Finder"), action: showInFinder)
+                Divider()
+                Button(String(localized: "Hide from Screens"), action: onRemove)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(String(localized: "Screenshot, \(caption), \(spokenAge)"))
+            .accessibilityAction(named: String(localized: "Quick Look"), onQuickLook)
+            .accessibilityAction(named: String(localized: "Copy"), copyFile)
+            .accessibilityAction(named: String(localized: "Copy path"), copyPath)
+            .accessibilityAction(named: String(localized: "Show in Finder"), showInFinder)
+            .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
+            .accessibilityActions {
+                ForEach(targets) { member in
+                    Button(String(localized: "Send to \(member.title)")) { _ = ScreenHandoff.give(clip.url, to: member) }
+                }
+            }
+            .task(id: clip.url) { await loadThumbnail() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if layout == .grid { gridTile } else { listRow }
+    }
+
+    private var listRow: some View {
         HStack(alignment: .top, spacing: 12 * panelScale) {
             preview
                 .frame(width: 164 * panelScale)
 
             VStack(alignment: .leading, spacing: 6 * panelScale) {
-                PanelKickerLine(head: weekday, detail: " · \(time) · \(relativeTime)")
+                kicker
                 Text(verbatim: clip.name)
                     .panelMachineText()
                     .foregroundColor(isActive ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(2)
                     .truncationMode(.middle)
-                HStack(spacing: 12 * panelScale) {
-                    if !targets.isEmpty {
-                        Menu {
-                            ForEach(targets) { member in
-                                Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
-                            }
-                        } label: {
-                            PanelTextActionLabel(title: "Send to agent", role: .quiet, size: .small)
-                        }
-                        .menuStyle(.button)
-                        .buttonStyle(.plain)
-                        .menuIndicator(.hidden)
-                        .fixedSize()
-                    }
-                    PanelTextAction(title: "Copy", role: .quiet, size: .small, action: copyFile)
-                }
-                .padding(.top, 2 * panelScale)
+                actions
+                    .padding(.top, 2 * panelScale)
             }
             Spacer(minLength: 0)
         }
         .padding(.vertical, 8 * panelScale)
         .padding(.horizontal, 6)
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            isHovered = hovering
-            if hovering { targets = ScreenHandoff.liveTargets() }
-            onHoverChanged(hovering)
+    }
+
+    /// Two to a row: the picture and its time, nothing else. The actions take their line's space but show only while the tile is active.
+    private var gridTile: some View {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            preview
+            kicker
+            actions
+                .opacity(isActive ? 1 : 0)
+                .allowsHitTesting(isActive)
+                .animation(motion, value: isActive)
         }
-        .onAppear { targets = ScreenHandoff.liveTargets() }
-        .onDisappear {
-            if isHovered {
-                isHovered = false
-                onHoverChanged(false)
-            }
-        }
-        .focusable()
-        .onKeyPress(.return) { copyFile(); return .handled }
-        .onKeyPress(.space) { onQuickLook(); return .handled }
-        .contextMenu {
-            let targets = ScreenHandoff.liveTargets()
+    }
+
+    private var actions: some View {
+        HStack(spacing: 12 * panelScale) {
             if !targets.isEmpty {
-                Menu(String(localized: "Send to agent")) {
-                    ForEach(targets) { member in
-                        Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
-                    }
+                Menu {
+                    sendButtons
+                } label: {
+                    PanelTextActionLabel(title: "Send to agent", role: .quiet, size: .small)
                 }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
             }
-            Button(String(localized: "Copy path"), action: copyPath)
-            Button(String(localized: "Show in Finder"), action: showInFinder)
-            Divider()
-            Button(String(localized: "Hide from Screens"), action: onRemove)
+            PanelTextAction(title: "Copy", role: .quiet, size: .small, action: copyFile)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(String(localized: "Screenshot, \(caption), \(spokenAge)"))
-        .accessibilityAction(named: String(localized: "Quick Look"), onQuickLook)
-        .accessibilityAction(named: String(localized: "Copy"), copyFile)
-        .accessibilityAction(named: String(localized: "Copy path"), copyPath)
-        .accessibilityAction(named: String(localized: "Show in Finder"), showInFinder)
-        .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
-        .accessibilityActions {
-            ForEach(ScreenHandoff.liveTargets()) { member in
-                Button(String(localized: "Send to \(member.title)")) { _ = ScreenHandoff.give(clip.url, to: member) }
-            }
+    }
+
+    @ViewBuilder
+    private var sendButtons: some View {
+        ForEach(targets) { member in
+            Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
         }
-        .task(id: clip.url) {
-            if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
-                thumbnail = cached
-                return
-            }
-            let request = QLThumbnailGenerator.Request(
-                fileAt: clip.url,
-                size: CGSize(width: 240 * panelScale, height: 150 * panelScale),
-                scale: NSScreen.main?.backingScaleFactor ?? 2,
-                representationTypes: .thumbnail
-            )
-            let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
-            guard !Task.isCancelled, let image = representation?.nsImage else { return }
-            ClipThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
-            withAnimation(motion) { thumbnail = image }
+    }
+
+    private func loadThumbnail() async {
+        if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
+            thumbnail = cached
+            return
         }
+        let request = QLThumbnailGenerator.Request(
+            fileAt: clip.url,
+            size: CGSize(width: 240 * panelScale, height: 150 * panelScale),
+            scale: NSScreen.main?.backingScaleFactor ?? 2,
+            representationTypes: .thumbnail
+        )
+        let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
+        guard !Task.isCancelled, let image = representation?.nsImage else { return }
+        ClipThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
+        withAnimation(motion) { thumbnail = image }
     }
 
     /// The screenshot itself, on the page's ground. The fixed ratio sets its size; the picture fills it from an overlay
@@ -232,7 +302,7 @@ private struct ClipRow: View {
     private var preview: some View {
         let shape = RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous)
         return Color.clear
-            .aspectRatio(Self.aspectRatio, contentMode: .fit)
+            .aspectRatio(layout == .grid ? Self.gridAspectRatio : Self.listAspectRatio, contentMode: .fit)
             .overlay {
                 if let thumbnail {
                     Image(nsImage: thumbnail)
@@ -265,7 +335,7 @@ private struct ClipRow: View {
                         NightPalette.ground.opacity(0.9)
                         Text("Copied")
                             .panelFont(size: 11, weight: .semibold)
-                            .foregroundColor(NightPalette.glowInk)
+                            .foregroundColor(TerminalColors.primaryText)
                     }
                     .transition(.opacity)
                 }

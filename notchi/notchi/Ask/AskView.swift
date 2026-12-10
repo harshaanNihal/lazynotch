@@ -475,7 +475,7 @@ private struct AskThread: View {
 
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 10 * panelScale) {
+                LazyVStack(alignment: .leading, spacing: 10 * panelScale) {
                     ForEach(Array(store.turns.enumerated()), id: \.offset) { index, turn in
                         let isLatest = index == store.turns.count - 1 && store.pendingRequest == nil
                         AskRequestBubble(text: turn.request, onSave: turn.isTyped ? { name, frame in
