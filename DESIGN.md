@@ -121,7 +121,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Deep Slate** (deep-slate): asleep creatures; the flock baseline at 50% opacity.
 - **Moon Ink** (moon-ink): primary text.
 - **Mist Ink** (mist-ink): secondary text, unselected tabs, the non-amber summary, and Auto-mode indicators.
-- **Fault Red** (fault-red): failed tools and usage at 80% or more. Errors only.
+- **Fault Red** (fault-red): failed tools, usage at 80% or more, the reason chip on a dangerous permission request, and destructive buttons (Remove all hooks, Uninstall everything). Errors and destructive actions only.
 
 ### Named Rules
 **The One Amber Rule.** Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue.
@@ -131,6 +131,8 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 **The Black Band Rule.** The top of every notch surface is pure black (#000000) so it reads as the hardware notch continuing; the night field starts below it.
 
 **The Provider Brand Rule.** Usage charts and provider dots use each provider's brand colour, the same in every theme: Claude orange, Codex blue, Devin yellow, Antigravity Google teal #4FC3D7 (owner decisions, 2026-12-04). They appear only in usage charts, stats and provider dots, never as a state, so they don't compete with amber. Never change them in a polish pass.
+
+**Chart colours** (Settings > Appearance > Theme > Customize) are the one place a user can recolour a series. Brand is the default and keeps the provider colours above. Moon & teal and Custom change only chart series, never provider dots, and Custom takes any hex per series. Devin's brand colour is yellow; seafoam #5bd19a is only its Moon & teal option. Chart colours are a user setting, so this does not break the rule above; a polish pass still leaves Brand alone.
 
 ## Typography
 
@@ -166,7 +168,7 @@ Surfaces are flat and separate by tone: black band, night field, night well. The
 
 The **edge glow** is the second exception, opt-in and off by default, with a live preview in Settings. It has three areas, combinable: Notch only, which hugs the visible closed notch shape including the ears; Top bar, which runs along the menu-bar edge and fades toward the corners; and Whole screen. Ten presets set the colour, Mood (the default), Firefly, Accent spectrum, Intelligence, Aurora, Ocean, Glacier, Orchid, Mono and Night sky. The colour travels along the edge and never rotates. Needs-you is always amber and failure is always fault red, in every preset.
 
-The glow is four stacked layers that pour out from the notch and then fade over 1.2s; Short runs about 2.25s and Long about 3.3s. Under Reduce Motion or Still it fades in place, weighted toward the notch. Bursts are rate-limited so they never cut each other off, and Focus holds it except for needs-you. Settings > Appearance > Edge glow sets triggers, areas, preset, intensity, thickness, duration and screens.
+The glow is four stacked layers that pour out from the notch and then fade over 1.2s; Short runs about 2.25s and Long about 3.3s. Under Reduce Motion or Still it fades in place, weighted toward the notch. Bursts are rate-limited so they never cut each other off, and Focus holds it except for needs-you. Settings > Alerts holds the edge glow controls: triggers, areas, preset, intensity, thickness, duration and screens. With Hide in fullscreen apps on and a fullscreen window in front, only needs-you still glows; finishes and failures stay out of fullscreen.
 
 **The Length Is Time Rule.** A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%. Its length always means time. When the agent keeps a todo list and every step can have at least 2pt, the capsule splits into one segment per step at the same total length: done steps solid, steps still to come a 1pt line, and the current step breathing with the working creature (held still under Reduce Motion and Still).
 
@@ -234,8 +236,8 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Don't** bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.
 
 ### Agent mascots
-Optional creatures that replace the theme avatar for a session's agent (Settings > Appearance > Mascots, on by default). All code lives in `notchi/notchi/Mascots/` with its own `Mascots.xcassets`, and `GlowPet` has one narrow hook, so it can become an add-on later.
-- **Mapping:** Claude, Codex and Devin each default to their own upstream Notchi pixel mascot. Each provider can pick any of eight (those three, the pixel or 2-bit Go gopher, Ferris, Bot, Owl), any of the five theme avatar styles (drawn in the live palette, listed under a "Theme avatars" subheading), or "Theme creature". Credits are not shown in the app; they live in the README. Theme gallery cards and other previews with no session keep the theme avatar.
+Optional creatures that replace the theme avatar for a session's agent (Settings > Appearance > Mascots, on by default). All code lives in `notchi/notchi/Mascots/` with its own `Mascots.xcassets`, and `GlowPet` has one narrow hook, so it can become an add-on later. There are four slots, one per agent family: Claude, Codex, Devin and Antigravity (which also covers the agy, antigravity and gemini process names). Hooked and unhooked agents of one family share a slot.
+- **Mapping:** Claude, Codex and Devin each default to their own upstream Notchi pixel mascot; Antigravity defaults to the pixel Go gopher. Each provider can pick any of eight (those three, the pixel or 2-bit Go gopher, Ferris, Bot, Owl), any of the five theme avatar styles (drawn in the live palette, listed under a "Theme avatars" subheading), or "Theme creature". Credits are not shown in the app; they live in the README. Theme gallery cards and other previews with no session keep the theme avatar.
 - **Emotion is local:** neutral, happy, elated, sad or sob is derived from tool failures, finished turns and blocked time already in the session (`MascotEmotion.derive`). No prompt text is analysed. It only picks the upstream sheet; it never changes the mood, colours or needs-you logic. The other mascots ignore it.
 - **Needs you:** the upstream sheets use their amber "!" recolouring; every other mascot gets the creature's normal amber badge. A count above one still shows in the badge.
 - **Motion:** upstream sheets play at 2 to 7 fps with their own bob; the 2-bit gopher blinks, Ferris scuttles, breathes or tilts; Bot and Owl animate their parts. Reduce Motion, the Still motion style, or a paused panel holds frame 0 with no bob. Sizes stay 15pt in the ear, 22pt in the flock, and the 34pt needs-you pop.
@@ -244,7 +246,7 @@ Optional creatures that replace the theme avatar for a session's agent (Settings
 The top of Day > Today carries a one-line timeline: a thin track from 08:00 to 20:00 (widened to fit the day's timed items), event capsules in slate or well, reminder ticks, a lime now marker that moves each minute, and one caption ("Up next · Standup in 12m"). Hidden without calendar access or timed items.
 
 ### Live Ears
-Off by default (Settings > Appearance). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
+Off by default (Settings > Alerts). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
 
 ### Usage Ring
 The closed-notch ring shows the fullest fresh usage window across every enabled provider and account (Claude session or weekly, Codex, Devin, Antigravity), so a nearly spent weekly limit is never hidden behind a light session. Its tooltip names the window ("Claude weekly · 95% · resets Fri 11:09 · in 2d"). Usage detail opens with a one-line strip of each provider's tightest window.
@@ -253,7 +255,19 @@ The closed-notch ring shows the fullest fresh usage window across every enabled 
 When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of "busy · 12m" and the feed's working line shows the current step. A plan-mode approval shows the plan itself in a 110pt scroll box above the options.
 
 ### Quiet Focus
-While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a pill under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the pill reads "3 finished while you focused" until clicked. A General setting turns it off.
+While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a pill under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the pill reads "3 finished while you focused" until clicked. A General setting turns it off. The wait reminder is the exception: a running Focus drops it rather than holding it (see Wait Reminder).
+
+### Wait Reminder
+Off by default (Settings > Alerts). When an agent has been waiting for you for 3, 5 or 10 minutes (5 by default), it fires once for that wait: the needs-you glow, the notification sound, and an ear reminder. Each wait arms one timer that is cancelled when the agent stops waiting, so one wait never fires twice. A running Focus drops the reminder without replaying it later; a paused Focus does not block it.
+
+### Settings Map
+Settings is a sidebar: General, Appearance (Theme, mascots, ears and fullscreen options), Alerts (sounds, Focus, wait reminder, edge glow, live ears), Local services, Approvals, and What Notchfly touches (privacy). Theme is pushed from Appearance, and Claude account pages open as pushed screens. Onboarding is the Setup view in the expanded panel.
+
+### Agent Hours
+A 7-day by 24-hour grid of dots, one row per local day. A lit dot is an hour with agent activity: firefly lime on dark packs, a deeper ink on light packs, growing in size and opacity with its share of the busiest hour. Empty hours are small dim slate dots. Hovering or pinning a cell draws its ring. The dots twinkle for ten seconds when a report lands, then hold still. Hours come from transcript timestamps: turns less than five minutes apart form one run, and a session never counts twice in the same hour.
+
+### Permission Request Card
+The card takes the needs-you amber because it waits on you: header, options and the sweep fill. The risk chip reads Read-only for safe requests, shows the reason in Fault Red for dangerous ones, and is absent for review. A dangerous allow needs a 0.6 s hold or two clicks, so it cannot be taken with one keystroke. No is ⌘⌫; Yes is ⌘↩ except on dangerous requests, which need the hold. Key hints (⌘J for the terminal, ⇧⌘↩ for all read-only) show only when Show keys on request cards is on. A plan preview scrolls in a 110pt box above the options.
 
 ## Signature Moments
 Each pack owns a few event-driven moments, chosen by the owner in the Signature Lab (2026-12-09). All are gated to their pack or avatar style and fall back to a still frame under Reduce Motion or the Still motion style.
