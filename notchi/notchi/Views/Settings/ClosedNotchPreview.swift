@@ -11,6 +11,7 @@ struct ClosedNotchPreview: View {
 
     private static let scale: CGFloat = 0.8
     private static let sample = EarReadout(sessionId: "preview", name: "notchi", status: .done, now: Date())
+    private static let samplePercent = 42
 
     private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .ring }
     private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .latest }
@@ -19,7 +20,14 @@ struct ClosedNotchPreview: View {
         let manager = NotchPanelManager.shared
         let notch = manager.notchSize
         let sideWidth = max(0, notch.height - 12) + 24
-        let growth = liveEars ? EarLayout.growth(for: Self.sample) : 0
+        let sideOffset = sideWidth / 4 + 6
+        let labelGrowth = [left, right].contains(where: { $0 == .ring || $0 == .agenda })
+            ? EarLayout.labelGrowth(
+                count: nil, percent: Self.samplePercent, sideWidth: sideWidth, closedTop: 6, closedBottom: 14,
+                spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent))
+            )
+            : 0
+        let growth = max(liveEars ? EarLayout.growth(for: Self.sample) : 0, labelGrowth)
         let width = notch.width + sideWidth + NotchPanelManager.earExtraWidth + growth * 2
         let isPill = DisplayPolicy.usesPill(hasNotch: manager.screenHasNotch, setting: usePill)
 
@@ -29,7 +37,7 @@ struct ClosedNotchPreview: View {
                 Color.clear.frame(width: notch.width - 6 - sideWidth)
                 slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
             }
-            if liveEars { earLines(width: growth, height: notch.height) }
+            if liveEars { earLines(width: EarLayout.growth(for: Self.sample), height: notch.height) }
             if left == .line || right == .line {
                 UsageLineView(content: .percentage(42), shape: shape(isPill))
             }
@@ -69,7 +77,12 @@ struct ClosedNotchPreview: View {
             case .nothing, .line:
                 Color.clear
             case .ring, .agenda:
-                UsageRingView(content: .percentage(42))
+                UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: true)
+                    .overlay {
+                        let text = EarLayout.percentText(Self.samplePercent)
+                        EarPercentLabel(percentage: Self.samplePercent)
+                            .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent)) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
+                    }
                     .offset(x: side * (sideWidth / 4 + 6), y: -1)
             case .latest, .claude, .codex, .devin:
                 GlowPet(mood: .idle, size: 15, glowSpread: 0.22, onBand: true, label: content.displayName)
