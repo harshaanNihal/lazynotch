@@ -44,10 +44,9 @@ struct CodexHookSetupView: View {
 
             HStack(spacing: 14 * panelScale) {
                 if setup?.readiness != .approved, let command = setup?.launchCommand {
-                    Button("Open in Terminal", action: openTerminal)
-                        .buttonStyle(CodexSetupButtonStyle())
+                    PanelTextAction(title: "Open in Terminal", action: openTerminal)
                         .disabled(isLaunching)
-                    Button(copied ? "Copied" : "Copy command") {
+                    PanelTextAction(title: copied ? "Copied" : "Copy command") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
@@ -55,11 +54,9 @@ struct CodexHookSetupView: View {
                             copied = false
                         }
                     }
-                    .buttonStyle(CodexSetupButtonStyle())
                 }
 
-                Button(isChecking ? "Checking…" : "Check again", action: recheck)
-                    .buttonStyle(CodexSetupButtonStyle())
+                PanelTextAction(title: isChecking ? "Checking…" : "Check again", action: recheck)
                     .disabled(isChecking)
             }
 
@@ -131,26 +128,5 @@ struct CodexHookSetupView: View {
                 launchFailed = true
             }
         }
-    }
-}
-
-/// Text-style action: no pill, underlined on hover.
-private struct CodexSetupButtonStyle: ButtonStyle {
-    @Environment(\.panelScale) private var panelScale
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovered = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .panelFont(size: 11, weight: .semibold)
-            .underline(isHovered && isEnabled)
-            .foregroundColor(TerminalColors.primaryText)
-            .lineLimit(1)
-            .padding(.vertical, 4 * panelScale)
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                isHovered = hovering
-            }
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.5)
     }
 }

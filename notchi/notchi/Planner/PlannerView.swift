@@ -27,46 +27,11 @@ struct PlannerView: View {
     }
 
     private var sectionSwitcher: some View {
-        PlannerSubTabs(selection: $section)
-    }
-}
-
-/// Quiet text tabs with a sliding 2pt underline, like the top tab row.
-struct PlannerSubTabs: View {
-    @Binding var selection: PlannerSection
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.panelScale) private var panelScale
-    @Namespace private var underline
-
-    var body: some View {
-        HStack(spacing: 18 * panelScale) {
-            ForEach(PlannerSection.allCases, id: \.self) { section in
-                let isSelected = selection == section
-                Button { selection = section } label: {
-                    Text(section.localizedTitle)
-                        .panelFont(size: 12, weight: .semibold, design: .rounded)
-                        .foregroundColor(isSelected ? NightPalette.ink : TerminalColors.secondaryText)
-                        .lineLimit(1)
-                        .padding(.vertical, 5 * panelScale)
-                        .overlay(alignment: .bottom) {
-                            if isSelected {
-                                Rectangle()
-                                    .fill(NightPalette.ink)
-                                    .frame(height: 2)
-                                    .matchedGeometryEffect(id: "underline", in: underline)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableButtonStyle())
-                .accessibilityLabel(section.localizedTitle)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-            Spacer(minLength: 0)
-        }
+        QuietTabs(
+            items: PlannerSection.allCases.map { QuietTabItem(id: $0, title: $0.localizedTitle) },
+            selection: $section
+        )
         .padding(.horizontal, 6)
-        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: selection)
-        .accessibilityElement(children: .contain)
     }
 }
 
@@ -117,30 +82,11 @@ struct PlannerAccessDeniedView: View {
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            PlannerTextButton(title: "Open System Settings") {
+            PanelTextAction(title: "Open System Settings") {
                 guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(privacyAnchor)") else { return }
                 NSWorkspace.shared.open(url)
             }
         }
-    }
-}
-
-/// A calm text action: no pill, underlined on hover.
-struct PlannerTextButton: View {
-    let title: LocalizedStringKey
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .panelFont(size: 12, weight: .semibold)
-                .underline(isHovered)
-                .foregroundColor(TerminalColors.primaryText)
-                .widenHitArea(h: 4, v: 5)
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
     }
 }
 

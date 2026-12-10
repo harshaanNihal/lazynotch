@@ -96,11 +96,15 @@ struct AskView: View {
             }
             Spacer(minLength: 0)
             if canDispatch, showRewrite {
-                HStack(spacing: 12 * panelScale) {
-                    AskModeOption(title: "Rewrite", isSelected: !isAgentLine) { setAgentMode(false) }
-                    AskModeOption(title: "Dispatch", isSelected: isAgentLine) { setAgentMode(true) }
-                }
-                .padding(.bottom, 3)
+                QuietTabs(
+                    items: [
+                        QuietTabItem(id: false, title: String(localized: "Rewrite")),
+                        QuietTabItem(id: true, title: String(localized: "Dispatch")),
+                    ],
+                    selection: Binding(get: { isAgentLine }, set: setAgentMode),
+                    size: .compact
+                )
+                .fixedSize()
             }
         }
         .padding(.horizontal, 6)
@@ -234,7 +238,7 @@ private struct AskSourceCard: View {
 
     var body: some View {
         if store.sourceText.isEmpty {
-            PlannerTextButton(title: "Paste clipboard", action: store.loadClipboard)
+            PanelTextAction(title: "Paste clipboard", action: store.loadClipboard)
                 .padding(.horizontal, 6)
         } else {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
@@ -342,26 +346,6 @@ private struct AskChip: View {
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
-    }
-}
-
-/// Rewrite or Dispatch, as a word: the current one in ink, the other in Mist.
-private struct AskModeOption: View {
-    let title: LocalizedStringKey
-    let isSelected: Bool
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(isSelected || isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                .widenHitArea(h: 2, v: 4)
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -548,7 +532,7 @@ private struct AskThread: View {
                         .foregroundColor(TerminalColors.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if store.failedRequestText != nil {
-                            PlannerTextButton(title: "Try again", action: store.retry)
+                            PanelTextAction(title: "Try again", action: store.retry)
                         }
                     }
                     Color.clear.frame(height: 1).id(Self.bottomID)
@@ -605,13 +589,13 @@ private struct AskThread: View {
                     .foregroundColor(TerminalColors.secondaryText)
             }
             Spacer(minLength: 0)
-            PlannerTextButton(title: "Cancel", action: store.cancel)
+            PanelTextAction(title: "Cancel", action: store.cancel)
         }
     }
 
     private var latestReplyActions: some View {
         HStack(spacing: 14 * panelScale) {
-            PlannerTextButton(title: store.isShowingCopied ? "Copied" : "Copy", action: store.copyResult)
+            PanelTextAction(title: store.isShowingCopied ? "Copied" : "Copy", action: store.copyResult)
             if comparisonBase != nil {
                 Button { isChangesPinned.toggle() } label: {
                     Text("Changes")
@@ -624,7 +608,7 @@ private struct AskThread: View {
                 .help(String(localized: "Show what changed (or hold Option)"))
             }
             Spacer(minLength: 0)
-            PlannerTextButton(title: "New chat", action: store.newChat)
+            PanelTextAction(title: "New chat", action: store.newChat)
         }
     }
 }

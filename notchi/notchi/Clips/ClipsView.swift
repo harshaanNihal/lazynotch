@@ -160,14 +160,14 @@ private struct ClipRow: View {
                                 Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
                             }
                         } label: {
-                            ClipActionLabel(title: "Send to agent")
+                            PanelTextActionLabel(title: "Send to agent", role: .quiet, size: .small)
                         }
                         .menuStyle(.button)
                         .buttonStyle(.plain)
                         .menuIndicator(.hidden)
                         .fixedSize()
                     }
-                    ClipTextAction(title: "Copy", action: copyFile)
+                    PanelTextAction(title: "Copy", role: .quiet, size: .small, action: copyFile)
                 }
                 .padding(.top, 2 * panelScale)
             }
@@ -321,33 +321,6 @@ private struct ClipRow: View {
 
     private func showInFinder() {
         NSWorkspace.shared.activateFileViewerSelecting([clip.url])
-    }
-}
-
-/// A calm text action: no pill, underlined on hover.
-private struct ClipTextAction: View {
-    let title: LocalizedStringKey
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { ClipActionLabel(title: title) }
-            .buttonStyle(.plain)
-    }
-}
-
-private struct ClipActionLabel: View {
-    let title: LocalizedStringKey
-    @State private var isOver = false
-
-    var body: some View {
-        Text(title)
-            .panelFont(size: 11, weight: .semibold)
-            .lineLimit(1)
-            .fixedSize()
-            .underline(isOver)
-            .foregroundColor(isOver ? TerminalColors.primaryText : TerminalColors.secondaryText)
-            .widenHitArea(h: 2, v: 4)
-            .onHover { isOver = $0 }
     }
 }
 

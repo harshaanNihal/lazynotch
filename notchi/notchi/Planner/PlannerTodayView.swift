@@ -51,7 +51,7 @@ struct PlannerTodayView: View {
                     .lineLimit(2)
             case .notDetermined:
                 PanelHeadline(String(localized: "Connect your calendar to see what's next."))
-                PlannerTextButton(title: "Allow Calendar") {
+                PanelTextAction(title: "Allow Calendar") {
                     Task { await store.requestCalendarAccess() }
                 }
                 .padding(.top, 4)
@@ -128,7 +128,7 @@ struct PlannerTodayView: View {
                 }
                 wrapUpRow
             case .notDetermined:
-                PlannerTextButton(title: "Allow Reminders") {
+                PanelTextAction(title: "Allow Reminders") {
                     Task { await store.requestRemindersAccess() }
                 }
                 .padding(.horizontal, 6)

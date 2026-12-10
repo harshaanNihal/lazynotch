@@ -61,7 +61,7 @@ struct FleetEmptyState: View {
                         .padding(.top, 2 * panelScale)
                 }
                 if !hooksInstalled {
-                    PlannerTextButton(title: "Set up hooks", action: onOpenSettings)
+                    PanelTextAction(title: "Set up hooks", action: onOpenSettings)
                         .padding(.top, 4 * panelScale)
                 }
             }

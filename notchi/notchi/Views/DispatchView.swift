@@ -28,13 +28,7 @@ struct DispatchControls: View {
                 Spacer(minLength: 0)
 
                 // The page's main action is text in the alive ink; disabled drops to Dusk Slate Text, still readable.
-                Button(action: store.send) {
-                    Text(store.isSending ? String(localized: "Starting…") : String(localized: "Start agent"))
-                        .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(store.canSend ? NightPalette.glowInk : TerminalColors.dimmedText)
-                        .widenHitArea(h: 4, v: 5)
-                }
-                .buttonStyle(PressableButtonStyle())
+                PanelTextAction(title: store.isSending ? "Starting…" : "Start agent", role: .alive, action: store.send)
                 .disabled(!store.canSend)
                 .help(store.canSend ? String(localized: "Return starts it") : store.startDisabledReason)
             }

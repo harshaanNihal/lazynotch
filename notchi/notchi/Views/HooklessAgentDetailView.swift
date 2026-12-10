@@ -150,14 +150,13 @@ struct HooklessAgentDetailView: View {
 
     private var actionsRow: some View {
         HStack(spacing: 16) {
-            Button(action: jump) { Text("Jump").panelKicker() }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Jump"))
+            PanelTextAction(title: "Jump", role: .quiet, size: .kicker, action: jump)
 
             if !target.cwd.isEmpty {
-                Button(action: copyPath) { Text(didCopyPath ? "Copied" : "Copy path").panelKicker() }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Copy path"))
+                PanelTextAction(
+                    title: didCopyPath ? "Copied" : "Copy path", role: .quiet, size: .kicker,
+                    accessibilityLabel: String(localized: "Copy path"), action: copyPath
+                )
             }
 
             Spacer(minLength: 0)

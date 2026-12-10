@@ -862,10 +862,9 @@ struct UsageDetailView: View {
     }
 
     private var providerToggle: some View {
-        UsageTextTabs(
-            options: tabs,
-            selection: Binding(get: { resolvedTab }, set: { selectedTab = $0 }),
-            name: Self.tabTitle
+        QuietTabs(
+            items: tabs.map { QuietTabItem(id: $0, title: Self.tabTitle($0)) },
+            selection: Binding(get: { resolvedTab }, set: { selectedTab = $0 })
         )
     }
 }

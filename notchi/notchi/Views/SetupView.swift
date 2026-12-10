@@ -292,16 +292,15 @@ struct SetupView: View {
 
     private var actionButtons: some View {
         HStack(spacing: 16 * panelScale) {
-            SetupAction(
+            PanelTextAction(
                 title: "Connect",
-                isPrimary: true,
                 accessibilityLabel: String(localized: "Connect selected agents"),
                 action: applyConnect
             )
 
-            SetupAction(
+            PanelTextAction(
                 title: "Skip for now",
-                isPrimary: false,
+                role: .quiet,
                 accessibilityLabel: String(localized: "Skip setup for now"),
                 action: skipSetup
             )
@@ -340,9 +339,8 @@ struct SetupView: View {
                         .foregroundColor(TerminalColors.primaryText)
                         .fixedSize(horizontal: false, vertical: true)
                     if !testCompleted {
-                        SetupAction(
+                        PanelTextAction(
                             title: isRunningTest ? "Testing…" : "Send a test",
-                            isPrimary: true,
                             accessibilityLabel: isRunningTest ? String(localized: "Testing…") : String(localized: "Send a test"),
                             action: runLiveTest
                         )
@@ -364,9 +362,9 @@ struct SetupView: View {
 
             // With nothing to test (Codex alone), there is no test to skip.
             let isDone = testCompleted || !testable
-            SetupAction(
+            PanelTextAction(
                 title: isDone ? "Done" : "Skip test",
-                isPrimary: isDone,
+                role: isDone ? .normal : .quiet,
                 accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
                 action: finishSetup
             )
@@ -546,26 +544,3 @@ private struct SetupRule: View {
     }
 }
 
-/// Text-style setup action: no pill, underlined on hover.
-private struct SetupAction: View {
-    let title: LocalizedStringKey
-    let isPrimary: Bool
-    let accessibilityLabel: String
-    let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .panelFont(size: 12, weight: isPrimary ? .semibold : .medium)
-                .underline(isHovered && isEnabled)
-                .foregroundColor(isPrimary ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                .opacity(isEnabled ? 1 : 0.5)
-                .widenHitArea(h: 4, v: 5)
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .accessibilityLabel(accessibilityLabel)
-    }
-}
