@@ -102,6 +102,19 @@ final class DayStripLayoutTests: XCTestCase {
         let span = DayStripLayout.xRange(start: date(hour: 10), end: date(hour: 13), in: window, width: width)
         XCTAssertEqual(span.lowerBound, 40, accuracy: 0.01)
         XCTAssertEqual(span.upperBound, 160, accuracy: 0.01)
+
+        let inverted = DayStripLayout.xRange(start: date(hour: 13), end: date(hour: 10), in: window, width: width)
+        XCTAssertEqual(inverted.lowerBound, 160, accuracy: 0.01)
+        XCTAssertEqual(inverted.upperBound, 160, accuracy: 0.01)
+
+        let midnightEnd = DayStripLayout.make(
+            events: [event("late", "Night Shift", start: date(hour: 22), end: date(hour: 23, minute: 30))],
+            reminders: [],
+            now: date(hour: 12),
+            calendar: calendar,
+            width: width
+        )
+        XCTAssertEqual(midnightEnd.endLabel, "24:00")
     }
 
     func testOverlappingEventsKeepExactXRangesAndAssignSeparateLanes() {

@@ -138,8 +138,7 @@ struct DayStripView: View {
         } label: {
             Capsule()
                 .fill(NightPalette.well)
-                .overlay(Capsule().strokeBorder(NightPalette.slate, lineWidth: 1))
-                .opacity(isPast ? 0.72 : 1)
+                .overlay(Capsule().strokeBorder(NightPalette.slate.opacity(isPast ? 0.55 : 1), lineWidth: 1))
                 .frame(width: capsuleWidth, height: capsuleHeight)
                 .contentShape(Rectangle().inset(by: -2))
         }
