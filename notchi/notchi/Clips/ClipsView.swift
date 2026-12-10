@@ -35,7 +35,7 @@ struct ClipsView: View {
                     Group {
                         if layout == .grid {
                             LazyVGrid(
-                                columns: Array(repeating: GridItem(.flexible(), spacing: 12 * panelScale, alignment: .top), count: 2),
+                                columns: Array(repeating: GridItem(.flexible(), spacing: 8 * panelScale, alignment: .top), count: 3),
                                 alignment: .leading,
                                 spacing: 12 * panelScale
                             ) { clipRows }
