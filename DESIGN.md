@@ -136,19 +136,23 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 
 ## Typography
 
-**Display Font:** none; the system has no display role.
+**Display Font:** New York (system `.serif` design), semibold, page headlines only.
 **Body Font:** SF Pro Rounded (system `.rounded` design; falls back to SF Pro).
+**Machine Font:** SF Mono (system `.monospaced` design).
 
-**Character:** One rounded family at small sizes, weighted for hierarchy. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard.
+**Character:** Rounded for UI, serif for headlines, mono for machine text. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard; the serif gives each page a masthead.
 
 ### Hierarchy
+- **Display** (New York 600, 20pt): page headlines only (`panelHeadline()`), Moon Ink.
+- **Machine** (SF Mono 400, 12pt): paths, commands, branches and file names (`panelMachineText()`), Mist Ink.
+- **Kicker** (rounded 600, 10pt, uppercase, tracked about 0.09em): small section labels (`panelKicker()`), Mist Ink, or amber only when it means "needs you".
 - **Title** (600, 13pt): tool names and row heads in the activity feed.
 - **Body** (400, 13pt): assistant message text, two lines when collapsed.
 - **Body Secondary** (400, 12pt): tool descriptions (italic, dimmed), status words such as Completed and Failed.
 - **Label** (600, 11pt; summary at 500): tab pills, creature names, overflow count, guide-word summary.
 - **Caption** (400, 10pt, tabular numerals): creature status line ("busy · 12m").
 
-All sizes scale by 1.125 when the panel is enlarged.
+All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never spelled out.
 
 ### Named Rules
 **The Tabular Time Rule.** Any time, duration, count or cost uses monospaced digits so values do not jitter as they tick.
@@ -225,7 +229,7 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Do** carry agent state on the creature (colour, glow, eyes, size, height), not on a separate dot or badge row.
 - **Do** keep the top of every notch surface pure black (#000000) and let the night field start below it.
 - **Do** use Firefly Lime for anything alive or running and slate for anything resting or finished.
-- **Do** use SF Pro Rounded for every panel string, with tabular numerals for times, counts and costs.
+- **Do** use rounded for UI, serif for headlines, mono for machine text, with tabular numerals for times, counts and costs.
 - **Do** hold creatures still under Reduce Motion.
 
 ### Don't:
