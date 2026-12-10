@@ -50,13 +50,13 @@ struct PlannerSectionHeader<Trailing: View>: View {
     var body: some View {
         HStack {
             Text(title)
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(TerminalColors.secondaryText)
+                .panelKicker()
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             trailing()
         }
         .padding(.horizontal, 6)
-        .padding(.bottom, 2)
+        .padding(.bottom, 4)
     }
 }
 
@@ -83,12 +83,30 @@ struct PlannerAccessDeniedView: View {
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            PanelPillButton(title: "Open System Settings", systemImage: "gearshape") {
+            PlannerTextButton(title: "Open System Settings") {
                 guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(privacyAnchor)") else { return }
                 NSWorkspace.shared.open(url)
             }
         }
-        .padding(.horizontal, 6)
+    }
+}
+
+/// A calm text action: no pill, underlined on hover.
+struct PlannerTextButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .panelFont(size: 12, weight: .semibold)
+                .underline(isHovered)
+                .foregroundColor(TerminalColors.primaryText)
+                .widenHitArea(h: 4, v: 5)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 }
 

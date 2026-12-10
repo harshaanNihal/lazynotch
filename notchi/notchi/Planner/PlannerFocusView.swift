@@ -26,8 +26,8 @@ struct PlannerFocusView: View {
                     creature(remaining: remaining)
 
                     Text(Self.clockString(remaining))
-                        .panelFont(size: 15, weight: .semibold, transform: { $0.monospacedDigit() })
-                        .foregroundColor(TerminalColors.secondaryText)
+                        .panelFont(size: 40, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
+                        .foregroundColor(NightPalette.ink)
                         .accessibilityLabel(String(localized: "Time remaining"))
                         .accessibilityValue(Self.spokenRemaining(remaining))
                         .accessibilityAddTraits(.updatesFrequently)
@@ -46,8 +46,7 @@ struct PlannerFocusView: View {
                 }
             } else {
                 Text(statusLabel)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelKicker()
             }
 
             controls
