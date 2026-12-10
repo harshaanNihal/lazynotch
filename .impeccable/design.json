@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T09:55:53.613020+00:00",
+  "generatedAt": "2026-12-10T12:00:00+00:00",
   "title": "Design System: Notchfly",
   "extensions": {
     "colorMeta": {
@@ -250,7 +250,7 @@
       {
         "name": "press",
         "value": "interactiveSpring 0.16s, damping 0.72 (calm 1.0); scale 0.97",
-        "purpose": "Press feedback on tabs, header and pill buttons (Motion.press)."
+        "purpose": "Press feedback on tabs, header buttons and text actions (Motion.press)."
       },
       {
         "name": "select",
@@ -275,7 +275,7 @@
       "name": "Quiet Tabs",
       "kind": "nav",
       "refersTo": "quiet-tab",
-      "description": "Fleet / Day / Screens section switcher: text tabs with a sliding 2pt underline (Motion.select) and guide words at right.",
+      "description": "Fleet / Day / Screens section switcher: text tabs with a sliding 2pt underline (Motion.select); compact below the Fleet masthead and in the Screens Grid / List switch; fills width, left-aligned, no trailing spacer.",
       "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">Fleet</button><button class=\"ds-tab\">Day</button><button class=\"ds-tab\">Screens</button><span class=\"ds-guide ds-guide-amber\">1 needs you · 2 busy</span></div>",
       "css": ".ds-tabs{display:flex;align-items:center;gap:18px;width:380px;padding:0 12px;background:#0a0d1a;font-family:'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif} .ds-tab{padding:5px 0;border:none;border-bottom:2px solid transparent;background:transparent;color:#9ea6c7;font:600 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;cursor:pointer;transition:border-color .2s} .ds-tab:hover,.ds-tab:focus-visible{color:#e6e8f2;outline:none} .ds-tab-on{color:#e6e8f2;border-bottom-color:#e6e8f2} .ds-guide{margin-left:auto;font:500 11px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#9ea6c7} .ds-guide-amber{color:#ffb454}"
     },
@@ -283,7 +283,7 @@
       "name": "Text Action",
       "kind": "button",
       "refersTo": "text-action",
-      "description": "The one text button: semibold, no pill, underline on hover; roles normal, quiet, alive, destructive, needs-you.",
+      "description": "The one action: semibold text, no fill, underline on hover, keyboard-focus underline, optional machine: SF Mono; roles normal, quiet, alive, destructive, needs-you. PanelPillButton and CapsuleButton are deleted.",
       "html": "<div class=\"ds-acts\"><button class=\"ds-act\">Open</button><button class=\"ds-act ds-quiet\">Later</button><button class=\"ds-act ds-alive\">Allow</button><button class=\"ds-act ds-bad\">Remove all hooks</button></div>",
       "css": ".ds-acts{display:flex;gap:16px;padding:12px;background:#0a0d1a} .ds-act{background:none;border:none;padding:5px 4px;font:600 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#e6e8f2;cursor:pointer} .ds-act:hover,.ds-act:focus-visible{text-decoration:underline;outline:none} .ds-quiet{color:#9ea6c7} .ds-quiet:hover{color:#e6e8f2} .ds-alive{color:#e9f7a1} .ds-bad{color:#ff4d4d}"
     },
@@ -386,14 +386,14 @@
       "Do use Firefly Lime for anything alive or running and slate for anything resting or finished.",
       "Do use rounded for UI, serif for headlines, mono for machine text, with tabular numerals for times, counts and costs.",
       "Do hold creatures still under Reduce Motion.",
-      "Do separate content by space and kickers, and draw every text button as PanelTextAction.",
+      "Do separate content by space and kickers, and draw every action as PanelTextAction; keep every hit target at 24pt or more.",
       "Do keep a kicker only when it carries data: the Day dateline, Session meta and the Usage window. The owner waived the \"kicker above a heading\" ban for these (2026-12)."
     ],
     "donts": [
       "Don't use amber, or any near-amber, for anything other than an agent that needs you.",
       "Don't draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.",
       "Don't use pure white or neutral grey text; use Moon Ink and Mist Ink.",
-      "Don't separate panel content with borders, cards, pills, wells or card grids; separate by space, kickers and tone.",
+      "Don't separate panel content with borders, cards, wells or card grids; separate by space, kickers and tone. The theme gallery cards are the one allowed card grid, because they are live previews.",
       "Don't bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.",
       "Don't add an eyebrow that only restates its headline; the waiver covers data-bearing kickers only.",
       "Don't uppercase a duration or unit inside a kicker."
