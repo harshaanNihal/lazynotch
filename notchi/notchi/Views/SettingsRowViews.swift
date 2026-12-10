@@ -8,8 +8,7 @@ struct NoHighlightButtonStyle: ButtonStyle {
 }
 
 struct SettingsStatusBadge: View {
-    /// Plain text for the index status block; the pill is for rows inside a list.
-    var quiet = false
+    /// Plain coloured text: status is words, never a pill.
     let text: String
     let color: Color
 
@@ -21,10 +20,6 @@ struct SettingsStatusBadge: View {
             .foregroundColor(color)
             .lineLimit(1)
             .truncationMode(.tail)
-            .padding(.horizontal, quiet ? 0 : 6)
-            .padding(.vertical, 2)
-            .background(quiet ? Color.clear : TerminalColors.hoverBackground)
-            .cornerRadius(themedRadius(4))
             .frame(maxWidth: 160 * panelScale, alignment: .trailing)
             .fixedSize(horizontal: true, vertical: false)
     }
@@ -117,7 +112,6 @@ struct ToggleSwitch: View {
     }
 }
 
-/// A short note under a settings row, left-aligned with the row's title text.
 /// A group label inside a settings page: the kicker role with the header trait.
 struct SettingsKicker: View {
     let title: LocalizedStringKey
@@ -131,6 +125,7 @@ struct SettingsKicker: View {
     }
 }
 
+/// A short note under a settings row, left-aligned with the row's title text.
 struct SettingsHint: View {
     let text: LocalizedStringKey
     @Environment(\.panelScale) private var panelScale
@@ -192,8 +187,6 @@ struct SettingsPicker<Content: View>: View {
     var body: some View {
         // The page already scrolls, so a long list grows instead of nesting a second scroll view.
         rows
-        .background(TerminalColors.subtleBackground)
-        .cornerRadius(themedRadius(8))
         .padding(.top, SettingsLayout.pickerInset)
     }
 
@@ -220,7 +213,7 @@ struct SettingsPickerValue: View {
                 .lineLimit(lineLimit)
                 .truncationMode(truncationMode)
             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                .panelFont(size: 9)
+                .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
                 .accessibilityHidden(true)
         }
@@ -259,7 +252,7 @@ extension View {
         padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
             .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
             .background(isSelected ? TerminalColors.hoverBackground : Color.clear)
-            .cornerRadius(themedRadius(4))
+            .cornerRadius(themedRadius(6))
             .contentShape(Rectangle())
     }
 }
@@ -279,7 +272,7 @@ struct SettingsPickerOptionLabel: View {
                 .fill(isSelected ? NightPalette.glowInk : Color.clear)
                 .frame(width: 6, height: 6)
             leading
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
@@ -319,7 +312,7 @@ struct SettingsPickerOption: View {
             )
             .settingsPickerOptionChrome(isSelected: isSelected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -365,7 +358,7 @@ struct SettingsNavigationRow: View {
                             .foregroundColor(TerminalColors.secondaryText)
                     }
                     Image(systemName: "chevron.right")
-                        .panelFont(size: 9, weight: .semibold)
+                        .panelFont(size: 10, weight: .semibold)
                         .foregroundColor(TerminalColors.dimmedText)
                         .accessibilityHidden(true)
                 }

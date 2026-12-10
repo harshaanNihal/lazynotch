@@ -37,24 +37,14 @@ struct ThemesSettingsView: View {
                     Text("Customizations reset")
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
-                    Button("Undo") {
+                    PanelTextAction(title: "Undo", role: .quiet, size: .tiny) {
                         store.apply(previous)
                         undo = nil
                     }
-                    .buttonStyle(PressableButtonStyle())
-                    .panelFont(size: 10, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .widenHitArea(h: 6, v: 5)
                 }
             }
 
             ThemeCustomizeSection(pending: $pending)
-
-            if store.packId == ThemePack.neoMirai.id {
-                Text("Neo Mirai is inspired by the Impeccable Neo Mirai world.")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
         }
     }
 }
@@ -72,7 +62,7 @@ private struct ThemePackCard: View {
     var body: some View {
         let palette = theme.palette
         let fontScale = PanelTypography.fontScale(panelScale: panelScale)
-        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(8), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(6), style: .continuous)
         VStack(spacing: 0) {
             HStack(spacing: 6) {
                 ForEach(Array(zip([PetMood.working, .needsYou, .idle], ["A", "B", "C"])), id: \.0) { mood, letter in
@@ -89,6 +79,7 @@ private struct ThemePackCard: View {
                     .foregroundColor(palette.inkPrimary)
                 Text(verbatim: "3 tools · 2m")
                     .font(theme.typography.font(size: 10 * fontScale))
+                    .monospacedDigit()
                     .foregroundColor(palette.inkSecondary)
                 HStack {
                     Text(verbatim: name)

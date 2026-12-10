@@ -32,6 +32,8 @@ struct PressableButtonStyle: ButtonStyle {
     struct PressedLabel: View {
         let configuration: ButtonStyleConfiguration
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        /// True while Full Keyboard Access (or Tab) has this button focused.
+        @Environment(\.isFocused) private var isFocused
 
         var body: some View {
             let style = ThemeStore.shared.resolved.motion
@@ -39,6 +41,9 @@ struct PressableButtonStyle: ButtonStyle {
             configuration.label
                 .scaleEffect(configuration.isPressed && animation != nil ? 0.97 : 1)
                 .brightness(configuration.isPressed ? 0.035 : 0)
+                .overlay(alignment: .bottom) {
+                    if isFocused { Rectangle().fill(TerminalColors.primaryText).frame(height: 2) }
+                }
                 .animation(animation, value: configuration.isPressed)
         }
     }

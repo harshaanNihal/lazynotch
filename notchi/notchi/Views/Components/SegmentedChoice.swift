@@ -24,7 +24,7 @@ struct SegmentedChoice<Option: Hashable>: View {
     @Namespace private var well
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             SegmentFlow(spacing: 2, expands: expands) {
                 if let defaultName {
                     segment(
@@ -67,23 +67,23 @@ struct SegmentedChoice<Option: Hashable>: View {
         design: Font.Design? = nil,
         @ViewBuilder content: () -> Text
     ) -> some View {
-        let shape = RoundedRectangle(cornerRadius: themedRadius(8))
+        let shape = RoundedRectangle(cornerRadius: themedRadius(6))
         return Button(action: action) {
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 if let leading { leading }
                 content().panelFont(size: compact ? 10 : 11, weight: .medium, design: design).lineLimit(1)
             }
             .padding(.horizontal, 8 * panelScale)
             .frame(maxWidth: expands ? .infinity : nil)
-            .frame(height: (compact ? 20 : 24) * panelScale)
+            .frame(height: (compact ? 22 : 24) * panelScale)
             .background {
                 if isSelected {
                     shape.fill(NightPalette.well)
-                        .overlay(shape.strokeBorder(TerminalColors.secondaryText.opacity(0.6), lineWidth: 1))
                         .matchedGeometryEffect(id: "well", in: well)
                 }
             }
             .contentShape(shape)
+            .widenHitArea(v: compact ? 1 : 0)
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { hover?($0) }

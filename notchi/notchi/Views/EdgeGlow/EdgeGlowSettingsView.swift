@@ -69,7 +69,7 @@ struct EdgeGlowSettingsView: View {
     private var previewRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "play.circle", title: "Preview as") {
-                PanelPillButton(title: "Preview", systemImage: "play.fill") { schedulePreview(delay: 0) }
+                PanelTextAction(title: "Preview", icon: "play.fill", role: .quiet) { schedulePreview(delay: 0) }
             }
             .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
@@ -95,13 +95,13 @@ struct EdgeGlowSettingsView: View {
             HStack(spacing: 2) {
                 ForEach(EdgeGlowArea.pickerOrder, id: \.rawValue) { area in
                     let isOn = areas.contains(area)
-                    let shape = RoundedRectangle(cornerRadius: themedRadius(8))
+                    let shape = RoundedRectangle(cornerRadius: themedRadius(6))
                     Button {
                         if !isOn || areas != area { areas.formSymmetricDifference(area) }
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: isOn ? "checkmark" : "plus")
-                                .panelIcon(size: 9)
+                                .panelIcon(size: 10)
                             Text(area.label).panelFont(size: 11, weight: .medium).lineLimit(1)
                         }
                         .foregroundColor(isOn ? TerminalColors.primaryText : TerminalColors.secondaryText)
@@ -129,7 +129,7 @@ struct EdgeGlowSettingsView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
                 ForEach(EdgeGlowPreset.allCases, id: \.self) { option in
                     let isSelected = option == preset
-                    let shape = RoundedRectangle(cornerRadius: themedRadius(8))
+                    let shape = RoundedRectangle(cornerRadius: themedRadius(6))
                     Button { preset = option } label: {
                         HStack(spacing: 6) {
                             Text(option.label)
@@ -148,7 +148,6 @@ struct EdgeGlowSettingsView: View {
                         .padding(.horizontal, 8 * panelScale)
                         .frame(height: 26 * panelScale)
                         .background(shape.fill(isSelected ? NightPalette.well : .clear))
-                        .overlay { if isSelected { shape.strokeBorder(TerminalColors.secondaryText.opacity(0.6), lineWidth: 1) } }
                         .contentShape(shape)
                     }
                     .buttonStyle(PressableButtonStyle())

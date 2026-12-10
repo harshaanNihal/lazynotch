@@ -42,7 +42,6 @@ struct LocalServicesSettingsView: View {
                 // Add, remove and reorder slide the rows instead of snapping; nil under Still or Reduce Motion.
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: monitor.services.map(\.id))
             }
-            .scrollIndicators(.never)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Listed in the Privacy ledger: lsof runs only while the watch list is empty.
@@ -61,10 +60,9 @@ struct LocalServicesSettingsView: View {
                     .accessibilityAddTraits(.isHeader)
                 PortChipFlow(spacing: 6) {
                     ForEach(suggestions) { suggestion in
-                        PanelPillButton(title: LocalizedStringKey(suggestion.label), systemImage: "plus") {
+                        PanelTextAction(title: LocalizedStringKey(suggestion.label), icon: "plus", role: .quiet, accessibilityLabel: String(localized: "Watch port \(suggestion.port), \(suggestion.command)")) {
                             monitor.services.append(LocalService(name: suggestion.command, url: suggestion.url))
                         }
-                        .accessibilityLabel(String(localized: "Watch port \(suggestion.port), \(suggestion.command)"))
                     }
                 }
             }
@@ -77,7 +75,7 @@ struct LocalServicesSettingsView: View {
                 field("Name", text: $newName)
                     .frame(maxWidth: 110)
                 field("http://localhost:3000", text: $newURL)
-                PanelPillButton(title: "Add", systemImage: "plus", action: add)
+                PanelTextAction(title: "Add", icon: "plus", role: .alive, action: add)
             }
             if showsInvalidURL {
                 Text("Enter an http or https URL.")
@@ -92,6 +90,7 @@ struct LocalServicesSettingsView: View {
         TextField("", text: text, prompt: Text(prompt).foregroundColor(TerminalColors.dimmedText))
             .textFieldStyle(.plain)
             .settingsTextFieldStyle()
+            .accessibilityLabel(Text(prompt))
             .onSubmit(add)
     }
 
@@ -142,7 +141,7 @@ private struct LocalServiceSettingsRow: View {
         HStack(spacing: 6) {
             statusLight
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 TextField("", text: $nameInput)
                     .textFieldStyle(.plain)
                     .panelFont(size: 12)
@@ -164,10 +163,7 @@ private struct LocalServiceSettingsRow: View {
             iconButton("xmark", label: "Remove", isEnabled: true, action: remove)
                 .padding(.leading, 6)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(TerminalColors.subtleBackground)
-        .cornerRadius(themedRadius(6))
+        .padding(.vertical, 4)
         .onAppear { nameInput = service.name }
         .onChange(of: service.name) { _, name in nameInput = name }
         .onChange(of: isNameFocused) { _, focused in
@@ -186,12 +182,12 @@ private struct LocalServiceSettingsRow: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .panelFont(size: 9, weight: .semibold)
+                .panelFont(size: 10, weight: .semibold)
                 .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
-                .frame(width: 22 * panelScale, height: 22 * panelScale)
+                .frame(width: 24 * panelScale, height: 24 * panelScale)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .disabled(!isEnabled)
         .help(Text(label))
         .accessibilityLabel(Text(label))

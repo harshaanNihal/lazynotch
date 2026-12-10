@@ -85,7 +85,7 @@ private struct CustomizeRow<Option: Hashable>: View {
 
     var body: some View {
         let store = ThemeStore.shared
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
