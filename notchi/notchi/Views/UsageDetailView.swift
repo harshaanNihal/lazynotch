@@ -807,8 +807,8 @@ struct UsageDetailView: View {
             HStack(spacing: 6) {
                 Circle().fill(color).frame(width: 6, height: 6)
                 Text(name)
-                    .panelFont(size: 13, weight: .semibold)
-                    .foregroundColor(TerminalColors.primaryText)
+                    .panelFont(size: 14, weight: .semibold, design: .serif)
+                    .foregroundColor(NightPalette.ink)
                     .lineLimit(1)
                 if let isExpanded {
                     Image(systemName: "chevron.down")
