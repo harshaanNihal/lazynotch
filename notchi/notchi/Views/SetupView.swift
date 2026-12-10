@@ -33,26 +33,21 @@ struct SetupView: View {
     private var testCompleted: Bool { setup.testCompleted }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14 * panelScale) {
-                header
-
-                if !didConnect {
-                    connectStep
-                    // Extras and actions line up under the step text, past the number.
-                    Group {
-                        extrasSection
-                        actionButtons
-                    }
-                    .padding(.leading, 26 * panelScale)
-                } else {
-                    postConnectSection
-                }
+        VStack(spacing: 0) {
+            ScrollView {
+                steps
             }
-            .padding(.horizontal, 14 * panelScale)
-            .padding(.vertical, 10 * panelScale)
+            .scrollIndicators(.hidden)
+            // Connect and Skip stay in view: a quiet footer under a hairline, no well.
+            if !didConnect {
+                Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
+                    .accessibilityHidden(true)
+                actionButtons
+                    .padding(.leading, (14 + 26) * panelScale)
+                    .padding(.trailing, 14 * panelScale)
+                    .padding(.vertical, 8 * panelScale)
+            }
         }
-        .scrollIndicators(.hidden)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: didConnect)
         .onAppear {
             seedSelections()
@@ -74,6 +69,23 @@ struct SetupView: View {
             testTask?.cancel()
             setup.isRunningTest = false
         }
+    }
+
+    private var steps: some View {
+        VStack(alignment: .leading, spacing: 14 * panelScale) {
+            header
+
+            if !didConnect {
+                connectStep
+                // Extras line up under the step text, past the number.
+                extrasSection
+                    .padding(.leading, 26 * panelScale)
+            } else {
+                postConnectSection
+            }
+        }
+        .padding(.horizontal, 14 * panelScale)
+        .padding(.vertical, 10 * panelScale)
     }
 
     private var header: some View {
