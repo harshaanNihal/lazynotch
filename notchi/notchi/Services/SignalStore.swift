@@ -2,7 +2,7 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// A message any local script can push to the notch over NotchDeck's socket:
+/// A message any local script can push to the notch over Notchfly's socket:
 /// `printf '{"signal":{"title":"Build done","url":"http://localhost:3000"}}' | nc -U "$HOME/Library/Application Support/Notchi/notchi.sock"`
 struct Signal: Identifiable, Equatable, Sendable {
     enum Level: String, Sendable { case info, alert }

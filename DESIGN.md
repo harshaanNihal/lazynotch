@@ -1,5 +1,5 @@
 ---
-name: NotchDeck
+name: Notchfly
 description: A small glowing flock of agent creatures living in the notch at night.
 colors:
   notch-black: "#000000"
@@ -82,7 +82,7 @@ components:
     size: "5px"
 ---
 
-# Design System: NotchDeck
+# Design System: Notchfly
 
 The sections below describe the **Night pack**, the default theme. Other packs follow the Theme contract at the end.
 

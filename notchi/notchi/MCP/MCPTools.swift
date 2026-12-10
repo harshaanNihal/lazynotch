@@ -17,7 +17,7 @@ nonisolated enum MCPTools {
     static let definitions: [[String: Any]] = [
         [
             "name": "notify",
-            "description": "Show a short message pill in NotchDeck's notch.",
+            "description": "Show a short message pill in Notchfly's notch.",
             "inputSchema": [
                 "type": "object",
                 "properties": [

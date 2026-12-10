@@ -9,7 +9,7 @@ nonisolated enum NotchDeckIntentError: Error, CustomLocalizedStringResourceConve
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .remindersAccessRequired:
-            "Open NotchDeck → Day and allow Reminders."
+            "Open Notchfly → Day and allow Reminders."
         case .emptyTaskTitle:
             "Enter a task title."
         case .taskNotSaved:
@@ -19,8 +19,8 @@ nonisolated enum NotchDeckIntentError: Error, CustomLocalizedStringResourceConve
 }
 
 nonisolated struct AddTaskIntent: AppIntent {
-    static let title: LocalizedStringResource = "Add task to NotchDeck"
-    static let description = IntentDescription("Adds a reminder task through NotchDeck.")
+    static let title: LocalizedStringResource = "Add task to Notchfly"
+    static let description = IntentDescription("Adds a reminder task through Notchfly.")
 
     @Parameter(title: "Title")
     var title: String
@@ -37,13 +37,13 @@ nonisolated struct AddTaskIntent: AppIntent {
         guard PlannerStore.shared.addTask(title: trimmed) != nil else {
             throw NotchDeckIntentError.taskNotSaved
         }
-        return .result(dialog: "Added \"\(trimmed)\" to NotchDeck.")
+        return .result(dialog: "Added \"\(trimmed)\" to Notchfly.")
     }
 }
 
 nonisolated struct StartFocusIntent: AppIntent {
-    static let title: LocalizedStringResource = "Start focus in NotchDeck"
-    static let description = IntentDescription("Starts the NotchDeck focus timer.")
+    static let title: LocalizedStringResource = "Start focus in Notchfly"
+    static let description = IntentDescription("Starts the Notchfly focus timer.")
 
     @Parameter(title: "Minutes")
     var minutes: Int?
@@ -59,8 +59,8 @@ nonisolated struct StartFocusIntent: AppIntent {
 }
 
 nonisolated struct EndFocusIntent: AppIntent {
-    static let title: LocalizedStringResource = "End focus in NotchDeck"
-    static let description = IntentDescription("Resets the NotchDeck focus timer.")
+    static let title: LocalizedStringResource = "End focus in Notchfly"
+    static let description = IntentDescription("Resets the Notchfly focus timer.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -71,7 +71,7 @@ nonisolated struct EndFocusIntent: AppIntent {
 
 nonisolated struct TodaySummaryIntent: AppIntent {
     static let title: LocalizedStringResource = "What's on today"
-    static let description = IntentDescription("Summarizes today's upcoming events and open tasks in NotchDeck.")
+    static let description = IntentDescription("Summarizes today's upcoming events and open tasks in Notchfly.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
@@ -88,7 +88,7 @@ nonisolated struct TodaySummaryIntent: AppIntent {
 
 nonisolated struct AgentsNeedingYouIntent: AppIntent {
     static let title: LocalizedStringResource = "Which agents need me"
-    static let description = IntentDescription("Lists active agents waiting on you in NotchDeck.")
+    static let description = IntentDescription("Lists active agents waiting on you in Notchfly.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {

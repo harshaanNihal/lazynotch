@@ -60,7 +60,7 @@ nonisolated enum SetupHookTest {
     static func message(for outcome: Outcome) -> String {
         switch outcome {
         case .received(let provider):
-            String(localized: "Event received: \(provider.displayName)’s hook reached NotchDeck.")
+            String(localized: "Event received: \(provider.displayName)’s hook reached Notchfly.")
         case .couldNotRun(let provider):
             String(localized: "Couldn’t run \(provider.displayName)’s hook script. Reconnect it in Settings › Providers.")
         case .noEvent(let provider, let reason?):

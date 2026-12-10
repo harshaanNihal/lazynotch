@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// When NotchDeck last reached each host, held in memory since launch so the Privacy ledger can show it.
+/// When Notchfly last reached each host, held in memory since launch so the Privacy ledger can show it.
 nonisolated enum NetworkReceipts {
     private static let store = OSAllocatedUnfairLock<[String: Date]>(initialState: [:])
 

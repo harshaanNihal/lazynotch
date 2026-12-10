@@ -143,7 +143,7 @@ struct PanelSettingsView: View {
         case .themes: "Theme"
         case .localServices: "Local services"
         case .approvals: "Approvals"
-        case .privacy: "What NotchDeck touches"
+        case .privacy: "What Notchfly touches"
         case .claudeAccount: nil
         }
     }
@@ -179,7 +179,7 @@ struct PanelSettingsView: View {
                     navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
                     navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
-                    navigationRow(icon: "lock.shield", title: "What NotchDeck touches", screen: .privacy)
+                    navigationRow(icon: "lock.shield", title: "What Notchfly touches", screen: .privacy)
                     Color.clear.frame(height: SettingsLayout.sectionSpacing)
                     integrationsSection
                     Color.clear.frame(height: SettingsLayout.sectionSpacing)
@@ -292,7 +292,7 @@ struct PanelSettingsView: View {
         .cornerRadius(themedRadius(8))
     }
 
-    /// Opt-in: points the Antigravity CLI's statusline at NotchDeck's relay, restoring it when turned off.
+    /// Opt-in: points the Antigravity CLI's statusline at Notchfly's relay, restoring it when turned off.
     private var antigravityRow: some View {
         providerRow(
             dotColor: TerminalColors.antigravityAccent,
@@ -436,9 +436,9 @@ struct PanelSettingsView: View {
         refreshHookStatuses()
     }
 
-    /// NotchDeck has no update feed yet, so no update check; credits live in the README.
+    /// Notchfly has no update feed yet, so no update check; credits live in the README.
     private var aboutSection: some View {
-        Text("NotchDeck \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+        Text("Notchfly \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
             .panelFont(size: 10)
             .foregroundColor(TerminalColors.dimmedText)
             .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
@@ -452,7 +452,7 @@ struct PanelSettingsView: View {
                 Image(systemName: "xmark.circle")
                     .panelIcon(size: 12)
                     .frame(width: 20 * panelScale)
-                Text("Quit NotchDeck")
+                Text("Quit Notchfly")
                     .panelFont(size: 12, weight: .medium)
             }
             .foregroundColor(TerminalColors.primaryText)

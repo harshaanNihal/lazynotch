@@ -145,7 +145,7 @@ struct CodexHookInstaller {
 
         text.removeSubrange(flagRange)
 
-        // If NotchDeck's [features] section is now empty, drop the header too.
+        // If Notchfly's [features] section is now empty, drop the header too.
         if let updatedHeader = text.range(of: featuresHeaderPattern, options: .regularExpression),
            let updatedSection = featuresSectionBodyRange(in: &text),
            text[updatedSection].allSatisfy({ $0.isWhitespace }) {

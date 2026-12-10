@@ -52,7 +52,7 @@ struct ClaudeAccountSettingsView: View {
                 SettingsToggleRow(
                     icon: "hand.raised",
                     title: "Never touch",
-                    hint: "NotchDeck won't add hooks to this account's settings or run Rewrite with it.",
+                    hint: "Notchfly won't add hooks to this account's settings or run Rewrite with it.",
                     isOn: isExcluded,
                     action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) }
                 )
@@ -82,7 +82,7 @@ struct ClaudeAccountSettingsView: View {
             }
 
             if MCPInstallCommand.isTranslocated(executablePath: Bundle.main.executablePath) {
-                Text("Move NotchDeck to Applications first")
+                Text("Move Notchfly to Applications first")
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.secondaryText)
             } else if let commands = MCPInstallCommand.commands(
