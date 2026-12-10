@@ -46,7 +46,7 @@ struct CostDashboardView: View {
             }
             if let report {
                 statsRow(report)
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
                     if Self.isEmpty(report) {
                         Text(Self.emptyRangeMessage(range: range, now: now, calendar: calendar))
                             .panelFont(size: 11)
@@ -69,7 +69,7 @@ struct CostDashboardView: View {
                         Text("Some models lack pricing, so cost is partial")
                             .panelFont(size: 10)
                             .foregroundStyle(TerminalColors.secondaryText)
-                            .padding(.bottom, -9)
+                            .padding(.bottom, -6 * panelScale)
                     }
                 }
             } else {
@@ -415,8 +415,8 @@ struct CostDashboardView: View {
     }
 
     private static let tooltipRowHeight: CGFloat = 12
-    private static let tooltipRowSpacing: CGFloat = 3
-    private static let tooltipVerticalPadding: CGFloat = 5
+    private static let tooltipRowSpacing: CGFloat = 2
+    private static let tooltipVerticalPadding: CGFloat = 4
 
     private func tooltipTitle(for entry: DailyCostReport.DayEntry, granularity: CostGranularity) -> String {
         switch granularity {
@@ -449,24 +449,31 @@ struct CostDashboardView: View {
     }
 
     private func tooltip(title: String, rows: [(color: Color, label: String)]) -> some View {
-        VStack(alignment: .leading, spacing: Self.tooltipRowSpacing) {
+        let shownRows = Array(rows.prefix(4))
+        return VStack(alignment: .leading, spacing: Self.tooltipRowSpacing * panelScale) {
             Text(title)
                 .panelFont(size: 10, weight: .semibold)
                 .foregroundStyle(TerminalColors.secondaryText)
                 .lineLimit(1)
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 4) {
-                    Circle().fill(row.color).frame(width: 6, height: 6)
+            ForEach(Array(shownRows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 4 * panelScale) {
+                    Circle().fill(row.color).frame(width: 6 * panelScale, height: 6 * panelScale)
                     Text(row.label)
-                        .panelFont(size: 10)
+                        .panelFont(size: 10) { $0.monospacedDigit() }
                         .foregroundStyle(TerminalColors.primaryText)
                         .lineLimit(1)
                 }
-                .frame(height: Self.tooltipRowHeight)
+                .frame(minHeight: Self.tooltipRowHeight * panelScale)
+            }
+            if rows.count > shownRows.count {
+                Text(String(localized: "+\(rows.count - shownRows.count) more"))
+                    .panelFont(size: 10) { $0.monospacedDigit() }
+                    .foregroundStyle(TerminalColors.secondaryText)
+                    .lineLimit(1)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, Self.tooltipVerticalPadding)
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, Self.tooltipVerticalPadding * panelScale)
         .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(NightPalette.well))
         .allowsHitTesting(false)
     }

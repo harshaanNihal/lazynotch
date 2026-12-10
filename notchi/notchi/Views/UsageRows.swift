@@ -49,7 +49,7 @@ struct UsagePeriodRowView: View {
                         .lineLimit(1)
                 } else if let resetText = display.resetText {
                     Text(display.isAheadOfPace ? String(localized: "\(resetText) · ahead of pace") : resetText)
-                        .panelFont(size: 10)
+                        .panelFont(size: 10) { $0.monospacedDigit() }
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
                 }
@@ -111,7 +111,7 @@ struct ExtraUsageRowView: View {
                     .lineLimit(1)
                     .layoutPriority(1)
                 Text(verbatim: "\(CostStatFormatter.usdTrimmed(display.usedUSD)) / \(CostStatFormatter.usdTrimmed(display.monthlyLimitUSD))")
-                    .panelFont(size: 10)
+                    .panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -140,7 +140,7 @@ struct CodexCreditsRowView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                 Spacer()
             }
-            .panelFont(size: 10)
+            .panelFont(size: 10) { $0.monospacedDigit() }
         }
     }
 }

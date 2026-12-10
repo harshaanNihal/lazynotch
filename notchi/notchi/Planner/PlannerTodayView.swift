@@ -16,7 +16,7 @@ struct PlannerTodayView: View {
         TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
             let now = context.date
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12 * panelScale) {
                     masthead(now: now)
                     if store.calendarAccess == .granted,
                        DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {
@@ -173,7 +173,7 @@ struct PlannerTodayView: View {
                 }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 5)
+        .padding(.vertical, 4 * panelScale)
     }
 
     @ViewBuilder
@@ -187,18 +187,13 @@ struct PlannerTodayView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
         } else if store.tasks.contains(where: { !$0.isCompleted && $0.due != nil }) {
-            Button(action: wrapUp) {
-                HStack(spacing: 5) {
-                    Image(systemName: "arrow.turn.down.right")
-                        .panelIcon(size: 10)
-                    Text("Move unfinished to tomorrow")
-                        .panelFont(size: 11)
-                }
-                .foregroundColor(TerminalColors.secondaryText)
-                .widenHitArea(h: 6, v: 5)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Move unfinished to tomorrow"))
+            PanelTextAction(
+                title: "Move unfinished to tomorrow",
+                icon: "arrow.turn.down.right",
+                role: .quiet,
+                size: .small,
+                action: wrapUp
+            )
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
         }
@@ -324,7 +319,7 @@ private struct PlannerEventRow: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
                 .background(
-                    RoundedRectangle(cornerRadius: themedRadius(5))
+                    RoundedRectangle(cornerRadius: themedRadius(6))
                         .fill(isHovered ? TerminalColors.hoverBackground : .clear)
                 )
                 .contentShape(Rectangle())
@@ -334,21 +329,15 @@ private struct PlannerEventRow: View {
             .onHover { isHovered = $0 }
 
             if let joinURL = event.joinURL, showJoin {
-                Button {
+                PanelTextAction(
+                    title: "Join",
+                    icon: "video.fill",
+                    role: .normal,
+                    size: .tiny,
+                    accessibilityLabel: String(localized: "Join \(event.title)")
+                ) {
                     NSWorkspace.shared.open(joinURL)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "video.fill")
-                            .panelIcon(size: 9, weight: .semibold)
-                        Text("Join")
-                            .panelFont(size: 10, weight: .semibold)
-                    }
-                    .foregroundColor(TerminalColors.primaryText)
-                    .frame(height: 20 * panelScale)
-                    .widenHitArea(h: 6)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Join \(event.title)"))
             }
         }
     }

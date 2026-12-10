@@ -346,7 +346,7 @@ struct UsageDetailView: View {
     private static let chartHeight: CGFloat = 120
     private static let pairedChartHeight: CGFloat = 108
     private static let stepperChartHeight: CGFloat = 96
-    private static let sectionSpacing: CGFloat = 15
+    private static let sectionSpacing: CGFloat = 12
 
     private var activeChartHeight: CGFloat {
         if selectedRange.showsStepper { return Self.stepperChartHeight }
@@ -459,12 +459,12 @@ struct UsageDetailView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+        VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
             header
-                .padding(.bottom, -4)
+                .padding(.bottom, -4 * panelScale)
 
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+                VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
                     masthead
                         .padding(.top, 8 * panelScale)
 
@@ -527,21 +527,15 @@ struct UsageDetailView: View {
                     .lineLimit(1)
             }
             HStack(spacing: 0) {
-                Button(action: { selectedClaudeAccountId = Self.allClaudeAccountsId }) {
-                    Text("All")
-                        .panelFont(size: 10, weight: .semibold)
-                        .foregroundColor(isShowingAllClaudeAccounts ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                        .padding(.horizontal, 4)
-                        .frame(height: Self.accountDotHitSize * panelScale)
-                        .background(
-                            RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous)
-                                .fill(isShowingAllClaudeAccounts ? TerminalColors.hoverBackground : .clear)
-                        )
-                        .contentShape(Rectangle())
+                PanelTextAction(
+                    title: "All",
+                    role: isShowingAllClaudeAccounts ? .normal : .quiet,
+                    size: .tiny,
+                    hover: .well,
+                    accessibilityLabel: String(localized: "All accounts")
+                ) {
+                    selectedClaudeAccountId = Self.allClaudeAccountsId
                 }
-                .buttonStyle(.plain)
-                .help(String(localized: "All accounts"))
-                .accessibilityLabel(String(localized: "All accounts"))
                 .accessibilityAddTraits(isShowingAllClaudeAccounts ? .isSelected : [])
                 ForEach(claudeAccounts) { account in
                     let isSelected = !isShowingAllClaudeAccounts && account.id == selectedClaudeAccount?.id
@@ -609,7 +603,7 @@ struct UsageDetailView: View {
                                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
                             if let secondary {
                                 Text(secondary)
-                                    .panelFont(size: 11)
+                                    .panelFont(size: 11) { $0.monospacedDigit() }
                                     .foregroundColor(TerminalColors.secondaryText)
                                     .lineLimit(1)
                             }
@@ -662,20 +656,7 @@ struct UsageDetailView: View {
                     case .provider(let provider): .provider(provider)
                     case .antigravity: .antigravity
                     }
-                    Button(action: { selectedTab = tab }) {
-                        HStack(spacing: 4) {
-                            Circle().fill(entry.source.dotColor).frame(width: 6 * panelScale, height: 6 * panelScale)
-                            Text(entry.isWeekly
-                                 ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
-                                 : String(localized: "\(entry.name) \(entry.percentage)%"))
-                                .foregroundColor(TerminalColors.secondaryText)
-                        }
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(entry.tooltip())
-                    .accessibilityLabel(entry.tooltip())
+                    LimitsStripButton(entry: entry, panelScale: panelScale) { selectedTab = tab }
                 }
             }
             .panelFont(size: 10) { $0.monospacedDigit() }
@@ -778,17 +759,17 @@ struct UsageDetailView: View {
                     .foregroundColor(TerminalColors.secondaryText)
             }
         }
-        .padding(.top, 5)
+        .padding(.top, 4 * panelScale)
     }
 
     /// Claude account rows inside the Usage scroll view.
     @ViewBuilder private var claudeAccountBreakdown: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10 * panelScale) {
             ForEach(claudeAccounts) { account in
                 providerBreakdownRow(name: account.name, color: account.color, report: account.cost.flatMap(storeReport))
             }
         }
-        .padding(.top, 5)
+        .padding(.top, 4 * panelScale)
     }
 
     private func costReport(for provider: AgentProvider) -> DailyCostReport? {
@@ -818,7 +799,7 @@ struct UsageDetailView: View {
                 }
                 Spacer(minLength: 8)
                 Text(Self.breakdownDetail(report, showsEstimate: showsEstimate))
-                    .panelFont(size: 11)
+                    .panelFont(size: 11) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
             }
@@ -869,6 +850,34 @@ struct UsageDetailView: View {
     }
 }
 
+
+private struct LimitsStripButton: View {
+    let entry: UsageWindow
+    let panelScale: CGFloat
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4 * panelScale) {
+                Circle()
+                    .fill(entry.source.dotColor)
+                    .frame(width: 6 * panelScale, height: 6 * panelScale)
+                    .accessibilityHidden(true)
+                Text(entry.isWeekly
+                     ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
+                     : String(localized: "\(entry.name) \(entry.percentage)%"))
+                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .underline(isHovered)
+            }
+            .widenHitArea(h: 4, v: 6)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isHovered = $0 }
+        .help(entry.tooltip())
+        .accessibilityLabel(entry.tooltip())
+    }
+}
 
 /// Reports built for the Usage page, kept until a store scans again. Building one walks the whole ledger and
 /// `body` asks for the same ones many times per pass.

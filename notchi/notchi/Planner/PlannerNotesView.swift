@@ -48,7 +48,7 @@ struct PlannerNotesView: View {
                 .padding(.horizontal, 11)
                 .padding(.bottom, 6)
         }
-            .background(RoundedRectangle(cornerRadius: themedRadius(8)).fill(TerminalColors.subtleBackground))
+            .background(RoundedRectangle(cornerRadius: themedRadius(6)).fill(TerminalColors.subtleBackground))
             .onChange(of: notes.text) { _, _ in
                 failedHint = nil
                 if !dispatch.isSending { sentFromNotes = false }

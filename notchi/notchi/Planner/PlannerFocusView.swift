@@ -55,7 +55,7 @@ struct PlannerFocusView: View {
 
             if timer.completedFocusSessionsToday > 0 {
                 Text("^[\(timer.completedFocusSessionsToday) focus session](inflect: true) today")
-                    .panelFont(size: 11)
+                    .panelFont(size: 11) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.secondaryText)
             }
         }
@@ -188,24 +188,29 @@ struct PlannerFocusView: View {
 
     @ViewBuilder
     private var controls: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10 * panelScale) {
             switch timer.phase {
             case .idle:
-                PanelPillButton(title: "Start", systemImage: "play.fill", isPrimary: true) {
+                PanelTextAction(title: "Start", icon: "play.fill", role: .alive, hover: .well) {
                     resetUndoVisible = false
                     timer.start(timer.selectedKind)
                 }
             case .running:
-                PanelPillButton(title: "Pause", systemImage: "pause.fill", action: timer.pause)
+                PanelTextAction(title: "Pause", icon: "pause.fill", role: .normal, hover: .well, action: timer.pause)
             case .paused:
-                PanelPillButton(title: "Resume", systemImage: "play.fill", action: timer.resume)
+                PanelTextAction(title: "Resume", icon: "play.fill", role: .alive, hover: .well, action: timer.resume)
             }
             if timer.phase != .idle {
-                PanelPillButton(title: "5m", systemImage: "plus") {
+                PanelTextAction(
+                    title: "5m",
+                    icon: "plus",
+                    role: .quiet,
+                    hover: .well,
+                    accessibilityLabel: String(localized: "Add 5 minutes")
+                ) {
                     timer.extend(by: 5 * 60)
                 }
-                .accessibilityLabel(String(localized: "Add 5 minutes"))
-                PanelPillButton(title: "Reset", systemImage: "arrow.counterclockwise", action: resetTimer)
+                PanelTextAction(title: "Reset", icon: "arrow.counterclockwise", role: .quiet, hover: .well, action: resetTimer)
             }
         }
     }
