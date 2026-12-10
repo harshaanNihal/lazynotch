@@ -8,6 +8,8 @@ struct NoHighlightButtonStyle: ButtonStyle {
 }
 
 struct SettingsStatusBadge: View {
+    /// Plain text for the index status block; the pill is for rows inside a list.
+    var quiet = false
     let text: String
     let color: Color
 
@@ -19,9 +21,9 @@ struct SettingsStatusBadge: View {
             .foregroundColor(color)
             .lineLimit(1)
             .truncationMode(.tail)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, quiet ? 0 : 6)
             .padding(.vertical, 2)
-            .background(TerminalColors.hoverBackground)
+            .background(quiet ? Color.clear : TerminalColors.hoverBackground)
             .cornerRadius(themedRadius(4))
             .frame(maxWidth: 160 * panelScale, alignment: .trailing)
             .fixedSize(horizontal: true, vertical: false)

@@ -116,10 +116,13 @@ struct PanelSettingsView: View {
     private func subScreen(for screen: SettingsScreen) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             if let title = subScreenTitle(screen) {
-                Text(title)
-                    .panelFont(size: 13, weight: .semibold)
-                    .foregroundColor(TerminalColors.primaryText)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                    if let group = Self.groupKicker(screen) {
+                        Text(group).panelKicker().accessibilityHidden(true)
+                    }
+                    PanelHeadline(title)
+                }
+                .padding(.top, 4 * panelScale)
             }
             switch screen {
             case .approvals, .localServices:
@@ -135,18 +138,28 @@ struct PanelSettingsView: View {
         }
     }
 
-    private func subScreenTitle(_ screen: SettingsScreen) -> LocalizedStringKey? {
+    private func subScreenTitle(_ screen: SettingsScreen) -> String? {
         switch screen {
-        case .general: "General"
-        case .appearance: "Appearance"
-        case .alerts: "Alerts"
-        case .themes: "Theme"
-        case .localServices: "Local services"
-        case .approvals: "Approvals"
-        case .privacy: "What Notchfly touches"
+        case .general: String(localized: "General")
+        case .appearance: String(localized: "Appearance")
+        case .alerts: String(localized: "Alerts")
+        case .themes: String(localized: "Theme")
+        case .localServices: String(localized: "Local services")
+        case .approvals: String(localized: "Approvals")
+        case .privacy: String(localized: "What Notchfly touches")
         case .claudeAccount: nil
         }
     }
+
+    /// The index group a page lives under; sub-pages repeat it above their headline.
+    private static func groupKicker(_ screen: SettingsScreen) -> LocalizedStringKey? {
+        switch screen {
+        case .general, .appearance, .alerts, .themes: "Notchfly"
+        case .localServices, .approvals, .privacy: "Agents & data"
+        case .claudeAccount: nil
+        }
+    }
+
 
     @ViewBuilder
     private func subScreenContent(for screen: SettingsScreen) -> some View {
@@ -174,24 +187,33 @@ struct PanelSettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+                    PanelHeadline(String(localized: "Settings"))
+                        .padding(.top, 4 * panelScale)
+                    groupKicker("Notchfly")
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
+                    groupKicker("Agents & data")
                     navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What Notchfly touches", screen: .privacy)
-                    Color.clear.frame(height: SettingsLayout.sectionSpacing)
+                    groupKicker("Status")
                     integrationsSection
-                    Color.clear.frame(height: SettingsLayout.sectionSpacing)
-                    aboutSection
                 }
             }
 
             Spacer()
 
-            quitSection
+            footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func groupKicker(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .panelKicker()
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, SettingsLayout.sectionSpacing)
     }
 
     private func navigationRow(icon: String, title: LocalizedStringKey, screen: SettingsScreen) -> some View {
@@ -437,30 +459,23 @@ struct PanelSettingsView: View {
     }
 
     /// Notchfly has no update feed yet, so no update check; credits live in the README.
-    private var aboutSection: some View {
-        Text("Notchfly \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
-            .panelFont(size: 10)
-            .foregroundColor(TerminalColors.dimmedText)
-            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
-    }
-
-    private var quitSection: some View {
-        Button(action: {
-            NSApplication.shared.terminate(nil)
-        }) {
-            HStack(spacing: 8) {
-                Image(systemName: "xmark.circle")
-                    .panelIcon(size: 12)
-                    .frame(width: 20 * panelScale)
+    private var footer: some View {
+        HStack(alignment: .center) {
+            Text("Notchfly \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+            Spacer()
+            Button {
+                NSApplication.shared.terminate(nil)
+            } label: {
                 Text("Quit Notchfly")
-                    .panelFont(size: 12, weight: .medium)
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
+                    .contentShape(Rectangle())
             }
-            .foregroundColor(TerminalColors.primaryText)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
     private func connectUsage() {
@@ -484,32 +499,32 @@ struct PanelSettingsView: View {
         let states = availableHookStates()
 
         guard !states.isEmpty else {
-            return SettingsStatusBadge(text: String(localized: "Unavailable"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(quiet: true, text: String(localized: "Unavailable"), color: TerminalColors.secondaryText)
         }
 
         let enabledStates = states.filter { $0 != .disabled }
         guard !enabledStates.isEmpty else {
-            return SettingsStatusBadge(text: String(localized: "Off"), color: TerminalColors.dimmedText)
+            return SettingsStatusBadge(quiet: true, text: String(localized: "Off"), color: TerminalColors.dimmedText)
         }
 
         if enabledStates.contains(.failed) {
-            return SettingsStatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
+            return SettingsStatusBadge(quiet: true, text: String(localized: "Error"), color: TerminalColors.red)
         }
 
         if hookStatus(.codex) == .installed, codexSetup?.readiness != .approved {
-            return codexSetupBadge(includeProvider: true)
+            return codexSetupBadge(includeProvider: true, quiet: true)
         }
 
         let installedCount = enabledStates.filter { $0 == .installed }.count
         if installedCount == enabledStates.count {
-            return SettingsStatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
+            return SettingsStatusBadge(quiet: true, text: String(localized: "Installed"), color: NightPalette.glowInk)
         }
 
         if installedCount > 0 {
-            return SettingsStatusBadge(text: String(localized: "Partial"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(quiet: true, text: String(localized: "Partial"), color: TerminalColors.secondaryText)
         }
 
-        return SettingsStatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
+        return SettingsStatusBadge(quiet: true, text: String(localized: "Set up"), color: TerminalColors.secondaryText)
     }
 
     /// Error and "Codex needs approval" keep their words beside the flock; every other summary is the flock alone.
@@ -555,23 +570,23 @@ struct PanelSettingsView: View {
         sessionStore.sortedSessions.contains { $0.provider == .codex }
     }
 
-    private func codexSetupBadge(includeProvider: Bool = false) -> SettingsStatusBadge {
+    private func codexSetupBadge(includeProvider: Bool = false, quiet: Bool = false) -> SettingsStatusBadge {
         guard let codexSetup else {
-            return SettingsStatusBadge(text: String(localized: "Checking…"), color: TerminalColors.dimmedText)
+            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Checking…"), color: TerminalColors.dimmedText)
         }
         switch codexSetup.readiness {
         case .approved:
-            return SettingsStatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
+            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Installed"), color: NightPalette.glowInk)
         case .needsApproval:
-            return SettingsStatusBadge(                text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),
+            return SettingsStatusBadge(quiet: quiet, text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),
                 color: TerminalColors.secondaryText
             )
         case .disabled:
-            return SettingsStatusBadge(text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
         case .notRegistered:
-            return SettingsStatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Set up"), color: TerminalColors.secondaryText)
         case .unverified:
-            return SettingsStatusBadge(text: String(localized: "Not verified"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Not verified"), color: TerminalColors.secondaryText)
         }
     }
 
@@ -608,7 +623,7 @@ struct PanelSettingsView: View {
             hasActiveDevinSessionWithUsage: sessions.contains { $0.provider == .devin }
                 && DevinUsageService.shared.hasUsageData
         )
-        return SettingsStatusBadge(text: state.text, color: state.color)
+        return SettingsStatusBadge(quiet: true, text: state.text, color: state.color)
     }
 
     private func toggleHooks(for provider: AgentProvider) {
