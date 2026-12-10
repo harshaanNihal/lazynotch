@@ -44,7 +44,7 @@ struct PlannerFocusView: View {
                     resetUndoVisible = false
                     timer.undoReset()
                 }
-            } else {
+            } else if !isIdle {
                 Text(statusLabel)
                     .panelKicker()
             }
@@ -56,7 +56,7 @@ struct PlannerFocusView: View {
             if timer.completedFocusSessionsToday > 0 {
                 Text("^[\(timer.completedFocusSessionsToday) focus session](inflect: true) today")
                     .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .foregroundColor(TerminalColors.secondaryText)
             }
         }
         .frame(maxWidth: .infinity)
