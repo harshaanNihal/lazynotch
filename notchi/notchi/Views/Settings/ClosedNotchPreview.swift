@@ -30,6 +30,9 @@ struct ClosedNotchPreview: View {
                 slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
             }
             if liveEars { earLines(width: growth, height: notch.height) }
+            if left == .line || right == .line {
+                UsageLineView(content: .percentage(42), shape: shape(isPill))
+            }
         }
         .frame(width: width, height: notch.height)
         .background(ThemeStore.shared.resolved.palette.bandBlack)
@@ -63,7 +66,7 @@ struct ClosedNotchPreview: View {
     private func slot(_ content: NotchSlotContent, side: CGFloat, sideWidth: CGFloat, height: CGFloat) -> some View {
         Group {
             switch content {
-            case .nothing:
+            case .nothing, .line:
                 Color.clear
             case .ring, .agenda:
                 UsageRingView(content: .percentage(42))

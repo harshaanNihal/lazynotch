@@ -3,6 +3,7 @@ import Foundation
 enum NotchSlotContent: String, CaseIterable, Identifiable {
     case latest
     case ring
+    case line
     case agenda
     case claude
     case codex
@@ -15,6 +16,7 @@ enum NotchSlotContent: String, CaseIterable, Identifiable {
         switch self {
         case .latest: String(localized: "Latest agent")
         case .ring: String(localized: "Usage Ring")
+        case .line: String(localized: "Usage Line")
         case .agenda: String(localized: "Focus & Next Meeting")
         case .claude: String(localized: "Claude")
         case .codex: String(localized: "Codex")
@@ -28,14 +30,14 @@ enum NotchSlotContent: String, CaseIterable, Identifiable {
         case .claude: .claude
         case .codex: .codex
         case .devin: .devin
-        case .nothing, .ring, .agenda, .latest: nil
+        case .nothing, .ring, .line, .agenda, .latest: nil
         }
     }
 
     var isSprite: Bool {
         switch self {
         case .latest, .claude, .codex, .devin: true
-        case .nothing, .ring, .agenda: false
+        case .nothing, .ring, .line, .agenda: false
         }
     }
 

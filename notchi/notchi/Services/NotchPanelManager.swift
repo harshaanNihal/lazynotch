@@ -135,7 +135,7 @@ final class NotchPanelManager {
         activeSessionCountProvider: @escaping @MainActor () -> Int = { SessionStore.shared.activeSessionCount },
         collapsedRingVisibleProvider: @escaping @MainActor () -> Bool = {
             guard AppSettings.isUsageEnabled,
-                  AppSettings.notchLeftContent == .ring || AppSettings.notchRightContent == .ring else {
+                  [AppSettings.notchLeftContent, AppSettings.notchRightContent].contains(where: { $0 == .ring || $0 == .line }) else {
                 return false
             }
             return CollapsedRing.content(for: nil) != nil

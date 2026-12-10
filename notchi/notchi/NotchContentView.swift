@@ -143,7 +143,7 @@ struct NotchContentView: View {
         case .codex: sessionStore.leadSession(for: .codex)
         case .devin: sessionStore.leadSession(for: .devin)
         case .latest: sessionStore.leadSession(excluding: excluded)
-        case .nothing, .ring, .agenda: nil
+        case .nothing, .ring, .line, .agenda: nil
         }
     }
 
@@ -321,7 +321,14 @@ struct NotchContentView: View {
     }
 
     private var isCollapsedRingVisible: Bool {
-        (leftContent == .ring || rightContent == .ring) && collapsedRingContent != nil
+        (leftContent == .ring || rightContent == .ring || isUsageLineChosen) && collapsedRingContent != nil
+    }
+
+    private var isUsageLineChosen: Bool { leftContent == .line || rightContent == .line }
+
+    /// Hidden under the wake glow and the needs-you leak, which light the same edge.
+    private var showsUsageLine: Bool {
+        isUsageLineChosen && !isExpanded && !showsWakeGlow && leakOpacity == 0
     }
 
     private var compactContentWidth: CGFloat {
@@ -473,6 +480,12 @@ struct NotchContentView: View {
             }
         }
         .overlay(alignment: .top) { earReadoutOverlay }
+        .overlay {
+            if showsUsageLine, let content = collapsedRingContent {
+                let window = tightestWindow
+                UsageLineView(content: content, shape: notchClipShape, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip())
+            }
+        }
         .preferredColorScheme(ThemeStore.shared.resolved.colorScheme)
         .clipShape(notchClipShape)
         .overlay {
@@ -868,7 +881,7 @@ struct NotchContentView: View {
     @ViewBuilder
     private func slotContentView(_ content: NotchSlotContent, side: NotchSide) -> some View {
         switch content {
-        case .nothing:
+        case .nothing, .line:
             Color.clear.frame(width: sideWidth)
         case .ring:
             ringSlot(side: side)
