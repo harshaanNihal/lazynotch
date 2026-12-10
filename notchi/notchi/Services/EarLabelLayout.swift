@@ -23,6 +23,10 @@ extension EarLayout {
 
     static func percentText(_ percentage: Int) -> String { "\(min(max(percentage, 0), 100))%" }
 
+    /// The readout lines fill the ear's grown width, exactly where the percentage would sit; the two can't share it within
+    /// `EarLayout.maxGrowth`, so the percentage steps aside while a readout shows and the ring keeps its place.
+    static func visiblePercent(_ percent: Int?, readoutShowing: Bool) -> Int? { readoutShowing ? nil : percent }
+
     /// How far an icon's outer edge sits from the black's outer edge. The drawn black reaches `closedBottom` past the slots'
     /// layout, which starts `(sideWidth - closedTop) / 2` outside the notch edge, so a slot's centre is `closedTop / 2`
     /// inside it and the icon sits `iconOffset` outward of that centre.

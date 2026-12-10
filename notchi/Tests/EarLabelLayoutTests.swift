@@ -35,4 +35,10 @@ final class EarLabelLayoutTests: XCTestCase {
     func testGrowthIsCapped() {
         XCTAssertLessThanOrEqual(growth(count: 1_000_000, percent: 100), EarLayout.maxLabelGrowth)
     }
+
+    func testPercentageStepsAsideWhileAReadoutShows() {
+        XCTAssertNil(EarLayout.visiblePercent(42, readoutShowing: true))
+        XCTAssertEqual(EarLayout.visiblePercent(42, readoutShowing: false), 42)
+        XCTAssertEqual(growth(percent: EarLayout.visiblePercent(100, readoutShowing: true)), 0)
+    }
 }

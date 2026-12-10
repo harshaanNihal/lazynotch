@@ -427,7 +427,8 @@ struct NotchContentView: View {
     /// so it reserves the room too; a focus timer or meeting in it just leaves that room spare.
     private var ringPercent: Int? {
         guard [leftContent, rightContent].contains(where: { $0 == .ring || $0 == .agenda }), case .percentage(let value)? = collapsedRingContent else { return nil }
-        return min(max(value, 0), 100)
+        let readoutShowing = earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false
+        return EarLayout.visiblePercent(min(max(value, 0), 100), readoutShowing: readoutShowing)
     }
 
     private var earLabelGrowth: CGFloat {

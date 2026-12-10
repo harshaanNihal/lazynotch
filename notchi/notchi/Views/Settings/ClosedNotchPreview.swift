@@ -24,10 +24,11 @@ struct ClosedNotchPreview: View {
         let sideWidth = NotchConstants.sideWidth(notchHeight: notch.height)
         let sideOffset = NotchConstants.earIconOffset(sideWidth: sideWidth)
         let radii = NotchConstants.closedCornerRadii
+        let percent = EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars)
         let ringShown = usageOn && [left, right].contains(where: { $0 == .ring || $0 == .agenda })
         let labelGrowth = ringShown
             ? EarLayout.labelGrowth(
-                count: nil, percent: Self.samplePercent, sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
+                count: nil, percent: percent, sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
                 spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent))
             )
             : 0
@@ -89,11 +90,13 @@ struct ClosedNotchPreview: View {
             case .ring, .agenda:
                 // With usage off the real ear shows no ring, so the preview shows none either.
                 if usageOn {
-                    UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: true)
+                    UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars) != nil)
                         .overlay {
-                            let text = EarLayout.percentText(Self.samplePercent)
-                            EarPercentLabel(percentage: Self.samplePercent)
-                                .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent)) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
+                            if !liveEars {
+                                let text = EarLayout.percentText(Self.samplePercent)
+                                EarPercentLabel(percentage: Self.samplePercent)
+                                    .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent)) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
+                            }
                         }
                         .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth), y: -1)
                 }
