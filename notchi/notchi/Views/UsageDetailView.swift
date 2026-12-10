@@ -460,14 +460,13 @@ struct UsageDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
-            limitsStrip
-                .padding(.bottom, -6)
-
             header
                 .padding(.bottom, -4)
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+                    masthead
+
                     costDashboard
                         .padding(.bottom, 2)
 
@@ -568,6 +567,64 @@ struct UsageDetailView: View {
         }
     }
 
+    /// The limit the page leads with: the fullest fresh window of the tab's provider, else its first window.
+    static func focalPeriod(_ periods: [UsagePeriodDisplay]) -> UsagePeriodDisplay? {
+        periods.filter { !$0.isStale }.max { $0.percentUsed < $1.percentUsed } ?? periods.first
+    }
+
+    private var focalDisplays: [UsagePeriodDisplay] {
+        switch resolvedTab {
+        case .provider(.claude) where isShowingAllClaudeAccounts: []
+        case .provider: periods
+        case .antigravity:
+            (antigravity?.status?.quotas ?? []).map { window in
+                UsageMetrics.periodDisplay(
+                    title: window.title, period: window.period, isStale: window.period.resetDate.map { $0 <= Date() } ?? false)
+            }
+        case .all: []
+        }
+    }
+
+    /// "how close am I to the limit": one serif figure for the limit that matters most, then the other providers' headroom.
+    @ViewBuilder private var masthead: some View {
+        let focal = Self.focalPeriod(focalDisplays)
+        if focal != nil || limitsStripEntries.count > 1 {
+            VStack(alignment: .leading, spacing: 4) {
+                if let focal {
+                    let name = Self.tabTitle(resolvedTab)
+                    let secondary = focal.isStale
+                        ? String(localized: "stale data")
+                        : focal.resetText.map { focal.isAheadOfPace ? String(localized: "\($0) · ahead of pace") : $0 }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "\(name) · \(focal.title)")
+                            .panelKicker()
+                            .lineLimit(1)
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("\(focal.percentUsed)%")
+                                .panelFont(size: 34, weight: .semibold, design: .serif) { $0.monospacedDigit() }
+                                .foregroundColor(NightPalette.ink)
+                                .lineLimit(1)
+                                .contentTransition(.numericText())
+                                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
+                            if let secondary {
+                                Text(secondary)
+                                    .panelFont(size: 11)
+                                    .foregroundColor(TerminalColors.secondaryText)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(name), \(focal.title)")
+                    .accessibilityValue([String(localized: "\(focal.percentUsed)%"), secondary].compactMap { $0 }.joined(separator: ", "))
+                    .accessibilityAddTraits(.isHeader)
+                }
+                limitsStrip
+            }
+            .padding(.bottom, 2)
+        }
+    }
+
     /// Each provider's tightest fresh window, for comparing headroom without switching tabs.
     var limitsStripEntries: [UsageWindow] {
         let windows = UsageWindow.all(
@@ -607,7 +664,7 @@ struct UsageDetailView: View {
                     .accessibilityLabel(entry.tooltip())
                 }
             }
-            .panelFont(size: 11, weight: .medium) { $0.monospacedDigit() }
+            .panelFont(size: 10) { $0.monospacedDigit() }
             .lineLimit(1)
             .padding(.vertical, -4)
         }
@@ -619,8 +676,7 @@ struct UsageDetailView: View {
                 providerToggle
             } else {
                 Text(Self.tabTitle(resolvedTab))
-                    .panelFont(size: 13, weight: .semibold)
-                    .foregroundColor(TerminalColors.primaryText)
+                    .panelKicker()
             }
 
             Spacer()
@@ -792,12 +848,11 @@ struct UsageDetailView: View {
     }
 
     private var providerToggle: some View {
-        SegmentedChoice(
+        UsageTextTabs(
             options: tabs,
             selection: Binding(get: { resolvedTab }, set: { selectedTab = $0 }),
             name: Self.tabTitle
         )
-        .padding(.leading, -8)
     }
 }
 

@@ -119,8 +119,7 @@ struct AgentHoursView: View {
     private func headerRow(_ report: AgentHoursReport) -> some View {
         HStack(spacing: 8) {
             Text(AgentHoursReport.captionTitle(dayCount: report.dayCount))
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(TerminalColors.primaryText)
+                .panelKicker()
                 .lineLimit(1)
 
             Spacer(minLength: 4)

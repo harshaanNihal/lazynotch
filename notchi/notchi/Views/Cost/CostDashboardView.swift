@@ -61,8 +61,7 @@ struct CostDashboardView: View {
                                 Spacer()
                                 Text(tooltipTitle(for: last, granularity: report.granularity))
                             }
-                            .panelFont(size: 10)
-                            .foregroundStyle(TerminalColors.secondaryText)
+                            .panelKicker()
                             .accessibilityHidden(true)
                         }
                     }
@@ -111,7 +110,7 @@ struct CostDashboardView: View {
     @ViewBuilder
     private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            SegmentedChoice(
+            UsageTextTabs(
                 options: Array(CostRange.Kind.allCases),
                 selection: Binding(
                     get: { range.kind },
@@ -192,7 +191,7 @@ struct CostDashboardView: View {
     private static let pairedColumnWeights: [CGFloat] = [0.32, 0.34, 0.34]
     private static let singleColumnWeights: [CGFloat] = [0.42, 0.24, 0.34]
     private static let statSpacing: CGFloat = 12
-    private static let statValueBaseSize: CGFloat = 15
+    private static let statValueBaseSize: CGFloat = 19
 
     @ViewBuilder private func statsRow(_ r: DailyCostReport) -> some View {
         let items = Self.statItems(r, selected: currentEntry(r), range: range, now: now, calendar: calendar)
@@ -216,8 +215,8 @@ struct CostDashboardView: View {
         .frame(height: scaledStatRowHeight)
     }
 
-    private static let statRowHeight: CGFloat = 34
-    private static let pairedStatRowHeight: CGFloat = 46
+    private static let statRowHeight: CGFloat = 40
+    private static let pairedStatRowHeight: CGFloat = 52
 
     private static let statLayoutSafetyMargin: CGFloat = 2
 
@@ -274,8 +273,8 @@ struct CostDashboardView: View {
         let pairs = valueSets.flatMap { Array(zip($0, widths)) }
         var size = statValueBaseSize
         while size > 8 {
-            let themed = ThemeStore.shared.resolved.typography.nsFont(size: size * scale)
-            let font = NSFontManager.shared.convert(themed, toHaveTrait: .boldFontMask)
+            let base = NSFont.systemFont(ofSize: size * scale, weight: .semibold)
+            let font = base.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: size * scale) } ?? base
             let fits = pairs.allSatisfy { value, width in
                 (value as NSString).size(withAttributes: [.font: font]).width <= width - statLayoutSafetyMargin
             }
@@ -287,10 +286,10 @@ struct CostDashboardView: View {
 
     private func stat(_ title: String, _ value: String, subtitle: String? = nil, valueSize: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).panelFont(size: 10).foregroundStyle(TerminalColors.secondaryText)
+            Text(title).panelKicker()
                 .lineLimit(1)
-            Text(value).panelFont(size: valueSize, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundStyle(TerminalColors.primaryText)
+            Text(value).panelFont(size: valueSize, weight: .semibold, design: .serif) { $0.monospacedDigit() }
+                .foregroundStyle(NightPalette.ink)
                 .lineLimit(1)
                 .contentTransition(.numericText())
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: value)
