@@ -16,7 +16,7 @@ struct PlannerTodayView: View {
         TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
             let now = context.date
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     masthead(now: now)
                     if store.calendarAccess == .granted,
                        DayStripLayout.hasTimedItems(events: store.events, reminders: store.tasks, now: now) {

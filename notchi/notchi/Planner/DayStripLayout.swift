@@ -40,8 +40,8 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
         case nothingElse
     }
 
-    static let defaultStartHour = 8
-    static let defaultEndHour = 20
+    static let defaultStartHour = 9
+    static let defaultEndHour = 18
     /// How close the next event must be before the track between now and it is drawn.
     static let closingGapLead: TimeInterval = 15 * 60
 
@@ -50,10 +50,34 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
     let reminderTicks: [ReminderTick]
     let hourTicks: [HourTick]
     let nowX: CGFloat?
+    let startLabel: String
+    let endLabel: String
+    let nowLabel: String?
     /// From the now marker to the next event's start, once that event is within `closingGapLead`.
     let closingGap: ClosedRange<CGFloat>?
     let caption: Caption
     let accessibilitySummary: String
+
+    /// Maps `date` linearly onto `0...width` within `window`, clamping values outside the range.
+    static func xPosition(for date: Date, in window: Window, width: CGFloat) -> CGFloat {
+        let safeWidth = max(0, width)
+        let duration = window.duration
+        guard duration > 0, safeWidth > 0 else { return 0 }
+        let fraction = date.timeIntervalSince(window.start) / duration
+        return CGFloat(min(max(fraction, 0), 1)) * safeWidth
+    }
+
+    /// Maps a start/end span onto an x-coordinate range within `window`.
+    static func xRange(start: Date, end: Date, in window: Window, width: CGFloat) -> ClosedRange<CGFloat> {
+        let startX = xPosition(for: start, in: window, width: width)
+        let endX = xPosition(for: end, in: window, width: width)
+        return startX...max(startX, endX)
+    }
+
+    static func formattedClockTime(_ date: Date, calendar: Calendar = .current) -> String {
+        let components = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", components.hour ?? 0, components.minute ?? 0)
+    }
 
     /// The time under a point `fraction` of the way along the strip.
     func date(atFraction fraction: Double) -> Date {
@@ -112,9 +136,7 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
 
         let duration = window.duration
         func xPosition(for date: Date) -> CGFloat {
-            guard duration > 0, safeWidth > 0 else { return 0 }
-            let fraction = date.timeIntervalSince(window.start) / duration
-            return CGFloat(min(max(fraction, 0), 1)) * safeWidth
+            Self.xPosition(for: date, in: window, width: safeWidth)
         }
 
         let eventSpans = buildEventSpans(todayEvents, xPosition: xPosition)
@@ -135,6 +157,13 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
             nil
         }
 
+        let startLabel = Self.formattedClockTime(window.start, calendar: calendar)
+        let endLabel = window.end >= dayEnd
+            ? "24:00"
+            : Self.formattedClockTime(window.end, calendar: calendar)
+        let nowTime = Self.formattedClockTime(now, calendar: calendar)
+        let nowLabel: String? = nowX != nil ? String(localized: "now · \(nowTime)") : nil
+
         let closingGap: ClosedRange<CGFloat>? = nowX.flatMap { nowX in
             guard let next = eventSpans.filter({ $0.event.start > now }).min(by: { $0.event.start < $1.event.start }),
                   next.event.start.timeIntervalSince(now) <= closingGapLead,
@@ -145,6 +174,9 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
 
         let (caption, nextEvent) = selectCaption(from: todayEvents.map(\.event), now: now)
         let summary = buildAccessibilitySummary(
+            startLabel: startLabel,
+            endLabel: endLabel,
+            nowTime: nowX != nil ? nowTime : nil,
             timedEventCount: todayEvents.count,
             reminderCount: todayReminders.count,
             caption: caption,
@@ -157,6 +189,9 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
             reminderTicks: reminderTicks,
             hourTicks: hourTicks,
             nowX: nowX,
+            startLabel: startLabel,
+            endLabel: endLabel,
+            nowLabel: nowLabel,
             closingGap: closingGap,
             caption: caption,
             accessibilitySummary: summary
@@ -375,12 +410,20 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
     }
 
     private static func buildAccessibilitySummary(
+        startLabel: String,
+        endLabel: String,
+        nowTime: String?,
         timedEventCount: Int,
         reminderCount: Int,
         caption: Caption,
         nextEvent: PlannerEvent?
     ) -> String {
-        var parts: [String] = []
+        var parts: [String] = [
+            String(localized: "Timeline \(startLabel) to \(endLabel).")
+        ]
+        if let nowTime {
+            parts.append(String(localized: "Now \(nowTime)."))
+        }
         if timedEventCount > 0 {
             parts.append(String(localized: "^[\(timedEventCount) event](inflect: true) today."))
         }
