@@ -521,10 +521,10 @@ final class NotchiStateMachine {
             }
             async let metadataUpdates = self.sessionStore.resolveCodexThreadMetadata(requests)
             async let compactionUpdates = self.sessionStore.resolveCodexCompactionSignals(compactionRequests)
-            async let usageRefresh: Void = CodexUsageService.shared.refreshFromAPI()
+            // Usage hits the network and the keychain; never make thread titles wait on it.
+            Task { await CodexUsageService.shared.refreshFromAPI() }
             let updates = await metadataUpdates
             let signals = await compactionUpdates
-            _ = await usageRefresh
             guard !Task.isCancelled else { return }
 
             let closedSessions = self.sessionStore.applyCodexThreadMetadata(updates)
