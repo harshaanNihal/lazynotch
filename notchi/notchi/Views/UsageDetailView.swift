@@ -398,6 +398,15 @@ struct UsageDetailView: View {
     }
 
     @ViewBuilder private var usageRows: some View {
+        if resolvedProvider == .claude, let summary = selectedClaudeUsage.claudeProfile?.summary {
+            Text(summary)
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.secondaryText)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityLabel(String(localized: "Claude account, \(summary)"))
+        }
+
         ForEach(periods, id: \.title) { period in
             UsagePeriodRowView(display: period)
         }

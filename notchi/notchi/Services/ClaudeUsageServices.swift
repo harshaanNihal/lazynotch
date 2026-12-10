@@ -6,11 +6,11 @@ import Foundation
 final class ClaudeUsageServices {
     static let shared = ClaudeUsageServices()
 
-    private let defaultService: ClaudeUsageService
+    let defaultService: ClaudeUsageService
     private let isUsageEnabled: () -> Bool
     private let isAccountExcluded: (ClaudeUsageAccount) -> Bool
     private let makeService: @MainActor (ClaudeUsageAccount) -> ClaudeUsageService
-    private var services: [ClaudeUsageAccount: ClaudeUsageService] = [:]
+    var services: [ClaudeUsageAccount: ClaudeUsageService] = [:]
     /// Accounts with notchi on; a view can still look up a switched-off account, but it isn't polled.
     private var accountsWithNotchi: Set<ClaudeUsageAccount> = []
 

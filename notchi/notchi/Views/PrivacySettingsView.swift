@@ -69,6 +69,7 @@ struct PrivacySettingsView: View {
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
     @AppStorage(AppSettings.controlTerminalTabsKey) private var controlTerminalTabs = true
+    @AppStorage(AppSettings.showClaudeAccountKey) private var showClaudeAccount = false
     @State private var showingUninstallConfirmation = false
     @State private var showingRemoveHooksConfirmation = false
     @State private var uninstallReport: UninstallReport?
@@ -104,6 +105,8 @@ struct PrivacySettingsView: View {
                     onCancel: { pendingQuotaConfirmation = nil }
                 )
             }
+
+            claudeAccountRow
 
             codexUsageRow
             if pendingQuotaConfirmation == .codex {
@@ -236,6 +239,13 @@ struct PrivacySettingsView: View {
         SettingsToggleRow(icon: "key", title: "Reads your Claude Code login from the Keychain", showsStateText: true, isOn: isClaudeUsageEnabled, action: toggleClaudeUsage)
     }
 
+    private var claudeAccountRow: some View {
+        SettingsToggleRow(icon: "person.crop.circle", title: "Show Claude account: asks Anthropic's profile endpoint who is signed in (only while this is on)", accessibilityLabel: "Show Claude account", showsStateText: true, isOn: showClaudeAccount, action: {
+            showClaudeAccount.toggle()
+            ClaudeUsageServices.shared.setProfileShown(showClaudeAccount)
+        })
+    }
+
     private var codexUsageRow: some View {
         SettingsToggleRow(icon: "gauge.with.dots.needle.33percent", title: "Reads your Codex login for ChatGPT quota", showsStateText: true, isOn: isCodexUsageEnabled, action: toggleCodexUsage)
     }
@@ -323,6 +333,7 @@ struct PrivacySettingsView: View {
             TimelineView(.everyMinute) { context in
             VStack(alignment: .leading, spacing: 2) {
                 receiptLine("• api.anthropic.com/api/oauth/usage & api.anthropic.com/v1/messages", "Claude live quota + fallback", host: "api.anthropic.com", now: context.date)
+                receiptLine("• api.anthropic.com/api/oauth/profile", "Claude account, once per login, only when Show Claude account is on", host: "api.anthropic.com", now: context.date)
                 receiptLine("• chatgpt.com/backend-api/wham/usage", "Codex live quota", host: "chatgpt.com", now: context.date)
                 receiptLine("• models.dev/api.json", "model pricing catalog", host: "models.dev", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")

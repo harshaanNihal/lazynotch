@@ -33247,6 +33247,142 @@
           }
         }
       }
+    },
+    "Show Claude account: asks Anthropic's profile endpoint who is signed in (only while this is on)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeアカウントを表示: ログイン中のアカウントをAnthropicのプロフィールエンドポイントに問い合わせます(オンの間のみ)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 계정 표시: 로그인된 계정을 Anthropic 프로필 엔드포인트에 물어봅니다(켜 둔 동안만)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị tài khoản Claude: hỏi điểm cuối hồ sơ của Anthropic xem ai đang đăng nhập (chỉ khi bật)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 Claude 账户:向 Anthropic 的资料接口查询当前登录的账户(仅在开启时)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 Claude 帳戶:向 Anthropic 的個人資料端點查詢目前登入的帳戶(僅在開啟時)"
+          }
+        }
+      }
+    },
+    "Show Claude account" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeアカウントを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 계정 표시"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị tài khoản Claude"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 Claude 账户"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 Claude 帳戶"
+          }
+        }
+      }
+    },
+    "Claude account, once per login, only when Show Claude account is on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeアカウント、ログインごとに1回、「Claudeアカウントを表示」がオンのときのみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 계정, 로그인당 한 번, 'Claude 계정 표시'가 켜져 있을 때만"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tài khoản Claude, mỗi lần đăng nhập một lần, chỉ khi bật \"Hiển thị tài khoản Claude\""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 账户,每次登录一次,仅在开启“显示 Claude 账户”时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 帳戶,每次登入一次,僅在開啟「顯示 Claude 帳戶」時"
+          }
+        }
+      }
+    },
+    "Claude account, %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claudeアカウント、%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 계정, %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tài khoản Claude, %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 账户,%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 帳戶,%@"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
