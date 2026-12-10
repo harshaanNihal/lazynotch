@@ -5,6 +5,8 @@ struct SessionRowView: View {
     let title: String
     let isSelected: Bool
     let isHovered: Bool
+    /// The first agent that needs you: its name is set larger and its ask gets its own line.
+    var isLead = false
     let onTap: () -> Void
     let onHover: (Bool) -> Void
     let onDelete: () -> Void
@@ -23,7 +25,7 @@ struct SessionRowView: View {
                     HStack(spacing: 6) {
                         // The name is what the eye scans for; the prompt it was given steps back.
                         Text(SessionStore.shared.displaySessionLabel(for: session))
-                            .panelFont(size: 12, weight: .semibold)
+                            .panelFont(size: leads ? 16 : 12, weight: .semibold)
                             .foregroundColor(TerminalColors.primaryText)
                             .lineLimit(1)
                             .layoutPriority(1)
@@ -42,7 +44,8 @@ struct SessionRowView: View {
                     }
 
                     if mood == .needsYou {
-                        HStack(spacing: 6) {
+                        let layout = leads ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))
+                        layout {
                             Text(PetMood.needsYou.label)
                                 .panelKicker(isNeedsYou: true)
                                 .foregroundColor(PetMood.needsYou.inkColor)
@@ -52,9 +55,10 @@ struct SessionRowView: View {
                                     .panelMachineText()
                                     .foregroundColor(PetMood.needsYou.inkColor)
                                     .truncationMode(.tail)
+                                    .lineLimit(leads ? 2 : 1)
                             }
                         }
-                        .lineLimit(1)
+                        .lineLimit(leads ? 3 : 1)
                         .accessibilityElement(children: .ignore)
                     } else if let preview = session.activityPreview {
                         Text(SetupState.abbreviatingHomeInText(preview))
@@ -97,6 +101,8 @@ struct SessionRowView: View {
         .accessibilityValue(mood == .needsYou ? needsYouCaption : mood.label)
         .accessibilityAction(named: String(localized: "Remove session"), onDelete)
     }
+
+    private var leads: Bool { isLead && mood == .needsYou }
 
     private var mood: PetMood { PetMood(task: session.state.task, isProcessing: session.isProcessing) }
 

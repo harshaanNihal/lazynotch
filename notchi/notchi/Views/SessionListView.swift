@@ -12,12 +12,14 @@ struct SessionListView: View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(spacing: 2) {
+                    let leadId = sessions.first { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) == .needsYou }?.id
                     ForEach(sessions) { session in
                         SessionRowView(
                             session: session,
                             title: titleForSession(session),
                             isSelected: session.id == selectedSessionId,
                             isHovered: session.id == hoveredSessionId,
+                            isLead: session.id == leadId,
                             onTap: { onSelectSession(session.id) },
                             onHover: { hovering in
                                 if hovering {
