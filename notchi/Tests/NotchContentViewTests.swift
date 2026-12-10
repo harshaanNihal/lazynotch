@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import notchi
 
 private enum VisibleScreenHeight {
@@ -33,6 +34,26 @@ final class NotchContentViewTests: XCTestCase {
     func testUsageRingDoesNotConflictWithASprite() {
         XCTAssertFalse(NotchSlotContent.conflict(.ring, .claude))
         XCTAssertFalse(NotchSlotContent.conflict(.ring, .latest))
+    }
+
+    func testUsageLineIsExclusiveButSitsBesideRingAndSprites() {
+        XCTAssertTrue(NotchSlotContent.conflict(.line, .line))
+        XCTAssertFalse(NotchSlotContent.conflict(.line, .ring))
+        XCTAssertFalse(NotchSlotContent.conflict(.line, .latest))
+        XCTAssertFalse(NotchSlotContent.conflict(.line, .nothing))
+        XCTAssertEqual(NotchSlotContent.line.rawValue, "line")
+        XCTAssertFalse(NotchSlotContent.line.isSprite)
+        XCTAssertNil(NotchSlotContent.line.spriteProvider)
+    }
+
+    func testUsageLineOutlineSkipsTheTopEdgeAndRunsLeftToRight() {
+        let rect = CGRect(x: 0, y: 0, width: 200, height: 32)
+        let path = UsageLineOutline(shape: AnyShape(NotchShape())).path(in: rect)
+        let box = path.boundingRect
+        XCTAssertGreaterThanOrEqual(box.minY, rect.minY + 1.5 - 0.001)
+        XCTAssertEqual(box.maxY, rect.maxY, accuracy: 0.001)
+        XCTAssertLessThan(path.currentPoint?.x ?? 0, rect.maxX + 1)
+        XCTAssertGreaterThan(path.currentPoint?.x ?? 0, rect.midX)
     }
 
     func testRingProviderFollowsDisplayedSpriteSessionOverSelectedSession() {
@@ -432,9 +453,9 @@ final class NotchContentViewTests: XCTestCase {
 
     func testOverlongPickerIsCappedToTheVisibleRowLimit() throws {
         let capped = try XCTUnwrap(SettingsLayout.pickerViewportHeight(rowCount: 20, scale: 1))
-        let firstOverflowing = try XCTUnwrap(SettingsLayout.pickerViewportHeight(rowCount: 8, scale: 1))
+        let firstOverflowing = try XCTUnwrap(SettingsLayout.pickerViewportHeight(rowCount: 9, scale: 1))
 
-        XCTAssertEqual(capped, 7 * SettingsLayout.basePickerRowHeight + 6 * SettingsLayout.basePickerRowSpacing)
+        XCTAssertEqual(capped, 8 * SettingsLayout.basePickerRowHeight + 7 * SettingsLayout.basePickerRowSpacing)
         XCTAssertEqual(capped, firstOverflowing)
     }
 
