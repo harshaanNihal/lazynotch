@@ -39,10 +39,10 @@ struct ShortcutRecorderView: View {
                     .panelFont(size: 10, weight: .medium)
                     .foregroundColor(buttonForeground)
                     .lineLimit(1)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
                     .background(buttonBackground)
-                    .cornerRadius(themedRadius(5))
+                    .cornerRadius(themedRadius(6))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(title))

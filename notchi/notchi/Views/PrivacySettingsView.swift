@@ -22,8 +22,8 @@ struct LiveQuotaConfirmationCard: View {
 
     var body: some View {
         ConfirmationCard(
-            confirm: CapsuleButton(title: "Turn on live quota", kind: .primary, accessibilityLabel: String(localized: "Turn on live quota"), action: onConfirm),
-            cancel: CapsuleButton(title: "Not now", kind: .quiet, accessibilityLabel: String(localized: "Not now"), action: onCancel)
+            confirm: PanelTextAction(title: "Turn on live quota", role: .alive, action: onConfirm),
+            cancel: PanelTextAction(title: "Not now", role: .quiet, action: onCancel)
         ) {
             ConfirmationMessage(provider.message)
         }
@@ -37,8 +37,8 @@ struct HookRemovalConfirmationCard: View {
 
     var body: some View {
         ConfirmationCard(
-            confirm: CapsuleButton(title: "Remove all hooks", kind: .destructive, accessibilityLabel: String(localized: "Remove all hooks"), role: .destructive, action: onConfirm),
-            cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: onCancel)
+            confirm: PanelTextAction(title: "Remove all hooks", role: .destructive, action: onConfirm),
+            cancel: PanelTextAction(title: "Cancel", role: .quiet, action: onCancel)
         ) {
             ConfirmationMessage("This removes Notchfly's hooks from the config files listed below. Agents won't report to Notchfly until you add the hooks again.")
         }
@@ -190,8 +190,7 @@ struct PrivacySettingsView: View {
                 Spacer()
 
                 if !installedHookPaths.isEmpty {
-                    PanelPillButton(title: "Remove all hooks", systemImage: "trash") { showingRemoveHooksConfirmation.toggle() }
-                        .accessibilityLabel(String(localized: "Remove all hooks"))
+                    PanelTextAction(title: "Remove all hooks", icon: "trash", role: .destructive) { showingRemoveHooksConfirmation.toggle() }
                 }
             }
 
@@ -213,8 +212,7 @@ struct PrivacySettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(installedHookPaths, id: \.self) { path in
                         Text(verbatim: path)
-                            .panelFont(size: 10, design: .monospaced)
-                            .foregroundColor(TerminalColors.secondaryText)
+                            .panelMachineText()
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
@@ -300,7 +298,7 @@ struct PrivacySettingsView: View {
     }
 
     private var filesRow: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "folder", title: "Writes files") {
                 EmptyView()
             }
@@ -314,13 +312,13 @@ struct PrivacySettingsView: View {
     /// A path stays verbatim; only its description is localized.
     private func ledgerPath(_ path: String, _ description: LocalizedStringKey, color: Color) -> some View {
         (Text(verbatim: path + " (") + Text(description) + Text(verbatim: ")"))
-            .panelFont(size: 10, design: .monospaced)
+            .panelMachineText()
             .foregroundColor(color)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var networkRow: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "antenna.radiowaves.left.and.right", title: "Sends data over the network") {
                 EmptyView()
             }
@@ -372,15 +370,15 @@ struct PrivacySettingsView: View {
     private var uninstallSection: some View {
         if showingUninstallConfirmation {
             ConfirmationCard(
-                confirm: CapsuleButton(title: "Uninstall everything", kind: .destructive, accessibilityLabel: String(localized: "Confirm uninstall"), role: .destructive, action: performUninstall),
-                cancel: CapsuleButton(title: "Cancel", kind: .quiet, accessibilityLabel: String(localized: "Cancel"), action: { showingUninstallConfirmation = false })
+                confirm: PanelTextAction(title: "Uninstall everything", role: .destructive, accessibilityLabel: String(localized: "Confirm uninstall"), action: performUninstall),
+                cancel: PanelTextAction(title: "Cancel", role: .quiet, action: { showingUninstallConfirmation = false })
             ) {
             Text("This will remove:")
                 .panelFont(size: 12, weight: .semibold)
                 .foregroundColor(TerminalColors.primaryText)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("• Notchfly hooks from Claude, Codex, and Devin configs (never touches Never touch profiles or Claude Code logins)")
+                Text("• Notchfly hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)")
                 Text("• Notchfly's own Keychain entries (com.ruban.notchi)")
                 Text("• ~/Library/Application Support/Notchi/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.ruban.notchi)")
@@ -400,30 +398,13 @@ struct PrivacySettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         } else {
-            Button(action: {
+            PanelTextAction(title: "Uninstall Notchfly…", icon: "trash", role: .destructive, accessibilityLabel: String(localized: "Uninstall Notchfly")) {
                 withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
                     showingUninstallConfirmation = true
                 }
-            }) {
-                HStack(spacing: 6) {
-                    Image(systemName: "trash")
-                        .panelFont(size: 12)
-                    Text("Uninstall Notchfly…")
-                        .panelFont(size: 12, weight: .medium)
-                }
-                .foregroundColor(TerminalColors.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
-                .padding(.horizontal, SettingsLayout.quitButtonHorizontalPadding)
-                .background(
-                    RoundedRectangle(cornerRadius: themedRadius(8))
-                        .fill(TerminalColors.red.opacity(0.1))
-                        .padding(.horizontal, -SettingsLayout.quitButtonHorizontalPadding)
-                )
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Uninstall Notchfly"))
+            .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -440,8 +421,7 @@ struct PrivacySettingsView: View {
                         .foregroundColor(TerminalColors.primaryText)
                     ForEach(report.removedItems, id: \.self) { item in
                         Text(verbatim: "• \(item)")
-                            .panelFont(size: 10, design: .monospaced)
-                            .foregroundColor(TerminalColors.secondaryText)
+                            .panelMachineText()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -470,29 +450,26 @@ struct PrivacySettingsView: View {
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.primaryText)
 
-            CapsuleButton(
-                title: "Quit",
-                kind: .primary,
-                accessibilityLabel: String(localized: "Quit"),
-                fontSize: 12,
-                horizontalPadding: 14,
-                verticalPadding: 6
-            ) {
+            PanelTextAction(title: "Quit", role: .alive) {
                 NSApplication.shared.terminate(nil)
             }
         }
-        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
     }
 
     // MARK: - Actions
 
     private func refreshState() {
-        ClaudeAccountStore.shared.refresh()
-        installedHookPaths = Uninstaller.installedHookConfigPaths()
         isClaudeUsageEnabled = AppSettings.isUsageEnabled
         isCodexUsageEnabled = AppSettings.isCodexUsageEnabled
+        Task {
+            await ClaudeAccountStore.shared.refreshInBackground()
+            let accounts = ClaudeAccountStore.shared.accounts
+            let excludedKeys = ClaudeAccountStore.excludedKeys()
+            installedHookPaths = await Task.detached(priority: .utility) {
+                Uninstaller.installedHookConfigPaths(accounts: accounts, excludedKeys: excludedKeys)
+            }.value
+        }
     }
 
     private func removeAllHooks() {

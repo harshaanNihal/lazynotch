@@ -113,24 +113,21 @@ struct ClaudeAccountSettingsView: View {
                     .panelFont(size: 10, weight: .semibold)
                     .foregroundColor(TerminalColors.secondaryText)
                 Spacer()
-                PanelPillButton(
+                PanelTextAction(
                     title: isCopied ? "Copied" : "Copy",
-                    systemImage: isCopied ? "checkmark" : "doc.on.doc",
+                    icon: isCopied ? "checkmark" : "doc.on.doc",
+                    role: .quiet,
+                    accessibilityLabel: accessibilityLabel,
                     action: { copyCommand(command) }
                 )
-                .accessibilityLabel(accessibilityLabel)
             }
 
             Text(verbatim: command)
-                .panelFont(size: 10, design: .monospaced)
+                .panelMachineText()
                 .foregroundColor(TerminalColors.primaryText)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
-                .padding(.vertical, SettingsLayout.fieldVerticalPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(TerminalColors.subtleBackground)
-                .cornerRadius(themedRadius(6))
         }
     }
 

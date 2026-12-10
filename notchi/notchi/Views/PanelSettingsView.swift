@@ -94,7 +94,7 @@ struct PanelSettingsView: View {
                     .transition(Self.slide(.trailing, slides))
             }
         }
-        .animation(ThemeStore.shared.resolved.motion == .still ? nil : .easeInOut(duration: 0.2), value: path)
+        .animation(pageAnimation, value: path)
         .padding(.horizontal, SettingsLayout.panelHorizontalPadding)
         .padding(.top, SettingsLayout.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -107,6 +107,12 @@ struct PanelSettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if areHooksExpanded { refreshHookStatuses() }
         }
+    }
+
+    /// The spring token; Reduce Motion keeps a plain crossfade, Still keeps nothing.
+    private var pageAnimation: Animation? {
+        let style = ThemeStore.shared.resolved.motion
+        return Motion.select(style, reduceMotion: reduceMotion) ?? (style == .still ? nil : .easeInOut(duration: 0.2))
     }
 
     private static func slide(_ edge: Edge, _ slides: Bool) -> AnyTransition {
@@ -231,13 +237,13 @@ struct PanelSettingsView: View {
                             }
                         }
                         Image(systemName: areHooksExpanded ? "chevron.up" : "chevron.down")
-                            .panelFont(size: 9, weight: .semibold)
+                            .panelFont(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
                             .accessibilityHidden(true)
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityValue(areHooksExpanded ? Text("Expanded") : Text("Collapsed"))
 
             if areHooksExpanded {
@@ -250,7 +256,7 @@ struct PanelSettingsView: View {
                     status
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
 
             if showingUsageConfirmation {
                 LiveQuotaConfirmationCard(
@@ -303,8 +309,6 @@ struct PanelSettingsView: View {
             HookDiagnosticsCopyButton()
         }
         .padding(.vertical, SettingsLayout.pickerInset)
-        .background(TerminalColors.subtleBackground)
-        .cornerRadius(themedRadius(8))
     }
 
     /// Opt-in: points the Antigravity CLI's statusline at Notchfly's relay, restoring it when turned off.
@@ -405,22 +409,22 @@ struct PanelSettingsView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .disabled(!isAvailable)
             .accessibilityLabel(Text(verbatim: [title, detail].compactMap { $0 }.joined(separator: " ")))
-            .accessibilityValue(isOn && isAvailable ? String(localized: "On") : String(localized: "Off"))
+            .accessibilityValue(Text(verbatim: [isOn && isAvailable ? String(localized: "On") : String(localized: "Off"), badge.text].joined(separator: ", ")))
             .accessibilityAddTraits(.isToggle)
 
             Group {
                 if let open {
                     Button(action: open) {
                         Image(systemName: "chevron.right")
-                            .panelFont(size: 9, weight: .semibold)
+                            .panelFont(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .help(String(localized: "Account settings"))
                     .accessibilityLabel(String(localized: "Account settings"))
                 } else {
@@ -458,16 +462,10 @@ struct PanelSettingsView: View {
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
             Spacer()
-            Button {
+            PanelTextAction(title: "Quit Notchfly", role: .quiet, size: .small) {
                 NSApplication.shared.terminate(nil)
-            } label: {
-                Text("Quit Notchfly")
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
         }
     }
 
@@ -492,32 +490,32 @@ struct PanelSettingsView: View {
         let states = availableHookStates()
 
         guard !states.isEmpty else {
-            return SettingsStatusBadge(quiet: true, text: String(localized: "Unavailable"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Unavailable"), color: TerminalColors.secondaryText)
         }
 
         let enabledStates = states.filter { $0 != .disabled }
         guard !enabledStates.isEmpty else {
-            return SettingsStatusBadge(quiet: true, text: String(localized: "Off"), color: TerminalColors.dimmedText)
+            return SettingsStatusBadge(text: String(localized: "Off"), color: TerminalColors.dimmedText)
         }
 
         if enabledStates.contains(.failed) {
-            return SettingsStatusBadge(quiet: true, text: String(localized: "Error"), color: TerminalColors.red)
+            return SettingsStatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
         }
 
         if hookStatus(.codex) == .installed, codexSetup?.readiness != .approved {
-            return codexSetupBadge(includeProvider: true, quiet: true)
+            return codexSetupBadge(includeProvider: true)
         }
 
         let installedCount = enabledStates.filter { $0 == .installed }.count
         if installedCount == enabledStates.count {
-            return SettingsStatusBadge(quiet: true, text: String(localized: "Installed"), color: NightPalette.glowInk)
+            return SettingsStatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         }
 
         if installedCount > 0 {
-            return SettingsStatusBadge(quiet: true, text: String(localized: "Partial"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Partial"), color: TerminalColors.secondaryText)
         }
 
-        return SettingsStatusBadge(quiet: true, text: String(localized: "Set up"), color: TerminalColors.secondaryText)
+        return SettingsStatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
     }
 
     /// Error and "Codex needs approval" keep their words beside the flock; every other summary is the flock alone.
@@ -563,23 +561,23 @@ struct PanelSettingsView: View {
         sessionStore.sortedSessions.contains { $0.provider == .codex }
     }
 
-    private func codexSetupBadge(includeProvider: Bool = false, quiet: Bool = false) -> SettingsStatusBadge {
+    private func codexSetupBadge(includeProvider: Bool = false) -> SettingsStatusBadge {
         guard let codexSetup else {
-            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Checking…"), color: TerminalColors.dimmedText)
+            return SettingsStatusBadge(text: String(localized: "Checking…"), color: TerminalColors.dimmedText)
         }
         switch codexSetup.readiness {
         case .approved:
-            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Installed"), color: NightPalette.glowInk)
+            return SettingsStatusBadge(text: String(localized: "Installed"), color: NightPalette.glowInk)
         case .needsApproval:
-            return SettingsStatusBadge(quiet: quiet, text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),
+            return SettingsStatusBadge(text: includeProvider ? String(localized: "Codex needs approval") : String(localized: "Needs approval"),
                 color: TerminalColors.secondaryText
             )
         case .disabled:
-            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Disabled in Codex"), color: TerminalColors.secondaryText)
         case .notRegistered:
-            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Set up"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Set up"), color: TerminalColors.secondaryText)
         case .unverified:
-            return SettingsStatusBadge(quiet: quiet, text: String(localized: "Not verified"), color: TerminalColors.secondaryText)
+            return SettingsStatusBadge(text: String(localized: "Not verified"), color: TerminalColors.secondaryText)
         }
     }
 
@@ -616,7 +614,7 @@ struct PanelSettingsView: View {
             hasActiveDevinSessionWithUsage: sessions.contains { $0.provider == .devin }
                 && DevinUsageService.shared.hasUsageData
         )
-        return SettingsStatusBadge(quiet: true, text: state.text, color: state.color)
+        return SettingsStatusBadge(text: state.text, color: state.color)
     }
 
     private func toggleHooks(for provider: AgentProvider) {
@@ -635,9 +633,9 @@ struct PanelSettingsView: View {
     }
 
     private func refreshHookStatuses() {
-        ClaudeAccountStore.shared.refresh()
-        let accounts = ClaudeAccountStore.shared.accounts.map { ($0.key, $0.directory.path) }
         Task {
+            await ClaudeAccountStore.shared.refreshInBackground()
+            let accounts = ClaudeAccountStore.shared.accounts.map { ($0.key, $0.directory.path) }
             let snapshot = await Task.detached(priority: .userInitiated) {
                 (
                     AgentProvider.allCases.map { ($0, IntegrationCoordinator.shared.installStatus(for: $0), AppSettings.areHooksEnabled(for: $0)) },

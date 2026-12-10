@@ -83,7 +83,7 @@ struct PanelTextActionLabel<Trailing: View>: View {
 
     var body: some View {
         let lit = isHovered && isEnabled
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             if let icon { Image(systemName: icon).panelIcon(size: size.points - 1, weight: .semibold) }
             if size == .kicker {
                 Text(title).panelKicker()
@@ -99,7 +99,7 @@ struct PanelTextActionLabel<Trailing: View>: View {
         .padding(.horizontal, hover == .well ? 8 * panelScale : 0)
         .frame(minHeight: hover == .well ? 24 * panelScale : nil)
         .background(
-            RoundedRectangle(cornerRadius: themedRadius(12 * panelScale), style: .continuous)
+            RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
                 .fill(lit && hover == .well ? NightPalette.well : .clear)
         )
         .widenHitArea(h: 4, v: 5)

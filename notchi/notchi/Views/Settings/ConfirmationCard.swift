@@ -1,21 +1,19 @@
 import SwiftUI
 
-/// The well-coloured card that holds a confirmation message and its two buttons.
+/// A confirmation message and its two text actions, set apart by space alone.
 struct ConfirmationCard<Content: View>: View {
-    let confirm: CapsuleButton
-    let cancel: CapsuleButton
+    let confirm: PanelTextAction<EmptyView>
+    let cancel: PanelTextAction<EmptyView>
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             content
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
                 confirm
                 cancel
             }
         }
-        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
     }
 }

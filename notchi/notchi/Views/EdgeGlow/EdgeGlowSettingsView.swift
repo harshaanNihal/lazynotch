@@ -69,7 +69,7 @@ struct EdgeGlowSettingsView: View {
     private var previewRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "play.circle", title: "Preview as") {
-                PanelPillButton(title: "Preview", systemImage: "play.fill") { schedulePreview(delay: 0) }
+                PanelTextAction(title: "Preview", icon: "play.fill", role: .quiet) { schedulePreview(delay: 0) }
             }
             .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
@@ -148,7 +148,6 @@ struct EdgeGlowSettingsView: View {
                         .padding(.horizontal, 8 * panelScale)
                         .frame(height: 26 * panelScale)
                         .background(shape.fill(isSelected ? NightPalette.well : .clear))
-                        .overlay { if isSelected { shape.strokeBorder(TerminalColors.secondaryText.opacity(0.6), lineWidth: 1) } }
                         .contentShape(shape)
                     }
                     .buttonStyle(PressableButtonStyle())

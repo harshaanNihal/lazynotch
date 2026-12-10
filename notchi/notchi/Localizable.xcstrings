@@ -34946,6 +34946,176 @@
           }
         }
       }
+    },
+    "Takes your typing whenever the panel opens, even on hover." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パネルが開くたびに、ホバーで開いたときも入力を受け取ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널이 열릴 때마다, 호버로 열릴 때도 입력을 받습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận phần gõ của bạn mỗi khi bảng mở, kể cả khi mở bằng cách rê chuột."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板每次打开时都会接收你的输入，悬停打开时也一样。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板每次開啟時都會接收你的輸入，懸停開啟時也一樣。"
+          }
+        }
+      }
+    },
+    "The panel never takes your typing on its own. Click a text field to type." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パネルが自分から入力を受け取ることはありません。入力するにはテキストフィールドをクリックしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널이 스스로 입력을 받지 않습니다. 입력하려면 텍스트 필드를 클릭하세요."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng không tự nhận phần gõ của bạn. Nhấp vào một ô văn bản để gõ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板不会自行接收你的输入。点按文本栏即可输入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板不會自行接收你的輸入。點按文字欄位即可輸入。"
+          }
+        }
+      }
+    },
+    "• Notchfly hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Claude、Codex、Devin の設定から Notchfly のフック（プロファイルや Claude Code のログインには触れません）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Claude, Codex, Devin 설정의 Notchfly 훅 (프로필이나 Claude Code 로그인은 건드리지 않습니다)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Hook Notchfly trong cấu hình Claude, Codex và Devin (không động đến hồ sơ hay đăng nhập Claude Code)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Claude、Codex 和 Devin 配置中的 Notchfly 钩子（不会触及配置文件或 Claude Code 登录）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• Claude、Codex 和 Devin 設定中的 Notchfly 掛鉤（不會觸及設定檔或 Claude Code 登入）"
+          }
+        }
+      }
+    },
+    "via Approve every read-only request" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「読み取り専用のリクエストをすべて承認」経由"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「읽기 전용 요청 모두 승인」으로"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "qua “Duyệt mọi yêu cầu chỉ đọc”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过“批准所有只读请求”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過「核准所有唯讀要求」"
+          }
+        }
+      }
+    },
+    "Colour preset" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カラープリセット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "색상 프리셋"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Màu cài sẵn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预设颜色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設顏色"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

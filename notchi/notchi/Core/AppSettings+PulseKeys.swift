@@ -63,8 +63,12 @@ enum PanelOpenReason {
     case automatic
 }
 
-/// Whether the panel may become the key window. Hover and automatic opens never do, in any mode.
+/// Whether the panel may become the key window. Automatic opens never do, in any mode.
+/// Hover opens take focus only in "Always"; "Never" refuses everything.
 func shouldTakeKeyboardFocus(reason: PanelOpenReason, setting: KeyboardFocusMode) -> Bool {
-    guard reason == .user else { return false }
-    return setting != .never
+    switch (reason, setting) {
+    case (.automatic, _), (_, .never): false
+    case (.user, _): true
+    case (.hover, let setting): setting == .always
+    }
 }

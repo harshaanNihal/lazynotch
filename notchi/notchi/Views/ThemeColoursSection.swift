@@ -93,7 +93,7 @@ struct ColourRoleRow: View {
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
@@ -111,12 +111,12 @@ struct ColourRoleRow: View {
                 .accessibilityLabel(Text("Default"))
                 .accessibilityAddTraits(hex == nil ? .isSelected : [])
 
-                ForEach(Array(presets.enumerated()), id: \.element) { index, preset in
+                ForEach(presets, id: \.self) { preset in
                     Button { hex = preset } label: {
                         swatch(Color(hex: preset) ?? .clear, selected: hex == preset)
                     }
                     .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel(Text("Preset \(index + 1)"))
+                    .accessibilityLabel(Text("Colour preset"))
                     .accessibilityValue(Text(verbatim: preset))
                     .accessibilityAddTraits(hex == preset ? .isSelected : [])
                 }
@@ -149,7 +149,7 @@ struct ColourRoleRow: View {
             .fill(color)
             .frame(width: 14, height: 14)
             .overlay(Circle().strokeBorder(selected ? TerminalColors.primaryText : TerminalColors.dimmedText, lineWidth: selected ? 2 : 1))
-            .frame(width: 20 * panelScale, height: 20 * panelScale)
+            .frame(width: 24 * panelScale, height: 24 * panelScale)
             .contentShape(Circle())
     }
 }

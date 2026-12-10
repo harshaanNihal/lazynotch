@@ -298,8 +298,7 @@ struct Uninstaller {
     }
 
     /// Config files on this Mac that currently contain Notchfly hooks (abbreviated with `~`).
-    @MainActor
-    static func installedHookConfigPaths(
+    nonisolated static func installedHookConfigPaths(
         accounts: [ClaudeAccount] = ClaudeAccountStore.shared.accounts,
         excludedKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
         isClaudeHookInstalled: (URL) -> Bool = { HookInstaller.isHookInstalled(inAccount: $0) },
