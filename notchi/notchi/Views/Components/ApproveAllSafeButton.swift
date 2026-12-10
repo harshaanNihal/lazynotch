@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The pill that approves every read-only permission request at once; absent when none is waiting.
+/// Text action that approves every read-only permission request at once; absent when none is waiting.
 struct ApproveAllSafeButton: View {
     let sessionStore: SessionStore
     @Environment(\.panelScale) private var panelScale
@@ -35,10 +35,10 @@ struct ApproveAllSafeButton: View {
                     }
                 }
             )
-            .padding(.leading, -8 * panelScale)
+            // Cancel the well's trailing padding so the key chip aligns flush with the panel content margin.
+            .padding(.trailing, -8 * panelScale)
             .accessibilityLabel(String(localized: "Approve \(count) read-only"))
             .accessibilityHint(String(localized: "Shortcut: Shift Command Return"))
-            .padding(.bottom, 6)
         }
     }
 }
