@@ -37,9 +37,7 @@ struct ApproveAllSafeButton: View {
                         .accessibilityHidden(true)
                 }
                 .foregroundColor(NightPalette.glowInk)
-                .padding(.horizontal, 10)
                 .frame(height: 24 * panelScale)
-                .background(pillShape.fill(NightPalette.glowInk.opacity(light ? 0.08 : 0.14)))
                 .contentShape(pillShape)
             }
             .buttonStyle(.plain)

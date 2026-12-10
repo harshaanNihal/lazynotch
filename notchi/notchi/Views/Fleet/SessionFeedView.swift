@@ -289,9 +289,6 @@ private struct SessionFeedHeader: View {
                 Text(label)
                     .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
                     .foregroundColor(NightPalette.glowInk)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous).fill(NightPalette.well))
                     .lineLimit(1)
                     .fixedSize()
                     .accessibilityLabel(label)
@@ -314,11 +311,7 @@ private struct SessionFeedHeader: View {
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder, isDirectory: true)])
                 } label: {
                     Text(diffSummary.badgeText)
-                        .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(diffBadgeShape.fill(NightPalette.well))
+                        .panelMachineText()
                         .contentShape(diffBadgeShape)
                         .lineLimit(1)
                         .fixedSize()

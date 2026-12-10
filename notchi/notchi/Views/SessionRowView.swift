@@ -42,14 +42,23 @@ struct SessionRowView: View {
                     }
 
                     if mood == .needsYou {
-                        Text(needsYouCaption)
-                            .panelFont(size: 10, weight: .medium)
-                            .foregroundColor(PetMood.needsYou.inkColor)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                        HStack(spacing: 6) {
+                            Text(PetMood.needsYou.label)
+                                .panelKicker(isNeedsYou: true)
+                                .foregroundColor(PetMood.needsYou.inkColor)
+                                .fixedSize()
+                            if let ask = needsYouAsk {
+                                Text(ask)
+                                    .panelMachineText()
+                                    .foregroundColor(PetMood.needsYou.inkColor)
+                                    .truncationMode(.tail)
+                            }
+                        }
+                        .lineLimit(1)
+                        .accessibilityElement(children: .ignore)
                     } else if let preview = session.activityPreview {
                         Text(SetupState.abbreviatingHomeInText(preview))
-                            .panelFont(size: 10)
+                            .panelMachineText()
                             .foregroundColor(TerminalColors.dimmedText)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -92,11 +101,14 @@ struct SessionRowView: View {
     private var mood: PetMood { PetMood(task: session.state.task, isProcessing: session.isProcessing) }
 
     /// Says what the agent needs, not only that it needs you.
-    private var needsYouCaption: String {
+    private var needsYouAsk: String? {
         guard let raw = session.pendingQuestions.first?.question.trimmingCharacters(in: .whitespacesAndNewlines),
-              !raw.isEmpty else { return PetMood.needsYou.label }
-        let ask = SetupState.abbreviatingHomeInText(raw)
-        return String(localized: "needs you · \(ask)")
+              !raw.isEmpty else { return nil }
+        return SetupState.abbreviatingHomeInText(raw)
+    }
+
+    private var needsYouCaption: String {
+        needsYouAsk.map { String(localized: "needs you · \($0)") } ?? PetMood.needsYou.label
     }
 
     private var badgeAccount: ClaudeAccount? {

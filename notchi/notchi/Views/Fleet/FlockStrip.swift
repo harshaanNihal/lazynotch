@@ -565,7 +565,7 @@ struct FlockStrip: View {
                         .foregroundColor(TerminalColors.secondaryText)
                     } else {
                         Text(Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction))
-                            .panelFont(size: 10)
+                            .panelKicker()
                             .foregroundColor(tint == .needsYou && !showsNames ? resolved.palette.needsYouInk : TerminalColors.secondaryText)
                             .monospacedDigit()
                             .frame(height: captionHeight)

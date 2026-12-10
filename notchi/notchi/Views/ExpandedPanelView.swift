@@ -409,6 +409,7 @@ struct ExpandedPanelView: View {
             PanelPageTabs(
                 selection: auxPage,
                 summary: roster.flockSummary(members),
+                headline: FleetHeadline(moods: members.map(\.mood)).text,
                 needsYouCount: members.filter { $0.mood == .needsYou }.count,
                 onSelect: selectPage
             )
