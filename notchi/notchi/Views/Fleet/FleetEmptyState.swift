@@ -13,7 +13,7 @@ struct FleetEmptyState: View {
     @State private var hooksInstalled: Bool?
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 8 * panelScale) {
             if !hasMembers {
                 // Decorative: the text below says nothing is running.
                 VStack(spacing: 3 * panelScale) {

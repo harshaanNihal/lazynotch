@@ -16,13 +16,13 @@ struct SessionRowView: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 10) {
+            HStack(spacing: 10 * panelScale) {
                 // The row's creature, at the Focus pill's scale: it ties each row to its mood and strip column.
-                GlowPet(mood: mood, size: 12, onBand: false, mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion, compacting: session.task == .compacting)
+                GlowPet(mood: mood, size: 12 * panelScale, onBand: false, mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion, compacting: session.task == .compacting)
                     .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                    HStack(spacing: 6 * panelScale) {
                         // The name is what the eye scans for; the prompt it was given steps back.
                         Text(SessionStore.shared.displaySessionLabel(for: session))
                             .panelFont(size: leads ? 16 : 12, weight: .semibold)
@@ -44,7 +44,7 @@ struct SessionRowView: View {
                     }
 
                     if mood == .needsYou {
-                        let layout = leads ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))
+                        let layout = leads ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2 * panelScale)) : AnyLayout(HStackLayout(spacing: 6 * panelScale))
                         layout {
                             Text(PetMood.needsYou.label)
                                 .panelKicker(isNeedsYou: true)
@@ -80,7 +80,7 @@ struct SessionRowView: View {
                         .panelFont(size: 11)
                         .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
                         .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0)
-                        .frame(width: 20, height: 20)
+                        .frame(width: 20 * panelScale, height: 20 * panelScale)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

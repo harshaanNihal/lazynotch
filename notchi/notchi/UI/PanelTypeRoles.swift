@@ -57,9 +57,9 @@ struct PanelTypeModifier: ViewModifier {
             .font(PanelTypography.font(size: size, weight: role.weight, design: role.design))
             .tracking(role.tracking * size)
         switch role {
-        case .headline: return AnyView(base.foregroundStyle(isNeedsYou ? NightPalette.needsYou : NightPalette.ink))
+        case .headline: return AnyView(base.foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink))
         case .kicker:
-            return AnyView(base.textCase(.uppercase).foregroundStyle(isNeedsYou ? NightPalette.needsYou : TerminalColors.secondaryText))
+            return AnyView(base.textCase(.uppercase).foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText))
         case .machine: return AnyView(base.foregroundStyle(TerminalColors.secondaryText))
         }
     }
@@ -77,19 +77,24 @@ struct PanelHeadline: View {
 struct PanelKickerLine: View {
     let head: String
     var detail: String? = nil
+    var isNeedsYou: Bool = false
+
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
+        let ink = isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText
         HStack(spacing: 0) {
-            Text(head).panelKicker()
+            Text(head).panelKicker(isNeedsYou: isNeedsYou)
             if let detail {
                 Text(detail)
                     .panelFont(size: 10, weight: .semibold)
-                    .tracking(0.9)
+                    .tracking(0.9 * PanelTypography.fontScale(panelScale: panelScale))
                     .monospacedDigit()
+                    .foregroundColor(ink)
                     .layoutPriority(1)
             }
         }
-        .foregroundColor(TerminalColors.secondaryText)
+        .foregroundColor(ink)
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(head + (detail ?? ""))

@@ -69,8 +69,8 @@ struct SessionFeedView: View {
             let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.map(\.neoRailEntry)) : nil
             VStack(alignment: .leading, spacing: 0) {
                 SessionFeedHeader(session: session, sessionStore: sessionStore)
-                    .padding(.top, 8)
-                    .padding(.bottom, 10)
+                    .padding(.top, 8 * panelScale)
+                    .padding(.bottom, 10 * panelScale)
 
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
@@ -81,7 +81,7 @@ struct SessionFeedView: View {
                                     hasOtherAttachments: session.lastUserPromptHasOtherAttachments,
                                     imageAttachments: session.lastUserPromptImageAttachments
                                 )
-                                .padding(.bottom, 8)
+                                .padding(.bottom, 8 * panelScale)
                             }
 
                             ForEach(activityItems) { item in
@@ -236,7 +236,7 @@ struct SessionFeedView: View {
                 .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
                 .foregroundColor(TerminalColors.dimmedText)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.bottom, 4)
+                .padding(.bottom, 4 * panelScale)
         }
     }
 
@@ -264,9 +264,10 @@ private struct SessionFeedHeader: View {
     let session: SessionData
     let sessionStore: SessionStore
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
             kicker
             Text(sessionStore.displaySessionLabel(for: session))
                 .panelHeadline()
@@ -289,7 +290,7 @@ private struct SessionFeedHeader: View {
     }
 
     private var meta: some View {
-        HStack {
+        HStack(spacing: 8 * panelScale) {
             if showGitBranchAndPullRequest, let branch = session.gitBranch {
                 GitBranchLabel(branch: branch)
                 if let pullRequest = session.gitPullRequest {

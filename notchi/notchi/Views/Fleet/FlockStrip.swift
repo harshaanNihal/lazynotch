@@ -567,16 +567,11 @@ struct FlockStrip: View {
                         // Only the status word is a kicker; "· 12m" stays lowercase so it can't read as millions.
                         let caption = Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction)
                         let split = caption.range(of: " · ")
-                        HStack(spacing: 0) {
-                            Text(split.map { String(caption[..<$0.lowerBound]) } ?? caption)
-                                .panelKicker()
-                            if let split {
-                                Text(String(caption[split.lowerBound...]))
-                                    .panelFont(size: 10)
-                            }
-                        }
-                        .foregroundColor(tint == .needsYou && !showsNames ? resolved.palette.needsYouInk : TerminalColors.secondaryText)
-                        .monospacedDigit()
+                        PanelKickerLine(
+                            head: split.map { String(caption[..<$0.lowerBound]) } ?? caption,
+                            detail: split.map { String(caption[$0.lowerBound...]) },
+                            isNeedsYou: tint == .needsYou && !showsNames
+                        )
                         .frame(height: captionHeight)
                     }
                 }

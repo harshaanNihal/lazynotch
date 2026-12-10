@@ -72,55 +72,55 @@ struct QuestionPromptView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             questionHeader
-                .padding(.bottom, 5)
+                .padding(.bottom, 4 * panelScale)
             questionText
-                .padding(.bottom, 6)
+                .padding(.bottom, 6 * panelScale)
             if let plan = current.planPreview {
                 planPreview(plan)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 6 * panelScale)
             }
             if let diff = current.diffPreview {
                 diffPeek(diff)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 6 * panelScale)
             }
             optionsList
             if showsKeyHints {
                 keyHints
-                    .padding(.top, 7 * panelScale)
+                    .padding(.top, 6 * panelScale)
             }
             if let responseHint {
                 Text(responseHint)
                     .panelFont(size: 10, weight: .medium) { $0.italic() }
                     .foregroundColor(TerminalColors.secondaryText)
-                    .padding(.top, 7)
+                    .padding(.top, 6 * panelScale)
                     .modifier(QuestionHintShake(animatableData: responseHintShakePhase))
                 if let onAnswerInAgent {
                     Button(action: onAnswerInAgent) {
                         Text("Answer in \(provider.displayName)")
                             .panelFont(size: 11, weight: .semibold)
                             .foregroundColor(accentColor)
-                            .padding(.vertical, 3 * panelScale)
+                            .padding(.vertical, 4 * panelScale)
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 3 * panelScale)
+                    .padding(.top, 4 * panelScale)
                 }
             }
             if submitFailed {
                 Text("Couldn't send. Answer in the terminal (⌘J).")
                     .panelFont(size: 10, weight: .medium)
                     .foregroundColor(TerminalColors.secondaryText)
-                    .padding(.top, 7 * panelScale)
+                    .padding(.top, 6 * panelScale)
                     .modifier(QuestionHintShake(animatableData: responseHintShakePhase))
             }
         }
-        .padding(.leading, 14 * panelScale)
+        .padding(.leading, 12 * panelScale)
         .padding(.vertical, 2 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
         // The needs-you rule frames the request in place of a card.
         .overlay(alignment: .leading) {
             Rectangle().fill(accentColor).frame(width: 2)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 8 * panelScale)
         .onChange(of: questions.map(\.question)) {
             resetAnswerState()
         }
@@ -179,7 +179,7 @@ struct QuestionPromptView: View {
         let hints: [(keys: String, label: String)] = [
             ("⌘J", String(localized: "Terminal")),
         ] + (showsAllReadOnly ? [("⇧⌘↩", String(localized: "all read-only"))] : [])
-        return HStack(spacing: 6) {
+        return HStack(spacing: 6 * panelScale) {
             ForEach(Array(hints.enumerated()), id: \.offset) { index, hint in
                 if index > 0 {
                     Text(verbatim: "·").foregroundColor(TerminalColors.dimmedText)
@@ -195,7 +195,7 @@ struct QuestionPromptView: View {
     }
 
     private var questionHeader: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 6 * panelScale) {
             if let header = current.header {
                 Text(header)
                     .panelKicker(isNeedsYou: true)
@@ -242,7 +242,7 @@ struct QuestionPromptView: View {
     }
 
     private var paginationControls: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 2 * panelScale) {
             Button(action: { showQuestion(at: currentIndex - 1) }) {
                 Image(systemName: "chevron.left")
                     .panelFont(size: 9, weight: .semibold)
@@ -277,7 +277,7 @@ struct QuestionPromptView: View {
                 .panelFont(size: 11)
                 .foregroundColor(TerminalColors.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(6)
+                .padding(6 * panelScale)
         }
         .frame(maxHeight: 110 * panelScale)
         .background(NightPalette.well)
@@ -285,7 +285,7 @@ struct QuestionPromptView: View {
     }
 
     private func diffPeek(_ lines: [DiffPeek.Line]) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 let removed = line.kind == .removed
                 Text((removed ? "\u{2212} " : "+ ") + line.text)
@@ -299,7 +299,7 @@ struct QuestionPromptView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(6)
+        .padding(6 * panelScale)
         // Added lines in green are 4.26:1 on Daylight's well; its ground holds 4.9:1.
         .background(ThemeStore.shared.resolved.colorScheme == .light ? ThemeStore.shared.resolved.palette.ground : NightPalette.well)
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6)))
@@ -379,10 +379,17 @@ struct QuestionPromptView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A permission request's Yes and No sit side by side; any other question lists its answers.
+    /// A two-choice permission request sits side by side; multi-option requests or requests with descriptions stack so nothing clips.
+    static func usesHorizontalOptionsLayout(
+        isPermissionRequest: Bool,
+        options: [(label: String, description: String?)]
+    ) -> Bool {
+        isPermissionRequest && options.count <= 2 && options.allSatisfy { $0.description == nil }
+    }
+
     private func optionsLayout<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         Group {
-            if isPermissionRequest {
+            if Self.usesHorizontalOptionsLayout(isPermissionRequest: isPermissionRequest, options: current.options) {
                 HStack(alignment: .firstTextBaseline, spacing: 24 * panelScale) { content() }
             } else {
                 VStack(alignment: .leading, spacing: 8 * panelScale) { content() }
@@ -400,8 +407,8 @@ struct QuestionPromptView: View {
         let answer = answers.custom(for: questionIndex) ?? ""
         let isSelected = !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
-        return HStack(alignment: .center, spacing: 9) {
-            VStack(alignment: .leading, spacing: 3) {
+        return HStack(alignment: .center, spacing: 8 * panelScale) {
+            VStack(alignment: .leading, spacing: 2 * panelScale) {
                 Text(option.label)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.primaryText)
@@ -415,7 +422,7 @@ struct QuestionPromptView: View {
                 .frame(height: 14 * PanelTypography.fontScale(panelScale: panelScale))
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 8 * panelScale)
 
             Button {
                 submitFreeTextAnswer(answer, for: questionIndex)
@@ -423,17 +430,17 @@ struct QuestionPromptView: View {
                 Image(systemName: "arrow.turn.down.left")
                     .panelFont(size: 9, weight: .semibold)
                     .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                    .frame(width: 20, height: 20)
+                    .frame(width: 20 * panelScale, height: 20 * panelScale)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Submit answer"))
             .disabled(!isSelected || isSubmitting)
         }
         .padding(.horizontal, 8 * panelScale)
-        .padding(.vertical, 5 * panelScale)
+        .padding(.vertical, 6 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NightPalette.well)
-        .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous))
         .onAppear {
             focusedFreeTextQuestionIndex = questionIndex
         }
@@ -692,13 +699,13 @@ struct QuestionPromptView: View {
         index: Int,
         option: (label: String, description: String?)
     ) -> some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: 6 * panelScale) {
             Text("\(index + 1).")
                 .panelFont(size: 11, weight: .semibold) { $0.monospacedDigit() }
                 .foregroundColor(accentColor)
-                .frame(width: 16, alignment: .trailing)
+                .frame(width: 16 * panelScale, alignment: .trailing)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2 * panelScale) {
                 Text(option.label)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.primaryText)
