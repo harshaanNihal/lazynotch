@@ -168,6 +168,21 @@
           "#eebcbc",
           "#f8ecec"
         ]
+      },
+      "dusk-slate-text": {
+        "role": "neutral",
+        "displayName": "Dusk Slate Text",
+        "canonical": "#7e84a5",
+        "tonalRamp": [
+          "#1c1e2a",
+          "#2f3245",
+          "#46496a",
+          "#5f6485",
+          "#7e84a5",
+          "#a0a5c0",
+          "#c8cbdc",
+          "#eceef4"
+        ]
       }
     },
     "typographyMeta": {
