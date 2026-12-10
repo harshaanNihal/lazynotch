@@ -18,9 +18,11 @@ struct SetupView: View {
     @State private var devinEnabled = true
     @State private var expandedPreviews: Set<String> = []
 
-    @State private var isClaudeAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .claude)
-    @State private var isCodexAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .codex)
-    @State private var isDevinAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .devin)
+    @State private var isClaudeAvailable = false
+    @State private var isCodexAvailable = false
+    @State private var isDevinAvailable = false
+    /// Hook previews are built once, when a row is first expanded, not on every render.
+    @State private var previews: [String: SetupState.HookPreview] = [:]
 
     @State private var testTask: Task<Void, Never>?
 
@@ -37,11 +39,9 @@ struct SetupView: View {
             ScrollView {
                 steps
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.automatic)
             // Connect and Skip stay in view: a quiet footer under a hairline, no well.
             if !didConnect {
-                Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
-                    .accessibilityHidden(true)
                 actionButtons
                     .padding(.leading, (14 + 26) * panelScale)
                     .padding(.trailing, 14 * panelScale)
@@ -50,6 +50,10 @@ struct SetupView: View {
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: didConnect)
         .onAppear {
+            let coordinator = IntegrationCoordinator.shared
+            isClaudeAvailable = coordinator.isProviderAvailable(for: .claude)
+            isCodexAvailable = coordinator.isProviderAvailable(for: .codex)
+            isDevinAvailable = coordinator.isProviderAvailable(for: .devin)
             seedSelections()
         }
         .onChange(of: setup.testOutcome) { _, outcome in
@@ -72,7 +76,7 @@ struct SetupView: View {
     }
 
     private var steps: some View {
-        VStack(alignment: .leading, spacing: 14 * panelScale) {
+        VStack(alignment: .leading, spacing: 12 * panelScale) {
             header
 
             if !didConnect {
@@ -89,7 +93,7 @@ struct SetupView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 5 * panelScale) {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
             HStack(spacing: 8 * panelScale) {
                 // Asleep after Connect until the test's event actually arrives through the socket.
                 GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
@@ -106,7 +110,7 @@ struct SetupView: View {
 
     /// Step 1 before Connect: pick the agents, see exactly what gets written.
     private var connectStep: some View {
-        SetupStep(number: 1, kicker: "Connect your agents", isDone: false) {
+        SetupStep(number: 1, title: "Connect your agents", isDone: false) {
             Text("Pick the agents to watch. Each gets a small hook in its config.")
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
@@ -129,7 +133,7 @@ struct SetupView: View {
                     id: "codex",
                     name: String(localized: "Codex"),
                     configPath: "~/.codex/hooks.json",
-                    preview: SetupState.codexPreview(),
+                    preview: { SetupState.codexPreview() },
                     isOn: $codexEnabled
                 )
             }
@@ -139,7 +143,7 @@ struct SetupView: View {
                     id: "devin",
                     name: String(localized: "Devin"),
                     configPath: "~/.config/devin/config.json",
-                    preview: SetupState.devinPreview(),
+                    preview: { SetupState.devinPreview() },
                     isOn: $devinEnabled
                 )
             }
@@ -178,7 +182,6 @@ struct SetupView: View {
                     .foregroundColor(TerminalColors.dimmedText)
             }
             .padding(.vertical, 8 * panelScale)
-            .overlay(alignment: .bottom) { SetupRule() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(title), Never touch")
         } else {
@@ -190,7 +193,7 @@ struct SetupView: View {
                 id: "claude-\(account.key)",
                 name: title,
                 configPath: configPath,
-                preview: SetupState.claudePreview(accountDirectory: account.directory),
+                preview: { SetupState.claudePreview(accountDirectory: account.directory) },
                 isOn: binding
             )
         }
@@ -200,12 +203,12 @@ struct SetupView: View {
         id: String,
         name: String,
         configPath: String,
-        preview: SetupState.HookPreview,
+        preview: @escaping () -> SetupState.HookPreview,
         isOn: Binding<Bool>
     ) -> some View {
         let isExpanded = expandedPreviews.contains(id)
 
-        return VStack(alignment: .leading, spacing: 3 * panelScale) {
+        return VStack(alignment: .leading, spacing: 4 * panelScale) {
             HStack(spacing: 10 * panelScale) {
                 Text(name)
                     .panelFont(size: 12, weight: .semibold)
@@ -214,9 +217,9 @@ struct SetupView: View {
                 Spacer()
 
                 Button {
-                    togglePreview(id)
+                    togglePreview(id, build: preview)
                 } label: {
-                    HStack(spacing: 3 * panelScale) {
+                    HStack(spacing: 4 * panelScale) {
                         Image(systemName: "chevron.right")
                             .panelIcon(size: 9, weight: .semibold)
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -224,7 +227,7 @@ struct SetupView: View {
                             .panelFont(size: 10, weight: .medium)
                     }
                     .foregroundColor(TerminalColors.secondaryText)
-                    .frame(minHeight: 22)
+                    .frame(minHeight: 24 * panelScale)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -232,6 +235,8 @@ struct SetupView: View {
 
                 Button { isOn.wrappedValue.toggle() } label: {
                     ToggleSwitch(isOn: isOn.wrappedValue)
+                        .frame(minHeight: 24 * panelScale)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableButtonStyle())
                 .accessibilityLabel("Connect \(name)")
@@ -244,7 +249,7 @@ struct SetupView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            if isExpanded {
+            if isExpanded, let preview = previews[id] {
                 VStack(alignment: .leading, spacing: 4 * panelScale) {
                     ForEach(preview.files, id: \.self) { file in
                         Text(file)
@@ -255,57 +260,45 @@ struct SetupView: View {
 
                     ScrollView(.horizontal) {
                         Text(preview.fragment)
-                            .panelFont(size: 10, design: .monospaced)
-                            .foregroundColor(TerminalColors.secondaryText)
+                            .panelMachineText()
                             .textSelection(.enabled)
                     }
                     .frame(maxHeight: 110 * panelScale)
-                    .padding(6 * panelScale)
-                    .background(NightPalette.ground, in: RoundedRectangle(cornerRadius: themedRadius(4)))
                 }
             }
         }
         .padding(.vertical, 8 * panelScale)
-        .overlay(alignment: .bottom) { SetupRule() }
     }
 
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
-            Text("Extras")
-                .panelKicker()
-                .accessibilityAddTraits(.isHeader)
-
             VStack(alignment: .leading, spacing: 6 * panelScale) {
-                extraToggle(title: String(localized: "Day · calendar & focus"), isOn: $showDaySection)
-                extraToggle(title: String(localized: "Screens · screenshots"), isOn: $showClipsSection)
-                extraToggle(title: String(localized: "Rewrite · clipboard"), isOn: $showRewriteSection)
+                extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: $showDaySection)
+                extraToggle(String(localized: "Screens · screenshots"), name: String(localized: "Screens"), isOn: $showClipsSection)
+                extraToggle(String(localized: "Rewrite · clipboard"), name: String(localized: "Rewrite"), isOn: $showRewriteSection)
                 if DispatchBackend.current != nil {
-                    extraToggle(title: String(localized: "Dispatch · start agents"), isOn: $showDispatchSection)
+                    extraToggle(String(localized: "Dispatch · start agents"), name: String(localized: "Dispatch"), isOn: $showDispatchSection)
                 }
             }
         }
     }
 
-    private func extraToggle(title: String, isOn: Binding<Bool>) -> some View {
-        Button { isOn.wrappedValue.toggle() } label: {
-            HStack {
-                Text(title)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.primaryText)
-                Spacer()
-                ToggleSwitch(isOn: isOn.wrappedValue)
-            }
+    /// A real `Toggle` for VoiceOver and the keyboard; `name` is the section's plain name, read without the detail after the dot.
+    private func extraToggle(_ title: String, name: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title)
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(TerminalColors.primaryText)
         }
-        .buttonStyle(PressableButtonStyle())
-        .accessibilityLabel("Enable \(title) section")
-        .accessibilityValue(isOn.wrappedValue ? String(localized: "On") : String(localized: "Off"))
-        .accessibilityAddTraits(.isToggle)
+        .toggleStyle(SetupRowToggleStyle())
+        .accessibilityLabel(String(localized: "Enable \(name) section"))
     }
 
     private var actionButtons: some View {
-        HStack(spacing: 16 * panelScale) {
+        HStack(spacing: 12 * panelScale) {
             PanelTextAction(
                 title: "Connect",
+                role: .alive,
                 accessibilityLabel: String(localized: "Connect selected agents"),
                 action: applyConnect
             )
@@ -326,15 +319,15 @@ struct SetupView: View {
         let testable = SetupHookTest.provider(toTest: connectedProviders) != nil
         let approveNumber = 2
         let testNumber = connectedCodex ? 3 : 2
-        VStack(alignment: .leading, spacing: 14 * panelScale) {
-            SetupStep(number: 1, kicker: "Connect your agents", isDone: true) {
+        VStack(alignment: .leading, spacing: 12 * panelScale) {
+            SetupStep(number: 1, title: "Connect your agents", isDone: true) {
                 if !connectedProviders.isEmpty {
                     connectedFlock
                 }
             }
 
             if connectedCodex {
-                SetupStep(number: approveNumber, kicker: "Approve Codex hooks", isDone: false) {
+                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: false) {
                     Text("Open Codex in Terminal, approve all 3 Notchfly hooks, then send a message in a new Codex chat.")
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.primaryText)
@@ -345,7 +338,7 @@ struct SetupView: View {
             }
 
             if testable {
-                SetupStep(number: testNumber, kicker: "Check the connection", isDone: testCompleted) {
+                SetupStep(number: testNumber, title: "Check the connection", isDone: testCompleted) {
                     Text("Send a test event through the hook to see it arrive here.")
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.primaryText)
@@ -376,7 +369,7 @@ struct SetupView: View {
             let isDone = testCompleted || !testable
             PanelTextAction(
                 title: isDone ? "Done" : "Skip test",
-                role: isDone ? .normal : .quiet,
+                role: isDone ? .alive : .quiet,
                 accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
                 action: finishSetup
             )
@@ -404,7 +397,7 @@ struct SetupView: View {
         HStack(spacing: 12 * panelScale) {
             ForEach(connectedProviders, id: \.self) { provider in
                 let awake = setup.isAwake(provider)
-                HStack(spacing: 5 * panelScale) {
+                HStack(spacing: 6 * panelScale) {
                     GlowPet(mood: awake ? .working : .asleep, size: 12 * panelScale, label: provider.displayName, mascotSlot: MascotSlot(provider))
                     Text(verbatim: provider.displayName)
                         .panelFont(size: 10, weight: .medium)
@@ -418,9 +411,14 @@ struct SetupView: View {
         }
     }
 
-    private func togglePreview(_ id: String) {
+    private func togglePreview(_ id: String, build: () -> SetupState.HookPreview) {
         withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
-            if expandedPreviews.contains(id) { expandedPreviews.remove(id) } else { expandedPreviews.insert(id) }
+            if expandedPreviews.contains(id) {
+                expandedPreviews.remove(id)
+            } else {
+                previews[id] = build()
+                expandedPreviews.insert(id)
+            }
         }
     }
 
@@ -518,10 +516,30 @@ struct SetupView: View {
     }
 }
 
-/// One numbered step of the setup list: serif number, kicker, state, then its plain sentence and actions. No card.
+/// One numbered step of the setup list: serif number, title, state, then its plain sentence and actions. No card.
+/// The switch row style for Setup: label on the left, the app's capsule switch on the right, the whole row is the target.
+private struct SetupRowToggleStyle: ToggleStyle {
+    @Environment(\.panelScale) private var panelScale
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack {
+                configuration.label
+                Spacer()
+                ToggleSwitch(isOn: configuration.isOn)
+            }
+            .frame(minHeight: 24 * panelScale)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        // The Toggle is the one accessible element; this button only supplies the click and press.
+        .accessibilityHidden(true)
+    }
+}
+
 private struct SetupStep<Content: View>: View {
     let number: Int
-    let kicker: LocalizedStringKey
+    let title: LocalizedStringKey
     let isDone: Bool
     @ViewBuilder let content: Content
     @Environment(\.panelScale) private var panelScale
@@ -535,24 +553,18 @@ private struct SetupStep<Content: View>: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 HStack(spacing: 8 * panelScale) {
-                    Text(kicker)
-                        .panelKicker()
+                    Text(title)
+                        .panelFont(size: 13, weight: .semibold)
+                        .foregroundColor(TerminalColors.primaryText)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
                     Text(isDone ? "Done" : "To do")
                         .panelFont(size: 10, weight: .medium)
-                        .foregroundColor(isDone ? NightPalette.glowInk : TerminalColors.dimmedText)
+                        .foregroundColor(isDone ? TerminalColors.secondaryText : TerminalColors.dimmedText)
                 }
                 content
             }
         }
-    }
-}
-
-private struct SetupRule: View {
-    var body: some View {
-        Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
-            .accessibilityHidden(true)
     }
 }
 

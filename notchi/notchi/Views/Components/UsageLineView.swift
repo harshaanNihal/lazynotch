@@ -49,8 +49,9 @@ struct UsageLineView: View {
     }
 
     private var accessibilityText: String {
-        windowLabel
+        let base = windowLabel
             ?? (content == .unlimited ? String(localized: "No spending cap") : String(localized: "\(percentage)% of usage limit used"))
+        return isStale && content != .unlimited ? String(localized: "\(base) (out of date)") : base
     }
 }
 

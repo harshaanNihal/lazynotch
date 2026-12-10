@@ -14,18 +14,22 @@ struct CodexHookSetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12 * panelScale) {
             Text(message)
-                .panelFont(size: 10)
+                .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
             if setup?.readiness != .approved, setup?.launchCommand != nil {
-                VStack(alignment: .leading, spacing: 9 * panelScale) {
+                VStack(alignment: .leading, spacing: 8 * panelScale) {
                     setupStep(1) {
                         Text("Open Codex in Terminal")
                     }
                     setupStep(2) {
-                        Text("Run **/hooks** and approve all 3 Notchfly hooks (notchi-codex-hook.sh)")
-                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 2 * panelScale) {
+                            Text("Approve all 3 Notchfly hooks in Codex:")
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(verbatim: "/hooks · notchi-codex-hook.sh")
+                                .panelMachineText()
+                        }
                     }
                     setupStep(3) {
                         Text("Send a message in a new Codex chat")
@@ -42,7 +46,7 @@ struct CodexHookSetupView: View {
                     .textSelection(.enabled)
             }
 
-            HStack(spacing: 14 * panelScale) {
+            HStack(spacing: 12 * panelScale) {
                 if setup?.readiness != .approved, let command = setup?.launchCommand {
                     PanelTextAction(title: "Open in Terminal", action: openTerminal)
                         .disabled(isLaunching)
@@ -50,6 +54,7 @@ struct CodexHookSetupView: View {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
+                        AccessibilityNotification.Announcement(String(localized: "Copied")).post()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             copied = false
                         }
@@ -62,7 +67,7 @@ struct CodexHookSetupView: View {
 
             if launchFailed {
                 Text("Couldn’t open Terminal. Copy the command and paste it into your terminal instead.")
-                    .panelFont(size: 10)
+                    .panelFont(size: 12)
                     .foregroundColor(TerminalColors.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -76,13 +81,13 @@ struct CodexHookSetupView: View {
             Text(number.formatted())
                 .panelFont(size: 12, weight: .semibold, design: .serif)
                 .foregroundColor(TerminalColors.secondaryText)
-                .frame(width: 14 * panelScale, alignment: .leading)
+                .frame(width: 16 * panelScale, alignment: .leading)
                 .accessibilityHidden(true)
 
             content()
-                .panelFont(size: 10)
+                .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
-                .padding(.top, 1 * panelScale)
+                .padding(.top, 2 * panelScale)
         }
     }
 
@@ -107,10 +112,16 @@ struct CodexHookSetupView: View {
         }
     }
 
+    /// Said aloud too: the failure text is the only feedback a VoiceOver user gets.
+    private func reportLaunchFailed() {
+        launchFailed = true
+        AccessibilityNotification.Announcement(String(localized: "Couldn’t open Terminal. Copy the command and paste it into your terminal instead.")).post()
+    }
+
     private func openTerminal() {
         guard let executable = setup?.executableURL else { return }
         guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
-            launchFailed = true
+            reportLaunchFailed()
             return
         }
         isLaunching = true
@@ -125,7 +136,7 @@ struct CodexHookSetupView: View {
                 )
                 launchFailed = false
             } catch {
-                launchFailed = true
+                reportLaunchFailed()
             }
         }
     }

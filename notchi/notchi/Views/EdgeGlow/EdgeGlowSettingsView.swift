@@ -69,7 +69,7 @@ struct EdgeGlowSettingsView: View {
     private var previewRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "play.circle", title: "Preview as") {
-                PanelTextAction(title: "Preview", icon: "play.fill", role: .quiet) { schedulePreview(delay: 0) }
+                PanelTextAction(title: "Preview", icon: "play.fill") { schedulePreview(delay: 0) }
             }
             .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
@@ -87,31 +87,22 @@ struct EdgeGlowSettingsView: View {
         }
     }
 
-    /// Chips, not a segmented choice: any mix of areas can be on, and the last one can't be turned off.
+    /// Several areas can be on at once, so these are text toggles, not a segmented choice; the last one can't be turned off.
     private var areaPicker: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "rectangle.dashed", title: "Where") { EmptyView() }
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 2) {
+            HStack(spacing: 12 * panelScale) {
                 ForEach(EdgeGlowArea.pickerOrder, id: \.rawValue) { area in
                     let isOn = areas.contains(area)
-                    let shape = RoundedRectangle(cornerRadius: themedRadius(6))
-                    Button {
+                    PanelTextAction(
+                        title: LocalizedStringKey(area.label),
+                        icon: isOn ? "checkmark" : "plus",
+                        role: isOn ? .normal : .quiet,
+                        size: .small
+                    ) {
                         if !isOn || areas != area { areas.formSymmetricDifference(area) }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: isOn ? "checkmark" : "plus")
-                                .panelIcon(size: 10)
-                            Text(area.label).panelFont(size: 11, weight: .medium).lineLimit(1)
-                        }
-                        .foregroundColor(isOn ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                        .padding(.horizontal, 8 * panelScale)
-                        .frame(height: 24 * panelScale)
-                        .background(shape.fill(isOn ? NightPalette.well : .clear))
-                        .contentShape(shape)
                     }
-                    .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel(area.label)
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
@@ -121,22 +112,25 @@ struct EdgeGlowSettingsView: View {
         .accessibilityLabel(Text("Where"))
     }
 
+    /// Single choice as text rows, each with its swatches; the selected one is ink plus a filled radio mark.
     private var presetGrid: some View {
         let palette = ThemeStore.shared.resolved.palette
         return VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "paintpalette", title: "Color") { EmptyView() }
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
+            LazyVGrid(
+                columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+                alignment: .leading,
+                spacing: 4 * panelScale
+            ) {
                 ForEach(EdgeGlowPreset.allCases, id: \.self) { option in
                     let isSelected = option == preset
-                    let shape = RoundedRectangle(cornerRadius: themedRadius(6))
-                    Button { preset = option } label: {
-                        HStack(spacing: 6) {
-                            Text(option.label)
-                                .panelFont(size: 11, weight: .medium)
-                                .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                                .lineLimit(1)
-                            Spacer(minLength: 4)
+                    PanelTextAction(
+                        title: LocalizedStringKey(option.label),
+                        icon: isSelected ? "circle.inset.filled" : "circle",
+                        role: isSelected ? .normal : .quiet,
+                        size: .small,
+                        trailing: {
                             HStack(spacing: 2) {
                                 ForEach(Array(option.swatches(palette).enumerated()), id: \.offset) { _, color in
                                     Circle().fill(color).frame(width: 8 * panelScale, height: 8 * panelScale)
@@ -144,14 +138,9 @@ struct EdgeGlowSettingsView: View {
                                 }
                             }
                             .accessibilityHidden(true)
-                        }
-                        .padding(.horizontal, 8 * panelScale)
-                        .frame(height: 26 * panelScale)
-                        .background(shape.fill(isSelected ? NightPalette.well : .clear))
-                        .contentShape(shape)
-                    }
-                    .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel(option.label)
+                        },
+                        action: { preset = option }
+                    )
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }

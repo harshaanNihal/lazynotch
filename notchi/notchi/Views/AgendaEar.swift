@@ -49,7 +49,7 @@ struct AgendaEar<Fallback: View>: View {
 
     @MainActor
     private static func width(of text: String, withPause: Bool) -> CGFloat {
-        let font = NSFontManager.shared.convert(ThemeStore.shared.resolved.typography.nsFont(size: 10.5), toHaveTrait: .boldFontMask)
+        let font = NSFontManager.shared.convert(ThemeStore.shared.resolved.typography.nsFont(size: EarLayout.textSize), toHaveTrait: .boldFontMask)
         let digits = (text as NSString).size(withAttributes: [.font: font]).width
         return ceil(digits) + (withPause ? 8.5 : 0)
     }
@@ -131,7 +131,7 @@ struct AgendaEar<Fallback: View>: View {
 
     private func labelText(_ text: String, color: Color) -> some View {
         Text(text)
-            .panelFont(size: 10.5, weight: .semibold) { $0.monospacedDigit() }
+            .panelFont(size: EarLayout.textSize, weight: .semibold) { $0.monospacedDigit() }
             .foregroundColor(color)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
