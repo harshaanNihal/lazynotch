@@ -19,7 +19,7 @@ struct DayStripView: View {
             width: 0
         )
 
-        VStack(alignment: .leading, spacing: 6 * panelScale) {
+        VStack(alignment: .leading, spacing: 0) {
             GeometryReader { geometry in
                 let width = geometry.size.width
                 let layout = DayStripLayout.make(
@@ -28,27 +28,22 @@ struct DayStripView: View {
                     now: now,
                     width: width
                 )
-                VStack(alignment: .leading, spacing: 1 * panelScale) {
+                VStack(alignment: .leading, spacing: 2 * panelScale) {
                     trackLayer(layout: layout, width: width)
-                    hourLabelsLayer(ticks: layout.hourTicks, width: width)
-                }
-                .contentShape(Rectangle())
-                .onContinuousHover { phase in
-                    switch phase {
-                    case .active(let location) where width > 0:
-                        scrubFraction = min(max(location.x / width, 0), 1)
-                    default:
-                        scrubFraction = nil
-                    }
+                        .contentShape(Rectangle())
+                        .onContinuousHover { phase in
+                            switch phase {
+                            case .active(let location) where width > 0:
+                                scrubFraction = min(max(location.x / width, 0), 1)
+                            default:
+                                scrubFraction = nil
+                            }
+                        }
+
+                    railLabelsLayer(layout: layout, width: width)
                 }
             }
-            .frame(height: 21 * panelScale)
-
-            Text(verbatim: scrubFraction.map { scrubCaption(baseLayout, fraction: $0) } ?? baseLayout.captionText)
-                .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
-                .foregroundColor(TerminalColors.secondaryText)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            .frame(height: 30 * panelScale)
         }
         .padding(.horizontal, 6)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: scrubFraction == nil)
@@ -59,56 +54,47 @@ struct DayStripView: View {
     /// "14:40 · Standup" under the pointer; the time alone between events.
     private func scrubCaption(_ layout: DayStripLayout, fraction: Double) -> String {
         let date = layout.date(atFraction: fraction)
-        return [date.formatted(date: .omitted, time: .shortened), layout.eventTitle(at: date)]
+        return [DayStripLayout.formattedClockTime(date), layout.eventTitle(at: date)]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
 
     private func trackLayer(layout: DayStripLayout, width: CGFloat) -> some View {
-        let trackAreaHeight = 10 * panelScale
+        let trackAreaHeight = 14 * panelScale
         let trackHeight = 2 * panelScale
 
         return ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: themedRadius(trackHeight / 2))
-                .fill(NightPalette.slateDeep.opacity(0.5))
+            Capsule()
+                .fill(NightPalette.slateDeep)
                 .frame(width: width, height: trackHeight)
-
-            ForEach(layout.hourTicks) { tick in
-                let tickWidth = 1 * panelScale
-                Capsule()
-                    .fill(NightPalette.slate.opacity(0.45))
-                    .frame(width: tickWidth, height: 4 * panelScale)
-                    .offset(x: clampedX(tick.x, itemWidth: tickWidth, totalWidth: width))
-            }
-
-            if let gap = layout.closingGap {
-                Capsule()
-                    .fill(TerminalColors.secondaryText)
-                    .frame(width: gap.upperBound - gap.lowerBound, height: trackHeight)
-                    .offset(x: gap.lowerBound)
-                    .allowsHitTesting(false)
-            }
 
             ForEach(layout.eventSpans) { span in
                 eventCapsule(span: span, totalWidth: width, trackAreaHeight: trackAreaHeight)
             }
 
             ForEach(layout.reminderTicks) { tick in
-                let tickWidth = 1.5 * panelScale
+                let tickWidth = 2 * panelScale
                 Capsule()
-                    .fill(TerminalColors.secondaryText)
+                    .fill(NightPalette.slate)
                     .frame(width: tickWidth, height: 7 * panelScale)
                     .offset(x: clampedX(tick.x, itemWidth: tickWidth, totalWidth: width))
                     .allowsHitTesting(false)
             }
 
             if let nowX = layout.nowX {
-                let markerWidth = 1.5 * panelScale
-                Capsule()
-                    .fill(NightPalette.glowInk)
-                    .frame(width: markerWidth, height: trackAreaHeight)
-                    .offset(x: clampedX(nowX, itemWidth: markerWidth, totalWidth: width))
-                    .allowsHitTesting(false)
+                let markerWidth = 2 * panelScale
+                let barHeight = 12 * panelScale
+                let dotSize = 5.5 * panelScale
+                VStack(spacing: 0) {
+                    Circle()
+                        .fill(NightPalette.glowInk)
+                        .frame(width: dotSize, height: dotSize)
+                    Capsule()
+                        .fill(NightPalette.glowInk)
+                        .frame(width: markerWidth, height: barHeight)
+                }
+                .offset(x: clampedX(nowX, itemWidth: dotSize, totalWidth: width), y: -dotSize / 2)
+                .allowsHitTesting(false)
             }
 
             if let scrubFraction {
@@ -121,6 +107,7 @@ struct DayStripView: View {
             }
         }
         .frame(width: width, height: trackAreaHeight, alignment: .leading)
+        .padding(.top, 1 * panelScale)
     }
 
     private func eventCapsule(
@@ -136,7 +123,7 @@ struct DayStripView: View {
         let laneCount = max(1, span.laneCount)
         let laneGap = 1 * panelScale
         let capsuleHeight: CGFloat = if laneCount == 1 {
-            6 * panelScale
+            5.5 * panelScale
         } else {
             max(2 * panelScale, (trackAreaHeight - laneGap * CGFloat(laneCount - 1)) / CGFloat(laneCount))
         }
@@ -147,49 +134,75 @@ struct DayStripView: View {
             : firstLaneCenterOffset + CGFloat(span.lane) * (capsuleHeight + laneGap)
 
         let isPast = span.event.end <= now
-        let shape = RoundedRectangle(cornerRadius: themedRadius(capsuleHeight / 2))
 
         return Button {
             onSelectEvent(span.event)
         } label: {
-            Group {
-                if isPast {
-                    shape.strokeBorder(NightPalette.slate, lineWidth: 1)
-                } else {
-                    shape.fill(NightPalette.slate)
-                }
-            }
-            .frame(width: capsuleWidth, height: capsuleHeight)
-            .contentShape(Rectangle().inset(by: -2))
+            Capsule()
+                .fill(NightPalette.well)
+                .overlay(Capsule().strokeBorder(NightPalette.slate.opacity(isPast ? 0.55 : 1), lineWidth: 1))
+                .frame(width: capsuleWidth, height: capsuleHeight)
+                .contentShape(Rectangle().inset(by: -2))
         }
         .buttonStyle(.plain)
         .help(span.event.title)
         .offset(x: xOffset, y: yOffset)
     }
 
-    private func hourLabelsLayer(ticks: [DayStripLayout.HourTick], width: CGFloat) -> some View {
-        let edgeInset = 16 * panelScale
-        return ZStack(alignment: .leading) {
-            Color.clear
-                .frame(width: width, height: 1)
+    private func railLabelsLayer(layout: DayStripLayout, width: CGFloat) -> some View {
+        let activeCenter: (text: String, markerX: CGFloat, isNow: Bool)? = if let scrubFraction {
+            (scrubCaption(layout, fraction: scrubFraction), width * scrubFraction, false)
+        } else if let nowLabel = layout.nowLabel, let nowX = layout.nowX {
+            (nowLabel, nowX, true)
+        } else {
+            nil
+        }
 
-            ForEach(ticks) { tick in
-                Text(tick.date, format: .dateTime.hour())
-                    .panelFont(size: 10, transform: { $0.monospacedDigit() })
+        let startWidth = measuredLabelWidth(layout.startLabel, weight: .medium)
+        let endWidth = measuredLabelWidth(layout.endLabel, weight: .medium)
+        let placement: DayStripLayout.CenterLabelPlacement? = activeCenter.map { center in
+            DayStripLayout.placeCenterLabel(
+                markerX: center.markerX,
+                labelWidth: measuredLabelWidth(center.text, weight: .semibold),
+                startWidth: startWidth,
+                endWidth: endWidth,
+                totalWidth: width,
+                minGap: 6 * panelScale
+            )
+        }
+
+        return ZStack(alignment: .leading) {
+            HStack {
+                Text(layout.startLabel)
+                    .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
                     .foregroundColor(TerminalColors.dimmedText)
-                    .fixedSize()
-                    .alignmentGuide(.leading) { dimensions in
-                        if tick.x <= edgeInset {
-                            return -tick.x
-                        } else if width - tick.x <= edgeInset {
-                            return dimensions.width - tick.x
-                        } else {
-                            return dimensions.width / 2 - tick.x
-                        }
-                    }
+                    .opacity(placement?.showsStart ?? true ? 1 : 0)
+
+                Spacer(minLength: 0)
+
+                Text(layout.endLabel)
+                    .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .opacity(placement?.showsEnd ?? true ? 1 : 0)
+            }
+
+            if let activeCenter, let placement {
+                Text(verbatim: activeCenter.text)
+                    .panelFont(size: 10, weight: .semibold, transform: { $0.monospacedDigit() })
+                    .foregroundColor(activeCenter.isNow ? NightPalette.glowInk : TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: max(0, width), alignment: .leading)
+                    .offset(x: placement.x)
             }
         }
-        .frame(width: width, height: 10 * panelScale, alignment: .leading)
+        .frame(width: width, alignment: .leading)
+    }
+
+    private func measuredLabelWidth(_ text: String, weight: NSFont.Weight) -> CGFloat {
+        let size = 10 * PanelTypography.fontScale(panelScale: panelScale)
+        let font = ThemeStore.shared.resolved.typography.nsFont(size: size, weight: weight)
+        return ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
     }
 
     private func clampedX(_ center: CGFloat, itemWidth: CGFloat, totalWidth: CGFloat) -> CGFloat {

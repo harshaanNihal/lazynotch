@@ -416,6 +416,30 @@ struct NotchContentView: View {
         sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
     }
 
+    /// The ear whose mascot carries the needs-you count, or nil when nobody waits or no ear shows a waiting mascot.
+    private var countSide: NotchSide? {
+        guard needsYouCount > 0 else { return nil }
+        if earShowsNeedsYou(leftContent, side: .left) { return .left }
+        return earShowsNeedsYou(rightContent, side: .right) ? .right : nil
+    }
+
+    /// The ring's percentage, shown beside the ring whenever an ear shows it. The agenda ear falls back to the ring,
+    /// so it reserves the room too; a focus timer or meeting in it just leaves that room spare.
+    private var ringPercent: Int? {
+        guard [leftContent, rightContent].contains(where: { $0 == .ring || $0 == .agenda }), case .percentage(let value)? = collapsedRingContent else { return nil }
+        return min(max(value, 0), 100)
+    }
+
+    private var earLabelGrowth: CGFloat {
+        guard !isExpanded else { return 0 }
+        return EarLayout.labelGrowth(
+            count: countSide == nil ? nil : needsYouCount, percent: ringPercent,
+            sideWidth: sideWidth, closedTop: cornerRadiusInsets.closed.top, closedBottom: cornerRadiusInsets.closed.bottom,
+            spriteOffset: 15, ringOffset: sideWidth / 4 + cornerRadiusInsets.closed.top,
+            ringHalf: collapsedRingContent.map(UsageRingView.outerRadius(for:)) ?? 9
+        )
+    }
+
     private func earShowsNeedsYou(_ content: NotchSlotContent, side: NotchSide) -> Bool {
         spriteContent(for: content, side: side)?.state.task == .waiting
     }
@@ -512,6 +536,7 @@ struct NotchContentView: View {
         .animation(motionOff ? nil : .easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
         .animation(earAnimation, value: panelManager.earGrowth)
+        .onChange(of: earLabelGrowth, initial: true) { _, growth in panelManager.setLabelGrowth(growth) }
         .animation(earTextAnimation, value: earReadouts.current)
         .animation(earTextAnimation, value: earReadouts.showsAsk)
         .animation(motionOff ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
@@ -604,7 +629,7 @@ struct NotchContentView: View {
     /// The two ear lines sit in the width the shape gains, clear of the creature and ring.
     @ViewBuilder
     private var earReadoutOverlay: some View {
-        if !isExpanded, let readout = earReadouts.current, earGrowth > 0 {
+        if !isExpanded, let readout = earReadouts.current, !earReadouts.drawsAsLabels(readout), earGrowth > 0 {
             let palette = ThemeStore.shared.resolved.palette
             let width = earGrowth
             HStack(spacing: 0) {
@@ -948,7 +973,8 @@ struct NotchContentView: View {
     private func ringSlot(side: NotchSide) -> some View {
         if let collapsedRingContent {
             let window = tightestWindow
-            UsageRingView(content: collapsedRingContent, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip(), paceFraction: window.flatMap { UsageMetrics.paceFraction(for: $0) })
+            UsageRingView(content: collapsedRingContent, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip(), paceFraction: window.flatMap { UsageMetrics.paceFraction(for: $0) }, percentLabelOutside: ringPercent != nil)
+                .overlay { ringPercentLabel(side: side) }
                 .opacity(isExpanded ? 0 : 1)
                 .animation(collapsedHeaderSpriteVisibilityAnimation, value: isExpanded)
                 .frame(width: sideWidth)
@@ -966,6 +992,15 @@ struct NotchContentView: View {
         }
     }
 
+    /// The percentage sits just outside the ring, where `EarLayout.labelGrowth` reserved room for it.
+    @ViewBuilder
+    private func ringPercentLabel(side: NotchSide) -> some View {
+        if let percent = ringPercent, let content = collapsedRingContent {
+            let distance = UsageRingView.outerRadius(for: content) + EarLayout.labelGap + EarLayout.labelWidth(EarLayout.percentText(percent), size: EarLayout.percentSize) / 2
+            EarPercentLabel(percentage: percent).offset(x: side == .left ? -distance : distance)
+        }
+    }
+
     @ViewBuilder
     private func spriteSlot(content: HeaderSpriteContent?, side: NotchSide) -> some View {
         if let content {
@@ -973,7 +1008,7 @@ struct NotchContentView: View {
             GlowPet(
                 mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),
                 size: 15,
-                needsYouCount: needsYouCount,
+                needsYouCount: side == countSide ? 1 : needsYouCount,
                 glowSpread: 0.22,
                 onBand: true,
                 label: content.label,
@@ -1001,13 +1036,29 @@ struct NotchContentView: View {
                 }
             }
             .modifier(earArtFit(for: content))
-            .offset(x: spriteOffsetX(side: side))
+            .overlay { countLabel(side: side) }
+            .offset(x: spriteOffsetX(side: side) + countShift(side: side))
             .frame(width: sideWidth)
             .opacity(isExpanded ? 0 : 1)
             .animation(collapsedHeaderSpriteVisibilityAnimation, value: isExpanded)
             .environment(\.isAnimationPaused, isCollapsedHeaderSpriteAnimationPaused)
         } else {
             Color.clear.frame(width: sideWidth)
+        }
+    }
+
+    /// With a count beside it, the mascot steps outward and the count takes the spot it left.
+    private func countShift(side: NotchSide) -> CGFloat {
+        guard side == countSide else { return 0 }
+        let shift = EarLayout.countShift(needsYouCount)
+        return side == .left ? -shift : shift
+    }
+
+    @ViewBuilder
+    private func countLabel(side: NotchSide) -> some View {
+        if side == countSide {
+            let distance = 7.5 + EarLayout.labelGap + EarLayout.labelWidth(String(needsYouCount), size: EarLayout.countSize) / 2
+            EarCountLabel(count: needsYouCount).offset(x: side == .left ? distance : -distance)
         }
     }
 
@@ -1047,7 +1098,8 @@ struct NotchContentView: View {
     }
 
     private func updateKeyboardFocus(for expanded: Bool) {
-        guard expanded, !panelManager.openedByHover,
+        guard expanded,
+              shouldTakeKeyboardFocus(reason: panelManager.openReason, setting: AppSettings.keyboardFocus()),
               let panel = NSApp.windows.first(where: { $0 is NotchPanel }) else { return }
         panel.makeKey()
     }

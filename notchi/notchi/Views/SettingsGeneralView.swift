@@ -20,6 +20,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.advanceToNextWaitingKey) private var advanceToNextWaiting = true
     @AppStorage(AppSettings.showKeysOnRequestCardsKey) private var showKeysOnRequestCards = true
     @AppStorage(AppSettings.doubleTapOpenEnabledKey) private var doubleTapOpen = false
+    @AppStorage(AppSettings.keyboardFocusKey) private var keyboardFocus = KeyboardFocusMode.whenIOpenIt.rawValue
     @AppStorage(AppSettings.doubleTapModifierKey) private var doubleTapModifier = DoubleTapModifier.control.rawValue
     @State private var accessibilityTrusted = false
     @State private var shortcutConflict: LocalizedStringKey?
@@ -90,6 +91,20 @@ struct SettingsGeneralView: View {
                         .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 }
             }
+
+            SettingsRowView(icon: "keyboard.badge.eye", title: "Keyboard focus when the panel opens") { EmptyView() }
+            SegmentedChoice(
+                options: KeyboardFocusMode.allCases,
+                selection: Binding(
+                    get: { KeyboardFocusMode(rawValue: keyboardFocus) ?? .whenIOpenIt },
+                    set: { keyboardFocus = $0.rawValue }
+                ),
+                name: { $0.label },
+                title: "Keyboard focus when the panel opens",
+                hint: keyboardFocusHint,
+                compact: true
+            )
+            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
 
             ScreenPickerRow(screenSelector: ScreenSelector.shared)
 
@@ -173,6 +188,14 @@ struct SettingsGeneralView: View {
         } catch {
             logger.error("Failed to toggle launch at login: \(error.localizedDescription, privacy: .public)")
             launchAtLoginError = error.localizedDescription
+        }
+    }
+
+    private var keyboardFocusHint: LocalizedStringKey? {
+        switch KeyboardFocusMode(rawValue: keyboardFocus) ?? .whenIOpenIt {
+        case .whenIOpenIt: "Typing stays in the app you're using until you open the panel yourself."
+        case .never: "Keeps your typing in the app you're using until you click into the panel."
+        case .always: nil
         }
     }
 

@@ -7,6 +7,8 @@ struct UsageRingView: View {
     var windowLabel: String?
     /// Where usage would stand at an even pace (0...1); draws a 1pt tick on the track there.
     var paceFraction: Double? = nil
+    /// The percentage is drawn beside the ring (`EarPercentLabel`), so the number inside a nearly full ring is dropped.
+    var percentLabelOutside = false
 
     private static let standardDiameter: CGFloat = 15
     private static let standardLineWidth: CGFloat = 3
@@ -32,17 +34,34 @@ struct UsageRingView: View {
 
     /// The number inside the ring once it is too full to tell apart by its arc; three digits don't fit.
     var valueLabel: String? {
-        guard case .percentage = content, clampedPercentage >= Self.criticalPercentage else { return nil }
+        guard !percentLabelOutside, case .percentage = content, clampedPercentage >= Self.criticalPercentage else { return nil }
         return clampedPercentage >= Self.fullPercentage ? "!" : String(clampedPercentage)
     }
 
-    var diameter: CGFloat {
-        valueLabel == nil ? Self.standardDiameter : Self.criticalDiameter
+    private var isCritical: Bool {
+        guard case .percentage = content else { return false }
+        return clampedPercentage >= Self.criticalPercentage
     }
 
+    var diameter: CGFloat { Self.diameter(critical: isCritical) }
+
     var lineWidth: CGFloat {
-        valueLabel == nil ? Self.standardLineWidth : Self.criticalLineWidth
+        isCritical ? Self.criticalLineWidth : Self.standardLineWidth
     }
+
+    /// The ring's size, so an ear can budget for it before it is drawn.
+    static func diameter(for content: NotchContentView.CollapsedRingContent) -> CGFloat {
+        guard case .percentage(let percentage) = content else { return standardDiameter }
+        return diameter(critical: percentage >= criticalPercentage)
+    }
+
+    /// Half the ring's drawn width, stroke included, so a label can sit clear of it.
+    static func outerRadius(for content: NotchContentView.CollapsedRingContent) -> CGFloat {
+        guard case .percentage(let percentage) = content, percentage >= criticalPercentage else { return (standardDiameter + standardLineWidth) / 2 }
+        return (criticalDiameter + criticalLineWidth) / 2
+    }
+
+    private static func diameter(critical: Bool) -> CGFloat { critical ? criticalDiameter : standardDiameter }
 
     private var ringColor: Color {
         let base = ThemeStore.shared.resolved.palette.bandUsageColor(forPercentUsed: clampedPercentage)

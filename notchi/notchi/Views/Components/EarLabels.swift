@@ -1,0 +1,30 @@
+import SwiftUI
+
+/// The closed notch's two ear labels: the needs-you count (bold amber) and the usage percentage (Moon Ink).
+/// Both are tabular so the ears do not jitter as numbers change, and both are hidden from VoiceOver because the
+/// mascot and the ring already say the same thing.
+struct EarCountLabel: View {
+    let count: Int
+
+    var body: some View {
+        Text(verbatim: String(count))
+            .panelFont(size: EarLayout.countSize, weight: .bold) { $0.monospacedDigit() }
+            .foregroundStyle(ThemeStore.shared.resolved.palette.bandNeedsYou)
+            .fixedSize()
+            .contentTransition(.numericText())
+            .accessibilityHidden(true)
+    }
+}
+
+struct EarPercentLabel: View {
+    let percentage: Int
+
+    var body: some View {
+        Text(verbatim: EarLayout.percentText(percentage))
+            .panelFont(size: EarLayout.percentSize, weight: .semibold) { $0.monospacedDigit() }
+            .foregroundStyle(ThemeStore.shared.resolved.palette.bandInk)
+            .fixedSize()
+            .contentTransition(.numericText())
+            .accessibilityHidden(true)
+    }
+}

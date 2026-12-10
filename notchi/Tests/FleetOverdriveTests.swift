@@ -103,6 +103,16 @@ final class FleetOverdriveTests: XCTestCase {
         XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(label: PermissionRequestDecision.allowOnceLabel, risk: nil))
     }
 
+    @MainActor
+    func testDangerHintNeverPromisesTheKeyboardShortcut() {
+        for confirmsTwice in [false, true] {
+            XCTAssertFalse(QuestionPromptView.allowHint(risk: .danger, confirmsTwice: confirmsTwice).contains("⌘↩"))
+            XCTAssertEqual(QuestionPromptView.allowHint(risk: .safe, confirmsTwice: confirmsTwice), "⌘↩")
+            XCTAssertEqual(QuestionPromptView.allowHint(risk: .review, confirmsTwice: confirmsTwice), "⌘↩")
+        }
+        XCTAssertNotEqual(QuestionPromptView.allowHint(risk: .danger, confirmsTwice: false), QuestionPromptView.allowHint(risk: .danger, confirmsTwice: true))
+    }
+
     // MARK: Answer in the feed
 
     func testAnswerTexts() {

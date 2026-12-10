@@ -413,14 +413,16 @@ struct ExpandedPanelView: View {
     }
 
     private func pageTabsHeader(members: [FlockMember], roster: FlockRoster) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let fleetHeadline = members.isEmpty ? nil : FleetHeadline(moods: members.map(\.mood))
+        return VStack(alignment: .leading, spacing: 0) {
             PanelPageTabs(
                 selection: auxPage,
                 summary: roster.flockSummary(members),
                 // With no agents the empty state carries its own headline, so the row doesn't say "All quiet" too.
-                headline: members.isEmpty ? nil : FleetHeadline(moods: members.map(\.mood)).text,
-                headlineNeedsYou: FleetHeadline(moods: members.map(\.mood)).isNeedsYou,
+                headline: fleetHeadline?.text,
+                headlineNeedsYou: fleetHeadline?.isNeedsYou ?? false,
                 needsYouCount: members.filter { $0.mood == .needsYou }.count,
+                sessionStore: sessionStore,
                 onSelect: selectPage
             )
                 .padding(.horizontal, 12)
@@ -496,7 +498,6 @@ struct ExpandedPanelView: View {
     private var sessionPickerContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                ApproveAllSafeButton(sessionStore: sessionStore)
                 SessionListView(
                     sessions: sessionStore.needsYouFirstSessions,
                     titleForSession: { session in

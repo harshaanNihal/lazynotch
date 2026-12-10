@@ -67,7 +67,10 @@ final class NotchPanel: NSPanel {
     }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .leftMouseDown, !isKeyWindow {
+        // Only a click on the visible panel counts, and not in "Never" (a text field still takes keys by itself).
+        if event.type == .leftMouseDown, !isKeyWindow,
+           NotchPanelManager.shared.panelRect.contains(convertPoint(toScreen: event.locationInWindow)),
+           shouldTakeKeyboardFocus(reason: .user, setting: AppSettings.keyboardFocus()) {
             makeKey()
         }
         if event.type == .keyDown,

@@ -74,10 +74,12 @@ final class NotchPanelManager {
     private(set) var compactNotchRect: CGRect = .zero
     nonisolated static let earExtraWidth: CGFloat = 16
     /// Extra width on each side of the closed notch while an ear readout is showing.
-    var earGrowth: CGFloat { max(readoutGrowth, agendaGrowth) }
+    var earGrowth: CGFloat { max(readoutGrowth, agendaGrowth, labelGrowth) }
     private var readoutGrowth: CGFloat = 0
     /// Extra width the focus and meeting label needs to stay inside the black; the readout lines are independent of it.
     private var agendaGrowth: CGFloat = 0
+    /// Extra width the needs-you count and the ring's percentage need beside their icons (`EarLayout.labelGrowth`).
+    private var labelGrowth: CGFloat = 0
     private(set) var panelRect: CGRect = .zero
     private(set) var panelScale: CGFloat = 1
     private(set) var visibleScreenHeight: CGFloat = 0
@@ -113,6 +115,11 @@ final class NotchPanelManager {
     func setEarGrowth(_ growth: CGFloat) {
         guard readoutGrowth != growth else { return }
         readoutGrowth = growth
+    }
+
+    func setLabelGrowth(_ growth: CGFloat) {
+        guard labelGrowth != growth else { return }
+        labelGrowth = growth
     }
 
     func setAgendaGrowth(_ growth: CGFloat) {
@@ -303,11 +310,16 @@ final class NotchPanelManager {
 
     /// True while the panel is open only because the pointer rested on the notch. It stays out of the keyboard's way
     /// (no key focus, no bare-digit answers) until a click or shortcut makes the user's intent clear.
-    private(set) var openedByHover = false
+    private(set) var openReason = PanelOpenReason.user
+    var openedByHover: Bool { openReason == .hover }
 
-    func expand() {
-        guard !isExpanded else { return }
-        openedByHover = false
+    /// A deliberate open of an already-open panel (shortcut, click) upgrades how it was opened.
+    func expand(reason: PanelOpenReason = .user) {
+        guard !isExpanded else {
+            if reason == .user { openReason = .user }
+            return
+        }
+        openReason = reason
         cancelPendingHoverExitTask()
         cancelPendingHoverExpandTask()
         cancelPendingHoverCollapseTask()
@@ -325,7 +337,7 @@ final class NotchPanelManager {
         cancelPendingHoverExpandTask()
         cancelPendingHoverCollapseTask()
         hasCursorEnteredExpandedPanel = false
-        openedByHover = false
+        openReason = .user
         isExpanded = false
         isPinned = false
         setCollapsedHovered(false)
@@ -496,7 +508,7 @@ final class NotchPanelManager {
 
     private func handleMouseDown(at location: CGPoint) {
         if isExpanded {
-            if panelRect.contains(location) { openedByHover = false }
+            if panelRect.contains(location) { openReason = .user }
             if !isPinned && !panelRect.contains(location) && !Self.systemPanelIsOpen() {
                 collapse()
             }
@@ -564,8 +576,7 @@ final class NotchPanelManager {
         guard isExpandOnHoverEnabled, !isExpanded, !isHiddenForFullscreen, isCollapsedHovered else { return }
         let location = mouseLocationProvider()
         guard activeCollapsedRect.contains(location), isInHoverExpandZone(location) else { return }
-        expand()
-        openedByHover = true
+        expand(reason: .hover)
     }
 
     /// Only the middle of the notch opens on hover. The ears (usage ring, creature) are buttons:

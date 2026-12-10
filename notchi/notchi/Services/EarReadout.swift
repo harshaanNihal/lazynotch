@@ -279,7 +279,7 @@ final class EarReadoutController {
             scheduleAsk(for: queue.current)
         }
         current = queue.current
-        panelManager.setEarGrowth(current.map { EarLayout.growth(for: $0, showingAsk: showsAsk) } ?? 0)
+        panelManager.setEarGrowth(current.map { drawsAsLabels($0) ? 0 : EarLayout.growth(for: $0, showingAsk: showsAsk) } ?? 0)
 
         tickTask?.cancel()
         guard let until = current?.until else { return }
@@ -297,8 +297,14 @@ final class EarReadoutController {
             try? await Task.sleep(for: .seconds(EarReadout.askDelay))
             guard !Task.isCancelled, let self, self.current == readout else { return }
             showsAsk = true
-            panelManager.setEarGrowth(EarLayout.growth(for: readout, showingAsk: true))
+            panelManager.setEarGrowth(drawsAsLabels(readout) ? 0 : EarLayout.growth(for: readout, showingAsk: true))
         }
+    }
+
+    /// While an agent really waits, the ears show its count and the ring's percentage instead of the "needs you" text.
+    /// The settings preview's made-up readout has no waiting agent behind it, so it keeps the text.
+    func drawsAsLabels(_ readout: EarReadout) -> Bool {
+        readout.status == .needsYou && previous?.values.contains { $0.task == .waiting } == true
     }
 }
 
