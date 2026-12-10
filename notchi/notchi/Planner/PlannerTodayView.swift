@@ -73,6 +73,7 @@ struct PlannerTodayView: View {
         case .upNext(let title, let minutes): String(localized: "\(title) in \(minutes) min")
         case .later(let title, let start): String(localized: "\(title) at \(start.formatted(date: .omitted, time: .shortened))")
         case .clear: String(localized: "Nothing scheduled")
+        case .finished: String(localized: "Nothing more today")
         }
     }
 

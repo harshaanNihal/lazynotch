@@ -18,8 +18,13 @@ final class DayHeadlineTests: XCTestCase {
     }
 
     func testAllDayAndPastEventsAreIgnored() {
-        let events = [event("Holiday", start: -3600, length: 86_400, allDay: true), event("Done", start: -7200)]
+        let events = [event("Holiday", start: -3600, length: 86_400, allDay: true)]
         XCTAssertEqual(DayHeadline.resolve(events: events, now: now), .clear)
+    }
+
+    func testDayWhoseEventsAreOverIsFinishedNotClear() {
+        let events = [event("Holiday", start: -3600, length: 86_400, allDay: true), event("Done", start: -7200)]
+        XCTAssertEqual(DayHeadline.resolve(events: events, now: now), .finished)
     }
 
     func testNearestUpcomingEventCountsDownRoundedUp() {
