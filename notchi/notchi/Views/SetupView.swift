@@ -18,9 +18,11 @@ struct SetupView: View {
     @State private var devinEnabled = true
     @State private var expandedPreviews: Set<String> = []
 
-    @State private var isClaudeAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .claude)
-    @State private var isCodexAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .codex)
-    @State private var isDevinAvailable = IntegrationCoordinator.shared.isProviderAvailable(for: .devin)
+    @State private var isClaudeAvailable = false
+    @State private var isCodexAvailable = false
+    @State private var isDevinAvailable = false
+    /// Hook previews are built once, when a row is first expanded, not on every render.
+    @State private var previews: [String: SetupState.HookPreview] = [:]
 
     @State private var testTask: Task<Void, Never>?
 
@@ -37,7 +39,7 @@ struct SetupView: View {
             ScrollView {
                 steps
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.automatic)
             // Connect and Skip stay in view: a quiet footer under a hairline, no well.
             if !didConnect {
                 actionButtons
@@ -48,6 +50,10 @@ struct SetupView: View {
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: didConnect)
         .onAppear {
+            let coordinator = IntegrationCoordinator.shared
+            isClaudeAvailable = coordinator.isProviderAvailable(for: .claude)
+            isCodexAvailable = coordinator.isProviderAvailable(for: .codex)
+            isDevinAvailable = coordinator.isProviderAvailable(for: .devin)
             seedSelections()
         }
         .onChange(of: setup.testOutcome) { _, outcome in
@@ -127,7 +133,7 @@ struct SetupView: View {
                     id: "codex",
                     name: String(localized: "Codex"),
                     configPath: "~/.codex/hooks.json",
-                    preview: SetupState.codexPreview(),
+                    preview: { SetupState.codexPreview() },
                     isOn: $codexEnabled
                 )
             }
@@ -137,7 +143,7 @@ struct SetupView: View {
                     id: "devin",
                     name: String(localized: "Devin"),
                     configPath: "~/.config/devin/config.json",
-                    preview: SetupState.devinPreview(),
+                    preview: { SetupState.devinPreview() },
                     isOn: $devinEnabled
                 )
             }
@@ -187,7 +193,7 @@ struct SetupView: View {
                 id: "claude-\(account.key)",
                 name: title,
                 configPath: configPath,
-                preview: SetupState.claudePreview(accountDirectory: account.directory),
+                preview: { SetupState.claudePreview(accountDirectory: account.directory) },
                 isOn: binding
             )
         }
@@ -197,7 +203,7 @@ struct SetupView: View {
         id: String,
         name: String,
         configPath: String,
-        preview: SetupState.HookPreview,
+        preview: @escaping () -> SetupState.HookPreview,
         isOn: Binding<Bool>
     ) -> some View {
         let isExpanded = expandedPreviews.contains(id)
@@ -211,7 +217,7 @@ struct SetupView: View {
                 Spacer()
 
                 Button {
-                    togglePreview(id)
+                    togglePreview(id, build: preview)
                 } label: {
                     HStack(spacing: 3 * panelScale) {
                         Image(systemName: "chevron.right")
@@ -221,7 +227,7 @@ struct SetupView: View {
                             .panelFont(size: 10, weight: .medium)
                     }
                     .foregroundColor(TerminalColors.secondaryText)
-                    .frame(minHeight: 22)
+                    .frame(minHeight: 24 * panelScale)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -229,6 +235,8 @@ struct SetupView: View {
 
                 Button { isOn.wrappedValue.toggle() } label: {
                     ToggleSwitch(isOn: isOn.wrappedValue)
+                        .frame(minHeight: 24 * panelScale)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableButtonStyle())
                 .accessibilityLabel("Connect \(name)")
@@ -241,7 +249,7 @@ struct SetupView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            if isExpanded {
+            if isExpanded, let preview = previews[id] {
                 VStack(alignment: .leading, spacing: 4 * panelScale) {
                     ForEach(preview.files, id: \.self) { file in
                         Text(file)
@@ -265,30 +273,25 @@ struct SetupView: View {
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             VStack(alignment: .leading, spacing: 6 * panelScale) {
-                extraToggle(title: String(localized: "Day · calendar & focus"), isOn: $showDaySection)
-                extraToggle(title: String(localized: "Screens · screenshots"), isOn: $showClipsSection)
-                extraToggle(title: String(localized: "Rewrite · clipboard"), isOn: $showRewriteSection)
+                extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: $showDaySection)
+                extraToggle(String(localized: "Screens · screenshots"), name: String(localized: "Screens"), isOn: $showClipsSection)
+                extraToggle(String(localized: "Rewrite · clipboard"), name: String(localized: "Rewrite"), isOn: $showRewriteSection)
                 if DispatchBackend.current != nil {
-                    extraToggle(title: String(localized: "Dispatch · start agents"), isOn: $showDispatchSection)
+                    extraToggle(String(localized: "Dispatch · start agents"), name: String(localized: "Dispatch"), isOn: $showDispatchSection)
                 }
             }
         }
     }
 
-    private func extraToggle(title: String, isOn: Binding<Bool>) -> some View {
-        Button { isOn.wrappedValue.toggle() } label: {
-            HStack {
-                Text(title)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.primaryText)
-                Spacer()
-                ToggleSwitch(isOn: isOn.wrappedValue)
-            }
+    /// A real `Toggle` for VoiceOver and the keyboard; `name` is the section's plain name, read without the detail after the dot.
+    private func extraToggle(_ title: String, name: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title)
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(TerminalColors.primaryText)
         }
-        .buttonStyle(PressableButtonStyle())
-        .accessibilityLabel("Enable \(title) section")
-        .accessibilityValue(isOn.wrappedValue ? String(localized: "On") : String(localized: "Off"))
-        .accessibilityAddTraits(.isToggle)
+        .toggleStyle(SetupRowToggleStyle())
+        .accessibilityLabel(String(localized: "Enable \(name) section"))
     }
 
     private var actionButtons: some View {
@@ -408,9 +411,14 @@ struct SetupView: View {
         }
     }
 
-    private func togglePreview(_ id: String) {
+    private func togglePreview(_ id: String, build: () -> SetupState.HookPreview) {
         withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
-            if expandedPreviews.contains(id) { expandedPreviews.remove(id) } else { expandedPreviews.insert(id) }
+            if expandedPreviews.contains(id) {
+                expandedPreviews.remove(id)
+            } else {
+                previews[id] = build()
+                expandedPreviews.insert(id)
+            }
         }
     }
 
@@ -509,6 +517,26 @@ struct SetupView: View {
 }
 
 /// One numbered step of the setup list: serif number, title, state, then its plain sentence and actions. No card.
+/// The switch row style for Setup: label on the left, the app's capsule switch on the right, the whole row is the target.
+private struct SetupRowToggleStyle: ToggleStyle {
+    @Environment(\.panelScale) private var panelScale
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack {
+                configuration.label
+                Spacer()
+                ToggleSwitch(isOn: configuration.isOn)
+            }
+            .frame(minHeight: 24 * panelScale)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        // The Toggle is the one accessible element; this button only supplies the click and press.
+        .accessibilityHidden(true)
+    }
+}
+
 private struct SetupStep<Content: View>: View {
     let number: Int
     let title: LocalizedStringKey

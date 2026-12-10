@@ -54,6 +54,7 @@ struct CodexHookSetupView: View {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
+                        AccessibilityNotification.Announcement(String(localized: "Copied")).post()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             copied = false
                         }
@@ -111,10 +112,16 @@ struct CodexHookSetupView: View {
         }
     }
 
+    /// Said aloud too: the failure text is the only feedback a VoiceOver user gets.
+    private func reportLaunchFailed() {
+        launchFailed = true
+        AccessibilityNotification.Announcement(String(localized: "Couldn’t open Terminal. Copy the command and paste it into your terminal instead.")).post()
+    }
+
     private func openTerminal() {
         guard let executable = setup?.executableURL else { return }
         guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
-            launchFailed = true
+            reportLaunchFailed()
             return
         }
         isLaunching = true
@@ -129,7 +136,7 @@ struct CodexHookSetupView: View {
                 )
                 launchFailed = false
             } catch {
-                launchFailed = true
+                reportLaunchFailed()
             }
         }
     }

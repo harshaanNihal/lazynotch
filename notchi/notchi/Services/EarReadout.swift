@@ -277,6 +277,7 @@ final class EarReadoutController {
         if current != queue.current {
             showsAsk = false
             scheduleAsk(for: queue.current)
+            announce(queue.current)
         }
         current = queue.current
         panelManager.setEarGrowth(current.map { drawsAsLabels($0) ? 0 : EarLayout.growth(for: $0, showingAsk: showsAsk) } ?? 0)
@@ -288,6 +289,12 @@ final class EarReadoutController {
             guard !Task.isCancelled else { return }
             self?.apply(now: Date())
         }
+    }
+
+    /// The ears are visual only, so VoiceOver hears each new readout once, when it takes the notch.
+    private func announce(_ readout: EarReadout?) {
+        guard let readout, AppSettings.liveEars else { return }
+        AccessibilityNotification.Announcement(String(localized: "\(readout.name), \(EarLayout.statusWord(readout.status))")).post()
     }
 
     private func scheduleAsk(for readout: EarReadout?) {

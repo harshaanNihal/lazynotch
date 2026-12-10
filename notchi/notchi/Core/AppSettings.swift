@@ -51,7 +51,7 @@ struct AppSettings {
     static let isMutedKey = "isMuted"
     private static let previousSoundKey = "previousNotificationSound"
     private static let previousSoundSelectionKey = "previousNotificationSoundSelection"
-    private static let isUsageEnabledKey = "isUsageEnabled"
+    static let isUsageEnabledKey = "isUsageEnabled"
     static let isCodexUsageEnabledKey = "isCodexUsageEnabled"
     nonisolated static let codexAddedHooksFeatureFlagKey = "codexAddedHooksFeatureFlag"
     private static let claudeExtraUsageObservationKey = "claudeExtraUsageObservation"

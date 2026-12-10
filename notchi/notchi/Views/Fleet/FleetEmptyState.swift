@@ -11,6 +11,8 @@ struct FleetEmptyState: View {
     @Environment(\.panelScale) private var panelScale
     // Reading it parses each agent's config files, so it's checked on appear rather than per render.
     @State private var hooksInstalled: Bool?
+    /// The agents whose hooks are installed, named the way the rest of the app names them.
+    @State private var installedAgents = ""
 
     var body: some View {
         VStack(spacing: 8 * panelScale) {
@@ -35,7 +37,7 @@ struct FleetEmptyState: View {
                     : String(localized: "No agents yet")
                 let subtitle = presenceOnly
                     ? (readHooklessAgentActivity
-                        ? String(localized: "Click an agent without hooks to see what it's doing.")
+                        ? String(localized: "Click an agent without hooks to see what it’s doing.")
                         : String(localized: "Notchfly can see these agents running, but not what they are doing. Click one to jump to its terminal."))
                     : hooksInstalled
                     ? String(localized: "Start one in a terminal and it shows up here.")
@@ -51,7 +53,7 @@ struct FleetEmptyState: View {
                     lineLimit: 2
                 )
                 if hooksInstalled && !presenceOnly {
-                    Text(verbatim: "claude  ·  codex")
+                    Text(verbatim: installedAgents)
                         .panelMachineText()
                         .padding(.top, 2 * panelScale)
                 }
@@ -74,6 +76,9 @@ struct FleetEmptyState: View {
     }
 
     private func refreshHooksInstalled() {
-        hooksInstalled = IntegrationCoordinator.shared.hasAnyInstalledHooks()
+        let coordinator = IntegrationCoordinator.shared
+        let installed = AgentProvider.allCases.filter { coordinator.isInstalled(for: $0) }
+        hooksInstalled = !installed.isEmpty
+        installedAgents = installed.map(\.displayName).joined(separator: " · ")
     }
 }
