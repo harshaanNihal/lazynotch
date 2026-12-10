@@ -143,7 +143,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Deep Slate** (deep-slate): asleep creatures; the flock baseline at 50% opacity.
 - **Moon Ink** (moon-ink): primary text.
 - **Mist Ink** (mist-ink): secondary text, unselected tabs, kickers, machine text, the non-amber summary, and Auto-mode indicators.
-- **Fault Red** (fault-red): failed tools, usage at 80% or more, the reason chip on a dangerous permission request, and destructive buttons (Remove all hooks, Uninstall everything). Errors and destructive actions only.
+- **Fault Red** (fault-red): failed tools, usage at 80% or more, the reason text on a dangerous permission request, and destructive buttons (Remove all hooks, Uninstall everything). Errors and destructive actions only.
 
 ### Named Rules
 **The One Amber Rule.** Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue.
@@ -185,9 +185,9 @@ All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never sp
 
 ## Layout
 
-The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (Fleet, Day, Screens, Rewrite quiet tabs at left, guide words at right; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission prompt.
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (Fleet, Day, Screens, Rewrite quiet tabs at left; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission request. On Fleet the tab row becomes a masthead (variant C, `PanelPageTabs`): the top row holds the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right; the compact quiet tabs sit on a row below it, above the flock strip. On every other tab the tabs stay on top with the amber guide words at right.
 
-The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a pill that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no pills, wells or card grids. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
+The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a capsule that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no cards, wells or card grids. The one allowed card grid is the theme gallery in Settings, because each card is a live preview of its pack. Every hit target is at least 24pt (`24 * panelScale`) in its short side; small glyphs widen their hit area to reach it. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
 ## Elevation & Depth
 
@@ -213,13 +213,14 @@ Everything is soft. Creatures are continuous-corner rounded rectangles (corner r
 - **Default:** Mist Ink label. **Hover / Selected:** Moon Ink label.
 - **Selected:** a 2pt Moon Ink underline that slides between tabs with `Motion.select` (matched geometry); instant under Reduce Motion. Tabs squash on press.
 - **Extras:** an optional 5pt lime dot after the title, announced as "new"; a dragged file dwelling 400ms on a spring-open tab opens it, with a 1pt Mist Ink outline while targeted.
+- **Trailing:** the tab row fills the width and aligns left with no trailing spacer, so a fixed-size switch beside it still reaches the page margin. `compact` sits below the Fleet masthead and in the Screens Grid / List switch.
 - **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, switching wholly to amber when anything needs you.
 - Disabled sections drop out of the row; if the open one is switched off, the panel falls back to Fleet.
 
 ### Text Action
-Every text button in the panel is `PanelTextAction`: semibold, no pill, no border, an optional leading SF Symbol at one point smaller. Sizes: regular 12, small 11, tiny 10, kicker (11, set as a kicker).
+Every action in the panel is `PanelTextAction` (`PanelPillButton` and `CapsuleButton` are deleted): semibold, no fill, no border, an optional leading SF Symbol at one point smaller. Sizes: regular 12, small 11, tiny 10, kicker (11, set as a kicker).
 - **Roles:** normal (Moon Ink), quiet (Mist Ink, Moon Ink on hover; secondary actions), alive (Firefly Lime; the page's main action), destructive (Fault Red), needs-you (the theme's needs-you ink). Disabled is dimmed slate text.
-- **Hover:** underline by default; `well` swaps it for a 24pt-tall Night Well fill (12pt continuous corners, 8pt side padding) where a row needs a target. Press squashes on the `press` spring.
+- **Hover:** underline by default; `well` swaps it for a 24pt-tall Night Well fill (12pt continuous corners, 8pt side padding) where a row needs a target. Press squashes on the `press` spring, and keyboard focus draws a 2pt Moon Ink underline (`PressableButtonStyle`). `machine: true` sets the title in SF Mono at the machine role, for paths and folder names. A `trailing` view slot holds a key chip, whose keycap radius is the `well` token (6pt).
 - `PanelTextActionLabel` is the look alone, for labels a `Menu` owns.
 
 ### Glow Pet (Signature)
@@ -237,7 +238,7 @@ One agent as a creature. Four moods:
 - Clicking a creature selects its session; the selected one's name sits in a Night Well.
 
 ### Ear Creature
-The closed notch shows one session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening. A session that needs you always leads, ahead of the latest or pinned one.
+The closed notch shows one session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening. A session that needs you always leads, ahead of the latest or pinned one. In the needs-you state (closed ears, variant A) the left ear holds the mascot and an amber count (`EarCountLabel`), and the right ear holds the usage ring with its percentage. The percentage steps aside while a Live Ears readout shows (`EarLayout.visiblePercent(_, readoutShowing:)`). Ear growth is capped: `EarLayout.minGrowth` 54pt to `maxGrowth` 104pt per side.
 
 ### Feed Rows
 - **Bullet:** a 5pt lime circle while a tool runs. On success it becomes a slate tick, on failure a red cross, each drawing itself in over 0.25s when the change happens live (instant under Reduce Motion), so status reads by shape as well as colour. Assistant messages keep a slate circle.
@@ -263,7 +264,7 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Do** keep the top of every notch surface pure black (#000000) and let the night field start below it.
 - **Do** use Firefly Lime for anything alive or running and slate for anything resting or finished.
 - **Do** use rounded for UI, serif for headlines, mono for machine text, with tabular numerals for times, counts and costs.
-- **Do** separate content by space and kickers, and draw every text button as `PanelTextAction`.
+- **Do** separate content by space and kickers, and draw every action as `PanelTextAction`; keep every hit target at 24pt or more.
 - **Do** keep a kicker only when it carries data: the Day dateline, Session meta and the Usage window. The owner waived the "kicker above a heading" ban for these (2026-12).
 - **Do** hold creatures still under Reduce Motion.
 
@@ -271,7 +272,7 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Don't** use amber, or any near-amber, for anything other than an agent that needs you.
 - **Don't** draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.
 - **Don't** use pure white or neutral grey text; use Moon Ink and Mist Ink.
-- **Don't** separate panel content with borders, cards, pills, wells or card grids; separate by space, kickers and tone.
+- **Don't** separate panel content with borders, cards, wells or card grids; separate by space, kickers and tone. The theme gallery cards are the one allowed card grid, because they are live previews.
 - **Don't** add an eyebrow that only restates its headline; the waiver covers data-bearing kickers only.
 - **Don't** uppercase a duration or unit inside a kicker.
 - **Don't** bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.
@@ -283,8 +284,11 @@ Optional creatures that replace the theme avatar for a session's agent (Settings
 - **Needs you:** the upstream sheets use their amber "!" recolouring; every other mascot gets the creature's normal amber badge. A count above one still shows in the badge.
 - **Motion:** upstream sheets play at 2 to 7 fps with their own bob; the 2-bit gopher blinks, Ferris scuttles, breathes or tilts; Bot and Owl animate their parts. Reduce Motion, the Still motion style, or a paused panel holds frame 0 with no bob. Sizes stay 15pt in the ear, 22pt in the flock, and the 34pt needs-you pop.
 
-### Day Strip
-The top of Day > Today carries a one-line timeline: a thin track from 08:00 to 20:00 (widened to fit the day's timed items), event capsules in slate or well, reminder ticks, a lime now marker that moves each minute, and one caption ("Up next · Standup in 12m"). Hidden without calendar access or timed items.
+### Day
+The Day page leads with a serif headline: the event on now, "Standup in N min" for an event under an hour away (`DayHeadline.countdownLimit`), the clock time beyond that, or "Nothing scheduled" / "Nothing more today". Below it the full-day timeline rail runs 00:00 to 24:00 (`DayStripLayout`, axis labels at 06, 12, 18, 24) and shows event capsules in slate or well, reminder ticks, Focus segments, and a lime now marker that moves each minute with its "now · HH:mm" label. All-day events never sit on the rail: they sit on an "All day" kicker line above it. Under the rail is one chronological list: past items dimmed, a now divider (`NowDividerRow`), then an "Anytime" group for untimed reminders. The rail is hidden without calendar access or timed items. Below today's list a Tomorrow section opens with a kicker ("TOMORROW · FRI 11 DEC"), then tomorrow's timed events in time order and its all-day events on one line; nothing shows when tomorrow is empty. The headline looks across midnight, so a 00:00 call 40 minutes away reads "Call in 40 min".
+
+### Screens
+Screens (`ClipsView`) has a Grid / List switch, `QuietTabs` compact, defaulting to List. The grid is 3 columns of flexible items at 12pt spacing; the list is one row per screen. This is a content grid of the user's own captures, not a card grid: tiles carry no fill or border.
 
 ### Live Ears
 Off by default (Settings > Alerts). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
@@ -296,19 +300,19 @@ The closed-notch ring shows the fullest fresh usage window across every enabled 
 When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of "busy · 12m" and the feed's working line shows the current step. A plan-mode approval shows the plan itself in a 110pt scroll box above the options.
 
 ### Quiet Focus
-While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a pill under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the pill reads "3 finished while you focused" until clicked. A General setting turns it off. The wait reminder is the exception: a running Focus drops it rather than holding it (see Wait Reminder).
+While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a line under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the line reads "3 finished while you focused" until clicked. A General setting turns it off. The wait reminder is the exception: a running Focus drops it rather than holding it (see Wait Reminder).
 
 ### Wait Reminder
 Off by default (Settings > Alerts). When an agent has been waiting for you for 3, 5 or 10 minutes (5 by default), it fires once for that wait: the needs-you glow, the notification sound, and an ear reminder. Each wait arms one timer that is cancelled when the agent stops waiting, so one wait never fires twice. A running Focus drops the reminder without replaying it later; a paused Focus does not block it.
 
 ### Settings Map
-Settings is a sidebar: General, Appearance (Theme, mascots, ears and fullscreen options), Alerts (sounds, Focus, wait reminder, edge glow, live ears), Local services, Approvals, and What Notchfly touches (privacy). Theme is pushed from Appearance, and Claude account pages open as pushed screens. Onboarding is the Setup view in the expanded panel.
+Settings is a sidebar: General (Panel > Keyboard focus: "When I open it" by default, "Never" and "Always"; Always includes hover opens, Never refuses all, and automatic opens never take focus in any mode), Appearance (Theme, mascots, ears and fullscreen options), Alerts (sounds, Focus, wait reminder, edge glow, live ears), Local services, Approvals, and What Notchfly touches (privacy). Theme is pushed from Appearance, and Claude account pages open as pushed screens. Onboarding is the Setup view in the expanded panel.
 
 ### Agent Hours
 A 7-day by 24-hour grid of dots, one row per local day. A lit dot is an hour with agent activity: firefly lime on dark packs, a deeper ink on light packs, growing in size and opacity with its share of the busiest hour. Empty hours are small dim slate dots. Hovering or pinning a cell draws its ring. The dots twinkle for ten seconds when a report lands, then hold still. Hours come from transcript timestamps: turns less than five minutes apart form one run, and a session never counts twice in the same hour.
 
-### Permission Request Card
-The card takes the needs-you amber because it waits on you: header, options and the sweep fill. The risk chip reads Read-only for safe requests, shows the reason in Fault Red for dangerous ones, and is absent for review. A dangerous allow needs a 0.6 s hold or two clicks, so it cannot be taken with one keystroke. No is ⌘⌫; Yes is ⌘↩ except on dangerous requests, which need the hold. Key hints (⌘J for the terminal, ⇧⌘↩ for all read-only) show only when Show keys on request cards is on. A plan preview scrolls in a 110pt box above the options.
+### Permission Request
+There is no card (variant A). A 2pt needs-you amber rule runs down the left edge with 12pt of leading padding, in place of a frame or fill. A tracked amber kicker heads it, with plain text on its right: "Read-only" in Firefly Lime for safe requests, the danger reason in Fault Red for dangerous ones, nothing for review. The command is the hero, SF Mono at 16pt (`QuestionPromptView`); other questions are prose. Yes and No are text actions in a list of rows, and a multi-option request is a vertical list of the options. A dangerous allow shows "Hold to allow" with an amber hold bar filling along the row (or "Needs a second click to allow" when motion is off) and never promises ⌘↩. Otherwise Yes is ⌘↩ and No is ⌘⌫. Key hints (⌘J for the terminal, ⇧⌘↩ for all read-only) show only when Show keys on request cards is on. A plan preview scrolls in a 110pt box above the options.
 
 ## Signature Moments
 Each pack owns a few event-driven moments, chosen by the owner in the Signature Lab (2026-12-09). All are gated to their pack or avatar style and fall back to a still frame under Reduce Motion or the Still motion style.
