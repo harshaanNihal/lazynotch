@@ -27,6 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
         SetupState.shared.isSetupShowing = shouldShowSetup
+        #if DEBUG
+        // `NOTCHDECK_SETUP=1` shows first-run setup without touching defaults, for captures.
+        if ProcessInfo.processInfo.environment["NOTCHDECK_SETUP"] == "1" { SetupState.shared.isSetupShowing = true }
+        #endif
         LegacyCleanup.run()
 
         NSApplication.shared.setActivationPolicy(.accessory)
