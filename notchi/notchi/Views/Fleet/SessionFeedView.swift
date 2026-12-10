@@ -282,7 +282,8 @@ private struct SessionFeedHeader: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
             let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
-            Text([session.provider.displayName, session.projectName, minutes > 0 ? elapsed : nil].compactMap { $0 }.joined(separator: " · "))
+            let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
+            Text([session.provider.displayName, session.projectName, shown].joined(separator: " · "))
                 .panelKicker()
                 .lineLimit(1)
         }
