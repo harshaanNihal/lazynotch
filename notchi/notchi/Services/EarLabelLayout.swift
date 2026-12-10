@@ -7,10 +7,11 @@ extension EarLayout {
     static let labelGap: CGFloat = 3
     static let labelEdgeInset: CGFloat = 6
     static let maxLabelGrowth: CGFloat = 24
-    /// The one size all ear text is drawn at: between the caption (10) and label (11) roles, measured in `EarLayout.font`.
+    /// The size the ear readouts and count are drawn at: between the caption (10) and label (11) roles, measured in `EarLayout.font`.
     static let textSize: CGFloat = 10.5
     static let countSize: CGFloat = textSize
-    static let percentSize: CGFloat = textSize
+    /// Caption size, the type floor. At this size the percentage still fits within `maxLabelGrowth` (EarLabelLayoutTests).
+    static let percentSize: CGFloat = 10
 
     /// Digits are drawn tabular, so every digit is measured as the widest one.
     @MainActor

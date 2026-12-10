@@ -76,7 +76,7 @@ struct SetupView: View {
     }
 
     private var steps: some View {
-        VStack(alignment: .leading, spacing: 14 * panelScale) {
+        VStack(alignment: .leading, spacing: 12 * panelScale) {
             header
 
             if !didConnect {
@@ -93,7 +93,7 @@ struct SetupView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 5 * panelScale) {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
             HStack(spacing: 8 * panelScale) {
                 // Asleep after Connect until the test's event actually arrives through the socket.
                 GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
@@ -208,7 +208,7 @@ struct SetupView: View {
     ) -> some View {
         let isExpanded = expandedPreviews.contains(id)
 
-        return VStack(alignment: .leading, spacing: 3 * panelScale) {
+        return VStack(alignment: .leading, spacing: 4 * panelScale) {
             HStack(spacing: 10 * panelScale) {
                 Text(name)
                     .panelFont(size: 12, weight: .semibold)
@@ -219,7 +219,7 @@ struct SetupView: View {
                 Button {
                     togglePreview(id, build: preview)
                 } label: {
-                    HStack(spacing: 3 * panelScale) {
+                    HStack(spacing: 4 * panelScale) {
                         Image(systemName: "chevron.right")
                             .panelIcon(size: 9, weight: .semibold)
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -295,7 +295,7 @@ struct SetupView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: 16 * panelScale) {
+        HStack(spacing: 12 * panelScale) {
             PanelTextAction(
                 title: "Connect",
                 role: .alive,
@@ -319,7 +319,7 @@ struct SetupView: View {
         let testable = SetupHookTest.provider(toTest: connectedProviders) != nil
         let approveNumber = 2
         let testNumber = connectedCodex ? 3 : 2
-        VStack(alignment: .leading, spacing: 14 * panelScale) {
+        VStack(alignment: .leading, spacing: 12 * panelScale) {
             SetupStep(number: 1, title: "Connect your agents", isDone: true) {
                 if !connectedProviders.isEmpty {
                     connectedFlock
@@ -397,7 +397,7 @@ struct SetupView: View {
         HStack(spacing: 12 * panelScale) {
             ForEach(connectedProviders, id: \.self) { provider in
                 let awake = setup.isAwake(provider)
-                HStack(spacing: 5 * panelScale) {
+                HStack(spacing: 6 * panelScale) {
                     GlowPet(mood: awake ? .working : .asleep, size: 12 * panelScale, label: provider.displayName, mascotSlot: MascotSlot(provider))
                     Text(verbatim: provider.displayName)
                         .panelFont(size: 10, weight: .medium)

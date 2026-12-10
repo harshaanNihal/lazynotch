@@ -18,7 +18,7 @@ struct FleetEmptyState: View {
         VStack(spacing: 8 * panelScale) {
             if !hasMembers {
                 // Decorative: the text below says nothing is running.
-                VStack(spacing: 3 * panelScale) {
+                VStack(spacing: 4 * panelScale) {
                     GlowPet(mood: .asleep, size: 22 * panelScale)
                         .frame(width: 22 * 1.3 * panelScale, height: 22 * 1.2 * panelScale, alignment: .bottom)
                         .modifier(MatchedLanding(id: FlockStrip.jarLandingId, namespace: jarNamespace))
