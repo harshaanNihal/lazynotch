@@ -8,6 +8,8 @@ struct PanelPageTabs: View {
     var summary: String? = nil
     /// The Fleet page's headline; it takes the summary's place on the Fleet tab only.
     var headline: String? = nil
+    /// Amber headline while an agent needs you.
+    var headlineNeedsYou = false
     var needsYouCount: Int = 0
     let onSelect: (AuxPage?) -> Void
 
@@ -64,7 +66,7 @@ struct PanelPageTabs: View {
             Spacer(minLength: 0)
             if selection == nil, let headline {
                 Text(headline)
-                    .panelHeadline()
+                    .panelHeadline(isNeedsYou: headlineNeedsYou)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .layoutPriority(-1)

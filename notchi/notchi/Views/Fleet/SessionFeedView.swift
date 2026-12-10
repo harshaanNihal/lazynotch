@@ -266,14 +266,31 @@ private struct SessionFeedHeader: View {
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            kicker
+            Text(sessionStore.displaySessionLabel(for: session))
+                .panelHeadline()
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityAddTraits(.isHeader)
+            meta
+        }
+    }
+
+    /// Provider · project · elapsed, minute by minute.
+    private var kicker: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
+            let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
+            let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
+            Text([session.provider.displayName, session.projectName, shown].joined(separator: " · "))
+                .panelKicker()
+                .lineLimit(1)
+        }
+    }
+
+    private var meta: some View {
         HStack {
-            MorphingText(
-                text: sessionStore.displaySessionLabel(for: session),
-                fontSize: 11,
-                fontWeight: .medium,
-                color: TerminalColors.secondaryText
-            )
-            .layoutPriority(1)
             if showGitBranchAndPullRequest, let branch = session.gitBranch {
                 GitBranchLabel(branch: branch)
                 if let pullRequest = session.gitPullRequest {

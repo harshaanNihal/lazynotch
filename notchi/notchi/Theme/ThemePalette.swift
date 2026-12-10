@@ -72,6 +72,8 @@ struct ThemePalette: Equatable, Sendable {
     let chipCyan: Color
 
     static let defaultBandHeight: CGFloat = 36
+    /// How far the lighter band under the black band is pulled back toward the mid tone; 0.5 halves the lift.
+    static let fadeLiftSoftening: CGFloat = 0.5
 
     func panelBandStop(bandHeight: CGFloat = defaultBandHeight, panelHeight: CGFloat) -> Double {
         guard panelHeight > 0 else { return 0.08 }
@@ -84,7 +86,7 @@ struct ThemePalette: Equatable, Sendable {
                 stops: [
                     .init(color: bandBlack, location: 0),
                     .init(color: bandBlack, location: 0.08),
-                    .init(color: panelTop, location: fadeLocation),
+                    .init(color: panelTop.mix(with: panelMid, by: Self.fadeLiftSoftening), location: fadeLocation),
                     .init(color: panelMid, location: 0.55),
                     .init(color: panelBottom, location: 1),
                 ],

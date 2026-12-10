@@ -35,7 +35,7 @@ enum PanelTypeRole: CaseIterable {
 
 extension View {
     /// New York semibold 20: page and section headlines only.
-    func panelHeadline() -> some View { modifier(PanelTypeModifier(role: .headline, isNeedsYou: false)) }
+    func panelHeadline(isNeedsYou: Bool = false) -> some View { modifier(PanelTypeModifier(role: .headline, isNeedsYou: isNeedsYou)) }
 
     /// Rounded semibold 10, uppercase, tracked. Mist Ink, or needs-you amber when `isNeedsYou`.
     func panelKicker(isNeedsYou: Bool = false) -> some View {
@@ -57,7 +57,7 @@ struct PanelTypeModifier: ViewModifier {
             .font(PanelTypography.font(size: size, weight: role.weight, design: role.design))
             .tracking(role.tracking * size)
         switch role {
-        case .headline: return AnyView(base.foregroundStyle(NightPalette.ink))
+        case .headline: return AnyView(base.foregroundStyle(isNeedsYou ? NightPalette.needsYou : NightPalette.ink))
         case .kicker:
             return AnyView(base.textCase(.uppercase).foregroundStyle(isNeedsYou ? NightPalette.needsYou : TerminalColors.secondaryText))
         case .machine: return AnyView(base.foregroundStyle(TerminalColors.secondaryText))
