@@ -44,7 +44,7 @@ struct PlannerFocusView: View {
                     resetUndoVisible = false
                     timer.undoReset()
                 }
-            } else if !isIdle {
+            } else if let statusLabel {
                 Text(statusLabel)
                     .panelKicker()
             }
@@ -180,9 +180,10 @@ struct PlannerFocusView: View {
         .frame(width: 180 * panelScale, height: 3 * panelScale)
     }
 
-    private var statusLabel: LocalizedStringKey {
+    /// Nothing while idle: the Start button already says it.
+    private var statusLabel: LocalizedStringKey? {
         switch timer.phase {
-        case .idle: timer.selectedKind == .focus ? "Ready to focus" : "Ready for a break"
+        case .idle: nil
         case .running(let kind, _): kind == .focus ? "Focusing" : "On a break"
         case .paused: "Paused"
         }
