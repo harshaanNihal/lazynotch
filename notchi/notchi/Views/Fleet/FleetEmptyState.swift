@@ -41,13 +41,8 @@ struct FleetEmptyState: View {
                     ? String(localized: "Start one in a terminal and it shows up here.")
                     : String(localized: "Notchfly needs its hooks to see your agents.")
 
-                MorphingText(
-                    text: title,
-                    fontSize: 14,
-                    fontWeight: .medium,
-                    color: TerminalColors.secondaryText,
-                    alignment: .center
-                )
+                PanelHeadline(title)
+                    .multilineTextAlignment(.center)
                 MorphingText(
                     text: subtitle,
                     fontSize: 12,

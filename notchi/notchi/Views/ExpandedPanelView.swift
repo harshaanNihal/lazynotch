@@ -417,7 +417,8 @@ struct ExpandedPanelView: View {
             PanelPageTabs(
                 selection: auxPage,
                 summary: roster.flockSummary(members),
-                headline: FleetHeadline(moods: members.map(\.mood)).text,
+                // With no agents the empty state carries its own headline, so the row doesn't say "All quiet" too.
+                headline: members.isEmpty ? nil : FleetHeadline(moods: members.map(\.mood)).text,
                 headlineNeedsYou: FleetHeadline(moods: members.map(\.mood)).isNeedsYou,
                 needsYouCount: members.filter { $0.mood == .needsYou }.count,
                 onSelect: selectPage
