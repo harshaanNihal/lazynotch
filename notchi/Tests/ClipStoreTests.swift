@@ -87,4 +87,14 @@ final class ClipStoreTests: XCTestCase {
         XCTAssertEqual(ClipStore.relativeTime(from: now.addingTimeInterval(-7200), to: now), "2h")
         XCTAssertEqual(ClipStore.relativeTime(from: now.addingTimeInterval(-172_800), to: now), "2d")
     }
+
+    func testTodayCountOnlyCountsTheCurrentDay() {
+        let now = Date()
+        let clips = [
+            Clip(url: URL(fileURLWithPath: "/a.png"), name: "a", createdAt: now),
+            Clip(url: URL(fileURLWithPath: "/b.png"), name: "b", createdAt: now.addingTimeInterval(-172_800)),
+        ]
+        XCTAssertEqual(ClipStore.todayCount(clips, now: now), 1)
+        XCTAssertEqual(ClipStore.todayCount([], now: now), 0)
+    }
 }

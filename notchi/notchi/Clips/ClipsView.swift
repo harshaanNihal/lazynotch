@@ -8,20 +8,24 @@ struct ClipsView: View {
     @FocusState private var focusedClipURL: URL?
     @Environment(\.panelScale) private var panelScale
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 8 * panelScale), count: 3)
+    /// "3 screens today", else what is true instead, so the page always says its state.
+    static func headline(total: Int, today: Int) -> String {
+        // Inflection ("1 screen", "3 screens") only works through an AttributedString.
+        if today > 0 { return String(AttributedString(localized: "^[\(today) screen](inflect: true) today").characters) }
+        return total > 0 ? String(localized: "No screens today") : String(localized: "No screens yet")
     }
 
     var body: some View {
-        Group {
-            if store.clips.isEmpty {
-                emptyState
-            } else {
-                TimelineView(.periodic(from: .now, by: 60)) { context in
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            VStack(alignment: .leading, spacing: 10 * panelScale) {
+                masthead(now: context.date)
+                if store.clips.isEmpty {
+                    emptyState
+                } else {
                     ScrollView(showsIndicators: false) {
-                        LazyVGrid(columns: columns, spacing: 8 * panelScale) {
+                        LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(store.clips) { clip in
-                                ClipCell(
+                                ClipRow(
                                     clip: clip,
                                     now: context.date,
                                     isFocused: focusedClipURL == clip.url,
@@ -37,6 +41,7 @@ struct ClipsView: View {
                                     }
                                 )
                                 .focused($focusedClipURL, equals: clip.url)
+                                if clip.id != store.clips.last?.id { PanelHairline() }
                             }
                         }
                         .padding(.bottom, 4 * panelScale)
@@ -62,13 +67,31 @@ struct ClipsView: View {
         }
     }
 
+    private func masthead(now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Screenshots").panelKicker()
+            PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: now)))
+        }
+        .padding(.horizontal, 6)
+    }
+
     private var emptyState: some View {
-        Text("Screenshots you take show up here. Drag one onto an agent on the Fleet tab, or into a terminal, to give it to that agent.")
-            .panelFont(size: 12)
-            .foregroundColor(TerminalColors.secondaryText)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 16 * panelScale)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            Text("Take one with ⇧⌘4 and it shows up here.")
+                .foregroundColor(TerminalColors.primaryText)
+            Text("Then drag it onto an agent on the Fleet tab, or into a terminal, to hand it over.")
+                .foregroundColor(TerminalColors.secondaryText)
+        }
+        .panelFont(size: 12)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 6)
+    }
+}
+
+/// A 1pt line in Dusk Slate: the page's only divider.
+struct PanelHairline: View {
+    var body: some View {
+        Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
     }
 }
 
@@ -76,7 +99,7 @@ enum ClipThumbnailCache {
     static let images = NSCache<NSURL, NSImage>()
 }
 
-private struct ClipCell: View {
+private struct ClipRow: View {
     private static let aspectRatio: CGFloat = 140 / 88
     private static let ageFormatter = RelativeDateTimeFormatter()
 
@@ -91,6 +114,7 @@ private struct ClipCell: View {
     @State private var thumbnail: NSImage?
     @State private var isCopied = false
     @State private var isHovered = false
+    @State private var targets: [FlockMember] = []
     @State private var copyResetTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -105,104 +129,68 @@ private struct ClipCell: View {
         Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
     }
 
-    /// macOS names captures by date and time, which tells twelve of them apart no better than the age does.
-    // ponytail: a name holding an ISO date counts as the default; renamed files show their name.
+    /// The moment it was taken; macOS names captures by date and time, which tells twelve of them apart no better.
     private var caption: String {
-        guard clip.name.range(of: #"\d{4}-\d{2}-\d{2}"#, options: .regularExpression) != nil else { return clip.name }
-        return clip.createdAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+        clip.createdAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 
     private var spokenAge: String {
-        ClipCell.ageFormatter.localizedString(for: clip.createdAt, relativeTo: now)
+        ClipRow.ageFormatter.localizedString(for: clip.createdAt, relativeTo: now)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3 * panelScale) {
-            // The fixed-ratio well sets the cell's size; the thumbnail fills it from an overlay and is clipped,
-            // so a wide screenshot can't push the cell past its column and over its neighbours.
-            RoundedRectangle(cornerRadius: themedRadius(8 * panelScale), style: .continuous)
-                .fill(NightPalette.well)
-                .aspectRatio(Self.aspectRatio, contentMode: .fit)
-                .overlay {
-                    if let thumbnail {
-                        Image(nsImage: thumbnail)
-                            .resizable()
-                            .scaledToFill()
-                            .transition(.opacity)
-                    } else {
-                        Image(systemName: "photo")
-                            .panelIcon(size: 16, weight: .medium)
-                            .foregroundColor(TerminalColors.dimmedText)
-                    }
-                }
-                // On dark themes, rest under a ground veil so a white capture can't outshine the panel; hover lifts it.
-                .overlay {
-                    if thumbnail != nil, ThemeStore.shared.resolved.colorScheme != .light {
-                        NightPalette.ground.opacity(isActive ? 0 : 0.12)
-                            .animation(motion, value: isActive)
-                            .allowsHitTesting(false)
-                    }
-                }
-                .overlay {
-                    if isFocused {
-                        RoundedRectangle(cornerRadius: themedRadius(8 * panelScale), style: .continuous)
-                            .strokeBorder(TerminalColors.secondaryText, lineWidth: 1.5)
-                            .allowsHitTesting(false)
-                    }
-                }
-                .overlay {
-                    if isCopied {
-                        ZStack {
-                            NightPalette.ground.opacity(0.9)
-                            Text("Copied")
-                                .panelFont(size: 11, weight: .semibold)
-                                .foregroundColor(NightPalette.glowInk)
-                        }
-                        .transition(.opacity)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: themedRadius(8 * panelScale), style: .continuous))
-                .background {
-                    ClipFrameAnchor(url: clip.url, controller: quickLook)
-                }
+        HStack(alignment: .top, spacing: 14 * panelScale) {
+            preview
+                .frame(width: 164 * panelScale)
 
-            HStack(spacing: 4 * panelScale) {
-                Text(verbatim: caption)
-                    .panelFont(size: 10)
+            VStack(alignment: .leading, spacing: 6 * panelScale) {
+                Text(verbatim: "\(caption) · \(relativeTime)")
+                    .panelKicker()
                     .monospacedDigit()
+                    .lineLimit(1)
+                Text(verbatim: clip.name)
+                    .panelMachineText()
                     .foregroundColor(isActive ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .truncationMode(.middle)
-
-                Spacer(minLength: 0)
-
-                Text(verbatim: relativeTime)
-                    .panelFont(size: 10)
-                    .monospacedDigit()
-                    .foregroundColor(TerminalColors.dimmedText)
-                    .lineLimit(1)
-                    .fixedSize()
+                HStack(spacing: 12 * panelScale) {
+                    if !targets.isEmpty {
+                        Menu {
+                            ForEach(targets) { member in
+                                Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
+                            }
+                        } label: {
+                            ClipActionLabel(title: "Send to agent")
+                        }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                    }
+                    ClipTextAction(title: "Copy", action: copyFile)
+                }
+                .padding(.top, 2 * panelScale)
             }
+            Spacer(minLength: 0)
         }
+        .padding(.vertical, 8 * panelScale)
+        .padding(.horizontal, 6)
         .contentShape(Rectangle())
         .onHover { hovering in
             isHovered = hovering
+            if hovering { targets = ScreenHandoff.liveTargets() }
             onHoverChanged(hovering)
         }
+        .onAppear { targets = ScreenHandoff.liveTargets() }
         .onDisappear {
             if isHovered {
                 isHovered = false
                 onHoverChanged(false)
             }
         }
-        .onTapGesture(perform: copyFile)
         .focusable()
         .onKeyPress(.return) { copyFile(); return .handled }
         .onKeyPress(.space) { onQuickLook(); return .handled }
-        .help(String(localized: "Click to copy · drag onto an agent or into a terminal") + "\n" + clip.name)
-        .onDrag {
-            NSItemProvider(object: clip.url as NSURL)
-        }
         .contextMenu {
             let targets = ScreenHandoff.liveTargets()
             if !targets.isEmpty {
@@ -237,7 +225,7 @@ private struct ClipCell: View {
             }
             let request = QLThumbnailGenerator.Request(
                 fileAt: clip.url,
-                size: CGSize(width: 160 * panelScale, height: 100 * panelScale),
+                size: CGSize(width: 240 * panelScale, height: 150 * panelScale),
                 scale: NSScreen.main?.backingScaleFactor ?? 2,
                 representationTypes: .thumbnail
             )
@@ -246,6 +234,61 @@ private struct ClipCell: View {
             ClipThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
             withAnimation(motion) { thumbnail = image }
         }
+    }
+
+    /// The screenshot itself, on the page's ground. The fixed ratio sets its size; the picture fills it from an overlay
+    /// and is clipped, so a wide capture can't push past its column. Click copies; dragging hands it over.
+    private var preview: some View {
+        let shape = RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous)
+        return Color.clear
+            .aspectRatio(Self.aspectRatio, contentMode: .fit)
+            .overlay {
+                if let thumbnail {
+                    Image(nsImage: thumbnail)
+                        .resizable()
+                        .scaledToFill()
+                        .transition(.opacity)
+                } else {
+                    Image(systemName: "photo")
+                        .panelIcon(size: 16, weight: .medium)
+                        .foregroundColor(TerminalColors.dimmedText)
+                }
+            }
+            // On dark themes, rest under a ground veil so a white capture can't outshine the panel; hover lifts it.
+            .overlay {
+                if thumbnail != nil, ThemeStore.shared.resolved.colorScheme != .light {
+                    NightPalette.ground.opacity(isActive ? 0 : 0.12)
+                        .animation(motion, value: isActive)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                if isFocused {
+                    shape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1.5)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                if isCopied {
+                    ZStack {
+                        NightPalette.ground.opacity(0.9)
+                        Text("Copied")
+                            .panelFont(size: 11, weight: .semibold)
+                            .foregroundColor(NightPalette.glowInk)
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .clipShape(shape)
+            .background {
+                ClipFrameAnchor(url: clip.url, controller: quickLook)
+            }
+            .contentShape(shape)
+            .onTapGesture(perform: copyFile)
+            .help(String(localized: "Click to copy · drag onto an agent or into a terminal") + "\n" + clip.name)
+            .onDrag {
+                NSItemProvider(object: clip.url as NSURL)
+            }
     }
 
     private func copyFile() {
@@ -278,6 +321,33 @@ private struct ClipCell: View {
 
     private func showInFinder() {
         NSWorkspace.shared.activateFileViewerSelecting([clip.url])
+    }
+}
+
+/// A calm text action: no pill, underlined on hover.
+private struct ClipTextAction: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { ClipActionLabel(title: title) }
+            .buttonStyle(.plain)
+    }
+}
+
+private struct ClipActionLabel: View {
+    let title: LocalizedStringKey
+    @State private var isOver = false
+
+    var body: some View {
+        Text(title)
+            .panelFont(size: 11, weight: .semibold)
+            .lineLimit(1)
+            .fixedSize()
+            .underline(isOver)
+            .foregroundColor(isOver ? TerminalColors.primaryText : TerminalColors.secondaryText)
+            .widenHitArea(h: 2, v: 4)
+            .onHover { isOver = $0 }
     }
 }
 
