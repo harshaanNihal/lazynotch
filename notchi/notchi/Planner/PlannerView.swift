@@ -27,12 +27,46 @@ struct PlannerView: View {
     }
 
     private var sectionSwitcher: some View {
-        SegmentedChoice(
-            options: PlannerSection.allCases,
-            selection: $section,
-            name: { $0.localizedTitle },
-            expands: true
-        )
+        PlannerSubTabs(selection: $section)
+    }
+}
+
+/// Quiet text tabs with a sliding 2pt underline, like the top tab row.
+struct PlannerSubTabs: View {
+    @Binding var selection: PlannerSection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
+    @Namespace private var underline
+
+    var body: some View {
+        HStack(spacing: 18 * panelScale) {
+            ForEach(PlannerSection.allCases, id: \.self) { section in
+                let isSelected = selection == section
+                Button { selection = section } label: {
+                    Text(section.localizedTitle)
+                        .panelFont(size: 12, weight: .semibold, design: .rounded)
+                        .foregroundColor(isSelected ? NightPalette.ink : TerminalColors.secondaryText)
+                        .lineLimit(1)
+                        .padding(.vertical, 5 * panelScale)
+                        .overlay(alignment: .bottom) {
+                            if isSelected {
+                                Rectangle()
+                                    .fill(NightPalette.ink)
+                                    .frame(height: 2)
+                                    .matchedGeometryEffect(id: "underline", in: underline)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableButtonStyle())
+                .accessibilityLabel(section.localizedTitle)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 6)
+        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: selection)
+        .accessibilityElement(children: .contain)
     }
 }
 
