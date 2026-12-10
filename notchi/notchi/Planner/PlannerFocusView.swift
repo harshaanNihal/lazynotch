@@ -26,8 +26,8 @@ struct PlannerFocusView: View {
                     creature(remaining: remaining)
 
                     Text(Self.clockString(remaining))
-                        .panelFont(size: 15, weight: .semibold, transform: { $0.monospacedDigit() })
-                        .foregroundColor(TerminalColors.secondaryText)
+                        .panelFont(size: 40, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
+                        .foregroundColor(NightPalette.ink)
                         .accessibilityLabel(String(localized: "Time remaining"))
                         .accessibilityValue(Self.spokenRemaining(remaining))
                         .accessibilityAddTraits(.updatesFrequently)
@@ -44,10 +44,9 @@ struct PlannerFocusView: View {
                     resetUndoVisible = false
                     timer.undoReset()
                 }
-            } else {
+            } else if let statusLabel {
                 Text(statusLabel)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelKicker()
             }
 
             controls
@@ -57,7 +56,7 @@ struct PlannerFocusView: View {
             if timer.completedFocusSessionsToday > 0 {
                 Text("^[\(timer.completedFocusSessionsToday) focus session](inflect: true) today")
                     .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .foregroundColor(TerminalColors.secondaryText)
             }
         }
         .frame(maxWidth: .infinity)
@@ -181,9 +180,10 @@ struct PlannerFocusView: View {
         .frame(width: 180 * panelScale, height: 3 * panelScale)
     }
 
-    private var statusLabel: LocalizedStringKey {
+    /// Nothing while idle: the Start button already says it.
+    private var statusLabel: LocalizedStringKey? {
         switch timer.phase {
-        case .idle: timer.selectedKind == .focus ? "Ready to focus" : "Ready for a break"
+        case .idle: nil
         case .running(let kind, _): kind == .focus ? "Focusing" : "On a break"
         case .paused: "Paused"
         }
