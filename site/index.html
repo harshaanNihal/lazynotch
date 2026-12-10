@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notchfly</title>
+<meta name="description" content="Notchfly lives in your MacBook's notch and shows which coding agent needs you. Each Claude Code, Codex or Devin session is a small glowing creature you can answer from the notch.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Notchfly">
+<meta property="og:description" content="Know the moment a coding agent needs you, right from your MacBook's notch.">
+<meta property="og:image" content="img/panel.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='5' y='8' width='22' height='19' rx='10' fill='%23e9f7a1'/%3E%3Crect x='11' y='14' width='3' height='6' rx='1.5' fill='%230a0d1a'/%3E%3Crect x='18' y='14' width='3' height='6' rx='1.5' fill='%230a0d1a'/%3E%3C/svg%3E">
+<style>
+:root {
+  --black: #000;
+  --field: #0a0d1a;
+  --lift: #141a33;
+  --well: #161c36;
+  --lime: #e9f7a1;
+  --amber: #ffb454;
+  --slate: #6d7499;
+  --slate-text: #7e84a5;
+  --deep-slate: #3a4266;
+  --moon: #e6e8f2;
+  --mist: #9ea6c7;
+  --font: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --gutter: clamp(16px, 4vw, 48px);
+  --max: 1160px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  background: var(--field);
+  color: var(--moon);
+  font: 400 17px/1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+::selection { background: var(--lime); color: var(--field); }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--lime); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 6px; }
+code, .num { font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.86em; color: var(--moon); }
+h1, h2, h3 { margin: 0; text-wrap: balance; color: var(--moon); }
+p { margin: 0; text-wrap: pretty; }
+.wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 10; background: var(--lime); color: var(--field); padding: 8px 14px; border-radius: 999px; }
+
+/* The black band: the hardware notch, continued across the top. */
+.band { background: var(--black); position: relative; z-index: 2; }
+.band .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 16px; }
+.mark { display: inline-flex; align-items: center; gap: 10px; color: var(--moon); text-decoration: none; font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+.critter {
+  --c: var(--lime);
+  width: 22px; height: 19px; border-radius: 46%;
+  background: var(--c);
+  position: relative; flex: none;
+  box-shadow: 0 3px 10px -1px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.critter::before, .critter::after {
+  content: ""; position: absolute; top: 34%; width: 3px; height: 6px; border-radius: 2px; background: var(--field);
+}
+.critter::before { left: 30%; }
+.critter::after { right: 30%; }
+.nav { display: flex; gap: 4px; }
+.nav a { color: var(--mist); text-decoration: none; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 999px; }
+.nav a:hover { color: var(--moon); background: var(--well); }
+
+/* Hero */
+.hero {
+  position: relative;
+  background: linear-gradient(180deg, var(--black) 0, var(--black) 72px, var(--lift) 34%, var(--field) 72%);
+  overflow: hidden;
+}
+.hero .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  gap: clamp(32px, 4vw, 56px);
+  align-items: start;
+  position: relative; z-index: 1;
+}
+.hero-copy { padding: clamp(56px, 9vw, 120px) 0 64px; }
+h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; max-width: 13ch; }
+.lede { margin-top: 24px; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--mist); max-width: 34rem; }
+.lime { color: var(--lime); }
+.amber { color: var(--amber); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; font: 600 16px/1 var(--font); text-decoration: none;
+  transition: transform .16s cubic-bezier(.2,.8,.2,1), box-shadow .2s;
+}
+.btn-go { background: var(--lime); color: var(--field); box-shadow: 0 6px 14px -6px rgba(0,0,0,.7); }
+.btn-go:hover { transform: translateY(-1px); box-shadow: 0 9px 18px -6px rgba(0,0,0,.8); }
+.btn-go:active { transform: scale(.97); }
+.btn-soon { background: var(--well); color: var(--mist); cursor: default; }
+.btn-soon b { color: var(--moon); font-weight: 600; }
+.meta { margin-top: 20px; font-size: 14px; color: var(--slate-text); font-variant-numeric: tabular-nums; }
+
+/* The panel hangs from the band, as it drops from the notch. */
+.panel-shot { margin: 0; position: relative; }
+.panel-shot img {
+  width: 100%;
+  filter: drop-shadow(0 8px 14px rgba(0,0,0,.7));
+}
+.panel-shot figcaption { margin-top: 14px; font-size: 13px; color: var(--slate-text); text-align: center; }
+
+/* Fireflies: a few soft lights, offset glow below each, drifting slowly. */
+.flies { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.flies i {
+  position: absolute; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 3px 9px 2px color-mix(in srgb, var(--lime) 45%, transparent);
+  opacity: .5;
+  animation: drift var(--d, 14s) ease-in-out infinite alternate, breathe 2.4s ease-in-out infinite alternate;
+  animation-delay: var(--w, 0s), var(--w, 0s);
+}
+@keyframes drift { to { transform: translate(var(--x, 30px), var(--y, -40px)); } }
+@keyframes breathe { from { opacity: .18; } to { opacity: .72; } }
+
+/* Sections */
+section { padding: clamp(64px, 8vw, 104px) 0; }
+h2 { font-size: clamp(1.9rem, 3.4vw, 2.75rem); line-height: 1.08; font-weight: 700; letter-spacing: -0.025em; }
+.sub { margin-top: 14px; color: var(--mist); max-width: 40rem; }
+.start { background: var(--field); }
+.reqs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 40px 0 0; padding: 0; list-style: none; }
+.reqs li { background: color-mix(in srgb, var(--well) 60%, transparent); border-radius: 14px; padding: 18px 20px; }
+.reqs strong { display: block; font-size: 16px; color: var(--moon); }
+.reqs span { display: block; margin-top: 4px; font-size: 15px; color: var(--mist); }
+.steps { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 40px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; counter-increment: s; max-width: 760px; }
+.steps li::before {
+  content: counter(s); width: 44px; height: 44px; border-radius: 46%;
+  display: grid; place-items: center; font-weight: 700; font-size: 18px;
+  background: var(--well); color: var(--lime); font-variant-numeric: tabular-nums;
+}
+.steps h3 { font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; }
+.steps p { margin-top: 8px; color: var(--mist); max-width: 62ch; }
+.cmd {
+  margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--black); border-radius: 12px; padding: 10px 10px 10px 16px; max-width: 520px;
+}
+.cmd code { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow-x: auto; color: var(--lime); font-size: 13px; }
+.copy {
+  font: 600 13px/1 var(--font); color: var(--moon); background: var(--well); border: 0;
+  border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 32px;
+}
+.copy:hover { background: var(--lift); }
+kbd { font: 600 0.85em var(--font); background: var(--well); color: var(--moon); border-radius: 6px; padding: 1px 6px; }
+
+/* At a glance */
+.glance { background: linear-gradient(180deg, var(--field), #0c1020 50%, var(--field)); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
+.card { margin: 0; background: color-mix(in srgb, var(--well) 55%, transparent); border-radius: 18px; padding: 10px 10px 22px; display: flex; flex-direction: column; }
+.card .shot { background: var(--field); border-radius: 12px; overflow: hidden; aspect-ratio: 2 / 1; padding: 8px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.card .shot img { width: 100%; min-height: 0; object-fit: contain; }
+.card h3 { font-size: 18px; margin: 18px 12px 0; letter-spacing: -0.01em; }
+.card p { margin: 6px 12px 0; font-size: 15px; color: var(--mist); }
+.card .note { margin-top: 8px; font-size: 13px; color: var(--slate-text); }
+.cta {
+  margin-top: 72px; padding: clamp(32px, 5vw, 56px); border-radius: 24px;
+  background: radial-gradient(120% 140% at 50% 0%, var(--lift), var(--black) 70%);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: center;
+}
+.cta p { color: var(--mist); margin-top: 10px; max-width: 40rem; }
+.cta .actions { margin-top: 0; justify-content: flex-end; }
+
+/* Privacy */
+.privacy { background: var(--black); }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
+.col { background: var(--field); border-radius: 18px; padding: clamp(22px, 3vw, 32px); }
+.col h3 { font-size: 20px; }
+.ledger { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 16px; }
+.ledger li { display: grid; gap: 3px; }
+.ledger b { font-weight: 600; color: var(--moon); }
+.ledger span { color: var(--mist); font-size: 15px; }
+.when { font-size: 13px; color: var(--slate-text); }
+.hosts { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
+.hosts li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.hosts code { color: var(--moon); overflow-wrap: anywhere; }
+.hosts span { color: var(--mist); font-size: 15px; }
+.wide { grid-column: 1 / -1; }
+.fine { margin-top: 28px; color: var(--slate-text); font-size: 14px; max-width: 64ch; }
+
+footer { background: var(--black); color: var(--slate-text); font-size: 14px; padding: 40px 0 calc(40px + env(safe-area-inset-bottom)); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; }
+footer a { color: var(--mist); }
+footer p + p { margin-top: 4px; }
+
+@media (max-width: 900px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hero-copy { padding-bottom: 32px; }
+  .panel-shot { max-width: 580px; margin: 0 auto 56px; width: 100%; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cta { grid-template-columns: minmax(0, 1fr); }
+  .cta .actions { justify-content: flex-start; }
+}
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .nav a:not(.keep) { display: none; }
+  .flies i:not(:nth-child(5)) { display: none; }
+  .reqs, .cards, .cols { grid-template-columns: minmax(0, 1fr); }
+  .steps li { grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+  .steps li::before { width: 36px; height: 36px; font-size: 16px; }
+  .btn { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .flies i { animation: none; opacity: .4; }
+  .btn { transition: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="band">
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="Notchfly home"><span class="critter" aria-hidden="true"></span>Notchfly</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#start">Start</a>
+      <a href="#glance">Features</a>
+      <a href="#privacy" class="keep">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero" id="top">
+    <div class="flies" aria-hidden="true">
+      <i style="left:8%;top:62%;--x:40px;--y:-60px;--d:17s"></i>
+      <i style="left:22%;top:84%;--x:-30px;--y:-50px;--d:13s;--w:-4s"></i>
+      <i style="left:41%;top:30%;--x:26px;--y:36px;--d:19s;--w:-9s"></i>
+      <i style="left:47%;top:74%;--x:-36px;--y:-28px;--d:15s;--w:-2s"></i>
+      <i style="left:93%;top:58%;--x:-24px;--y:-44px;--d:16s;--w:-7s"></i>
+      <i style="left:4%;top:24%;--x:32px;--y:30px;--d:21s;--w:-12s"></i>
+    </div>
+    <div class="wrap">
+      <div class="hero-copy">
+        <h1>Know the moment an agent needs you.</h1>
+        <p class="lede">Notchfly lives in your MacBook's notch. Every Claude Code, Codex or Devin session is a small creature that glows <span class="lime">lime</span> while it works and turns <span class="amber">amber</span> when it needs you. Answer it from the notch, without hunting for the terminal.</p>
+        <div class="actions">
+          <a class="btn btn-go" href="https://github.com/harshaanNihal/notchfly#install">Build from source</a>
+          <span class="btn btn-soon" aria-label="Signed download coming soon">Download <b>coming soon</b></span>
+        </div>
+        <p class="meta">Version <span class="num">0.9.0</span>, pre-release · not yet signed or notarized · free under GPL-3.0</p>
+      </div>
+      <figure class="panel-shot">
+        <img src="img/panel.png" width="1004" height="880" alt="The Notchfly panel open under the notch. Four agent creatures, web-app, api-server, billing and db-tools, glow amber because each needs you. Below them, billing's permission request to run npm test, with Yes and No options.">
+        <figcaption>The real panel, with demo sessions.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section class="start" id="start" aria-labelledby="start-h">
+    <div class="wrap">
+      <h2 id="start-h">Three steps to start</h2>
+      <p class="sub">First, check you have what it needs.</p>
+      <ul class="reqs">
+        <li><strong>macOS 15 Sequoia or later</strong><span>Sequoia is the oldest it supports.</span></li>
+        <li><strong>A MacBook with a notch</strong><span>No notch, or on an external display? Notchfly draws its own notch there, or a pill if you prefer.</span></li>
+        <li><strong>At least one agent CLI</strong><span>Claude Code, Codex or Devin.</span></li>
+      </ul>
+      <ol class="steps">
+        <li>
+          <div>
+            <h3>Get it</h3>
+            <p>There's no signed download yet, so build it with Xcode. From the repository, run the build script. It builds the app, puts it in Applications and opens it.</p>
+            <div class="cmd"><code id="cmd">scripts/build-local.sh --install</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Connect your agents</h3>
+            <p>On first launch, Setup lists the agent CLIs it finds. You can see the exact change to each config file before it adds its hooks. Mark any Claude profile <b>Never touch</b> and it stays untouched.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Answer from the notch</h3>
+            <p>When an agent asks permission, its creature turns amber, even with the notch closed. Open it and choose Yes or No, or press <kbd>⌘↩</kbd> to allow. Risky commands need a deliberate hold.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="glance" id="glance" aria-labelledby="glance-h">
+    <div class="wrap">
+      <h2 id="glance-h">At a glance</h2>
+      <p class="sub">Each part is a section you can turn off in Settings. Off means gone from the panel.</p>
+      <div class="cards">
+        <figure class="card">
+          <div class="shot"><img src="img/fleet.png" width="720" height="172" loading="lazy" alt="Four creatures on a shared baseline, each named for its project, all amber with a needs-you badge."></div>
+          <figcaption><h3>Fleet and moods</h3><p>One creature per session: lime while it works, slate when it rests, amber and raised when it needs you.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot"><img src="img/hold.png" width="720" height="218" loading="lazy" alt="A permission request to run psql DROP TABLE, tagged Drops SQL table, whose Yes option reads Hold to allow."></div>
+          <figcaption><h3>Hold to allow</h3><p>A destructive command, like dropping a table, can't be allowed with one keystroke. Hold Yes, or click it twice.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot"><img src="img/usage.png" width="720" height="386" loading="lazy" alt="Thirty days of daily usage bars, then Session and Weekly limit meters with their reset times."></div>
+          <figcaption><h3>Usage and cost</h3><p>Daily cost and tokens from your local logs, and live Claude or Codex quota if you turn it on.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot"><img src="img/day.png" width="720" height="382" loading="lazy" alt="The Day section's Focus tab: a 25 minute timer under a lime creature, with a Start button."></div>
+          <figcaption><h3>Day</h3><p>Today's calendar and reminders, notes, and a focus timer that holds finished-agent sounds until you're done.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot"><img src="img/screens.png" width="720" height="364" loading="lazy" alt="A grid of recent screenshot thumbnails with their times. The thumbnails are pixelated on this page."></div>
+          <figcaption><h3>Screens</h3><p>Your recent screenshots. Click one to copy it, or drag it onto a creature to type its path into that agent's prompt.</p><p class="note">Off until you turn it on. Thumbnails pixelated here.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot"><img src="img/rewrite.png" width="720" height="162" loading="lazy" alt="Rewrite chips: Fix grammar, Clearer, Shorter, Formal, Bullets, Markdown."><img src="img/dispatch.png" width="720" height="99" loading="lazy" alt="The shared prompt line with an Agent chip, and hints for > agent, > task, > focus and > open."></div>
+          <figcaption><h3>Rewrite and Dispatch</h3><p>Rewrite clipboard text with one chip, or type <code>&gt; agent</code> to start Claude in a Herdr tab or tmux window.</p></figcaption>
+        </figure>
+      </div>
+
+      <div class="cta">
+        <div>
+          <h2>Put your agents in the notch</h2>
+          <p>Free and open source. Before you install it, read exactly what it reads, and what it never touches.</p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-go" href="https://github.com/harshaanNihal/notchfly#install">Build from source</a>
+          <a class="btn btn-soon" href="#privacy" style="cursor:pointer"><b>What it touches</b></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="privacy" id="privacy" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <h2 id="privacy-h">What it reads, and what it never touches</h2>
+      <p class="sub">Notchfly runs on your Mac. This is a summary of the app's own Settings › Privacy page, which has every switch and shows when each host was last contacted.</p>
+      <div class="cols">
+        <div class="col">
+          <h3>Reads</h3>
+          <ul class="ledger">
+            <li><b>Agent events from its own hooks</b><span>Your agents report to Notchfly through local hook scripts and a Unix socket on your Mac.</span></li>
+            <li><b>Calendar and Reminders</b><span>Only while Day is on, and only after macOS asks you.</span><span class="when">Off on a fresh install. Setup offers to turn it on.</span></li>
+            <li><b>The clipboard, every second</b><span>Kept in memory only, and skips password managers. Only while Rewrite is on.</span><span class="when">Off on a fresh install. Turning Rewrite off stops it.</span></li>
+            <li><b>Your screenshot folder</b><span>Names and thumbnails, in memory only, while Screens is on.</span><span class="when">Off until you turn it on.</span></li>
+            <li><b>Your Claude Code login, from the Keychain</b><span>Only for live Claude quota, which is off until you turn it on. Live Codex quota reads your Codex login, and is off on a fresh install.</span><span class="when">Cost from local logs works without either.</span></li>
+            <li><b>Running agent processes</b><span>Names and folders only, to show agents that have no hooks. Reading their last prompt and reply from session files is a separate switch.</span><span class="when">Listing is on by default. Reading activity is off until you turn it on.</span></li>
+            <li><b>Runs a few local commands</b><span><code>ps</code> inside hooks to find the terminal, Herdr commands when Herdr is installed, AppleScript to jump to an iTerm2 or Terminal tab (macOS asks first), and <code>lsof</code> to suggest local services while you have none.</span></li>
+          </ul>
+        </div>
+        <div class="col">
+          <h3>Never touches</h3>
+          <ul class="ledger">
+            <li><b>Profiles you mark Never touch</b><span>They get no hooks, no Rewrite and no Dispatch.</span></li>
+            <li><b>Your agent logins</b><span>It reads a login only for live quota and never changes it. Uninstall deletes only Notchfly's own Keychain items.</span></li>
+            <li><b>Config files, without showing you</b><span>Setup shows each change before it adds a hook. Privacy lists every file it changed, with Remove all hooks.</span></li>
+            <li><b>Analytics or crash reporting</b><span>No analytics or crash-reporting SDK, and no third-party packages. It connects only to the places below.</span></li>
+            <li><b>Your agenda, from other programs</b><span>Agent tools, which let agents add reminders and read today's agenda, are off until you turn them on.</span></li>
+          </ul>
+        </div>
+        <div class="col wide">
+          <h3>Sends over the network</h3>
+          <ul class="hosts">
+            <li><code>api.anthropic.com/api/oauth/usage</code><span>Live Claude quota, only when you turn it on. <code>api.anthropic.com/v1/messages</code> is its fallback.</span></li>
+            <li><code>chatgpt.com/backend-api/wham/usage</code><span>Live Codex quota, only while it is on.</span></li>
+            <li><code>models.dev/api.json</code><span>The public model pricing catalog, for cost estimates.</span></li>
+            <li><b>Text you rewrite</b><span>Goes to Anthropic through your own Claude CLI, when you use Rewrite.</span></li>
+            <li><b>GitHub, through your gh CLI</b><span>To show a session's branch and pull request. On by default; turn off Show Git branch &amp; PR to stop it.</span></li>
+            <li><b>Local services you add</b><span>The URLs you list in Local Services, to check they're up.</span></li>
+          </ul>
+          <p class="fine">Apart from reminders you add yourself, it writes only to its own folders in Application Support and Caches (and <code>~/.notchdeck</code> if you connect Antigravity), plus the hooks you approved. Uninstall, in Settings › Privacy, removes all of it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p><a href="https://github.com/harshaanNihal/notchfly">Notchfly</a> · GPL-3.0</p>
+      <p>Started as a fork of <a href="https://github.com/sk-ruban/notchi">Notchi</a> by sk-ruban.</p>
+    </div>
+    <p>Claude Code, Codex and Devin belong to their owners.<br>Notchfly isn't affiliated with any of them.</p>
+  </div>
+</footer>
+<script>
+{
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+        b.textContent = 'Copied';
+      } catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>
