@@ -4,11 +4,13 @@ struct ActivityRowView: View {
     let event: SessionEvent
     /// Where the row sits on Neo Mirai's spine; nil in every other pack.
     let neoRail: NeoRailPosition?
+    @Environment(\.panelScale) private var panelScale
     @State private var markerCenterY: CGFloat = 12
 
     var body: some View {
         rowContent(isNeoMirai: neoRail != nil)
-            .padding(.vertical, 4)
+            .padding(.vertical, 4 * panelScale)
+            .accessibilityElement(children: .combine)
             .neoRailRow(
                 position: neoRail,
                 isFinished: event.status != .running,
@@ -18,8 +20,8 @@ struct ActivityRowView: View {
     }
 
     private func rowContent(isNeoMirai: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
+            HStack(spacing: isNeoMirai ? NeoRail.spacing : 8 * panelScale) {
                 bullet(isNeoMirai: isNeoMirai)
                 toolName
                 if event.status == .error {
@@ -33,7 +35,7 @@ struct ActivityRowView: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .padding(.leading, 13)
+                    .padding(.leading, isNeoMirai ? NeoRail.gutterWidth + NeoRail.spacing : 5 + 8 * panelScale)
             }
         }
     }
@@ -65,7 +67,15 @@ struct ActivityRowView: View {
     private var toolName: some View {
         Text(event.tool ?? event.type)
             .panelKicker()
-            .accessibilityValue(event.status == .success ? String(localized: "Completed") : "")
+            .accessibilityValue(toolStatusAccessibilityValue)
+    }
+
+    private var toolStatusAccessibilityValue: String {
+        switch event.status {
+        case .running: String(localized: "Running")
+        case .success: String(localized: "Completed")
+        case .error: ""
+        }
     }
 
     private var statusLabel: some View {
@@ -79,11 +89,12 @@ struct ActivityRowView: View {
 struct AnswerRowView: View {
     let answer: SessionAnswer
     let neoRail: NeoRailPosition?
+    @Environment(\.panelScale) private var panelScale
     @State private var markerCenterY: CGFloat = 10
 
     var body: some View {
         let isNeoMirai = neoRail != nil
-        HStack(spacing: isNeoMirai ? NeoRail.spacing : 8) {
+        HStack(spacing: isNeoMirai ? NeoRail.spacing : 8 * panelScale) {
             if isNeoMirai {
                 marker
                     .frame(width: NeoRail.gutterWidth)
@@ -98,7 +109,8 @@ struct AnswerRowView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 4 * panelScale)
+        .accessibilityElement(children: .combine)
         .neoRailRow(
             position: neoRail,
             isFinished: true,

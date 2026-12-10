@@ -196,7 +196,9 @@ struct FlockStrip: View {
     @State private var seen: [String: PetMood] = [:]
     /// Beats whose column-level hold is still running, by member id.
     @State private var beats: [String: CreatureBeat] = [:]
+    @State private var beatTasks: [String: Task<Void, Never>] = [:]
     @State private var raking: Set<String> = []
+    @State private var rakeTasks: [String: Task<Void, Never>] = [:]
     /// The creature a dragged screenshot would land on.
     @State private var screenDropId: String?
 
@@ -223,6 +225,7 @@ struct FlockStrip: View {
         .padding(.top, (6 + Self.headroom(for: members)) * panelScale)
         .padding(.bottom, 4 * panelScale)
         .onAppear { seen = moods }
+        .onDisappear(perform: cancelMomentTasks)
         .onChange(of: moods) { old, new in moodsChanged(from: old, to: new) }
     }
 
@@ -269,10 +272,13 @@ struct FlockStrip: View {
                 hold(beat, for: id)
             }
             if FlockMoment.rakes(from: was, to: mood, packId: resolved.packId) {
+                rakeTasks[id]?.cancel()
                 raking.insert(id)
-                Task {
+                rakeTasks[id] = Task {
                     try? await Task.sleep(for: .seconds(FlockMoment.rakeTotal + 0.1))
+                    guard !Task.isCancelled else { return }
                     raking.remove(id)
+                    rakeTasks[id] = nil
                 }
             }
         }
@@ -280,12 +286,22 @@ struct FlockStrip: View {
 
     /// Keeps the column on the beat's terms until it ends; the flip then hands over to the pop, the others just cut.
     private func hold(_ beat: CreatureBeat, for id: String) {
+        beatTasks[id]?.cancel()
         beats[id] = beat
-        Task {
+        beatTasks[id] = Task {
             try? await Task.sleep(for: .seconds(beat.duration))
+            guard !Task.isCancelled else { return }
             let pop = Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
             withAnimation(beat == .flip ? pop : nil) { beats[id] = nil }
+            beatTasks[id] = nil
         }
+    }
+
+    private func cancelMomentTasks() {
+        beatTasks.values.forEach { $0.cancel() }
+        beatTasks.removeAll()
+        rakeTasks.values.forEach { $0.cancel() }
+        rakeTasks.removeAll()
     }
 
     /// Needs-you first, then the rest left to right.
@@ -567,16 +583,11 @@ struct FlockStrip: View {
                         // Only the status word is a kicker; "· 12m" stays lowercase so it can't read as millions.
                         let caption = Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction)
                         let split = caption.range(of: " · ")
-                        HStack(spacing: 0) {
-                            Text(split.map { String(caption[..<$0.lowerBound]) } ?? caption)
-                                .panelKicker()
-                            if let split {
-                                Text(String(caption[split.lowerBound...]))
-                                    .panelFont(size: 10)
-                            }
-                        }
-                        .foregroundColor(tint == .needsYou && !showsNames ? resolved.palette.needsYouInk : TerminalColors.secondaryText)
-                        .monospacedDigit()
+                        PanelKickerLine(
+                            head: split.map { String(caption[..<$0.lowerBound]) } ?? caption,
+                            detail: split.map { String(caption[$0.lowerBound...]) },
+                            isNeedsYou: tint == .needsYou && !showsNames
+                        )
                         .frame(height: captionHeight)
                     }
                 }
@@ -596,19 +607,7 @@ struct FlockStrip: View {
         }
         .buttonStyle(.plain)
         .modifier(ScreenDropTarget(member: member, targetId: $screenDropId))
-        .accessibilityLabel(
-            [
-                member.title,
-                mood.label,
-                member.caption,
-                member.helperCount > 0 ? Self.helperAccessibilityLabel(count: member.helperCount) : nil,
-                member.isUnhooked ? String(localized: "no hooks") : nil,
-                member.plan.map { String(localized: "step \(min($0.completed + 1, $0.total)) of \($0.total)") },
-                member.collision,
-            ]
-                .compactMap { $0 }
-                .joined(separator: ", ")
-        )
+        .accessibilityLabel(Self.creatureAccessibilityLabel(member: member, mood: mood, captionMinutes: captionMinutes))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -640,6 +639,30 @@ struct FlockStrip: View {
 
     static func helperAccessibilityLabel(count: Int, bundle: Bundle = .main) -> String {
         String(localized: "\(count) helpers running", bundle: bundle)
+    }
+
+    static func creatureAccessibilityLabel(
+        member: FlockMember,
+        mood: PetMood,
+        captionMinutes: Double,
+        bundle: Bundle = .main
+    ) -> String {
+        let duration: String? = if member.caption == nil, captionMinutes >= 1 {
+            Duration.seconds(Int(captionMinutes) * 60).formatted(.units(allowed: [.minutes], width: .wide))
+        } else {
+            nil
+        }
+        return [
+            member.title,
+            mood.label,
+            member.caption ?? duration,
+            member.helperCount > 0 ? helperAccessibilityLabel(count: member.helperCount, bundle: bundle) : nil,
+            member.isUnhooked ? String(localized: "no hooks", bundle: bundle) : nil,
+            member.plan.map { String(localized: "step \(min($0.completed + 1, $0.total)) of \($0.total)", bundle: bundle) },
+            member.collision,
+        ]
+            .compactMap { $0 }
+            .joined(separator: ", ")
     }
 
     static func sessionCaption(

@@ -65,12 +65,12 @@ struct HooklessAgentDetailView: View {
                 AgentReplyField(target: .herdr(paneId: paneId))
             }
         }
-        .padding(.top, 8)
+        .padding(.top, 8 * panelScale)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var headerRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
             Text(target.agentKind)
                 .panelKicker()
                 .lineLimit(1)
@@ -84,14 +84,9 @@ struct HooklessAgentDetailView: View {
 
     private var metadataRow: some View {
         HStack(spacing: 8 * panelScale) {
-            HStack(spacing: 4) {
-                Circle()
-                    .fill(target.mood.color)
-                    .frame(width: 5, height: 5)
-                Text(target.mood.label)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(stateColor)
-            }
+            Text(target.mood.label)
+                .panelFont(size: 11, weight: .medium)
+                .foregroundColor(stateColor)
 
             if let startedAt = target.activity.startedAt {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -134,13 +129,18 @@ struct HooklessAgentDetailView: View {
                     }
 
                     if let reply = target.activity.lastReply {
-                        Text(FileChipText.inlineAttributed(reply))
-                            .panelFont(size: 13)
-                            .lineSpacing(2)
-                            .foregroundColor(TerminalColors.primaryText)
+                        FileChipText.render(
+                            attributed: FileChipText.displayAttributed(FileChipText.inlineAttributed(reply)),
+                            surface: .panel,
+                            baseColor: TerminalColors.primaryText,
+                            fontSize: 13,
+                            fontScale: PanelTypography.fontScale(panelScale: panelScale)
+                        )
+                        .panelFont(size: 13)
+                        .lineSpacing(2)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 2)
+                            .padding(.vertical, 2 * panelScale)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,12 +149,12 @@ struct HooklessAgentDetailView: View {
     }
 
     private var actionsRow: some View {
-        HStack(spacing: 16) {
-            PanelTextAction(title: "Jump", role: .quiet, size: .kicker, action: jump)
+        HStack(spacing: 12 * panelScale) {
+            PanelTextAction(title: "Jump", role: .quiet, size: .small, action: jump)
 
             if !target.cwd.isEmpty {
                 PanelTextAction(
-                    title: didCopyPath ? "Copied" : "Copy path", role: .quiet, size: .kicker,
+                    title: didCopyPath ? "Copied" : "Copy path", role: .quiet, size: .small,
                     accessibilityLabel: String(localized: "Copy path"), action: copyPath
                 )
             }

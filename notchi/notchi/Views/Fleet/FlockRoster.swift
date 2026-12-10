@@ -34,8 +34,12 @@ struct FlockRoster {
     let readHooklessAgentActivity: Bool
 
     var activeCollisions: [MergeGuard.Collision] {
+        activeCollisions(rootsByCwd: nil)
+    }
+
+    func activeCollisions(rootsByCwd: [String: GitRoots]?) -> [MergeGuard.Collision] {
         let snapshots: [MergeGuard.SessionSnapshot] = sessionStore.sortedSessions.map { session in
-            let roots = GitBranchReader.roots(forRepositoryAt: session.cwd)
+            let roots = rootsByCwd.map { $0[session.cwd] } ?? GitBranchReader.roots(forRepositoryAt: session.cwd)
             return (
                 id: session.id,
                 repoRoot: roots?.repoRoot,

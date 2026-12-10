@@ -6,6 +6,7 @@ struct GitBranchLabel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsCopyConfirmation = false
     @State private var copyConfirmationTask: Task<Void, Never>?
+    @State private var isHovered = false
 
     var body: some View {
         Button {
@@ -35,11 +36,16 @@ struct GitBranchLabel: View {
                     .contentTransition(.symbolEffect(.replace))
                 Text(showsCopyConfirmation ? String(localized: "Copied!") : branch)
                     .panelFont(size: 11, weight: .medium)
+                    .underline(isHovered)
                     .lineLimit(1)
                     .contentTransition(.opacity)
             }
             .foregroundColor(TerminalColors.gitBranch)
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help(String(localized: "Copy branch name"))
+        .accessibilityLabel(branch)
+        .accessibilityHint(String(localized: "Copies the branch name"))
     }
 }
