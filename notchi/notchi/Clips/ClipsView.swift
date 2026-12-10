@@ -41,7 +41,6 @@ struct ClipsView: View {
                                     }
                                 )
                                 .focused($focusedClipURL, equals: clip.url)
-                                if clip.id != store.clips.last?.id { PanelHairline() }
                             }
                         }
                         .padding(.bottom, 4 * panelScale)
@@ -87,13 +86,6 @@ struct ClipsView: View {
     }
 }
 
-/// A 1pt line in Dusk Slate: the page's only divider.
-struct PanelHairline: View {
-    var body: some View {
-        Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
-    }
-}
-
 enum ClipThumbnailCache {
     static let images = NSCache<NSURL, NSImage>()
 }
@@ -133,17 +125,20 @@ private struct ClipRow: View {
         clip.createdAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 
+    private var weekday: String { clip.createdAt.formatted(.dateTime.weekday(.abbreviated)) }
+    private var time: String { clip.createdAt.formatted(.dateTime.hour().minute()) }
+
     private var spokenAge: String {
         ClipRow.ageFormatter.localizedString(for: clip.createdAt, relativeTo: now)
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14 * panelScale) {
+        HStack(alignment: .top, spacing: 12 * panelScale) {
             preview
                 .frame(width: 164 * panelScale)
 
             VStack(alignment: .leading, spacing: 6 * panelScale) {
-                PanelKickerLine(head: caption, detail: " · \(relativeTime)")
+                PanelKickerLine(head: weekday, detail: " · \(time) · \(relativeTime)")
                 Text(verbatim: clip.name)
                     .panelMachineText()
                     .foregroundColor(isActive ? TerminalColors.primaryText : TerminalColors.secondaryText)
@@ -260,7 +255,7 @@ private struct ClipRow: View {
             }
             .overlay {
                 if isFocused {
-                    shape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1.5)
+                    shape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1)
                         .allowsHitTesting(false)
                 }
             }

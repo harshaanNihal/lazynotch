@@ -41,8 +41,7 @@ struct DispatchControls: View {
 
             if let note = worktreeNote {
                 Text(note)
-                    .panelFont(size: 10, design: .monospaced)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelMachineText()
             }
 
             statusLine
@@ -136,7 +135,7 @@ private struct RingCheckboxStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack(spacing: 6 * panelScale) {
-                RoundedRectangle(cornerRadius: themedRadius(3), style: .continuous)
+                RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous)
                     .strokeBorder(NightPalette.slate, lineWidth: 1)
                     .frame(width: 12 * panelScale, height: 12 * panelScale)
                     .overlay {
@@ -203,7 +202,7 @@ private struct FolderChip: View {
                 isMachine: store.directory != nil
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .fixedSize()
         .onHover { isHovered = $0 }
         .accessibilityLabel(Text(verbatim: "\(String(localized: "Folder")), \(store.directory?.lastPathComponent ?? String(localized: "Choose folder…"))"))
@@ -214,7 +213,7 @@ private struct FolderChip: View {
         let sessions = SessionStore.shared.stableSessions.filter { $0.provider == .claude }
         let liveFolders = Set(sessions.map(\.cwd))
         let recent = store.directories.filter { !liveFolders.contains($0.path) }
-        return VStack(alignment: .leading, spacing: 1 * panelScale) {
+        return VStack(alignment: .leading, spacing: 2 * panelScale) {
             ForEach(sessions, id: \.id) { session in
                 FolderRow(path: SetupState.abbreviatingHome(URL(fileURLWithPath: session.cwd)), mood: PetMood(task: session.task, isProcessing: session.isProcessing)) {
                     store.choose(session: session)
@@ -227,7 +226,7 @@ private struct FolderChip: View {
                     isOpen = false
                 }
             }
-            if !sessions.isEmpty || !recent.isEmpty { Divider().padding(.vertical, 3 * panelScale) }
+            if !sessions.isEmpty || !recent.isEmpty { Divider().padding(.vertical, 4 * panelScale) }
             FolderRow(path: String(localized: "Choose folder…"), isPath: false, mood: nil) {
                 isOpen = false
                 chooseFolder()
@@ -268,7 +267,7 @@ private struct FolderRow: View {
             }
             .padding(.horizontal, 6 * panelScale)
             .frame(height: 24 * panelScale)
-            .background(RoundedRectangle(cornerRadius: themedRadius(5), style: .continuous).fill(isHovered ? TerminalColors.hoverBackground : .clear))
+            .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(isHovered ? TerminalColors.hoverBackground : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -283,7 +282,7 @@ struct LaunchLine: View {
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3 * panelScale) {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
             HStack(spacing: 10 * panelScale) {
                 ForEach(progress.steps, id: \.self) { step in
                     LaunchStepMark(step: step, state: progress.state(of: step))
