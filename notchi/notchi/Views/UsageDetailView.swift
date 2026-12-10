@@ -589,7 +589,7 @@ struct UsageDetailView: View {
     /// "how close am I to the limit": one serif figure for the limit that matters most, then the other providers' headroom.
     @ViewBuilder private var masthead: some View {
         let focal = Self.focalPeriod(focalDisplays)
-        if focal != nil || limitsStripEntries.count > 1 {
+        if focal != nil || !elsewhereEntries.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 if let focal {
                     let name = Self.tabTitle(resolvedTab)
@@ -637,9 +637,22 @@ struct UsageDetailView: View {
         }
     }
 
-    @ViewBuilder private var limitsStrip: some View {
+    /// With a focal figure the strip is only "elsewhere": the tab's own provider is already the headline.
+    private var elsewhereEntries: [UsageWindow] {
         let entries = limitsStripEntries
-        if entries.count > 1 {
+        guard Self.focalPeriod(focalDisplays) != nil else { return entries.count > 1 ? entries : [] }
+        let own: UsageWindow.Source? = switch resolvedTab {
+        case .provider(.claude) where isShowingAllClaudeAccounts: nil
+        case .provider(let provider): .provider(provider)
+        case .antigravity: .antigravity
+        case .all: nil
+        }
+        return entries.filter { $0.source != own }
+    }
+
+    @ViewBuilder private var limitsStrip: some View {
+        let entries = elsewhereEntries
+        if !entries.isEmpty {
             HStack(spacing: 6) {
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                     if index > 0 {
