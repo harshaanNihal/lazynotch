@@ -271,7 +271,7 @@ private struct ApprovalRecordDetail: View {
                 }
             }
         }
-        .padding(.top, 3)
+        .padding(.top, 4)
     }
 
     private func detailLine(_ title: LocalizedStringKey, _ value: String) -> some View {

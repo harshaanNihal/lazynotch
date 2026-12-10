@@ -7900,7 +7900,7 @@
         }
       }
     },
-    "Color" : {
+    "Colour" : {
       "comment" : "Label for a Claude account's badge color in its settings.",
       "localizations" : {
         "ja" : {
@@ -15357,7 +15357,7 @@
         }
       }
     },
-    "Needs you and failures keep their own colors." : {
+    "Needs you and failures keep their own colours." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
