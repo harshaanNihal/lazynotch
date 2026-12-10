@@ -40,6 +40,12 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
         case nothingElse
     }
 
+    struct CenterLabelPlacement: Equatable, Sendable {
+        let x: CGFloat
+        let showsStart: Bool
+        let showsEnd: Bool
+    }
+
     static let defaultStartHour = 9
     static let defaultEndHour = 18
     /// How close the next event must be before the track between now and it is drawn.
@@ -72,6 +78,25 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
         let startX = xPosition(for: start, in: window, width: width)
         let endX = xPosition(for: end, in: window, width: width)
         return startX...max(startX, endX)
+    }
+
+    /// Centers a floating label under `markerX`, clamps it inside `0...totalWidth`,
+    /// and hides either end label when the floating label would come within `minGap` of it.
+    static func placeCenterLabel(
+        markerX: CGFloat,
+        labelWidth: CGFloat,
+        startWidth: CGFloat,
+        endWidth: CGFloat,
+        totalWidth: CGFloat,
+        minGap: CGFloat = 6
+    ) -> CenterLabelPlacement {
+        let safeTotal = max(0, totalWidth)
+        let clampedWidth = min(max(0, labelWidth), safeTotal)
+        let x = min(max(0, markerX - clampedWidth / 2), max(0, safeTotal - clampedWidth))
+        let right = x + clampedWidth
+        let showsStart = x >= startWidth + minGap
+        let showsEnd = right <= safeTotal - endWidth - minGap
+        return CenterLabelPlacement(x: x, showsStart: showsStart, showsEnd: showsEnd)
     }
 
     static func formattedClockTime(_ date: Date, calendar: Calendar = .current) -> String {

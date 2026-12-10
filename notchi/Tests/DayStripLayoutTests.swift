@@ -117,6 +117,39 @@ final class DayStripLayoutTests: XCTestCase {
         XCTAssertEqual(midnightEnd.endLabel, "24:00")
     }
 
+    func testCenterLabelFollowsMarkerClampsAndHidesCollidingEndLabels() {
+        // Middle of rail: centered under marker, both end labels visible.
+        let mid = DayStripLayout.placeCenterLabel(
+            markerX: 180, labelWidth: 56, startWidth: 30, endWidth: 30, totalWidth: 360
+        )
+        XCTAssertEqual(mid.x, 152, accuracy: 0.01)
+        XCTAssertTrue(mid.showsStart)
+        XCTAssertTrue(mid.showsEnd)
+
+        // Near start (09:15): clamped to 0, start label hidden, end label visible.
+        let nearStart = DayStripLayout.placeCenterLabel(
+            markerX: 10, labelWidth: 56, startWidth: 30, endWidth: 30, totalWidth: 360
+        )
+        XCTAssertEqual(nearStart.x, 0, accuracy: 0.01)
+        XCTAssertFalse(nearStart.showsStart)
+        XCTAssertTrue(nearStart.showsEnd)
+
+        // Near end (17:45): clamped to right edge, end label hidden, start label visible.
+        let nearEnd = DayStripLayout.placeCenterLabel(
+            markerX: 350, labelWidth: 56, startWidth: 30, endWidth: 30, totalWidth: 360
+        )
+        XCTAssertEqual(nearEnd.x, 304, accuracy: 0.01)
+        XCTAssertTrue(nearEnd.showsStart)
+        XCTAssertFalse(nearEnd.showsEnd)
+
+        // With 6pt clearance from 18:00 (360 - 30 - 6 = 324): right = 324 -> showsEnd stays true.
+        let clear = DayStripLayout.placeCenterLabel(
+            markerX: 296, labelWidth: 56, startWidth: 30, endWidth: 30, totalWidth: 360
+        )
+        XCTAssertEqual(clear.x, 268, accuracy: 0.01)
+        XCTAssertTrue(clear.showsEnd)
+    }
+
     func testOverlappingEventsKeepExactXRangesAndAssignSeparateLanes() {
         let now = date(hour: 9)
         let width: CGFloat = 180 // 09:00-18:00 = 9h => 20pt per hour
