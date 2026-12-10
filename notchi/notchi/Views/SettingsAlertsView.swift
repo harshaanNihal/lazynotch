@@ -35,7 +35,7 @@ struct SettingsAlertsView: View {
             SettingsToggleRow(icon: "text.line.first.and.arrowtriangle.forward", title: "Live ears", hint: "Show agent name and status beside the notch.", isOn: liveEars, action: { liveEars.toggle() })
 
             SettingsRowView(icon: "play.circle", title: "Preview ears") {
-                PanelPillButton(title: "Preview", systemImage: "play.fill") { EarReadoutController.shared.preview() }
+                PanelTextAction(title: "Preview", icon: "play.fill", role: .quiet) { EarReadoutController.shared.preview() }
             }
         }
     }

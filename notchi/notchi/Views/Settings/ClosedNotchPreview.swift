@@ -7,6 +7,8 @@ struct ClosedNotchPreview: View {
     @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
+    @AppStorage(AppSettings.isUsageEnabledKey) private var usageOn = false
+    @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let scale: CGFloat = 0.8
@@ -19,11 +21,14 @@ struct ClosedNotchPreview: View {
     var body: some View {
         let manager = NotchPanelManager.shared
         let notch = manager.notchSize
-        let sideWidth = max(0, notch.height - 12) + 24
-        let sideOffset = sideWidth / 4 + 6
-        let labelGrowth = [left, right].contains(where: { $0 == .ring || $0 == .agenda })
+        let sideWidth = NotchConstants.sideWidth(notchHeight: notch.height)
+        let sideOffset = NotchConstants.earIconOffset(sideWidth: sideWidth)
+        let radii = NotchConstants.closedCornerRadii
+        let percent = EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars)
+        let ringShown = usageOn && [left, right].contains(where: { $0 == .ring || $0 == .agenda })
+        let labelGrowth = ringShown
             ? EarLayout.labelGrowth(
-                count: nil, percent: Self.samplePercent, sideWidth: sideWidth, closedTop: 6, closedBottom: 14,
+                count: nil, percent: percent, sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
                 spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent))
             )
             : 0
@@ -38,7 +43,7 @@ struct ClosedNotchPreview: View {
                 slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
             }
             if liveEars { earLines(width: EarLayout.growth(for: Self.sample), height: notch.height) }
-            if left == .line || right == .line {
+            if usageOn && (left == .line || right == .line) {
                 UsageLineView(content: .percentage(42), shape: shape(isPill))
             }
         }
@@ -54,6 +59,8 @@ struct ClosedNotchPreview: View {
         .animation(animation, value: rightRaw)
         .animation(animation, value: usePill)
         .animation(animation, value: liveEars)
+        .animation(animation, value: usageOn)
+        .animation(animation, value: showSpriteWhenIdle)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Closed notch preview"))
         .accessibilityValue(Text(verbatim: "\(left.displayName), \(right.displayName)"))
@@ -66,8 +73,12 @@ struct ClosedNotchPreview: View {
         return reduceMotion ? .easeInOut(duration: 0.15) : Motion.select(style, reduceMotion: false)
     }
 
+    /// The same outline as the real collapsed notch: pill, then the system curve when there is one, else the drawn corners.
     private func shape(_ isPill: Bool) -> AnyShape {
-        isPill ? AnyShape(Capsule(style: .continuous)) : AnyShape(NotchShape(topCornerRadius: 6, bottomCornerRadius: 14))
+        if isPill { return AnyShape(Capsule(style: .continuous)) }
+        if let systemPath = NotchPanelManager.shared.systemNotchPath { return AnyShape(SystemNotchShape(cgPath: systemPath)) }
+        let radii = NotchConstants.closedCornerRadii
+        return AnyShape(NotchShape(topCornerRadius: radii.top, bottomCornerRadius: radii.bottom))
     }
 
     @ViewBuilder
@@ -77,16 +88,24 @@ struct ClosedNotchPreview: View {
             case .nothing, .line:
                 Color.clear
             case .ring, .agenda:
-                UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: true)
-                    .overlay {
-                        let text = EarLayout.percentText(Self.samplePercent)
-                        EarPercentLabel(percentage: Self.samplePercent)
-                            .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent)) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
-                    }
-                    .offset(x: side * (sideWidth / 4 + 6), y: -1)
+                // With usage off the real ear shows no ring, so the preview shows none either.
+                if usageOn {
+                    UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars) != nil)
+                        .overlay {
+                            if !liveEars {
+                                let text = EarLayout.percentText(Self.samplePercent)
+                                EarPercentLabel(percentage: Self.samplePercent)
+                                    .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent)) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
+                            }
+                        }
+                        .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth), y: -1)
+                }
             case .latest, .claude, .codex, .devin:
-                GlowPet(mood: .idle, size: 15, glowSpread: 0.22, onBand: true, label: content.displayName)
-                    .offset(x: side * 15)
+                // The sample creature is idle, so "Show ears when no agent is running" off hides it, as the real ear does.
+                if showSpriteWhenIdle {
+                    GlowPet(mood: .idle, size: 15, glowSpread: 0.22, onBand: true, label: content.displayName)
+                        .offset(x: side * 15)
+                }
             }
         }
         .frame(width: sideWidth, height: height)

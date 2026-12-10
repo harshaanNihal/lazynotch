@@ -7,8 +7,11 @@ extension EarLayout {
     static let labelGap: CGFloat = 3
     static let labelEdgeInset: CGFloat = 6
     static let maxLabelGrowth: CGFloat = 24
-    static let countSize: CGFloat = 10.5
-    static let percentSize: CGFloat = 9
+    /// The size the ear readouts and count are drawn at: between the caption (10) and label (11) roles, measured in `EarLayout.font`.
+    static let textSize: CGFloat = 10.5
+    static let countSize: CGFloat = textSize
+    /// Caption size, the type floor. At this size the percentage still fits within `maxLabelGrowth` (EarLabelLayoutTests).
+    static let percentSize: CGFloat = 10
 
     /// Digits are drawn tabular, so every digit is measured as the widest one.
     @MainActor
@@ -19,6 +22,10 @@ extension EarLayout {
     }
 
     static func percentText(_ percentage: Int) -> String { "\(min(max(percentage, 0), 100))%" }
+
+    /// The readout lines fill the ear's grown width, exactly where the percentage would sit; the two can't share it within
+    /// `EarLayout.maxGrowth`, so the percentage steps aside while a readout shows and the ring keeps its place.
+    static func visiblePercent(_ percent: Int?, readoutShowing: Bool) -> Int? { readoutShowing ? nil : percent }
 
     /// How far an icon's outer edge sits from the black's outer edge. The drawn black reaches `closedBottom` past the slots'
     /// layout, which starts `(sideWidth - closedTop) / 2` outside the notch edge, so a slot's centre is `closedTop / 2`

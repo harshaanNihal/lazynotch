@@ -13,11 +13,15 @@ struct UsageWindow: Equatable {
             }
         }
 
+        @MainActor
         var dotColor: Color {
-            switch self {
+            let palette = ThemeStore.shared.resolved.palette
+            let raw: Color = switch self {
             case .provider(let provider): provider.accentColor
             case .antigravity: TerminalColors.antigravityAccent
             }
+            guard ChartPalette.isLight(palette) else { return raw }
+            return ThemePalette.darkened(raw, against: palette.ground, targetContrast: ChartPalette.minimumMarkContrast)
         }
     }
 

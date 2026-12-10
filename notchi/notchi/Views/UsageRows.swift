@@ -16,11 +16,19 @@ struct UsageProgressBar: View {
                     .fill(color)
                     .frame(width: geometry.size.width * Double(min(max(percentUsed, 0), 100)) / 100)
                 if let paceFraction {
-                    Rectangle()
-                        .fill(TerminalColors.primaryText.opacity(0.7))
-                        .frame(width: 1, height: 9 * panelScale)
-                        .offset(x: geometry.size.width * paceFraction - 0.5)
-                        .accessibilityHidden(true)
+                    let filledFraction = Double(min(max(percentUsed, 0), 100)) / 100
+                    ZStack {
+                        if paceFraction <= filledFraction {
+                            Rectangle()
+                                .fill(NightPalette.ground)
+                                .frame(width: 3, height: 5 * panelScale)
+                        }
+                        Rectangle()
+                            .fill(TerminalColors.primaryText.opacity(paceFraction <= filledFraction ? 0.95 : 0.7))
+                            .frame(width: 1, height: 9 * panelScale)
+                    }
+                    .offset(x: geometry.size.width * paceFraction - 1.5)
+                    .accessibilityHidden(true)
                 }
             }
         }
@@ -49,7 +57,7 @@ struct UsagePeriodRowView: View {
                         .lineLimit(1)
                 } else if let resetText = display.resetText {
                     Text(display.isAheadOfPace ? String(localized: "\(resetText) · ahead of pace") : resetText)
-                        .panelFont(size: 10)
+                        .panelFont(size: 10) { $0.monospacedDigit() }
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
                 }
@@ -111,7 +119,7 @@ struct ExtraUsageRowView: View {
                     .lineLimit(1)
                     .layoutPriority(1)
                 Text(verbatim: "\(CostStatFormatter.usdTrimmed(display.usedUSD)) / \(CostStatFormatter.usdTrimmed(display.monthlyLimitUSD))")
-                    .panelFont(size: 10)
+                    .panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -125,6 +133,12 @@ struct ExtraUsageRowView: View {
             }
             UsageProgressBar(percentUsed: display.percentUsed, color: color)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Extra usage"))
+        .accessibilityValue([
+            String(localized: "\(display.percentUsed)%"),
+            "\(CostStatFormatter.usdTrimmed(display.usedUSD)) / \(CostStatFormatter.usdTrimmed(display.monthlyLimitUSD))",
+        ].joined(separator: ", "))
     }
 }
 
@@ -132,7 +146,7 @@ struct CodexCreditsRowView: View {
     let remainingUSD: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text("Extra usage")
                 .panelKicker()
             HStack {
@@ -140,7 +154,10 @@ struct CodexCreditsRowView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                 Spacer()
             }
-            .panelFont(size: 10)
+            .panelFont(size: 10) { $0.monospacedDigit() }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Extra usage"))
+        .accessibilityValue(String(localized: "\(CostStatFormatter.usd(remainingUSD)) remaining"))
     }
 }

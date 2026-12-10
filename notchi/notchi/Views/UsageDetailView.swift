@@ -346,7 +346,7 @@ struct UsageDetailView: View {
     private static let chartHeight: CGFloat = 120
     private static let pairedChartHeight: CGFloat = 108
     private static let stepperChartHeight: CGFloat = 96
-    private static let sectionSpacing: CGFloat = 15
+    private static let sectionSpacing: CGFloat = 12
 
     private var activeChartHeight: CGFloat {
         if selectedRange.showsStepper { return Self.stepperChartHeight }
@@ -459,12 +459,12 @@ struct UsageDetailView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+        VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
             header
-                .padding(.bottom, -4)
+                .padding(.bottom, -4 * panelScale)
 
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+                VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
                     masthead
                         .padding(.top, 8 * panelScale)
 
@@ -491,7 +491,7 @@ struct UsageDetailView: View {
                             Self.dataSignature(codexCostStore),
                             Self.dataSignature(devinCostStore),
                             antigravity.map { Self.dataSignature($0.costStore) } ?? 0,
-                        ]
+                        ] + claudeAccounts.compactMap(\.cost).map { Self.dataSignature($0) }
                     )
                     .padding(.top, 2)
                 }
@@ -512,7 +512,7 @@ struct UsageDetailView: View {
     }
 
     private static let accountDotSize: CGFloat = 8
-    private static let accountDotHitSize: CGFloat = 22
+    private static let accountDotHitSize: CGFloat = 24
     private static let selectedAccountRingWidth: CGFloat = 1.5
     private static let selectedAccountRingInset: CGFloat = -2.5
 
@@ -527,21 +527,15 @@ struct UsageDetailView: View {
                     .lineLimit(1)
             }
             HStack(spacing: 0) {
-                Button(action: { selectedClaudeAccountId = Self.allClaudeAccountsId }) {
-                    Text("All")
-                        .panelFont(size: 10, weight: .semibold)
-                        .foregroundColor(isShowingAllClaudeAccounts ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                        .padding(.horizontal, 4)
-                        .frame(height: Self.accountDotHitSize * panelScale)
-                        .background(
-                            RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous)
-                                .fill(isShowingAllClaudeAccounts ? TerminalColors.hoverBackground : .clear)
-                        )
-                        .contentShape(Rectangle())
+                PanelTextAction(
+                    title: "All",
+                    role: isShowingAllClaudeAccounts ? .normal : .quiet,
+                    size: .tiny,
+                    hover: .well,
+                    accessibilityLabel: String(localized: "All accounts")
+                ) {
+                    selectedClaudeAccountId = Self.allClaudeAccountsId
                 }
-                .buttonStyle(.plain)
-                .help(String(localized: "All accounts"))
-                .accessibilityLabel(String(localized: "All accounts"))
                 .accessibilityAddTraits(isShowingAllClaudeAccounts ? .isSelected : [])
                 ForEach(claudeAccounts) { account in
                     let isSelected = !isShowingAllClaudeAccounts && account.id == selectedClaudeAccount?.id
@@ -559,7 +553,7 @@ struct UsageDetailView: View {
                             .frame(width: Self.accountDotHitSize * panelScale, height: Self.accountDotHitSize * panelScale)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .help(account.name)
                     .accessibilityLabel(account.name)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -609,7 +603,7 @@ struct UsageDetailView: View {
                                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
                             if let secondary {
                                 Text(secondary)
-                                    .panelFont(size: 11)
+                                    .panelFont(size: 11) { $0.monospacedDigit() }
                                     .foregroundColor(TerminalColors.secondaryText)
                                     .lineLimit(1)
                             }
@@ -653,50 +647,58 @@ struct UsageDetailView: View {
     @ViewBuilder private var limitsStrip: some View {
         let entries = elsewhereEntries
         if !entries.isEmpty {
-            HStack(spacing: 6) {
-                ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                    if index > 0 {
-                        Text("·").foregroundColor(TerminalColors.secondaryText).accessibilityHidden(true)
-                    }
-                    let tab: UsageTab = switch entry.source {
-                    case .provider(let provider): .provider(provider)
-                    case .antigravity: .antigravity
-                    }
-                    Button(action: { selectedTab = tab }) {
-                        HStack(spacing: 4) {
-                            Circle().fill(entry.source.dotColor).frame(width: 6 * panelScale, height: 6 * panelScale)
-                            Text(entry.isWeekly
-                                 ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
-                                 : String(localized: "\(entry.name) \(entry.percentage)%"))
-                                .foregroundColor(TerminalColors.secondaryText)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                        if index > 0 {
+                            Text("·").foregroundColor(TerminalColors.secondaryText).accessibilityHidden(true)
                         }
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
+                        let tab: UsageTab = switch entry.source {
+                        case .provider(let provider): .provider(provider)
+                        case .antigravity: .antigravity
+                        }
+                        LimitsStripButton(entry: entry, panelScale: panelScale) { selectedTab = tab }
                     }
-                    .buttonStyle(.plain)
-                    .help(entry.tooltip())
-                    .accessibilityLabel(entry.tooltip())
                 }
+                .padding(.vertical, 6 * panelScale)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .panelFont(size: 10) { $0.monospacedDigit() }
             .lineLimit(1)
-            .padding(.vertical, -4)
+            .padding(.vertical, -6 * panelScale)
         }
     }
 
+    private var showsSeparateAccountPickerRow: Bool {
+        resolvedTab == .provider(.claude) && showsClaudeAccountPicker && tabs.count >= 4
+    }
+
+    @ViewBuilder
     private var header: some View {
-        HStack(spacing: 10) {
-            if showsToggle {
+        let showPicker = resolvedTab == .provider(.claude) && showsClaudeAccountPicker
+        if showsSeparateAccountPickerRow {
+            VStack(alignment: .leading, spacing: 4 * panelScale) {
                 providerToggle
-            } else {
-                Text(Self.tabTitle(resolvedTab))
-                    .panelKicker()
+                HStack {
+                    Spacer(minLength: 0)
+                    claudeAccountPicker
+                }
             }
+        } else if showsToggle || showPicker || Self.focalPeriod(focalDisplays) == nil {
+            HStack(spacing: 8 * panelScale) {
+                if showsToggle {
+                    providerToggle
+                        .layoutPriority(1)
+                } else if Self.focalPeriod(focalDisplays) == nil {
+                    Text(Self.tabTitle(resolvedTab))
+                        .panelKicker()
+                }
 
-            Spacer()
+                Spacer(minLength: 0)
 
-            if resolvedTab == .provider(.claude), showsClaudeAccountPicker {
-                claudeAccountPicker
+                if showPicker {
+                    claudeAccountPicker
+                }
             }
         }
     }
@@ -752,13 +754,15 @@ struct UsageDetailView: View {
                             color: ChartPalette.current.tone(for: .claude),
                             report: entry.report,
                             isExpanded: isClaudeAccountsExpanded)
+                            .widenHitArea(h: 4, v: 5)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
+                    .accessibilityElement(children: .combine)
                     .accessibilityValue(isClaudeAccountsExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
                     if isClaudeAccountsExpanded {
                         ForEach(claudeAccountsWithSpend) { account in
-                            providerBreakdownRow(name: account.name, color: account.color, report: account.cost.flatMap(storeReport))
+                            providerBreakdownRow(name: account.name, color: readableDotColor(account.color), report: account.cost.flatMap(storeReport))
                                 .padding(.leading, Self.accountRowIndent * panelScale)
                         }
                     }
@@ -778,17 +782,23 @@ struct UsageDetailView: View {
                     .foregroundColor(TerminalColors.secondaryText)
             }
         }
-        .padding(.top, 5)
+        .padding(.top, 4 * panelScale)
     }
 
     /// Claude account rows inside the Usage scroll view.
     @ViewBuilder private var claudeAccountBreakdown: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10 * panelScale) {
             ForEach(claudeAccounts) { account in
-                providerBreakdownRow(name: account.name, color: account.color, report: account.cost.flatMap(storeReport))
+                providerBreakdownRow(name: account.name, color: readableDotColor(account.color), report: account.cost.flatMap(storeReport))
             }
         }
-        .padding(.top, 5)
+        .padding(.top, 4 * panelScale)
+    }
+
+    private func readableDotColor(_ color: Color) -> Color {
+        let palette = ThemeStore.shared.resolved.palette
+        guard ChartPalette.isLight(palette) else { return color }
+        return ThemePalette.darkened(color, against: palette.ground, targetContrast: ChartPalette.minimumMarkContrast)
     }
 
     private func costReport(for provider: AgentProvider) -> DailyCostReport? {
@@ -805,7 +815,10 @@ struct UsageDetailView: View {
     {
         if let report {
             HStack(spacing: 6) {
-                Circle().fill(color).frame(width: 6, height: 6)
+                Circle()
+                    .fill(color)
+                    .frame(width: 6 * panelScale, height: 6 * panelScale)
+                    .accessibilityHidden(true)
                 Text(name)
                     .panelFont(size: 14, weight: .semibold, design: .serif)
                     .foregroundColor(NightPalette.ink)
@@ -815,10 +828,11 @@ struct UsageDetailView: View {
                         .panelIcon(size: Self.breakdownChevronSize, weight: .semibold)
                         .foregroundColor(TerminalColors.secondaryText)
                         .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                        .accessibilityHidden(true)
                 }
                 Spacer(minLength: 8)
                 Text(Self.breakdownDetail(report, showsEstimate: showsEstimate))
-                    .panelFont(size: 11)
+                    .panelFont(size: 11) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
             }
@@ -862,13 +876,43 @@ struct UsageDetailView: View {
     }
 
     private var providerToggle: some View {
-        QuietTabs(
+        let useCompactTabs = tabs.count > 3 || (resolvedTab == .provider(.claude) && showsClaudeAccountPicker)
+        return QuietTabs(
             items: tabs.map { QuietTabItem(id: $0, title: Self.tabTitle($0)) },
-            selection: Binding(get: { resolvedTab }, set: { selectedTab = $0 })
+            selection: Binding(get: { resolvedTab }, set: { selectedTab = $0 }),
+            size: useCompactTabs ? .compact : .regular
         )
     }
 }
 
+
+private struct LimitsStripButton: View {
+    let entry: UsageWindow
+    let panelScale: CGFloat
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4 * panelScale) {
+                Circle()
+                    .fill(entry.source.dotColor)
+                    .frame(width: 6 * panelScale, height: 6 * panelScale)
+                    .accessibilityHidden(true)
+                Text(entry.isWeekly
+                     ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
+                     : String(localized: "\(entry.name) \(entry.percentage)%"))
+                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .underline(isHovered)
+            }
+            .widenHitArea(h: 4, v: 6)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isHovered = $0 }
+        .help(entry.tooltip())
+        .accessibilityLabel(entry.tooltip())
+    }
+}
 
 /// Reports built for the Usage page, kept until a store scans again. Building one walks the whole ledger and
 /// `body` asks for the same ones many times per pass.

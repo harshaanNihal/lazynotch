@@ -8,7 +8,7 @@ struct PlannerView: View {
     private let store = PlannerStore.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10 * panelScale) {
             sectionSwitcher
 
             Group {
@@ -101,12 +101,7 @@ struct UndoToast: View {
             Text(text)
                 .panelFont(size: 11, weight: textWeight)
                 .foregroundColor(TerminalColors.secondaryText)
-            Button("Undo", action: undo)
-                .buttonStyle(.plain)
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(TerminalColors.primaryText)
-                .widenHitArea(h: 6, v: 5)
-                .accessibilityLabel(undoLabel)
+            PanelTextAction(title: "Undo", role: .normal, size: .small, accessibilityLabel: undoLabel, action: undo)
         }
     }
 }

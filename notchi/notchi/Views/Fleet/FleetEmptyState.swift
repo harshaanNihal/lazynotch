@@ -9,14 +9,17 @@ struct FleetEmptyState: View {
     let jarNamespace: Namespace.ID?
     let onOpenSettings: () -> Void
     @Environment(\.panelScale) private var panelScale
-    // Reading it parses each agent's config files, so it's checked on appear rather than per render.
+    // Reading it parses each agent's config files, so it runs off the main thread.
     @State private var hooksInstalled: Bool?
+    @State private var hooksCheckTask: Task<Void, Never>?
+    /// The agents whose hooks are installed, named the way the rest of the app names them.
+    @State private var installedAgents = ""
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 8 * panelScale) {
             if !hasMembers {
                 // Decorative: the text below says nothing is running.
-                VStack(spacing: 3 * panelScale) {
+                VStack(spacing: 4 * panelScale) {
                     GlowPet(mood: .asleep, size: 22 * panelScale)
                         .frame(width: 22 * 1.3 * panelScale, height: 22 * 1.2 * panelScale, alignment: .bottom)
                         .modifier(MatchedLanding(id: FlockStrip.jarLandingId, namespace: jarNamespace))
@@ -35,7 +38,7 @@ struct FleetEmptyState: View {
                     : String(localized: "No agents yet")
                 let subtitle = presenceOnly
                     ? (readHooklessAgentActivity
-                        ? String(localized: "Click an agent without hooks to see what it's doing.")
+                        ? String(localized: "Click an agent without hooks to see what it’s doing.")
                         : String(localized: "Notchfly can see these agents running, but not what they are doing. Click one to jump to its terminal."))
                     : hooksInstalled
                     ? String(localized: "Start one in a terminal and it shows up here.")
@@ -46,12 +49,12 @@ struct FleetEmptyState: View {
                 MorphingText(
                     text: subtitle,
                     fontSize: 12,
-                    color: TerminalColors.dimmedText,
+                    color: TerminalColors.secondaryText,
                     alignment: .center,
                     lineLimit: 2
                 )
                 if hooksInstalled && !presenceOnly {
-                    Text(verbatim: "claude  ·  codex")
+                    Text(verbatim: installedAgents)
                         .panelMachineText()
                         .padding(.top, 2 * panelScale)
                 }
@@ -64,7 +67,11 @@ struct FleetEmptyState: View {
         .frame(maxWidth: .infinity)
         .onAppear(perform: refreshHooksInstalled)
         // Forget it while hidden, so the next appearance doesn't morph from a stale title.
-        .onDisappear { hooksInstalled = nil }
+        .onDisappear {
+            hooksCheckTask?.cancel()
+            hooksCheckTask = nil
+            hooksInstalled = nil
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshHooksInstalled()
         }
@@ -74,6 +81,14 @@ struct FleetEmptyState: View {
     }
 
     private func refreshHooksInstalled() {
-        hooksInstalled = IntegrationCoordinator.shared.hasAnyInstalledHooks()
+        hooksCheckTask?.cancel()
+        hooksCheckTask = Task {
+            let installed = await Task.detached(priority: .utility) {
+                AgentProvider.allCases.filter { IntegrationCoordinator.shared.isInstalled(for: $0) }
+            }.value
+            guard !Task.isCancelled else { return }
+            hooksInstalled = !installed.isEmpty
+            installedAgents = installed.map(\.displayName).joined(separator: " · ")
+        }
     }
 }

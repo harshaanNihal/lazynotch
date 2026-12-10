@@ -87,7 +87,7 @@ struct SettingsGeneralView: View {
                 if accessibilityTrusted {
                     SettingsHint("Accessibility is on.")
                 } else {
-                    PanelPillButton(title: "Needs Accessibility — Open System Settings", systemImage: "lock.open", action: openAccessibilitySettings)
+                    PanelTextAction(title: "Needs Accessibility — Open System Settings", icon: "lock.open", action: openAccessibilitySettings)
                         .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 }
             }
@@ -194,8 +194,8 @@ struct SettingsGeneralView: View {
     private var keyboardFocusHint: LocalizedStringKey? {
         switch KeyboardFocusMode(rawValue: keyboardFocus) ?? .whenIOpenIt {
         case .whenIOpenIt: "Typing stays in the app you're using until you open the panel yourself."
-        case .never: "Keeps your typing in the app you're using until you click into the panel."
-        case .always: nil
+        case .never: "The panel never takes your typing on its own. Click a text field to type."
+        case .always: "Takes your typing whenever the panel opens, even on hover."
         }
     }
 

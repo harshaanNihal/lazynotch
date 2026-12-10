@@ -114,7 +114,9 @@ struct UsageRingView: View {
     private var accessibilityText: String {
         let base = windowLabel
             ?? (isUnlimited ? String(localized: "No spending cap") : String(localized: "\(clampedPercentage)% of usage limit used"))
-        guard !isUnlimited, !isStale, UsageMetrics.isAheadOfPace(percentUsed: clampedPercentage, paceFraction: paceFraction) else { return base }
+        // Stale is also said in words: the faded stroke alone does not tell a sighted user the number is old.
+        if isStale && !isUnlimited { return String(localized: "\(base) (out of date)") }
+        guard !isUnlimited, UsageMetrics.isAheadOfPace(percentUsed: clampedPercentage, paceFraction: paceFraction) else { return base }
         return String(localized: "\(base) · ahead of pace")
     }
 }

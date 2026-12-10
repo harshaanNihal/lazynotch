@@ -83,7 +83,7 @@ struct SoundPickerView: View {
             }
             .settingsPickerOptionChrome(isSelected: false)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func soundRow(_ sound: NotificationSound) -> some View {
@@ -92,7 +92,7 @@ struct SoundPickerView: View {
             isSelected: selectedSound == .system(sound),
             trailing: sound == .none ? nil : AnyView(
                 Image(systemName: "speaker.wave.1")
-                    .panelFont(size: 9)
+                    .panelFont(size: 10)
                     .foregroundColor(TerminalColors.dimmedText)
             )
         ) {
@@ -131,7 +131,7 @@ struct SoundPickerView: View {
                     SettingsPickerOptionLabel(title: sound.displayName, isSelected: isSelected)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
 
@@ -139,12 +139,12 @@ struct SoundPickerView: View {
                 beginInlineRename(sound)
             }) {
                 Image(systemName: "pencil")
-                    .panelFont(size: 9)
+                    .panelFont(size: 10)
                     .foregroundColor(TerminalColors.dimmedText)
-                    .frame(width: 20 * panelScale, height: 20 * panelScale)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .help("Rename")
             .accessibilityLabel(String(localized: "Rename"))
 
@@ -165,14 +165,14 @@ struct SoundPickerView: View {
                         Text("Delete?").panelFont(size: 10, weight: .medium).foregroundColor(TerminalColors.primaryText)
                             .padding(.horizontal, 4)
                     } else {
-                        Image(systemName: "trash").panelFont(size: 9).foregroundColor(TerminalColors.dimmedText)
+                        Image(systemName: "trash").panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
                     }
                 }
-                .frame(minWidth: 20 * panelScale, minHeight: 20 * panelScale)
+                .frame(minWidth: 24 * panelScale, minHeight: 24 * panelScale)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help(confirming ? "Click again to delete this sound" : "Delete")
+            .buttonStyle(PressableButtonStyle())
+            .help(confirming ? Text("Click again to delete this sound") : Text("Delete"))
             .accessibilityLabel(String(localized: "Delete"))
             .accessibilityHint(Text("Asks to confirm first"))
         }

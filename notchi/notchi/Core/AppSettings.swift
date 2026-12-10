@@ -1,5 +1,8 @@
 import Foundation
 
+/// How the Screens tab lays its captures out: one row each, or two thumbnails across.
+enum ClipsLayout: String { case list, grid }
+
 struct AppSettings {
     static let showSpriteWhenIdleKey = "showSpriteWhenIdle"
     static let showGitBranchAndPullRequestKey = "showGitBranchAndPullRequest"
@@ -31,6 +34,7 @@ struct AppSettings {
     static let expandedPanelScaleKey = "expandedPanelScale"
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"
     static let costRangeKey = "costRange"
+    static let clipsLayoutKey = "clipsLayout"
     static let showDaySectionKey = "showDaySection"
     static let showRewriteSectionKey = "showRewriteSection"
     static let showDispatchSectionKey = "showDispatchSection"
@@ -51,7 +55,7 @@ struct AppSettings {
     static let isMutedKey = "isMuted"
     private static let previousSoundKey = "previousNotificationSound"
     private static let previousSoundSelectionKey = "previousNotificationSoundSelection"
-    private static let isUsageEnabledKey = "isUsageEnabled"
+    static let isUsageEnabledKey = "isUsageEnabled"
     static let isCodexUsageEnabledKey = "isCodexUsageEnabled"
     nonisolated static let codexAddedHooksFeatureFlagKey = "codexAddedHooksFeatureFlag"
     private static let claudeExtraUsageObservationKey = "claudeExtraUsageObservation"
@@ -196,6 +200,14 @@ struct AppSettings {
 
     static func mainUsageBarPeriod(fromRaw raw: String?) -> MainUsageBarPeriod {
         MainUsageBarPeriod(rawValue: raw ?? "") ?? .session
+    }
+
+    static func clipsLayout(in defaults: UserDefaults = .standard) -> ClipsLayout {
+        ClipsLayout(rawValue: defaults.string(forKey: clipsLayoutKey) ?? "") ?? .list
+    }
+
+    static func setClipsLayout(_ layout: ClipsLayout, in defaults: UserDefaults = .standard) {
+        defaults.set(layout.rawValue, forKey: clipsLayoutKey)
     }
 
     static func costRange(in defaults: UserDefaults = .standard) -> CostRange {

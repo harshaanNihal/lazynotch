@@ -70,7 +70,7 @@ struct DecisionStripView: View {
             let layout = DecisionStripLayout(records: records, now: context.date)
             // An empty window would show a bare track and "0 allowed · 0 denied", which reads as broken.
             if !layout.marks.isEmpty {
-                VStack(alignment: .leading, spacing: 3 * panelScale) {
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
                     Canvas { canvas, size in draw(layout, in: &canvas, size: size) }
                         .frame(height: 10 * panelScale)
                         .contentShape(Rectangle())

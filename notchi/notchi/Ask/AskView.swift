@@ -65,12 +65,11 @@ struct AskView: View {
 
     /// At the bottom of Rewrite, like a chat, so a follow-up goes right under the reply it changes.
     private var composer: some View {
-        VStack(alignment: .leading, spacing: 3 * panelScale) {
-            PanelHairline()
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
             instructionField
             if isAgentLine {
                 DispatchControls()
-                    .padding(.top, 3 * panelScale)
+                    .padding(.top, 4 * panelScale)
                     .padding(.horizontal, 6)
             } else if let note = store.commandNote {
                 Text(note)
@@ -290,7 +289,7 @@ private struct AskActionChips: View {
 
     var body: some View {
         let isEnabled = !store.sourceText.isEmpty || store.result != nil
-        AskFlowLayout(spacing: 14 * panelScale) {
+        AskFlowLayout(spacing: 12 * panelScale) {
             Group {
                 ForEach(AskAction.allCases) { action in
                     AskChip(title: action.title) { store.run(action: action) }
@@ -307,7 +306,7 @@ private struct AskActionChips: View {
             }
             .disabled(!isEnabled)
 
-            AskChip(title: String(localized: "Edit chips…"), action: store.editUserChips)
+            AskChip(title: "Edit chips…", action: store.editUserChips)
                 .help(String(localized: "Add your own chips in rewrite-actions.json"))
         }
         .padding(.horizontal, 6)
@@ -319,34 +318,16 @@ private struct AskActionChips: View {
         }
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
-                .panelFont(size: 10, design: .monospaced)
+                .panelFont(size: 12, design: .monospaced)
                 .foregroundColor(TerminalColors.red)
                 .padding(.horizontal, 6)
         }
     }
 }
 
-/// A rewrite action as quiet text: no well, brighter on hover.
-private struct AskChip: View {
-    let title: String
-    let action: () -> Void
-    @State private var isHovered = false
-    @Environment(\.panelScale) private var panelScale
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(!isEnabled ? TerminalColors.dimmedText : isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
-                .underline(isHovered && isEnabled)
-                .lineLimit(1)
-                .frame(height: 22 * panelScale)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableButtonStyle())
-        .onHover { isHovered = $0 }
-    }
+/// A rewrite action as quiet text; the title is the user's own words for saved chips, so it is shown as written.
+private func AskChip(title: String, action: @escaping () -> Void) -> some View {
+    PanelTextAction(title: LocalizedStringKey(title), role: .quiet, size: .small, action: action)
 }
 
 /// Lays chips out left to right, wrapping onto a new row when the next one doesn't fit.
@@ -397,14 +378,12 @@ private struct AskClipboardHistoryList: View {
 
     var body: some View {
         if !history.entries.isEmpty {
-            VStack(alignment: .leading, spacing: 3 * panelScale) {
-                PanelHairline()
+            VStack(alignment: .leading, spacing: 4 * panelScale) {
                 Text("Recent clipboard")
                     .panelKicker()
                     .padding(.horizontal, 6)
-                    .padding(.top, 4 * panelScale)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 1 * panelScale) {
+                    VStack(alignment: .leading, spacing: 2 * panelScale) {
                         ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
                             AskHistoryRow(number: index + 1, text: entry) { store.setSource(entry) }
                         }
@@ -427,7 +406,7 @@ private struct AskHistoryRow: View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
                 Text(verbatim: "⌘\(number)")
-                    .panelFont(size: 10, design: .monospaced)
+                    .panelFont(size: 12, design: .monospaced)
                     .foregroundColor(TerminalColors.secondaryText)
                 // Two lines per entry, so a multi-line copy doesn't take over the list.
                 Text(String(text.prefix(400)).replacingOccurrences(of: "\n", with: " "))
@@ -438,7 +417,7 @@ private struct AskHistoryRow: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 6)
-            .padding(.vertical, 3 * panelScale)
+            .padding(.vertical, 4 * panelScale)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -496,7 +475,7 @@ private struct AskThread: View {
 
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 10 * panelScale) {
+                LazyVStack(alignment: .leading, spacing: 10 * panelScale) {
                     ForEach(Array(store.turns.enumerated()), id: \.offset) { index, turn in
                         let isLatest = index == store.turns.count - 1 && store.pendingRequest == nil
                         AskRequestBubble(text: turn.request, onSave: turn.isTyped ? { name, frame in
@@ -594,16 +573,10 @@ private struct AskThread: View {
     }
 
     private var latestReplyActions: some View {
-        HStack(spacing: 14 * panelScale) {
+        HStack(spacing: 12 * panelScale) {
             PanelTextAction(title: store.isShowingCopied ? "Copied" : "Copy", action: store.copyResult)
             if comparisonBase != nil {
-                Button { isChangesPinned.toggle() } label: {
-                    Text("Changes")
-                        .panelFont(size: 12, weight: .semibold)
-                        .foregroundColor(showsChanges ? NightPalette.glowInk : TerminalColors.primaryText)
-                        .widenHitArea(h: 4, v: 5)
-                }
-                .buttonStyle(.plain)
+                PanelTextAction(title: "Changes", role: showsChanges ? .normal : .quiet) { isChangesPinned.toggle() }
                 .accessibilityAddTraits(showsChanges ? .isSelected : [])
                 .help(String(localized: "Show what changed (or hold Option)"))
             }
@@ -644,12 +617,7 @@ private struct AskRequestBubble: View {
                     }
                     .overlay(alignment: .leading) {
                         if onSave != nil, isHovered || isBubbleFocused, !isNaming {
-                            Button(String(localized: "Save as chip"), action: beginNaming)
-                                .buttonStyle(.plain)
-                                .panelFont(size: 10, weight: .medium)
-                                .foregroundColor(TerminalColors.secondaryText)
-                                .fixedSize()
-                                .widenHitArea(h: 4, v: 5)
+                            PanelTextAction(title: "Save as chip", role: .quiet, size: .tiny, action: beginNaming)
                                 .alignmentGuide(.leading) { $0[.trailing] + 6 * panelScale }
                         }
                     }
@@ -662,8 +630,9 @@ private struct AskRequestBubble: View {
                     .focused($isNameFocused)
                     .onSubmit(commit)
                     .onExitCommand { isNaming = false }
+                    .padding(.horizontal, 6 * panelScale)
                     .frame(width: 150 * panelScale, height: 22 * panelScale)
-                    .overlay(alignment: .bottom) { PanelHairline() }
+                    .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
             }
         }
         .onHover { isHovered = $0 }
@@ -694,12 +663,11 @@ private struct AskReplyCard: View {
 
     var body: some View {
         content
-            .panelFont(size: 12)
+            .panelFont(size: 13)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, 14 * panelScale)
+            .padding(.trailing, 12 * panelScale)
             .padding(.top, 8 * panelScale)
-            .overlay(alignment: .top) { PanelHairline() }
             .overlay(alignment: .topTrailing) { marker.padding(.top, 12 * panelScale).accessibilityHidden(true) }
     }
 
@@ -745,7 +713,7 @@ private struct CommandHint: View {
 
     private func line(_ string: String) -> some View {
         Text(string)
-            .panelFont(size: 10, design: .monospaced)
+            .panelFont(size: 12, design: .monospaced)
             .foregroundColor(TerminalColors.dimmedText)
             .lineLimit(1)
     }

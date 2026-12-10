@@ -83,8 +83,10 @@ struct KeyboardFocusTests {
     @Test func onlyADeliberateOpenTakesKeys() {
         for mode in KeyboardFocusMode.allCases {
             #expect(!shouldTakeKeyboardFocus(reason: .automatic, setting: mode))
-            #expect(!shouldTakeKeyboardFocus(reason: .hover, setting: mode))
         }
+        #expect(!shouldTakeKeyboardFocus(reason: .hover, setting: .whenIOpenIt))
+        #expect(!shouldTakeKeyboardFocus(reason: .hover, setting: .never))
+        #expect(shouldTakeKeyboardFocus(reason: .hover, setting: .always))
         #expect(shouldTakeKeyboardFocus(reason: .user, setting: .whenIOpenIt))
         #expect(shouldTakeKeyboardFocus(reason: .user, setting: .always))
         #expect(!shouldTakeKeyboardFocus(reason: .user, setting: .never))

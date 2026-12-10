@@ -23,8 +23,7 @@ struct ApprovalsSettingsView: View {
 
                 Spacer()
 
-                PanelPillButton(title: "Reveal in Finder", systemImage: "folder", action: revealInFinder)
-                    .accessibilityLabel(String(localized: "Reveal in Finder"))
+                PanelTextAction(title: "Reveal in Finder", icon: "folder", role: .quiet, action: revealInFinder)
             }
 
             if records.isEmpty {
@@ -47,7 +46,6 @@ struct ApprovalsSettingsView: View {
                         }
                     }
                 }
-                .scrollIndicators(.never)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -108,26 +106,23 @@ private struct ApprovalLogRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Button(action: toggle) { summaryLines }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .accessibilityElement(children: .combine)
                 .accessibilityHint(isExpanded ? String(localized: "Hides the details") : String(localized: "Shows the full command, folder and session"))
             if isExpanded {
                 ApprovalRecordDetail(record: record)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(TerminalColors.subtleBackground)
-        .cornerRadius(themedRadius(6))
+        .padding(.vertical, 4)
     }
 
     private var summaryLines: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.right")
-                    .panelIcon(size: 8, weight: .semibold)
+                    .panelIcon(size: 10, weight: .semibold)
                     .foregroundColor(TerminalColors.dimmedText)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
@@ -142,10 +137,6 @@ private struct ApprovalLogRow: View {
                 Text(decisionLabel)
                     .panelFont(size: 10, weight: .medium)
                     .foregroundColor(decisionTextColor)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(decisionColor.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
             }
 
             HStack(spacing: 6) {
@@ -182,7 +173,7 @@ private struct ApprovalLogRow: View {
         }
     }
 
-    /// Ink on the tinted pill: the tint alone drops Daylight's "Allowed" under 4.5:1.
+    /// Plain ink: Daylight's "Allowed" stays above 4.5:1 only in primary ink.
     private var decisionTextColor: Color {
         record.decision == .deny ? decisionColor : TerminalColors.primaryText
     }
@@ -214,7 +205,7 @@ private struct ApprovalLogRow: View {
         case .review:
             TerminalColors.secondaryText
         case .danger:
-            TerminalColors.primaryText
+            TerminalColors.red
         }
     }
 
@@ -225,7 +216,7 @@ private struct ApprovalLogRow: View {
         case .user:
             String(localized: "you")
         case .approveAll:
-            String(localized: "via approve-all")
+            String(localized: "via Approve every read-only request")
         case .collapsed:
             String(localized: "on collapse")
         }
@@ -261,7 +252,7 @@ private struct ApprovalRecordDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: record.summary)
-                .panelFont(size: 10, design: .monospaced)
+                .panelMachineText()
                 .foregroundColor(TerminalColors.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -274,14 +265,13 @@ private struct ApprovalRecordDetail: View {
             detailLine("Session", "\(record.provider.displayName) · \(sessionName)")
             HStack {
                 Spacer()
-                PanelPillButton(title: "Copy", systemImage: "doc.on.doc") {
+                PanelTextAction(title: "Copy", icon: "doc.on.doc", role: .quiet, accessibilityLabel: String(localized: "Copy command")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(command, forType: .string)
                 }
-                .accessibilityLabel(String(localized: "Copy command"))
             }
         }
-        .padding(.top, 3)
+        .padding(.top, 4)
     }
 
     private func detailLine(_ title: LocalizedStringKey, _ value: String) -> some View {

@@ -161,7 +161,11 @@ final class AskStore {
         if trimmed.hasPrefix(">") {
             cancel()
             lastRequest = nil
-            phase = .failed(String(localized: "Commands: > task <text>, > focus <minutes>, > open <url>"))
+            phase = .idle
+            // A usage hint, not an error: it stays in the quiet ink and clears when the line is edited.
+            let note = String(localized: "Commands: > task <text>, > focus <minutes>, > open <url>")
+            commandNote = note
+            AccessibilityNotification.Announcement(note).post()
             return
         }
         let request: ClaudeAskRequest = turns.isEmpty

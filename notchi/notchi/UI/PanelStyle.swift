@@ -15,6 +15,14 @@ enum NotchConstants {
         max(0, notchHeight - 12) + 24
     }
 
+    /// The closed notch's corner radii: top corners meet the menu bar, bottom ones round the black band.
+    static let closedCornerRadii = (top: CGFloat(6), bottom: CGFloat(14))
+
+    /// An ear icon's offset from the notch's centre: a quarter of the ear plus the closed shape's top radius.
+    static func earIconOffset(sideWidth: CGFloat) -> CGFloat {
+        sideWidth / 4 + closedCornerRadii.top
+    }
+
     static func expandedContentHeight(notchHeight: CGFloat) -> CGFloat {
         expandedPanelSize.height - notchHeight - expandedPanelVerticalInset
     }

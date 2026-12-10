@@ -34,8 +34,9 @@ struct QuietTabs<ID: Hashable>: View {
                     selection = item.id
                 }
             }
-            Spacer(minLength: 0)
         }
+        // Not a trailing Spacer: it would add one more gap, so a fixedSize switch stopped short of the page margin.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: selection)
         .accessibilityElement(children: .contain)
     }
@@ -52,14 +53,21 @@ private struct QuietTab<ID: Hashable>: View {
     @State private var springTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: themedRadius(11 * panelScale))
+        let labelColor: Color = if !isEnabled {
+            isSelected ? TerminalColors.secondaryText : TerminalColors.dimmedText
+        } else {
+            isSelected || isHovered ? NightPalette.ink : TerminalColors.secondaryText
+        }
+        let underlineColor = isEnabled ? NightPalette.ink : TerminalColors.secondaryText
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(item.title)
                     .panelFont(size: size.fontSize, weight: .semibold, design: .rounded)
-                    .foregroundColor(isSelected || isHovered ? NightPalette.ink : TerminalColors.secondaryText)
+                    .foregroundColor(labelColor)
                     .lineLimit(1)
                 if item.showsDot {
                     Circle()
@@ -72,7 +80,7 @@ private struct QuietTab<ID: Hashable>: View {
             .overlay(alignment: .bottom) {
                 if isSelected {
                     Rectangle()
-                        .fill(NightPalette.ink)
+                        .fill(underlineColor)
                         .frame(height: 2)
                         .matchedGeometryEffect(id: "underline", in: namespace)
                 }

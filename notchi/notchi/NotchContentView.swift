@@ -2,7 +2,7 @@ import SwiftUI
 
 private let cornerRadiusInsets = (
     opened: (top: CGFloat(19), bottom: CGFloat(24)),
-    closed: (top: CGFloat(6), bottom: CGFloat(14))
+    closed: NotchConstants.closedCornerRadii
 )
 
 /// Where a 15pt mascot stands in the closed-notch band so its taller art stays whole.
@@ -249,7 +249,7 @@ struct NotchContentView: View {
     }
 
     private func ringOffsetX(side: NotchSide) -> CGFloat {
-        var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top
+        var magnitude = NotchConstants.earIconOffset(sideWidth: sideWidth)
         if !motionOff, !isExpanded && panelManager.isCollapsedHovered {
             magnitude += 6
         }
@@ -427,7 +427,8 @@ struct NotchContentView: View {
     /// so it reserves the room too; a focus timer or meeting in it just leaves that room spare.
     private var ringPercent: Int? {
         guard [leftContent, rightContent].contains(where: { $0 == .ring || $0 == .agenda }), case .percentage(let value)? = collapsedRingContent else { return nil }
-        return min(max(value, 0), 100)
+        let readoutShowing = earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false
+        return EarLayout.visiblePercent(min(max(value, 0), 100), readoutShowing: readoutShowing)
     }
 
     private var earLabelGrowth: CGFloat {
@@ -444,36 +445,31 @@ struct NotchContentView: View {
         spriteContent(for: content, side: side)?.state.task == .waiting
     }
 
+    /// Once per new needs-you. Reduce Motion and Still hold the same beat as one still frame, then clear; no edge lingers.
     private func leakNeedsYouChanged(from old: Int, to new: Int) {
         let theme = ThemeStore.shared.resolved
         guard NotchNeedsYouLeak.isEnabled(theme) else { return }
-        guard NotchNeedsYouLeak.animates(theme, reduceMotion: accessibilityReduceMotion) else {
-            leakOpacity = NotchNeedsYouLeak.steadyOpacity(count: new, expanded: isExpanded)
-            return
-        }
         guard NotchNeedsYouLeak.shouldFire(previous: old, current: new, expanded: isExpanded) else { return }
+        let animates = NotchNeedsYouLeak.animates(theme, reduceMotion: accessibilityReduceMotion)
         let left = earShowsNeedsYou(leftContent, side: .left), right = earShowsNeedsYou(rightContent, side: .right)
         leakSide = left == right ? .both : (left ? .left : .right)
         leakGeneration += 1
         let generation = leakGeneration
         Task {
-            withAnimation(.easeOut(duration: 0.6)) { leakOpacity = 1 }
+            withAnimation(animates ? .easeOut(duration: 0.6) : nil) {
+                leakOpacity = animates ? 1 : NotchNeedsYouLeak.steadyOpacity(count: new, expanded: false)
+            }
             try? await Task.sleep(for: .seconds(0.6 + NotchNeedsYouLeak.hold))
             guard generation == leakGeneration else { return }
-            withAnimation(.easeInOut(duration: 1.2)) { leakOpacity = 0 }
+            withAnimation(animates ? .easeInOut(duration: 1.2) : nil) { leakOpacity = 0 }
         }
     }
 
-    /// Opening the panel cancels a running swell; Reduce Motion restores the steady edge on close.
+    /// Opening the panel cancels a running swell or still frame.
     private func settleLeakIfNeeded() {
-        let theme = ThemeStore.shared.resolved
-        guard NotchNeedsYouLeak.isEnabled(theme) else { return }
+        guard NotchNeedsYouLeak.isEnabled(ThemeStore.shared.resolved) else { return }
         leakGeneration += 1
-        if NotchNeedsYouLeak.animates(theme, reduceMotion: accessibilityReduceMotion) {
-            leakOpacity = 0
-        } else {
-            leakOpacity = NotchNeedsYouLeak.steadyOpacity(count: needsYouCount, expanded: isExpanded)
-        }
+        leakOpacity = 0
     }
 
     var body: some View {
@@ -945,7 +941,7 @@ struct NotchContentView: View {
 
     private func collapsedSpriteGesture(for content: NotchSlotContent, side: NotchSide) -> some Gesture {
         DragGesture(minimumDistance: 0)
-            .onChanged { _ in openFromSprite(content, side: side) }
+            .onEnded { if $0.isClick { openFromSprite(content, side: side) } }
     }
 
     private func openFromSprite(_ content: NotchSlotContent, side: NotchSide) {
@@ -981,9 +977,10 @@ struct NotchContentView: View {
                 .contentShape(Rectangle())
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 0)
-                        .onChanged { _ in openUsageFromRing() }
+                        .onEnded { if $0.isClick { openUsageFromRing() } }
                 )
                 .accessibilityAddTraits(.isButton)
+                .accessibilityHint(String(localized: "Opens usage"))
                 .accessibilityAction { openUsageFromRing() }
                 .scaleEffect(collapsedHeaderSpriteScale, anchor: .bottom)
                 .offset(x: ringOffsetX(side: side), y: collapsedUsageRingOffsetY)

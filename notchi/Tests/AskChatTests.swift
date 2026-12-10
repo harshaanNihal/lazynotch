@@ -108,6 +108,7 @@ final class AskChatTests: XCTestCase {
         store.runCustom()
         await waitForIdle(store)
         XCTAssertTrue(runner.recorded.isEmpty)
-        if case .failed = store.phase {} else { XCTFail("expected a syntax hint") }
+        XCTAssertNotNil(store.commandNote, "a usage hint, not a failure")
+        XCTAssertEqual(store.phase, .idle)
     }
 }

@@ -16,10 +16,10 @@ struct ApproveAllSafeButton: View {
                 trailing: {
                     Text(verbatim: "⇧⌘↩")
                         .panelFont(size: 10, weight: .medium)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
+                        .padding(.horizontal, 4 * panelScale)
+                        .padding(.vertical, 2 * panelScale)
                         .background {
-                            let chip = RoundedRectangle(cornerRadius: themedRadius(4), style: .continuous)
+                            let chip = RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
                             if light {
                                 chip.stroke(NightPalette.glowInk.opacity(0.4), lineWidth: 1)
                             } else {

@@ -15,8 +15,8 @@ struct QuestionActionRow: View {
     let holdProgress: CGFloat?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
+            HStack(alignment: .firstTextBaseline, spacing: 6 * panelScale) {
                 if let number {
                     Text("\(number)")
                         .panelFont(size: 10, weight: .semibold) { $0.monospacedDigit() }
@@ -45,7 +45,7 @@ struct QuestionActionRow: View {
                     .panelFont(size: 10)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(2)
-                    .padding(.leading, number == nil ? 0 : 17 * panelScale)
+                    .padding(.leading, number == nil ? 0 : 16 * panelScale)
             }
         }
         .contentShape(Rectangle())

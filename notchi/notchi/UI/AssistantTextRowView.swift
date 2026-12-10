@@ -15,12 +15,13 @@ struct AssistantTextRowView: View {
 
     @State private var isExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
     @State private var markerCenterY: CGFloat = 12.5
     private static let maxDisplayLength = 120
 
     var body: some View {
         rowContent(isNeoMirai: neoRail != nil)
-            .padding(.vertical, 4)
+            .padding(.vertical, 4 * panelScale)
             .contentShape(Rectangle())
             .onTapGesture(perform: toggleExpansion)
             // A Button would take the clicks that select text; focus plus Space or Return keeps the row reachable from the keyboard.
@@ -53,26 +54,27 @@ struct AssistantTextRowView: View {
     }
 
     private func rowContent(isNeoMirai: Bool) -> some View {
-        HStack(alignment: .top, spacing: isNeoMirai ? NeoRail.spacing : 8) {
+        HStack(alignment: .top, spacing: isNeoMirai ? NeoRail.spacing : 8 * panelScale) {
             if isNeoMirai {
                 Circle()
                     .fill(NightPalette.slate)
                     .frame(width: 5, height: 5)
                     .frame(width: NeoRail.gutterWidth)
                     .trackNeoRailMarkerCenter($markerCenterY)
-                    .padding(.top, 6)
+                    .padding(.top, 6 * panelScale)
             }
 
             // Swap instantly: both views start with the same text, so the default crossfade shows it doubled.
             if isExpanded {
                 MarkdownText(cleanedText)
+                    .textSelection(.enabled)
                     .transition(.identity)
             } else {
                 inlineMarkdownText
                     .transition(.identity)
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 8 * panelScale)
 
             if isTruncatable {
                 Image(systemName: "chevron.right")

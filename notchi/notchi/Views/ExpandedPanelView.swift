@@ -33,6 +33,8 @@ struct ExpandedPanelView: View {
     @Namespace private var hatchNamespace
     /// Bumped when the pointer enters the collision banner, so the two creatures it names hop.
     @State private var tetherHop = 0
+    /// Resolved off the main thread so `body` never stats the filesystem per render.
+    @State private var cachedRootsByCwd: [String: GitRoots] = [:]
 
     static let compactFeedMaxHeight: CGFloat = 320
 
@@ -218,9 +220,9 @@ struct ExpandedPanelView: View {
     }
 
     var body: some View {
-        // Built once per pass: each read sorts the sessions and walks their git roots.
+        // Built once per pass: git roots are resolved off-main-thread in `.task`.
         let roster = self.roster
-        let collisions = roster.activeCollisions
+        let collisions = roster.activeCollisions(rootsByCwd: cachedRootsByCwd)
         #if DEBUG
         // `NOTCHDECK_EMPTY=1` forces the empty Fleet over live sessions, for captures.
         let members = ProcessInfo.processInfo.environment["NOTCHDECK_EMPTY"] == "1" ? [] : roster.makeFlockMembers(collisions: collisions)
@@ -408,6 +410,23 @@ struct ExpandedPanelView: View {
         .onChange(of: selectedHooklessTarget) { _, target in
             if target == nil, selectedHooklessMemberId != nil {
                 selectedHooklessMemberId = nil
+            }
+        }
+        .task(id: sessionStore.sortedSessions.map(\.cwd)) {
+            let missing = Set(sessionStore.sortedSessions.map(\.cwd).filter { !$0.isEmpty && cachedRootsByCwd[$0] == nil })
+            guard !missing.isEmpty else { return }
+            let resolved = await Task.detached(priority: .utility) {
+                var map: [String: GitRoots] = [:]
+                for cwd in missing {
+                    if let roots = GitBranchReader.roots(forRepositoryAt: cwd) {
+                        map[cwd] = roots
+                    }
+                }
+                return map
+            }.value
+            guard !Task.isCancelled else { return }
+            for (cwd, roots) in resolved {
+                cachedRootsByCwd[cwd] = roots
             }
         }
     }

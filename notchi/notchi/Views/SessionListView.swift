@@ -7,11 +7,12 @@ struct SessionListView: View {
     @Binding var hoveredSessionId: String?
     let onSelectSession: (String) -> Void
     let onDeleteSession: (String) -> Void
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
-                VStack(spacing: 2) {
+                VStack(spacing: 2 * panelScale) {
                     let leadId = sessions.first { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) == .needsYou }?.id
                     ForEach(sessions) { session in
                         SessionRowView(
@@ -34,7 +35,7 @@ struct SessionListView: View {
                     }
                 }
             }
-            .frame(maxHeight: 200)
+            .frame(maxHeight: 200 * panelScale)
         }
     }
 }

@@ -32,7 +32,7 @@ struct ClaudeAccountSettingsView: View {
                         .frame(maxWidth: Self.nameFieldMaxWidth * panelScale)
                 }
 
-                SettingsRowView(icon: "paintpalette", title: "Color") {
+                SettingsRowView(icon: "paintpalette", title: "Colour") {
                     HStack(spacing: 2 * panelScale) {
                         ForEach(ClaudeAccountColor.allCases, id: \.self) { color in
                             swatch(color, isSelected: color == account.color, account: account)
@@ -113,24 +113,21 @@ struct ClaudeAccountSettingsView: View {
                     .panelFont(size: 10, weight: .semibold)
                     .foregroundColor(TerminalColors.secondaryText)
                 Spacer()
-                PanelPillButton(
+                PanelTextAction(
                     title: isCopied ? "Copied" : "Copy",
-                    systemImage: isCopied ? "checkmark" : "doc.on.doc",
+                    icon: isCopied ? "checkmark" : "doc.on.doc",
+                    role: .quiet,
+                    accessibilityLabel: accessibilityLabel,
                     action: { copyCommand(command) }
                 )
-                .accessibilityLabel(accessibilityLabel)
             }
 
             Text(verbatim: command)
-                .panelFont(size: 10, design: .monospaced)
+                .panelMachineText()
                 .foregroundColor(TerminalColors.primaryText)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, SettingsLayout.fieldHorizontalPadding)
-                .padding(.vertical, SettingsLayout.fieldVerticalPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(TerminalColors.subtleBackground)
-                .cornerRadius(themedRadius(6))
         }
     }
 
@@ -169,7 +166,7 @@ struct ClaudeAccountSettingsView: View {
                 .frame(width: 24 * panelScale, height: 24 * panelScale)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .help(color.displayName)
         .accessibilityLabel(color.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
