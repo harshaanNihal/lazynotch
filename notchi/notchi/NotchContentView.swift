@@ -317,7 +317,7 @@ struct NotchContentView: View {
     }
 
     private var collapsedRingContent: CollapsedRingContent? {
-        CollapsedRing.content(for: collapsedSpriteSession ?? activeSession, claude: usageService, codex: codexUsageService, devin: devinUsageService)
+        DebugEarHooks.ringContent ?? CollapsedRing.content(for: collapsedSpriteSession ?? activeSession, claude: usageService, codex: codexUsageService, devin: devinUsageService)
     }
 
     private var isCollapsedRingVisible: Bool {

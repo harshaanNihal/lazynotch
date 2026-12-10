@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         openPageFromLaunchEnvironment()
         previewGlowFromLaunchEnvironment()
+        DebugEarHooks.holdEarFromLaunchEnvironment()
     }
 
     private func previewGlowFromLaunchEnvironment() {

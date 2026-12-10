@@ -5,6 +5,6 @@ import SwiftUI
 extension View {
     func earText(isStatus: Bool, isNeedsYou: Bool = false) -> some View {
         panelFont(size: 10.5, weight: isNeedsYou ? .bold : isStatus ? .semibold : .medium) { $0.monospacedDigit() }
-            .tracking(isStatus ? 0.3 : 0)
+            .tracking(isStatus ? EarLayout.statusTracking : 0)
     }
 }
