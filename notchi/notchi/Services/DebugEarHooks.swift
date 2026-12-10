@@ -16,10 +16,27 @@ enum DebugEarHooks {
     static func holdEarFromLaunchEnvironment() {
         #if DEBUG
         let statuses: [String: EarReadout.Status] = ["needsYou": .needsYou, "done": .done, "failed": .failed]
+        seedWaitingAgentsForClosedNotch()
         guard let raw = ProcessInfo.processInfo.environment["NOTCHDECK_EAR"], let status = statuses[raw] else { return }
         for step in 0..<7 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1 + Double(step) * 3) {
                 EarReadoutController.shared.debugOffer(status)
+            }
+        }
+        #endif
+    }
+
+    /// `NOTCHDECK_DEMO=permissions` with no `NOTCHDECK_OPEN` route: the app delegate only seeds the demo agents when it opens a page,
+    /// so the closed notch seeds them here, one second after launch.
+    private static func seedWaitingAgentsForClosedNotch() {
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["NOTCHDECK_DEMO"] == "permissions", environment["NOTCHDECK_OPEN"] == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            SessionStore.shared.seedDemoPermissionRequests()
+            // `NOTCHDECK_DEMO_TASK=working` then sets the agents working, which is the "nobody needs you" closed notch.
+            if environment["NOTCHDECK_DEMO_TASK"] == "working" {
+                for session in SessionStore.shared.sessions.values { session.updateTask(.working) }
             }
         }
         #endif
