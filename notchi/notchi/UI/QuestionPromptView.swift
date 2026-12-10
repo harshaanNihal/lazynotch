@@ -18,7 +18,6 @@ struct QuestionPromptView: View {
     @State private var currentIndex = 0
     @State private var answers = QuestionAnswers()
     @State private var editingFreeTextQuestionIndex: Int?
-    @State private var hoveredOptionIndex: Int?
     @State private var pressedOptionIndex: Int?
     @State private var isSubmitting = false
     @State private var focusedFreeTextQuestionIndex: Int?
@@ -37,7 +36,6 @@ struct QuestionPromptView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     private var motionOff: Bool { reduceMotion || ThemeStore.shared.resolved.motion == .still }
     private var pressAnimation: Animation? { Motion.press(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion) }
-    private var hoverEase: Animation? { motionOff ? nil : .easeOut(duration: 0.12) }
 
     init(
         questions: [PendingQuestion],
@@ -115,11 +113,14 @@ struct QuestionPromptView: View {
                     .modifier(QuestionHintShake(animatableData: responseHintShakePhase))
             }
         }
-        .padding(10 * panelScale)
+        .padding(.leading, 14 * panelScale)
+        .padding(.vertical, 2 * panelScale)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TerminalColors.subtleBackground)
-        .clipShape(RoundedRectangle(cornerRadius: themedRadius(8)))
-        .padding(.vertical, 4)
+        // The needs-you rule frames the request in place of a card.
+        .overlay(alignment: .leading) {
+            Rectangle().fill(accentColor).frame(width: 2)
+        }
+        .padding(.vertical, 8)
         .onChange(of: questions.map(\.question)) {
             resetAnswerState()
         }
@@ -197,8 +198,7 @@ struct QuestionPromptView: View {
         HStack(spacing: 6) {
             if let header = current.header {
                 Text(header)
-                    .panelKicker()
-                    .foregroundColor(accentColor)
+                    .panelKicker(isNeedsYou: true)
             }
 
             if hasMultipleQuestions {
@@ -209,7 +209,7 @@ struct QuestionPromptView: View {
 
             Spacer()
 
-            riskChipView
+            riskLabelView
 
             if hasMultipleQuestions {
                 paginationControls
@@ -217,31 +217,27 @@ struct QuestionPromptView: View {
         }
     }
 
+    /// Plain text on the right of the kicker: fault red for danger, lime for read-only. No chip.
     @ViewBuilder
-    private var riskChipView: some View {
+    private var riskLabelView: some View {
         if let permissionRisk {
             switch permissionRisk.risk {
             case .safe:
-                riskChip(text: String(localized: "Read-only"), color: NightPalette.glowInk)
+                riskLabel(text: String(localized: "Read-only"), color: NightPalette.glowInk)
             case .danger:
-                riskChip(text: permissionRisk.reason, color: TerminalColors.red)
+                riskLabel(text: permissionRisk.reason, color: TerminalColors.red)
             case .review:
                 EmptyView()
             }
         }
     }
 
-    private func riskChip(text: String, color: Color) -> some View {
+    private func riskLabel(text: String, color: Color) -> some View {
         Text(text)
-            .panelFont(size: 10, weight: .medium)
+            .panelFont(size: 10, weight: .semibold)
             .foregroundColor(color)
             .lineLimit(1)
             .truncationMode(.tail)
-            .padding(.horizontal, 6 * panelScale)
-            .padding(.vertical, 2 * panelScale)
-            // On Daylight's card a 15% wash of the ink drops it to 3.9-4.1:1; 6% holds 4.5:1.
-            .background(color.opacity(ThemeStore.shared.resolved.colorScheme == .light ? 0.06 : 0.15))
-            .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
             .accessibilityLabel(text)
     }
 
@@ -318,7 +314,7 @@ struct QuestionPromptView: View {
     }
 
     private var optionsList: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        optionsLayout {
             ForEach(Array(current.options.enumerated()), id: \.offset) { index, option in
                 let isInteractive = onSubmitAnswers != nil
                 let isFreeTextOption = PendingQuestion.isFreeTextOptionLabel(option.label)
@@ -383,26 +379,17 @@ struct QuestionPromptView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func optionChrome(index: Int, isSelected: Bool, isPressed: Bool, holdProgress: CGFloat?, clearsPressOnExit: Bool) -> QuestionOptionChrome {
-        let isHovered = hoveredOptionIndex == index
-        return QuestionOptionChrome(
-            index: index,
-            style: QuestionOptionStyle(isHovered: isHovered, isSelected: isSelected, isPressed: isPressed, accent: accentColor, deepAccent: deepAccentColor),
-            sweepColor: accentColor,
-            holdProgress: holdProgress,
-            isHovered: isHovered,
-            isPressed: isPressed,
-            hoverEase: hoverEase,
-            pressAnimation: pressAnimation,
-            onHover: { isHovering in
-                if isHovering {
-                    hoveredOptionIndex = index
-                } else if hoveredOptionIndex == index {
-                    hoveredOptionIndex = nil
-                    if clearsPressOnExit { pressedOptionIndex = nil }
-                }
+    /// A permission request's Yes and No sit side by side; any other question lists its answers.
+    private func optionsLayout<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Group {
+            if isPermissionRequest {
+                HStack(alignment: .firstTextBaseline, spacing: 24 * panelScale) { content() }
+            } else {
+                VStack(alignment: .leading, spacing: 8 * panelScale) { content() }
             }
-        )
+        }
+        .padding(.top, 8 * panelScale)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func freeTextInputRow(
@@ -442,7 +429,11 @@ struct QuestionPromptView: View {
             .accessibilityLabel(String(localized: "Submit answer"))
             .disabled(!isSelected || isSubmitting)
         }
-        .modifier(optionChrome(index: index, isSelected: isSelected, isPressed: false, holdProgress: nil, clearsPressOnExit: false))
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, 5 * panelScale)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NightPalette.well)
+        .clipShape(RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous))
         .onAppear {
             focusedFreeTextQuestionIndex = questionIndex
         }
@@ -454,39 +445,30 @@ struct QuestionPromptView: View {
         isSelected: Bool = false,
         isPressed: Bool = false
     ) -> some View {
-        HStack(alignment: .center, spacing: 9) {
-            VStack(alignment: .leading, spacing: 2) {
-                // Display only: answers match the option's own label.
-                Text(armedIndex == index ? String(localized: "Click again to allow") : option.label)
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.primaryText)
-                if let description = option.description {
-                    Text(description)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .lineLimit(2)
-                }
-            }
+        QuestionActionRow(
+            number: isPermissionRequest ? nil : index + 1,
+            // Display only: answers match the option's own label.
+            title: armedIndex == index ? String(localized: "Click again to allow") : option.label,
+            description: option.description,
+            hint: actionHint(for: option.label),
+            role: option.label == PermissionRequestDecision.allowOnceLabel ? .needsYou : .normal,
+            holdProgress: holdingIndex == index ? holdProgress : nil
+        )
+        .opacity(isPressed ? 0.7 : 1)
+    }
 
-            if isGuardedAllow(option.label), !confirmsTwice {
-                Spacer(minLength: 8)
-                Text("Hold to allow")
-                    .panelFont(size: 10, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .lineLimit(1)
-                    .fixedSize()
-            } else if let shortcutSymbols = permissionShortcutSymbols(for: option.label) {
-                Spacer(minLength: 8)
-                HStack(spacing: 1) {
-                    ForEach(shortcutSymbols, id: \.self) { symbol in
-                        Image(systemName: symbol)
-                    }
-                }
-                .panelFont(size: 10, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
+    /// Yes: "Hold to allow · ⌘↩" when dangerous, "⌘↩" otherwise. No: "⌘⌫".
+    private func actionHint(for label: String) -> String? {
+        guard isPermissionRequest else { return nil }
+        if label == PermissionRequestDecision.allowOnceLabel {
+            if permissionRisk?.risk == .danger {
+                return confirmsTwice ? "⌘↩" : String(localized: "Hold to allow") + " · ⌘↩"
             }
+            return "⌘↩"
         }
-        .modifier(optionChrome(index: index, isSelected: isSelected, isPressed: isPressed, holdProgress: holdingIndex == index ? holdProgress : nil, clearsPressOnExit: true))
+        if label == PermissionRequestDecision.denyLabel { return "⌘⌫" }
+        if isGuardedAllow(label), !confirmsTwice { return String(localized: "Hold to allow") }
+        return nil
     }
 
     private func freeTextDescription(for questionIndex: Int) -> String {
@@ -685,7 +667,6 @@ struct QuestionPromptView: View {
     private func showQuestion(at index: Int) {
         disarm()
         currentIndex = min(max(0, index), questions.count - 1)
-        hoveredOptionIndex = nil
         pressedOptionIndex = nil
         focusedFreeTextQuestionIndex = editingFreeTextQuestionIndex == currentIndex ? currentIndex : nil
     }
@@ -696,7 +677,6 @@ struct QuestionPromptView: View {
         answers = QuestionAnswers()
         editingFreeTextQuestionIndex = nil
         focusedFreeTextQuestionIndex = nil
-        hoveredOptionIndex = nil
         pressedOptionIndex = nil
         isSubmitting = false
         submitFailed = false
@@ -733,21 +713,6 @@ struct QuestionPromptView: View {
     private var accentColor: Color {
         ThemeStore.shared.resolved.palette.needsYouInk
     }
-
-    private var deepAccentColor: Color {
-        NightPalette.needsYou
-    }
-
-    private func permissionShortcutSymbols(for optionLabel: String) -> [String]? {
-        guard isPermissionRequest else { return nil }
-        if optionLabel == PermissionRequestDecision.allowOnceLabel, permissionRisk?.risk != .danger {
-            return ["command", "return"]
-        }
-        if optionLabel == PermissionRequestDecision.denyLabel {
-            return ["command", "delete.left"]
-        }
-        return nil
-    }
 }
 
 private struct QuestionHintShake: GeometryEffect {
@@ -765,10 +730,10 @@ private struct QuestionHintShake: GeometryEffect {
     }
 }
 
-/// A permission request's question is a command, so it is machine text; any other question is prose.
+/// A permission request's question is a command, so it is the hero in SF Mono 16 (18px in the lab); any other question is prose.
 private struct QuestionTextRole: ViewModifier {
     let isCommand: Bool
     func body(content: Content) -> some View {
-        if isCommand { content.panelMachineText() } else { content.panelFont(size: 12, weight: .medium) }
+        if isCommand { content.panelFont(size: 16, weight: .medium, design: .monospaced) } else { content.panelFont(size: 12, weight: .medium) }
     }
 }
