@@ -283,8 +283,7 @@ private struct SessionFeedHeader: View {
             let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
             let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
             let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
-            Text([session.provider.displayName, session.projectName, shown].joined(separator: " · "))
-                .panelKicker()
+            PanelKickerLine(head: [session.provider.displayName, session.projectName].joined(separator: " · "), detail: " · " + shown)
                 .lineLimit(1)
         }
     }

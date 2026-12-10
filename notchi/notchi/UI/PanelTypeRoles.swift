@@ -71,3 +71,27 @@ struct PanelHeadline: View {
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).panelHeadline().accessibilityAddTraits(.isHeader) }
 }
+
+/// A kicker whose word part is uppercase and whose detail ("0m", "13h", "6d ago") keeps its case,
+/// so units can't read as millions or months.
+struct PanelKickerLine: View {
+    let head: String
+    var detail: String? = nil
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(head).panelKicker()
+            if let detail {
+                Text(detail)
+                    .panelFont(size: 10, weight: .semibold)
+                    .tracking(0.9)
+                    .monospacedDigit()
+                    .layoutPriority(1)
+            }
+        }
+        .foregroundColor(TerminalColors.secondaryText)
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(head + (detail ?? ""))
+    }
+}

@@ -143,10 +143,7 @@ private struct ClipRow: View {
                 .frame(width: 164 * panelScale)
 
             VStack(alignment: .leading, spacing: 6 * panelScale) {
-                Text(verbatim: "\(caption) · \(relativeTime)")
-                    .panelKicker()
-                    .monospacedDigit()
-                    .lineLimit(1)
+                PanelKickerLine(head: caption, detail: " · \(relativeTime)")
                 Text(verbatim: clip.name)
                     .panelMachineText()
                     .foregroundColor(isActive ? TerminalColors.primaryText : TerminalColors.secondaryText)
