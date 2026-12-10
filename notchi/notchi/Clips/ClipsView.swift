@@ -69,7 +69,6 @@ struct ClipsView: View {
 
     private func masthead(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Screenshots").panelKicker()
             PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: now)))
         }
         .padding(.horizontal, 6)

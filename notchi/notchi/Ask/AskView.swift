@@ -91,7 +91,6 @@ struct AskView: View {
     private var masthead: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isAgentLine ? "Agent task" : "Clipboard text").panelKicker()
                 PanelHeadline(isAgentLine ? String(localized: "Dispatch an agent") : String(localized: "Rewrite the clipboard"))
             }
             Spacer(minLength: 0)
