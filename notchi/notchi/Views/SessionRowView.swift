@@ -15,91 +15,93 @@ struct SessionRowView: View {
     @State private var isTrashHovered = false
 
     var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 10 * panelScale) {
-                // The row's creature, at the Focus pill's scale: it ties each row to its mood and strip column.
-                GlowPet(mood: mood, size: 12 * panelScale, onBand: false, mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion, compacting: session.task == .compacting)
-                    .accessibilityHidden(true)
+        HStack(spacing: 4 * panelScale) {
+            Button(action: onTap) {
+                HStack(spacing: 10 * panelScale) {
+                    // The row's creature, at the Focus pill's scale: it ties each row to its mood and strip column.
+                    GlowPet(mood: mood, size: 12 * panelScale, onBand: false, mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion, compacting: session.task == .compacting)
+                        .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2 * panelScale) {
-                    HStack(spacing: 6 * panelScale) {
-                        // The name is what the eye scans for; the prompt it was given steps back.
-                        Text(SessionStore.shared.displaySessionLabel(for: session))
-                            .panelFont(size: leads ? 16 : 12, weight: .semibold)
-                            .foregroundColor(TerminalColors.primaryText)
-                            .lineLimit(1)
-                            .layoutPriority(1)
-
-                        if let detail = session.codexTitle ?? session.lastUserPrompt {
-                            Text(detail.truncatedForPrompt())
-                                .panelFont(size: 12)
-                                .foregroundColor(TerminalColors.secondaryText)
+                    VStack(alignment: .leading, spacing: 2 * panelScale) {
+                        HStack(spacing: 6 * panelScale) {
+                            // The name is what the eye scans for; the prompt it was given steps back.
+                            Text(SessionStore.shared.displaySessionLabel(for: session))
+                                .panelFont(size: leads ? 16 : 12, weight: .semibold)
+                                .foregroundColor(TerminalColors.primaryText)
                                 .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
+                                .layoutPriority(1)
 
-                        if let account = badgeAccount {
-                            ClaudeAccountBadge(account: account)
-                        }
-                    }
-
-                    if mood == .needsYou {
-                        let layout = leads ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2 * panelScale)) : AnyLayout(HStackLayout(spacing: 6 * panelScale))
-                        layout {
-                            Text(PetMood.needsYou.label)
-                                .panelKicker(isNeedsYou: true)
-                                .foregroundColor(PetMood.needsYou.inkColor)
-                                .fixedSize()
-                            if let ask = needsYouAsk {
-                                Text(ask)
-                                    .panelMachineText()
-                                    .foregroundColor(PetMood.needsYou.inkColor)
+                            if let detail = session.codexTitle ?? session.lastUserPrompt {
+                                Text(detail.truncatedForPrompt())
+                                    .panelFont(size: 12)
+                                    .foregroundColor(TerminalColors.secondaryText)
+                                    .lineLimit(1)
                                     .truncationMode(.tail)
-                                    .lineLimit(leads ? 2 : 1)
+                            }
+
+                            if let account = badgeAccount {
+                                ClaudeAccountBadge(account: account)
                             }
                         }
-                        .lineLimit(leads ? 3 : 1)
-                        .accessibilityElement(children: .ignore)
-                    } else if let preview = session.activityPreview {
-                        Text(SetupState.abbreviatingHomeInText(preview))
-                            .panelMachineText()
-                            .foregroundColor(TerminalColors.dimmedText)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+
+                        if mood == .needsYou {
+                            let layout = leads ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2 * panelScale)) : AnyLayout(HStackLayout(spacing: 6 * panelScale))
+                            layout {
+                                Text(PetMood.needsYou.label)
+                                    .panelKicker(isNeedsYou: true)
+                                    .foregroundColor(PetMood.needsYou.inkColor)
+                                    .fixedSize()
+                                if let ask = needsYouAsk {
+                                    Text(ask)
+                                        .panelMachineText()
+                                        .foregroundColor(PetMood.needsYou.inkColor)
+                                        .truncationMode(.tail)
+                                        .lineLimit(leads ? 2 : 1)
+                                }
+                            }
+                            .lineLimit(leads ? 3 : 1)
+                            .accessibilityElement(children: .ignore)
+                        } else if let preview = session.activityPreview {
+                            Text(SetupState.abbreviatingHomeInText(preview))
+                                .panelMachineText()
+                                .foregroundColor(TerminalColors.dimmedText)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+
+                    if let contextTokens = session.contextTokens {
+                        ContextUsageBar(usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens))
                     }
                 }
-
-                Spacer()
-
-                if let contextTokens = session.contextTokens {
-                    ContextUsageBar(usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens))
-                }
-
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .panelFont(size: 11)
-                        .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
-                        .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0)
-                        .frame(width: 20 * panelScale, height: 20 * panelScale)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(String(localized: "Remove session"))
-                .accessibilityLabel(String(localized: "Remove session"))
-                .onHover { isTrashHovered = $0 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8 * panelScale)
-            .padding(.vertical, 4 * panelScale)
-            .contentShape(Rectangle())
-            .background(isSelected || isHovered ? TerminalColors.hoverBackground : Color.clear)
-            .cornerRadius(themedRadius(6))
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue(mood == .needsYou ? needsYouCaption : mood.label)
+            .accessibilityAction(named: String(localized: "Remove session"), onDelete)
+
+            Button(action: onDelete) {
+                Image(systemName: "trash")
+                    .panelFont(size: 11)
+                    .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
+                    .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0.35)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "Remove session"))
+            .accessibilityLabel(String(localized: "Remove session"))
+            .onHover { isTrashHovered = $0 }
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, 4 * panelScale)
+        .background(isSelected || isHovered ? TerminalColors.hoverBackground : Color.clear)
+        .cornerRadius(themedRadius(6))
         .onHover(perform: onHover)
-        .accessibilityLabel(title)
-        .accessibilityValue(mood == .needsYou ? needsYouCaption : mood.label)
-        .accessibilityAction(named: String(localized: "Remove session"), onDelete)
     }
 
     private var leads: Bool { isLead && mood == .needsYou }

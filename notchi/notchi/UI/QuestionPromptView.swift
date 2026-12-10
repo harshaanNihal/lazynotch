@@ -26,6 +26,8 @@ struct QuestionPromptView: View {
     @State private var holdingIndex: Int?
     @State private var holdProgress: CGFloat = 0
     @State private var holdTask: Task<Void, Never>?
+    @State private var holdStartedAt: Date?
+    @State private var didAbortHold = false
     @State private var keyUpMonitor: Any?
     /// The key holding the sweep, or nil when the pointer is.
     @State private var heldKeyCode: UInt16?
@@ -153,8 +155,12 @@ struct QuestionPromptView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
             guard isPermissionRequest,
-                  permissionRisk?.risk != .danger,
                   let index = current.options.firstIndex(where: { $0.label == PermissionRequestDecision.allowOnceLabel }) else {
+                return
+            }
+            if permissionRisk?.risk == .danger {
+                let hint = Self.allowHint(risk: .danger, confirmsTwice: confirmsTwice)
+                AccessibilityNotification.Announcement(hint).post()
                 return
             }
             selectOption(index: index)
@@ -177,7 +183,7 @@ struct QuestionPromptView: View {
         let showsAllReadOnly = !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty
         // ⌘↩ and ⌘⌫ already sit on the Yes and No rows, so the line only names the keys shown nowhere else.
         let hints: [(keys: String, label: String)] = [
-            ("⌘J", String(localized: "Terminal")),
+            ("⌘J", String(localized: "terminal")),
         ] + (showsAllReadOnly ? [("⇧⌘↩", String(localized: "all read-only"))] : [])
         return HStack(spacing: 6 * panelScale) {
             ForEach(Array(hints.enumerated()), id: \.offset) { index, hint in
@@ -306,11 +312,20 @@ struct QuestionPromptView: View {
         .accessibilityElement(children: .contain)
     }
 
+    @ViewBuilder
     private var questionText: some View {
-        Text(SetupState.abbreviatingHomeInText(current.question))
+        let text = Text(SetupState.abbreviatingHomeInText(current.question))
             .modifier(QuestionTextRole(isCommand: isPermissionRequest))
             .foregroundColor(TerminalColors.primaryText)
             .fixedSize(horizontal: false, vertical: true)
+        if isPermissionRequest && current.question.count > 180 {
+            ScrollView {
+                text.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 96 * panelScale)
+        } else {
+            text
+        }
     }
 
     private var optionsList: some View {
@@ -322,10 +337,12 @@ struct QuestionPromptView: View {
                 if isInteractive, !isFreeTextOption {
                     let isGuarded = isGuardedAllow(option.label)
                     Button {
-                        // A held row answers when its sweep fills; the click that ends the hold must not answer early.
+                        let aborted = didAbortHold
+                        didAbortHold = false
+                        // A held row answers when its sweep fills; keyboard activation or a quick tap falls back to two-step confirm.
                         if !isGuarded {
                             selectOption(index: index)
-                        } else if confirmsTwice {
+                        } else if confirmsTwice || !aborted {
                             confirmTwice(index)
                         }
                     } label: {
@@ -503,6 +520,10 @@ struct QuestionPromptView: View {
                 }
             }
             .onEnded { _ in
+                if let started = holdStartedAt, Date().timeIntervalSince(started) >= 0.18 {
+                    didAbortHold = true
+                }
+                holdStartedAt = nil
                 pressedOptionIndex = nil
             }
     }
@@ -526,6 +547,8 @@ struct QuestionPromptView: View {
         holdTask?.cancel()
         if holdingIndex != index { holdProgress = 0 }
         holdingIndex = index
+        holdStartedAt = Date()
+        didAbortHold = false
         let remaining = Self.holdDuration * (1 - holdProgress)
         withAnimation(.linear(duration: remaining)) { holdProgress = 1 }
         holdTask = Task { @MainActor in
@@ -693,6 +716,8 @@ struct QuestionPromptView: View {
         endHold()
         disarm()
         holdingIndex = nil
+        holdStartedAt = nil
+        didAbortHold = false
     }
 
     private func optionRow(

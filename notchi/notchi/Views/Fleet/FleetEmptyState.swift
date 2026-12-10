@@ -9,8 +9,9 @@ struct FleetEmptyState: View {
     let jarNamespace: Namespace.ID?
     let onOpenSettings: () -> Void
     @Environment(\.panelScale) private var panelScale
-    // Reading it parses each agent's config files, so it's checked on appear rather than per render.
+    // Reading it parses each agent's config files, so it runs off the main thread.
     @State private var hooksInstalled: Bool?
+    @State private var hooksCheckTask: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 8 * panelScale) {
@@ -64,7 +65,11 @@ struct FleetEmptyState: View {
         .frame(maxWidth: .infinity)
         .onAppear(perform: refreshHooksInstalled)
         // Forget it while hidden, so the next appearance doesn't morph from a stale title.
-        .onDisappear { hooksInstalled = nil }
+        .onDisappear {
+            hooksCheckTask?.cancel()
+            hooksCheckTask = nil
+            hooksInstalled = nil
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshHooksInstalled()
         }
@@ -74,6 +79,13 @@ struct FleetEmptyState: View {
     }
 
     private func refreshHooksInstalled() {
-        hooksInstalled = IntegrationCoordinator.shared.hasAnyInstalledHooks()
+        hooksCheckTask?.cancel()
+        hooksCheckTask = Task {
+            let installed = await Task.detached(priority: .utility) {
+                IntegrationCoordinator.shared.hasAnyInstalledHooks()
+            }.value
+            guard !Task.isCancelled else { return }
+            hooksInstalled = installed
+        }
     }
 }

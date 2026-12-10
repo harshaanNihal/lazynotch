@@ -67,6 +67,7 @@ struct AssistantTextRowView: View {
             // Swap instantly: both views start with the same text, so the default crossfade shows it doubled.
             if isExpanded {
                 MarkdownText(cleanedText)
+                    .textSelection(.enabled)
                     .transition(.identity)
             } else {
                 inlineMarkdownText

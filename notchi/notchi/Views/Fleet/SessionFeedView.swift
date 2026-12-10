@@ -265,6 +265,7 @@ private struct SessionFeedHeader: View {
     let sessionStore: SessionStore
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @Environment(\.panelScale) private var panelScale
+    @State private var isDiffHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
@@ -329,12 +330,16 @@ private struct SessionFeedHeader: View {
                 } label: {
                     Text(diffSummary.badgeText)
                         .panelMachineText()
+                        .underline(isDiffHovered)
                         .contentShape(diffBadgeShape)
                         .lineLimit(1)
                         .fixedSize()
                 }
                 .buttonStyle(.plain)
+                .onHover { isDiffHovered = $0 }
+                .help(String(localized: "Show repository in Finder"))
                 .accessibilityLabel(diffSummary.badgeText)
+                .accessibilityHint(String(localized: "Opens the repository folder in Finder"))
             }
 
             if session.provider == .claude, session.task == .idle, !session.isProcessing {

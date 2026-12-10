@@ -10,6 +10,7 @@ struct ActivityRowView: View {
     var body: some View {
         rowContent(isNeoMirai: neoRail != nil)
             .padding(.vertical, 4 * panelScale)
+            .accessibilityElement(children: .combine)
             .neoRailRow(
                 position: neoRail,
                 isFinished: event.status != .running,
@@ -66,7 +67,15 @@ struct ActivityRowView: View {
     private var toolName: some View {
         Text(event.tool ?? event.type)
             .panelKicker()
-            .accessibilityValue(event.status == .success ? String(localized: "Completed") : "")
+            .accessibilityValue(toolStatusAccessibilityValue)
+    }
+
+    private var toolStatusAccessibilityValue: String {
+        switch event.status {
+        case .running: String(localized: "Running")
+        case .success: String(localized: "Completed")
+        case .error: ""
+        }
     }
 
     private var statusLabel: some View {
@@ -101,6 +110,7 @@ struct AnswerRowView: View {
                 .truncationMode(.middle)
         }
         .padding(.vertical, 4 * panelScale)
+        .accessibilityElement(children: .combine)
         .neoRailRow(
             position: neoRail,
             isFinished: true,

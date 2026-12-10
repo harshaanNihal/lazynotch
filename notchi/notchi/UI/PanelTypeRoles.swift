@@ -57,7 +57,11 @@ struct PanelTypeModifier: ViewModifier {
             .font(PanelTypography.font(size: size, weight: role.weight, design: role.design))
             .tracking(role.tracking * size)
         switch role {
-        case .headline: return AnyView(base.foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink))
+        case .headline:
+            return AnyView(
+                base.monospacedDigit()
+                    .foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink)
+            )
         case .kicker:
             return AnyView(base.textCase(.uppercase).foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText))
         case .machine: return AnyView(base.foregroundStyle(TerminalColors.secondaryText))
