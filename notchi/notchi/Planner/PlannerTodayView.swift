@@ -150,10 +150,6 @@ struct PlannerTodayView: View {
                 }
             }
 
-            if store.calendarAccess == .granted {
-                tomorrowSection(now: now)
-            }
-
             switch store.remindersAccess {
             case .granted:
                 if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty {
@@ -179,6 +175,10 @@ struct PlannerTodayView: View {
                     privacyAnchor: "Privacy_Reminders"
                 )
                 .padding(.horizontal, 6)
+            }
+
+            if store.calendarAccess == .granted {
+                tomorrowSection(now: now)
             }
         }
     }
