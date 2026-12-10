@@ -72,6 +72,8 @@ final class PlannerStore {
     private(set) var calendarAccess: EventKitAccess
     private(set) var remindersAccess: EventKitAccess
     private(set) var events: [PlannerEvent] = []
+    /// Events starting tomorrow; `events` stays today-only.
+    private(set) var tomorrowEvents: [PlannerEvent] = []
     private(set) var tasks: [PlannerTask] = []
     /// Whether each reminder a Notes "→" line points at is completed; a deleted reminder has no entry.
     private(set) var linkedCompletion: [String: Bool] = [:]
@@ -98,7 +100,7 @@ final class PlannerStore {
             calendarAccess = .granted
             remindersAccess = .granted
             let now = Date()
-            events = Self.debugSampleEvents(now: now)
+            (events, tomorrowEvents) = TomorrowAgenda.split(events: Self.debugSampleEvents(now: now), now: now)
             tasks = Self.debugSampleTasks(now: now)
             return
         }
@@ -354,7 +356,7 @@ final class PlannerStore {
             calendarAccess = .granted
             remindersAccess = .granted
             let now = Date()
-            events = Self.debugSampleEvents(now: now)
+            (events, tomorrowEvents) = TomorrowAgenda.split(events: Self.debugSampleEvents(now: now), now: now)
             tasks = Self.debugSampleTasks(now: now)
             return
         }
@@ -363,7 +365,8 @@ final class PlannerStore {
         remindersAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .reminder))
 
         let now = Date()
-        events = calendarAccess == .granted ? await Task.detached { Self.fetchTodayEvents(now: now) }.value : []
+        let fetched = calendarAccess == .granted ? await Task.detached { Self.fetchEvents(now: now) }.value : []
+        (events, tomorrowEvents) = TomorrowAgenda.split(events: fetched, now: now)
 
         resolveLinkedReminders()
         guard remindersAccess == .granted else {
@@ -376,20 +379,25 @@ final class PlannerStore {
         tasks = Self.todayTasks(from: reminders, keeping: Array(completedTasks.values), now: now)
     }
 
-    private nonisolated static func fetchTodayEvents(now: Date) -> [PlannerEvent] {
+    /// Today and tomorrow, so a just-after-midnight call shows the evening before.
+    private nonisolated static func fetchEvents(now: Date) -> [PlannerEvent] {
         let eventStore = EKEventStore()
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: now)
-        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        guard let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: start),
+              let end = calendar.date(byAdding: .day, value: 1, to: tomorrowStart) else { return [] }
         let predicate = eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
         let events = eventStore.events(matching: predicate)
             .map { event in
                 let identifier = event.calendarItemIdentifier
+                let isTomorrow = event.startDate >= tomorrowStart
+                let dayStart = isTomorrow ? tomorrowStart : start
+                let dayEnd = isTomorrow ? end : tomorrowStart
                 let effectivelyAllDay = event.isAllDay || PlannerEvent.isImplicitAllDay(
                     start: event.startDate,
                     end: event.endDate,
-                    dayStart: start,
-                    dayEnd: end
+                    dayStart: dayStart,
+                    dayEnd: dayEnd
                 )
                 return PlannerEvent(
                     // Recurring occurrences share an identifier, so the start date keeps them distinct.
@@ -544,7 +552,26 @@ final class PlannerStore {
             calendar.date(bySettingHour: hour, minute: minute, second: 0, of: dayStart) ?? dayStart
         }
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(24 * 3600)
+        func tomorrow(_ id: String, _ title: String, _ hour: Int, _ minute: Int, minutes: Int) -> PlannerEvent {
+            let start = calendar.date(byAdding: .minute, value: hour * 60 + minute, to: dayEnd) ?? dayEnd
+            return PlannerEvent(
+                id: id, calendarItemIdentifier: id, title: title, start: start,
+                end: start.addingTimeInterval(TimeInterval(minutes * 60)), isAllDay: false, color: nil
+            )
+        }
+        let tomorrowEnd = calendar.date(byAdding: .day, value: 1, to: dayEnd) ?? dayEnd.addingTimeInterval(24 * 3600)
         return [
+            tomorrow("debug-sample-tomorrow-call", "Call with US team", 0, 0, minutes: 45),
+            tomorrow("debug-sample-tomorrow-standup", "Standup", 9, 30, minutes: 30),
+            PlannerEvent(
+                id: "debug-sample-tomorrow-allday",
+                calendarItemIdentifier: "debug-sample-tomorrow-allday",
+                title: "Public holiday",
+                start: dayEnd,
+                end: tomorrowEnd,
+                isAllDay: true,
+                color: nil
+            ),
             PlannerEvent(
                 id: "debug-sample-allday",
                 calendarItemIdentifier: "debug-sample-allday",
