@@ -62,6 +62,8 @@ struct PanelPageTabs: View {
                 selection: Binding(get: { selection }, set: onSelect),
                 size: .top
             )
+            .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 8)
             if selection == nil, let headline {
                 Text(headline)
                     .panelHeadline(isNeedsYou: headlineNeedsYou)
