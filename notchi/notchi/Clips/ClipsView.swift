@@ -10,7 +10,13 @@ struct ClipsView: View {
     @AppStorage(AppSettings.clipsLayoutKey) private var layoutRaw = ClipsLayout.list.rawValue
     @Environment(\.panelScale) private var panelScale
 
-    private var layout: ClipsLayout { ClipsLayout(rawValue: layoutRaw) ?? .list }
+    private var layout: ClipsLayout {
+        #if DEBUG
+        // `NOTCHDECK_CLIPS_LAYOUT=grid` forces a layout for captures without touching defaults.
+        if let forced = ProcessInfo.processInfo.environment["NOTCHDECK_CLIPS_LAYOUT"].flatMap(ClipsLayout.init(rawValue:)) { return forced }
+        #endif
+        return ClipsLayout(rawValue: layoutRaw) ?? .list
+    }
 
     /// "3 screens today", else what is true instead, so the page always says its state.
     static func headline(total: Int, today: Int) -> String {

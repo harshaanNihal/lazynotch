@@ -253,7 +253,7 @@ struct QuestionPromptView: View {
                 Image(systemName: "chevron.left")
                     .panelFont(size: 9, weight: .semibold)
                     .foregroundColor(currentIndex > 0 ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                    .frame(width: 20 * panelScale, height: 20 * panelScale)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -264,7 +264,7 @@ struct QuestionPromptView: View {
                 Image(systemName: "chevron.right")
                     .panelFont(size: 9, weight: .semibold)
                     .foregroundColor(currentIndex < questions.count - 1 ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                    .frame(width: 20 * panelScale, height: 20 * panelScale)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -447,7 +447,8 @@ struct QuestionPromptView: View {
                 Image(systemName: "arrow.turn.down.left")
                     .panelFont(size: 9, weight: .semibold)
                     .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.dimmedText)
-                    .frame(width: 20 * panelScale, height: 20 * panelScale)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Submit answer"))

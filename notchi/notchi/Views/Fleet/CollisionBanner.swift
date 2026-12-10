@@ -42,7 +42,7 @@ struct CollisionBanner: View {
                     Image(systemName: "ellipsis")
                         .panelIcon(size: 10, weight: .semibold)
                         .foregroundColor(TerminalColors.secondaryText)
-                        .frame(width: 20 * panelScale, height: 20 * panelScale)
+                        .frame(width: 24 * panelScale, height: 24 * panelScale)
                         .contentShape(Rectangle())
                 }
                 .menuStyle(.borderlessButton)

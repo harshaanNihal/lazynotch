@@ -20,17 +20,16 @@ struct AgentReplyField: View {
                 Image(systemName: "arrow.up")
                     .panelIcon(size: 11, weight: .bold)
                     .foregroundColor(text.isEmpty ? NightPalette.slate : NightPalette.glowInk)
-                    .frame(width: 22 * panelScale, height: 22 * panelScale)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .disabled(text.isEmpty)
             .accessibilityLabel(String(localized: "Send to agent"))
         }
-        .padding(.vertical, 6 * panelScale)
-        .overlay(alignment: .top) {
-            Rectangle().fill(NightPalette.slateDeep).frame(height: 1).accessibilityHidden(true)
-        }
+        // Space, not a rule, sets it off from the feed.
+        .padding(.top, 4 * panelScale)
+        .padding(.bottom, 6 * panelScale)
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             isFocused = true
         }

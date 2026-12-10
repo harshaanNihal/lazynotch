@@ -226,7 +226,7 @@ private struct FolderChip: View {
                     isOpen = false
                 }
             }
-            if !sessions.isEmpty || !recent.isEmpty { Divider().padding(.vertical, 4 * panelScale) }
+            if !sessions.isEmpty || !recent.isEmpty { Color.clear.frame(height: 6 * panelScale) }
             FolderRow(path: String(localized: "Choose folder…"), isPath: false, mood: nil) {
                 isOpen = false
                 chooseFolder()

@@ -34,8 +34,9 @@ struct QuietTabs<ID: Hashable>: View {
                     selection = item.id
                 }
             }
-            Spacer(minLength: 0)
         }
+        // Not a trailing Spacer: it would add one more gap, so a fixedSize switch stopped short of the page margin.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: selection)
         .accessibilityElement(children: .contain)
     }

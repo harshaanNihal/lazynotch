@@ -40,7 +40,7 @@ struct SetupView: View {
                 steps
             }
             .scrollIndicators(.automatic)
-            // Connect and Skip stay in view: a quiet footer under a hairline, no well.
+            // Connect and Skip stay in view: a quiet footer, no rule or well.
             if !didConnect {
                 actionButtons
                     .padding(.leading, (14 + 26) * panelScale)
