@@ -61,11 +61,6 @@ struct AssistantTextRowView: View {
                     .frame(width: NeoRail.gutterWidth)
                     .trackNeoRailMarkerCenter($markerCenterY)
                     .padding(.top, 6)
-            } else {
-                Circle()
-                    .fill(NightPalette.slate)
-                    .frame(width: 5, height: 5)
-                    .padding(.top, 6)
             }
 
             // Swap instantly: both views start with the same text, so the default crossfade shows it doubled.
@@ -91,6 +86,7 @@ struct AssistantTextRowView: View {
     private var inlineMarkdownText: some View {
         Text(FileChipText.inlineAttributed(truncatedText))
             .panelFont(size: 13)
+            .lineSpacing(2)
             .foregroundColor(TerminalColors.primaryText)
             .lineLimit(2)
             .multilineTextAlignment(.leading)

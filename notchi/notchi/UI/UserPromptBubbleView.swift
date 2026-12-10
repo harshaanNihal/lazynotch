@@ -20,9 +20,8 @@ struct UserPromptBubbleView: View {
 
     private static let collapsedLineLimit = 3
     private static let fontSize: CGFloat = 13
-    private static let horizontalPadding: CGFloat = 14
+    private static let horizontalPadding: CGFloat = 12
     private static let previewPadding: CGFloat = 8
-    private var bubbleShape: RoundedRectangle { RoundedRectangle(cornerRadius: themedRadius(18)) }
 
     var body: some View {
         let displayedPrompt = displayedAttributed
@@ -77,16 +76,17 @@ struct UserPromptBubbleView: View {
             }
         }
         .panelFont(size: Self.fontSize)
-        .foregroundColor(ThemeStore.shared.resolved.palette.promptBubbleInk)
-        // Links default to the accent blue, which vanishes on the blue bubble.
+        .foregroundColor(TerminalColors.secondaryText)
         .tint(TerminalColors.bubbleLink)
-        .padding(.horizontal, Self.horizontalPadding)
-        .padding(.vertical, 10)
-        .background(bubbleShape.fill(ThemeStore.shared.resolved.palette.promptBubbleFill))
+        .padding(.leading, Self.horizontalPadding)
+        .padding(.vertical, 2)
+        .overlay(alignment: .leading) {
+            Rectangle().fill(NightPalette.slateDeep).frame(width: 2).accessibilityHidden(true)
+        }
         // lineLimit isn't animatable: the text jumps to full height while the frame animates,
-        // so clip to the animating frame to keep the overflow from painting outside the bubble.
-        .clipShape(bubbleShape)
-        .contentShape(bubbleShape)
+        // so clip to the animating frame to keep the overflow from painting outside the row.
+        .clipped()
+        .contentShape(Rectangle())
         .onTapGesture(perform: toggleExpansion)
         .focusable()
         .onKeyPress(keys: [.space, .return]) { _ in
@@ -96,7 +96,7 @@ struct UserPromptBubbleView: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
         .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand"), toggleExpansion)
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
@@ -138,7 +138,7 @@ struct UserPromptBubbleView: View {
         FileChipText.render(
             attributed: attributed,
             surface: .userBubble,
-            baseColor: ThemeStore.shared.resolved.palette.promptBubbleInk,
+            baseColor: TerminalColors.secondaryText,
             fontSize: Self.fontSize,
             fontScale: fontScale,
             hoveredLink: hoveredLink

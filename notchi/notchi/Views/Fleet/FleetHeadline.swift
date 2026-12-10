@@ -13,6 +13,12 @@ enum FleetHeadline: Equatable {
         self = needing > 0 ? .needYou(needing) : busy > 0 ? .atWork(busy) : .quiet
     }
 
+    /// Amber while any agent needs you (the needs-you token), ink otherwise.
+    var isNeedsYou: Bool {
+        if case .needYou = self { return true }
+        return false
+    }
+
     /// Plural forms live in the String Catalog.
     var text: String {
         switch self {

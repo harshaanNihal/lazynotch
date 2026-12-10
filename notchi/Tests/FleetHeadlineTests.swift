@@ -24,3 +24,11 @@ final class FleetHeadlineTests: XCTestCase {
         XCTAssertEqual(FleetHeadline.quiet.text, "All quiet")
     }
 }
+
+final class FleetHeadlineColourTests: XCTestCase {
+    func testOnlyNeedsYouIsAmber() {
+        XCTAssertTrue(FleetHeadline.needYou(1).isNeedsYou)
+        XCTAssertFalse(FleetHeadline.atWork(3).isNeedsYou)
+        XCTAssertFalse(FleetHeadline.quiet.isNeedsYou)
+    }
+}
