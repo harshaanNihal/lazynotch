@@ -37,33 +37,11 @@ struct AskView: View {
                 AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
                 AskResultArea(store: store, onSaveChip: saveChip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                composer
             } else {
+                // Dispatch has no workspace, so the composer sits right under the headline.
+                composer
                 Spacer(minLength: 0)
-            }
-            // At the bottom, like a chat, so a follow-up goes right under the reply it changes.
-            VStack(alignment: .leading, spacing: 3 * panelScale) {
-                PanelHairline()
-                instructionField
-                if isAgentLine {
-                    DispatchControls()
-                        .padding(.top, 3 * panelScale)
-                        .padding(.horizontal, 6)
-                } else if let note = store.commandNote {
-                    Text(note)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.secondaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
-                } else {
-                    // Commands are typed as written, so they read as machine text.
-                    Text(RewriteCommand.hint(canDispatch: canDispatch))
-                        .panelFont(size: 10, design: .monospaced)
-                        .foregroundColor(TerminalColors.dimmedText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
-                }
             }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isAgentLine)
@@ -82,6 +60,29 @@ struct AskView: View {
         .onChange(of: store.instruction) {
             store.commandNote = nil
             if canDispatch { store.switchToAgentModeIfPrefixed() }
+        }
+    }
+
+    /// At the bottom of Rewrite, like a chat, so a follow-up goes right under the reply it changes.
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: 3 * panelScale) {
+            PanelHairline()
+            instructionField
+            if isAgentLine {
+                DispatchControls()
+                    .padding(.top, 3 * panelScale)
+                    .padding(.horizontal, 6)
+            } else if let note = store.commandNote {
+                Text(note)
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+            } else {
+                CommandHint(text: RewriteCommand.hint(canDispatch: canDispatch))
+                    .padding(.horizontal, 6)
+            }
         }
     }
 
@@ -726,5 +727,26 @@ private struct AskReplyCard: View {
         } else {
             Circle().fill(NightPalette.glowInk).frame(width: 5 * panelScale, height: 5 * panelScale)
         }
+    }
+}
+
+/// Commands are typed as written, so they read as machine text. One line: the last command drops before any wraps.
+private struct CommandHint: View {
+    let text: String
+
+    var body: some View {
+        let commands = text.components(separatedBy: "  ·  ")
+        ViewThatFits(in: .horizontal) {
+            ForEach((1...commands.count).reversed(), id: \.self) { count in
+                line(commands.prefix(count).joined(separator: "  ·  "))
+            }
+        }
+    }
+
+    private func line(_ string: String) -> some View {
+        Text(string)
+            .panelFont(size: 10, design: .monospaced)
+            .foregroundColor(TerminalColors.dimmedText)
+            .lineLimit(1)
     }
 }
