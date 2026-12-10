@@ -27,6 +27,8 @@ struct SettingsGeneralView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            SettingsKicker("Keyboard shortcuts")
+
             SettingsRowView(icon: "keyboard", title: "Toggle panel") {
                 ShortcutRecorderView(
                     title: "Toggle panel",
@@ -64,6 +66,8 @@ struct SettingsGeneralView: View {
 
             if let shortcutConflict { SettingsHint(shortcutConflict) }
 
+            SettingsKicker("Panel")
+
             SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", hint: "Only when Next agent waiting opened the panel.", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
 
             SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show keys on request cards", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
@@ -89,11 +93,9 @@ struct SettingsGeneralView: View {
 
             ScreenPickerRow(screenSelector: ScreenSelector.shared)
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
-
             SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            SettingsKicker("Sections")
             SectionDeckPreview()
 
             SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
@@ -117,7 +119,7 @@ struct SettingsGeneralView: View {
                 SectionServices.hooklessChanged()
             })
 
-            Color.clear.frame(height: SettingsLayout.sectionSpacing)
+            SettingsKicker("System")
 
             SettingsToggleRow(icon: "power", title: "Launch at login", isOn: launchAtLogin, action: toggleLaunchAtLogin)
             if let launchAtLoginError { SettingsHint(LocalizedStringKey(launchAtLoginError)) }
