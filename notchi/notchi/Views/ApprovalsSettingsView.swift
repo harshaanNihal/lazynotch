@@ -18,8 +18,8 @@ struct ApprovalsSettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             HStack(spacing: 8) {
                 Text("Recent permission decisions")
-                    .panelFont(size: 11)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelKicker()
+                    .accessibilityAddTraits(.isHeader)
 
                 Spacer()
 

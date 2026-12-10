@@ -118,6 +118,19 @@ struct ToggleSwitch: View {
 }
 
 /// A short note under a settings row, left-aligned with the row's title text.
+/// A group label inside a settings page: the kicker role with the header trait.
+struct SettingsKicker: View {
+    let title: LocalizedStringKey
+    init(_ title: LocalizedStringKey) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .panelKicker()
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, SettingsLayout.sectionSpacing)
+    }
+}
+
 struct SettingsHint: View {
     let text: LocalizedStringKey
     @Environment(\.panelScale) private var panelScale

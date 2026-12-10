@@ -117,7 +117,7 @@ struct PanelSettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             if let title = subScreenTitle(screen) {
                 VStack(alignment: .leading, spacing: 2 * panelScale) {
-                    if let group = Self.groupKicker(screen) {
+                    if let group = Self.groupName(screen) {
                         Text(group).panelKicker().accessibilityHidden(true)
                     }
                     PanelHeadline(title)
@@ -152,7 +152,7 @@ struct PanelSettingsView: View {
     }
 
     /// The index group a page lives under; sub-pages repeat it above their headline.
-    private static func groupKicker(_ screen: SettingsScreen) -> LocalizedStringKey? {
+    private static func groupName(_ screen: SettingsScreen) -> LocalizedStringKey? {
         switch screen {
         case .general, .appearance, .alerts, .themes: "Notchfly"
         case .localServices, .approvals, .privacy: "Agents & data"
@@ -189,15 +189,15 @@ struct PanelSettingsView: View {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                     PanelHeadline(String(localized: "Settings"))
                         .padding(.top, 4 * panelScale)
-                    groupKicker("Notchfly")
+                    SettingsKicker("Notchfly")
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
-                    groupKicker("Agents & data")
+                    SettingsKicker("Agents & data")
                     navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What Notchfly touches", screen: .privacy)
-                    groupKicker("Status")
+                    SettingsKicker("Status")
                     integrationsSection
                 }
             }
@@ -207,13 +207,6 @@ struct PanelSettingsView: View {
             footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func groupKicker(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .panelKicker()
-            .accessibilityAddTraits(.isHeader)
-            .padding(.top, SettingsLayout.sectionSpacing)
     }
 
     private func navigationRow(icon: String, title: LocalizedStringKey, screen: SettingsScreen) -> some View {
