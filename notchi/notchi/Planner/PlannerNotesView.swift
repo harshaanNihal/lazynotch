@@ -23,6 +23,7 @@ struct PlannerNotesView: View {
                 font: resolved.typography.nsFont(size: 13 * PanelTypography.fontScale(panelScale: panelScale)),
                 textColor: NSColor(TerminalColors.primaryText),
                 linkColor: NSColor(TerminalColors.secondaryText),
+                isLightAppearance: ChartPalette.isLight(resolved.palette),
                 accessibilityLabel: String(localized: "Notes"),
                 onCommandReturn: convertLineToTask,
                 onSendLine: sendLineToAgent,

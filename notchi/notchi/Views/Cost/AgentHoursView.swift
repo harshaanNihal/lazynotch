@@ -180,6 +180,13 @@ struct AgentHoursView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: totalGridHeight)
+            .overlay {
+                if gridFocused {
+                    RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
+                        .strokeBorder(NightPalette.ink.opacity(0.45), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
             .contentShape(Rectangle())
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { gridSize = $0 }
             .onContinuousHover { phase in

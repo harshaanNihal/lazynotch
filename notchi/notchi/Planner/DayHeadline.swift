@@ -13,13 +13,14 @@ nonisolated enum DayHeadline: Equatable {
 
     static let countdownLimit: TimeInterval = 60 * 60
 
-    static func resolve(events: [PlannerEvent], now: Date) -> DayHeadline {
-        let timed = events.filter { !$0.isAllDay && $0.end > now }
-        if let current = timed.filter({ $0.start <= now }).min(by: { $0.start < $1.start }) {
+    static func resolve(events: [PlannerEvent], now: Date, calendar: Calendar = .current) -> DayHeadline {
+        let timedEvents = events.filter { !$0.isEffectivelyAllDay(on: now, calendar: calendar) }
+        let activeOrUpcoming = timedEvents.filter { $0.end > now }
+        if let current = activeOrUpcoming.filter({ $0.start <= now }).min(by: { $0.start < $1.start }) {
             return .now(title: current.title)
         }
-        guard let next = timed.min(by: { $0.start < $1.start }) else {
-            return events.contains { !$0.isAllDay } ? .finished : .clear
+        guard let next = activeOrUpcoming.min(by: { $0.start < $1.start }) else {
+            return timedEvents.isEmpty ? .clear : .finished
         }
         let seconds = next.start.timeIntervalSince(now)
         guard seconds <= countdownLimit else { return .later(title: next.title, start: next.start) }

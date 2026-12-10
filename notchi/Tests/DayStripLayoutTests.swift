@@ -47,7 +47,7 @@ final class DayStripLayoutTests: XCTestCase {
         )
     }
 
-    func testWindowDefaultsToNineToEighteenAndWidensForEarlyOrLateItems() {
+    func testWindowSpansFullDayWithSixHourlyAxisTicksAndExcludesAllDayItems() {
         let now = date(hour: 12)
         let normal = DayStripLayout.make(
             events: [event("1", "Standup", start: date(hour: 10), end: date(hour: 10, minute: 30))],
@@ -56,17 +56,21 @@ final class DayStripLayoutTests: XCTestCase {
             calendar: calendar,
             width: 300
         )
-        XCTAssertEqual(normal.window.start, date(hour: 9))
-        XCTAssertEqual(normal.window.end, date(hour: 18))
-        XCTAssertEqual(normal.startLabel, "09:00")
-        XCTAssertEqual(normal.endLabel, "18:00")
+        XCTAssertEqual(normal.window.start, date(hour: 0))
+        XCTAssertEqual(normal.window.end, date(hour: 0, day: 10))
+        XCTAssertEqual(normal.startLabel, "00:00")
+        XCTAssertEqual(normal.endLabel, "24:00")
+        XCTAssertEqual(normal.hourTicks.map(\.hour), [6, 12, 18, 24])
+        XCTAssertEqual(normal.hourTicks.map(\.label), ["06", "12", "18", "24"])
         XCTAssertEqual(normal.nowLabel, "now · 12:00")
 
-        let widened = DayStripLayout.make(
+        let filtered = DayStripLayout.make(
             events: [
                 event("early", "Early Sync", start: date(hour: 6, minute: 30), end: date(hour: 7, minute: 15)),
                 event("late", "Late Deploy", start: date(hour: 20, minute: 30), end: date(hour: 21, minute: 15)),
                 event("allday", "Conference", start: date(hour: 0), end: date(hour: 0, day: 10), isAllDay: true),
+                event("midnight", "GAIL: Earned Media Talk", start: date(hour: 0), end: date(hour: 0), isAllDay: false),
+                event("fullspan", "Offsite", start: date(hour: 0), end: date(hour: 0, day: 10), isAllDay: false),
             ],
             reminders: [
                 reminder("r1", "Milk", due: date(hour: 22, minute: 10)),
@@ -79,12 +83,19 @@ final class DayStripLayoutTests: XCTestCase {
             width: 300
         )
 
-        XCTAssertEqual(widened.window.start, date(hour: 6))
-        XCTAssertEqual(widened.window.end, date(hour: 23))
-        XCTAssertEqual(widened.startLabel, "06:00")
-        XCTAssertEqual(widened.endLabel, "23:00")
-        XCTAssertEqual(widened.eventSpans.count, 2)
-        XCTAssertEqual(widened.reminderTicks.map(\.id), ["r1"])
+        XCTAssertEqual(filtered.window.start, date(hour: 0))
+        XCTAssertEqual(filtered.window.end, date(hour: 0, day: 10))
+        XCTAssertEqual(filtered.eventSpans.map(\.id), ["early", "late"])
+        XCTAssertEqual(filtered.reminderTicks.map(\.id), ["r1"])
+        XCTAssertFalse(DayStripLayout.hasTimedItems(
+            events: [
+                event("allday", "Conference", start: date(hour: 0), end: date(hour: 0, day: 10), isAllDay: true),
+                event("midnight", "GAIL: Earned Media Talk", start: date(hour: 0), end: date(hour: 0), isAllDay: false),
+            ],
+            reminders: [reminder("r4", "DateOnly", due: date(hour: 0), dueHasTime: false)],
+            now: now,
+            calendar: calendar
+        ))
     }
 
     func testTimeToPositionMathsMapsAndClampsLinearly() {
@@ -152,7 +163,7 @@ final class DayStripLayoutTests: XCTestCase {
 
     func testOverlappingEventsKeepExactXRangesAndAssignSeparateLanes() {
         let now = date(hour: 9)
-        let width: CGFloat = 180 // 09:00-18:00 = 9h => 20pt per hour
+        let width: CGFloat = 240 // 00:00-24:00 = 24h => 10pt per hour
         let layout = DayStripLayout.make(
             events: [
                 event("a", "Design", start: date(hour: 10), end: date(hour: 12)),
@@ -173,10 +184,10 @@ final class DayStripLayoutTests: XCTestCase {
         let c = layout.eventSpans[2]
         let d = layout.eventSpans[3]
 
-        XCTAssertEqual(a.xRange.lowerBound, 20, accuracy: 0.01)
-        XCTAssertEqual(a.xRange.upperBound, 60, accuracy: 0.01)
-        XCTAssertEqual(b.xRange.lowerBound, 40, accuracy: 0.01)
-        XCTAssertEqual(b.xRange.upperBound, 80, accuracy: 0.01)
+        XCTAssertEqual(a.xRange.lowerBound, 100, accuracy: 0.01)
+        XCTAssertEqual(a.xRange.upperBound, 120, accuracy: 0.01)
+        XCTAssertEqual(b.xRange.lowerBound, 110, accuracy: 0.01)
+        XCTAssertEqual(b.xRange.upperBound, 130, accuracy: 0.01)
 
         XCTAssertEqual(a.lane, 0)
         XCTAssertEqual(b.lane, 1)
@@ -190,37 +201,27 @@ final class DayStripLayoutTests: XCTestCase {
         XCTAssertEqual(d.laneCount, 1)
     }
 
-    func testNowOutsideWindowProducesNilNowXAndNilNowLabel() {
+    func testNowOutsideDayProducesNilNowXAndNilNowLabel() {
         let events = [event("1", "Standup", start: date(hour: 10), end: date(hour: 10, minute: 30))]
 
-        let earlyNow = DayStripLayout.make(
+        let yesterdayNow = DayStripLayout.make(
             events: events,
             reminders: [],
             now: date(hour: 7, minute: 30),
             calendar: calendar,
-            width: 180
+            width: 240
         )
-        XCTAssertNil(earlyNow.nowX)
-        XCTAssertNil(earlyNow.nowLabel)
-
-        let lateNow = DayStripLayout.make(
-            events: events,
-            reminders: [],
-            now: date(hour: 20, minute: 1),
-            calendar: calendar,
-            width: 180
-        )
-        XCTAssertNil(lateNow.nowX)
-        XCTAssertNil(lateNow.nowLabel)
+        XCTAssertEqual(yesterdayNow.nowX ?? -1, 75, accuracy: 0.01)
+        XCTAssertEqual(yesterdayNow.nowLabel, "now · 07:30")
 
         let insideNow = DayStripLayout.make(
             events: events,
             reminders: [],
             now: date(hour: 13, minute: 30),
             calendar: calendar,
-            width: 180
+            width: 240
         )
-        XCTAssertEqual(insideNow.nowX ?? -1, 90, accuracy: 0.01)
+        XCTAssertEqual(insideNow.nowX ?? -1, 135, accuracy: 0.01)
         XCTAssertEqual(insideNow.nowLabel, "now · 13:30")
     }
 
@@ -265,12 +266,12 @@ final class DayStripLayoutTests: XCTestCase {
     func testClosingGapRunsFromNowToTheNextEventWithinFifteenMinutes() {
         let standup = event("1", "Standup", start: date(hour: 10, minute: 12), end: date(hour: 10, minute: 30))
         func layout(at now: Date) -> DayStripLayout {
-            DayStripLayout.make(events: [standup], reminders: [], now: now, calendar: calendar, width: 180)
+            DayStripLayout.make(events: [standup], reminders: [], now: now, calendar: calendar, width: 240)
         }
 
         let gap = layout(at: date(hour: 10, minute: 0)).closingGap
-        XCTAssertEqual(gap?.lowerBound ?? -1, 20, accuracy: 0.01)
-        XCTAssertEqual(gap?.upperBound ?? -1, 24, accuracy: 0.01)
+        XCTAssertEqual(gap?.lowerBound ?? -1, 100, accuracy: 0.01)
+        XCTAssertEqual(gap?.upperBound ?? -1, 102, accuracy: 0.01)
         XCTAssertNil(layout(at: date(hour: 9, minute: 40)).closingGap)
         XCTAssertNil(layout(at: date(hour: 10, minute: 15)).closingGap)
     }
@@ -278,10 +279,10 @@ final class DayStripLayoutTests: XCTestCase {
     func testScrubReadsTimeAndEventUnderPointer() {
         let standup = event("1", "Standup", start: date(hour: 10, minute: 0), end: date(hour: 10, minute: 30))
         let layout = DayStripLayout.make(
-            events: [standup], reminders: [], now: date(hour: 9), calendar: calendar, width: 180
+            events: [standup], reminders: [], now: date(hour: 9), calendar: calendar, width: 240
         )
-        XCTAssertEqual(layout.date(atFraction: 0.5), date(hour: 13, minute: 30))
-        XCTAssertEqual(layout.date(atFraction: 2), date(hour: 18))
+        XCTAssertEqual(layout.date(atFraction: 0.5), date(hour: 12, minute: 0))
+        XCTAssertEqual(layout.date(atFraction: 2), date(hour: 0, day: 10))
         XCTAssertEqual(layout.eventTitle(at: date(hour: 10, minute: 10)), "Standup")
         XCTAssertNil(layout.eventTitle(at: date(hour: 10, minute: 30)))
     }
@@ -292,10 +293,10 @@ final class DayStripLayoutTests: XCTestCase {
             reminders: [reminder("r1", "Reply", due: date(hour: 11, minute: 30))],
             now: date(hour: 10, minute: 18),
             calendar: calendar,
-            width: 180
+            width: 240
         )
-        XCTAssertTrue(layout.accessibilitySummary.contains("09:00"))
-        XCTAssertTrue(layout.accessibilitySummary.contains("18:00"))
+        XCTAssertTrue(layout.accessibilitySummary.contains("00:00"))
+        XCTAssertTrue(layout.accessibilitySummary.contains("24:00"))
         XCTAssertTrue(layout.accessibilitySummary.contains("10:18"))
         XCTAssertTrue(layout.accessibilitySummary.contains("Standup"))
     }

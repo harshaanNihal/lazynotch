@@ -152,7 +152,6 @@ struct PlannerFocusView: View {
         )
         .fixedSize()
         .disabled(!isIdle)
-        .opacity(isIdle ? 1 : 0.5)
     }
 
     private var lengthPicker: some View {
