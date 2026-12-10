@@ -40,8 +40,6 @@ struct SetupView: View {
             .scrollIndicators(.hidden)
             // Connect and Skip stay in view: a quiet footer under a hairline, no well.
             if !didConnect {
-                Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
-                    .accessibilityHidden(true)
                 actionButtons
                     .padding(.leading, (14 + 26) * panelScale)
                     .padding(.trailing, 14 * panelScale)
@@ -106,7 +104,7 @@ struct SetupView: View {
 
     /// Step 1 before Connect: pick the agents, see exactly what gets written.
     private var connectStep: some View {
-        SetupStep(number: 1, kicker: "Connect your agents", isDone: false) {
+        SetupStep(number: 1, title: "Connect your agents", isDone: false) {
             Text("Pick the agents to watch. Each gets a small hook in its config.")
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
@@ -178,7 +176,6 @@ struct SetupView: View {
                     .foregroundColor(TerminalColors.dimmedText)
             }
             .padding(.vertical, 8 * panelScale)
-            .overlay(alignment: .bottom) { SetupRule() }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(title), Never touch")
         } else {
@@ -255,26 +252,18 @@ struct SetupView: View {
 
                     ScrollView(.horizontal) {
                         Text(preview.fragment)
-                            .panelFont(size: 10, design: .monospaced)
-                            .foregroundColor(TerminalColors.secondaryText)
+                            .panelMachineText()
                             .textSelection(.enabled)
                     }
                     .frame(maxHeight: 110 * panelScale)
-                    .padding(6 * panelScale)
-                    .background(NightPalette.ground, in: RoundedRectangle(cornerRadius: themedRadius(4)))
                 }
             }
         }
         .padding(.vertical, 8 * panelScale)
-        .overlay(alignment: .bottom) { SetupRule() }
     }
 
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
-            Text("Extras")
-                .panelKicker()
-                .accessibilityAddTraits(.isHeader)
-
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 extraToggle(title: String(localized: "Day · calendar & focus"), isOn: $showDaySection)
                 extraToggle(title: String(localized: "Screens · screenshots"), isOn: $showClipsSection)
@@ -306,6 +295,7 @@ struct SetupView: View {
         HStack(spacing: 16 * panelScale) {
             PanelTextAction(
                 title: "Connect",
+                role: .alive,
                 accessibilityLabel: String(localized: "Connect selected agents"),
                 action: applyConnect
             )
@@ -327,14 +317,14 @@ struct SetupView: View {
         let approveNumber = 2
         let testNumber = connectedCodex ? 3 : 2
         VStack(alignment: .leading, spacing: 14 * panelScale) {
-            SetupStep(number: 1, kicker: "Connect your agents", isDone: true) {
+            SetupStep(number: 1, title: "Connect your agents", isDone: true) {
                 if !connectedProviders.isEmpty {
                     connectedFlock
                 }
             }
 
             if connectedCodex {
-                SetupStep(number: approveNumber, kicker: "Approve Codex hooks", isDone: false) {
+                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: false) {
                     Text("Open Codex in Terminal, approve all 3 Notchfly hooks, then send a message in a new Codex chat.")
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.primaryText)
@@ -345,7 +335,7 @@ struct SetupView: View {
             }
 
             if testable {
-                SetupStep(number: testNumber, kicker: "Check the connection", isDone: testCompleted) {
+                SetupStep(number: testNumber, title: "Check the connection", isDone: testCompleted) {
                     Text("Send a test event through the hook to see it arrive here.")
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.primaryText)
@@ -376,7 +366,7 @@ struct SetupView: View {
             let isDone = testCompleted || !testable
             PanelTextAction(
                 title: isDone ? "Done" : "Skip test",
-                role: isDone ? .normal : .quiet,
+                role: isDone ? .alive : .quiet,
                 accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
                 action: finishSetup
             )
@@ -518,10 +508,10 @@ struct SetupView: View {
     }
 }
 
-/// One numbered step of the setup list: serif number, kicker, state, then its plain sentence and actions. No card.
+/// One numbered step of the setup list: serif number, title, state, then its plain sentence and actions. No card.
 private struct SetupStep<Content: View>: View {
     let number: Int
-    let kicker: LocalizedStringKey
+    let title: LocalizedStringKey
     let isDone: Bool
     @ViewBuilder let content: Content
     @Environment(\.panelScale) private var panelScale
@@ -535,24 +525,18 @@ private struct SetupStep<Content: View>: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 HStack(spacing: 8 * panelScale) {
-                    Text(kicker)
-                        .panelKicker()
+                    Text(title)
+                        .panelFont(size: 13, weight: .semibold)
+                        .foregroundColor(TerminalColors.primaryText)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
                     Text(isDone ? "Done" : "To do")
                         .panelFont(size: 10, weight: .medium)
-                        .foregroundColor(isDone ? NightPalette.glowInk : TerminalColors.dimmedText)
+                        .foregroundColor(isDone ? TerminalColors.secondaryText : TerminalColors.dimmedText)
                 }
                 content
             }
         }
-    }
-}
-
-private struct SetupRule: View {
-    var body: some View {
-        Rectangle().fill(NightPalette.slateDeep.opacity(0.5)).frame(height: 1)
-            .accessibilityHidden(true)
     }
 }
 

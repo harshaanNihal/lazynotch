@@ -153,7 +153,7 @@ extension EarSessionSnapshot {
 nonisolated enum EarLayout {
     /// The pack's face at the ear's size, heavy so the measure never undershoots the drawn bold needs-you text.
     @MainActor
-    static var font: NSFont { ThemeStore.shared.resolved.typography.nsFont(size: 10.5, weight: .heavy) }
+    static var font: NSFont { ThemeStore.shared.resolved.typography.nsFont(size: textSize, weight: .heavy) }
     static let outerInset: CGFloat = 10
     /// Points of tracking between status-line glyphs; `earText` draws it, `growth` measures it.
     static let statusTracking: CGFloat = 0.3
