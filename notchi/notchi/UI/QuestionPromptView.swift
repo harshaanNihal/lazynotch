@@ -457,14 +457,17 @@ struct QuestionPromptView: View {
         .opacity(isPressed ? 0.7 : 1)
     }
 
-    /// Yes: "Hold to allow · ⌘↩" when dangerous, "⌘↩" otherwise. No: "⌘⌫".
+    /// Danger never promises ⌘↩, which doesn't allow it: hold, or two clicks when motion is off.
+    static func allowHint(risk: PermissionRisk?, confirmsTwice: Bool) -> String {
+        guard risk == .danger else { return "⌘↩" }
+        return confirmsTwice ? String(localized: "Needs a second click to allow") : String(localized: "Hold to allow")
+    }
+
+    /// Yes: its allow hint. No: "⌘⌫".
     private func actionHint(for label: String) -> String? {
         guard isPermissionRequest else { return nil }
         if label == PermissionRequestDecision.allowOnceLabel {
-            if permissionRisk?.risk == .danger {
-                return confirmsTwice ? "⌘↩" : String(localized: "Hold to allow") + " · ⌘↩"
-            }
-            return "⌘↩"
+            return Self.allowHint(risk: permissionRisk?.risk, confirmsTwice: confirmsTwice)
         }
         if label == PermissionRequestDecision.denyLabel { return "⌘⌫" }
         if isGuardedAllow(label), !confirmsTwice { return String(localized: "Hold to allow") }
