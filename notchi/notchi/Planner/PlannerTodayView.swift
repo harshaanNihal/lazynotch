@@ -54,7 +54,7 @@ struct PlannerTodayView: View {
                 .panelKicker()
             switch store.calendarAccess {
             case .granted:
-                PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, now: now)))
+                PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now)))
                     .lineLimit(2)
             case .notDetermined:
                 PanelHeadline(String(localized: "Connect your calendar to see what's next."))
@@ -150,6 +150,10 @@ struct PlannerTodayView: View {
                 }
             }
 
+            if store.calendarAccess == .granted {
+                tomorrowSection(now: now)
+            }
+
             switch store.remindersAccess {
             case .granted:
                 if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty {
@@ -175,6 +179,27 @@ struct PlannerTodayView: View {
                     privacyAnchor: "Privacy_Reminders"
                 )
                 .padding(.horizontal, 6)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func tomorrowSection(now: Date) -> some View {
+        let agenda = TomorrowAgenda.build(events: store.tomorrowEvents, now: now)
+        if !agenda.isEmpty, let start = TomorrowAgenda.tomorrowStart(now: now) {
+            Text(verbatim: "\(String(localized: "Tomorrow")) · \(start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))")
+                .panelKicker()
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 6)
+                .padding(.top, 8 * panelScale)
+                .padding(.bottom, 2 * panelScale)
+            if !agenda.allDay.isEmpty {
+                allDayLine(events: agenda.allDay)
+            }
+            ForEach(agenda.timed) { event in
+                PlannerEventRow(event: event, now: now, isPast: false, isHighlighted: false) {
+                    store.openInCalendar(event)
+                }
             }
         }
     }
