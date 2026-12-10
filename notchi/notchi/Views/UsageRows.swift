@@ -146,7 +146,7 @@ struct CodexCreditsRowView: View {
     let remainingUSD: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text("Extra usage")
                 .panelKicker()
             HStack {

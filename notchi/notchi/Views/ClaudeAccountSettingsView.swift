@@ -32,7 +32,7 @@ struct ClaudeAccountSettingsView: View {
                         .frame(maxWidth: Self.nameFieldMaxWidth * panelScale)
                 }
 
-                SettingsRowView(icon: "paintpalette", title: "Color") {
+                SettingsRowView(icon: "paintpalette", title: "Colour") {
                     HStack(spacing: 2 * panelScale) {
                         ForEach(ClaudeAccountColor.allCases, id: \.self) { color in
                             swatch(color, isSelected: color == account.color, account: account)

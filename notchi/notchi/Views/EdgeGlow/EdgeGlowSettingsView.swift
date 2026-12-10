@@ -116,7 +116,7 @@ struct EdgeGlowSettingsView: View {
     private var presetGrid: some View {
         let palette = ThemeStore.shared.resolved.palette
         return VStack(alignment: .leading, spacing: 4) {
-            SettingsRowView(icon: "paintpalette", title: "Color") { EmptyView() }
+            SettingsRowView(icon: "paintpalette", title: "Colour") { EmptyView() }
                 .accessibilityAddTraits(.isHeader)
             LazyVGrid(
                 columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
@@ -144,10 +144,10 @@ struct EdgeGlowSettingsView: View {
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
-            Text("Needs you and failures keep their own colors.").panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
+            Text("Needs you and failures keep their own colours.").panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Color"))
+        .accessibilityLabel(Text("Colour"))
     }
 
     /// Debounced so dragging through segments plays once; a newer change cancels the pending one.
