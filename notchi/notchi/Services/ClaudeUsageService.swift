@@ -78,7 +78,7 @@ final class ClaudeUsageService {
     }
     private static let selfHealRetryInterval: TimeInterval = 300
 
-    private let dependencies: ClaudeUsageServiceDependencies
+    let dependencies: ClaudeUsageServiceDependencies
     private var resolvedUserAgent: String?
     private var pollTimer: (any UsagePollTimer)?
     private var pendingResumeReconnectTimer: (any UsagePollTimer)?
@@ -92,7 +92,9 @@ final class ClaudeUsageService {
     /// during a connect's credential read can't cancel the connect.
     private var externalStopGeneration: UInt64 = 0
     private var consecutiveRateLimits = 0
-    private var cachedToken: String?
+    var cachedToken: String?
+    var claudeProfile: ClaudeProfile?
+    var profileToken: String?
     private var preferHeadersFallback = false
     private var oauthRecheckCounter = 0
     private var oauthBackoffUntil: Date?
@@ -562,17 +564,23 @@ final class ClaudeUsageService {
         }
     }
 
-    private func fetchViaOAuth(
-        with accessToken: String,
-        userAgent: String,
-        userInitiated: Bool
-    ) async -> FetchResult {
-        var request = URLRequest(url: Self.usageURL)
+    static func oauthRequest(url: URL, accessToken: String, userAgent: String) -> URLRequest {
+        var request = URLRequest(url: url)
         request.timeoutInterval = 30
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        return request
+    }
+
+    private func fetchViaOAuth(
+        with accessToken: String,
+        userAgent: String,
+        userInitiated: Bool
+    ) async -> FetchResult {
+        let request = Self.oauthRequest(url: Self.usageURL, accessToken: accessToken, userAgent: userAgent)
+        Task { await fetchProfileIfNeeded(with: accessToken, userAgent: userAgent) }
 
         do {
             let (data, response) = try await dependencies.fetchUsage(request)
@@ -1050,7 +1058,7 @@ final class ClaudeUsageService {
         return ISO8601Timestamps.date(from: value)
     }
 
-    private func resolveUserAgent() async -> String? {
+    func resolveUserAgent() async -> String? {
         if let resolvedUserAgent {
             return resolvedUserAgent
         }
