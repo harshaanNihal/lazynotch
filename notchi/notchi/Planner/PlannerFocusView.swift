@@ -141,30 +141,27 @@ struct PlannerFocusView: View {
     }
 
     private var kindPicker: some View {
-        SegmentedChoice(
-            options: [FocusKind.focus, .rest],
+        let focusMinutes = isIdle || timer.currentKind != .focus ? timer.focusMinutes : Int((timer.currentDuration / 60).rounded())
+        return QuietTabs(
+            items: [
+                QuietTabItem(id: FocusKind.focus, title: String(localized: "Focus · \(focusMinutes)m")),
+                QuietTabItem(id: FocusKind.rest, title: String(localized: "Break · 5m")),
+            ],
             selection: Binding(get: { timer.currentKind }, set: { timer.selectedKind = $0 }),
-            name: { kind in
-                switch kind {
-                case .focus:
-                    let minutes = isIdle || timer.currentKind != .focus ? timer.focusMinutes : Int((timer.currentDuration / 60).rounded())
-                    return String(localized: "Focus · \(minutes)m")
-                case .rest: return String(localized: "Break · 5m")
-                }
-            },
-            compact: true
+            size: .compact
         )
+        .fixedSize()
         .disabled(!isIdle)
         .opacity(isIdle ? 1 : 0.5)
     }
 
     private var lengthPicker: some View {
-        SegmentedChoice(
-            options: FocusTimer.allowedFocusMinutes,
+        QuietTabs(
+            items: FocusTimer.allowedFocusMinutes.map { QuietTabItem(id: $0, title: String(localized: "\($0)m")) },
             selection: Binding(get: { timer.focusMinutes }, set: { timer.focusMinutes = $0 }),
-            name: { String(localized: "\($0)m") },
-            compact: true
+            size: .compact
         )
+        .fixedSize()
     }
 
     private func progressBar(fraction: Double) -> some View {
