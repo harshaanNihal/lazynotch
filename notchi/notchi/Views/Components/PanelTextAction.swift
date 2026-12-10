@@ -8,13 +8,15 @@ struct PanelTextAction<Trailing: View>: View {
     var role: PanelTextActionRole = .normal
     var size: PanelTextActionSize = .regular
     var hover: PanelTextActionHover = .underline
+    /// SF Mono at the machine role, for paths and folder names.
+    var machine = false
     var accessibilityLabel: String? = nil
     @ViewBuilder var trailing: () -> Trailing
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            PanelTextActionLabel(title: title, icon: icon, role: role, size: size, hover: hover, trailing: trailing)
+            PanelTextActionLabel(title: title, icon: icon, role: role, size: size, hover: hover, machine: machine, trailing: trailing)
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(accessibilityLabel.map { Text($0) } ?? Text(title))
@@ -24,9 +26,9 @@ struct PanelTextAction<Trailing: View>: View {
 extension PanelTextAction where Trailing == EmptyView {
     init(
         title: LocalizedStringKey, icon: String? = nil, role: PanelTextActionRole = .normal, size: PanelTextActionSize = .regular,
-        hover: PanelTextActionHover = .underline, accessibilityLabel: String? = nil, action: @escaping () -> Void
+        hover: PanelTextActionHover = .underline, machine: Bool = false, accessibilityLabel: String? = nil, action: @escaping () -> Void
     ) {
-        self.init(title: title, icon: icon, role: role, size: size, hover: hover, accessibilityLabel: accessibilityLabel,
+        self.init(title: title, icon: icon, role: role, size: size, hover: hover, machine: machine, accessibilityLabel: accessibilityLabel,
                   trailing: { EmptyView() }, action: action)
     }
 }
@@ -65,6 +67,7 @@ struct PanelTextActionLabel<Trailing: View>: View {
     var role: PanelTextActionRole = .normal
     var size: PanelTextActionSize = .regular
     var hover: PanelTextActionHover = .underline
+    var machine = false
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.panelScale) private var panelScale
@@ -87,6 +90,8 @@ struct PanelTextActionLabel<Trailing: View>: View {
             if let icon { Image(systemName: icon).panelIcon(size: size.points - 1, weight: .semibold) }
             if size == .kicker {
                 Text(title).panelKicker()
+            } else if machine {
+                Text(title).panelMachineText()
             } else {
                 Text(title).panelFont(size: size.points, weight: .semibold)
             }
@@ -110,8 +115,8 @@ struct PanelTextActionLabel<Trailing: View>: View {
 extension PanelTextActionLabel where Trailing == EmptyView {
     init(
         title: LocalizedStringKey, icon: String? = nil, role: PanelTextActionRole = .normal, size: PanelTextActionSize = .regular,
-        hover: PanelTextActionHover = .underline
+        hover: PanelTextActionHover = .underline, machine: Bool = false
     ) {
-        self.init(title: title, icon: icon, role: role, size: size, hover: hover, trailing: { EmptyView() })
+        self.init(title: title, icon: icon, role: role, size: size, hover: hover, machine: machine, trailing: { EmptyView() })
     }
 }
