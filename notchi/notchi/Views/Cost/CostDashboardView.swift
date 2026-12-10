@@ -295,7 +295,8 @@ struct CostDashboardView: View {
             if let subtitle {
                 Text(subtitle).panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundStyle(TerminalColors.secondaryText)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.numericText())
                     .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: subtitle)
             }
