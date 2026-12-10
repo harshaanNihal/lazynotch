@@ -84,7 +84,7 @@ struct ClosedNotchPreview: View {
     private func earLines(width: CGFloat, height: CGFloat) -> some View {
         let palette = ThemeStore.shared.resolved.palette
         return HStack(spacing: 0) {
-            earLine(Self.sample.name, color: palette.bandInk, width: width, alignment: .leading)
+            earLine(Self.sample.name, color: palette.bandInkSecondary, width: width, alignment: .leading)
             Spacer(minLength: 0)
             earLine(EarLayout.statusWord(.done), color: palette.bandInkSecondary, width: width, alignment: .trailing)
         }
@@ -94,7 +94,7 @@ struct ClosedNotchPreview: View {
 
     private func earLine(_ text: String, color: Color, width: CGFloat, alignment: Alignment) -> some View {
         Text(verbatim: text)
-            .panelFont(size: 10.5, weight: .semibold)
+            .earText(isStatus: alignment == .trailing)
             .foregroundColor(color)
             .lineLimit(1)
             .padding(.leading, alignment == .leading ? EarLayout.outerInset : EarLayout.innerInset)
