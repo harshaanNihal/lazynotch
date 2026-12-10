@@ -31,4 +31,13 @@ final class FleetHeadlineColourTests: XCTestCase {
         XCTAssertFalse(FleetHeadline.atWork(3).isNeedsYou)
         XCTAssertFalse(FleetHeadline.quiet.isNeedsYou)
     }
+
+    func testFleetMastheadShowsOnlyOnFleetWithHeadline() {
+        XCTAssertTrue(PanelPageTabs.showsFleetMasthead(selection: nil, headline: "4 agents need you"))
+        XCTAssertTrue(PanelPageTabs.showsFleetMasthead(selection: nil, headline: "All quiet"))
+        XCTAssertFalse(PanelPageTabs.showsFleetMasthead(selection: nil, headline: nil))
+        XCTAssertFalse(PanelPageTabs.showsFleetMasthead(selection: .planner, headline: "4 agents need you"))
+        XCTAssertFalse(PanelPageTabs.showsFleetMasthead(selection: .clips, headline: "All quiet"))
+        XCTAssertFalse(PanelPageTabs.showsFleetMasthead(selection: .ask, headline: "2 agents at work"))
+    }
 }

@@ -37,7 +37,6 @@ struct ApproveAllSafeButton: View {
             )
             // Cancel the well's trailing padding so the key chip aligns flush with the panel content margin.
             .padding(.trailing, -8 * panelScale)
-            .accessibilityLabel(String(localized: "Approve \(count) read-only"))
             .accessibilityHint(String(localized: "Shortcut: Shift Command Return"))
         }
     }

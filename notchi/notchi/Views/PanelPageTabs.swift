@@ -18,6 +18,10 @@ struct PanelPageTabs: View {
         needsYouCount > 0
     }
 
+    static func showsFleetMasthead(selection: AuxPage?, headline: String?) -> Bool {
+        selection == nil && headline != nil
+    }
+
     /// Rewrite and Dispatch share one prompt-line tab; it shows while either can work, named for what it does.
     static func promptTabTitle(showRewrite: Bool, showDispatch: Bool, canDispatch: Bool) -> String? {
         if showRewrite { return "Rewrite" }
@@ -62,10 +66,12 @@ struct PanelPageTabs: View {
 
     var body: some View {
         let selectAnimation = Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
+        let safeCount = sessionStore.map { SessionStore.approvableSafePermissionSessions(from: $0.sortedSessions).count } ?? 0
+        let showsMasthead = Self.showsFleetMasthead(selection: selection, headline: headline)
         Group {
-            if selection == nil, let headline {
+            if showsMasthead, let headline {
                 VStack(alignment: .leading, spacing: 6 * panelScale) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
+                    HStack(alignment: .center, spacing: 0) {
                         Text(headline)
                             .panelHeadline(isNeedsYou: headlineNeedsYou)
                             .lineLimit(1)
@@ -74,12 +80,14 @@ struct PanelPageTabs: View {
                             .accessibilityAddTraits(.isHeader)
                             .contentTransition(.numericText())
                             .animation(selectAnimation, value: headline)
-                        Spacer(minLength: 4)
-                        if let sessionStore {
+                        if let sessionStore, safeCount > 0 {
+                            Spacer(minLength: 10 * panelScale)
                             ApproveAllSafeButton(sessionStore: sessionStore)
+                                .transition(.opacity)
                         }
                     }
                     .frame(minHeight: Self.height * panelScale)
+                    .animation(selectAnimation, value: safeCount > 0)
 
                     QuietTabs(
                         items: tabItems,
