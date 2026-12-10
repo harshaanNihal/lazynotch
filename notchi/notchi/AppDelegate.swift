@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SectionServices.startEnabled()
         if shouldShowSetup {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                NotchPanelManager.shared.expand()
+                NotchPanelManager.shared.expand(reason: .automatic)
             }
         }
         openPageFromLaunchEnvironment()
@@ -77,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func openPageFromLaunchEnvironment() {
         guard let page = ProcessInfo.processInfo.environment["NOTCHDECK_OPEN"] else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            NotchPanelManager.shared.expand()
+            NotchPanelManager.shared.expand(reason: .automatic)
             if !NotchPanelManager.shared.isPinned { NotchPanelManager.shared.togglePin() }
             NotificationCenter.default.post(name: .notchDeckOpenPage, object: page)
         }
