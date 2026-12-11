@@ -112,7 +112,8 @@ struct NotchContentView: View {
     private var notchSize: CGSize { panelManager.notchSize }
     private var isExpanded: Bool { panelManager.isExpanded }
     private var collapsedMode: NotchPanelManager.CollapsedMode { panelManager.collapsedMode }
-    private var isCompactIdle: Bool { !isExpanded && collapsedMode == .compactIdle }
+    private var isIsland: Bool { panelManager.isIsland }
+    private var isCompactIdle: Bool { !isExpanded && !isIsland && collapsedMode == .compactIdle }
     private var leftContent: NotchSlotContent {
         NotchSlotContent(rawValue: leftContentRaw) ?? .ring
     }
@@ -160,7 +161,7 @@ struct NotchContentView: View {
     }
 
     private var earGrowth: CGFloat {
-        isExpanded ? 0 : panelManager.earGrowth
+        isExpanded || isIsland ? 0 : panelManager.earGrowth
     }
 
     private var earSnapshots: [EarSessionSnapshot] {
@@ -187,6 +188,12 @@ struct NotchContentView: View {
         return isExpanded
             ? .spring(response: 0.5, dampingFraction: 0.78)
             : .spring(response: 0.36, dampingFraction: 0.88)
+    }
+
+    /// The island grows with the pop spring and shrinks with the select spring; Reduce Motion and Still show it instantly.
+    private var islandAnimation: Animation? {
+        let motion = ThemeStore.shared.resolved.motion
+        return isIsland ? Motion.pop(motion, reduceMotion: accessibilityReduceMotion) : Motion.select(motion, reduceMotion: accessibilityReduceMotion)
     }
 
     private var collapsedHoverAnimation: Animation? {
@@ -336,16 +343,16 @@ struct NotchContentView: View {
     }
 
     private var topCornerRadius: CGFloat {
-        isExpanded ? cornerRadiusInsets.opened.top : cornerRadiusInsets.closed.top
+        isExpanded || isIsland ? cornerRadiusInsets.opened.top : cornerRadiusInsets.closed.top
     }
 
     private var bottomCornerRadius: CGFloat {
-        isExpanded ? cornerRadiusInsets.opened.bottom : cornerRadiusInsets.closed.bottom
+        isExpanded || isIsland ? cornerRadiusInsets.opened.bottom : cornerRadiusInsets.closed.bottom
     }
 
     /// Uses the system notch curve in collapsed mode when available.
     private var notchClipShape: AnyShape {
-        if !isExpanded {
+        if !isExpanded && !isIsland {
             if panelManager.isPillMode {
                 return AnyShape(Capsule(style: .continuous))
             }
@@ -424,12 +431,12 @@ struct NotchContentView: View {
 
     private var shownIsland: ClosedNotchMode? {
         let mode = islandMode
-        return !isExpanded && mode.isIsland ? mode : nil
+        return !isExpanded && !isIsland && mode.isIsland ? mode : nil
     }
 
     /// Now Playing only runs while the closed notch could still show music: nothing above it in the priority order is showing.
     private var wantsNowPlaying: Bool {
-        !isExpanded && AppSettings.showNowPlayingInNotch(in: .standard) && [.music, .slots].contains(islandMode)
+        isIsland || (!isExpanded && AppSettings.showNowPlayingInNotch(in: .standard) && [.music, .slots].contains(islandMode))
     }
 
     private var earOverlays: some View {
@@ -520,14 +527,14 @@ struct NotchContentView: View {
         VStack(spacing: 0) {
             notchLayout
         }
-        .modifier(IslandHooks(growth: islandGrowth, wantsNowPlaying: wantsNowPlaying))
+        .modifier(IslandHooks(growth: islandGrowth, wantsNowPlaying: wantsNowPlaying, mode: islandMode, isIsland: isIsland, onIslandOpen: { updateKeyboardFocus(for: true) }))
         .padding(
             .horizontal,
-            isExpanded
+            isExpanded || isIsland
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowth
         )
-        .padding(.bottom, isExpanded ? 12 : collapsedHoverBottomInset)
+        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : collapsedHoverBottomInset))
         .background {
             ZStack(alignment: .top) {
                 ThemeStore.shared.resolved.palette.bandBlack
@@ -564,7 +571,7 @@ struct NotchContentView: View {
             }
         }
         .shadow(
-            color: isExpanded
+            color: isExpanded || isIsland
                 ? .black.opacity(0.7)
                 : (panelManager.isCollapsedHovered ? .black.opacity(0.3) : .clear),
             radius: 6
@@ -574,6 +581,7 @@ struct NotchContentView: View {
         .allowsHitTesting(!isHiddenForFullscreen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(panelAnimation, value: isExpanded)
+        .animation(islandAnimation, value: panelManager.presentation)
         .animation(motionOff ? nil : .easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
         .animation(earAnimation, value: panelManager.earGrowth)
@@ -713,6 +721,16 @@ struct NotchContentView: View {
             VStack(alignment: .center, spacing: 0) {
                 headerRow
                     .frame(height: notchSize.height)
+
+                if isIsland {
+                    IslandPlayerView(notchHeight: notchSize.height, scale: panelScale)
+                        .environment(\.panelScale, panelScale)
+                        .frame(
+                            width: IslandPlayerLayout.width * panelScale - cornerRadiusInsets.opened.top * 2,
+                            height: IslandPlayerLayout.bodyHeight * panelScale
+                        )
+                        .transition(expandedChromeTransition)
+                }
 
                 if isExpanded {
                     Spacer()
@@ -919,7 +937,9 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private var headerRow: some View {
-        if isCompactIdle {
+        if isIsland {
+            Color.clear.frame(width: IslandPlayerLayout.width * panelScale - cornerRadiusInsets.opened.top * 2)
+        } else if isCompactIdle {
             Color.clear
                 .frame(width: compactContentWidth)
         } else if shownIsland != nil {

@@ -69,7 +69,7 @@ final class NotchPanel: NSPanel {
     override func sendEvent(_ event: NSEvent) {
         // Only a click on the visible panel counts, and not in "Never" (a text field still takes keys by itself).
         if event.type == .leftMouseDown, !isKeyWindow,
-           NotchPanelManager.shared.panelRect.contains(convertPoint(toScreen: event.locationInWindow)),
+           NotchPanelManager.shared.interactiveRect.contains(convertPoint(toScreen: event.locationInWindow)),
            shouldTakeKeyboardFocus(reason: .user, setting: AppSettings.keyboardFocus()) {
             makeKey()
         }
@@ -96,6 +96,13 @@ final class NotchPanel: NSPanel {
             canHandleShortcut: canHandleShortcut,
             hostPanel: self
         ) {
+            return
+        }
+
+        // The island player has no text field, so space is play/pause while it has the keyboard.
+        if event.keyCode == UInt16(kVK_Space), NotchPanelManager.shared.isIsland,
+           event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty {
+            NowPlayingService.shared.send(.togglePlayPause)
             return
         }
 

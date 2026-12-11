@@ -114,9 +114,15 @@ struct IslandNowPlayingRetain: ViewModifier {
 struct IslandHooks: ViewModifier {
     let growth: CGFloat
     let wantsNowPlaying: Bool
+    let mode: ClosedNotchMode
+    let isIsland: Bool
+    let onIslandOpen: () -> Void
 
     func body(content: Content) -> some View {
         content
+            .onChange(of: mode, initial: true) { _, new in NotchPanelManager.shared.setClosedMode(new) }
+            .onChange(of: mode == .needsYou) { _, needsYou in NotchPanelManager.shared.applyNeedsYou(needsYou) }
+            .onChange(of: isIsland) { _, island in if island { onIslandOpen() } }
             .onChange(of: growth, initial: true) { _, new in NotchPanelManager.shared.setIslandGrowth(new) }
             .modifier(IslandNowPlayingRetain(active: wantsNowPlaying))
     }

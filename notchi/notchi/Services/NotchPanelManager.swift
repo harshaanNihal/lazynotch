@@ -58,7 +58,14 @@ final class NotchPanelManager {
     private var hasCursorEnteredExpandedPanel = false
     private var mouseDownMonitor: EventMonitor?
 
-    private(set) var isExpanded = false
+    private(set) var presentation = PanelPresentation.closed
+    /// The full panel is open. The island player is not "expanded".
+    var isExpanded: Bool { presentation == .full }
+    var isIsland: Bool { presentation == .island }
+    private var isOpen: Bool { presentation != .closed }
+    /// What the closed ears show, reported by the notch view; a click reads it to pick the island or the full panel.
+    private(set) var closedMode = ClosedNotchMode.slots
+    private var islandWatchTask: Task<Void, Never>?
     private(set) var isPinned = false
     private(set) var isCollapsedHovered = false
     private var isPointerInHoverExpandZone = false
@@ -100,6 +107,21 @@ final class NotchPanelManager {
 
     private var collapsedBaseRect: CGRect {
         collapsedMode == .compactIdle ? compactNotchRect : notchRect
+    }
+
+    /// The island player's rect: the panel's top centre, sized by `IslandPlayerLayout`.
+    var islandRect: CGRect {
+        let size = IslandPlayerLayout.size(notchHeight: notchSize.height, scale: panelScale)
+        return CGRect(x: panelRect.midX - size.width / 2, y: panelRect.maxY - size.height, width: size.width, height: size.height)
+    }
+
+    /// What a click can land on right now.
+    var interactiveRect: CGRect {
+        switch presentation {
+        case .full: panelRect
+        case .island: islandRect
+        case .closed: activeCollapsedRect
+        }
     }
 
     var activeCollapsedRect: CGRect {
@@ -322,32 +344,69 @@ final class NotchPanelManager {
     private(set) var openReason = PanelOpenReason.user
     var openedByHover: Bool { openReason == .hover }
 
+    func setClosedMode(_ mode: ClosedNotchMode) { closedMode = mode }
+
     /// A deliberate open of an already-open panel (shortcut, click) upgrades how it was opened.
     func expand(reason: PanelOpenReason = .user) {
-        guard !isExpanded else {
+        guard presentation != .full else {
             if reason == .user { openReason = .user }
             return
         }
         openReason = reason
+        open(.full)
+    }
+
+    /// Opens the compact player under the closed notch. A user click takes keyboard focus like the full panel does.
+    func showIsland(reason: PanelOpenReason = .user) {
+        guard presentation == .closed else { return }
+        openReason = reason
+        open(.island)
+        islandWatchTask = Task { [weak self] in
+            var outside = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard let self, self.isIsland else { return }
+                outside = self.isPinned || self.islandRect.contains(self.mouseLocationProvider()) ? 0 : outside + 1
+                if outside >= 10 { self.collapse(); return }
+            }
+        }
+    }
+
+    private func open(_ target: PanelPresentation) {
         cancelPendingHoverExitTask()
         cancelPendingHoverExpandTask()
         cancelPendingHoverCollapseTask()
+        islandWatchTask?.cancel()
         hasCursorEnteredExpandedPanel = false
         setCollapsedHovered(false)
         setEarGrowth(0)
-        isExpanded = true
+        presentation = target
         refreshIdleMode()
         notificationCenter.post(name: .notchiPanelExpansionDidChange, object: self)
     }
 
+    /// What a direct click on the closed notch opens.
+    func openFromClick() {
+        switch PanelPresentation.forClick(mode: closedMode) {
+        case .island: showIsland()
+        default: expand()
+        }
+    }
+
+    /// An agent that needs you takes the island's place with the needs-you ears.
+    func applyNeedsYou(_ needsYou: Bool) {
+        if presentation.afterNeedsYou(needsYou) == .closed { collapse() }
+    }
+
     func collapse() {
-        guard isExpanded else { return }
+        guard isOpen else { return }
         cancelPendingHoverExitTask()
         cancelPendingHoverExpandTask()
         cancelPendingHoverCollapseTask()
+        islandWatchTask?.cancel()
         hasCursorEnteredExpandedPanel = false
         openReason = .user
-        isExpanded = false
+        presentation = .closed
         isPinned = false
         setCollapsedHovered(false)
         refreshIdleMode()
@@ -355,7 +414,7 @@ final class NotchPanelManager {
     }
 
     func toggle() {
-        if isExpanded {
+        if isOpen {
             collapse()
         } else {
             expand()
@@ -372,17 +431,17 @@ final class NotchPanelManager {
 
     private func handleCollapsedHoverEntered() {
         cancelPendingHoverExitTask()
-        guard !isExpanded else { return }
+        guard !isOpen else { return }
         setCollapsedHovered(true)
     }
 
     func handleCollapsedHoverExited() {
-        guard !isExpanded, isCollapsedHovered else { return }
+        guard !isOpen, isCollapsedHovered else { return }
         scheduleHoverExit()
     }
 
     func handleMouseLocationChanged(_ location: CGPoint) {
-        guard !isExpanded else { return }
+        guard !isOpen else { return }
         guard !isHiddenForFullscreen else {
             setCollapsedHovered(false)
             return
@@ -402,7 +461,7 @@ final class NotchPanelManager {
             && islandGrowth == 0
             && (!AppSettings.showSpriteWhenIdle(in: userDefaults) || !collapsedRingVisibleProvider())
 
-        if !shouldUseCompactIdle || isExpanded {
+        if !shouldUseCompactIdle || isOpen {
             cancelPendingHoverExitTask()
         }
         setCollapsedMode(shouldUseCompactIdle ? .compactIdle : .normalCollapsed)
@@ -517,15 +576,22 @@ final class NotchPanelManager {
     }
 
     private func handleMouseDown(at location: CGPoint) {
-        if isExpanded {
+        switch presentation {
+        case .full:
             if panelRect.contains(location) { openReason = .user }
             if !isPinned && !panelRect.contains(location) && !Self.systemPanelIsOpen() {
                 collapse()
             }
-        } else {
+        case .island:
+            if islandRect.contains(location) { openReason = .user }
+            // The notch again, or anywhere outside the island, closes it.
+            if !isPinned && (activeCollapsedRect.contains(location) || !islandRect.contains(location)) && !Self.systemPanelIsOpen() {
+                collapse()
+            }
+        case .closed:
             guard !isHiddenForFullscreen else { return }
             if activeCollapsedRect.contains(location) {
-                expand()
+                openFromClick()
             }
         }
     }
@@ -549,7 +615,7 @@ final class NotchPanelManager {
 
             await MainActor.run {
                 guard let self else { return }
-                guard !self.isExpanded else { return }
+                guard !self.isOpen else { return }
                 self.setCollapsedHovered(false)
             }
         }
@@ -565,7 +631,7 @@ final class NotchPanelManager {
     }
 
     private func scheduleHoverExpand() {
-        guard isExpandOnHoverEnabled, !isExpanded else { return }
+        guard isExpandOnHoverEnabled, !isOpen else { return }
         cancelPendingHoverExpandTask()
         if hoverExpandDelay == .zero {
             expandFromHoverIfStillEligible()
@@ -583,7 +649,7 @@ final class NotchPanelManager {
     }
 
     private func expandFromHoverIfStillEligible() {
-        guard isExpandOnHoverEnabled, !isExpanded, !isHiddenForFullscreen, isCollapsedHovered else { return }
+        guard isExpandOnHoverEnabled, !isOpen, !isHiddenForFullscreen, isCollapsedHovered else { return }
         let location = mouseLocationProvider()
         guard activeCollapsedRect.contains(location), isInHoverExpandZone(location) else { return }
         expand(reason: .hover)
@@ -659,7 +725,7 @@ final class NotchPanelManager {
     }
 
     private func resyncCollapsedHoverIfNeeded() {
-        guard isCollapsedHovered, !isExpanded else { return }
+        guard isCollapsedHovered, !isOpen else { return }
         handleMouseLocationChanged(mouseLocationProvider())
     }
 
