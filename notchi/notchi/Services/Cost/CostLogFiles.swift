@@ -63,20 +63,36 @@ extension CostUsageCache {
 
 nonisolated extension CostLogFiles {
     static let readChunkSize = 1 << 20
+    /// A line longer than this is skipped instead of buffered, so one corrupt or huge line can't exhaust memory.
+    static let maxLineBytes = 16 << 20
 
     /// Calls `body` with each complete line from `startOffset` on and returns the offset just past the last one,
     /// or `startOffset` when there's nothing to read. Reads in chunks, so a huge log is never held whole.
-    static func forEachLine(in url: URL, from startOffset: Int64, _ body: (UnsafeRawBufferPointer) -> Void) -> Int64 {
+    static func forEachLine(in url: URL, from startOffset: Int64, maxLineBytes: Int = CostLogFiles.maxLineBytes,
+                            _ body: (UnsafeRawBufferPointer) -> Void) -> Int64 {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return startOffset }
         defer { try? handle.close() }
         if startOffset > 0 { try? handle.seek(toOffset: UInt64(startOffset)) }
         var consumed = startOffset
         var carry = Data()
+        // Bytes of an over-long line dropped so far; the line counts as read once its newline arrives.
+        var skipped: Int64?
         while let chunk = try? handle.read(upToCount: readChunkSize), !chunk.isEmpty {
             let buffer = carry.isEmpty ? chunk : carry + chunk
+            var stillSkipping = false
             let used = buffer.withUnsafeBytes { bytes -> Int in
                 guard let base = bytes.baseAddress else { return 0 }
                 var lineStart = 0
+                if let droppedSoFar = skipped {
+                    guard let newline = memchr(base, Int32(UInt8(ascii: "\n")), bytes.count) else {
+                        stillSkipping = true
+                        skipped = droppedSoFar + Int64(bytes.count)
+                        return bytes.count
+                    }
+                    lineStart = base.distance(to: UnsafeRawPointer(newline)) + 1
+                    consumed += droppedSoFar
+                    skipped = nil
+                }
                 while lineStart < bytes.count,
                       let newline = memchr(base + lineStart, Int32(UInt8(ascii: "\n")), bytes.count - lineStart) {
                     let lineEnd = base.distance(to: UnsafeRawPointer(newline))
@@ -85,8 +101,16 @@ nonisolated extension CostLogFiles {
                 }
                 return lineStart
             }
+            if stillSkipping {
+                carry = Data()
+                continue
+            }
             consumed += Int64(used)
             carry = used < buffer.count ? buffer.subdata(in: used..<buffer.count) : Data()
+            if carry.count > maxLineBytes {
+                skipped = Int64(carry.count)
+                carry = Data()
+            }
         }
         return consumed
     }
