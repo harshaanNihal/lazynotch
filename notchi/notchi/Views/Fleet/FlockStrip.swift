@@ -581,11 +581,13 @@ struct FlockStrip: View {
                         .foregroundColor(TerminalColors.secondaryText)
                     } else {
                         // Only the status word is a kicker; "· 12m" stays lowercase so it can't read as millions.
-                        let caption = Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction)
+                        let narrow = showsNames && mood == .needsYou
+                        let caption = Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction, narrow: narrow)
                         let split = caption.range(of: " · ")
+                        // The narrow column keeps only the wait, lowercase, so it never truncates to "NEEDS Y…".
                         PanelKickerLine(
-                            head: split.map { String(caption[..<$0.lowerBound]) } ?? caption,
-                            detail: split.map { String(caption[$0.lowerBound...]) },
+                            head: narrow ? "" : split.map { String(caption[..<$0.lowerBound]) } ?? caption,
+                            detail: narrow ? caption : split.map { String(caption[$0.lowerBound...]) },
                             isNeedsYou: tint == .needsYou && !showsNames
                         )
                         .frame(height: captionHeight)
@@ -670,8 +672,13 @@ struct FlockStrip: View {
         minutes: Double,
         helperCount: Int = 0,
         planFraction: String? = nil,
+        narrow: Bool = false,
         bundle: Bundle = .main
     ) -> String {
+        // Narrow needs-you columns have no room for the status word: only the wait.
+        if narrow, mood == .needsYou {
+            return minutes >= 1 ? Duration.seconds(Int(minutes) * 60).formatted(.units(allowed: [.minutes], width: .narrow)) : String(localized: "now", bundle: bundle)
+        }
         let label = mood == .working ? (planFraction ?? mood.label) : mood.label
         let base = minutes >= 1 ? "\(label) · \(Duration.seconds(Int(minutes) * 60).formatted(.units(allowed: [.minutes], width: .narrow)))" : label
         guard helperCount > 0 else { return base }

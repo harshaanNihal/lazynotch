@@ -42,5 +42,8 @@ final class PlanProgressTests: XCTestCase {
     func testCaptionShowsFractionOnlyWhileWorking() {
         XCTAssertEqual(FlockStrip.sessionCaption(mood: .working, minutes: 12, planFraction: "2/4"), "2/4 · 12m")
         XCTAssertEqual(FlockStrip.sessionCaption(mood: .needsYou, minutes: 12, planFraction: "2/4"), "needs you · 12m")
+        XCTAssertEqual(FlockStrip.sessionCaption(mood: .needsYou, minutes: 3, narrow: true), "3m")
+        XCTAssertEqual(FlockStrip.sessionCaption(mood: .needsYou, minutes: 0.2, narrow: true), "now")
+        XCTAssertEqual(FlockStrip.sessionCaption(mood: .working, minutes: 3, narrow: true), "\(PetMood.working.label) · 3m")
     }
 }
