@@ -74,8 +74,8 @@ struct MascotView: View {
             let fps = MascotSheets.fps(key: key, task: task)
             let bob = MascotSheets.bob(for: task)
             let scale = size / CGFloat(reference.bodyHeight)
-            // Art that does not bob only changes with its own frames, so the timeline ticks at twice the sheet's rate.
-            TimelineView(.animation(minimumInterval: bob.amplitude > 0 ? 1 / 30 : 1 / (fps * 2), paused: isAnimationPaused || held)) { context in
+            // Non-bobbing art only changes with its own frames, so the timeline ticks at the sheet's own rate.
+            TimelineView(.animation(minimumInterval: bob.amplitude > 0 ? 1 / 30 : 1 / fps, paused: isAnimationPaused || held)) { context in
                 let t = held ? 0 : context.date.timeIntervalSinceReferenceDate
                 MascotStrip(
                     asset: MascotSheets.assetName(forKey: key), sheet: sheet, scale: scale,

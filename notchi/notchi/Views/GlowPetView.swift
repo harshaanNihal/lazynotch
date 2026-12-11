@@ -85,8 +85,8 @@ struct GlowPet: View {
     /// A resting creature's glow drifts over seconds, so it needs far fewer frames than a working or waiting one.
     static func defaultInterval(for mood: PetMood) -> Double {
         switch mood {
-        case .idle: 1.0 / 8
-        case .working: 1.0 / 20
+        case .idle: 1.0 / 4
+        case .working: 1.0 / 12
         case .needsYou, .asleep: 1.0 / 30
         }
     }
