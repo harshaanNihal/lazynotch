@@ -146,7 +146,6 @@ struct SettingsToggleRow: View {
     let icon: String
     let title: LocalizedStringKey
     var accessibilityLabel: LocalizedStringKey?
-    var showsStateText = false
     /// A short note under the row, aligned with the title.
     var hint: LocalizedStringKey?
     let isOn: Bool
@@ -163,14 +162,7 @@ struct SettingsToggleRow: View {
         let state = isOn ? String(localized: "On") : String(localized: "Off")
         return Button(action: action) {
             SettingsRowView(icon: icon, title: title) {
-                HStack(spacing: 6) {
-                    if showsStateText {
-                        Text(verbatim: state)
-                            .panelFont(size: 11)
-                            .foregroundColor(TerminalColors.secondaryText)
-                    }
-                    ToggleSwitch(isOn: isOn)
-                }
+                ToggleSwitch(isOn: isOn)
             }
         }
         .buttonStyle(PressableButtonStyle())

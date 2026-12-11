@@ -72,7 +72,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", hint: "Only when Next agent waiting opened the panel.", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
 
-            SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show keys on request cards", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
+            SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show key hints on permission requests", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
 
             SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: doubleTapOpen ? "Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access." : nil, isOn: doubleTapOpen, action: toggleDoubleTap)
             if doubleTapOpen {
@@ -259,15 +259,15 @@ private struct KeyboardShortcutsList: View {
 
     private static let shortcuts: [(keys: String, action: LocalizedStringKey)] = [
         ("↑ ↓", "Move between agents"),
-        ("⌘ ↩", "Approve a permission request"),
-        ("⌘ ⌫", "Deny a permission request"),
-        ("⇧ ⌘ ↩", "Approve every read-only request"),
-        ("⌘ J", "Jump to the agent's terminal"),
-        ("⌘ R", "Reply to the agent"),
+        ("⌘↩", "Approve a permission request"),
+        ("⌘⌫", "Deny a permission request"),
+        ("⇧⌘↩", "Approve every read-only request"),
+        ("⌘J", "Jump to the agent's terminal"),
+        ("⌘R", "Reply to the agent"),
         ("1–9", "Answer a question with option 1 to 9"),
         ("⌘ 1–9", "Load a clipboard entry in Rewrite"),
-        ("⇧ ⌘ C", "Copy the latest Rewrite reply"),
-        ("⌘ ↩", "In Notes, turn the current line into a task"),
+        ("⇧⌘C", "Copy the latest Rewrite reply"),
+        ("⌘↩", "In Notes, turn the current line into a task"),
         ("esc", "Close the panel"),
     ]
 
@@ -275,7 +275,7 @@ private struct KeyboardShortcutsList: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPickerHeader(
                 icon: "command",
-                title: "Keyboard shortcuts",
+                title: "Panel keys",
                 value: "",
                 isExpanded: isExpanded
             ) {

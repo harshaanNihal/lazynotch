@@ -153,18 +153,19 @@ struct PanelSettingsView: View {
         case .alerts: String(localized: "Alerts")
         case .themes: String(localized: "Theme")
         case .localServices: String(localized: "Local services")
-        case .approvals: String(localized: "Approvals")
+        case .approvals: String(localized: "Approval history")
         case .privacy: String(localized: "What Notchfly touches")
-        case .claudeAccount: nil
+        case .claudeAccount(let id): ClaudeAccountStore.shared.accounts.first { $0.id == id }?.name
         }
     }
 
     /// The index group a page lives under; sub-pages repeat it above their headline.
     private static func groupName(_ screen: SettingsScreen) -> LocalizedStringKey? {
         switch screen {
-        case .general, .appearance, .alerts, .themes: "Notchfly"
+        case .general, .appearance, .alerts: "App"
+        case .themes: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
-        case .claudeAccount: nil
+        case .claudeAccount: "Providers"
         }
     }
 
@@ -199,15 +200,15 @@ struct PanelSettingsView: View {
                 .padding(.bottom, SettingsLayout.sectionSpacing)
             ScrollView {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-                    SettingsKicker("Notchfly")
+                    SettingsKicker("App")
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
                     SettingsKicker("Agents & data")
                     navigationRow(icon: "network", title: "Local services", screen: .localServices)
-                    navigationRow(icon: "checkmark.shield", title: "Approvals", screen: .approvals)
+                    navigationRow(icon: "checkmark.shield", title: "Approval history", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What Notchfly touches", screen: .privacy)
-                    SettingsKicker("Status")
+                    SettingsKicker("Connections")
                     integrationsSection
                 }
             }
@@ -257,7 +258,7 @@ struct PanelSettingsView: View {
             }
 
             Button(action: connectUsage) {
-                SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Usage") {
+                SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Live Claude quota") {
                     let status = usageStatus()
                     status
                 }

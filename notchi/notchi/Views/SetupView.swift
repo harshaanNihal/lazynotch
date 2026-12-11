@@ -84,6 +84,7 @@ struct SetupView: View {
 
             if !didConnect {
                 connectStep
+                upcomingSteps
                 // Extras line up under the step text, past the number.
                 extrasSection
                     .padding(.leading, 26 * panelScale)
@@ -101,7 +102,7 @@ struct SetupView: View {
                 // Asleep after Connect until the test's event actually arrives through the socket.
                 GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
                     .accessibilityHidden(true)
-                PanelHeadline("Watch your agents from the notch.")
+                PanelHeadline("Watch your agents from the notch")
                 Spacer(minLength: 0)
             }
             Text("Notchfly sits in your notch, shows what your coding agents are doing, and tells you when one needs you.")
@@ -119,6 +120,18 @@ struct SetupView: View {
                 .foregroundColor(TerminalColors.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
             providerRows
+        }
+    }
+
+    /// Before Connect, the rest of setup as titles, so the user can see how long it is.
+    @ViewBuilder
+    private var upcomingSteps: some View {
+        if isClaudeAvailable || isCodexAvailable || isDevinAvailable {
+            let codexOn = isCodexAvailable && codexEnabled
+            if codexOn {
+                SetupStep(number: 2, title: "Approve Codex hooks", isDone: false, isUpcoming: true) {}
+            }
+            SetupStep(number: codexOn ? 3 : 2, title: "Check the connection", isDone: false, isUpcoming: true) {}
         }
     }
 
@@ -275,6 +288,11 @@ struct SetupView: View {
 
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
+            SettingsKicker("Sections")
+            Text("Choose what the panel shows. Change it later in Settings › General.")
+                .panelFont(size: 12)
+                .foregroundColor(TerminalColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: $showDaySection)
                 extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: $showMusicSection)
@@ -299,22 +317,28 @@ struct SetupView: View {
     }
 
     private var actionButtons: some View {
-        HStack(spacing: 12 * panelScale) {
-            PanelTextAction(
-                title: "Connect",
-                role: .alive,
-                accessibilityLabel: String(localized: "Connect selected agents"),
-                action: applyConnect
-            )
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            HStack(spacing: 12 * panelScale) {
+                PanelTextAction(
+                    title: "Connect",
+                    role: .alive,
+                    accessibilityLabel: String(localized: "Connect selected agents"),
+                    action: applyConnect
+                )
 
-            PanelTextAction(
-                title: "Skip for now",
-                role: .quiet,
-                accessibilityLabel: String(localized: "Skip setup for now"),
-                action: skipSetup
-            )
+                PanelTextAction(
+                    title: "Skip for now",
+                    role: .quiet,
+                    accessibilityLabel: String(localized: "Skip setup for now"),
+                    action: skipSetup
+                )
 
-            Spacer()
+                Spacer()
+            }
+            // Skipping turns every hook off and Setup does not return, so say where it lives.
+            Text("Connect agents later in Settings › Providers.")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
         }
     }
 
@@ -560,6 +584,8 @@ private struct SetupStep<Content: View>: View {
     let number: Int
     let title: LocalizedStringKey
     let isDone: Bool
+    /// A step still ahead: its title is dimmed.
+    var isUpcoming = false
     @ViewBuilder let content: Content
     @Environment(\.panelScale) private var panelScale
 
@@ -574,7 +600,7 @@ private struct SetupStep<Content: View>: View {
                 HStack(spacing: 8 * panelScale) {
                     Text(title)
                         .panelFont(size: 13, weight: .semibold)
-                        .foregroundColor(TerminalColors.primaryText)
+                        .foregroundColor(isUpcoming ? TerminalColors.dimmedText : TerminalColors.primaryText)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
                     Text(isDone ? "Done" : "To do")

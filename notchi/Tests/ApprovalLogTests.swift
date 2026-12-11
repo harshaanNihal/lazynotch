@@ -282,3 +282,17 @@ final class ApprovalLogTests: XCTestCase {
         return condition()
     }
 }
+
+final class ApprovalTimestampTests: XCTestCase {
+    func testTimestampShowsDateOnlyBeyondAWeek() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let weekOld = now.addingTimeInterval(-7 * 86_400)
+        let recent = now.addingTimeInterval(-2 * 86_400)
+        let old = ApprovalLogRow.timestamp(for: weekOld, now: now, calendar: calendar)
+        let mid = ApprovalLogRow.timestamp(for: recent, now: now, calendar: calendar)
+        XCTAssertNotEqual(old, mid)
+        XCTAssertFalse(ApprovalLogRow.timestamp(for: now, now: now, calendar: calendar).contains(":ss"))
+    }
+}

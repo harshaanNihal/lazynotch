@@ -75,7 +75,7 @@ private struct MainUsageBarSettingsView: View {
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var period = MainUsageBarPeriod.session
 
     var body: some View {
-        SettingsChoiceRow("Main usage bar", icon: "chart.bar.xaxis", $period, name: \.displayName)
+        SettingsChoiceRow("Main usage bar", icon: "chart.bar.xaxis", $period, name: \.displayName, hint: "The usage bar at the foot of the panel.")
     }
 }
 
