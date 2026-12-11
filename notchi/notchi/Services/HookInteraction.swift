@@ -108,8 +108,8 @@ nonisolated final class HookInteractionResponseBroker: @unchecked Sendable {
 #endif
 }
 
-nonisolated enum PermissionRequestDecision {
-    // Answers are matched by label, which works localized because the card stores these same values.
+nonisolated enum PermissionRequestDecision: Equatable {
+    // Display text only. A permission option's decision is carried by `PendingQuestion.decisions`.
     static let allowOnceLabel = String(localized: "Yes", comment: "Allows a tool call once.")
     static let allowAndRememberLabel = String(localized: "Yes, and don't ask again", comment: "Allows a tool call and remembers the choice.")
     static let denyLabel = String(localized: "No", comment: "Denies a tool call.")
@@ -123,19 +123,6 @@ nonisolated enum PermissionRequestDecision {
         case .allowOnce: .allow
         case .allowAndRemember: .allowRemember
         case .deny: .deny
-        }
-    }
-
-    init?(optionLabel: String) {
-        switch optionLabel {
-        case Self.allowOnceLabel:
-            self = .allowOnce
-        case Self.allowAndRememberLabel:
-            self = .allowAndRemember
-        case Self.denyLabel:
-            self = .deny
-        default:
-            return nil
         }
     }
 }

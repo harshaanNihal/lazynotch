@@ -95,12 +95,12 @@ final class FleetOverdriveTests: XCTestCase {
 
     @MainActor
     func testOnlyDangerAllowOptionsNeedADeliberateAct() {
-        XCTAssertTrue(QuestionPromptView.needsDeliberateAllow(label: PermissionRequestDecision.allowOnceLabel, risk: .danger))
-        XCTAssertTrue(QuestionPromptView.needsDeliberateAllow(label: PermissionRequestDecision.allowAndRememberLabel, risk: .danger))
-        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(label: PermissionRequestDecision.denyLabel, risk: .danger))
-        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(label: PermissionRequestDecision.allowOnceLabel, risk: .review))
-        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(label: PermissionRequestDecision.allowOnceLabel, risk: .safe))
-        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(label: PermissionRequestDecision.allowOnceLabel, risk: nil))
+        XCTAssertTrue(QuestionPromptView.needsDeliberateAllow(decision: .allowOnce, risk: .danger))
+        XCTAssertTrue(QuestionPromptView.needsDeliberateAllow(decision: .allowAndRemember, risk: .danger))
+        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(decision: .deny, risk: .danger))
+        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(decision: .allowOnce, risk: .review))
+        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(decision: .allowOnce, risk: .safe))
+        XCTAssertFalse(QuestionPromptView.needsDeliberateAllow(decision: .allowOnce, risk: nil))
     }
 
     @MainActor

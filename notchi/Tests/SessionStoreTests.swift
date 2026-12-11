@@ -1515,6 +1515,82 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertTrue(session.pendingQuestions.isEmpty)
     }
 
+    func testPermissionOptionsCarryDecisionsAndQuestionsDoNot() {
+        let suggestion = AnyCodable([
+            "type": "addRules",
+            "rules": [["toolName": "Bash", "ruleContent": "npm test"]],
+            "behavior": "allow",
+            "destination": "localSettings",
+        ])
+        let withRemember = SessionStore.buildPermissionQuestion(
+            provider: .claude, tool: "Bash", toolInput: ["command": AnyCodable("npm test")], permissionSuggestions: [suggestion]
+        )
+        XCTAssertEqual(withRemember.decisions, [.allowOnce, .allowAndRemember, .deny])
+        XCTAssertEqual(withRemember.options.map(\.label), ["Yes", "Yes, and don't ask again", "No"])
+        let plain = SessionStore.buildPermissionQuestion(
+            provider: .claude, tool: "Bash", toolInput: ["command": AnyCodable("npm test")], permissionSuggestions: nil
+        )
+        XCTAssertEqual(plain.decisions, [.allowOnce, .deny])
+        XCTAssertEqual(plain.options.map(\.label), ["Yes", "No"])
+        XCTAssertNil(PendingQuestion(question: "Pick", header: nil, options: [(label: "Yes", description: nil)]).decision(at: 0))
+    }
+
+    func testPermissionAnswerFollowsDecisionNotLabel() async throws {
+        let store = SessionStore.shared
+        let suggestion = AnyCodable([
+            "type": "addRules",
+            "rules": [["toolName": "Bash", "ruleContent": "npm test"]],
+            "behavior": "allow",
+            "destination": "localSettings",
+        ])
+        // Labels are swapped and translated; only the decisions identify the options.
+        let relabelled: [(label: String, description: String?)] = [
+            (label: "No", description: nil), (label: "Sí", description: nil), (label: "Yes", description: nil),
+        ]
+        let decisions: [PermissionRequestDecision] = [.allowOnce, .allowAndRemember, .deny]
+        for (index, expected) in decisions.enumerated() {
+            let sessionId = "permission-relabel-\(UUID().uuidString)"
+            let requestId = HookInteractionRequest.id(
+                provider: .claude, rawSessionId: sessionId,
+                hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
+                toolUseId: "permission-\(UUID().uuidString)"
+            )
+            let session = store.process(makeEvent(
+                sessionId: sessionId, event: .permissionRequest, status: "waiting_for_input", tool: "Bash",
+                toolInput: ["command": AnyCodable("npm test")], permissionSuggestions: [suggestion],
+                interactionRequestId: requestId
+            ))
+            let original = try XCTUnwrap(session.pendingQuestions.first)
+            session.setPendingQuestions(
+                [PendingQuestion(question: original.question, header: original.header, options: relabelled, decisions: decisions)],
+                responseContext: session.pendingQuestionResponseContext
+            )
+            let responseTask = Task.detached {
+                HookInteractionResponseBroker.shared.waitForResponse(requestId: requestId, timeout: 1)
+            }
+            let registered = await waitUntil(timeout: 1) {
+                HookInteractionResponseBroker.shared.isWaitingForResponse(requestId: requestId)
+            }
+            XCTAssertTrue(registered)
+            XCTAssertTrue(store.answerPendingQuestions(in: session.sessionKey, selectedOptionIndexesByQuestion: [0: index]))
+
+            let awaited = await responseTask.value
+            let data = try XCTUnwrap(awaited)
+            let expectedData = try XCTUnwrap(HookInteractionResponse.makePermissionRequestResponse(
+                decision: expected,
+                hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
+                toolInput: ["command": AnyCodable("npm test")],
+                permissionSuggestions: [suggestion]
+            ))
+            let actual = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSDictionary)
+            XCTAssertEqual(actual, try XCTUnwrap(JSONSerialization.jsonObject(with: expectedData) as? NSDictionary))
+            let hook = try XCTUnwrap(actual["hookSpecificOutput"] as? [String: Any])
+            let decision = try XCTUnwrap(hook["decision"] as? [String: Any])
+            XCTAssertEqual(decision["behavior"] as? String, expected == .deny ? "deny" : "allow")
+            XCTAssertEqual(decision["updatedPermissions"] != nil, expected == .allowAndRemember)
+        }
+    }
+
     func testCancelPendingPermissionRequestSubmitsDenyResponse() async throws {
         let store = SessionStore.shared
         let sessionId = "permission-request-cancel-\(UUID().uuidString)"

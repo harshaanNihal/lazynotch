@@ -287,7 +287,8 @@ final class PermissionPolicyTests: XCTestCase {
                 options: [
                     (label: PermissionRequestDecision.allowOnceLabel, description: nil),
                     (label: PermissionRequestDecision.denyLabel, description: nil),
-                ]
+                ],
+                decisions: [.allowOnce, .deny]
             )],
             responseContext: PendingQuestionResponseContext(
                 requestId: "req-\(id)",

@@ -84,7 +84,7 @@ extension SessionStore {
               let optionIndex = selectedOptionIndexesByQuestion[0],
               let question = session.pendingQuestions.first,
               question.options.indices.contains(optionIndex),
-              let decision = PermissionRequestDecision(optionLabel: question.options[optionIndex].label),
+              let decision = question.decision(at: optionIndex),
               let responseData = HookInteractionResponse.makePermissionRequestResponse(
                 decision: decision,
                 hookEventName: context.hookEventName,
@@ -155,9 +155,7 @@ extension SessionStore {
         var approvedCount = 0
         for session in safeSessions {
             guard let context = session.pendingQuestionResponseContext,
-                  let allowOnceIndex = session.pendingQuestions.first?.options.firstIndex(where: {
-                      $0.label == PermissionRequestDecision.allowOnceLabel
-                  }) else {
+                  let allowOnceIndex = session.pendingQuestions.first?.optionIndex(for: .allowOnce) else {
                 continue
             }
             if answerPermissionRequest(
@@ -326,20 +324,24 @@ extension SessionStore {
         var options: [(label: String, description: String?)] = [
             (label: PermissionRequestDecision.allowOnceLabel, description: nil),
         ]
+        var decisions: [PermissionRequestDecision] = [.allowOnce]
         if HookInteractionResponse.hasRememberablePermissionSuggestion(permissionSuggestions) {
             options.append((
                 label: PermissionRequestDecision.allowAndRememberLabel,
                 description: HookInteractionResponse.rememberedRuleDescription(permissionSuggestions)
             ))
+            decisions.append(.allowAndRemember)
         }
         options.append((label: PermissionRequestDecision.denyLabel, description: nil))
+        decisions.append(.deny)
 
         return PendingQuestion(
             question: description ?? String(localized: "\(toolName) wants to proceed", comment: "A permission request for a tool call; the argument is the tool's name."),
             header: tool.map { String(localized: "Permission Request") + " · " + $0 } ?? String(localized: "Permission Request"),
             options: options,
             planPreview: tool == "ExitPlanMode" ? (input?["plan"] as? String) : nil,
-            diffPreview: DiffPeek.lines(tool: tool, toolInput: input)
+            diffPreview: DiffPeek.lines(tool: tool, toolInput: input),
+            decisions: decisions
         )
     }
 
