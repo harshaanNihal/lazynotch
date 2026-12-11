@@ -14,10 +14,18 @@ nonisolated struct FocusSessionRecord: Codable, Equatable, Sendable, Identifiabl
     var duration: TimeInterval { max(0, end.timeIntervalSince(start)) }
 }
 
-nonisolated enum FocusPhase: Equatable, Sendable {
+nonisolated enum FocusPhase: Equatable, Sendable, Codable {
     case idle
     case running(kind: FocusKind, endsAt: Date)
     case paused(kind: FocusKind, remaining: TimeInterval)
+}
+
+/// A running or paused session, kept in defaults so a relaunch can pick it up.
+nonisolated struct SavedFocusRun: Codable {
+    let phase: FocusPhase
+    let activeRunStartedAt: Date?
+    let pausedSegmentStart: Date?
+    let customDuration: TimeInterval?
 }
 
 @MainActor
@@ -33,8 +41,14 @@ final class FocusTimer {
     static let minimumRecordedRunDuration: TimeInterval = 60
     nonisolated static let focusLengthMinutesKey = "focusLengthMinutes"
     nonisolated static let allowedFocusMinutes = [15, 25, 45, 60]
+    private static let historyRetentionDays = 90
+    private static let activeRunKey = "plannerFocusActiveRun"
+    private static let countKeyPrefix = "plannerFocusSessions-"
+    private static let historyKeyPrefix = "plannerFocusSessionHistory-"
 
-    private(set) var phase: FocusPhase = .idle
+    private(set) var phase: FocusPhase = .idle {
+        didSet { persistRun() }
+    }
     /// The kind an idle timer starts with next.
     var selectedKind: FocusKind = .focus
     var focusMinutes: Int {
@@ -93,6 +107,8 @@ final class FocusTimer {
                 self?.pause()
             }
         }
+        restoreRun()
+        pruneOldDayKeys()
     }
 
     var currentKind: FocusKind {
@@ -229,6 +245,54 @@ final class FocusTimer {
         }
     }
 
+    private func persistRun() {
+        guard !isDebugSample else { return }
+        guard phase != .idle else {
+            defaults.removeObject(forKey: Self.activeRunKey)
+            return
+        }
+        let saved = SavedFocusRun(
+            phase: phase,
+            activeRunStartedAt: activeRunStartedAt,
+            pausedSegmentStart: pausedSegmentStart,
+            customDuration: customDuration
+        )
+        if let data = try? JSONEncoder().encode(saved) {
+            defaults.set(data, forKey: Self.activeRunKey)
+        }
+    }
+
+    /// Puts back a session the app was in when it quit. One that ended meanwhile is dropped.
+    private func restoreRun() {
+        guard let data = defaults.data(forKey: Self.activeRunKey),
+              let saved = try? JSONDecoder().decode(SavedFocusRun.self, from: data) else { return }
+        switch saved.phase {
+        case .running(let kind, let endsAt) where endsAt > now():
+            customDuration = saved.customDuration
+            run(kind: kind, endsAt: endsAt, startedAt: saved.activeRunStartedAt ?? now())
+        case .paused:
+            customDuration = saved.customDuration
+            activeRunStartedAt = nil
+            pausedSegmentStart = saved.pausedSegmentStart
+            phase = saved.phase
+        case .running, .idle:
+            defaults.removeObject(forKey: Self.activeRunKey)
+        }
+    }
+
+    /// Drops per-day keys older than `historyRetentionDays`, so the defaults domain stops growing.
+    private func pruneOldDayKeys() {
+        guard let cutoffDate = Calendar.current.date(byAdding: .day, value: -Self.historyRetentionDays, to: now()) else { return }
+        let cutoff = Self.dayString(for: cutoffDate)
+        for key in defaults.dictionaryRepresentation().keys {
+            for prefix in [Self.countKeyPrefix, Self.historyKeyPrefix] where key.hasPrefix(prefix) {
+                if String(key.dropFirst(prefix.count)) < cutoff {
+                    defaults.removeObject(forKey: key)
+                }
+            }
+        }
+    }
+
     private func duration(for kind: FocusKind) -> TimeInterval {
         switch kind {
         case .focus: TimeInterval(focusMinutes * 60)
@@ -330,11 +394,11 @@ final class FocusTimer {
     }
 
     private static func countKey(for date: Date) -> String {
-        "plannerFocusSessions-\(dayString(for: date))"
+        countKeyPrefix + dayString(for: date)
     }
 
     static func historyKey(for date: Date) -> String {
-        "plannerFocusSessionHistory-\(dayString(for: date))"
+        historyKeyPrefix + dayString(for: date)
     }
 
     #if DEBUG

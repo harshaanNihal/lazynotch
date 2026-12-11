@@ -116,6 +116,64 @@ final class FocusTimerTests: XCTestCase {
         XCTAssertEqual(reloaded.sessionsToday, timer.sessionsToday)
     }
 
+    func testRunningSessionRestoresAfterRelaunch() {
+        var clock = makeDate(hour: 10, minute: 0)
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+        timer.start(.focus)
+        let endsAt = clock.addingTimeInterval(25 * 60)
+
+        clock = clock.addingTimeInterval(60)
+        let relaunched = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+
+        XCTAssertEqual(relaunched.phase, .running(kind: .focus, endsAt: endsAt))
+        XCTAssertEqual(relaunched.currentKind, .focus)
+    }
+
+    func testPausedSessionRestoresAfterRelaunch() {
+        var clock = makeDate(hour: 10, minute: 0)
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+        timer.start(.focus)
+        clock = clock.addingTimeInterval(300)
+        timer.pause()
+
+        clock = clock.addingTimeInterval(3600)
+        let relaunched = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+
+        XCTAssertEqual(relaunched.phase, .paused(kind: .focus, remaining: 1200))
+    }
+
+    func testSessionThatEndedWhileClosedIsNotRestored() {
+        var clock = makeDate(hour: 10, minute: 0)
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+        timer.start(.focus)
+
+        clock = clock.addingTimeInterval(26 * 60)
+        let relaunched = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+
+        XCTAssertEqual(relaunched.phase, .idle)
+    }
+
+    func testDayKeysOlderThanNinetyDaysArePrunedOnLaunch() throws {
+        let now = makeDate(hour: 10, minute: 0)
+        let calendar = Calendar.current
+        let old = try XCTUnwrap(calendar.date(byAdding: .day, value: -91, to: now))
+        let recent = try XCTUnwrap(calendar.date(byAdding: .day, value: -89, to: now))
+        let countPrefix = "plannerFocusSessions-"
+        let historyPrefix = "plannerFocusSessionHistory-"
+        let oldCount = countPrefix + String(FocusTimer.historyKey(for: old).dropFirst(historyPrefix.count))
+        let recentCount = countPrefix + String(FocusTimer.historyKey(for: recent).dropFirst(historyPrefix.count))
+        for key in [FocusTimer.historyKey(for: old), oldCount, FocusTimer.historyKey(for: recent), recentCount] {
+            defaults.set(1, forKey: key)
+        }
+
+        _ = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { now })
+
+        XCTAssertNil(defaults.object(forKey: FocusTimer.historyKey(for: old)))
+        XCTAssertNil(defaults.object(forKey: oldCount))
+        XCTAssertNotNil(defaults.object(forKey: FocusTimer.historyKey(for: recent)))
+        XCTAssertNotNil(defaults.object(forKey: recentCount))
+    }
+
     func testPauseRecordsOnlyWhenAtLeastOneMinuteRan() {
         var clock = makeDate(hour: 11, minute: 0)
         let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
