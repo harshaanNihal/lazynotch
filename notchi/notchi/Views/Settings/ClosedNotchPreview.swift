@@ -3,8 +3,8 @@ import SwiftUI
 /// The closed notch at 0.8 scale with sample data, so Appearance changes show where they land.
 /// Composed from the same pieces as the real ears (UsageRingView, GlowPet) and the same geometry as NotchPanelManager.
 struct ClosedNotchPreview: View {
-    @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.ring.rawValue
-    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
     @AppStorage(AppSettings.isUsageEnabledKey) private var usageOn = false
@@ -17,8 +17,8 @@ struct ClosedNotchPreview: View {
     private static let sample = EarReadout(sessionId: "preview", name: "my-app", status: .done, now: Date())
     private static let samplePercent = 42
 
-    private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .ring }
-    private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .latest }
+    private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .latest }
+    private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .ring }
 
     var body: some View {
         let manager = NotchPanelManager.shared

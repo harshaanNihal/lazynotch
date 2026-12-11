@@ -14,6 +14,12 @@ struct MascotSettingsView: View {
                 action: { settings.setEnabled(!settings.enabled) }
             )
             if settings.enabled {
+                SettingsToggleRow(
+                    icon: "menubar.rectangle", title: "Use in the notch",
+                    hint: "Off: the closed notch's ear draws your theme's creature, whose mood reads at a glance.", isOn: settings.inNotch,
+                    action: { settings.setInNotch(!settings.inNotch) }
+                )
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 ForEach(MascotSlot.allCases, id: \.self) { slot in
                     VStack(alignment: .leading, spacing: 0) {
                         SettingsPickerHeader(
