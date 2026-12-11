@@ -103,21 +103,15 @@ final class GlobalShortcutServiceTests: XCTestCase {
         XCTAssertNil(GlobalShortcut(event: event))
     }
 
-    func testNextBlockedHotkeyUsesStoredShortcutAndFallsBackToDefault() {
-        let previousRaw = UserDefaults.standard.string(forKey: AppSettings.nextBlockedShortcutKey)
-        defer {
-            if let previousRaw {
-                UserDefaults.standard.set(previousRaw, forKey: AppSettings.nextBlockedShortcutKey)
-            } else {
-                UserDefaults.standard.removeObject(forKey: AppSettings.nextBlockedShortcutKey)
-            }
-        }
+    func testNextBlockedHotkeyUsesStoredShortcutAndFallsBackToDefault() throws {
+        let suiteName = "GlobalShortcutServiceTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        UserDefaults.standard.removeObject(forKey: AppSettings.nextBlockedShortcutKey)
-        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut, .defaultNextBlocked)
+        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), .defaultNextBlocked)
 
         let custom = GlobalShortcut(keyCode: UInt32(kVK_ANSI_B), modifiers: UInt32(cmdKey | shiftKey))
-        AppSettings.nextBlockedShortcut = custom
-        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut, custom)
+        AppSettings.setNextBlockedShortcut(custom, in: defaults)
+        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), custom)
     }
 }

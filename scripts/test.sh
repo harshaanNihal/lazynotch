@@ -50,15 +50,25 @@ if [[ "$preset" == "focused" ]]; then
         "-only-testing:Tests/CostHistoryStoreTests"
         "-only-testing:Tests/ClaudeModelPricingTests"
         "-only-testing:Tests/HookScriptImportIsolationTests"
+        "-only-testing:Tests/SessionStoreTests"
+        "-only-testing:Tests/NotchiStateMachineTests"
+        "-only-testing:Tests/SocketServerTests"
+        "-only-testing:Tests/PermissionPolicyTests"
+        "-only-testing:Tests/PermissionPolicySymlinkTests"
+        "-only-testing:Tests/HookInstallerTests"
+        "-only-testing:Tests/CodexHookInstallerTests"
+        "-only-testing:Tests/DevinHookInstallerTests"
     )
 fi
 
+SIGNING_ARGS=(
+    "CODE_SIGNING_ALLOWED=NO"
+    "CODE_SIGNING_REQUIRED=NO"
+)
+
 CI_ARGS=()
 if [[ -n "${CI:-}" ]]; then
-    CI_ARGS=(
-        "CODE_SIGNING_ALLOWED=NO"
-        "CODE_SIGNING_REQUIRED=NO"
-    )
+    CI_ARGS=()
 fi
 
 should_retry_for_known_xcode_junk() {
@@ -94,6 +104,8 @@ run_attempt() {
     if [[ ${#TEST_ARGS[@]} -gt 0 ]]; then
         test_cmd+=("${TEST_ARGS[@]}")
     fi
+
+    test_cmd+=("${SIGNING_ARGS[@]}")
 
     if [[ ${#CI_ARGS[@]} -gt 0 ]]; then
         test_cmd+=("${CI_ARGS[@]}")

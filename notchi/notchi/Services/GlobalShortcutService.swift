@@ -22,10 +22,14 @@ final class GlobalShortcutService {
         case nextBlocked = 3
 
         @MainActor var shortcut: GlobalShortcut {
+            shortcut(in: .standard)
+        }
+
+        @MainActor func shortcut(in defaults: UserDefaults) -> GlobalShortcut {
             switch self {
-            case .togglePanel: AppSettings.panelToggleShortcut
-            case .ask: AppSettings.askShortcut
-            case .nextBlocked: AppSettings.nextBlockedShortcut
+            case .togglePanel: AppSettings.shortcut(forKey: AppSettings.panelToggleShortcutKey, default: .defaultTogglePanel, in: defaults)
+            case .ask: AppSettings.shortcut(forKey: AppSettings.askShortcutKey, default: .defaultAsk, in: defaults)
+            case .nextBlocked: AppSettings.nextBlockedShortcut(in: defaults)
             }
         }
 
