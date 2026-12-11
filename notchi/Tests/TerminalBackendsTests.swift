@@ -546,7 +546,7 @@ final class TerminalBackendsTests: XCTestCase {
             let socketPath = dir.appendingPathComponent("\(scriptName).sock").path
             let server = SocketServer(socketPath: socketPath, clientReadTimeout: 1.0)
             let recorder = HookEnvelopeBox()
-            server.start { envelope in
+            server.start { envelope, _ in
                 recorder.append(envelope)
                 return nil
             }

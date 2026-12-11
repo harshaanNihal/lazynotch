@@ -98,7 +98,7 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
     func start(onEvent: @escaping @MainActor (HookEvent) -> Void) {
         startEventDeliveryIfNeeded(onEvent: onEvent)
 
-        eventSource.start { [weak self] envelope in
+        eventSource.start { [weak self] envelope, releaseTurn in
             guard let self else { return nil }
             guard let event = self.normalize(envelope) else {
                 integrationLogger.warning(
@@ -111,6 +111,8 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
                 HookInteractionResponseBroker.shared.registerRequest(requestId)
             }
             self.enqueue(event)
+            // Queued in accept order; later events must not wait out this one's permission prompt.
+            releaseTurn()
             guard let requestId = event.interactionRequestId else { return nil }
             return HookInteractionResponseBroker.shared.waitForResponse(
                 requestId: requestId,

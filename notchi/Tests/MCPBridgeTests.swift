@@ -183,7 +183,7 @@ final class MCPBridgeTests: XCTestCase {
             return Data(#"{"inFocus":false,"minutesLeft":null}"#.utf8)
         }
         servers.append((server, socketPath))
-        server.start { _ in nil }
+        server.start { _, _ in nil }
 
         let deadline = Date().addingTimeInterval(2)
         while !FileManager.default.fileExists(atPath: socketPath), Date() < deadline {
