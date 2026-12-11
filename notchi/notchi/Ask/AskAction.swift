@@ -152,8 +152,15 @@ nonisolated enum RewriteCommand: Equatable, Sendable {
         return (verb.lowercased(), String(text.dropFirst(verb.count).drop(while: \.isWhitespace)))
     }
 
-    /// The prompt line's footer: the commands it understands.
+    /// The prompt line's footer: the verbs it understands, short enough to fit the panel whole.
     static func hint(canDispatch: Bool) -> String {
+        canDispatch
+            ? String(localized: "> agent  ·  > task  ·  > focus  ·  > open")
+            : String(localized: "> task  ·  > focus  ·  > open")
+    }
+
+    /// The same commands with their arguments, for the tooltip and the note after a malformed one.
+    static func usage(canDispatch: Bool) -> String {
         canDispatch
             ? String(localized: "> agent <task>  ·  > task <text>  ·  > focus <minutes>  ·  > open <url>")
             : String(localized: "> task <text>  ·  > focus <minutes>  ·  > open <url>")

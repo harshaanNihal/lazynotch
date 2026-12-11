@@ -24,6 +24,8 @@ final class AskStore {
     nonisolated deinit {}
 
     var sourceText = ""
+    /// The length before the source was cut to `maxSourceLength`.
+    private(set) var sourceFullLength = 0
     var instruction = ""
     private(set) var phase: AskPhase = .idle
     /// The chat so far. A new source or "New chat" starts it over.
@@ -95,6 +97,7 @@ final class AskStore {
         guard truncated != sourceText else { return }
         resetChat()
         sourceText = truncated
+        sourceFullLength = text.count
     }
 
     /// Cmd+1…9: loads that clipboard history entry, but only while the Rewrite page is on screen.
@@ -163,7 +166,7 @@ final class AskStore {
             lastRequest = nil
             phase = .idle
             // A usage hint, not an error: it stays in the quiet ink and clears when the line is edited.
-            let note = String(localized: "Commands: > task <text>, > focus <minutes>, > open <url>")
+            let note = String(localized: "Commands: \(RewriteCommand.usage(canDispatch: (UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true) && DispatchBackend.current != nil))")
             commandNote = note
             AccessibilityNotification.Announcement(note).post()
             return

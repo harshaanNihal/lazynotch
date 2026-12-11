@@ -80,6 +80,7 @@ struct AskView: View {
                     .padding(.horizontal, 10 * panelScale)
             } else {
                 CommandHint(text: RewriteCommand.hint(canDispatch: canDispatch))
+                    .help(RewriteCommand.usage(canDispatch: canDispatch))
                     .padding(.horizontal, 10 * panelScale)
             }
         }
@@ -97,8 +98,8 @@ struct AskView: View {
             if canDispatch, showRewrite {
                 QuietTabs(
                     items: [
-                        QuietTabItem(id: false, title: String(localized: "Rewrite")),
-                        QuietTabItem(id: true, title: String(localized: "Dispatch")),
+                        QuietTabItem(id: false, title: String(localized: "Text")),
+                        QuietTabItem(id: true, title: String(localized: "Agent")),
                     ],
                     selection: Binding(get: { isAgentLine }, set: setAgentMode),
                     size: .compact
@@ -238,6 +239,14 @@ private struct AskSourceCard: View {
     let store: AskStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var sourceDetail: String {
+        let count = store.sourceText.count
+        if store.sourceFullLength > count {
+            return " · " + String(localized: "\(count.formatted()) of \(store.sourceFullLength.formatted()) characters")
+        }
+        return " · " + String(AttributedString(localized: "^[\(count) character](inflect: true)").characters)
+    }
+
     private var editChips: some View {
         PanelTextAction(title: "Edit chips…", role: .quiet, size: .small, action: store.editUserChips)
             .help(String(localized: "Add your own chips in rewrite-actions.json"))
@@ -246,7 +255,10 @@ private struct AskSourceCard: View {
     var body: some View {
         if store.sourceText.isEmpty {
             HStack(spacing: 12 * panelScale) {
-                PanelTextAction(title: "Paste clipboard", action: store.loadClipboard)
+                PanelTextAction(title: "Paste clipboard", icon: "doc.on.clipboard", action: store.loadClipboard)
+                Text("to use the chips")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
                 Spacer(minLength: 0)
                 editChips
             }
@@ -254,7 +266,7 @@ private struct AskSourceCard: View {
         } else {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
                 HStack(spacing: 12 * panelScale) {
-                    PanelKickerLine(head: String(localized: "Source"), detail: " · \(String(AttributedString(localized: "^[\(store.sourceText.count) character](inflect: true)").characters))")
+                    PanelKickerLine(head: String(localized: "Source"), detail: sourceDetail)
                     Spacer(minLength: 0)
                     PanelTextAction(title: "Clear", role: .quiet, size: .small, action: store.clearSource)
                         .help(String(localized: "Clear source"))
@@ -308,12 +320,6 @@ private struct AskActionChips: View {
             .disabled(!isEnabled)
         }
         .padding(.horizontal, 10 * panelScale)
-        if !isEnabled {
-            Text("Paste or pick some text first.")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.secondaryText)
-                .padding(.horizontal, 10 * panelScale)
-        }
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
                 .panelFont(size: 12, design: .monospaced)
@@ -377,8 +383,7 @@ private struct AskClipboardHistoryList: View {
     var body: some View {
         if !history.entries.isEmpty {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
-                Text("Recent clipboard")
-                    .panelKicker()
+                PanelKickerLine(head: String(localized: "Recent clipboard"), detail: " · ⌘1–\(min(history.entries.count, 9))")
                     .padding(.horizontal, 10 * panelScale)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
@@ -500,11 +505,16 @@ private struct AskThread: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .panelIcon(size: 10, weight: .semibold)
                                 .accessibilityHidden(true)
-                            Text(message)
-                                .textSelection(.enabled)
+                            Text("Claude couldn't finish this. Try again, or check Claude Code in a terminal.")
                         }
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: message)
+                            .panelMachineText()
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .lineLimit(3)
+                            .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if store.failedRequestText != nil {
                             PanelTextAction(title: "Try again", action: store.retry)
@@ -573,7 +583,9 @@ private struct AskThread: View {
             // Both titles are laid out, so the slot keeps the width of the wider one.
             ZStack(alignment: .leading) {
                 PanelTextAction(title: "Copied", action: {}).hidden().accessibilityHidden(true)
-                PanelTextAction(title: store.isShowingCopied ? "Copied" : "Copy", action: store.copyResult)
+                PanelTextAction(title: store.isShowingCopied ? "Copied" : "Copy", trailing: {
+                    if AppSettings.showKeysOnRequestCards() { KeyCap(text: "⇧⌘C") }
+                }, action: store.copyResult)
             }
             if comparisonBase != nil {
                 PanelTextAction(title: "Changes", role: showsChanges ? .normal : .quiet) { isChangesPinned.toggle() }

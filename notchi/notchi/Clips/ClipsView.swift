@@ -8,7 +8,11 @@ struct ClipsView: View {
     @FocusState private var focusedClipURL: URL?
     @State private var targets: [FlockMember] = []
     @AppStorage(AppSettings.clipsLayoutKey) private var layoutRaw = ClipsLayout.list.rawValue
+    @AppStorage(ClipsView.usedKey) private var hasUsedClips = false
     @Environment(\.panelScale) private var panelScale
+
+    /// Set by the first copy or drag, after which the page stops explaining them.
+    fileprivate static let usedKey = "clipsHasCopiedOrDragged"
 
     private var layout: ClipsLayout {
         #if DEBUG
@@ -31,6 +35,12 @@ struct ClipsView: View {
             if store.clips.isEmpty {
                 emptyState
             } else {
+                if !hasUsedClips {
+                    Text("Click to copy · drag onto an agent or into a terminal")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.horizontal, 10 * panelScale)
+                }
                 ScrollView(showsIndicators: false) {
                     Group {
                         if layout == .grid {
@@ -156,6 +166,7 @@ private struct ClipRow: View {
     let onQuickLook: () -> Void
     let onRemove: () -> Void
 
+    @AppStorage(ClipsView.usedKey) private var hasUsedClips = false
     @State private var thumbnail: NSImage?
     @State private var isCopied = false
     @State private var isHovered = false
@@ -180,10 +191,13 @@ private struct ClipRow: View {
     /// The age ticks once a minute inside this line alone, so the rest of the row stays still.
     private var kicker: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
-            PanelKickerLine(
-                head: weekday,
-                detail: " · \(time) · \(ClipStore.relativeTime(from: clip.createdAt, to: context.date))"
-            )
+            let age = ClipStore.relativeTime(from: clip.createdAt, to: context.date)
+            // Today's captures sit under a headline that already says "today", so the weekday is dropped.
+            if Calendar.current.isDateInToday(clip.createdAt) {
+                PanelKickerLine(head: time, detail: " · \(age)")
+            } else {
+                PanelKickerLine(head: weekday, detail: " · \(time) · \(age)")
+            }
         }
     }
 
@@ -360,7 +374,8 @@ private struct ClipRow: View {
             .onTapGesture(perform: copyFile)
             .help(String(localized: "Click to copy · drag onto an agent or into a terminal") + "\n" + clip.name)
             .onDrag {
-                NSItemProvider(object: clip.url as NSURL)
+                hasUsedClips = true
+                return NSItemProvider(object: clip.url as NSURL)
             }
     }
 
@@ -368,6 +383,7 @@ private struct ClipRow: View {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.writeObjects([clip.url as NSURL])
+        hasUsedClips = true
         showCopiedFeedback()
     }
 
