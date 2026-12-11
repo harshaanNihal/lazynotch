@@ -3,7 +3,9 @@ import os.log
 
 nonisolated private let logger = Logger(subsystem: "com.ruban.notchi", category: "SocketServer")
 
-typealias AgentHookEnvelopeHandler = @Sendable (AgentHookEnvelope) -> Data?
+/// Called in the order connections were accepted. `releaseTurn` lets the next event be delivered; call it as soon
+/// as this event has been handed on, before any long wait for a response. It is also released when the handler returns.
+typealias AgentHookEnvelopeHandler = @Sendable (AgentHookEnvelope, _ releaseTurn: @escaping @Sendable () -> Void) -> Data?
 typealias MCPRequestDispatchHandler = @Sendable (MCPRequest) async -> Data
 
 nonisolated protocol AgentHookEventSource: AnyObject, Sendable {
@@ -31,13 +33,20 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
     private static func fitsInSocketAddress(_ path: String) -> Bool {
         path.utf8.count <= maxSocketPathLength
     }
-    private static let startRetryDelay: DispatchTimeInterval = .milliseconds(250)
-    private static let maxStartRetryAttempts = 8
+    // Hooks send whole prompts; tool_input is already cut to short fields by the hook script. 8 MB is far above
+    // any real prompt and still bounds what one client can make the app hold in memory.
+    static let defaultMaxPayloadBytes = 8 * 1024 * 1024
+    // Hooks write the whole payload at once; this bounds a client that trickles bytes to dodge the idle timeout.
+    static let defaultTotalReadDeadline: TimeInterval = 3
     // Parallel tool calls can fire dozens of hooks at once; a full queue refuses them and the event is lost.
     private static let listenBacklog = SOMAXCONN
 
     private let socketPath: String
     private let clientReadTimeout: TimeInterval
+    private let maxPayloadBytes: Int
+    private let totalReadDeadline: TimeInterval
+    private let retryPolicy: SocketStartRetryPolicy
+    private let deliveryGate = ArrivalOrderGate()
     private var serverSocket: Int32 = -1
     private var ownsSocketPath = false
     private var acceptSource: DispatchSourceRead?
@@ -50,25 +59,28 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
     init(
         socketPath: String = SocketServer.socketPath,
         clientReadTimeout: TimeInterval = 0.5,
+        maxPayloadBytes: Int = SocketServer.defaultMaxPayloadBytes,
+        totalReadDeadline: TimeInterval = SocketServer.defaultTotalReadDeadline,
+        retryPolicy: SocketStartRetryPolicy = .standard,
         mcpHandler: MCPRequestDispatchHandler? = nil
     ) {
         self.socketPath = socketPath
         self.clientReadTimeout = clientReadTimeout
+        self.maxPayloadBytes = maxPayloadBytes
+        self.totalReadDeadline = totalReadDeadline
+        self.retryPolicy = retryPolicy
         self.mcpHandler = mcpHandler
     }
 
     func start(onEvent: @escaping AgentHookEnvelopeHandler) {
         serverQueue.async { [weak self] in
-            self?.startServer(
-                onEvent: onEvent,
-                retryAttemptsRemaining: Self.maxStartRetryAttempts
-            )
+            self?.startServer(onEvent: onEvent, attempt: 0)
         }
     }
 
     private func startServer(
         onEvent: @escaping AgentHookEnvelopeHandler,
-        retryAttemptsRemaining: Int
+        attempt: Int
     ) {
         guard serverSocket < 0 else { return }
 
@@ -87,13 +99,11 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             pendingStartRetry = nil
             break
         case .alreadyActive:
-            scheduleStartRetry(
-                onEvent: onEvent,
-                retryAttemptsRemaining: retryAttemptsRemaining
-            )
+            scheduleStartRetry(onEvent: onEvent, attempt: attempt, reason: "listener already active")
             return
         case .failed(let errorCode):
             logger.error("Failed to prepare socket path: \(errorCode)")
+            scheduleStartRetry(onEvent: onEvent, attempt: attempt, reason: "socket path not ready")
             return
         }
 
@@ -102,6 +112,8 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
         serverSocket = socket(AF_UNIX, SOCK_STREAM, 0)
         guard serverSocket >= 0 else {
             logger.error("Failed to create socket: \(errno)")
+            serverSocket = -1
+            scheduleStartRetry(onEvent: onEvent, attempt: attempt, reason: "socket creation failed")
             return
         }
 
@@ -128,6 +140,7 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             logger.error("Failed to bind socket: \(errno)")
             close(serverSocket)
             serverSocket = -1
+            scheduleStartRetry(onEvent: onEvent, attempt: attempt, reason: "bind failed")
             return
         }
         ownsSocketPath = true
@@ -154,6 +167,11 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             logger.error("Failed to listen: \(errno)")
             close(serverSocket)
             serverSocket = -1
+            if ownsSocketPath {
+                ownsSocketPath = false
+                unlink(socketPath)
+            }
+            scheduleStartRetry(onEvent: onEvent, attempt: attempt, reason: "listen failed")
             return
         }
 
@@ -301,13 +319,14 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
 
             configureClientSocket(clientSocket)
             let eventHandler = self.eventHandler
+            let turn = deliveryGate.issueTurn()
             clientQueue.async { [weak self] in
                 guard let self else {
                     close(clientSocket)
                     return
                 }
 
-                self.handleClient(clientSocket, eventHandler: eventHandler)
+                self.handleClient(clientSocket, turn: turn, eventHandler: eventHandler)
             }
         }
     }
@@ -319,12 +338,18 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
         }
     }
 
-    private func handleClient(_ clientSocket: Int32, eventHandler: AgentHookEnvelopeHandler?) {
-        defer { close(clientSocket) }
+    private func handleClient(_ clientSocket: Int32, turn: Int, eventHandler: AgentHookEnvelopeHandler?) {
+        let gate = deliveryGate
+        // Every path gives the turn back, so a dropped or failed connection never stalls the ones behind it.
+        defer {
+            gate.release(turn)
+            close(clientSocket)
+        }
 
         guard let allData = readClientPayload(from: clientSocket), !allData.isEmpty else { return }
 
         if let signal = Signal.decode(allData) {
+            gate.release(turn)
             Task { @MainActor in SignalStore.shared.receive(signal) }
             return
         }
@@ -336,6 +361,7 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             writeResponse(MCPRequestHandler.errorData("Invalid MCP request"), to: clientSocket)
             return
         case .valid(let mcpRequest):
+            gate.release(turn)
             let semaphore = DispatchSemaphore(value: 0)
             let box = MCPResponseBox()
             let handler = self.mcpHandler
@@ -361,16 +387,24 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             return
         }
 
-        guard let response = eventHandler?(event), !response.isEmpty else { return }
+        // Events apply in accept order even when this connection was read faster than an earlier one.
+        gate.waitForTurn(turn)
+        guard let response = eventHandler?(event, { gate.release(turn) }), !response.isEmpty else { return }
         writeResponse(response, to: clientSocket)
     }
 
     private func readClientPayload(from clientSocket: Int32) -> Data? {
         var allData = Data()
         var buffer = [UInt8](repeating: 0, count: 4096)
-        let timeoutMilliseconds = Self.timeoutMilliseconds(for: clientReadTimeout)
+        let deadline = Date().addingTimeInterval(totalReadDeadline)
 
         while true {
+            let remaining = deadline.timeIntervalSinceNow
+            guard remaining > 0 else {
+                logger.warning("Dropped client connection that did not finish within \(self.totalReadDeadline)s")
+                return nil
+            }
+            let timeoutMilliseconds = Self.timeoutMilliseconds(for: min(clientReadTimeout, remaining))
             switch waitForReadableClientSocket(clientSocket, timeoutMilliseconds: timeoutMilliseconds) {
             case .ready:
                 break
@@ -386,6 +420,10 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
 
             if bytesRead > 0 {
                 allData.append(contentsOf: buffer[0..<bytesRead])
+                if allData.count > maxPayloadBytes {
+                    logger.warning("Dropped client connection that exceeded \(self.maxPayloadBytes) bytes")
+                    return nil
+                }
                 continue
             }
 
@@ -469,35 +507,68 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
         }
     }
 
+    // Keeps trying until it binds: a hook-less app is worse than a few quiet retries, and the backoff is capped.
     private func scheduleStartRetry(
         onEvent: @escaping AgentHookEnvelopeHandler,
-        retryAttemptsRemaining: Int
+        attempt: Int,
+        reason: String
     ) {
-        guard retryAttemptsRemaining > 0 else {
-            logger.error(
-                "Socket listener remained busy at \(self.socketPath, privacy: .public); giving up after retries"
-            )
-            return
-        }
-
+        let delay = retryPolicy.delay(afterAttempt: attempt)
         logger.warning(
-            "Socket listener already active at \(self.socketPath, privacy: .public); retrying startup (\(retryAttemptsRemaining - 1) attempts left)"
+            "Socket listener not started at \(self.socketPath, privacy: .public) (\(reason, privacy: .public)); retrying in \(delay)s (attempt \(attempt + 1))"
         )
 
         pendingStartRetry?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
-            self?.startServer(
-                onEvent: onEvent,
-                retryAttemptsRemaining: retryAttemptsRemaining - 1
-            )
+            self?.startServer(onEvent: onEvent, attempt: attempt + 1)
         }
         pendingStartRetry = workItem
-        serverQueue.asyncAfter(
-            deadline: .now() + Self.startRetryDelay,
-            execute: workItem
-        )
+        serverQueue.asyncAfter(deadline: .now() + delay, execute: workItem)
+    }
+}
+
+/// Exponential backoff for rebinding the listener, capped so a long-held socket is retried at a steady, cheap rate.
+nonisolated struct SocketStartRetryPolicy: Sendable {
+    let initialDelay: TimeInterval
+    let maxDelay: TimeInterval
+
+    static let standard = SocketStartRetryPolicy(initialDelay: 0.25, maxDelay: 30)
+
+    func delay(afterAttempt attempt: Int) -> TimeInterval {
+        let exponent = Double(min(max(attempt, 0), 30))
+        return min(initialDelay * pow(2, exponent), maxDelay)
+    }
+}
+
+/// Hands out turns in accept order. A turn is released when its event is delivered or dropped, so a connection that
+/// then blocks (a permission wait) or never delivers does not hold back later ones.
+nonisolated final class ArrivalOrderGate: @unchecked Sendable {
+    private let condition = NSCondition()
+    private var nextToIssue = 0
+    private var nextToServe = 0
+    private var released = Set<Int>()
+
+    func issueTurn() -> Int {
+        condition.lock()
+        defer { condition.unlock() }
+        defer { nextToIssue += 1 }
+        return nextToIssue
     }
 
+    func waitForTurn(_ turn: Int) {
+        condition.lock()
+        while nextToServe < turn { condition.wait() }
+        condition.unlock()
+    }
+
+    func release(_ turn: Int) {
+        condition.lock()
+        defer { condition.unlock() }
+        guard turn >= nextToServe else { return }
+        released.insert(turn)
+        while released.remove(nextToServe) != nil { nextToServe += 1 }
+        condition.broadcast()
+    }
 }
 
 private enum SocketReadiness {

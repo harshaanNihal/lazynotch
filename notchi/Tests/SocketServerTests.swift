@@ -93,7 +93,7 @@ final class SocketServerTests: XCTestCase {
         let server = SocketServer(socketPath: path, clientReadTimeout: 0.5)
         activeServers.append((server, path))
 
-        server.start { _ in nil }
+        server.start { _, _ in nil }
         let boundAnything = await waitUntil(timeout: 0.5) {
             !((try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []).isEmpty
         }
@@ -101,9 +101,9 @@ final class SocketServerTests: XCTestCase {
         XCTAssertFalse(boundAnything)
     }
 
-    func testStalledClientDoesNotBlockLaterConnections() async throws {
+    func testStalledClientIsDroppedAndLaterConnectionsStillDeliver() async throws {
         let recorder = EventRecorder()
-        let (_, path) = try await makeServer(clientReadTimeout: 1.0, recorder: recorder)
+        let (_, path) = try await makeServer(clientReadTimeout: 0.5, recorder: recorder)
 
         let stalledClient = try connectClient(to: path)
         let validClient = try connectClient(to: path)
@@ -111,11 +111,12 @@ final class SocketServerTests: XCTestCase {
         try validClient.send(makeEventPayload(sessionId: "second"))
         validClient.closeConnection()
 
-        let deliveredPromptly = await waitUntil(timeout: 0.3) {
+        // Events apply in accept order, so "second" waits for the stalled client's read to time out.
+        let delivered = await waitUntil(timeout: 3) {
             await recorder.snapshot().map(\.sessionId) == ["second"]
         }
 
-        XCTAssertTrue(deliveredPromptly, "Later client should be processed before the stalled client times out")
+        XCTAssertTrue(delivered)
         XCTAssertTrue(stalledClient.isOpen)
     }
 
@@ -200,7 +201,7 @@ final class SocketServerTests: XCTestCase {
 
         let duplicateServer = SocketServer(socketPath: listeningPath, clientReadTimeout: 0.5)
         activeServers.append((duplicateServer, listeningPath))
-        duplicateServer.start { event in
+        duplicateServer.start { event, _ in
             Task {
                 await secondRecorder.record(event)
             }
@@ -227,7 +228,7 @@ final class SocketServerTests: XCTestCase {
         let sessionId = "after-duplicate-stop"
         let (_, listeningPath) = try await makeServer(clientReadTimeout: 0.5, recorder: recorder)
         let duplicateServer = SocketServer(socketPath: listeningPath, clientReadTimeout: 0.5)
-        duplicateServer.start { _ in nil }
+        duplicateServer.start { _, _ in nil }
         try await Task.sleep(nanoseconds: 100_000_000)
 
         duplicateServer.stop()
@@ -267,7 +268,7 @@ final class SocketServerTests: XCTestCase {
 
         let duplicateServer = SocketServer(socketPath: listeningPath, clientReadTimeout: 0.5)
         activeServers.append((duplicateServer, listeningPath))
-        duplicateServer.start { event in
+        duplicateServer.start { event, _ in
             Task {
                 await secondRecorder.record(event)
             }
@@ -368,7 +369,7 @@ final class SocketServerTests: XCTestCase {
         let server = SocketServer(socketPath: path, clientReadTimeout: 0.5)
         activeServers.append((server, path))
         let answered = AnsweredCounter()
-        server.start { event in
+        server.start { event, _ in
             Task { await recorder.record(event) }
             // Answer after the client is gone, like a card answered after a headless hook moved on.
             Thread.sleep(forTimeInterval: answerDelay)
@@ -405,7 +406,7 @@ final class SocketServerTests: XCTestCase {
         let server = SocketServer(socketPath: path, clientReadTimeout: 0.5)
         activeServers.append((server, path))
 
-        server.start { _ in response }
+        server.start { _, _ in response }
 
         let didStart = await waitUntil(timeout: 1) {
             FileManager.default.fileExists(atPath: path)
@@ -421,6 +422,10 @@ final class SocketServerTests: XCTestCase {
         XCTAssertEqual(received, response)
     }
 
+    fileprivate func registerForCleanup(_ server: SocketServer, _ path: String) {
+        activeServers.append((server, path))
+    }
+
     private func makeServer(
         at path: String? = nil,
         clientReadTimeout: TimeInterval,
@@ -430,7 +435,7 @@ final class SocketServerTests: XCTestCase {
         let server = SocketServer(socketPath: path, clientReadTimeout: clientReadTimeout)
         activeServers.append((server, path))
 
-        server.start { event in
+        server.start { event, _ in
             Task {
                 await recorder.record(event)
             }
@@ -641,5 +646,191 @@ private nonisolated final class AnsweredCounter: @unchecked Sendable {
 
     func increment() {
         lock.withLock { value += 1 }
+    }
+}
+
+// MARK: - Ordering, retry and read limits
+
+private final class OrderedEvents: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ids: [String] = []
+
+    func append(_ id: String) {
+        lock.lock()
+        ids.append(id)
+        lock.unlock()
+    }
+
+    var sessionIds: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return ids
+    }
+}
+
+extension SocketServerTests {
+    private func startServer(
+        maxPayloadBytes: Int = SocketServer.defaultMaxPayloadBytes,
+        totalReadDeadline: TimeInterval = SocketServer.defaultTotalReadDeadline,
+        handler: @escaping AgentHookEnvelopeHandler
+    ) async throws -> String {
+        let path = "/tmp/notchi-tests-\(UUID().uuidString.prefix(8))/notchi.sock"
+        let server = SocketServer(
+            socketPath: path,
+            clientReadTimeout: 1.0,
+            maxPayloadBytes: maxPayloadBytes,
+            totalReadDeadline: totalReadDeadline
+        )
+        registerForCleanup(server, path)
+        server.start(onEvent: handler)
+        let didStart = await waitUntil(timeout: 1) { FileManager.default.fileExists(atPath: path) }
+        XCTAssertTrue(didStart)
+        return path
+    }
+
+    func testEventsApplyInAcceptOrderWhenTheFirstClientReadsSlower() async throws {
+        let events = OrderedEvents()
+        let path = try await startServer { envelope, _ in
+            events.append(envelope.sessionId)
+            return nil
+        }
+
+        let slow = try connectClient(to: path)
+        let fast = try connectClient(to: path)
+        try fast.send(makeEventPayload(sessionId: "PostToolUse-late"))
+        fast.closeConnection()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(events.sessionIds, [], "a later connection must wait for the earlier one")
+
+        try slow.send(makeEventPayload(sessionId: "Stop-early"))
+        slow.closeConnection()
+
+        let both = await waitUntil(timeout: 2) { events.sessionIds.count == 2 }
+        XCTAssertTrue(both)
+        XCTAssertEqual(events.sessionIds, ["Stop-early", "PostToolUse-late"])
+    }
+
+    func testBlockingRequestDoesNotStallLaterEvents() async throws {
+        let events = OrderedEvents()
+        let unblock = DispatchSemaphore(value: 0)
+        let path = try await startServer { envelope, releaseTurn in
+            events.append(envelope.sessionId)
+            guard envelope.sessionId == "permission" else { return nil }
+            releaseTurn()
+            _ = unblock.wait(timeout: .now() + 10)
+            return nil
+        }
+        defer { unblock.signal() }
+
+        let blocker = try connectClient(to: path)
+        try blocker.send(makeEventPayload(sessionId: "permission"))
+        blocker.shutdownWriting()
+        let later = try connectClient(to: path)
+        try later.send(makeEventPayload(sessionId: "after"))
+        later.closeConnection()
+
+        let delivered = await waitUntil(timeout: 2) { events.sessionIds == ["permission", "after"] }
+        XCTAssertTrue(delivered, "events behind a blocked permission wait must still be delivered")
+    }
+
+    func testUnparseableConnectionReleasesItsTurn() async throws {
+        let events = OrderedEvents()
+        let path = try await startServer { envelope, _ in
+            events.append(envelope.sessionId)
+            return nil
+        }
+
+        let junk = try connectClient(to: path)
+        let good = try connectClient(to: path)
+        try junk.send(Data("not json".utf8))
+        junk.closeConnection()
+        try good.send(makeEventPayload(sessionId: "after-junk"))
+        good.closeConnection()
+
+        let delivered = await waitUntil(timeout: 1) { events.sessionIds == ["after-junk"] }
+        XCTAssertTrue(delivered)
+    }
+
+    func testRetryPolicyBacksOffAndCaps() {
+        let policy = SocketStartRetryPolicy.standard
+        XCTAssertEqual(policy.delay(afterAttempt: 0), 0.25)
+        XCTAssertEqual(policy.delay(afterAttempt: 1), 0.5)
+        XCTAssertEqual(policy.delay(afterAttempt: 3), 2)
+        XCTAssertEqual(policy.delay(afterAttempt: 7), 30)
+        XCTAssertEqual(policy.delay(afterAttempt: 500), 30)
+    }
+
+    func testListenerKeepsRetryingPastTheOldAttemptLimitUntilItBinds() async throws {
+        let recorder = EventRecorder()
+        let (original, path) = try await makeServer(clientReadTimeout: 0.5, recorder: EventRecorder())
+        let duplicate = SocketServer(
+            socketPath: path,
+            clientReadTimeout: 0.5,
+            retryPolicy: SocketStartRetryPolicy(initialDelay: 0.01, maxDelay: 0.02)
+        )
+        registerForCleanup(duplicate, path)
+        duplicate.start { event, _ in
+            Task { await recorder.record(event) }
+            return nil
+        }
+
+        // Far more than the 8 attempts the listener used to allow.
+        try await Task.sleep(for: .milliseconds(600))
+        original.stop()
+
+        let tookOver = await waitUntil(timeout: 3) { [self] in
+            guard let client = try? UnixSocketClient(path: path),
+                  let payload = try? makeEventPayload(sessionId: "late-takeover") else { return false }
+            defer { client.closeConnection() }
+            try? client.send(payload)
+            return await recorder.snapshot().contains { $0.sessionId == "late-takeover" }
+        }
+        XCTAssertTrue(tookOver)
+    }
+
+    func testOversizedPayloadIsDroppedAndLaterEventsStillDeliver() async throws {
+        let events = OrderedEvents()
+        let path = try await startServer(maxPayloadBytes: 4096) { envelope, _ in
+            events.append(envelope.sessionId)
+            return nil
+        }
+
+        let huge = try connectClient(to: path)
+        let object: [String: Any] = [
+            "session_id": "huge", "cwd": "/tmp", "event": "SessionStart",
+            "status": "waiting_for_input", "pad": String(repeating: "x", count: 64 * 1024),
+        ]
+        try? huge.send(JSONSerialization.data(withJSONObject: object))
+        huge.closeConnection()
+
+        let small = try connectClient(to: path)
+        try small.send(makeEventPayload(sessionId: "small"))
+        small.closeConnection()
+
+        let delivered = await waitUntil(timeout: 2) { events.sessionIds.contains("small") }
+        XCTAssertTrue(delivered)
+        XCTAssertEqual(events.sessionIds, ["small"])
+    }
+
+    func testTricklingClientIsDroppedAtTheTotalDeadline() async throws {
+        let events = OrderedEvents()
+        let path = try await startServer(totalReadDeadline: 0.3) { envelope, _ in
+            events.append(envelope.sessionId)
+            return nil
+        }
+
+        let payload = try makeEventPayload(sessionId: "trickle")
+        let client = try connectClient(to: path)
+        // Each byte arrives well inside the 1s idle timeout, so only a total deadline can stop this.
+        for byte in payload.prefix(payload.count - 1) {
+            try? client.send(Data([byte]))
+            try await Task.sleep(for: .milliseconds(20))
+            if (try? client.send(Data())) == nil { break }
+        }
+        try? client.send(payload.suffix(1))
+        client.closeConnection()
+
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(events.sessionIds, [])
     }
 }
