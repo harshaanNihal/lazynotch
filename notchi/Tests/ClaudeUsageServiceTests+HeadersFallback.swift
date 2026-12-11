@@ -288,10 +288,12 @@ extension ClaudeUsageServiceTests {
 
     func testCachedFallbackSkipsOAuth() async throws {
         let scheduler = PollSchedulerSpy()
+        var now = Date(timeIntervalSince1970: 1000)
         var requestURLs: [String] = []
         let dependencies = makeDependencies(
             scheduler: scheduler,
             resolveUserAgent: { "claude-code/2.1.77" },
+            now: { now },
             fetchUsage: { request in
                 let path = request.url?.path ?? ""
                 requestURLs.append(path)
@@ -308,6 +310,7 @@ extension ClaudeUsageServiceTests {
         let service = ClaudeUsageService(dependencies: dependencies)
         await service.performFetch(with: "token")
         requestURLs.removeAll()
+        now = now.addingTimeInterval(ClaudeUsageService.headersFallbackMinInterval)
         await service.performFetch(with: "token")
 
         XCTAssertEqual(requestURLs, ["/v1/messages"])
@@ -316,11 +319,13 @@ extension ClaudeUsageServiceTests {
 
     func testCachedFallbackWithMissingHeadersKeepsUsageAndShowsUpdatingState() async throws {
         let scheduler = PollSchedulerSpy()
+        var now = Date(timeIntervalSince1970: 1000)
         var requestURLs: [String] = []
         var headersCallCount = 0
         let dependencies = makeDependencies(
             scheduler: scheduler,
             resolveUserAgent: { "claude-code/2.1.77" },
+            now: { now },
             fetchUsage: { request in
                 let path = request.url?.path ?? ""
                 requestURLs.append(path)
@@ -344,6 +349,7 @@ extension ClaudeUsageServiceTests {
         let intervalsAfterFirstFetch = scheduler.intervals.count
 
         requestURLs.removeAll()
+        now = now.addingTimeInterval(ClaudeUsageService.headersFallbackMinInterval)
         await service.performFetch(with: "token")
 
         XCTAssertEqual(requestURLs, ["/v1/messages"])
@@ -396,10 +402,12 @@ extension ClaudeUsageServiceTests {
 
     func testOAuthRecheckAfterTenPolls() async throws {
         let scheduler = PollSchedulerSpy()
+        var now = Date(timeIntervalSince1970: 1000)
         var requestURLs: [String] = []
         let dependencies = makeDependencies(
             scheduler: scheduler,
             resolveUserAgent: { "claude-code/2.1.77" },
+            now: { now },
             fetchUsage: { request in
                 let path = request.url?.path ?? ""
                 requestURLs.append(path)
@@ -420,12 +428,14 @@ extension ClaudeUsageServiceTests {
 
         // Polls 2-10: headers only (9 polls, counter goes 1-9)
         for _ in 0..<9 {
+            now = now.addingTimeInterval(ClaudeUsageService.headersFallbackMinInterval)
             await service.performFetch(with: "token")
         }
         let headerOnlyURLs = requestURLs
         requestURLs.removeAll()
 
         // Poll 11: counter hits 10, rechecks OAuth
+        now = now.addingTimeInterval(ClaudeUsageService.headersFallbackMinInterval)
         await service.performFetch(with: "token")
 
         XCTAssertEqual(headerOnlyURLs, Array(repeating: "/v1/messages", count: 9))
@@ -899,6 +909,65 @@ extension ClaudeUsageServiceTests {
         script.oauthOK = false
         now = Date(timeIntervalSince1970: 1000 + ClaudeUsageService.headersFallbackMinInterval)
         await service.performFetch(with: "token")           // back to the plain 15 minute floor
+        XCTAssertEqual(probeCount(recorder), 2)
+    }
+
+    // Enterprise (OAuth 403) headers-preferred mode sends the same inference request, so it shares the cadence.
+    private func makeEnterpriseService(
+        recorder: RequestRecorder,
+        probeFails: @escaping () -> Bool = { false },
+        retryAfter: String? = nil,
+        now: @escaping () -> Date
+    ) -> ClaudeUsageService {
+        makeService(now: now, cachedToken: { "token" }, fetchUsage: { request in
+            let path = recorder.record(request)
+            if path == "/api/oauth/usage" { return (Data(), self.makeResponse(statusCode: 403)) }
+            if probeFails() {
+                let headers = retryAfter.map { ["Retry-After": $0] } ?? [:]
+                return (Data(), self.makeResponse(statusCode: 429, headers: headers, url: self.messagesURL))
+            }
+            return (Data(), self.makeHeadersResponse(utilization: "0.42", reset: "2099-01-01T01:00:00Z"))
+        }).service
+    }
+
+    func testEnterpriseHeadersModeProbesAtMostOncePerFifteenMinutes() async throws {
+        var now = Date(timeIntervalSince1970: 1000)
+        let recorder = RequestRecorder()
+        let service = makeEnterpriseService(recorder: recorder) { now }
+        let base = ClaudeUsageService.headersFallbackMinInterval
+
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+
+        // Every poll in between keeps the last value up, marked stale, without a request.
+        for offset in stride(from: 60.0, to: base, by: 60) {
+            now = Date(timeIntervalSince1970: 1000 + offset)
+            await service.performFetch(with: "token")
+        }
+        XCTAssertEqual(probeCount(recorder), 1)
+        XCTAssertEqual(service.currentUsage?.usagePercentage, 42)
+        XCTAssertTrue(service.isUsageStale)
+
+        now = Date(timeIntervalSince1970: 1000 + base)
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 2)
+        XCTAssertFalse(service.isUsageStale)
+    }
+
+    func testEnterpriseHeadersModeFailuresBackOffAndHonourRetryAfter() async throws {
+        var now = Date(timeIntervalSince1970: 1000)
+        let recorder = RequestRecorder()
+        let service = makeEnterpriseService(recorder: recorder, probeFails: { true }, retryAfter: "3000") { now }
+
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+
+        now = Date(timeIntervalSince1970: 1000 + 2999)
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+
+        now = Date(timeIntervalSince1970: 1000 + 3000)
+        await service.performFetch(with: "token")
         XCTAssertEqual(probeCount(recorder), 2)
     }
 }

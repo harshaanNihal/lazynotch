@@ -530,6 +530,15 @@ final class ClaudeUsageService {
             return false
         }
 
+        // Enterprise headers mode is the same inference request, so it follows the same cadence;
+        // between probes the last values stay up, marked stale, and the OAuth recheck count keeps running.
+        let wait = headersFallbackTimeUntilDue()
+        if wait > 0 {
+            presentOAuthBackoffState(remaining: wait)
+            schedulePollTimer()
+            return true
+        }
+
         _ = await fetchViaHeaders(
             with: accessToken,
             userAgent: userAgent,
@@ -547,6 +556,12 @@ final class ClaudeUsageService {
     ) async {
         preferHeadersFallback = true
         oauthRecheckCounter = 0
+        let wait = headersFallbackTimeUntilDue()
+        if wait > 0 {
+            presentOAuthBackoffState(remaining: wait)
+            schedulePollTimer()
+            return
+        }
         let fallbackResult = await fetchViaHeaders(
             with: accessToken,
             userAgent: userAgent,
@@ -732,15 +747,6 @@ final class ClaudeUsageService {
         userInitiated: Bool,
         context: HeadersFetchContext = .normalRetrying
     ) async -> FetchResult {
-        let isRateLimitFallback: Bool
-        switch context {
-        case .oauthBackoffEntry, .activeFallbackRefresh: isRateLimitFallback = true
-        case .normalRetrying, .normalNoRetry: isRateLimitFallback = false
-        }
-        guard isRateLimitFallback else {
-            return await sendHeadersProbe(with: accessToken, userAgent: userAgent, userInitiated: userInitiated, context: context)
-        }
-
         headersFallbackLastAttempt = dependencies.now()
         let result = await sendHeadersProbe(with: accessToken, userAgent: userAgent, userInitiated: userInitiated, context: context)
         if case .success = result {
@@ -794,13 +800,8 @@ final class ClaudeUsageService {
                 }
             }
 
-            switch context {
-            case .oauthBackoffEntry, .activeFallbackRefresh:
-                if let seconds = Self.retryAfterSeconds(httpResponse) {
-                    headersFallbackRetryAfterUntil = dependencies.now().addingTimeInterval(seconds)
-                }
-            case .normalRetrying, .normalNoRetry:
-                break
+            if let seconds = Self.retryAfterSeconds(httpResponse) {
+                headersFallbackRetryAfterUntil = dependencies.now().addingTimeInterval(seconds)
             }
 
             if httpResponse.statusCode == 401 {
