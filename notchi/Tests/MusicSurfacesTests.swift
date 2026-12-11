@@ -85,4 +85,17 @@ final class MusicSurfacesTests: XCTestCase {
     func testVisualizerFrameRateIsCapped() {
         XCTAssertLessThanOrEqual(SynthVisualizer.maxFramesPerSecond, 12)
     }
+
+    func testSteppedKeyframesHoldEachLevelThenJump() {
+        let levels = SynthVisualizer.stepLevels(bar: 2, seed: 7, fps: 8)
+        XCTAssertEqual(levels.count, 32)
+        XCTAssertTrue(levels.allSatisfy { (0.25...1).contains($0) })
+        let frames = SynthVisualizer.steppedKeyframes(levels)
+        XCTAssertEqual(frames.values.count, levels.count * 2)
+        XCTAssertEqual(frames.keyTimes.count, frames.values.count)
+        XCTAssertEqual(frames.keyTimes.first, 0)
+        XCTAssertEqual(frames.keyTimes.last, 1)
+        XCTAssertEqual(frames.keyTimes, frames.keyTimes.sorted())
+        XCTAssertEqual(frames.values[0], frames.values[1])
+    }
 }
