@@ -109,12 +109,11 @@ final class NotchPanelManager {
 
     var isHiddenForFullscreen: Bool {
         _ = hideInFullscreenEnabled
-        return DisplayPolicy.shouldHideForFullscreen(
-            hasFullscreenWindow: hasFullscreenWindowOnScreen,
-            frontmostIsSelf: frontmostAppIsSelf,
-            anyNeedsYou: anyNeedsYouProvider(),
-            enabled: AppSettings.hideInFullscreen(in: userDefaults)
-        )
+        // Cheap checks first: this runs on every hit test and mouse move, and the needs-you provider walks the sessions.
+        return AppSettings.hideInFullscreen(in: userDefaults)
+            && hasFullscreenWindowOnScreen
+            && !frontmostAppIsSelf
+            && !anyNeedsYouProvider()
     }
 
     private var collapsedBaseRect: CGRect {
@@ -173,8 +172,9 @@ final class NotchPanelManager {
     }
 
     var collapsedTrackingRect: CGRect {
-        guard !isHiddenForFullscreen else { return .zero }
-        return Self.makeCollapsedHoverRect(baseRect: notchRect)
+        // Not zeroed while hidden for fullscreen: the tracking area must survive a rebuild during fullscreen,
+        // and `handleMouseLocationChanged` already ignores hover then.
+        Self.makeCollapsedHoverRect(baseRect: notchRect)
     }
 
     init(
@@ -193,7 +193,7 @@ final class NotchPanelManager {
             return CollapsedRing.content(for: nil) != nil
         },
         anyNeedsYouProvider: @escaping @MainActor () -> Bool = {
-            SessionStore.shared.sortedSessions.contains { $0.state.task == .waiting }
+            SessionStore.shared.sessions.values.contains { $0.state.task == .waiting }
         },
         frontmostIsSelfProvider: @escaping @MainActor () -> Bool = {
             NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier
