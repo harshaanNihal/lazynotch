@@ -180,4 +180,46 @@ final class ProcessDiscoveryTests: XCTestCase {
         let sibling = ProcessDiscoveryService.HookedCwdProvider(cwd: repo + "2", provider: .claude)
         XCTAssertEqual(ProcessDiscoveryService.unclaimed(all, by: [sibling]).count, 4)
     }
+
+    private func makeStartedService(_ name: String) -> (ProcessDiscoveryService, UserDefaults) {
+        let defaults = UserDefaults(suiteName: "ProcessDiscoveryTests.\(name).\(UUID().uuidString)")!
+        defaults.set(true, forKey: AppSettings.setupCompletedKey)
+        let service = ProcessDiscoveryService()
+        service.start(defaults: defaults)
+        return (service, defaults)
+    }
+
+    func testOptInChangeDoesNotStartOverlappingScan() async throws {
+        let (service, _) = makeStartedService("overlap")
+        service.refreshForActivityOptInChange(enabled: true)
+        service.refreshForActivityOptInChange(enabled: true)
+
+        // Let the queued scan tasks run, then wait for the one real scan to finish.
+        try await Task.sleep(for: .milliseconds(50))
+        let deadline = Date().addingTimeInterval(15)
+        while service.isScanning && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        service.stop()
+
+        XCTAssertEqual(service.scansStarted, 1)
+    }
+
+    func testDisplaySleepPausesAndWakeResumesPolling() async throws {
+        let (service, _) = makeStartedService("sleep")
+        let center = NSWorkspace.shared.notificationCenter
+
+        center.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(service.isPausedForDisplaySleep)
+
+        center.post(name: NSWorkspace.screensDidWakeNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(service.isPausedForDisplaySleep)
+
+        center.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(100))
+        service.stop()
+        XCTAssertFalse(service.isPausedForDisplaySleep)
+    }
 }

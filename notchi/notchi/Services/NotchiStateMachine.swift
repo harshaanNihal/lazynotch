@@ -13,12 +13,14 @@ final class NotchiStateMachine {
 
     private var sleepRetirementTimer: Task<Void, Never>?
     private var pendingSyncTasks: [ProviderSessionKey: Task<Void, Never>] = [:]
+    private var pendingSyncTokens: [ProviderSessionKey: UUID] = [:]
     private var pendingPositionMarks: [ProviderSessionKey: Task<Void, Never>] = [:]
     private var pendingSessionStartTimes: [ProviderSessionKey: Date] = [:]
     private var processMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorInterval: Duration?
     private var codexThreadMetadataRefreshTask: Task<Void, Never>?
+    private var codexThreadMetadataRefreshGeneration = 0
     private var codexCompactionSignalRefreshTask: Task<Void, Never>?
     private var codexCompactionSignalRefreshGeneration = 0
     private var lastCodexCompactionSignalRefreshAt: ContinuousClock.Instant?
@@ -184,6 +186,8 @@ final class NotchiStateMachine {
 
     private func scheduleFileSync(sessionKey: ProviderSessionKey, transcriptPath: String) {
         pendingSyncTasks[sessionKey]?.cancel()
+        let token = UUID()
+        pendingSyncTokens[sessionKey] = token
         pendingSyncTasks[sessionKey] = Task {
             await pendingPositionMarks[sessionKey]?.value
 
@@ -210,8 +214,15 @@ final class NotchiStateMachine {
             )
             refreshCodexThreadMetadataMonitoring()
 
-            pendingSyncTasks.removeValue(forKey: sessionKey)
+            finishFileSync(sessionKey: sessionKey, token: token)
         }
+    }
+
+    /// A cancelled task that was mid-parse must not drop the newer task's handle.
+    func finishFileSync(sessionKey: ProviderSessionKey, token: UUID) {
+        guard pendingSyncTokens[sessionKey] == token else { return }
+        pendingSyncTokens.removeValue(forKey: sessionKey)
+        pendingSyncTasks.removeValue(forKey: sessionKey)
     }
 
     private func applyReplyUsage(_ result: ParseResult, for sessionKey: ProviderSessionKey) {
@@ -362,6 +373,7 @@ final class NotchiStateMachine {
         pendingSessionStartTimes.removeValue(forKey: sessionKey)
         codexThreadMetadataImmediateRefreshKeys.remove(sessionKey)
         stopFileWatcher(sessionKey: sessionKey)
+        pendingSyncTokens.removeValue(forKey: sessionKey)
         pendingSyncTasks.removeValue(forKey: sessionKey)?.cancel()
         pendingPositionMarks.removeValue(forKey: sessionKey)?.cancel()
         SoundService.shared.clearCooldown(for: sessionKey)
@@ -512,9 +524,16 @@ final class NotchiStateMachine {
             return
         }
 
+        codexThreadMetadataRefreshGeneration += 1
+        let generation = codexThreadMetadataRefreshGeneration
         codexThreadMetadataRefreshTask = Task { [weak self] in
             guard let self else { return }
-            defer { self.codexThreadMetadataRefreshTask = nil }
+            // A cancelled older task finishing late must not clear a newer task's handle.
+            defer {
+                if self.codexThreadMetadataRefreshGeneration == generation {
+                    self.codexThreadMetadataRefreshTask = nil
+                }
+            }
 
             let compactionRequests = self.sessionStore.codexCompactionSignalRequests()
             if !compactionRequests.isEmpty {
@@ -623,7 +642,19 @@ final class NotchiStateMachine {
         codexThreadMetadataImmediateRefreshKeys.removeAll()
         codexThreadMetadataAutoRefreshEnabled = true
         processMissCounts.removeAll()
+        pendingSyncTasks.values.forEach { $0.cancel() }
+        pendingSyncTasks.removeAll()
+        pendingSyncTokens.removeAll()
         pendingSessionStartTimes.removeAll()
+    }
+
+    func scheduleFileSyncForTesting(sessionKey: ProviderSessionKey, transcriptPath: String) -> UUID? {
+        scheduleFileSync(sessionKey: sessionKey, transcriptPath: transcriptPath)
+        return pendingSyncTokens[sessionKey]
+    }
+
+    func hasPendingFileSyncForTesting(_ sessionKey: ProviderSessionKey) -> Bool {
+        pendingSyncTasks[sessionKey] != nil
     }
 
     func reconcileProcessLivenessForTesting() {

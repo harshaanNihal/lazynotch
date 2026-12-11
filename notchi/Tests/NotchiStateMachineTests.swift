@@ -973,4 +973,20 @@ final class NotchiStateMachineTests: XCTestCase {
             lastAssistantMessage: lastAssistantMessage
         )
     }
+
+    func testStaleFileSyncCompletionKeepsNewerPendingSync() {
+        let stateMachine = NotchiStateMachine.shared
+        let key = ProviderSessionKey(provider: .claude, rawSessionId: "sync-\(UUID().uuidString)")
+
+        let older = stateMachine.scheduleFileSyncForTesting(sessionKey: key, transcriptPath: "/nonexistent/a.jsonl")
+        let newer = stateMachine.scheduleFileSyncForTesting(sessionKey: key, transcriptPath: "/nonexistent/a.jsonl")
+        XCTAssertNotEqual(older, newer)
+
+        // The cancelled older task finishing late must not drop the newer handle.
+        stateMachine.finishFileSync(sessionKey: key, token: older!)
+        XCTAssertTrue(stateMachine.hasPendingFileSyncForTesting(key))
+
+        stateMachine.finishFileSync(sessionKey: key, token: newer!)
+        XCTAssertFalse(stateMachine.hasPendingFileSyncForTesting(key))
+    }
 }
