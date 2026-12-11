@@ -35,17 +35,25 @@ struct ClipsView: View {
                     Group {
                         if layout == .grid {
                             LazyVGrid(
-                                columns: Array(repeating: GridItem(.flexible(), spacing: 8 * panelScale, alignment: .top), count: 3),
+                                columns: Array(repeating: GridItem(.flexible(), spacing: 12 * panelScale, alignment: .top), count: 3),
                                 alignment: .leading,
                                 spacing: 12 * panelScale
                             ) { clipRows }
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, 10 * panelScale)
                         } else {
                             LazyVStack(alignment: .leading, spacing: 0) { clipRows }
                         }
                     }
                     .padding(.bottom, 4 * panelScale)
                 }
+                // The last row dissolves at the scroll edge instead of being sliced flat.
+                .mask(
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 16 * panelScale)
+                    }
+                )
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -96,7 +104,7 @@ struct ClipsView: View {
 
     /// The headline names the page's state; the layout switch sits right of it. Only the minute tick re-renders the headline.
     private var masthead: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .lastTextBaseline) {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date)))
             }
@@ -113,7 +121,7 @@ struct ClipsView: View {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10 * panelScale)
     }
 
     private var emptyState: some View {
@@ -125,7 +133,7 @@ struct ClipsView: View {
         }
         .panelFont(size: 12)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10 * panelScale)
     }
 }
 
@@ -247,18 +255,16 @@ private struct ClipRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 8 * panelScale)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10 * panelScale)
     }
 
-    /// Two to a row: the picture and its time, nothing else. The actions take their line's space but show only while the tile is active.
+    /// Three to a row: the picture and its time; the actions take the time's line while the tile is active.
     private var gridTile: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             preview
-            kicker
-            actions
-                .opacity(isActive ? 1 : 0)
-                .allowsHitTesting(isActive)
-                .animation(motion, value: isActive)
+            ZStack(alignment: .leading) {
+                if isActive { actions } else { kicker }
+            }
         }
     }
 
@@ -331,7 +337,7 @@ private struct ClipRow: View {
             }
             .overlay {
                 if isFocused {
-                    shape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1)
+                    shape.strokeBorder(TerminalColors.secondaryText, lineWidth: 2)
                         .allowsHitTesting(false)
                 }
             }

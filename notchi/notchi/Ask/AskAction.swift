@@ -103,6 +103,13 @@ nonisolated struct RewriteChip: Codable, Equatable, Sendable {
 
     """
 
+    /// Chip titles are one short line, so a long one can't run past the panel's edge.
+    static let maxTitleLength = 24
+
+    static func clipped(_ title: String) -> String {
+        title.count > maxTitleLength ? String(title.prefix(maxTitleLength - 1)) + "…" : title
+    }
+
     @MainActor static var fileURL: URL {
         PlannerNotes.defaultFileURL.deletingLastPathComponent().appendingPathComponent("rewrite-actions.json")
     }

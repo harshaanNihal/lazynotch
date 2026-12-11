@@ -178,7 +178,7 @@ final class AskStore {
     /// Adds a chip to `rewrite-actions.json`. Returns false when the file can't be updated, and leaves it as it was.
     @discardableResult
     func addUserChip(title: String, instruction: String) -> Bool {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = RewriteChip.clipped(title.trimmingCharacters(in: .whitespacesAndNewlines))
         let instruction = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !instruction.isEmpty else { return false }
         let url = RewriteChip.fileURL
