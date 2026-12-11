@@ -35,6 +35,7 @@ struct IslandPlayerView: View {
                 transport(snapshot, palette: palette)
             }
             .padding(.leading, 56 + 12)
+            .padding(.trailing, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             scrubber(snapshot, palette: palette, tint: tint)
                 .frame(maxHeight: .infinity, alignment: .bottom)

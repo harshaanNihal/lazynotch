@@ -53,7 +53,8 @@ struct FleetMusicStrip: View {
 
                     Text(line)
                         .panelFont(size: 12, weight: .medium)
-                        .foregroundColor(TerminalColors.secondaryText)
+                        // Paused reads one step quieter.
+                        .foregroundColor(snapshot.isPlaying ? TerminalColors.secondaryText : TerminalColors.dimmedText)
                         .lineLimit(1)
                         .truncationMode(.tail)
 
