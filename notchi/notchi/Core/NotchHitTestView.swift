@@ -4,6 +4,7 @@ final class NotchHitTestView: NSView {
     weak var panelManager: NotchPanelManager?
     private var collapsedHoverTrackingArea: NSTrackingArea?
     private var expandedPanelTrackingArea: NSTrackingArea?
+    private var islandTrackingArea: NSTrackingArea?
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard let window, let manager = panelManager else { return nil }
@@ -23,6 +24,7 @@ final class NotchHitTestView: NSView {
         super.updateTrackingAreas()
         updateCollapsedHoverTrackingArea()
         updateExpandedPanelTrackingArea()
+        updateIslandTrackingArea()
     }
 
     private func updateCollapsedHoverTrackingArea() {
@@ -67,7 +69,31 @@ final class NotchHitTestView: NSView {
         expandedPanelTrackingArea = trackingArea
     }
 
+    private func updateIslandTrackingArea() {
+        if let islandTrackingArea {
+            removeTrackingArea(islandTrackingArea)
+            self.islandTrackingArea = nil
+        }
+
+        guard let window, let manager = panelManager, manager.isIsland else { return }
+        let screenRect = manager.islandRect
+        guard !screenRect.isEmpty else { return }
+
+        let viewRect = convert(window.convertFromScreen(screenRect), from: nil)
+        let trackingArea = NSTrackingArea(
+            rect: viewRect,
+            options: [.mouseEnteredAndExited, .activeAlways],
+            owner: self
+        )
+        addTrackingArea(trackingArea)
+        islandTrackingArea = trackingArea
+    }
+
     override func mouseEntered(with event: NSEvent) {
+        if event.trackingArea === islandTrackingArea {
+            panelManager?.handleIslandHoverEntered()
+            return
+        }
         if event.trackingArea === expandedPanelTrackingArea {
             panelManager?.handleExpandedPanelHoverEntered()
             return
@@ -80,6 +106,10 @@ final class NotchHitTestView: NSView {
     }
 
     override func mouseExited(with event: NSEvent) {
+        if event.trackingArea === islandTrackingArea {
+            panelManager?.scheduleIslandExitIfOutside()
+            return
+        }
         if event.trackingArea === expandedPanelTrackingArea {
             panelManager?.handleExpandedPanelHoverExited()
             return

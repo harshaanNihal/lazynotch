@@ -65,6 +65,7 @@ final class NotchPanelManager {
     private var isOpen: Bool { presentation != .closed }
     /// What the closed ears show, reported by the notch view; a click reads it to pick the island or the full panel.
     private(set) var closedMode = ClosedNotchMode.slots
+    private let islandExitDelay: Duration
     private var islandWatchTask: Task<Void, Never>?
     private(set) var isPinned = false
     private(set) var isCollapsedHovered = false
@@ -109,12 +110,11 @@ final class NotchPanelManager {
 
     var isHiddenForFullscreen: Bool {
         _ = hideInFullscreenEnabled
-        return DisplayPolicy.shouldHideForFullscreen(
-            hasFullscreenWindow: hasFullscreenWindowOnScreen,
-            frontmostIsSelf: frontmostAppIsSelf,
-            anyNeedsYou: anyNeedsYouProvider(),
-            enabled: AppSettings.hideInFullscreen(in: userDefaults)
-        )
+        // Cheap checks first: this runs on every hit test and mouse move, and the needs-you provider walks the sessions.
+        return AppSettings.hideInFullscreen(in: userDefaults)
+            && hasFullscreenWindowOnScreen
+            && !frontmostAppIsSelf
+            && !anyNeedsYouProvider()
     }
 
     private var collapsedBaseRect: CGRect {
@@ -173,8 +173,9 @@ final class NotchPanelManager {
     }
 
     var collapsedTrackingRect: CGRect {
-        guard !isHiddenForFullscreen else { return .zero }
-        return Self.makeCollapsedHoverRect(baseRect: notchRect)
+        // Not zeroed while hidden for fullscreen: the tracking area must survive a rebuild during fullscreen,
+        // and `handleMouseLocationChanged` already ignores hover then.
+        Self.makeCollapsedHoverRect(baseRect: notchRect)
     }
 
     init(
@@ -184,6 +185,7 @@ final class NotchPanelManager {
         hoverExitDelay: Duration = .zero,
         hoverExpandDelay: Duration = .milliseconds(300),
         hoverCollapseDelay: Duration = .milliseconds(500),
+        islandExitDelay: Duration = .seconds(1),
         activeSessionCountProvider: @escaping @MainActor () -> Int = { SessionStore.shared.activeSessionCount },
         collapsedRingVisibleProvider: @escaping @MainActor () -> Bool = {
             guard AppSettings.isUsageEnabled,
@@ -193,7 +195,7 @@ final class NotchPanelManager {
             return CollapsedRing.content(for: nil) != nil
         },
         anyNeedsYouProvider: @escaping @MainActor () -> Bool = {
-            SessionStore.shared.sortedSessions.contains { $0.state.task == .waiting }
+            SessionStore.shared.sessions.values.contains { $0.state.task == .waiting }
         },
         frontmostIsSelfProvider: @escaping @MainActor () -> Bool = {
             NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier
@@ -224,6 +226,7 @@ final class NotchPanelManager {
         self.hoverExitDelay = hoverExitDelay
         self.hoverExpandDelay = hoverExpandDelay
         self.hoverCollapseDelay = hoverCollapseDelay
+        self.islandExitDelay = islandExitDelay
         self.isTextEditingActive = isTextEditingActive
         self.isMouseButtonDown = isMouseButtonDown
         self.activeSessionCountProvider = activeSessionCountProvider
@@ -375,15 +378,27 @@ final class NotchPanelManager {
         guard presentation == .closed else { return }
         openReason = reason
         open(.island)
-        islandWatchTask = Task { [weak self] in
-            var outside = 0
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(100))
-                guard let self, self.isIsland else { return }
-                outside = self.isPinned || self.islandRect.contains(self.mouseLocationProvider()) ? 0 : outside + 1
-                if outside >= 10 { self.collapse(); return }
-            }
+        scheduleIslandExitIfOutside()
+    }
+
+    /// Starts the grace timer that closes the island once the pointer has been away from it. The tracking area's enter and
+    /// exit events (and pin changes) call this instead of polling the mouse; the timer re-checks the pointer when it fires.
+    func scheduleIslandExitIfOutside() {
+        islandWatchTask?.cancel()
+        islandWatchTask = nil
+        guard isIsland, !isPinned, !islandRect.contains(mouseLocationProvider()) else { return }
+        islandWatchTask = Task { [weak self, islandExitDelay] in
+            try? await Task.sleep(for: islandExitDelay)
+            guard !Task.isCancelled, let self, self.isIsland, !self.isPinned,
+                  !self.islandRect.contains(self.mouseLocationProvider()) else { return }
+            self.collapse()
         }
+    }
+
+    func handleIslandHoverEntered() {
+        guard isIsland else { return }
+        islandWatchTask?.cancel()
+        islandWatchTask = nil
     }
 
     private func open(_ target: PanelPresentation) {
@@ -441,6 +456,7 @@ final class NotchPanelManager {
         if isPinned {
             cancelPendingHoverCollapseTask()
         }
+        if isIsland { scheduleIslandExitIfOutside() }
     }
 
     private func handleCollapsedHoverEntered() {

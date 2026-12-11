@@ -273,7 +273,9 @@ final class DisplayPolicyTests: XCTestCase {
 
         XCTAssertTrue(manager.isHiddenForFullscreen)
         XCTAssertEqual(manager.activeCollapsedRect, .zero)
-        XCTAssertEqual(manager.collapsedTrackingRect, .zero)
+        // The hover tracking rect stays put while hidden so the area survives a rebuild during fullscreen.
+        XCTAssertFalse(manager.collapsedTrackingRect.isEmpty)
+        let trackingRectWhileHidden = manager.collapsedTrackingRect
 
         manager.handleMouseDownForTesting(at: CGPoint(x: notchRect.midX, y: notchRect.midY))
         XCTAssertFalse(manager.isExpanded)
@@ -291,6 +293,38 @@ final class DisplayPolicyTests: XCTestCase {
         hasFullscreen = false
         manager.refreshFullscreenState()
         XCTAssertFalse(manager.isHiddenForFullscreen)
+        XCTAssertEqual(manager.collapsedTrackingRect, trackingRectWhileHidden)
+    }
+
+    @MainActor
+    func testNeedsYouProviderIsNotAskedUnlessFullscreenHidingCanApply() {
+        let defaults = makeDefaults()
+        var asked = 0
+        var hasFullscreen = false
+        let manager = NotchPanelManager(
+            notificationCenter: NotificationCenter(),
+            workspaceNotificationCenter: NotificationCenter(),
+            userDefaults: defaults,
+            activeSessionCountProvider: { 1 },
+            collapsedRingVisibleProvider: { true },
+            anyNeedsYouProvider: { asked += 1; return false },
+            frontmostIsSelfProvider: { false },
+            fullscreenWindowDetector: { _ in hasFullscreen },
+            startEventMonitors: false,
+            observeExternalState: false
+        )
+
+        // Feature off, then on without a fullscreen window: the hot path must not walk the sessions.
+        XCTAssertFalse(manager.isHiddenForFullscreen)
+        defaults.set(true, forKey: AppSettings.hideInFullscreenKey)
+        manager.refreshFullscreenState()
+        XCTAssertFalse(manager.isHiddenForFullscreen)
+        XCTAssertEqual(asked, 0)
+
+        hasFullscreen = true
+        manager.refreshFullscreenState()
+        XCTAssertTrue(manager.isHiddenForFullscreen)
+        XCTAssertGreaterThan(asked, 0)
     }
 
     private func makeDefaults() -> UserDefaults {
