@@ -39,6 +39,22 @@ nonisolated enum MediaRemoteParser {
     }
 }
 
+/// Restart pacing for the adapter: each quick exit waits longer (2s, 4s, 8s, 16s, 32s).
+/// After `maxExits` in a row the budget is spent until `recordSuccess()` (a line of output arrived).
+nonisolated struct MediaRemoteRestartBudget {
+    static let maxExits = 5
+    private(set) var exits = 0
+
+    /// The wait before the next launch, or nil once the budget is spent.
+    mutating func recordExit() -> Duration? {
+        exits += 1
+        guard exits <= Self.maxExits else { return nil }
+        return .seconds(2 << (exits - 1))
+    }
+
+    mutating func recordSuccess() { exits = 0 }
+}
+
 /// System-wide Now Playing through the bundled mediaremote-adapter (BSD-3, see THIRD_PARTY.md).
 /// It runs the adapter's perl script under `/usr/bin/perl`, which keeps Apple's MediaRemote entitlement.
 @MainActor
@@ -46,8 +62,10 @@ final class MediaRemoteBackend: NowPlayingBackend {
     private var process: Process?
     private var onUpdate: (@MainActor (NowPlayingSnapshot?) -> Void)?
     private var buffer = Data()
-    private var startedAt = Date()
-    private var failed = false
+    private var restartBudget = MediaRemoteRestartBudget()
+    /// Set when the budget is spent: the adapter is skipped until then, and tried again after.
+    private var failedUntil: Date?
+    private static let failureCooldown: TimeInterval = 600
     private var restartTask: Task<Void, Never>?
 
     private let resources: (script: URL, framework: URL, guardScript: URL)?
@@ -77,7 +95,7 @@ final class MediaRemoteBackend: NowPlayingBackend {
         ) { [weak self] _ in MainActor.assumeIsolated { self?.stop() } }
     }
 
-    var isAvailable: Bool { resources != nil && !failed }
+    var isAvailable: Bool { resources != nil && (failedUntil.map { $0 <= Date() } ?? true) }
 
     func start(onUpdate: @escaping @MainActor (NowPlayingSnapshot?) -> Void) {
         guard isAvailable, process == nil else { return }
@@ -137,14 +155,15 @@ final class MediaRemoteBackend: NowPlayingBackend {
         do {
             try p.run()
             process = p
-            startedAt = Date()
         } catch {
-            failed = true
+            failedUntil = Date().addingTimeInterval(Self.failureCooldown)
             onUpdate?(nil)
         }
     }
 
     private func consume(_ data: Data) {
+        restartBudget.recordSuccess()
+        failedUntil = nil
         buffer.append(data)
         while let newline = buffer.firstIndex(of: 0x0A) {
             let line = buffer.subdata(in: buffer.startIndex..<newline)
@@ -162,12 +181,15 @@ final class MediaRemoteBackend: NowPlayingBackend {
         guard proc === process else { return }
         process = nil
         buffer.removeAll()
-        // Dying right away means the adapter is refused on this macOS: report unavailable, don't loop.
-        if Date().timeIntervalSince(startedAt) < 5 { failed = true }
         onUpdate?(nil)
-        guard isAvailable else { return }
+        guard let wait = restartBudget.recordExit() else {
+            // Refused over and over: leave it to AppleScript for a while, then try again with a fresh budget.
+            restartBudget = MediaRemoteRestartBudget()
+            failedUntil = Date().addingTimeInterval(Self.failureCooldown)
+            return
+        }
         restartTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: wait)
             guard !Task.isCancelled else { return }
             self?.launch()
         }

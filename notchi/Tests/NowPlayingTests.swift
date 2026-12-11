@@ -130,6 +130,18 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertNil(NowPlayingAppleScript.commandScript(.play, bundleID: "com.google.Chrome"))
     }
 
+    func testMediaRemoteRestartBudgetBacksOffThenSpendsUntilAnOutputLine() {
+        var budget = MediaRemoteRestartBudget()
+        XCTAssertEqual(budget.recordExit(), .seconds(2))
+        XCTAssertEqual(budget.recordExit(), .seconds(4))
+        XCTAssertEqual(budget.recordExit(), .seconds(8))
+        XCTAssertEqual(budget.recordExit(), .seconds(16))
+        XCTAssertEqual(budget.recordExit(), .seconds(32))
+        XCTAssertNil(budget.recordExit())
+        budget.recordSuccess()
+        XCTAssertEqual(budget.recordExit(), .seconds(2))
+    }
+
     #if DEBUG
     func testSampleBackendPausesOnToggle() {
         let b = SampleNowPlayingBackend()
