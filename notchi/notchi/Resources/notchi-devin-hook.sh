@@ -193,6 +193,7 @@ if tool_input:
 
 try:
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(1)
     sock.connect(os.environ['NOTCHI_SOCKET_PATH'])
     sock.sendall(json.dumps(output).encode())
     sock.close()

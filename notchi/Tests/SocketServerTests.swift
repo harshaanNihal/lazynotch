@@ -328,6 +328,21 @@ final class SocketServerTests: XCTestCase {
         XCTAssertTrue(delivered)
     }
 
+    func testEventWithMistypedOptionalFieldsIsStillDelivered() async throws {
+        let recorder = EventRecorder()
+        let (_, path) = try await makeServer(clientReadTimeout: 0.5, recorder: recorder)
+        let json = #"{"session_id":"odd","cwd":"/tmp","event":"Stop","status":"waiting_for_input","interactive":"yes","claude_process_id":"12","tool_input":"x","user_prompt":5}"#
+
+        let client = try connectClient(to: path)
+        try client.send(Data(json.utf8))
+        client.closeConnection()
+
+        let delivered = await waitUntil(timeout: 0.5) {
+            await recorder.snapshot().contains { $0.sessionId == "odd" }
+        }
+        XCTAssertTrue(delivered)
+    }
+
     func testPayloadWithoutProviderDefaultsToClaude() async throws {
         let recorder = EventRecorder()
         let (_, path) = try await makeServer(clientReadTimeout: 0.5, recorder: recorder)

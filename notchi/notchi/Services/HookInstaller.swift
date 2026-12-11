@@ -244,7 +244,7 @@ struct HookInstaller {
         guard data != existingData else { return true }
 
         do {
-            try writeSettings(data, to: settingsURL)
+            try writeSettings(data, to: settingsURL, expecting: existingData)
             return true
         } catch {
             logger.error("Failed to write settings.json: \(error.localizedDescription)")
@@ -253,8 +253,8 @@ struct HookInstaller {
     }
 
     /// Writes atomically through symlinks (dotfiles), keeping the file's permissions.
-    nonisolated static func writeSettings(_ data: Data, to url: URL, fileManager: FileManager = .default) throws {
-        try HookFile.writeConfig(data, to: url, fileManager: fileManager)
+    nonisolated static func writeSettings(_ data: Data, to url: URL, expecting original: Data?? = nil, fileManager: FileManager = .default) throws {
+        try HookFile.writeConfig(data, to: url, expecting: original, fileManager: fileManager)
     }
 
     nonisolated static func isHookInstalled(in settingsData: Data?) -> Bool {

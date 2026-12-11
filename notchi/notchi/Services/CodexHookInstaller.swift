@@ -326,7 +326,7 @@ struct CodexHookInstaller {
         guard data != existingData else { return true }
 
         do {
-            try HookFile.writeConfig(data, to: url)
+            try HookFile.writeConfig(data, to: url, expecting: existingData)
             return true
         } catch {
             codexHookLogger.error("Failed to write Codex hooks.json: \(error.localizedDescription)")
@@ -335,6 +335,7 @@ struct CodexHookInstaller {
     }
 
     nonisolated static func updateConfig(at url: URL) -> Bool {
+        let existingData = try? Data(contentsOf: url)
         let existingContents = try? String(contentsOf: url, encoding: .utf8)
         if let existingContents, hasInlineFeatures(in: existingContents) {
             codexHookLogger.error("Left Codex config.toml unchanged: `features` is an inline table; enable `hooks = true` in it by hand")
@@ -345,7 +346,7 @@ struct CodexHookInstaller {
         guard updatedContents != existingContents else { return true }
 
         do {
-            try HookFile.writeConfig(Data(updatedContents.utf8), to: url)
+            try HookFile.writeConfig(Data(updatedContents.utf8), to: url, expecting: existingData)
             return true
         } catch {
             codexHookLogger.error("Failed to write Codex config.toml: \(error.localizedDescription)")

@@ -467,4 +467,34 @@ final class HookInstallerTests: XCTestCase {
         let data = try XCTUnwrap(HookInstaller.upsertHookSettings(from: nil, command: HookInstaller.hookCommand))
         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("timeout"))
     }
+
+    func testFirstSettingsWriteKeepsTheOriginalBesideItOnce() throws {
+        let url = try makeHome().appendingPathComponent("settings.json")
+        try Data("{\"mine\":1}".utf8).write(to: url)
+
+        try HookInstaller.writeSettings(Data("{\"a\":1}".utf8), to: url)
+        try HookInstaller.writeSettings(Data("{\"a\":2}".utf8), to: url)
+
+        let backup = URL(fileURLWithPath: url.path + HookFile.backupSuffix)
+        XCTAssertEqual(try String(contentsOf: backup, encoding: .utf8), "{\"mine\":1}")
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "{\"a\":2}")
+    }
+
+    func testSettingsEditedSinceTheyWereReadAreNotOverwritten() throws {
+        let url = try makeHome().appendingPathComponent("settings.json")
+        let read = Data("{\"mine\":1}".utf8)
+        try read.write(to: url)
+        try Data("{\"mine\":2}".utf8).write(to: url)
+
+        XCTAssertThrowsError(try HookInstaller.writeSettings(Data("{\"a\":1}".utf8), to: url, expecting: read))
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "{\"mine\":2}")
+    }
+
+    func testSettingsCreatedSinceTheyWereReadMissingAreNotOverwritten() throws {
+        let url = try makeHome().appendingPathComponent("settings.json")
+        try Data("{\"mine\":2}".utf8).write(to: url)
+
+        XCTAssertThrowsError(try HookInstaller.writeSettings(Data("{}".utf8), to: url, expecting: .some(nil)))
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "{\"mine\":2}")
+    }
 }

@@ -67,9 +67,28 @@ nonisolated enum HookFile {
         }
     }
 
-    /// Writes atomically through symlinks (dotfiles), keeping the file's permissions.
-    static func writeConfig(_ data: Data, to url: URL, fileManager: FileManager = .default) throws {
+    struct ConfigChangedSinceRead: Error {}
+
+    static let backupSuffix = ".notchi-bak"
+
+    /// Writes atomically through symlinks (dotfiles), keeping the file's permissions. The first write over an
+    /// existing file keeps its original beside it as `<file>.notchi-bak`. When `expecting` is given (the bytes
+    /// the new content was built from; `.some(nil)` for a missing file), a file changed since then is left alone.
+    static func writeConfig(
+        _ data: Data,
+        to url: URL,
+        expecting original: Data?? = nil,
+        fileManager: FileManager = .default
+    ) throws {
         let target = writeTarget(for: url, fileManager: fileManager)
+        let current = try? Data(contentsOf: target)
+        if let original, current != original { throw ConfigChangedSinceRead() }
+        if current != nil {
+            let backup = URL(fileURLWithPath: target.path + backupSuffix)
+            if !fileManager.fileExists(atPath: backup.path) {
+                try? fileManager.copyItem(at: target, to: backup)
+            }
+        }
         let existingPermissions = (try? fileManager.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber)?
             .int16Value
         try data.write(to: target, options: .atomic)
