@@ -43,9 +43,20 @@ nonisolated enum CodexRateLimitWindows {
     }
 }
 
+/// Why a usage fetch produced no data, so the poller can back off and say what to do.
+nonisolated enum CodexUsageFetchResult {
+    case success(CodexAPIUsage)
+    /// The token is expired or the server rejected it.
+    case unauthorized
+    case rateLimited(retryAfter: TimeInterval?)
+    case failed
+}
+
 struct CodexUsageServiceDependencies {
     var loadAuth: @Sendable () -> CodexAuthRead
     var fetchAPIUsage: @Sendable (CodexAPIAuth) async -> CodexAPIUsage?
+    /// When set, replaces `fetchAPIUsage` and reports why a fetch failed.
+    var fetchAPIResult: (@Sendable (CodexAPIAuth) async -> CodexUsageFetchResult)? = nil
     var now: @Sendable () -> Date
     var isUsageEnabled: () -> Bool = { true }
     var setUsageEnabled: (Bool) -> Void = { _ in }
@@ -57,7 +68,11 @@ struct CodexUsageServiceDependencies {
 
     static let live = CodexUsageServiceDependencies(
         loadAuth: { CodexUsageAPI.loadAuth() },
-        fetchAPIUsage: { await CodexUsageAPIClient.fetchLive(auth: $0) },
+        fetchAPIUsage: { auth in
+            if case let .success(usage) = await CodexUsageAPIClient.fetchLive(auth: auth) { return usage }
+            return nil
+        },
+        fetchAPIResult: { await CodexUsageAPIClient.fetchLive(auth: $0) },
         now: { Date() },
         isUsageEnabled: { AppSettings.isCodexUsageEnabled },
         setUsageEnabled: { AppSettings.isCodexUsageEnabled = $0 }
@@ -65,21 +80,32 @@ struct CodexUsageServiceDependencies {
 }
 
 nonisolated enum CodexUsageAPIClient {
-    static func fetchLive(auth: CodexAPIAuth) async -> CodexAPIUsage? {
+    static func fetchLive(auth: CodexAPIAuth) async -> CodexUsageFetchResult {
         guard !CodexUsageAPI.isAccessTokenExpired(auth.accessToken, now: Date()) else {
-            return nil
+            return .unauthorized
         }
 
         let request = CodexUsageAPI.makeRequest(auth: auth)
         NetworkReceipts.note(request.url)
         guard let (body, response) = try? await URLSession.shared.data(for: request),
-              let http = response as? HTTPURLResponse,
-              (200..<300).contains(http.statusCode),
-              let decoded = try? JSONDecoder().decode(CodexUsageAPIResponse.self, from: body) else {
-            return nil
+              let http = response as? HTTPURLResponse else {
+            return .failed
         }
+        return result(statusCode: http.statusCode, retryAfterHeader: http.value(forHTTPHeaderField: "Retry-After"), body: body)
+    }
 
-        return CodexUsageAPI.usage(from: decoded, now: Date())
+    static func result(statusCode: Int, retryAfterHeader: String?, body: Data) -> CodexUsageFetchResult {
+        switch statusCode {
+        case 200..<300:
+            guard let decoded = try? JSONDecoder().decode(CodexUsageAPIResponse.self, from: body) else { return .failed }
+            return .success(CodexUsageAPI.usage(from: decoded, now: Date()))
+        case 401, 403:
+            return .unauthorized
+        case 429:
+            return .rateLimited(retryAfter: retryAfterHeader.flatMap { TimeInterval($0.trimmingCharacters(in: .whitespaces)) })
+        default:
+            return .failed
+        }
     }
 }
 
@@ -97,6 +123,8 @@ final class CodexUsageService {
     var hasUnlimitedCredits = false
     var currentExtraCreditsUSD: Double?
     var isUsageStale = false
+    /// The last fetch was rejected or the token has expired, so only signing in to Codex again will help.
+    var needsSignIn = false
     var hasUsageData: Bool {
         hasUnlimitedCredits || UsageMetrics.codexHasData(usage: currentUsage, weeklyUsage: currentWeeklyUsage)
     }
@@ -106,7 +134,10 @@ final class CodexUsageService {
     }
 
     private static let apiUsageRefreshInterval: TimeInterval = 60
+    private static let maxBackoff: TimeInterval = 900
     private var lastAPIUsageFetchAt: Date?
+    private var retryNotBefore: Date?
+    private var consecutiveFailures = 0
     private var currentAccountId: String?
     private var generation: UInt64 = 0
     private var isFetching = false
@@ -173,6 +204,7 @@ final class CodexUsageService {
         if let last = lastAPIUsageFetchAt, now.timeIntervalSince(last) < Self.apiUsageRefreshInterval {
             return
         }
+        if let retryNotBefore, now < retryNotBefore { return }
 
         isFetching = true
         lastAPIUsageFetchAt = now
@@ -180,7 +212,14 @@ final class CodexUsageService {
         defer {
             if generation == requestGeneration { isFetching = false }
         }
-        let fetched = await dependencies.fetchAPIUsage(auth)
+        let result: CodexUsageFetchResult
+        if let fetchAPIResult = dependencies.fetchAPIResult {
+            result = await fetchAPIResult(auth)
+        } else if let usage = await dependencies.fetchAPIUsage(auth) {
+            result = .success(usage)
+        } else {
+            result = .failed
+        }
         guard generation == requestGeneration else { return }
         switch dependencies.loadAuth() {
         case let .authenticated(latest):
@@ -194,10 +233,14 @@ final class CodexUsageService {
         case .unavailable:
             break
         }
-        guard let fetched else {
+        guard case let .success(fetched) = result else {
+            recordFailure(result, at: dependencies.now())
             isUsageStale = hasUsageData
             return
         }
+        consecutiveFailures = 0
+        retryNotBefore = nil
+        needsSignIn = false
 
         let observedAt = dependencies.now()
         currentUsage = unexpiredOnly(fetched.session, now: observedAt)
@@ -219,7 +262,29 @@ final class CodexUsageService {
         currentExtraCreditsUSD = nil
         hasUnlimitedCredits = false
         lastAPIUsageFetchAt = nil
+        retryNotBefore = nil
+        consecutiveFailures = 0
+        needsSignIn = false
         isUsageStale = false
+    }
+
+    /// Waits the server's `Retry-After`, else doubles from one poll interval up to `maxBackoff`; a rejected
+    /// token needs the user rather than a wait, so it keeps the normal poll rhythm.
+    private func recordFailure(_ result: CodexUsageFetchResult, at now: Date) {
+        switch result {
+        case .unauthorized:
+            needsSignIn = true
+        case let .rateLimited(retryAfter):
+            retryNotBefore = now.addingTimeInterval(min(max(retryAfter ?? backoffDelay(), Self.apiUsageRefreshInterval), Self.maxBackoff))
+            consecutiveFailures += 1
+        case .failed, .success:
+            retryNotBefore = now.addingTimeInterval(backoffDelay())
+            consecutiveFailures += 1
+        }
+    }
+
+    private func backoffDelay() -> TimeInterval {
+        min(Self.apiUsageRefreshInterval * pow(2, Double(consecutiveFailures)), Self.maxBackoff)
     }
 
     private func discardExpiredUsage() {
