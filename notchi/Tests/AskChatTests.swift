@@ -111,4 +111,13 @@ final class AskChatTests: XCTestCase {
         XCTAssertNotNil(store.commandNote, "a usage hint, not a failure")
         XCTAssertEqual(store.phase, .idle)
     }
+
+    func testOpenCommandOnlyAcceptsHTTPAndHTTPS() {
+        XCTAssertEqual(RewriteCommand("> open http://example.com"), .open(URL(string: "http://example.com")!))
+        XCTAssertEqual(RewriteCommand("> open https://example.com/a"), .open(URL(string: "https://example.com/a")!))
+        XCTAssertEqual(RewriteCommand("> open example.com"), .open(URL(string: "https://example.com")!))
+        XCTAssertNil(RewriteCommand("> open file:///Applications/Foo.app"))
+        XCTAssertNil(RewriteCommand("> open ssh://host/x"))
+        XCTAssertNil(RewriteCommand("> open x-apple.systempreferences://foo"))
+    }
 }
