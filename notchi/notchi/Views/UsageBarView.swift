@@ -25,7 +25,6 @@ struct UsageBarView: View {
     var periodLength: TimeInterval?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.panelScale) private var panelScale
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var isPulsing = false
 
