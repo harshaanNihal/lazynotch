@@ -48,10 +48,11 @@ struct AgendaEar<Fallback: View>: View {
     }
 
     @MainActor
-    private static func width(of text: String, withPause: Bool) -> CGFloat {
+    private static func width(of text: String, withGlyph: Bool) -> CGFloat {
         let font = NSFontManager.shared.convert(ThemeStore.shared.resolved.typography.nsFont(size: EarLayout.textSize), toHaveTrait: .boldFontMask)
         let digits = (text as NSString).size(withAttributes: [.font: font]).width
-        return ceil(digits) + (withPause ? 8.5 : 0)
+        // An 8pt glyph and the 2pt gap before the digits.
+        return ceil(digits) + (withGlyph ? 10 : 0)
     }
 
     var body: some View {
@@ -67,9 +68,9 @@ struct AgendaEar<Fallback: View>: View {
             let palette = ThemeStore.shared.resolved.palette
             let meetingText: (Int) -> String = { Duration.seconds($0 * 60).formatted(.units(allowed: [.minutes], width: .narrow)) }
             let widest: CGFloat = switch content {
-            case .focus(let remaining): Self.width(of: Self.timeString(remaining), withPause: false)
-            case .focusPaused(let remaining): Self.width(of: Self.timeString(remaining), withPause: true)
-            case .meeting(let minutes): Self.width(of: meetingText(minutes), withPause: false)
+            case .focus(let remaining): Self.width(of: Self.timeString(remaining), withGlyph: false)
+            case .focusPaused(let remaining): Self.width(of: Self.timeString(remaining), withGlyph: true)
+            case .meeting(let minutes): Self.width(of: meetingText(minutes), withGlyph: true)
             case .focusDone, nil: 0
             }
             let growth = Self.growth(labelWidth: widest, fitWidth: fitWidth)
@@ -83,7 +84,7 @@ struct AgendaEar<Fallback: View>: View {
                 let time = Self.timeString(remaining)
                 HStack(spacing: 2) {
                     Image(systemName: "pause.fill")
-                        .panelIcon(size: 6.5, weight: .bold)
+                        .panelIcon(size: 8, weight: .bold)
                         .foregroundColor(palette.bandInkSecondary)
                     labelText(time, color: palette.bandInkSecondary)
                 }
@@ -97,11 +98,16 @@ struct AgendaEar<Fallback: View>: View {
                     .offset(x: labelOffset)
                     .accessibilityLabel(String(localized: "Focus session complete"))
             case .meeting(let minutes):
-                // Amber is for agents; an imminent meeting is only bolder.
-                label(
-                    meetingText(minutes),
-                    color: minutes <= 5 ? palette.bandInk : palette.bandInkSecondary
-                )
+                // Amber is for agents; an imminent meeting is only bolder. The glyph says "meeting", so "12m" isn't read as a timer.
+                let color = minutes <= 5 ? palette.bandInk : palette.bandInkSecondary
+                HStack(spacing: 2) {
+                    Image(systemName: "calendar")
+                        .panelIcon(size: 8, weight: .semibold)
+                        .foregroundColor(color)
+                    labelText(meetingText(minutes), color: color)
+                }
+                .offset(x: labelOffset)
+                .accessibilityElement(children: .combine)
                 .accessibilityLabel(String(localized: "Next meeting in \(Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .wide)))"))
             case nil:
                 fallback
@@ -134,6 +140,5 @@ struct AgendaEar<Fallback: View>: View {
             .panelFont(size: EarLayout.textSize, weight: .semibold) { $0.monospacedDigit() }
             .foregroundColor(color)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
     }
 }

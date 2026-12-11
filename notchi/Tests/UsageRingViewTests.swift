@@ -36,6 +36,16 @@ final class UsageRingViewTests: XCTestCase {
         XCTAssertEqual(view.lineWidth, Self.standardLineWidth)
     }
 
+    func testRingKeepsItsStandardSizeWhenThePercentageIsBesideIt() {
+        for percentage in [90, 95, 100] {
+            let content = NotchContentView.CollapsedRingContent.percentage(percentage)
+            let view = UsageRingView(content: content, percentLabelOutside: true)
+            XCTAssertEqual(view.diameter, Self.standardDiameter, "\(percentage)%")
+            XCTAssertEqual(view.lineWidth, Self.standardLineWidth, "\(percentage)%")
+            XCTAssertEqual(UsageRingView.outerRadius(for: content, percentLabelOutside: true), (Self.standardDiameter + Self.standardLineWidth) / 2)
+        }
+    }
+
     func testRingGrowsAndThinsToFitTheValueLabelAtNinetyPercent() {
         let view = UsageRingView(content: .percentage(90))
 

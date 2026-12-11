@@ -6,12 +6,15 @@ import SwiftUI
 extension EarLayout {
     static let labelGap: CGFloat = 3
     static let labelEdgeInset: CGFloat = 6
-    static let maxLabelGrowth: CGFloat = 24
-    /// The size the ear readouts and count are drawn at: between the caption (10) and label (11) roles, measured in `EarLayout.font`.
+    /// The most one ear grows for its labels and roll call. "100%" beside the ring needs about 33pt to keep `labelEdgeInset` from the drawn edge.
+    static let maxLabelGrowth: CGFloat = 40
+    /// The agenda and island ear text, shared with the island files, so it stays put.
     static let textSize: CGFloat = 10.5
-    static let countSize: CGFloat = textSize
-    /// Caption size, the type floor. At this size the percentage still fits within `maxLabelGrowth` (EarLabelLayoutTests).
+    /// The label role: what the readout lines are drawn and measured at.
+    static let readoutSize: CGFloat = 11
+    /// Caption size, the type floor. Count and percentage share it, both semibold and tabular, so they read as siblings across the notch.
     static let percentSize: CGFloat = 10
+    static let countSize: CGFloat = percentSize
 
     /// Digits are drawn tabular, so every digit is measured as the widest one.
     @MainActor
@@ -27,11 +30,11 @@ extension EarLayout {
     /// `EarLayout.maxGrowth`, so the percentage steps aside while a readout shows and the ring keeps its place.
     static func visiblePercent(_ percent: Int?, readoutShowing: Bool) -> Int? { readoutShowing ? nil : percent }
 
-    /// How far an icon's outer edge sits from the black's outer edge. The drawn black reaches `closedBottom` past the slots'
-    /// layout, which starts `(sideWidth - closedTop) / 2` outside the notch edge, so a slot's centre is `closedTop / 2`
-    /// inside it and the icon sits `iconOffset` outward of that centre.
+    /// How far an icon's outer edge sits from the drawn black's straight side. The black reaches `closedBottom` past the slots'
+    /// layout, which starts `(sideWidth - closedTop) / 2` outside the notch edge, but the shape's side sits `closedTop`
+    /// inside that frame. A slot's centre is `closedTop / 2` inside the layout and the icon sits `iconOffset` outward of it.
     static func outerRoom(sideWidth: CGFloat, closedTop: CGFloat, closedBottom: CGFloat, iconOffset: CGFloat, iconHalf: CGFloat) -> CGFloat {
-        let earVisible = (sideWidth - closedTop) / 2 + closedBottom
+        let earVisible = (sideWidth - closedTop) / 2 + closedBottom - closedTop
         return earVisible - (iconOffset - closedTop / 2 + iconHalf)
     }
 
@@ -39,16 +42,19 @@ extension EarLayout {
     @MainActor
     static func countShift(_ count: Int) -> CGFloat { labelWidth(String(count), size: countSize) + labelGap }
 
-    /// Width each side must gain, beyond what the ears already have, to hold what the given labels need. Zero when nothing is shown.
+    /// Width one side must gain, beyond what the ears already have, to hold the labels it carries. Zero when nothing is shown.
+    /// `dotsReach` is how far the roll call's outer end sits from the creature's centre (`RollCallDots.reach`); it stacks
+    /// outside the count, while the percentage sits on the ring's own side of the notch.
     @MainActor
     static func labelGrowth(
-        count: Int?, percent: Int?, sideWidth: CGFloat, closedTop: CGFloat, closedBottom: CGFloat,
+        count: Int?, percent: Int?, dotsReach: CGFloat = 0, sideWidth: CGFloat, closedTop: CGFloat, closedBottom: CGFloat,
         spriteOffset: CGFloat, ringOffset: CGFloat, ringHalf: CGFloat
     ) -> CGFloat {
         var growth: CGFloat = 0
-        if let count {
+        if count != nil || dotsReach > 0 {
             let room = outerRoom(sideWidth: sideWidth, closedTop: closedTop, closedBottom: closedBottom, iconOffset: spriteOffset, iconHalf: 7.5)
-            growth = max(growth, countShift(count) + labelEdgeInset - room)
+            let dots = max(0, dotsReach - 7.5)
+            growth = max(growth, (count.map(countShift) ?? 0) + dots + labelEdgeInset - room)
         }
         if let percent {
             let room = outerRoom(sideWidth: sideWidth, closedTop: closedTop, closedBottom: closedBottom, iconOffset: ringOffset, iconHalf: ringHalf)

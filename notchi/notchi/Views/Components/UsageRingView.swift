@@ -38,10 +38,8 @@ struct UsageRingView: View {
         return clampedPercentage >= Self.fullPercentage ? "!" : String(clampedPercentage)
     }
 
-    private var isCritical: Bool {
-        guard case .percentage = content else { return false }
-        return clampedPercentage >= Self.criticalPercentage
-    }
+    /// The ring only grows and thins to make room for its inner number; with the percentage beside it, it keeps its standard size.
+    private var isCritical: Bool { valueLabel != nil }
 
     var diameter: CGFloat { Self.diameter(critical: isCritical) }
 
@@ -50,14 +48,14 @@ struct UsageRingView: View {
     }
 
     /// The ring's size, so an ear can budget for it before it is drawn.
-    static func diameter(for content: NotchContentView.CollapsedRingContent) -> CGFloat {
-        guard case .percentage(let percentage) = content else { return standardDiameter }
+    static func diameter(for content: NotchContentView.CollapsedRingContent, percentLabelOutside: Bool = false) -> CGFloat {
+        guard case .percentage(let percentage) = content, !percentLabelOutside else { return standardDiameter }
         return diameter(critical: percentage >= criticalPercentage)
     }
 
     /// Half the ring's drawn width, stroke included, so a label can sit clear of it.
-    static func outerRadius(for content: NotchContentView.CollapsedRingContent) -> CGFloat {
-        guard case .percentage(let percentage) = content, percentage >= criticalPercentage else { return (standardDiameter + standardLineWidth) / 2 }
+    static func outerRadius(for content: NotchContentView.CollapsedRingContent, percentLabelOutside: Bool = false) -> CGFloat {
+        guard case .percentage(let percentage) = content, percentage >= criticalPercentage, !percentLabelOutside else { return (standardDiameter + standardLineWidth) / 2 }
         return (criticalDiameter + criticalLineWidth) / 2
     }
 

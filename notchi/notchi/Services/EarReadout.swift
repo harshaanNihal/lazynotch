@@ -26,11 +26,14 @@ nonisolated struct EarReadout: Equatable, Sendable {
     /// What a needs-you agent is asking, like "Allow Bash?"; the right ear shows it after `askDelay`.
     let ask: String?
     let until: Date
+    /// The wait reminder's "waiting 5m": it shows on the right ear in place of the ask, never as the count and ring.
+    let isReminder: Bool
 
     /// How long "needs you" holds before the ask replaces it.
     static let askDelay: TimeInterval = 1.5
 
-    init(sessionId: String, name: String, status: Status, ask: String? = nil, now: Date) {
+    init(sessionId: String, name: String, status: Status, ask: String? = nil, isReminder: Bool = false, now: Date) {
+        self.isReminder = isReminder
         self.sessionId = sessionId
         self.name = name
         self.status = status
@@ -39,7 +42,7 @@ nonisolated struct EarReadout: Equatable, Sendable {
     }
 
     fileprivate func restamped(now: Date) -> EarReadout {
-        EarReadout(sessionId: sessionId, name: name, status: status, ask: ask, now: now)
+        EarReadout(sessionId: sessionId, name: name, status: status, ask: ask, isReminder: isReminder, now: now)
     }
 }
 
@@ -153,8 +156,9 @@ extension EarSessionSnapshot {
 nonisolated enum EarLayout {
     /// The pack's face at the ear's size, heavy so the measure never undershoots the drawn bold needs-you text.
     @MainActor
-    static var font: NSFont { ThemeStore.shared.resolved.typography.nsFont(size: textSize, weight: .heavy) }
-    static let outerInset: CGFloat = 10
+    static var font: NSFont { ThemeStore.shared.resolved.typography.nsFont(size: readoutSize, weight: .heavy) }
+    /// Measured from the frame: the shape's side sits `closedTop` (6pt) inside it, so this leaves 10pt of black beyond the text.
+    static let outerInset: CGFloat = 16
     /// Points of tracking between status-line glyphs; `earText` draws it, `growth` measures it.
     static let statusTracking: CGFloat = 0.3
     static let innerInset: CGFloat = 8
@@ -176,14 +180,12 @@ nonisolated enum EarLayout {
 
     /// How far each side of the closed notch grows to hold the longer of the two lines.
     @MainActor
-    static func growth(for readout: EarReadout, showingAsk: Bool = false) -> CGFloat {
+    static func growth(for readout: EarReadout, showingAsk: Bool = false, nameOnly: Bool = false) -> CGFloat {
         let attributes = [NSAttributedString.Key.font: font]
         let status = statusLine(readout, showingAsk: showingAsk)
+        let name = (readout.name as NSString).size(withAttributes: attributes).width
         // The status line is drawn with `statusTracking` between every glyph.
-        let widest = max(
-            (readout.name as NSString).size(withAttributes: attributes).width,
-            (status as NSString).size(withAttributes: attributes).width + statusTracking * CGFloat(status.count)
-        )
+        let widest = nameOnly ? name : max(name, (status as NSString).size(withAttributes: attributes).width + statusTracking * CGFloat(status.count))
         return min(maxGrowth, max(minGrowth, ceil(widest) + outerInset + innerInset))
     }
 }
@@ -197,6 +199,8 @@ final class EarReadoutController {
     private(set) var current: EarReadout?
     /// True once a needs-you readout has handed the right ear over to its ask.
     private(set) var showsAsk = false
+    /// The pointer is on the notch: the readout stays until it leaves, however long its dwell was.
+    private(set) var isFrozen = false
 
     @ObservationIgnored private var queue = EarQueue()
     @ObservationIgnored private var previous: [String: EarSessionSnapshot]?
@@ -216,7 +220,7 @@ final class EarReadoutController {
         guard let before else { return }
 
         for old in before.values where previous?[old.id]?.task != .waiting {
-            queue = queue.resolvingNeedsYou(sessionId: old.id, now: now)
+            queue = queue.resolvingNeedsYou(sessionId: old.id, now: tickTime(now))
         }
         if AppSettings.liveEars, !isSuppressed {
             let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
@@ -231,7 +235,7 @@ final class EarReadoutController {
     /// The one reminder for an agent still waiting: the right ear reads "waiting 5m" in place of its ask.
     func remind(sessionId: String, name: String, minutes: Int, now: Date = Date()) {
         guard AppSettings.liveEars, !isSuppressed else { return }
-        let readout = EarReadout(sessionId: sessionId, name: name, status: .needsYou, ask: String(localized: "waiting \(minutes)m"), now: now)
+        let readout = EarReadout(sessionId: sessionId, name: name, status: .needsYou, ask: String(localized: "waiting \(minutes)m"), isReminder: true, now: now)
         queue = queue.offering(readout, holdFinishes: false, now: now)
         apply(now: now)
     }
@@ -261,29 +265,40 @@ final class EarReadoutController {
         apply(now: Date())
     }
 
-    /// Hover or expanding wins: the ears go back to normal at once.
+    /// The pointer arrived: keep what is showing, so it can be read and clicked, until the pointer leaves or clicks.
+    func freeze() {
+        guard current != nil else { return }
+        isFrozen = true
+        tickTask?.cancel()
+    }
+
+    /// Expanding, a click, or the pointer leaving: the ears go back to normal at once.
     func cancel() {
         previewTask?.cancel()
+        isFrozen = false
         queue = EarQueue()
         apply(now: Date())
     }
+
+    /// A frozen readout never runs out, so nothing ticks it away while the pointer is on the notch.
+    private func tickTime(_ now: Date) -> Date { isFrozen ? .distantPast : now }
 
     private var isSuppressed: Bool {
         panelManager.isExpanded || panelManager.isCollapsedHovered || panelManager.isHiddenForFullscreen
     }
 
     private func apply(now: Date) {
-        queue = queue.ticked(now: now)
+        queue = queue.ticked(now: tickTime(now))
         if current != queue.current {
             showsAsk = false
             scheduleAsk(for: queue.current)
             announce(queue.current)
         }
         current = queue.current
-        panelManager.setEarGrowth(current.map { drawsAsLabels($0) ? 0 : EarLayout.growth(for: $0, showingAsk: showsAsk) } ?? 0)
+        publishGrowth()
 
         tickTask?.cancel()
-        guard let until = current?.until else { return }
+        guard !isFrozen, let until = current?.until else { return }
         tickTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow) + 0.02))
             guard !Task.isCancelled else { return }
@@ -291,10 +306,18 @@ final class EarReadoutController {
         }
     }
 
+    /// A real needs-you keeps only its name line on the left (the count and ring speak for the right ear), so it needs no status width.
+    private func publishGrowth() {
+        guard let current else { return panelManager.setEarGrowth(0) }
+        let nameOnly = drawsAsLabels(current)
+        panelManager.setEarGrowth(EarLayout.growth(for: current, showingAsk: showsAsk, nameOnly: nameOnly), nameOnly: nameOnly)
+    }
+
     /// The ears are visual only, so VoiceOver hears each new readout once, when it takes the notch.
     private func announce(_ readout: EarReadout?) {
         guard let readout, AppSettings.liveEars else { return }
-        AccessibilityNotification.Announcement(String(localized: "\(readout.name), \(EarLayout.statusWord(readout.status))")).post()
+        let status = readout.isReminder ? readout.ask ?? EarLayout.statusWord(readout.status) : EarLayout.statusWord(readout.status)
+        AccessibilityNotification.Announcement("\(readout.name), \(status)").post()
     }
 
     private func scheduleAsk(for readout: EarReadout?) {
@@ -304,14 +327,15 @@ final class EarReadoutController {
             try? await Task.sleep(for: .seconds(EarReadout.askDelay))
             guard !Task.isCancelled, let self, self.current == readout else { return }
             showsAsk = true
-            panelManager.setEarGrowth(drawsAsLabels(readout) ? 0 : EarLayout.growth(for: readout, showingAsk: true))
+            publishGrowth()
         }
     }
 
     /// While an agent really waits, the ears show its count and the ring's percentage instead of the "needs you" text.
-    /// The settings preview's made-up readout has no waiting agent behind it, so it keeps the text.
+    /// The settings preview's made-up readout has no waiting agent behind it, so it keeps the text, and the wait reminder
+    /// is the text.
     func drawsAsLabels(_ readout: EarReadout) -> Bool {
-        readout.status == .needsYou && previous?.values.contains { $0.task == .waiting } == true
+        readout.status == .needsYou && !readout.isReminder && previous?.values.contains { $0.task == .waiting } == true
     }
 }
 
