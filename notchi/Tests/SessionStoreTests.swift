@@ -1019,7 +1019,7 @@ final class SessionStoreTests: XCTestCase {
         store.expireInteractionRequest(requestId)
         XCTAssertTrue(session.pendingQuestions.isEmpty)
         XCTAssertNil(session.pendingQuestionResponseContext)
-        XCTAssertEqual(session.task, .idle)
+        XCTAssertEqual(session.task, .waiting)
     }
 
     func testFileWatcherRevivalStillSleepsWhenNoHookFollows() async {
