@@ -7,6 +7,7 @@ struct SetupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = true
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = true
@@ -274,6 +275,7 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: $showDaySection)
+                extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: $showMusicSection)
                 extraToggle(String(localized: "Screens · screenshots"), name: String(localized: "Screens"), isOn: $showClipsSection)
                 extraToggle(String(localized: "Rewrite · clipboard"), name: String(localized: "Rewrite"), isOn: $showRewriteSection)
                 if DispatchBackend.current != nil {
