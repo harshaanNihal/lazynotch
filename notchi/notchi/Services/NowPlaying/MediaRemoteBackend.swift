@@ -50,12 +50,14 @@ final class MediaRemoteBackend: NowPlayingBackend {
     private var failed = false
     private var restartTask: Task<Void, Never>?
 
-    private let resources: (script: URL, framework: URL)?
+    private let resources: (script: URL, framework: URL, guardScript: URL)?
+    private var terminationObserver: NSObjectProtocol?
 
     init(bundle: Bundle = .main) {
         // The script wants a path ending in ".framework" whose binary sits inside it.
         // Xcode flattens resources, so link the bundled library into that shape in the caches folder.
         guard let script = bundle.url(forResource: "mediaremote-adapter", withExtension: "pl"),
+              let guardScript = bundle.url(forResource: "notchfly-adapter-guard", withExtension: "pl"),
               let lib = bundle.url(forResource: "MediaRemoteAdapter", withExtension: "bin"),
               let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             resources = nil
@@ -69,7 +71,10 @@ final class MediaRemoteBackend: NowPlayingBackend {
             try? fm.removeItem(at: link)
             try? fm.createSymbolicLink(at: link, withDestinationURL: lib)
         }
-        resources = fm.fileExists(atPath: link.path) ? (script, framework) : nil
+        resources = fm.fileExists(atPath: link.path) ? (script, framework, guardScript) : nil
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.stop() } }
     }
 
     var isAvailable: Bool { resources != nil && !failed }
@@ -77,6 +82,7 @@ final class MediaRemoteBackend: NowPlayingBackend {
     func start(onUpdate: @escaping @MainActor (NowPlayingSnapshot?) -> Void) {
         guard isAvailable, process == nil else { return }
         self.onUpdate = onUpdate
+        Task.detached(priority: .utility) { AdapterGuard.sweepOrphans() }
         launch()
     }
 
@@ -95,6 +101,7 @@ final class MediaRemoteBackend: NowPlayingBackend {
 
     func send(_ command: NowPlayingCommand) {
         guard let resources else { return }
+        // One-shot sends keep the 5s timeout; they can't outlive the app by more than that.
         let args = [resources.script.path, resources.framework.path] + MediaRemoteParser.arguments(for: command)
         Task.detached(priority: .userInitiated) {
             let p = Process()
@@ -113,7 +120,9 @@ final class MediaRemoteBackend: NowPlayingBackend {
         guard let resources else { return }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        p.arguments = [resources.script.path, resources.framework.path, "stream", "--no-diff", "--micros", "--debounce=150"]
+        p.arguments = AdapterGuard.arguments(
+            guardScript: resources.guardScript, appPID: getpid(), adapterScript: resources.script,
+            framework: resources.framework, adapterArgs: ["stream", "--no-diff", "--micros", "--debounce=150"])
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice
