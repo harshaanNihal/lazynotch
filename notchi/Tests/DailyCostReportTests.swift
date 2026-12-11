@@ -169,9 +169,9 @@ final class CostHistoryStoreTests: XCTestCase {
         // The anchors are included so the refresh passes the plausibility guard.
         let modelsDev = """
         {"anthropic":{"models":{
-          "\(newModel)":{"cost":{"input":\(inputPerMillion),"output":\(outputPerMillion)}},
-          "claude-sonnet-4-6":{"cost":{"input":3,"output":15}},
-          "claude-opus-4-8":{"cost":{"input":5,"output":25}}
+          "\(newModel)":{"cost":{"input":\(inputPerMillion),"output":\(outputPerMillion),"cache_write":0}},
+          "claude-sonnet-4-6":{"cost":{"input":3,"output":15,"cache_write":0}},
+          "claude-opus-4-8":{"cost":{"input":5,"output":25,"cache_write":0}}
         }}}
         """.data(using: .utf8)!
         let catalog = PricingCatalog(fallbackBundle: .main, fetchCatalog: { modelsDev })
@@ -207,8 +207,8 @@ final class CostHistoryStoreTests: XCTestCase {
     // The anchors pass the plausibility guard, so a fetch returning this succeeds without pricing the test's models.
     private static let plausibleModelsDev = Data("""
         {"anthropic":{"models":{
-          "claude-sonnet-4-6":{"cost":{"input":3,"output":15}},
-          "claude-opus-4-8":{"cost":{"input":5,"output":25}}
+          "claude-sonnet-4-6":{"cost":{"input":3,"output":15,"cache_write":0}},
+          "claude-opus-4-8":{"cost":{"input":5,"output":25,"cache_write":0}}
         }}}
         """.utf8)
 

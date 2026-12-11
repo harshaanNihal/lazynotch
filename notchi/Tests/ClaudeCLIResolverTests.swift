@@ -589,7 +589,9 @@ final class ClaudeCLIResolverTests: XCTestCase {
 
         install.isInstalled = true
 
-        XCTAssertEqual(ClaudeCLIResolver.resolveUserAgent(), Self.expectedUserAgent)
+        XCTAssertEqual(
+            ClaudeCLIResolver.resolveUserAgent(now: Date().addingTimeInterval(ClaudeCLIResolver.missRetryInterval + 1)),
+            Self.expectedUserAgent)
     }
 
     // Every account's usage service asks at launch; they share one lookup instead of each spawning probes.
