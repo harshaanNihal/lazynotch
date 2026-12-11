@@ -1,0 +1,123 @@
+import SwiftUI
+
+/// The closed notch's "Dynamic Island" ears: album art and bars for music, the Focus creature and countdown for Focus.
+/// It fills the width the closed notch gains (`growth` each side), like the Live Ears lines.
+struct IslandEars: View {
+    let mode: ClosedNotchMode
+    let growth: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            switch mode {
+            case .music: MusicEars(growth: growth)
+            case .focus: FocusEars(growth: growth)
+            case .needsYou, .slots: EmptyView()
+            }
+        }
+        // The drawn band reaches a few points past the growth, so the ears sit in from its rounded edge.
+        .padding(.horizontal, 8)
+        .frame(height: height)
+        .transition(.opacity)
+    }
+}
+
+private struct MusicEars: View {
+    let growth: CGFloat
+
+    var body: some View {
+        let snapshot = NowPlayingService.shared.current
+        let tint = IslandTint.color(for: snapshot)
+        Group {
+            art(snapshot).frame(width: growth)
+            Spacer(minLength: 0)
+            SynthVisualizer(barCount: 5, tint: tint, isPlaying: snapshot?.isPlaying ?? false, seed: UInt64(truncatingIfNeeded: snapshot?.trackKey.hashValue ?? 0), spacing: 1.5)
+                .frame(width: 13, height: 11)
+                .frame(width: growth)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(snapshot.map { IslandLayout.nowPlayingLabel(title: $0.title, artist: $0.artist) } ?? "")
+    }
+
+    @ViewBuilder
+    private func art(_ snapshot: NowPlayingSnapshot?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+        if let data = snapshot?.artworkData, let image = NSImage(data: data) {
+            Image(nsImage: image).resizable().scaledToFill().frame(width: 16, height: 16).clipShape(shape)
+        } else {
+            shape.fill(ThemeStore.shared.resolved.palette.bandInkSecondary.opacity(0.35)).frame(width: 16, height: 16)
+        }
+    }
+}
+
+private struct FocusEars: View {
+    let growth: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let timer = FocusTimer.shared
+            let remaining = timer.remaining(at: context.date)
+            let running: Bool = if case .running = timer.phase { true } else { false }
+            let palette = ThemeStore.shared.resolved.palette
+            let stepped = reduceMotion || ThemeStore.shared.resolved.motion == .still
+            let level = FocusCreature.glowLevel(elapsed: timer.currentDuration - remaining, duration: timer.currentDuration, stepped: stepped)
+            let mood: PetMood = running ? FocusCreature.mood(phase: timer.phase, remaining: remaining) : .asleep
+            HStack(spacing: 0) {
+                GlowPet(mood: mood, size: 15, glowSpread: 0.22, onBand: true, theme: timer.currentKind == .focus ? Self.dozingTheme : nil, revealRank: 0)
+                    .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
+                    .environment(\.isAnimationPaused, isAnimationPaused || !running)
+                    .frame(width: growth)
+                Spacer(minLength: 0)
+                Text(IslandLayout.time(remaining))
+                    .panelFont(size: EarLayout.textSize, weight: .semibold) { $0.monospacedDigit() }
+                    .foregroundColor(running ? palette.bandAlive : palette.bandInkSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: growth)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(running
+                ? String(localized: "Focus, \(IslandLayout.minutesLeft(remaining)) left")
+                : String(localized: "Focus paused, \(IslandLayout.minutesLeft(remaining)) remaining"))
+        }
+    }
+
+    /// The live theme with the resting colour set to the alive one, so the creature keeps its lime as its eyes close.
+    private static var dozingTheme: ResolvedTheme {
+        var theme = ThemeStore.shared.resolved
+        theme.palette.inkDim = theme.palette.aliveFill
+        return theme
+    }
+}
+
+/// Keeps `NowPlayingService` running only while it is needed to decide the closed notch's mode.
+struct IslandNowPlayingRetain: ViewModifier {
+    let active: Bool
+    @State private var retained = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: active, initial: true) { _, wanted in set(wanted) }
+            .onDisappear { set(false) }
+    }
+
+    private func set(_ wanted: Bool) {
+        guard wanted != retained else { return }
+        retained = wanted
+        if wanted { NowPlayingService.shared.retain() } else { NowPlayingService.shared.release() }
+    }
+}
+
+/// The one hook the closed notch needs: report the island's growth and hold Now Playing only while it can matter.
+struct IslandHooks: ViewModifier {
+    let growth: CGFloat
+    let wantsNowPlaying: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: growth, initial: true) { _, new in NotchPanelManager.shared.setIslandGrowth(new) }
+            .modifier(IslandNowPlayingRetain(active: wantsNowPlaying))
+    }
+}

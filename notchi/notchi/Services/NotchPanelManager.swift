@@ -74,12 +74,14 @@ final class NotchPanelManager {
     private(set) var compactNotchRect: CGRect = .zero
     nonisolated static let earExtraWidth: CGFloat = 16
     /// Extra width on each side of the closed notch while an ear readout is showing.
-    var earGrowth: CGFloat { max(readoutGrowth, agendaGrowth, labelGrowth) }
+    var earGrowth: CGFloat { islandGrowth > 0 ? islandGrowth : max(readoutGrowth, agendaGrowth, labelGrowth) }
     private var readoutGrowth: CGFloat = 0
     /// Extra width the focus and meeting label needs to stay inside the black; the readout lines are independent of it.
     private var agendaGrowth: CGFloat = 0
     /// Extra width the needs-you count and the ring's percentage need beside their icons (`EarLayout.labelGrowth`).
     private var labelGrowth: CGFloat = 0
+    /// Extra width the music or Focus island ears need; while it is above zero it replaces the other growth and keeps the notch out of `compactIdle`.
+    private(set) var islandGrowth: CGFloat = 0
     private(set) var panelRect: CGRect = .zero
     private(set) var panelScale: CGFloat = 1
     private(set) var visibleScreenHeight: CGFloat = 0
@@ -125,6 +127,13 @@ final class NotchPanelManager {
     func setAgendaGrowth(_ growth: CGFloat) {
         guard agendaGrowth != growth else { return }
         agendaGrowth = growth
+    }
+
+    func setIslandGrowth(_ growth: CGFloat) {
+        let clamped = min(max(growth, 0), EarLayout.maxGrowth)
+        guard islandGrowth != clamped else { return }
+        islandGrowth = clamped
+        refreshIdleMode()
     }
 
     var collapsedTrackingRect: CGRect {
@@ -390,6 +399,7 @@ final class NotchPanelManager {
 
     func refreshIdleMode() {
         let shouldUseCompactIdle = activeSessionCountProvider() == 0
+            && islandGrowth == 0
             && (!AppSettings.showSpriteWhenIdle(in: userDefaults) || !collapsedRingVisibleProvider())
 
         if !shouldUseCompactIdle || isExpanded {
