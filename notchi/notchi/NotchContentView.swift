@@ -624,8 +624,13 @@ struct NotchContentView: View {
             if hovered { earReadouts.freeze() } else if earReadouts.isFrozen { earReadouts.cancel() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
-            // Esc closes only; a pending request is denied by its own control or Cmd-Delete.
-            panelManager.collapse()
+            // Esc steps out of a Settings sub-screen or usage detail first; otherwise it closes only.
+            // A pending request is denied by its own control or Cmd-Delete.
+            if (showingPanelSettings && !settingsPath.isEmpty) || showingUsageDetail {
+                goBack()
+            } else {
+                panelManager.collapse()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
             showAskPage()
@@ -640,6 +645,9 @@ struct NotchContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
             guard let direction = note.object as? Int else { return }
+            // Up/Down only switch sessions from Fleet, not under Settings, usage detail or an aux page.
+            guard !showingPanelSettings, auxPage == nil, !showingUsageDetail,
+                  !SetupState.shared.isSetupShowing else { return }
             let sessions = sessionStore.needsYouFirstSessions
             guard !sessions.isEmpty else { return }
             let currentIndex = sessions.firstIndex { $0.id == sessionStore.selectedSessionId }

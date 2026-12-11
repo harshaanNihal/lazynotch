@@ -91,19 +91,19 @@ struct SignalPills: View {
         }
         return HStack(spacing: 2) {
             if let url = signal.url {
-                Button(action: { NSWorkspace.shared.open(url) }) { label.contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
+                Button(action: { NSWorkspace.shared.open(url) }) { label.widenHitArea(h: 4, v: 5) }
+                    .buttonStyle(PressableButtonStyle())
             } else {
                 label
             }
             Button(action: { SignalStore.shared.dismiss(signal.id) }) {
                 Image(systemName: "xmark")
-                    .panelFont(size: 8, weight: .bold)
+                    .panelIcon(size: 8, weight: .bold)
                     .foregroundColor(TerminalColors.secondaryText)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(String(localized: "Dismiss"))
         }
         .help(signal.detail ?? signal.title)

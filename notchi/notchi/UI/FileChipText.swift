@@ -328,14 +328,13 @@ enum FileChipText {
             case .imageSize(let size):
                 output = output + SwiftUI.Text(verbatim: size)
                     .font(PanelTypography.font(size: scaledSize * imageSizeFontRatio, design: .default))
-                    .foregroundColor(baseColor.opacity(imageSizeOpacity))
+                    .foregroundColor(TerminalColors.dimmedText)
             }
         }
         return output
     }
 
     private static let imageSizeFontRatio: CGFloat = 0.8
-    private static let imageSizeOpacity = 0.7
 
     // Read on every display rather than cached, so an image overwritten at the same path shows its new size.
     private static func fileSizeLabel(for link: URL) -> String? {
@@ -360,6 +359,8 @@ enum FileChipText {
         guard let resized = NSImage(named: assetName)?.copy() as? NSImage else { return nil }
         resized.size = NSSize(width: pointSize, height: pointSize)
         let image = Image(nsImage: resized)
+        // Icons are few; clearing past the cap keeps a long session from growing the dictionary forever.
+        if sizedIconCache.count >= 64 { sizedIconCache.removeAll() }
         sizedIconCache[key] = image
         return image
     }

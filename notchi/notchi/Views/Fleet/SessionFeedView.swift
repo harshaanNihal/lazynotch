@@ -319,7 +319,6 @@ private struct SessionFeedHeader: View {
             }
 
             if let diffSummary = session.diffSummary {
-                let diffBadgeShape = RoundedRectangle(cornerRadius: themedRadius(8), style: .continuous)
                 Button {
                     let folder = GitBranchReader.worktreeRoot(forRepositoryAt: session.cwd) ?? session.cwd
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder, isDirectory: true)])
@@ -327,11 +326,11 @@ private struct SessionFeedHeader: View {
                     Text(diffSummary.badgeText)
                         .panelMachineText()
                         .underline(isDiffHovered)
-                        .contentShape(diffBadgeShape)
                         .lineLimit(1)
                         .fixedSize()
+                        .widenHitArea(h: 4, v: 5)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .onHover { isDiffHovered = $0 }
                 .help(String(localized: "Show repository in Finder"))
                 .accessibilityLabel(diffSummary.badgeText)

@@ -232,7 +232,7 @@ struct SettingsPickerValue: View {
                 .lineLimit(lineLimit)
                 .truncationMode(truncationMode)
             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                .panelFont(size: 10)
+                .panelIcon(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
                 .accessibilityHidden(true)
         }
@@ -386,7 +386,7 @@ struct SettingsNavigationRow: View {
                             .foregroundColor(TerminalColors.secondaryText)
                     }
                     Image(systemName: "chevron.right")
-                        .panelFont(size: 10, weight: .semibold)
+                        .panelIcon(size: 10, weight: .semibold)
                         .foregroundColor(TerminalColors.dimmedText)
                         .accessibilityHidden(true)
                 }

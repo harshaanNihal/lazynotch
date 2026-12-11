@@ -87,7 +87,7 @@ struct UserPromptBubbleView: View {
         .overlay(alignment: .topTrailing) {
             if isExpanded || isTruncated {
                 Image(systemName: "chevron.right")
-                    .panelFont(size: 12, weight: .semibold)
+                    .panelIcon(size: 12, weight: .semibold)
                     .foregroundColor(TerminalColors.secondaryText)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
@@ -237,7 +237,7 @@ private struct UserPromptImagePreview: View {
 
     var body: some View {
         framed(content)
-            .background(Color.black.opacity(0.18))
+            .background(NightPalette.well.opacity(0.6))
             .clipShape(RoundedRectangle(cornerRadius: themedRadius(10 * panelScale), style: .continuous))
             .accessibilityLabel(attachment.displayName)
             .task(id: attachment.path) {

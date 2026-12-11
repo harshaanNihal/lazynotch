@@ -252,7 +252,7 @@ struct PanelSettingsView: View {
                             status
                         }
                         Image(systemName: "chevron.right")
-                            .panelFont(size: 10, weight: .semibold)
+                            .panelIcon(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
                             .accessibilityHidden(true)
                     }
@@ -450,7 +450,7 @@ struct PanelSettingsView: View {
                 if let open {
                     Button(action: open) {
                         Image(systemName: "chevron.right")
-                            .panelFont(size: 10, weight: .semibold)
+                            .panelIcon(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Rectangle())

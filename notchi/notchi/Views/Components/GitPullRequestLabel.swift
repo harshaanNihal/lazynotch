@@ -22,8 +22,9 @@ struct GitPullRequestLabel: View {
                     .underline(isHovered)
             }
             .foregroundColor(TerminalColors.pullRequest)
+            .widenHitArea(h: 4, v: 5)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
         .help(String(localized: "Open pull request"))
         .accessibilityLabel(String(localized: "Pull request #\(pullRequest.number)"))

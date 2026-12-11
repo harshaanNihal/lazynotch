@@ -606,7 +606,7 @@ struct FlockStrip: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .modifier(ScreenDropTarget(member: member, targetId: $screenDropId))
         .accessibilityLabel(Self.creatureAccessibilityLabel(member: member, mood: mood, captionMinutes: captionMinutes))
         .accessibilityAddTraits(isSelected ? .isSelected : [])

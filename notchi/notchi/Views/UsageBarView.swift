@@ -192,14 +192,14 @@ struct UsageBarView: View {
             Button(action: { onConnect?() }) {
                 HStack(spacing: 4) {
                     Image(systemName: "lock.shield")
-                        .panelFont(size: 10)
+                        .panelIcon(size: 10)
                     Text(connectPrompt)
                         .panelFont(size: 11, weight: .medium)
                 }
                 .foregroundColor(TerminalColors.dimmedText)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(Text(connectPrompt))
             .padding(.top, 3)
             .padding(.leading, 2)
@@ -277,7 +277,7 @@ struct UsageBarView: View {
                         }
                         if onOpenDetail != nil {
                             Image(systemName: "chart.bar.xaxis")
-                                .panelFont(size: 10, weight: .medium)
+                                .panelIcon(size: 10, weight: .medium)
                                 .foregroundColor(TerminalColors.secondaryText)
                         }
                         if usage != nil {
@@ -304,7 +304,7 @@ struct UsageBarView: View {
     private var connectedButton: some View {
         if let onOpenDetail {
             Button(action: onOpenDetail) { connectedView }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .help(String(localized: "Open usage"))
                 .accessibilityValue(paceMarkAccessibilityValue)
         } else {
@@ -319,8 +319,8 @@ struct UsageBarView: View {
     private var recoveryButton: some View {
         Button(action: performRecoveryAction) {
             Image(systemName: "arrow.clockwise")
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(isStale ? TerminalColors.secondaryText : TerminalColors.red.opacity(0.8))
+                .panelIcon(size: 11, weight: .semibold)
+                .foregroundColor(isStale ? TerminalColors.secondaryText : TerminalColors.red)
                 .opacity(isPulsing ? 0.8 : 1.0)
                 .frame(minWidth: 24 * panelScale, minHeight: 24 * panelScale)
                 .contentShape(Rectangle())

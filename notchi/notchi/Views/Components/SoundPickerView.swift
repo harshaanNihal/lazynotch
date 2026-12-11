@@ -71,7 +71,7 @@ struct SoundPickerView: View {
         Button(action: addCustomSound) {
             HStack {
                 Image(systemName: "plus")
-                    .panelFont(size: 10, weight: .medium)
+                    .panelIcon(size: 10, weight: .medium)
                     .foregroundColor(NightPalette.glowInk)
                     .frame(width: 6, height: 6)
 
@@ -93,7 +93,7 @@ struct SoundPickerView: View {
             isSelected: selectedSound == .system(sound),
             trailing: sound == .none ? nil : AnyView(
                 Image(systemName: "speaker.wave.1")
-                    .panelFont(size: 10)
+                    .panelIcon(size: 10)
                     .foregroundColor(TerminalColors.dimmedText)
             )
         ) {
@@ -140,7 +140,7 @@ struct SoundPickerView: View {
                 beginInlineRename(sound)
             }) {
                 Image(systemName: "pencil")
-                    .panelFont(size: 10)
+                    .panelIcon(size: 10)
                     .foregroundColor(TerminalColors.dimmedText)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
@@ -166,7 +166,7 @@ struct SoundPickerView: View {
                         Text("Delete?").panelFont(size: 10, weight: .medium).foregroundColor(TerminalColors.primaryText)
                             .padding(.horizontal, 4)
                     } else {
-                        Image(systemName: "trash").panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
+                        Image(systemName: "trash").panelIcon(size: 10).foregroundColor(TerminalColors.dimmedText)
                     }
                 }
                 .frame(minWidth: 24 * panelScale, minHeight: 24 * panelScale)
