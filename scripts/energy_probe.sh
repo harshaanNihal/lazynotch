@@ -45,6 +45,7 @@ for state in idle1 working3 waiting1; do
     waiting1) scripts/fire_state.sh waiting 1 ;;
   esac
   sleep 5
+  screencapture -x -R0,0,1800,420 $OUT/$LABEL.$state.png
   read cpu power <<< "$(median_cpu_power $PID 6)"
   print "steady_cpu_$state\t$cpu" >> $TSV
   print "steady_power_$state\t$power" >> $TSV
@@ -59,6 +60,11 @@ for state in idle1 working3 waiting1; do
 done
 print "rss_after_mb\t$(rss_mb $PID)" >> $TSV
 
+stop_all
+open -n --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" --env NOTCHDECK_OPEN=fleet -a "$APP"
+sleep 6; scripts/fire_state.sh working 1 1; scripts/fire_state.sh waiting 1 2; sleep 3
+screencapture -x -R0,0,1800,700 $OUT/$LABEL.expanded.png
+scripts/fire_state.sh end 5 >/dev/null 2>&1
 stop_all
 open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchfly.app
 cat $TSV
