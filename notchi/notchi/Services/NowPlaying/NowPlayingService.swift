@@ -13,6 +13,8 @@ final class NowPlayingService {
     private(set) var sources: [NowPlayingSource] = []
     /// Backend `current` came from.
     private(set) var currentSource: NowPlayingSource?
+    /// The source the user asked for with `prefer(_:)`. It is tried first; if it has nothing playing, the usual order applies.
+    private(set) var preferred: NowPlayingSource?
 
     @ObservationIgnored private var entries: [(source: NowPlayingSource, backend: NowPlayingBackend)]
     @ObservationIgnored private var consumers = 0
@@ -50,6 +52,13 @@ final class NowPlayingService {
         current = nil; currentSource = nil
     }
 
+    /// Tries `source` first (nil restores the normal priority order).
+    func prefer(_ source: NowPlayingSource?) {
+        guard source != preferred else { return }
+        preferred = source
+        reconcile()
+    }
+
     /// Sends to the backend that supplies `current`, else the first available one.
     func send(_ command: NowPlayingCommand) {
         let index = entries.firstIndex { $0.source == currentSource } ?? entries.firstIndex { $0.backend.isAvailable }
@@ -59,7 +68,9 @@ final class NowPlayingService {
     private func reconcile() {
         guard consumers > 0 else { return }
         var winner: Int?
-        for i in entries.indices {
+        var waiting = false
+        let order = entries.indices.filter { entries[$0].source == preferred } + entries.indices.filter { entries[$0].source != preferred }
+        for i in order {
             let backend = entries[i].backend
             if winner != nil || !backend.isAvailable {
                 if started.remove(i) != nil { backend.stop() }
@@ -73,9 +84,10 @@ final class NowPlayingService {
             if let snapshot = latest[i] { winner = i; current = snapshot; currentSource = entries[i].source }
             // A later backend waits until this one has said something, so a slow first answer
             // doesn't wake AppleScript for nothing.
-            else if !reported.contains(i) { break }
+            else if !reported.contains(i) { waiting = true; break }
         }
-        if winner == nil { current = nil; currentSource = nil }
+        // While a preferred backend is still answering, keep showing what was playing instead of flashing empty.
+        if winner == nil && !(waiting && current != nil) { current = nil; currentSource = nil }
         refreshSources()
     }
 

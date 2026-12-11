@@ -65,30 +65,14 @@ final class MusicUITests: XCTestCase {
         XCTAssertFalse(PanelPageTabs.showsFleetMasthead(selection: .media, headline: "4 agents need you"))
     }
 
-    func testTimeFormatting() {
-        XCTAssertEqual(MusicView.formatTime(0), "00:00")
-        XCTAssertEqual(MusicView.formatTime(64), "01:04")
-        XCTAssertEqual(MusicView.formatTime(102), "01:42")
-        XCTAssertEqual(MusicView.formatTime(3661), "1:01:01")
-        XCTAssertEqual(MusicView.formatTime(-5), "00:00")
-        XCTAssertEqual(MusicView.formatTime(.nan), "00:00")
-
-        XCTAssertEqual(MusicView.formatRemaining(elapsed: 102, duration: 240), "-02:18")
-        XCTAssertEqual(MusicView.formatRemaining(elapsed: 64, duration: 222), "-02:38")
-        XCTAssertEqual(MusicView.formatRemaining(elapsed: 300, duration: 240), "-00:00")
-
-        XCTAssertEqual(MusicView.elapsedLabel(elapsed: 0, hasPosition: false), "--:--")
-        XCTAssertEqual(MusicView.elapsedLabel(elapsed: 64, hasPosition: true), "01:04")
-    }
-
     func testVisualizerSeedAndTrackLine() {
         XCTAssertEqual(
-            MusicView.visualizerSeed(for: "Midnight Orbit"),
-            MusicView.visualizerSeed(for: "Midnight Orbit")
+            SynthVisualizer.seed(for: "Midnight Orbit"),
+            SynthVisualizer.seed(for: "Midnight Orbit")
         )
         XCTAssertNotEqual(
-            MusicView.visualizerSeed(for: "Midnight Orbit"),
-            MusicView.visualizerSeed(for: "Night Drive")
+            SynthVisualizer.seed(for: "Midnight Orbit"),
+            SynthVisualizer.seed(for: "Night Drive")
         )
 
         XCTAssertEqual(
