@@ -1,12 +1,5 @@
 import SwiftUI
 
-struct NoHighlightButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        // Image previews and sprite targets should retain their colors while pressed.
-        configuration.label
-    }
-}
-
 struct SettingsStatusBadge: View {
     /// Plain coloured text: status is words, never a pill.
     let text: String
