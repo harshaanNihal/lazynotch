@@ -131,7 +131,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Firefly Lime** (firefly-lime): the colour of a live agent. Working creatures, running-tool bullets in the feed, and the usage meter below 50%.
 
 ### Secondary
-- **Needs-You Amber** (needs-you-amber): reserved for an agent blocked on the owner. The needs-you creature, its "!" badge, its name in the flock, and the guide-word summary when it contains "needs you".
+- **Needs-You Amber** (needs-you-amber): reserved for an agent blocked on the owner. The needs-you creature, its "!" badge, its name in the flock, and the guide-word summary while anything needs you.
 
 ### Neutral
 - **Notch Black** (notch-black): the band that continues the hardware notch, the closed ears, and the top 8% of the expanded panel.
@@ -185,7 +185,7 @@ All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never sp
 
 ## Layout
 
-The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (Fleet, Day, Music, Screens, Rewrite quiet tabs at left; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission request. On Fleet the tab row becomes a masthead (variant C, `PanelPageTabs`): the top row holds the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right; the compact quiet tabs sit on a row below it, above the flock strip. On every other tab the tabs stay on top with the amber guide words at right.
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then one tab row (`PanelPageTabs`: a single top-size `QuietTabs` row of Fleet, Day, Music, Screens and Rewrite at left; Rewrite is named Dispatch when only Dispatch is on), then on Fleet the Fleet masthead, then the flock strip, then the selected agent's feed or permission request. The tab row is always first and sits at the same position and size on every page. The Fleet masthead sits under the tabs at the top of the Fleet content: the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right. The tab row's trailing slot holds the guide words on every page, amber only while something needs you, and hides on Fleet while the Fleet headline shows.
 
 The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a capsule that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no cards, wells or card grids. The one allowed card grid is the theme gallery in Settings, because each card is a live preview of its pack. Every hit target is at least 24pt (`24 * panelScale`) in its short side; small glyphs widen their hit area to reach it. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
@@ -213,8 +213,9 @@ Everything is soft. Creatures are continuous-corner rounded rectangles (corner r
 - **Default:** Mist Ink label. **Hover / Selected:** Moon Ink label.
 - **Selected:** a 2pt Moon Ink underline that slides between tabs with `Motion.select` (matched geometry); instant under Reduce Motion. Tabs squash on press.
 - **Extras:** an optional 5pt lime dot after the title, announced as "new"; a dragged file dwelling 400ms on a spring-open tab opens it, with a 1pt Mist Ink outline while targeted.
-- **Trailing:** the tab row fills the width and aligns left with no trailing spacer, so a fixed-size switch beside it still reaches the page margin. `compact` sits below the Fleet masthead and in the Screens Grid / List switch.
-- **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, switching wholly to amber when anything needs you.
+- **Trailing:** the tab row takes its own width and aligns left; the trailing slot takes the rest, so a fixed-size switch beside it still reaches the page margin. `compact` is for the secondary switches: Day's section switch, Focus's pickers and Screens' Grid / List switch.
+- **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, in the tab row's trailing slot, switching wholly to amber when anything needs you. Hidden on Fleet while the Fleet headline shows.
+- **One row:** never stack a second underlined tab row under the main one. Second-level choices are compact switches in a masthead row, or pickers on one line.
 - Disabled sections drop out of the row; if the open one is switched off, the panel falls back to Fleet.
 
 ### Text Action
@@ -242,11 +243,11 @@ The closed notch shows one session's creature at 15pt in an ear, using the same 
 
 ### Closed-Notch Island
 The closed notch shows one mode at a time (`ClosedNotchMode.resolve`, `Views/Island/ClosedNotchMode.swift`). The priority is needs-you, then Focus (running or paused), then music that is playing, then the slots. Needs-you always wins. The two island modes respect their Appearance settings, "Show Now Playing in the notch" and "Show Focus in the notch", both on by default.
-- **Music:** the album art (16pt, 3.5pt corners) sits in the left ear, and five synth bars sit in the right. A thin progress line in the art's tint runs along the band's outline, showing elapsed time.
+- **Music:** the album art (16pt, 3.5pt corners) sits in the left ear, and five synth bars (stepped at 8 fps) sit in the right. A thin progress line in the art's tint runs along the band's outline, showing elapsed time.
 - **Focus:** the Focus creature (15pt) sits in the left ear, with the remaining time in the right. A lime line along the band drains as the run goes.
 - Otherwise the ears show the creature (Ear Creature).
 
-A direct click on the closed notch while music shows opens the compact island player (`PanelPresentation`: closed, island, full; `Views/Island/IslandPlayerView.swift`). Every other open shows the full panel, and hover, the shortcut and automatic opens never take the island. The player is 360pt wide, the notch's height plus a 74pt body. It holds the 56pt art, title and artist, the bars, a scrubber with elapsed and remaining times in 9pt mono, Prev / Play-Pause / Next, and an "Open Music" action that opens the Music tab. Space plays and pauses while it has the keyboard.
+A direct click on the closed notch while music shows opens the compact island player (`PanelPresentation`: closed, island, full; `Views/Island/IslandPlayerView.swift`). Every other open shows the full panel, and hover, the shortcut and automatic opens never take the island. The player is 360pt wide, the notch's height plus a 74pt body. It holds the 56pt art, title and artist, the bars, a scrubber with elapsed and remaining times in 11pt mono (artist 12pt, "Open Music" 11pt), Prev / Play-Pause / Next, and an "Open Music" action that opens the Music tab. Space plays and pauses while it has the keyboard.
 - It closes on an outside click, on a click on the notch, on Esc, or after the pointer has been off the island for about 1s. Pinning stops the timeout.
 - An agent that starts needing you collapses it to the needs-you ears (`afterNeedsYou`).
 
@@ -266,6 +267,8 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 
 ### Named Rules
 **The Reduce Motion Rule.** With Reduce Motion on, every token is instant: no scale, slide, bounce or blur. The panel opens and closes on a plain 0.15s ease with no spring and no content slide, page swaps crossfade, and spinners hold one frame.
+
+**The Frame Budget Rule.** Idle glow 4 fps, working glow 12 fps, `SynthVisualizer` as Core Animation layers at 8 fps in the ears and 12 fps in the island (hard cap 12), and every animation timeline paused when not visible (`isAnimationPaused`: display asleep or panel occluded).
 
 ## Do's and Don'ts
 
@@ -297,17 +300,21 @@ Optional creatures that replace the theme avatar for a session's agent (Settings
 ### Day
 The Day page leads with a serif headline: the event on now, "Standup in N min" for an event under an hour away (`DayHeadline.countdownLimit`), the clock time beyond that, or "Nothing scheduled" / "Nothing more today". Below it the full-day timeline rail runs 00:00 to 24:00 (`DayStripLayout`, axis labels at 06, 12, 18, 24) and shows event capsules in slate or well, reminder ticks, and a lime now marker that moves each minute with its "now · HH:mm" label. All-day events never sit on the rail: they sit on an "All day" kicker line above it. Under the rail is one chronological list: past items dimmed, a now divider (`NowDividerRow`), then an "Anytime" group for untimed reminders. The rail is hidden without calendar access or timed items. Below today's list a Tomorrow section opens with a kicker ("TOMORROW · FRI, 11 DEC", localized date), then tomorrow's timed events in time order and its all-day events on one line; nothing shows when tomorrow is empty. The headline looks across midnight, so a 00:00 call 40 minutes away reads "Call in 40 min".
 
+Day's three sections (Today, Focus, Notes) share one second-level control: a compact switch (`DaySectionSwitch`, `QuietTabs` compact) at the right end of each section's masthead row (`DayMasthead`), the same pattern as Screens' Grid / List. ⌘1/2/3 switch sections from anywhere on Day. The mastheads: Today is the dateline kicker plus the headline, which wraps to two lines first; Focus is the "Session" kicker plus "Focus"; Notes is a "Notes" masthead. Focus's kind and length pickers share one compact line under its masthead.
+
 ### Screens
 Screens (`ClipsView`) has a Grid / List switch, `QuietTabs` compact, defaulting to List. The grid is 3 columns of flexible items at 12pt spacing; the list is one row per screen. This is a content grid of the user's own captures, not a card grid: tiles carry no fill or border.
 
 ### Music
-The tab order is Fleet, Day, Music, Screens, Rewrite (Music is hidden when its section is off; `visibleTabs` in `Views/PanelPageTabs.swift`). The Music page (`Views/Music/MusicView.swift`) is one player: 140pt album art, with a metadata column beside it. The column holds the source kicker (the playing app's name, or "Now Playing"), the title in the serif headline (`PanelHeadline`), and the artist in Mist Ink. Below sit the scrubber, the elapsed and remaining times in 11pt SF Mono with tabular digits, and Prev / Play-Pause / Next as text actions (`PanelTextAction`: Prev and Next quiet, Play-Pause normal). The scrubber fill takes the art's tint, and the synth strip sits under the row. A "Sources" row appears only when more than one source is available. With nothing playing, the page shows "Nothing playing" in the serif headline, with a music note above it and a line that names Music, Spotify or a browser.
+The tab order is Fleet, Day, Music, Screens, Rewrite (Music is hidden when its section is off; `visibleTabs` in `Views/PanelPageTabs.swift`). The Music page (`Views/Music/MusicView.swift`) is one player over a living cover. A softly blurred, toned copy of the album art (`MusicBackdrop`, `Services/NowPlaying/ArtworkCache.swift`) fills the top of the page and fades into the night field. It is one small bitmap made once per track on a background queue, with the blur, the darkening, a scrim and the edge fade baked in, so nothing re-renders live. Warm hues are desaturated so it never reads as amber, and its luminance is bounded by the theme's inks so text keeps 4.5:1 over it (a light theme gets a lightened wash instead). Paused, the backdrop dims; with nothing playing there is no backdrop. Over it, top-aligned: 96pt sharp art, then the kicker ("Now Playing · Chrome" or "Paused · Chrome"), the title in a 26pt serif, and the artist in Mist Ink. Below sit the full-width scrubber (the art's tint; the arrow keys seek 10 seconds when it has focus), the elapsed and remaining times in 11pt SF Mono with tabular digits, and Prev / Play-Pause / Next as text actions (`PanelTextAction`). There are no bars on this page. At the bottom, only when there is another source to move to, one line reads "Playing in Chrome" with a quiet "Switch to Music" (or "Switch to Spotify", "Switch to system audio") text action. With nothing playing, the page shows "Nothing playing" in the serif headline, with a music note above it and a line that names Music, Spotify or a browser.
+
+Every surface formats time with `MusicTime` ("1:05", "-2:30"), and decodes art through `ArtworkCache`, once per track and downsampled to the size drawn.
 
 ### Fleet Music Strip
 While a track is loaded (`FleetMusicStrip`, `Views/Fleet/FleetMusicStrip.swift`), Fleet shows one quiet line above the feed: 18pt art, then "Title · Artist" in 12pt medium Mist Ink, then a small Play / Pause text action. Clicking the line opens the Music tab. It hides when the Music section is off or another page is open.
 
 ### Synth Visualizer
-The bars (`SynthVisualizer`, `Views/Components/SynthVisualizer.swift`) are decoration. Heights come from seeded noise and a 2 Hz pulse, so no audio is analysed. The tint comes from the album art (`Services/NowPlaying/ArtworkTint.swift`). It picks the most saturated reasonably bright sample. Warm hues between 15 and 60 degrees move to blue (210), with their saturation capped at 0.35, so the tint never reads as amber. The result is then lifted toward white until it has at least 3:1 contrast against black. With no art, the tint is a theme ink. The bars freeze under Reduce Motion and the Still motion style.
+The bars (`SynthVisualizer`, `Views/Components/SynthVisualizer.swift`) are decoration. Heights come from seeded noise and a 2 Hz pulse, so no audio is analysed. The tint comes from the album art (`Services/NowPlaying/ArtworkTint.swift`). It picks the most saturated reasonably bright sample. Warm hues between 15 and 60 degrees move to blue (210), with their saturation capped at 0.35, so the tint never reads as amber. The result is then lifted toward white until it has at least 3:1 contrast against black. With no art, the tint is a theme ink. The bars are 5 (ears, 8 fps stepped) or 6 (island, 12 fps) wide, never faster than 12 fps, and freeze on one varied frame under Reduce Motion, the Still motion style, a paused animation switch, or when the track is paused (dimmed, never a flat row).
 
 **The Never Amber Tint Rule.** The art tint may colour a scrubber, a progress line or the bars, but never amber or a near-amber hue. Warm album colours are moved to blue, not shown as they are.
 

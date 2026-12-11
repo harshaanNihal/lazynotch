@@ -9,8 +9,6 @@ struct PlannerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10 * panelScale) {
-            sectionSwitcher
-
             Group {
                 switch section {
                 case .today:
@@ -25,12 +23,41 @@ struct PlannerView: View {
         }
         .task { await store.refresh() }
     }
+}
 
-    private var sectionSwitcher: some View {
+/// Day's section switch: compact options at the right end of each section's masthead row, ⌘1/2/3 from anywhere on Day.
+struct DaySectionSwitch: View {
+    @AppStorage(PlannerSection.storageKey) private var section: PlannerSection = .today
+
+    var body: some View {
         QuietTabs(
             items: PlannerSection.allCases.map { QuietTabItem(id: $0, title: $0.localizedTitle) },
-            selection: $section
+            selection: $section,
+            size: .compact
         )
+        .fixedSize()
+        .layoutPriority(1)
+        .background {
+            ForEach(Array(PlannerSection.allCases.enumerated()), id: \.element) { index, item in
+                Button("") { section = item }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// A Day section's masthead row: optional kicker and serif headline on the left, the section switch on the right.
+struct DayMasthead<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            DaySectionSwitch()
+        }
         .padding(.horizontal, 6)
     }
 }

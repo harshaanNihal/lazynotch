@@ -2,99 +2,119 @@ import AppKit
 import SwiftUI
 
 struct MusicView: View {
-    static let visualizerBarCount = 24
-    private static let artSize: CGFloat = 140
+    private static let artSize: CGFloat = 96
     private static let seekStepSeconds: TimeInterval = 10
+    private static let backdropHeight: CGFloat = 230
+    /// How far the backdrop reaches past the page's side inset, so its soft edge sits at the panel edge.
+    private static let backdropBleed: CGFloat = 48
+    private static let pausedBackdropOpacity = 0.55
 
     private let service = NowPlayingService.shared
     @Environment(\.panelScale) private var panelScale
     @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var dragProgress: Double?
-    @State private var cachedArtworkData: Data?
-    @State private var cachedArtworkImage: NSImage?
-    @State private var cachedTint: Color = NightPalette.glowInk
+    @State private var backdrop: CGImage?
 
     var body: some View {
+        let snapshot = service.current
+        let tone = Self.backdropTone()
         Group {
-            if let snapshot = service.current {
+            if let snapshot {
                 playerContent(snapshot)
+                    .background(alignment: .top) { backdropView(isPlaying: snapshot.isPlaying) }
             } else {
                 emptyState
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .onAppear {
-            service.retain()
-            syncArtworkCache(from: service.current?.artworkData)
+        .task(id: (snapshot.map { "\($0.trackKey)|\($0.artworkData?.count ?? 0)" } ?? "") + tone.key) {
+            guard let snapshot else { backdrop = nil; return }
+            backdrop = await ArtworkCache.shared.backdrop(for: snapshot, tone: tone)
         }
-        .onDisappear {
-            service.release()
-        }
-        .onChange(of: service.current?.artworkData) { _, data in
-            syncArtworkCache(from: data)
-        }
+        .onAppear { service.retain() }
+        .onDisappear { service.release() }
         .onChange(of: service.current?.trackKey) { _, _ in
             dragProgress = nil
         }
     }
 
     private func playerContent(_ snapshot: NowPlayingSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let tint = IslandTint.color(for: snapshot, fallback: TerminalColors.secondaryText)
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 16 * panelScale) {
-                artworkView
-                metadataColumn(snapshot)
+                artworkView(snapshot)
+                titleColumn(snapshot)
             }
 
-            SynthVisualizer(
-                barCount: Self.visualizerBarCount,
-                tint: cachedTint,
-                isPlaying: snapshot.isPlaying,
-                seed: Self.visualizerSeed(for: snapshot.title),
-                spacing: 4 * panelScale
-            )
-            .frame(height: 56 * panelScale)
-            .padding(.top, 24 * panelScale)
+            scrubberAndTimes(snapshot, tint: tint)
+                .padding(.top, 18 * panelScale)
 
-            if !service.sources.isEmpty {
-                sourcesRow
-                    .padding(.top, 14 * panelScale)
-            }
+            transportControls(isPlaying: snapshot.isPlaying)
+                .padding(.top, 8 * panelScale)
+
+            Spacer(minLength: 12 * panelScale)
+
+            sourcesLine(snapshot)
         }
         .padding(.horizontal, 6 * panelScale)
-        .padding(.top, 4 * panelScale)
+        .padding(.top, 8 * panelScale)
+        .padding(.bottom, 4 * panelScale)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    private var artworkView: some View {
+    /// A blurred, toned copy of the cover behind the top of the page, made once per track. Paused, it dims.
+    @ViewBuilder
+    private func backdropView(isPlaying: Bool) -> some View {
+        if let backdrop {
+            Image(decorative: backdrop, scale: 1)
+                .resizable()
+                .interpolation(.high)
+                .frame(height: Self.backdropHeight * panelScale)
+                .padding(.horizontal, -Self.backdropBleed * panelScale)
+                .opacity(isPlaying ? 1 : Self.pausedBackdropOpacity)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: isPlaying)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func artworkView(_ snapshot: NowPlayingSnapshot) -> some View {
         let size = Self.artSize * panelScale
-        let radius = themedRadius(14 * panelScale)
+        let radius = themedRadius(10 * panelScale)
         return ZStack {
-            if let image = cachedArtworkImage {
+            if let image = ArtworkCache.shared.image(for: snapshot, points: size) {
                 Image(nsImage: image)
                     .resizable()
+                    .interpolation(.high)
                     .scaledToFill()
             } else {
                 NightPalette.well
                 Image(systemName: "music.note")
-                    .panelIcon(size: 36, weight: .light)
+                    .panelIcon(size: 28, weight: .light)
                     .foregroundColor(NightPalette.slate)
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
+        .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
         .accessibilityHidden(true)
     }
 
-    private func metadataColumn(_ snapshot: NowPlayingSnapshot) -> some View {
+    private func titleColumn(_ snapshot: NowPlayingSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Self.sourceTitle(for: snapshot))
+            Text(verbatim: Self.kicker(for: snapshot))
                 .panelKicker()
                 .lineLimit(1)
 
-            PanelHeadline(snapshot.title)
+            Text(snapshot.title)
+                .panelFont(size: 26, weight: .semibold, design: .serif)
+                .foregroundColor(NightPalette.ink)
                 .lineLimit(2)
+                .minimumScaleFactor(0.8)
                 .truncationMode(.tail)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.top, 3 * panelScale)
 
             if !snapshot.artist.isEmpty {
@@ -103,19 +123,13 @@ struct MusicView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .padding(.top, 2 * panelScale)
+                    .padding(.top, 3 * panelScale)
             }
-
-            scrubberAndTimes(snapshot)
-                .padding(.top, 6 * panelScale)
-
-            transportControls(isPlaying: snapshot.isPlaying)
-                .padding(.top, 12 * panelScale)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func scrubberAndTimes(_ snapshot: NowPlayingSnapshot) -> some View {
+    private func scrubberAndTimes(_ snapshot: NowPlayingSnapshot, tint: Color) -> some View {
         let duration = snapshot.duration.flatMap { $0 > 0 ? $0 : nil }
         return TimelineView(.animation(minimumInterval: 0.5, paused: !snapshot.isPlaying || isAnimationPaused)) { context in
             let liveElapsed = snapshot.elapsed(at: context.date) ?? 0
@@ -131,15 +145,15 @@ struct MusicView: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                scrubberBar(fraction: fraction, displayElapsed: displayElapsed, duration: duration)
+                scrubberBar(fraction: fraction, displayElapsed: displayElapsed, duration: duration, tint: tint)
 
                 HStack {
-                    Text(Self.elapsedLabel(elapsed: displayElapsed, hasPosition: duration != nil || snapshot.elapsed != nil))
+                    Text(verbatim: MusicTime.clock(duration != nil || snapshot.elapsed != nil ? displayElapsed : nil))
                         .panelFont(size: 11, weight: .regular, design: .monospaced, transform: { $0.monospacedDigit() })
                         .foregroundColor(TerminalColors.secondaryText)
                     Spacer(minLength: 0)
                     if let duration {
-                        Text(Self.formatRemaining(elapsed: displayElapsed, duration: duration))
+                        Text(verbatim: MusicTime.remaining(elapsed: displayElapsed, duration: duration))
                             .panelFont(size: 11, weight: .regular, design: .monospaced, transform: { $0.monospacedDigit() })
                             .foregroundColor(TerminalColors.secondaryText)
                     }
@@ -148,7 +162,7 @@ struct MusicView: View {
         }
     }
 
-    private func scrubberBar(fraction: Double, displayElapsed: TimeInterval, duration: TimeInterval?) -> some View {
+    private func scrubberBar(fraction: Double, displayElapsed: TimeInterval, duration: TimeInterval?, tint: Color) -> some View {
         let trackHeight = 3 * panelScale
         let thumbSize = 8 * panelScale
         let canSeek = duration != nil
@@ -165,7 +179,7 @@ struct MusicView: View {
                     .frame(height: trackHeight)
 
                 Capsule()
-                    .fill(cachedTint)
+                    .fill(tint)
                     .frame(width: fillWidth, height: trackHeight)
 
                 if canSeek {
@@ -195,16 +209,30 @@ struct MusicView: View {
         .allowsHitTesting(canSeek)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Playback position"))
-        .accessibilityValue(Self.scrubberAccessibilityValue(elapsed: displayElapsed, duration: duration))
+        .accessibilityValue(MusicTime.accessibilityValue(elapsed: displayElapsed, duration: duration))
         .accessibilityAdjustableAction { direction in
-            guard let duration else { return }
-            let target: TimeInterval = switch direction {
-            case .increment: min(duration, displayElapsed + Self.seekStepSeconds)
-            case .decrement: max(0, displayElapsed - Self.seekStepSeconds)
-            @unknown default: displayElapsed
+            switch direction {
+            case .increment: seek(by: Self.seekStepSeconds, from: displayElapsed, duration: duration)
+            case .decrement: seek(by: -Self.seekStepSeconds, from: displayElapsed, duration: duration)
+            @unknown default: break
             }
-            service.send(.seek(to: target))
         }
+        .focusable(canSeek)
+        .onKeyPress(.rightArrow) {
+            guard canSeek else { return .ignored }
+            seek(by: Self.seekStepSeconds, from: displayElapsed, duration: duration)
+            return .handled
+        }
+        .onKeyPress(.leftArrow) {
+            guard canSeek else { return .ignored }
+            seek(by: -Self.seekStepSeconds, from: displayElapsed, duration: duration)
+            return .handled
+        }
+    }
+
+    private func seek(by delta: TimeInterval, from elapsed: TimeInterval, duration: TimeInterval?) {
+        guard let duration else { return }
+        service.send(.seek(to: Self.seekTarget(elapsed: elapsed, delta: delta, duration: duration)))
     }
 
     private func transportControls(isPlaying: Bool) -> some View {
@@ -238,29 +266,32 @@ struct MusicView: View {
         }
     }
 
-    private var sourcesRow: some View {
-        HStack(spacing: 10 * panelScale) {
-            Text("Sources")
-                .panelKicker()
-
-            ForEach(service.sources, id: \.self) { source in
-                let isActive = source == service.currentSource
-                HStack(spacing: 4 * panelScale) {
-                    if isActive {
-                        Circle()
-                            .fill(NightPalette.glowInk)
-                            .frame(width: 5 * panelScale, height: 5 * panelScale)
-                            .accessibilityHidden(true)
-                    }
-                    Text(Self.sourceLabel(source))
-                        .panelFont(size: 11, weight: isActive ? .semibold : .regular)
-                        .foregroundColor(isActive ? TerminalColors.primaryText : TerminalColors.dimmedText)
+    /// "Playing in Chrome" with a text action to move to the other source. Shown only when there is another source to move to.
+    @ViewBuilder
+    private func sourcesLine(_ snapshot: NowPlayingSnapshot) -> some View {
+        if let target = Self.switchTarget(sources: service.sources, current: service.currentSource, preferred: service.preferred, playerName: Self.runningPlayerName()) {
+            HStack(spacing: 10 * panelScale) {
+                if let app = Self.sourceName(for: snapshot) {
+                    Text("Playing in \(app)")
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
-            }
 
-            Spacer(minLength: 0)
+                PanelTextAction(
+                    title: target.title,
+                    role: .quiet,
+                    size: .regular,
+                    accessibilityLabel: target.accessibilityLabel,
+                    action: { service.prefer(target.source) }
+                )
+                .frame(minHeight: 24 * panelScale)
+
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .contain)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var emptyState: some View {
@@ -288,48 +319,51 @@ struct MusicView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func syncArtworkCache(from data: Data?) {
-        guard data != cachedArtworkData || (data == nil && cachedArtworkImage != nil) else { return }
-        cachedArtworkData = data
-        cachedArtworkImage = data.flatMap(NSImage.init(data:))
-        cachedTint = ArtworkTint.tint(from: data, fallback: NightPalette.glowInk)
-    }
-
     // MARK: - Pure helpers
 
-    nonisolated static func formatTime(_ seconds: TimeInterval) -> String {
-        guard seconds.isFinite else { return "00:00" }
-        let total = max(0, Int(seconds.rounded(.down)))
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let secs = total % 60
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, secs)
+    nonisolated static func seekTarget(elapsed: TimeInterval, delta: TimeInterval, duration: TimeInterval) -> TimeInterval {
+        min(duration, max(0, elapsed + delta))
+    }
+
+    struct SwitchTarget: Equatable {
+        let source: NowPlayingSource?
+        let title: LocalizedStringKey
+        let accessibilityLabel: String
+    }
+
+    /// Where the "Switch to" action goes, or nil when there is nowhere to switch.
+    /// The system source is tried first, so the other source is Music or Spotify, and only when one of them is running.
+    static func switchTarget(sources: [NowPlayingSource], current: NowPlayingSource?, preferred: NowPlayingSource?, playerName: String?) -> SwitchTarget? {
+        if preferred != nil, sources.contains(.mediaRemote) {
+            return SwitchTarget(source: nil, title: "Switch to system audio", accessibilityLabel: String(localized: "Switch to system audio"))
         }
-        return String(format: "%02d:%02d", minutes, secs)
-    }
-
-    nonisolated static func formatRemaining(elapsed: TimeInterval, duration: TimeInterval) -> String {
-        guard elapsed.isFinite, duration.isFinite else { return "-00:00" }
-        let total = max(0, Int(duration.rounded(.down)))
-        let pos = min(total, max(0, Int(elapsed.rounded(.down))))
-        return "-\(formatTime(TimeInterval(max(0, total - pos))))"
-    }
-
-    nonisolated static func elapsedLabel(elapsed: TimeInterval, hasPosition: Bool) -> String {
-        hasPosition ? formatTime(elapsed) : "--:--"
-    }
-
-    nonisolated static func visualizerSeed(for title: String) -> UInt64 {
-        var hash: UInt64 = 14_695_981_039_346_656_037
-        for byte in title.utf8 {
-            hash ^= UInt64(byte)
-            hash &*= 1_099_511_628_211
+        if current == .mediaRemote, sources.contains(.appleScript), let playerName {
+            return SwitchTarget(source: .appleScript, title: "Switch to \(playerName)", accessibilityLabel: String(localized: "Switch to \(playerName)"))
         }
-        return hash
+        return nil
     }
 
-    private static func sourceTitle(for snapshot: NowPlayingSnapshot) -> String {
+    private static func runningPlayerName() -> String? {
+        NowPlayingAppleScript.bundleIDs
+            .first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+            .map(NowPlayingAppleScript.appName(for:))
+    }
+
+    /// The backdrop's luminance bound from this theme's inks, so text keeps 4.5:1 over it.
+    private static func backdropTone() -> MusicBackdrop.Tone {
+        let palette = ThemeStore.shared.resolved.palette
+        let inks = [palette.inkPrimary, palette.inkSecondary, palette.inkDimText].map { ArtworkTint.relativeLuminance(ArtworkTint.rgb(of: $0)) }
+        return .make(isLight: ChartPalette.isLight(palette), inkLuminances: inks)
+    }
+
+    /// "Now Playing · Chrome" or "Paused · Chrome".
+    private static func kicker(for snapshot: NowPlayingSnapshot) -> String {
+        let state = snapshot.isPlaying ? String(localized: "Now Playing") : String(localized: "Paused")
+        guard let name = sourceName(for: snapshot) else { return state }
+        return "\(state) · \(name)"
+    }
+
+    private static func sourceName(for snapshot: NowPlayingSnapshot) -> String? {
         if let appName = snapshot.appName, !appName.isEmpty {
             return appName
         }
@@ -341,20 +375,6 @@ struct MusicView: View {
                 return running
             }
         }
-        return String(localized: "Now Playing")
-    }
-
-    private static func sourceLabel(_ source: NowPlayingSource) -> String {
-        switch source {
-        case .mediaRemote: String(localized: "System")
-        case .appleScript: String(localized: "Music / Spotify")
-        case .sample: String(localized: "Sample")
-        }
-    }
-
-    private static func scrubberAccessibilityValue(elapsed: TimeInterval, duration: TimeInterval?) -> String {
-        let elapsedText = formatTime(elapsed)
-        guard let duration else { return elapsedText }
-        return String(localized: "\(elapsedText) of \(formatTime(duration))")
+        return nil
     }
 }

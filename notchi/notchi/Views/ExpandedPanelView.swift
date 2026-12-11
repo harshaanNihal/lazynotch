@@ -231,6 +231,7 @@ struct ExpandedPanelView: View {
         let members = roster.makeFlockMembers(collisions: collisions)
         #endif
         let banners = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots)
+        let fleetHeadline = members.isEmpty ? nil : FleetHeadline(moods: members.map(\.mood))
         return GeometryReader { geometry in
             ZStack {
                 if !showingSettings && SetupState.shared.isSetupShowing {
@@ -240,8 +241,25 @@ struct ExpandedPanelView: View {
                 } else if !showingSettings {
                     VStack(alignment: .leading, spacing: 0) {
                         if showsPageTabs {
-                            pageTabsHeader(members: members, roster: roster)
-                                .transition(.opacity)
+                            pageTabsHeader(
+                                members: members,
+                                roster: roster,
+                                hasFleetHeadline: fleetHeadline != nil
+                            )
+                            .transition(.opacity)
+                        }
+
+                        if !isShowingUsageDetail,
+                           let fleetHeadline,
+                           PanelPageTabs.showsFleetMasthead(selection: auxPage, headline: fleetHeadline.text) {
+                            FleetMasthead(
+                                headline: fleetHeadline.text,
+                                isNeedsYou: fleetHeadline.isNeedsYou,
+                                sessionStore: sessionStore
+                            )
+                            .padding(.horizontal, 12)
+                            .padding(.top, 8)
+                            .transition(.opacity)
                         }
 
                         if auxPage == nil && !isShowingUsageDetail && !members.isEmpty {
@@ -441,17 +459,14 @@ struct ExpandedPanelView: View {
         }
     }
 
-    private func pageTabsHeader(members: [FlockMember], roster: FlockRoster) -> some View {
-        let fleetHeadline = members.isEmpty ? nil : FleetHeadline(moods: members.map(\.mood))
-        return VStack(alignment: .leading, spacing: 0) {
+    private func pageTabsHeader(members: [FlockMember], roster: FlockRoster, hasFleetHeadline: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             PanelPageTabs(
                 selection: auxPage,
                 summary: roster.flockSummary(members),
                 // With no agents the empty state carries its own headline, so the row doesn't say "All quiet" too.
-                headline: fleetHeadline?.text,
-                headlineNeedsYou: fleetHeadline?.isNeedsYou ?? false,
+                hasFleetHeadline: hasFleetHeadline,
                 needsYouCount: members.filter { $0.mood == .needsYou }.count,
-                sessionStore: sessionStore,
                 onSelect: selectPage
             )
                 .padding(.horizontal, 12)
@@ -549,7 +564,7 @@ struct ExpandedPanelView: View {
             }
             .padding(.horizontal, 12)
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
