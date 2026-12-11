@@ -564,7 +564,7 @@ struct ExpandedPanelView: View {
             }
             .padding(.horizontal, 12)
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
