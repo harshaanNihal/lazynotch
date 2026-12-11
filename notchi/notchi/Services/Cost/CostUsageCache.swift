@@ -30,7 +30,7 @@ nonisolated struct CostUsageCache: Codable, Equatable {
         }
     }
 
-    static let currentVersion = 4
+    static let currentVersion = 5
     var version: Int
     var files: [String: FileState]
     var buckets: DayModelBuckets

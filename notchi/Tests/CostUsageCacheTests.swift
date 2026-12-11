@@ -2,6 +2,14 @@ import XCTest
 @testable import notchi
 
 final class CostUsageCacheTests: XCTestCase {
+    func testCacheFromBeforeCodexDedupFixIsDiscarded() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let old = CostUsageCache(version: 4, files: [:], buckets: ["2026-06-24": ["gpt-5": ModelTokenTotals(input: 9)]])
+        XCTAssertTrue(CostUsageCacheStore.save(old, to: url))
+        XCTAssertTrue(CostUsageCacheStore.load(url: url).buckets.isEmpty)
+    }
+
     func testLoadDiscardsCacheWithStaleVersion() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

@@ -3,9 +3,19 @@ import Foundation
 /// Persists completed daily cost totals so history survives transcript deletion.
 nonisolated struct CostLedger: Codable, Equatable, Sendable {
     var buckets: DayModelBuckets
+    /// Marks which counting rules produced `buckets`; nil on ledgers written before it existed.
+    var revision: Int?
 
-    init(buckets: DayModelBuckets = [:]) {
+    /// Codex rev 1: re-sent `token_count` events no longer count, so older ledger days are inflated.
+    static let codexRevision = 1
+
+    init(buckets: DayModelBuckets = [:], revision: Int? = nil) {
         self.buckets = buckets
+        self.revision = revision
+    }
+
+    static func requiredRevision(for provider: CostProvider) -> Int? {
+        provider == .codex ? codexRevision : nil
     }
 
     static func ledgerFileName(forCacheFile cacheFile: String) -> String {
@@ -62,7 +72,8 @@ nonisolated struct CostLedger: Codable, Equatable, Sendable {
 }
 
 nonisolated enum CostLedgerStore {
-    static func load(url: URL, legacyURL: URL? = nil, now: Date = Date()) -> CostLedger {
+    /// A `requiredRevision` newer than the file's drops its days: they were counted by older rules, and the rescan rebuilds them.
+    static func load(url: URL, legacyURL: URL? = nil, now: Date = Date(), requiredRevision: Int? = nil) -> CostLedger {
         let fileManager = FileManager.default
         if !fileManager.fileExists(atPath: url.path),
            let legacyURL,
@@ -73,14 +84,17 @@ nonisolated enum CostLedgerStore {
         }
 
         guard fileManager.fileExists(atPath: url.path) else {
-            return CostLedger()
+            return CostLedger(revision: requiredRevision)
         }
         if let data = try? Data(contentsOf: url),
            let decoded = try? JSONDecoder().decode(CostLedger.self, from: data) {
+            if let requiredRevision, (decoded.revision ?? 0) < requiredRevision {
+                return CostLedger(revision: requiredRevision)
+            }
             return decoded
         }
         quarantineCorruptFile(at: url, now: now)
-        return CostLedger()
+        return CostLedger(revision: requiredRevision)
     }
 
     private static func quarantineCorruptFile(at url: URL, now: Date) {

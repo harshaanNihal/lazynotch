@@ -103,6 +103,47 @@ final class CodexCostScannerTests: XCTestCase {
         XCTAssertEqual(out.buckets["2026-06-24"]?["gpt-5"]?.cacheCreation, 0)
     }
 
+    func testResentTokenCountWithNewTimestampAndUnchangedTotalCountsOnce() throws {
+        let url = try writeFile([
+            tokenCountLine(timestamp: "2026-06-24T12:00:00.000Z",
+                           lastUsage: (input: 300, cached: 100, output: 100),
+                           totalUsage: (input: 300, cached: 100, output: 100)),
+            tokenCountLine(timestamp: "2026-06-24T12:00:05.000Z",
+                           lastUsage: (input: 300, cached: 100, output: 100),
+                           totalUsage: (input: 300, cached: 100, output: 100)),
+            tokenCountLine(timestamp: "2026-06-24T12:00:09.000Z",
+                           lastUsage: (input: 200, cached: 0, output: 50),
+                           totalUsage: (input: 500, cached: 100, output: 150)),
+        ])
+        let s = scanner(root: url.deletingLastPathComponent().deletingLastPathComponent())
+        let out = s.scan(cache: emptyCache(), now: now())
+
+        let day = out.buckets["2026-06-24"]?["gpt-5"]
+        XCTAssertEqual(day?.requestCount, 2)
+        XCTAssertEqual((day?.input ?? 0) + (day?.cacheRead ?? 0), 500)
+        XCTAssertEqual(day?.output, 150)
+    }
+
+    func testResentTokenCountAcrossIncrementalScansCountsOnce() throws {
+        let first = tokenCountLine(timestamp: "2026-06-24T12:00:00.000Z",
+                                   lastUsage: (input: 300, cached: 0, output: 100),
+                                   totalUsage: (input: 300, cached: 0, output: 100))
+        let url = try writeFile([first])
+        let s = scanner(root: url.deletingLastPathComponent().deletingLastPathComponent())
+        let one = s.scan(cache: emptyCache(), now: now())
+
+        let resent = tokenCountLine(timestamp: "2026-06-24T12:00:30.000Z",
+                                    lastUsage: (input: 300, cached: 0, output: 100),
+                                    totalUsage: (input: 300, cached: 0, output: 100))
+        let fh = try FileHandle(forWritingTo: url); fh.seekToEndOfFile()
+        fh.write((resent + "\n").data(using: .utf8)!)
+        try fh.close()
+        let two = s.scan(cache: one, now: now())
+
+        XCTAssertEqual(two.buckets["2026-06-24"]?["gpt-5"]?.requestCount, 1)
+        XCTAssertEqual(two.buckets["2026-06-24"]?["gpt-5"]?.output, 100)
+    }
+
     func testTotalUsageFallbackDeltaFromBaseline() throws {
         let url = try writeFile([
             tokenCountLine(lastUsage: nil, totalUsage: (input: 400, cached: 50, output: 200)),

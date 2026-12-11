@@ -13,6 +13,23 @@ final class CostLedgerTests: XCTestCase {
         ModelTokenTotals(input: input, output: 5, costNanos: costNanos, requestCount: requestCount, pricedCount: pricedCount)
     }
 
+    func testCodexLedgerWithoutRevisionIsDroppedButCurrentOneKept() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("codex-ledger.json")
+        let days: DayModelBuckets = ["2026-06-01": ["gpt-5": ModelTokenTotals(input: 10, requestCount: 1)]]
+
+        XCTAssertTrue(CostLedgerStore.save(CostLedger(buckets: days), to: url))
+        let dropped = CostLedgerStore.load(url: url, requiredRevision: CostLedger.codexRevision)
+        XCTAssertTrue(dropped.buckets.isEmpty)
+        XCTAssertEqual(dropped.revision, CostLedger.codexRevision)
+        XCTAssertEqual(CostLedgerStore.load(url: url).buckets, days, "providers without a required revision keep their days")
+
+        XCTAssertTrue(CostLedgerStore.save(CostLedger(buckets: days, revision: CostLedger.codexRevision), to: url))
+        XCTAssertEqual(CostLedgerStore.load(url: url, requiredRevision: CostLedger.codexRevision).buckets, days)
+        XCTAssertNil(CostLedger.requiredRevision(for: .claude))
+    }
+
     func testLedgerURLUsesApplicationSupportNotchDeckCostLedgerAndLegacyUsesCacheStem() {
         let appSupport = URL(fileURLWithPath: "/tmp/AppSupport", isDirectory: true)
         XCTAssertEqual(
