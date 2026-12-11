@@ -197,7 +197,7 @@ struct DayStripView: View {
 
             if let activeCenter, let placement {
                 Text(verbatim: activeCenter.text)
-                    .panelFont(size: 10, weight: .semibold, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 10, weight: .semibold, tabular: true)
                     .foregroundColor(activeCenter.isNow ? NightPalette.glowInk : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.tail)

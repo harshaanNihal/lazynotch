@@ -231,7 +231,7 @@ struct UsageBarView: View {
                 } else if let usage, let resetTime = usage.formattedResetTime {
                     HStack(alignment: .center, spacing: 4) {
                         Text(resetLabelText(for: resetTime))
-                            .panelFont(size: 11, weight: .medium, transform: { $0.monospacedDigit() })
+                            .panelFont(size: 11, weight: .medium, tabular: true)
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                         if let statusMessage {
@@ -282,7 +282,7 @@ struct UsageBarView: View {
                         }
                         if usage != nil {
                             Text("\(effectivePercentage)%")
-                                .panelFont(size: 11, weight: .semibold, transform: { $0.monospacedDigit() })
+                                .panelFont(size: 11, weight: .semibold, tabular: true)
                                 .foregroundColor(usageColor)
                                 .contentTransition(.numericText())
                                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: effectivePercentage)

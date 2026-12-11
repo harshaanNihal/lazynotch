@@ -23,6 +23,7 @@ enum PanelTypeRole: CaseIterable {
     }
 
     /// Headline and machine text are fixed designs that packs do not override; the kicker follows the pack.
+    /// The one exception is a pack whose typography says its headlines follow it (Lab, Neo Mirai).
     var design: Font.Design? {
         switch self {
         case .headline, .figureHero, .figureStat: .serif
@@ -36,7 +37,7 @@ enum PanelTypeRole: CaseIterable {
 }
 
 extension View {
-    /// New York semibold 20: page and section headlines only.
+    /// New York semibold 20 (the pack's own face in Lab and Neo Mirai): page and section headlines only.
     func panelHeadline(isNeedsYou: Bool = false) -> some View { modifier(PanelTypeModifier(role: .headline, isNeedsYou: isNeedsYou)) }
 
     /// Rounded semibold 10, uppercase, tracked. Mist Ink, or needs-you amber when `isNeedsYou`.
@@ -47,12 +48,12 @@ extension View {
     /// New York semibold with tabular digits: the 34pt hero figure (Usage percentage, Focus clock), or the stat value
     /// (`.figureStat`, 19pt base) that a caller fits down with `size`. Colour is the caller's.
     func panelFigure(_ role: PanelTypeRole = .figureHero, size: CGFloat? = nil) -> some View {
-        panelFont(size: size ?? role.size, weight: role.weight, design: role.design, transform: { $0.monospacedDigit() })
+        panelFont(size: size ?? role.size, weight: role.weight, design: role.design, tabular: true)
     }
 
     /// Chart axis text: 10pt medium, tabular digits, Dim Ink, no case change.
     func panelAxisLabel() -> some View {
-        panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+        panelFont(size: 10, weight: .medium, tabular: true)
             .foregroundColor(TerminalColors.dimmedText)
     }
 
@@ -69,8 +70,9 @@ struct PanelTypeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let size = role.size * PanelTypography.fontScale(panelScale: panelScale)
+        let followsPack = role == .headline && ThemeStore.shared.resolved.typography.headlineFollowsPack
         let base = content
-            .font(PanelTypography.font(size: size, weight: role.weight, design: role.design))
+            .font(PanelTypography.font(size: size, weight: role.weight, design: followsPack ? nil : role.design))
             .tracking(role.tracking * size)
         switch role {
         case .headline:

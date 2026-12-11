@@ -130,7 +130,7 @@ struct PanelSettingsView: View {
                 .padding(.top, 4 * panelScale)
             }
             switch screen {
-            case .approvals, .localServices:
+            case .approvals, .localServices, .themes:
                 subScreenContent(for: screen) // pin their own header and scroll only a list
             default:
                 ScrollView {

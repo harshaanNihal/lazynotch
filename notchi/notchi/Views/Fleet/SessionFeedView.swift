@@ -345,7 +345,7 @@ private struct SessionFeedHeader: View {
                         let mins = seconds / 60
                         let secs = seconds % 60
                         Text(String(localized: "Cache cools in \(mins):\(String(format: "%02d", secs))"))
-                            .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+                            .panelFont(size: 10, weight: .medium, tabular: true)
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                             .accessibilityLabel(Text("Prompt cache cools in \(mins) minutes \(secs) seconds"))

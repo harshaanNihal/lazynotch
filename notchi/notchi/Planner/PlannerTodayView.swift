@@ -174,7 +174,7 @@ struct PlannerTodayView: View {
                 addTaskField
                 if let hint = addFailure ?? parsedDueHint ?? addedConfirmation {
                     Text(hint)
-                        .panelFont(size: 10, transform: { $0.monospacedDigit() })
+                        .panelFont(size: 10, tabular: true)
                         .foregroundColor(addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
                         .padding(.leading, 6 + (PlannerTaskRow.checkboxWidth + 8) * panelScale)
                         .padding(.trailing, 6)
@@ -393,7 +393,7 @@ private struct NowDividerRow: View {
                 .panelFont(size: 10, weight: .semibold)
                 .foregroundColor(NightPalette.glowInk)
             Text(now, format: .dateTime.hour().minute())
-                .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+                .panelFont(size: 10, weight: .medium, tabular: true)
                 .foregroundColor(NightPalette.glowInk)
             Rectangle()
                 .fill(NightPalette.glowInk.opacity(0.35))
@@ -451,7 +451,7 @@ private struct PlannerEventRow: View {
                             Text(event.start, format: .dateTime.hour().minute())
                         }
                     }
-                    .panelFont(size: 11, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 11, tabular: true)
                     .foregroundColor(isPast ? TerminalColors.dimmedText : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .frame(width: 58 * panelScale, alignment: .leading)
@@ -537,7 +537,7 @@ private struct PlannerTaskRow: View {
 
             if showsTimeColumn, let due = task.due {
                 Text(due, format: .dateTime.hour().minute())
-                    .panelFont(size: 11, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 11, tabular: true)
                     .foregroundColor(dimmed ? TerminalColors.dimmedText : (overdue ? TerminalColors.primaryText : TerminalColors.secondaryText))
                     .lineLimit(1)
                     .frame(width: 58 * panelScale, alignment: .leading)
@@ -554,7 +554,7 @@ private struct PlannerTaskRow: View {
 
             if let due = task.due, !task.isCompleted, !showsTimeColumn || !Calendar.current.isDate(due, inSameDayAs: now) {
                 dueLabel(due)
-                    .panelFont(size: 10, weight: overdue ? .semibold : .medium, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 10, weight: overdue ? .semibold : .medium, tabular: true)
                     .foregroundColor(overdue ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .lineLimit(1)
             }

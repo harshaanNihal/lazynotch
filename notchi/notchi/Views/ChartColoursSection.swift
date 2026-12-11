@@ -12,12 +12,18 @@ struct ChartColoursSection: View {
                 .foregroundColor(TerminalColors.secondaryText)
                 .accessibilityAddTraits(.isHeader)
 
-            SettingsChoiceRow(
-                title: "Series colours", icon: "chart.bar.xaxis",
-                selection: Binding(get: { chart.choice }, set: { chart.choice = $0 }),
-                options: ChartPaletteChoice.allCases, name: { $0.label },
-                hint: "Charts only. Provider dots and prompts keep the theme's colours."
-            )
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Series colours")
+                    .panelFont(size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.dimmedText)
+                SegmentedChoice(
+                    options: ChartPaletteChoice.allCases,
+                    selection: Binding(get: { chart.choice }, set: { chart.choice = $0 }),
+                    name: { $0.label },
+                    title: "Series colours",
+                    hint: "Charts only. Provider dots and prompts keep the theme's colours."
+                )
+            }
 
             HStack(spacing: 10) {
                 ForEach(ChartSeries.allCases, id: \.self) { series in
@@ -54,10 +60,7 @@ struct ChartColoursSection: View {
             }
 
             if chart.hasCustomisation {
-                Button("Reset chart colours") { chart.reset() }
-                    .buttonStyle(PressableButtonStyle())
-                    .panelFont(size: 11, weight: .medium)
-                    .foregroundColor(TerminalColors.secondaryText)
+                PanelTextAction(title: "Reset chart colours", role: .quiet, size: .small) { chart.reset() }
             }
         }
     }

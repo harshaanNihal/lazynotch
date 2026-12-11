@@ -3,14 +3,48 @@ import SwiftUI
 struct ThemesSettingsView: View {
     /// What the last pack pick replaced, so it can be undone.
     @State private var undo: ThemeSelection?
-    /// A hovered Customize option, previewed on the selected card only.
+    /// A hovered Customize option, previewed on the selected card and the pinned strip. Never committed.
     @State private var pending: ThemeOverrides?
+    /// Whether the gallery has scrolled away, which is when the pinned strip earns its place.
+    @State private var galleryHeight: CGFloat = 0
+    @State private var pinsPreview = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
     var body: some View {
         let store = ThemeStore.shared
+        ScrollView {
+            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+                gallery(store)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { galleryHeight = $0 }
+
+                ThemeCustomizeSection(pending: $pending)
+
+                ChartColoursSection()
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y > 0 && geometry.contentOffset.y > galleryHeight - 40 * panelScale
+        } action: { _, pinned in
+            pinsPreview = pinned
+        }
+        .panelScrollFade(scale: panelScale)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if pinsPreview {
+                ThemeMiniPreview(theme: .resolve(pack: store.currentPack, overrides: pending ?? store.overrides))
+                    .padding(.bottom, 6 * panelScale)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.select(store.resolved.motion, reduceMotion: reduceMotion), value: pinsPreview)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func gallery(_ store: ThemeStore) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(ThemePack.allPacks) { pack in
@@ -21,8 +55,10 @@ struct ThemesSettingsView: View {
                         let isSelected = store.packId == pack.id
                         ThemePackCard(
                             name: pack.displayName,
+                            moments: pack.momentsLabel,
                             theme: .resolve(pack: pack, overrides: isSelected ? pending ?? store.overrides : ThemeOverrides()),
-                            isSelected: isSelected
+                            isSelected: isSelected,
+                            isCustomized: isSelected && !store.overrides.isEmpty
                         )
                             .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
                     }
@@ -43,18 +79,52 @@ struct ThemesSettingsView: View {
                     }
                 }
             }
-
-            ThemeCustomizeSection(pending: $pending)
         }
     }
 }
 
+/// The 44pt strip that stays at the top of the Theme page once the gallery has scrolled away: the creature
+/// band and one ink line, drawn from whatever the pointer is over, so Font, Corners, Motion and Glow still preview.
+private struct ThemeMiniPreview: View {
+    let theme: ResolvedTheme
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        let palette = theme.palette
+        let fontScale = PanelTypography.fontScale(panelScale: panelScale)
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                ForEach(Array(zip([PetMood.working, .needsYou, .idle], ["A", "B", "C"])), id: \.0) { mood, letter in
+                    GlowPet(mood: mood, size: 14, onBand: true, theme: theme, label: letter)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 24)
+            .background(palette.bandBlack)
+            Text(verbatim: "Refactor auth flow  3 tools · 2m")
+                .font(theme.typography.font(size: 10 * fontScale, weight: .medium))
+                .foregroundColor(palette.inkPrimary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .background(palette.ground)
+        }
+        .frame(height: 44 * panelScale)
+        .clipShape(RoundedRectangle(cornerRadius: theme.corners.radius(10), style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: theme.corners.radius(10), style: .continuous).stroke(palette.inkDim.opacity(0.3), lineWidth: 1))
+        .environment(\.isAnimationPaused, theme.motion == .still)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A live mini preview drawn only from the theme it is given, never from `ThemeStore.shared`
-/// (the selection outline is the one exception: it uses the current theme's own accent).
+/// (only the Still motion style and Reduce Motion are read from the live theme, since they apply to every card).
 private struct ThemePackCard: View {
     let name: String
+    let moments: String
     let theme: ResolvedTheme
     let isSelected: Bool
+    var isCustomized = false
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
@@ -62,7 +132,7 @@ private struct ThemePackCard: View {
     var body: some View {
         let palette = theme.palette
         let fontScale = PanelTypography.fontScale(panelScale: panelScale)
-        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(6), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: theme.corners.radius(10), style: .continuous)
         VStack(spacing: 0) {
             HStack(spacing: 6) {
                 ForEach(Array(zip([PetMood.working, .needsYou, .idle], ["A", "B", "C"])), id: \.0) { mood, letter in
@@ -78,13 +148,24 @@ private struct ThemePackCard: View {
                     .font(theme.typography.font(size: 10 * fontScale, weight: .medium))
                     .foregroundColor(palette.inkPrimary)
                 Text(verbatim: "3 tools · 2m")
-                    .font(theme.typography.font(size: 10 * fontScale))
+                    .font(theme.typography.font(size: 10 * fontScale, tabular: true))
                     .monospacedDigit()
                     .foregroundColor(palette.inkSecondary)
                 HStack {
-                    Text(verbatim: name)
-                        .font(theme.typography.font(size: 11 * fontScale, weight: .semibold))
-                        .foregroundColor(palette.inkPrimary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: name)
+                            .font(theme.typography.font(size: 11 * fontScale, weight: .semibold))
+                            .foregroundColor(palette.inkPrimary)
+                        Text(moments)
+                            .font(theme.typography.font(size: 10 * fontScale))
+                            .foregroundColor(palette.inkSecondary)
+                            .lineLimit(1)
+                        if isCustomized {
+                            Text("Customized")
+                                .font(theme.typography.font(size: 10 * fontScale))
+                                .foregroundColor(palette.inkSecondary)
+                        }
+                    }
                     Spacer()
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
@@ -105,7 +186,7 @@ private struct ThemePackCard: View {
         .overlay {
             // When the creatures can't wake (Reduce Motion or a Still pack), hover lifts the outline's ink instead.
             let lifts = isHovered && (reduceMotion || theme.motion == .still || ThemeStore.shared.resolved.motion == .still)
-            shape.stroke(isSelected ? NightPalette.glowInk : palette.inkDim.opacity(lifts ? 0.6 : 0.3), lineWidth: isSelected ? 2 : 1)
+            shape.stroke(isSelected ? palette.aliveInk : palette.inkDim.opacity(lifts ? 0.6 : 0.3), lineWidth: isSelected ? 2 : 1)
         }
     }
 }
