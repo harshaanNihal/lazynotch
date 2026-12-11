@@ -8,7 +8,7 @@ enum SettingsLayout {
     static var panelHorizontalPadding: CGFloat { 12 * scale }
     static var topPadding: CGFloat { 4 * scale }
     static var sectionSpacing: CGFloat { 8 * scale }
-    static var rowVerticalPadding: CGFloat { 4 * scale }
+    static var rowVerticalPadding: CGFloat { 5 * scale }
     static var fieldHorizontalPadding: CGFloat { 8 * scale }
     static var fieldVerticalPadding: CGFloat { 6 * scale }
     static var quitButtonVerticalPadding: CGFloat { 8 * scale }

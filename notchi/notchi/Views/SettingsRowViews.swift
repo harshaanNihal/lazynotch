@@ -325,12 +325,14 @@ struct SettingsChoiceRow<Option: Hashable>: View {
     let options: [Option]
     let name: (Option) -> String
     var hint: LocalizedStringKey?
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: icon, title: title) { EmptyView() }
                 .accessibilityAddTraits(.isHeader)
             SegmentedChoice(options: options, selection: selection, name: name, title: title, hint: hint)
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
         }
     }
 }

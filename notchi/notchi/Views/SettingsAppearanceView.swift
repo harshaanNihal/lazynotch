@@ -10,8 +10,6 @@ struct SettingsAppearanceView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            ClosedNotchPreview()
-
             SettingsKicker("Look")
 
             SettingsNavigationRow(
@@ -26,13 +24,9 @@ struct SettingsAppearanceView: View {
 
             MainUsageBarSettingsView()
 
-            NotchlessShapeSettingsView()
-
             MascotSettingsView()
 
             SettingsKicker("Visibility")
-
-            SettingsToggleRow(icon: "pip.exit", title: "Show ears when no agent is running", isOn: showSpriteWhenIdle, action: { showSpriteWhenIdle.toggle() })
 
             SettingsToggleRow(icon: "arrow.triangle.branch", title: "Show Git branch & PR", isOn: showGitBranchAndPullRequest, action: { showGitBranchAndPullRequest.toggle() })
 
@@ -40,7 +34,13 @@ struct SettingsAppearanceView: View {
 
             SettingsKicker("Notch")
 
+            ClosedNotchPreview()
+
             NotchLayoutSettingsView()
+
+            NotchlessShapeSettingsView()
+
+            SettingsToggleRow(icon: "pip.exit", title: "Show ears when no agent is running", isOn: showSpriteWhenIdle, action: { showSpriteWhenIdle.toggle() })
 
             SettingsToggleRow(icon: "waveform", title: "Show Now Playing in the notch", isOn: showNowPlaying, action: { showNowPlaying.toggle() })
 

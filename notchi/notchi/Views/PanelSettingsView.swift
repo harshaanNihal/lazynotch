@@ -138,6 +138,8 @@ struct PanelSettingsView: View {
                     subScreenContent(for: screen)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
+                .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
+                .settingsScrollFade(panelScale: panelScale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .id(screen)
             }
@@ -191,10 +193,12 @@ struct PanelSettingsView: View {
 
     private var mainSettings: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Pinned like a sub-page's headline, and set as low as theirs (kicker line + 2pt gap).
+            PanelHeadline(String(localized: "Settings"))
+                .padding(.top, 16 * panelScale)
+                .padding(.bottom, SettingsLayout.sectionSpacing)
             ScrollView {
                 VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-                    PanelHeadline(String(localized: "Settings"))
-                        .padding(.top, 4 * panelScale)
                     SettingsKicker("Notchfly")
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
@@ -207,6 +211,8 @@ struct PanelSettingsView: View {
                     integrationsSection
                 }
             }
+            .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
+            .settingsScrollFade(panelScale: panelScale)
 
             Spacer()
 
@@ -387,7 +393,7 @@ struct PanelSettingsView: View {
         HStack(spacing: 8) {
             Button(action: toggle) {
                 HStack(spacing: 8) {
-                    HeartbeatDot(color: dotColor, size: Self.providerDotSize * SettingsLayout.scale, beat: heartbeat)
+                    HeartbeatDot(color: dotColor, size: Self.providerDotSize * panelScale, beat: heartbeat)
 
                     HStack(spacing: 4) {
                         Text(title)
@@ -431,7 +437,7 @@ struct PanelSettingsView: View {
                     Color.clear
                 }
             }
-            .frame(width: Self.providerChevronWidth * SettingsLayout.scale)
+            .frame(width: Self.providerChevronWidth * panelScale)
         }
         .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
         .padding(.vertical, SettingsLayout.pickerOptionVerticalPadding)
@@ -752,4 +758,19 @@ private struct HeartbeatDot: View {
     PanelSettingsView()
         .frame(width: 402, height: 400)
         .background(Color.black)
+}
+
+private extension View {
+    /// A short fade at both edges so rows scrolled under the headline or the footer dissolve instead of being sliced flat.
+    func settingsScrollFade(panelScale: CGFloat) -> some View {
+        mask(
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 10 * panelScale)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 12 * panelScale)
+            }
+        )
+    }
 }

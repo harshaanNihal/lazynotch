@@ -26,7 +26,7 @@ struct MascotSettingsView: View {
                         }
                         if expanded == slot { picker(for: slot) }
                     }
-                    .padding(.leading, 12 * panelScale)
+                    .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 }
             }
         }

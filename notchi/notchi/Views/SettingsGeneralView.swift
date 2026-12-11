@@ -85,6 +85,7 @@ struct SettingsGeneralView: View {
                     name: { $0.symbol },
                     title: "Open with a double-tap"
                 )
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 if accessibilityTrusted {
                     SettingsHint("Accessibility is on.")
                 } else {
@@ -93,23 +94,26 @@ struct SettingsGeneralView: View {
                 }
             }
 
-            SettingsRowView(icon: "keyboard.badge.eye", title: "Keyboard focus when the panel opens") { EmptyView() }
-            SegmentedChoice(
-                options: KeyboardFocusMode.allCases,
+            SettingsChoiceRow(
+                title: "Keyboard focus when the panel opens",
+                icon: "keyboard.badge.eye",
                 selection: Binding(
                     get: { KeyboardFocusMode(rawValue: keyboardFocus) ?? .whenIOpenIt },
                     set: { keyboardFocus = $0.rawValue }
                 ),
+                options: KeyboardFocusMode.allCases,
                 name: { $0.label },
-                title: "Keyboard focus when the panel opens",
-                hint: keyboardFocusHint,
-                compact: true
+                hint: keyboardFocusHint
             )
-            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
 
             ScreenPickerRow(screenSelector: ScreenSelector.shared)
 
             SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
+
+            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", isOn: showHooklessAgents, action: {
+                showHooklessAgents.toggle()
+                SectionServices.hooklessChanged()
+            })
 
             SettingsKicker("Sections")
             SectionDeckPreview()
@@ -131,11 +135,6 @@ struct SettingsGeneralView: View {
             if DispatchBackend.current != nil {
                 SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
             }
-
-            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", isOn: showHooklessAgents, action: {
-                showHooklessAgents.toggle()
-                SectionServices.hooklessChanged()
-            })
 
             SettingsKicker("System")
 

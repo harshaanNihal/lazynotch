@@ -82,6 +82,7 @@ private struct ApprovalLogRow: View {
     let record: ApprovalRecord
     let isExpanded: Bool
     let toggle: () -> Void
+    @Environment(\.panelScale) private var panelScale
 
     /// Records carry no id; the time, session and summary together are stable across reloads.
     static func key(for record: ApprovalRecord) -> String {
@@ -126,8 +127,7 @@ private struct ApprovalLogRow: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
-                Text(record.summary)
-                    .panelFont(size: 11, weight: .medium)
+                summaryText
                     .foregroundColor(TerminalColors.primaryText)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -158,8 +158,21 @@ private struct ApprovalLogRow: View {
                     .panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.dimmedText)
             }
+            // Lines up under the command, past the chevron.
+            .padding(.leading, 14 * panelScale)
         }
         .contentShape(Rectangle())
+    }
+
+    /// "Tool: command": the tool name stays rounded, the command takes the machine face.
+    private var summaryText: Text {
+        let font = PanelTypography.font(size: 11 * PanelTypography.fontScale(panelScale: panelScale), weight: .medium)
+        guard let separator = record.summary.range(of: ": ") else {
+            return Text(verbatim: record.summary).font(font)
+        }
+        let command = PanelTypography.font(size: 11 * PanelTypography.fontScale(panelScale: panelScale), weight: .medium, design: .monospaced)
+        return Text(verbatim: String(record.summary[..<separator.upperBound])).font(font)
+            + Text(verbatim: String(record.summary[separator.upperBound...])).font(command)
     }
 
     private var decisionLabel: String {

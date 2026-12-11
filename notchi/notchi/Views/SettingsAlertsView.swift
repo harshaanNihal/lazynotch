@@ -7,6 +7,8 @@ struct SettingsAlertsView: View {
     @AppStorage(AppSettings.waitReminderEnabledKey) private var waitReminderEnabled = false
     @AppStorage(AppSettings.waitReminderMinutesKey) private var waitReminderMinutes = WaitReminderDelay.five.rawValue
 
+    @Environment(\.panelScale) private var panelScale
+
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             SettingsKicker("Sound")
@@ -17,13 +19,14 @@ struct SettingsAlertsView: View {
 
             SettingsToggleRow(icon: "eye.slash", title: "Stay quiet when you're already in that agent's pane", hint: "Skips the glow and sound when its terminal pane is in front.", isOn: stayQuietInPane, action: { stayQuietInPane.toggle() })
 
-            SettingsToggleRow(icon: "bell.badge", title: "Remind me once if an agent is still waiting", isOn: waitReminderEnabled, action: { waitReminderEnabled.toggle() })
+            SettingsToggleRow(icon: "hourglass", title: "Remind me once if an agent is still waiting", isOn: waitReminderEnabled, action: { waitReminderEnabled.toggle() })
             if waitReminderEnabled {
                 SettingsChoiceRow(
                     title: "Remind after", icon: "timer",
                     selection: Binding(get: { WaitReminderDelay(rawValue: waitReminderMinutes) ?? .five }, set: { waitReminderMinutes = $0.rawValue }),
                     options: WaitReminderDelay.allCases, name: \.label
                 )
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
             }
 
             SettingsKicker("Glow")

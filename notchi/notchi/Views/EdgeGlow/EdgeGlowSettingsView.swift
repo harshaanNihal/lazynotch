@@ -24,8 +24,6 @@ struct EdgeGlowSettingsView: View {
                 if enabled { schedulePreview() }
             })
 
-            previewRow
-
             if enabled {
                 SettingsToggleRow(icon: "hand.raised", title: "When an agent needs you", isOn: onNeedsYou, action: {
                     onNeedsYou.toggle()
@@ -49,6 +47,7 @@ struct EdgeGlowSettingsView: View {
                 SettingsChoiceRow(title: "Screens", icon: "display.2", selection: $allScreens, options: [false, true]) {
                     $0 ? String(localized: "All screens") : String(localized: "Notch screen")
                 }
+                previewRow
             }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: areas)
@@ -69,7 +68,7 @@ struct EdgeGlowSettingsView: View {
     private var previewRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             SettingsRowView(icon: "play.circle", title: "Preview as") {
-                PanelTextAction(title: "Preview", icon: "play.fill") { schedulePreview(delay: 0) }
+                PanelTextAction(title: "Preview", icon: "play.fill", role: .quiet) { schedulePreview(delay: 0) }
             }
             .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
@@ -84,6 +83,7 @@ struct EdgeGlowSettingsView: View {
                 },
                 title: "Preview as"
             )
+            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
         }
     }
 
@@ -106,7 +106,8 @@ struct EdgeGlowSettingsView: View {
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
-            Text("Pick one or more.").panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
+            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
+            SettingsHint("Pick one or more.")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Where"))
@@ -144,7 +145,8 @@ struct EdgeGlowSettingsView: View {
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
-            Text("Needs you and failures keep their own colours.").panelFont(size: 10).foregroundColor(TerminalColors.dimmedText)
+            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
+            SettingsHint("Needs you and failures keep their own colours.")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Colour"))

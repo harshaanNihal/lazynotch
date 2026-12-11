@@ -26,7 +26,7 @@ struct ShortcutRecorderView: View {
                     Image(systemName: "arrow.counterclockwise")
                         .panelFont(size: 10, weight: .semibold)
                         .foregroundColor(TerminalColors.dimmedText)
-                        .frame(width: 20 * panelScale, height: 20 * panelScale)
+                        .frame(width: 24 * panelScale, height: 24 * panelScale)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableButtonStyle())
@@ -40,7 +40,7 @@ struct ShortcutRecorderView: View {
                     .foregroundColor(buttonForeground)
                     .lineLimit(1)
                     .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
+                    .frame(minHeight: 24 * panelScale)
                     .background(buttonBackground)
                     .cornerRadius(themedRadius(6))
             }

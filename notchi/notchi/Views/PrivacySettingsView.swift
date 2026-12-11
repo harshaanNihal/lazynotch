@@ -75,6 +75,7 @@ struct PrivacySettingsView: View {
     @State private var uninstallReport: UninstallReport?
     @State private var hookRemovalErrors: [String] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     private var localServiceCount: Int {
         LocalServiceMonitor.shared.services.count
@@ -117,6 +118,7 @@ struct PrivacySettingsView: View {
                 )
             }
 
+            SettingsHint("Panel tabs with these reads on")
             SectionDeckPreview()
             clipboardRow
             readReceipt(showRewrite, String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
@@ -162,6 +164,7 @@ struct PrivacySettingsView: View {
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
+            removeHooksSection
             uninstallSection
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: pendingQuotaConfirmation)
@@ -176,38 +179,13 @@ struct PrivacySettingsView: View {
 
     private var hooksSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 8) {
-                Label {
-                    Text("Adds hooks to")
-                        .panelFont(size: 12)
-                        .foregroundColor(TerminalColors.primaryText)
-                } icon: {
-                    Image(systemName: "link")
-                        .panelIcon(size: 12)
-                        .foregroundColor(TerminalColors.secondaryText)
-                }
-
-                Spacer()
-
-                if !installedHookPaths.isEmpty {
-                    PanelTextAction(title: "Remove all hooks", icon: "trash", role: .destructive) { showingRemoveHooksConfirmation.toggle() }
-                }
-            }
-
-            if showingRemoveHooksConfirmation, !installedHookPaths.isEmpty {
-                HookRemovalConfirmationCard(
-                    onConfirm: {
-                        showingRemoveHooksConfirmation = false
-                        removeAllHooks()
-                    },
-                    onCancel: { showingRemoveHooksConfirmation = false }
-                )
-            }
+            SettingsRowView(icon: "link", title: "Adds hooks to") { EmptyView() }
 
             if installedHookPaths.isEmpty {
                 Text("None")
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.dimmedText)
+                    .padding(.leading, titleInset)
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(installedHookPaths, id: \.self) { path in
@@ -217,6 +195,7 @@ struct PrivacySettingsView: View {
                             .truncationMode(.middle)
                     }
                 }
+                .padding(.leading, titleInset)
             }
 
             if !hookRemovalErrors.isEmpty {
@@ -229,7 +208,29 @@ struct PrivacySettingsView: View {
             }
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
-        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: showingRemoveHooksConfirmation)
+    }
+
+    private var titleInset: CGFloat { SettingsRowView<EmptyView>.titleInset(panelScale: panelScale) }
+
+    /// Last on the page, above Uninstall: the loud action no longer opens an information page.
+    @ViewBuilder
+    private var removeHooksSection: some View {
+        if !installedHookPaths.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                PanelTextAction(title: "Remove all hooks", icon: "trash", role: .destructive) { showingRemoveHooksConfirmation.toggle() }
+                if showingRemoveHooksConfirmation {
+                    HookRemovalConfirmationCard(
+                        onConfirm: {
+                            showingRemoveHooksConfirmation = false
+                            removeAllHooks()
+                        },
+                        onCancel: { showingRemoveHooksConfirmation = false }
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: showingRemoveHooksConfirmation)
+        }
     }
 
     private var claudeUsageRow: some View {
@@ -361,7 +362,7 @@ struct PrivacySettingsView: View {
             Text(text)
                 .panelFont(size: 10, transform: { $0.monospacedDigit() })
                 .foregroundColor(TerminalColors.dimmedText)
-                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: SettingsLayout.scale))
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 .padding(.top, -SettingsLayout.sectionSpacing / 2)
         }
     }

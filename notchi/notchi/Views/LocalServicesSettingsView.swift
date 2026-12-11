@@ -8,6 +8,7 @@ struct LocalServicesSettingsView: View {
     @State private var showsInvalidURL = false
     @State private var suggestions: [ListeningPort] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -20,7 +21,7 @@ struct LocalServicesSettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if monitor.services.isEmpty {
                         Text("No services yet. Add one below.")
-                            .panelFont(size: 12)
+                            .panelFont(size: 11)
                             .foregroundColor(TerminalColors.dimmedText)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 8)
@@ -60,7 +61,7 @@ struct LocalServicesSettingsView: View {
                     .accessibilityAddTraits(.isHeader)
                 PortChipFlow(spacing: 6) {
                     ForEach(suggestions) { suggestion in
-                        PanelTextAction(title: LocalizedStringKey(suggestion.label), icon: "plus", role: .quiet, accessibilityLabel: String(localized: "Watch port \(suggestion.port), \(suggestion.command)")) {
+                        PanelTextAction(title: LocalizedStringKey(suggestion.label), icon: "plus", role: .quiet, size: .small, accessibilityLabel: String(localized: "Watch port \(suggestion.port), \(suggestion.command)")) {
                             monitor.services.append(LocalService(name: suggestion.command, url: suggestion.url))
                         }
                     }
@@ -73,7 +74,7 @@ struct LocalServicesSettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 field("Name", text: $newName)
-                    .frame(maxWidth: 110)
+                    .frame(maxWidth: 110 * panelScale)
                 field("http://localhost:3000", text: $newURL)
                 PanelTextAction(title: "Add", icon: "plus", role: .alive, action: add)
             }

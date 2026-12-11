@@ -261,7 +261,7 @@ struct SetupView: View {
                             .truncationMode(.middle)
                     }
 
-                    ScrollView(.horizontal) {
+                    ScrollView([.horizontal, .vertical]) {
                         Text(preview.fragment)
                             .panelMachineText()
                             .textSelection(.enabled)
