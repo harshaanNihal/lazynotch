@@ -184,7 +184,7 @@ struct SettingsGeneralView: View {
     }
 
     /// Refuses a shortcut another recorder already uses, since the second registration would silently never fire.
-    private func conflicts(_ shortcut: GlobalShortcut, with others: [GlobalShortcut]) -> Bool {
+    private func conflicts(_ shortcut: GlobalShortcut, with others: [GlobalShortcut?]) -> Bool {
         guard others.contains(shortcut) else { shortcutConflict = nil; return false }
         NSSound.beep()
         GlobalShortcutService.shared.reloadShortcut()

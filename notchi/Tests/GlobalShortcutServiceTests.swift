@@ -103,15 +103,63 @@ final class GlobalShortcutServiceTests: XCTestCase {
         XCTAssertNil(GlobalShortcut(event: event))
     }
 
-    func testNextBlockedHotkeyUsesStoredShortcutAndFallsBackToDefault() throws {
+    private func makeDefaults() throws -> (UserDefaults, String) {
         let suiteName = "GlobalShortcutServiceTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        return (defaults, suiteName)
+    }
+
+    func testFreshInstallRegistersNoShortcuts() throws {
+        let (defaults, suiteName) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), .defaultNextBlocked)
+        for hotkey in GlobalShortcutService.Hotkey.allCases {
+            XCTAssertNil(hotkey.shortcut(in: defaults), "\(hotkey) should be unset until the user records one")
+        }
+    }
 
-        let custom = GlobalShortcut(keyCode: UInt32(kVK_ANSI_B), modifiers: UInt32(cmdKey | shiftKey))
-        AppSettings.setNextBlockedShortcut(custom, in: defaults)
-        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), custom)
+    func testUpgradeThatNeverRecordedShortcutsStaysUnset() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        // Other settings exist from an earlier version, but no shortcut was ever saved.
+        defaults.set(true, forKey: AppSettings.showDaySectionKey)
+        defaults.set(false, forKey: AppSettings.isMutedKey)
+
+        for hotkey in GlobalShortcutService.Hotkey.allCases {
+            XCTAssertNil(hotkey.shortcut(in: defaults), "\(hotkey) should be unset when it was never saved")
+        }
+    }
+
+    func testRecordedShortcutsAreKept() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let panel = GlobalShortcut(keyCode: UInt32(kVK_ANSI_B), modifiers: UInt32(cmdKey | shiftKey))
+        let ask = GlobalShortcut(keyCode: UInt32(kVK_ANSI_K), modifiers: UInt32(cmdKey | controlKey))
+        let next = GlobalShortcut(keyCode: UInt32(kVK_ANSI_L), modifiers: UInt32(cmdKey | optionKey | shiftKey))
+        defaults.set(panel.rawValue, forKey: AppSettings.panelToggleShortcutKey)
+        defaults.set(ask.rawValue, forKey: AppSettings.askShortcutKey)
+        AppSettings.setNextBlockedShortcut(next, in: defaults)
+
+        XCTAssertEqual(GlobalShortcutService.Hotkey.togglePanel.shortcut(in: defaults), panel)
+        XCTAssertEqual(GlobalShortcutService.Hotkey.ask.shortcut(in: defaults), ask)
+        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), next)
+    }
+
+    func testExplicitlySavedDefaultComboIsStillRegistered() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        // Choosing the suggested combination on purpose (or resetting to it) is a saved choice, not the unset default.
+        AppSettings.setNextBlockedShortcut(.defaultNextBlocked, in: defaults)
+
+        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), .defaultNextBlocked)
+    }
+
+    func testUnreadableStoredShortcutIsUnset() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set("not-a-shortcut", forKey: AppSettings.askShortcutKey)
+
+        XCTAssertNil(GlobalShortcutService.Hotkey.ask.shortcut(in: defaults))
     }
 }

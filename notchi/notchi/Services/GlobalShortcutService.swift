@@ -22,14 +22,14 @@ final class GlobalShortcutService {
         case ask = 2
         case nextBlocked = 3
 
-        @MainActor var shortcut: GlobalShortcut {
+        @MainActor var shortcut: GlobalShortcut? {
             shortcut(in: .standard)
         }
 
-        @MainActor func shortcut(in defaults: UserDefaults) -> GlobalShortcut {
+        @MainActor func shortcut(in defaults: UserDefaults) -> GlobalShortcut? {
             switch self {
-            case .togglePanel: AppSettings.shortcut(forKey: AppSettings.panelToggleShortcutKey, default: .defaultTogglePanel, in: defaults)
-            case .ask: AppSettings.shortcut(forKey: AppSettings.askShortcutKey, default: .defaultAsk, in: defaults)
+            case .togglePanel: AppSettings.shortcut(forKey: AppSettings.panelToggleShortcutKey, in: defaults)
+            case .ask: AppSettings.shortcut(forKey: AppSettings.askShortcutKey, in: defaults)
             case .nextBlocked: AppSettings.nextBlockedShortcut(in: defaults)
             }
         }
@@ -206,7 +206,8 @@ final class GlobalShortcutService {
 
     private func registerShortcuts() {
         for hotkey in Hotkey.allCases {
-            let shortcut = hotkey.shortcut
+            // Unset until the user records one, so there is nothing to register.
+            guard let shortcut = hotkey.shortcut else { continue }
             var registeredHotKeyRef: EventHotKeyRef?
             let registerStatus = RegisterEventHotKey(
                 shortcut.keyCode,
