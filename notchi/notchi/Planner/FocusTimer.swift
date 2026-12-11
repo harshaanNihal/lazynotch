@@ -1,8 +1,17 @@
 import AppKit
 import Observation
 
-nonisolated enum FocusKind: String, Sendable {
+nonisolated enum FocusKind: String, Codable, Equatable, Sendable {
     case focus, rest
+}
+
+nonisolated struct FocusSessionRecord: Codable, Equatable, Sendable, Identifiable {
+    let start: Date
+    let end: Date
+    let kind: FocusKind
+
+    var id: String { "\(kind.rawValue)-\(start.timeIntervalSince1970)-\(end.timeIntervalSince1970)" }
+    var duration: TimeInterval { max(0, end.timeIntervalSince(start)) }
 }
 
 nonisolated enum FocusPhase: Equatable, Sendable {
@@ -21,6 +30,7 @@ final class FocusTimer {
 
     static let defaultFocusMinutes = 25
     static let restMinutes = 5
+    static let minimumRecordedRunDuration: TimeInterval = 60
     nonisolated static let focusLengthMinutesKey = "focusLengthMinutes"
     nonisolated static let allowedFocusMinutes = [15, 25, 45, 60]
 
@@ -34,24 +44,43 @@ final class FocusTimer {
                 focusMinutes = clamped
                 return
             }
-            defaults.set(focusMinutes, forKey: Self.focusLengthMinutesKey)
+            if !isDebugSample {
+                defaults.set(focusMinutes, forKey: Self.focusLengthMinutesKey)
+            }
         }
     }
     private(set) var completedFocusSessionsToday = 0
+    private(set) var sessionsToday: [FocusSessionRecord] = []
     private(set) var lastFocusCompletedAt: Date?
     /// Set when a run was started with a length other than its kind's default.
     private var customDuration: TimeInterval?
-    private var resetSnapshot: (phase: FocusPhase, customDuration: TimeInterval?)?
+    /// Start of the active running leg (reset on pause/resume so segments never double-count).
+    private(set) var activeRunStartedAt: Date?
+    /// Preserved only when paused before `minimumRecordedRunDuration` (or seeded as a paused sample).
+    private(set) var pausedSegmentStart: Date?
+    private var isDebugSample = false
+
+    private struct ResetSnapshot {
+        let phase: FocusPhase
+        let customDuration: TimeInterval?
+        let activeRunStartedAt: Date?
+        let pausedSegmentStart: Date?
+        let recordedSession: FocusSessionRecord?
+    }
+    private var resetSnapshot: ResetSnapshot?
 
     private let defaults: UserDefaults
+    private let now: () -> Date
     private var completionTask: Task<Void, Never>?
     private var sleepObserver: NSObjectProtocol?
 
     init(
         defaults: UserDefaults = .standard,
-        workspaceNotificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter
+        workspaceNotificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
+        now: @escaping () -> Date = Date.init
     ) {
         self.defaults = defaults
+        self.now = now
         let storedMinutes = defaults.integer(forKey: Self.focusLengthMinutesKey)
         self.focusMinutes = Self.allowedFocusMinutes.contains(storedMinutes) ? storedMinutes : Self.defaultFocusMinutes
         refreshCompletedCount()
@@ -79,22 +108,37 @@ final class FocusTimer {
     }
 
     func start(_ kind: FocusKind, duration: TimeInterval? = nil) {
+        isDebugSample = false
         selectedKind = kind
         customDuration = duration
         resetSnapshot = nil
         lastFocusCompletedAt = nil
-        run(kind: kind, endsAt: Date().addingTimeInterval(duration ?? self.duration(for: kind)))
+        pausedSegmentStart = nil
+        let startTime = now()
+        run(kind: kind, endsAt: startTime.addingTimeInterval(duration ?? self.duration(for: kind)), startedAt: startTime)
     }
 
     func pause() {
         guard case .running(let kind, let endsAt) = phase else { return }
         completionTask?.cancel()
-        phase = .paused(kind: kind, remaining: max(0, endsAt.timeIntervalSinceNow))
+        let currentTime = now()
+        if let startTime = activeRunStartedAt {
+            if currentTime.timeIntervalSince(startTime) >= Self.minimumRecordedRunDuration {
+                recordSession(start: startTime, end: currentTime, kind: kind)
+                pausedSegmentStart = nil
+            } else {
+                pausedSegmentStart = startTime
+            }
+        }
+        activeRunStartedAt = nil
+        phase = .paused(kind: kind, remaining: max(0, endsAt.timeIntervalSince(currentTime)))
     }
 
     func resume() {
         guard case .paused(let kind, let remaining) = phase else { return }
-        run(kind: kind, endsAt: Date().addingTimeInterval(remaining))
+        let currentTime = now()
+        pausedSegmentStart = nil
+        run(kind: kind, endsAt: currentTime.addingTimeInterval(remaining), startedAt: currentTime)
     }
 
     func extend(by delta: TimeInterval) {
@@ -104,7 +148,7 @@ final class FocusTimer {
             return
         case .running(let kind, let endsAt):
             customDuration = currentDuration + delta
-            run(kind: kind, endsAt: endsAt.addingTimeInterval(delta))
+            run(kind: kind, endsAt: endsAt.addingTimeInterval(delta), startedAt: activeRunStartedAt ?? now())
         case .paused(let kind, let remaining):
             customDuration = currentDuration + delta
             phase = .paused(kind: kind, remaining: remaining + delta)
@@ -112,8 +156,28 @@ final class FocusTimer {
     }
 
     func reset() {
-        if phase != .idle { resetSnapshot = (phase, customDuration) }
+        let currentTime = now()
+        var recordedOnReset: FocusSessionRecord?
+        let savedStart = activeRunStartedAt
+        let savedPausedStart = pausedSegmentStart
+
+        if case .running(let kind, _) = phase, let startTime = activeRunStartedAt,
+           currentTime.timeIntervalSince(startTime) >= Self.minimumRecordedRunDuration {
+            recordedOnReset = recordSession(start: startTime, end: currentTime, kind: kind)
+        }
+
+        if phase != .idle {
+            resetSnapshot = ResetSnapshot(
+                phase: phase,
+                customDuration: customDuration,
+                activeRunStartedAt: savedStart,
+                pausedSegmentStart: savedPausedStart,
+                recordedSession: recordedOnReset
+            )
+        }
         completionTask?.cancel()
+        activeRunStartedAt = nil
+        pausedSegmentStart = nil
         customDuration = nil
         phase = .idle
     }
@@ -122,13 +186,20 @@ final class FocusTimer {
     func undoReset() {
         guard let snapshot = resetSnapshot, phase == .idle else { return }
         resetSnapshot = nil
+        let currentTime = now()
+        if let recorded = snapshot.recordedSession {
+            removeSession(recorded)
+        }
         switch snapshot.phase {
         case .running(let kind, let endsAt):
-            guard endsAt > Date() else { return }
+            guard endsAt > currentTime else { return }
             customDuration = snapshot.customDuration
-            run(kind: kind, endsAt: endsAt)
+            pausedSegmentStart = nil
+            run(kind: kind, endsAt: endsAt, startedAt: snapshot.activeRunStartedAt ?? currentTime)
         case .paused:
             customDuration = snapshot.customDuration
+            activeRunStartedAt = nil
+            pausedSegmentStart = snapshot.pausedSegmentStart
             phase = snapshot.phase
         case .idle:
             break
@@ -143,6 +214,21 @@ final class FocusTimer {
         }
     }
 
+    /// Live segment for the session river bar while running or paused before a leg is committed.
+    func liveSegment(at date: Date) -> (start: Date, end: Date, kind: FocusKind, isRunning: Bool)? {
+        switch phase {
+        case .idle:
+            return nil
+        case .running(let kind, _):
+            let start = activeRunStartedAt ?? date
+            return (start, max(start, date), kind, true)
+        case .paused(let kind, let remaining):
+            guard let start = pausedSegmentStart else { return nil }
+            let elapsed = max(0, currentDuration - remaining)
+            return (start, start.addingTimeInterval(elapsed), kind, false)
+        }
+    }
+
     private func duration(for kind: FocusKind) -> TimeInterval {
         switch kind {
         case .focus: TimeInterval(focusMinutes * 60)
@@ -150,18 +236,23 @@ final class FocusTimer {
         }
     }
 
-    /// The count is keyed by day, so a view calls this on appear to roll it over after midnight.
+    /// Keyed by day, so a view calls this on appear to roll counts and history over after midnight.
     func refreshCompletedCount() {
-        completedFocusSessionsToday = defaults.integer(forKey: Self.countKey(for: Date()))
+        guard !isDebugSample else { return }
+        let currentTime = now()
+        completedFocusSessionsToday = defaults.integer(forKey: Self.countKey(for: currentTime))
+        sessionsToday = loadSessions(for: currentTime)
     }
 
-    private func run(kind: FocusKind, endsAt: Date) {
+    private func run(kind: FocusKind, endsAt: Date, startedAt: Date) {
         completionTask?.cancel()
+        activeRunStartedAt = startedAt
         let phase = FocusPhase.running(kind: kind, endsAt: endsAt)
         self.phase = phase
+        let sleepSeconds = max(0, endsAt.timeIntervalSince(now()))
         completionTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .seconds(max(0, endsAt.timeIntervalSinceNow)))
+                try await Task.sleep(for: .seconds(sleepSeconds))
             } catch {
                 return
             }
@@ -171,13 +262,18 @@ final class FocusTimer {
     }
 
     private func complete(_ kind: FocusKind) {
+        let currentTime = now()
+        let startTime = activeRunStartedAt ?? currentTime.addingTimeInterval(-currentDuration)
+        activeRunStartedAt = nil
+        pausedSegmentStart = nil
         phase = .idle
         customDuration = nil
+        recordSession(start: startTime, end: currentTime, kind: kind)
         NSSound(named: "Glass")?.play()
         switch kind {
         case .focus:
-            lastFocusCompletedAt = Date()
-            let key = Self.countKey(for: Date())
+            lastFocusCompletedAt = currentTime
+            let key = Self.countKey(for: currentTime)
             defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
             refreshCompletedCount()
             selectedKind = .rest
@@ -186,11 +282,135 @@ final class FocusTimer {
         }
     }
 
-    private static func countKey(for date: Date) -> String {
-        let components = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        let day = String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
-        return "plannerFocusSessions-\(day)"
+    @discardableResult
+    private func recordSession(start: Date, end: Date, kind: FocusKind) -> FocusSessionRecord {
+        let clampedEnd = max(start, end)
+        let record = FocusSessionRecord(start: start, end: clampedEnd, kind: kind)
+        guard !isDebugSample else {
+            sessionsToday.append(record)
+            return record
+        }
+        var stored = loadSessions(for: clampedEnd)
+        stored.append(record)
+        saveSessions(stored, for: clampedEnd)
+        if Calendar.current.isDate(clampedEnd, inSameDayAs: now()) {
+            sessionsToday = stored
+        }
+        return record
     }
+
+    private func removeSession(_ record: FocusSessionRecord) {
+        if let index = sessionsToday.lastIndex(of: record) {
+            sessionsToday.remove(at: index)
+        }
+        guard !isDebugSample else { return }
+        var stored = loadSessions(for: record.end)
+        if let index = stored.lastIndex(of: record) {
+            stored.remove(at: index)
+            saveSessions(stored, for: record.end)
+        }
+    }
+
+    private func loadSessions(for date: Date) -> [FocusSessionRecord] {
+        guard let data = defaults.data(forKey: Self.historyKey(for: date)),
+              let decoded = try? JSONDecoder().decode([FocusSessionRecord].self, from: data) else {
+            return []
+        }
+        return decoded
+    }
+
+    private func saveSessions(_ sessions: [FocusSessionRecord], for date: Date) {
+        guard let data = try? JSONEncoder().encode(sessions) else { return }
+        defaults.set(data, forKey: Self.historyKey(for: date))
+    }
+
+    private static func dayString(for date: Date) -> String {
+        let components = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
+    }
+
+    private static func countKey(for date: Date) -> String {
+        "plannerFocusSessions-\(dayString(for: date))"
+    }
+
+    static func historyKey(for date: Date) -> String {
+        "plannerFocusSessionHistory-\(dayString(for: date))"
+    }
+
+    #if DEBUG
+    /// Captures only: `NOTCHDECK_FOCUS_SAMPLE=running|paused|idle` seeds timer state + 3 finished sessions in memory.
+    func applyDebugSample(_ mode: String, currentNow: Date = Date(), quiet: QuietFocus = .shared) {
+        let normalized = mode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard ["running", "paused", "idle"].contains(normalized) else { return }
+
+        completionTask?.cancel()
+        isDebugSample = true
+        focusMinutes = 25
+        selectedKind = .focus
+        customDuration = nil
+        resetSnapshot = nil
+        lastFocusCompletedAt = nil
+
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: currentNow)
+        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: dayStart) ?? dayStart
+
+        let finished: [FocusSessionRecord]
+        if currentNow >= noon {
+            func at(_ h: Int, _ m: Int) -> Date {
+                calendar.date(bySettingHour: h, minute: m, second: 0, of: dayStart) ?? currentNow
+            }
+            finished = [
+                FocusSessionRecord(start: at(9, 25), end: at(9, 50), kind: .focus),
+                FocusSessionRecord(start: at(9, 50), end: at(9, 55), kind: .rest),
+                FocusSessionRecord(start: at(10, 30), end: at(10, 55), kind: .focus),
+            ]
+        } else {
+            finished = [
+                FocusSessionRecord(start: currentNow.addingTimeInterval(-150 * 60), end: currentNow.addingTimeInterval(-125 * 60), kind: .focus),
+                FocusSessionRecord(start: currentNow.addingTimeInterval(-125 * 60), end: currentNow.addingTimeInterval(-120 * 60), kind: .rest),
+                FocusSessionRecord(start: currentNow.addingTimeInterval(-75 * 60), end: currentNow.addingTimeInterval(-50 * 60), kind: .focus),
+            ]
+        }
+        sessionsToday = finished
+        completedFocusSessionsToday = finished.filter { $0.kind == .focus }.count
+
+        let sampleHeld: [HeldFinish] = [
+            HeldFinish(
+                sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "sample-web-app"),
+                name: "web-app",
+                finishedAt: currentNow.addingTimeInterval(-8 * 60),
+                elapsed: 4 * 60 + 20
+            ),
+            HeldFinish(
+                sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "sample-api"),
+                name: "api-server",
+                finishedAt: currentNow.addingTimeInterval(-3 * 60),
+                elapsed: 9 * 60 + 20
+            ),
+        ]
+
+        switch normalized {
+        case "running":
+            let remaining: TimeInterval = 12 * 60 + 48
+            activeRunStartedAt = currentNow.addingTimeInterval(-(25 * 60 - remaining))
+            pausedSegmentStart = nil
+            phase = .running(kind: .focus, endsAt: currentNow.addingTimeInterval(remaining))
+            quiet.seedDebugSample(sampleHeld)
+        case "paused":
+            let remaining: TimeInterval = 12 * 60 + 40
+            activeRunStartedAt = nil
+            pausedSegmentStart = currentNow.addingTimeInterval(-(25 * 60 - remaining))
+            phase = .paused(kind: .focus, remaining: remaining)
+            quiet.seedDebugSample(sampleHeld)
+        default:
+            activeRunStartedAt = nil
+            pausedSegmentStart = nil
+            phase = .idle
+            quiet.seedDebugSample([])
+        }
+    }
+    #endif
 }
 
 /// The Focus centrepiece: one creature whose glow drains with the run and whose eyes close in its last minute.
