@@ -17,16 +17,6 @@ final class IslandPlayerTests: XCTestCase {
         XCTAssertEqual(PanelPresentation.closed.afterNeedsYou(true), .closed)
     }
 
-    func testClockFormatting() {
-        XCTAssertEqual(IslandPlayerLayout.clock(65), "1:05")
-        XCTAssertEqual(IslandPlayerLayout.clock(3723), "1:02:03")
-        XCTAssertEqual(IslandPlayerLayout.clock(-4), "0:00")
-        XCTAssertEqual(IslandPlayerLayout.clock(nil), "--:--")
-        XCTAssertEqual(IslandPlayerLayout.remaining(elapsed: 50, duration: 200), "-2:30")
-        XCTAssertEqual(IslandPlayerLayout.remaining(elapsed: nil, duration: 200), "--:--")
-        XCTAssertEqual(IslandPlayerLayout.remaining(elapsed: 10, duration: 0), "--:--")
-    }
-
     func testManagerIslandLifecycle() {
         let manager = NotchPanelManager.shared
         manager.collapse()

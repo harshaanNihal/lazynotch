@@ -52,26 +52,35 @@ struct PlannerTodayView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
                 .panelKicker()
+                .padding(.horizontal, 6)
+            DayMasthead {
+                switch store.calendarAccess {
+                case .granted:
+                    PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now)))
+                        .lineLimit(2)
+                case .notDetermined, .denied:
+                    PanelHeadline(String(localized: "Connect your calendar to see what's next."))
+                        .lineLimit(2)
+                }
+            }
             switch store.calendarAccess {
             case .granted:
-                PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now)))
-                    .lineLimit(2)
+                EmptyView()
             case .notDetermined:
-                PanelHeadline(String(localized: "Connect your calendar to see what's next."))
                 PanelTextAction(title: "Allow Calendar") {
                     Task { await store.requestCalendarAccess() }
                 }
                 .padding(.top, 4)
+                .padding(.horizontal, 6)
             case .denied:
-                PanelHeadline(String(localized: "Connect your calendar to see what's next."))
                 PlannerAccessDeniedView(
                     message: "Turn on Calendar access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Calendars"
                 )
                 .padding(.top, 2)
+                .padding(.horizontal, 6)
             }
         }
-        .padding(.horizontal, 6)
     }
 
     static func headlineText(_ headline: DayHeadline) -> String {
