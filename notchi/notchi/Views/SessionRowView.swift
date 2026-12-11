@@ -78,22 +78,22 @@ struct SessionRowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(title)
             .accessibilityValue(mood == .needsYou ? needsYouCaption : mood.label)
             .accessibilityAction(named: String(localized: "Remove session"), onDelete)
 
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                Image(systemName: "xmark")
                     .panelFont(size: 11)
                     .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
-                    .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0.35)
+                    .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help(String(localized: "Remove session"))
-            .accessibilityLabel(String(localized: "Remove session"))
+            .buttonStyle(PressableButtonStyle())
+            .help(String(localized: "Dismiss from Notchfly (the agent keeps running)"))
+            .accessibilityLabel(String(localized: "Dismiss from Notchfly"))
             .onHover { isTrashHovered = $0 }
         }
         .padding(.horizontal, 8 * panelScale)

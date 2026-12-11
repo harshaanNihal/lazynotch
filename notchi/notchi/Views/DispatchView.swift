@@ -13,16 +13,7 @@ struct DispatchControls: View {
                 FolderChip(store: store, chooseFolder: chooseFolder)
 
                 if !store.accounts.isEmpty {
-                    let selected = store.accounts.first { $0.key == store.accountKey }
-                    DispatchChip(caption: String(localized: "Profile"), value: selected?.name ?? String(localized: "Choose a profile")) {
-                        Picker(String(localized: "Profile"), selection: $store.accountKey) {
-                            ForEach(store.accounts, id: \.key) { account in
-                                Text(account.name).tag(Optional(account.key))
-                            }
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    }
+                    ProfileChip(store: store)
                 }
 
                 Spacer(minLength: 0)
@@ -58,7 +49,7 @@ struct DispatchControls: View {
         guard store.isInGitRepository else { return String(localized: "This folder isn't in a git repository.") }
         guard store.useNewWorktree, let directory = store.directory,
               let plan = try? MergeGuard.worktreeDestination(for: directory, task: store.trimmedTask) else { return nil }
-        return String(localized: "New folder \(plan.destination.lastPathComponent) · branch notchdeck/\(plan.slug)")
+        return String(localized: "New folder \(plan.destination.lastPathComponent) · branch \(MergeGuard.branchPrefix)\(plan.slug)")
     }
 
     @ViewBuilder
@@ -120,23 +111,34 @@ struct DispatchControls: View {
     }
 }
 
-/// A folder or profile choice drawn in the panel's inks: Mist caption, Moon value, on a well.
-private struct DispatchChip<Items: View>: View {
-    let caption: String
-    let value: String
-    @ViewBuilder let items: () -> Items
+/// The profile chip: the same popover of 24pt rows as the folder chip.
+private struct ProfileChip: View {
+    let store: DispatchStore
+    @State private var isOpen = false
     @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        Menu(content: items) {
-            DispatchChipLabel(caption: caption, value: value, isHovered: isHovered)
+        let value = store.accounts.first { $0.key == store.accountKey }?.name ?? String(localized: "Choose a profile")
+        Button { isOpen.toggle() } label: {
+            DispatchChipLabel(caption: String(localized: "Profile"), value: value, isHovered: isHovered)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .buttonStyle(PressableButtonStyle())
         .fixedSize()
         .onHover { isHovered = $0 }
-        .accessibilityLabel(Text(verbatim: "\(caption), \(value)"))
+        .accessibilityLabel(Text(verbatim: "\(String(localized: "Profile")), \(value)"))
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2 * panelScale) {
+                ForEach(store.accounts, id: \.key) { account in
+                    FolderRow(path: account.name, isPath: false, mood: nil) {
+                        store.accountKey = account.key
+                        isOpen = false
+                    }
+                }
+            }
+            .padding(6 * panelScale)
+            .frame(minWidth: 160 * panelScale)
+        }
     }
 }
 

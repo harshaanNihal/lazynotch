@@ -69,10 +69,10 @@ final class HerdrService {
     }
 
     /// Sends `text` to the agent in `paneId` as if typed there and submitted.
-    func prompt(paneId: String, text: String) {
+    func prompt(paneId: String, text: String) async -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        Task.detached { _ = Self.run(["agent", "prompt", paneId, trimmed]) }
+        guard !trimmed.isEmpty else { return false }
+        return await Task.detached { Self.run(["agent", "prompt", paneId, trimmed]) != nil }.value
     }
 
     func startPolling() {

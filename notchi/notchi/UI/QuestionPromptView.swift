@@ -14,6 +14,9 @@ struct QuestionPromptView: View {
     /// The agent asked for a tool permission, not an ordinary question. Only answerable in place.
     private let isPermissionRequest: Bool
     let onAnswerInAgent: (() -> Void)?
+    /// Jumps to the agent's terminal (⌘J); shown on permission requests so the context can be inspected.
+    let onOpenTerminal: (() -> Void)?
+    @State private var allowHintShakePhase: CGFloat = 0
     @State private var submitFailed = false
     @State private var currentIndex = 0
     @State private var answers = QuestionAnswers()
@@ -47,7 +50,8 @@ struct QuestionPromptView: View {
         isPermissionRequest: Bool = false,
         answerLanding: (requestId: String, namespace: Namespace.ID)? = nil,
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
-        onAnswerInAgent: (() -> Void)? = nil
+        onAnswerInAgent: (() -> Void)? = nil,
+        onOpenTerminal: (() -> Void)? = nil
     ) {
         self.questions = questions
         self.provider = provider
@@ -57,6 +61,7 @@ struct QuestionPromptView: View {
         self.onSubmitAnswers = onSubmitAnswers
         self.isPermissionRequest = isPermissionRequest && onSubmitAnswers != nil
         self.onAnswerInAgent = onAnswerInAgent
+        self.onOpenTerminal = onOpenTerminal
     }
 
     private var clampedIndex: Int {
@@ -159,8 +164,9 @@ struct QuestionPromptView: View {
                 return
             }
             if permissionRisk?.risk == .danger {
-                let hint = Self.allowHint(risk: .danger, confirmsTwice: confirmsTwice)
-                AccessibilityNotification.Announcement(hint).post()
+                // ⌘↩ never allows a danger request in one press: shake the hint and arm the second press.
+                withAnimation(motionOff ? nil : .easeInOut(duration: 0.28)) { allowHintShakePhase += 1 }
+                confirmTwice(index)
                 return
             }
             selectOption(index: index)
@@ -177,14 +183,12 @@ struct QuestionPromptView: View {
     /// Real permission requests only; a danger request keeps just its "Hold to allow".
     private var showsKeyHints: Bool {
         isPermissionRequest && permissionRisk?.risk != .danger && AppSettings.showKeysOnRequestCards()
+            && !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty
     }
 
     private var keyHints: some View {
-        let showsAllReadOnly = !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty
-        // ⌘↩ and ⌘⌫ already sit on the Yes and No rows, so the line only names the keys shown nowhere else.
-        let hints: [(keys: String, label: String)] = [
-            ("⌘J", String(localized: "terminal")),
-        ] + (showsAllReadOnly ? [("⇧⌘↩", String(localized: "all read-only"))] : [])
+        // ⌘↩ and ⌘⌫ sit on the Yes and No rows and ⌘J on the Open terminal action, so this line names only the bulk key.
+        let hints: [(keys: String, label: String)] = [("⇧⌘↩", String(localized: "all read-only"))]
         return HStack(spacing: 6 * panelScale) {
             ForEach(Array(hints.enumerated()), id: \.offset) { index, hint in
                 if index > 0 {
@@ -358,7 +362,7 @@ struct QuestionPromptView: View {
                             namespace: answerLanding?.namespace
                         ))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .disabled(isSubmitting)
                     .simultaneousGesture(pressGesture(for: index))
                     .accessibilityHint(isGuarded ? String(localized: "Needs a second click to allow") : "")
@@ -383,7 +387,7 @@ struct QuestionPromptView: View {
                                 isPressed: pressedOptionIndex == index
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableButtonStyle())
                         .simultaneousGesture(pressGesture(for: index))
                     }
                 } else {
@@ -392,6 +396,9 @@ struct QuestionPromptView: View {
                             wiggleResponseHint()
                         }
                 }
+            }
+            if isPermissionRequest, let onOpenTerminal {
+                PanelTextAction(title: "Open terminal", role: .quiet, size: .small, trailing: { KeyCap(text: "⌘J") }, action: onOpenTerminal)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -478,9 +485,9 @@ struct QuestionPromptView: View {
             description: option.description,
             hint: actionHint(for: option.label),
             role: option.label == PermissionRequestDecision.allowOnceLabel ? .needsYou : .normal,
-            holdProgress: holdingIndex == index ? holdProgress : nil
+            holdProgress: holdingIndex == index ? holdProgress : nil,
+            hintShake: option.label == PermissionRequestDecision.allowOnceLabel ? allowHintShakePhase : 0
         )
-        .opacity(isPressed ? 0.7 : 1)
     }
 
     /// Danger never promises ⌘↩, which doesn't allow it: hold, or two clicks when motion is off.
@@ -752,7 +759,7 @@ struct QuestionPromptView: View {
     }
 }
 
-private struct QuestionHintShake: GeometryEffect {
+struct QuestionHintShake: GeometryEffect {
     var travelDistance: CGFloat = 4
     var cyclesPerUnit: CGFloat = 1.5
     var animatableData: CGFloat

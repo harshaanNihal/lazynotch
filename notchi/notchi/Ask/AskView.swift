@@ -202,20 +202,11 @@ struct AskView: View {
         .padding(.vertical, 6 * panelScale)
     }
 
-    /// `> agent` in the alive ink, leading the line in agent mode; clicking it goes back to Rewrite.
-    @ViewBuilder
+    /// `> agent` in the alive ink, leading the line in agent mode. Plain text: the Rewrite/Dispatch switch is the one control.
     private var agentToken: some View {
-        let token = Text(verbatim: "> agent")
+        Text(verbatim: "> agent")
             .panelFont(size: 12, weight: .medium)
             .foregroundColor(NightPalette.glowInk)
-        if showRewrite {
-            Button { setAgentMode(false) } label: { token.widenHitArea(h: 4, v: 4) }
-                .buttonStyle(PressableButtonStyle())
-                .help(String(localized: "Back to Rewrite"))
-                .accessibilityLabel(String(localized: "Back to Rewrite"))
-        } else {
-            token
-        }
     }
 
     private func setAgentMode(_ on: Bool) {

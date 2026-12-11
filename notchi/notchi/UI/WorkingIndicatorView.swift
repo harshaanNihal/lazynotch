@@ -7,30 +7,12 @@ struct WorkingIndicatorView: View {
     var workingSince: Date?
     let color: Color
     @Environment(\.panelScale) private var panelScale
-    @State private var dotCount = 1
-    @State private var symbolPhase = 0
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    // The Still motion style is held like Reduce Motion.
-    private var reduceMotion: Bool { systemReduceMotion || ThemeStore.shared.resolved.motion == .still }
-
-    @Environment(\.isAnimationPaused) private var isAnimationPaused
-    // State, so a parent re-render does not build a fresh publisher and restart the interval.
-    @State private var dotsTimer = Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()
-    @State private var symbolTimer = Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()
-
-    private var dots: String {
-        String(repeating: ".", count: dotCount)
-    }
-
-    private var displaySymbol: String {
-        WorkingIndicatorPresentation.symbol(for: state.task, phase: symbolPhase)
-    }
-
+    // Only the shimmer moves: the glyph and the dots hold still, so the line stays quiet.
     private func displayText(now: Date) -> String {
         WorkingIndicatorPresentation.text(
             for: state.task,
             workingVerb: workingVerb,
-            dots: dots,
+            dots: "…",
             elapsed: workingSince.flatMap { WorkingIndicatorPresentation.elapsedDisplay(since: $0, now: now) }
         )
     }
@@ -39,7 +21,7 @@ struct WorkingIndicatorView: View {
         // Elapsed time ticks on its own clock so it keeps counting when the dots are held still.
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 3 * panelScale) {
-                Text(displaySymbol)
+                Text(WorkingIndicatorPresentation.waitingSymbol)
                     .panelFont(size: 12, weight: .semibold)
                     .foregroundColor(color)
                     .frame(width: 14 * panelScale, alignment: .center)
@@ -53,14 +35,6 @@ struct WorkingIndicatorView: View {
             }
         }
         .padding(.leading, -1)
-        .onReceive(dotsTimer) { _ in
-            guard !reduceMotion, !isAnimationPaused else { return }
-            dotCount = (dotCount % 3) + 1
-        }
-        .onReceive(symbolTimer) { _ in
-            guard !reduceMotion, !isAnimationPaused, state.task != .waiting else { return }
-            symbolPhase = (symbolPhase + 1) % WorkingIndicatorPresentation.animatedSymbols.count
-        }
     }
 }
 

@@ -199,7 +199,8 @@ struct SessionFeedView: View {
             onSubmitAnswers: submitAnswers,
             onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
                 ? { TerminalJumpService.shared.jump(to: session) }
-                : nil
+                : nil,
+            onOpenTerminal: { TerminalJumpService.shared.jump(to: session) }
         )
     }
 

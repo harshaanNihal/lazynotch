@@ -5,17 +5,36 @@ import SwiftUI
 struct AgentReplyField: View {
     let target: TerminalTarget
     @State private var text = ""
+    @State private var sendFailed = false
+    @State private var isSending = false
     @FocusState private var isFocused: Bool
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
         HStack(spacing: 6 * panelScale) {
-            TextField("", text: $text, prompt: Text(String(localized: "Reply to this agent…")).foregroundColor(TerminalColors.dimmedText))
+            let placeholder = String(localized: "Reply to this agent…")
+            TextField("", text: $text)
                 .textFieldStyle(.plain)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
                 .focused($isFocused)
                 .onSubmit(send)
+                // Drawn here rather than as the field's prompt, which AppKit paints in its own grey.
+                .overlay(alignment: .leading) {
+                    if text.isEmpty {
+                        Text(placeholder)
+                            .panelFont(size: 12)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .lineLimit(1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel(placeholder)
+            if text.isEmpty, AppSettings.showKeysOnRequestCards() {
+                KeyCap(text: "⌘R").accessibilityHidden(true)
+            }
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .panelIcon(size: 11, weight: .bold)
@@ -24,8 +43,14 @@ struct AgentReplyField: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
-            .disabled(text.isEmpty)
+            .disabled(text.isEmpty || isSending)
             .accessibilityLabel(String(localized: "Send to agent"))
+        }
+            if sendFailed {
+                Text("Couldn't send. Open the terminal (⌘J).")
+                    .panelFont(size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
         }
         // Space, not a rule, sets it off from the feed.
         .padding(.top, 4 * panelScale)
@@ -36,7 +61,15 @@ struct AgentReplyField: View {
     }
 
     private func send() {
-        TerminalBackends.reply(to: target, text: text)
-        text = ""
+        let message = text
+        guard !message.isEmpty, !isSending else { return }
+        isSending = true
+        sendFailed = false
+        Task {
+            let sent = await TerminalBackends.send(to: target, text: message)
+            isSending = false
+            // Keep the typed text when the send fails, unless the user has already typed something new.
+            if sent { if text == message { text = "" } } else { sendFailed = true }
+        }
     }
 }

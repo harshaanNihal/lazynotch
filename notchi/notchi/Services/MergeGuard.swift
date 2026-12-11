@@ -1,6 +1,9 @@
 import Foundation
 
 nonisolated enum MergeGuard {
+    /// Kept from the old product name so existing worktree branches still match.
+    static let branchPrefix = "notchdeck/"
+
     static let defaultCollisionWindow: TimeInterval = 15 * 60
     static let mutedRepoRootsKey = "mergeGuardMutedRepoRoots"
 
@@ -427,7 +430,7 @@ nonisolated enum MergeGuard {
         ]
         _ = runProcessWithTimeout(
             executablePath: gitExecutablePath,
-            arguments: ["-C", repoRoot, "worktree", "add", "-b", "notchdeck/\(slug)", destination.path],
+            arguments: ["-C", repoRoot, "worktree", "add", "-b", "\(branchPrefix)\(slug)", destination.path],
             environment: environment,
             commandTimeout: 60
         )
