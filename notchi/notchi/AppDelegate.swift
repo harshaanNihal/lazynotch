@@ -184,6 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let contentView = NotchContentView()
         let hostingView = NSHostingView(rootView: contentView)
+        // The window frame is set by hand, so re-measuring intrinsic size only adds a constraint pass to every animation frame.
+        hostingView.sizingOptions = []
 
         let hitTestView = NotchHitTestView()
         hitTestView.panelManager = NotchPanelManager.shared

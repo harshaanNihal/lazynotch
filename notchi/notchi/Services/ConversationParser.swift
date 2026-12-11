@@ -136,7 +136,11 @@ actor ConversationParser {
         if fileSize < cursor.offset {
             cursor = TranscriptCursor(searchedExtendedWindow: cursor.searchedExtendedWindow)
         }
-        let currentOffset = cursor.offset
+        // A first read only needs the latest replies, so skip a long history.
+        var currentOffset = cursors[stateKey] == nil && fileSize > Self.positionMarkTailBytes
+            ? fileSize - Self.positionMarkTailBytes
+            : cursor.offset
+        let startsMidFile = currentOffset > cursor.offset
 
         if fileSize == currentOffset {
             return Self.emptyResult
@@ -149,8 +153,14 @@ actor ConversationParser {
         }
 
         // Writers can flush one JSONL line across several writes, so leave an unterminated tail for the next read.
-        guard let newData = try? fileHandle.readToEnd(),
-              let lastNewline = newData.lastIndex(of: Self.newline) else {
+        guard var newData = try? fileHandle.readToEnd() else { return Self.emptyResult }
+        if startsMidFile {
+            // The first line of a tail read is cut off.
+            guard let firstNewline = newData.firstIndex(of: Self.newline) else { return Self.emptyResult }
+            currentOffset += UInt64(newData.distance(from: newData.startIndex, to: firstNewline) + 1)
+            newData = newData[newData.index(after: firstNewline)...]
+        }
+        guard let lastNewline = newData.lastIndex(of: Self.newline) else {
             return Self.emptyResult
         }
         let completeData = newData[newData.startIndex...lastNewline]
@@ -173,9 +183,10 @@ actor ConversationParser {
                     interrupted = true
                 }
 
-                if let usage = Self.parseClaudeReplyUsage(from: line) { usageFold.fold(usage) }
+                guard let json = Self.decodeClaudeAssistantLine(line) else { continue }
+                if let usage = Self.parseClaudeReplyUsage(from: json) { usageFold.fold(usage) }
 
-                guard let message = Self.parseClaudeAssistantMessage(from: line) else { continue }
+                guard let message = Self.parseClaudeAssistantMessage(from: json) else { continue }
                 guard !cursor.seenMessages.contains(message.id) else { continue }
 
                 cursor.seenMessages.insert(message.id)
@@ -257,7 +268,9 @@ actor ConversationParser {
         // A cut-off first line fails to parse and is skipped.
         var usageFold = UsageAccumulator()
         for line in tailContent.components(separatedBy: "\n") where !line.isEmpty {
-            if let usage = Self.parseClaudeReplyUsage(from: line) { usageFold.fold(usage) }
+            if let json = Self.decodeClaudeAssistantLine(line), let usage = Self.parseClaudeReplyUsage(from: json) {
+                usageFold.fold(usage)
+            }
         }
         // A compact can leave the reply that proved a 1M window outside the tail, so look once per session.
         if (usageFold.peakContextTokens ?? 0) <= SessionData.standardContextWindow, !searched {
@@ -295,7 +308,8 @@ actor ConversationParser {
             var lineStart = pending.startIndex
             while let lineEnd = pending[lineStart...].firstIndex(of: newline) {
                 let line = String(decoding: pending[lineStart..<lineEnd], as: UTF8.self)
-                if let tokens = parseClaudeReplyUsage(from: line)?.contextTokens, tokens > threshold {
+                if let json = decodeClaudeAssistantLine(line),
+                   let tokens = parseClaudeReplyUsage(from: json)?.contextTokens, tokens > threshold {
                     return tokens
                 }
                 lineStart = pending.index(after: lineEnd)
@@ -305,12 +319,15 @@ actor ConversationParser {
         return nil
     }
 
-    private static func parseClaudeReplyUsage(from line: String) -> (speed: String?, contextTokens: Int?)? {
+    // The substring check keeps non-assistant lines from being JSON-decoded.
+    private static func decodeClaudeAssistantLine(_ line: String) -> [String: Any]? {
         guard line.contains("\"type\":\"assistant\""),
-              line.contains("\"usage\""),
-              let lineData = line.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any],
-              let message = json["message"] as? [String: Any],
+              let lineData = line.data(using: .utf8) else { return nil }
+        return try? JSONSerialization.jsonObject(with: lineData) as? [String: Any]
+    }
+
+    private static func parseClaudeReplyUsage(from json: [String: Any]) -> (speed: String?, contextTokens: Int?)? {
+        guard let message = json["message"] as? [String: Any],
               let usage = message["usage"] as? [String: Any] else {
             return nil
         }
@@ -322,11 +339,8 @@ actor ConversationParser {
         return (usage["speed"] as? String, contextTokens)
     }
 
-    private static func parseClaudeAssistantMessage(from line: String) -> AssistantMessage? {
-        guard line.contains("\"type\":\"assistant\""),
-              let lineData = line.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any],
-              let type = json["type"] as? String,
+    private static func parseClaudeAssistantMessage(from json: [String: Any]) -> AssistantMessage? {
+        guard let type = json["type"] as? String,
               type == "assistant",
               let uuid = json["uuid"] as? String else {
             return nil

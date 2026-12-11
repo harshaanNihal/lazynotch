@@ -30,6 +30,16 @@ final class GlowPetMotionTests: XCTestCase {
         XCTAssertFalse(GlowPet.animates(mood: .needsYou, style: .glow, glow: .bright, motion: .still))
     }
 
+    func testMascotPredicateIgnoresAvatarOnlyMotion() {
+        // A drawn mascot with glow off and no bob has nothing on the outer timeline to move.
+        XCTAssertFalse(GlowPet.animates(mood: .working, style: .glow, glow: .off, motion: .lively, mascotOwnsAlert: false))
+        // Glow on keeps the outer timeline ticking.
+        XCTAssertTrue(GlowPet.animates(mood: .working, style: .glow, glow: .soft, motion: .lively, mascotOwnsAlert: false))
+        // Needs-you bobs only when the mascot does not draw its own alert.
+        XCTAssertTrue(GlowPet.animates(mood: .needsYou, style: .glow, glow: .off, motion: .calm, mascotOwnsAlert: false))
+        XCTAssertFalse(GlowPet.animates(mood: .needsYou, style: .glow, glow: .off, motion: .calm, mascotOwnsAlert: true))
+    }
+
     func testMonogramCollisionNumbers() {
         XCTAssertEqual(MonogramLabel.numbers(for: ["notchi", "api", "web"]), [nil, nil, nil])
         XCTAssertEqual(MonogramLabel.numbers(for: ["notchi #2", "notchi #1", "api"]), [2, 1, nil])

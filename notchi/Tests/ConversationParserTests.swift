@@ -505,6 +505,28 @@ final class ConversationParserTests: XCTestCase {
         await parser.resetState(for: sessionId)
     }
 
+    func testFirstParseWithoutCursorReadsOnlyTheTranscriptTail() async throws {
+        let transcriptPath = tempDirectoryURL.appendingPathComponent("\(UUID().uuidString).jsonl").path
+        let filler = #"{"type":"user","message":{"role":"user","content":""# + String(repeating: "x", count: Self.fillerCharacters) + #""}}"#
+        let lines = [
+            assistantLine(uuid: "old", text: "ancient history", model: "claude-opus-4-6"),
+            filler,
+            assistantLine(uuid: "tail-1", text: "first tail reply", model: "claude-opus-4-6"),
+            assistantLine(uuid: "tail-2", text: "second tail reply", model: "claude-opus-4-6"),
+        ]
+        FileManager.default.createFile(atPath: transcriptPath, contents: Data((lines.joined(separator: "\n") + "\n").utf8))
+        let sessionId = "tail-read-\(UUID().uuidString)"
+        let parser = ConversationParser.shared
+
+        let first = await parser.parseIncremental(sessionId: sessionId, transcriptPath: transcriptPath)
+        XCTAssertEqual(first.messages.map(\.id), ["tail-1", "tail-2"])
+
+        let second = await parser.parseIncremental(sessionId: sessionId, transcriptPath: transcriptPath)
+        XCTAssertTrue(second.messages.isEmpty)
+
+        await parser.resetState(for: sessionId)
+    }
+
     private func assistantUsageLine(uuid: String, speed: String) -> String {
         """
         {"type":"assistant","uuid":"\(uuid)","timestamp":"2026-10-28T17:00:00.000Z","message":{"model":"claude-opus-5-5","role":"assistant","content":[{"type":"tool_use","id":"t-\(uuid)","name":"Bash","input":{}}],"usage":{"input_tokens":1,"output_tokens":1,"speed":"\(speed)"}}}
