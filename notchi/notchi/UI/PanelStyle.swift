@@ -81,6 +81,19 @@ extension View {
         modifier(PanelFontModifier(size: size, weight: weight, design: design, transform: transform))
     }
 
+    /// A short fade at the top and a longer one at the bottom, so a scrolled page dissolves instead of being sliced flat.
+    func panelScrollFade(scale: CGFloat) -> some View {
+        mask(
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 10 * scale)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 16 * scale)
+            }
+        )
+    }
+
     /// Grows the click area by `h`/`v` on each side without shifting layout.
     func widenHitArea(h: CGFloat = 0, v: CGFloat = 0) -> some View {
         padding(.horizontal, h).padding(.vertical, v).contentShape(Rectangle())

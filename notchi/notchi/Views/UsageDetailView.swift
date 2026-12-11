@@ -503,14 +503,8 @@ struct UsageDetailView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            // A short top fade so rows scrolled under the pinned tabs dissolve instead of being sliced flat.
-            .mask(
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 10 * panelScale)
-                    Color.black
-                }
-            )
+            // Fades at both edges: rows scrolled under the pinned tabs, and the last row at the panel's foot, dissolve instead of being sliced flat.
+            .panelScrollFade(scale: panelScale)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onAppear { antigravity?.startPolling() }
@@ -590,19 +584,19 @@ struct UsageDetailView: View {
     @ViewBuilder private var masthead: some View {
         let focal = Self.focalPeriod(focalDisplays)
         if focal != nil || !elsewhereEntries.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 4 * panelScale) {
                 if let focal {
                     let name = Self.tabTitle(resolvedTab)
                     let secondary = focal.isStale
                         ? String(localized: "stale data")
                         : focal.resetText.map { focal.isAheadOfPace ? String(localized: "\($0) · ahead of pace") : $0 }
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 2 * panelScale) {
                         Text(verbatim: "\(name) · \(focal.title)")
                             .panelKicker()
                             .lineLimit(1)
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
                             Text("\(focal.percentUsed)%")
-                                .panelFont(size: 34, weight: .semibold, design: .serif) { $0.monospacedDigit() }
+                                .panelFigure()
                                 .foregroundColor(NightPalette.ink)
                                 .lineLimit(1)
                                 .contentTransition(.numericText())
@@ -622,7 +616,7 @@ struct UsageDetailView: View {
                 }
                 limitsStrip
             }
-            .padding(.bottom, 2)
+            .padding(.bottom, 2 * panelScale)
         }
     }
 
@@ -826,7 +820,7 @@ struct UsageDetailView: View {
                     .frame(width: 6 * panelScale, height: 6 * panelScale)
                     .accessibilityHidden(true)
                 Text(name)
-                    .panelFont(size: 14, weight: .semibold, design: .serif)
+                    .panelFont(size: 13, weight: .semibold)
                     .foregroundColor(NightPalette.ink)
                     .lineLimit(1)
                 if let isExpanded {

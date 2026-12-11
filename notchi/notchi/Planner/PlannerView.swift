@@ -118,15 +118,16 @@ struct PlannerAccessDeniedView: View {
 }
 
 struct UndoToast: View {
+    @Environment(\.panelScale) private var panelScale
     let text: LocalizedStringKey
     let textWeight: Font.Weight
     let undoLabel: String
     let undo: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 * panelScale) {
             Text(text)
-                .panelFont(size: 11, weight: textWeight)
+                .panelFont(size: 11, weight: textWeight, transform: { $0.monospacedDigit() })
                 .foregroundColor(TerminalColors.secondaryText)
             PanelTextAction(title: "Undo", role: .normal, size: .small, accessibilityLabel: undoLabel, action: undo)
         }

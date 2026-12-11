@@ -183,8 +183,7 @@ struct DayStripView: View {
                     false
                 }
                 Text(tick.label)
-                    .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .panelAxisLabel()
                     .opacity(overlapsActive ? 0 : 1)
                     .offset(x: tickX)
             }

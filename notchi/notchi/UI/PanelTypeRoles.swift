@@ -3,19 +3,21 @@ import SwiftUI
 /// Direction B ("Masthead") type roles. Sizes are base sizes; `PanelTypography.fontScale` scales them.
 /// `design == nil` means "follow the theme pack" (its design or custom family), like `panelFont`.
 enum PanelTypeRole: CaseIterable {
-    case headline, kicker, machine
+    case headline, kicker, machine, figureHero, figureStat
 
     var size: CGFloat {
         switch self {
         case .headline: 20
         case .kicker: 10
         case .machine: 12
+        case .figureHero: 34
+        case .figureStat: 19
         }
     }
 
     var weight: Font.Weight {
         switch self {
-        case .headline, .kicker: .semibold
+        case .headline, .kicker, .figureHero, .figureStat: .semibold
         case .machine: .regular
         }
     }
@@ -23,7 +25,7 @@ enum PanelTypeRole: CaseIterable {
     /// Headline and machine text are fixed designs that packs do not override; the kicker follows the pack.
     var design: Font.Design? {
         switch self {
-        case .headline: .serif
+        case .headline, .figureHero, .figureStat: .serif
         case .kicker: nil
         case .machine: .monospaced
         }
@@ -40,6 +42,18 @@ extension View {
     /// Rounded semibold 10, uppercase, tracked. Mist Ink, or needs-you amber when `isNeedsYou`.
     func panelKicker(isNeedsYou: Bool = false) -> some View {
         modifier(PanelTypeModifier(role: .kicker, isNeedsYou: isNeedsYou))
+    }
+
+    /// New York semibold with tabular digits: the 34pt hero figure (Usage percentage, Focus clock), or the stat value
+    /// (`.figureStat`, 19pt base) that a caller fits down with `size`. Colour is the caller's.
+    func panelFigure(_ role: PanelTypeRole = .figureHero, size: CGFloat? = nil) -> some View {
+        panelFont(size: size ?? role.size, weight: role.weight, design: role.design, transform: { $0.monospacedDigit() })
+    }
+
+    /// Chart axis text: 10pt medium, tabular digits, Dim Ink, no case change.
+    func panelAxisLabel() -> some View {
+        panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
+            .foregroundColor(TerminalColors.dimmedText)
     }
 
     /// SF Mono 12 in Mist Ink: paths, commands, branches, file names.
@@ -62,8 +76,9 @@ struct PanelTypeModifier: ViewModifier {
                 base.monospacedDigit()
                     .foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink)
             )
+        case .figureHero, .figureStat: return AnyView(base.monospacedDigit())
         case .kicker:
-            return AnyView(base.textCase(.uppercase).foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText))
+            return AnyView(base.monospacedDigit().textCase(.uppercase).foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText))
         case .machine: return AnyView(base.foregroundStyle(TerminalColors.secondaryText))
         }
     }

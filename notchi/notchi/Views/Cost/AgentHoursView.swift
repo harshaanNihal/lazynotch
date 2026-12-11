@@ -278,8 +278,7 @@ struct AgentHoursView: View {
                 ForEach(Self.axisHours, id: \.self) { hour in
                     let x = leadingOffset + (CGFloat(hour) + 0.5) * colWidth
                     Text(String(format: "%02d", hour))
-                        .panelFont(size: 10) { $0.monospacedDigit() }
-                        .foregroundColor(TerminalColors.dimmedText)
+                        .panelAxisLabel()
                         .fixedSize()
                         .position(x: x, y: geo.size.height / 2)
                 }

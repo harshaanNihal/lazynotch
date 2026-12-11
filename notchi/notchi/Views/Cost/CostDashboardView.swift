@@ -41,7 +41,7 @@ struct CostDashboardView: View {
     private static let sectionSpacing: CGFloat = 8
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+        VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
             if let onRangeChange {
                 rangeHeader(onRangeChange: onRangeChange)
             }
@@ -62,9 +62,10 @@ struct CostDashboardView: View {
                                 Spacer()
                                 Text(tooltipTitle(for: last, granularity: report.granularity))
                             }
-                            .panelKicker()
+                            .panelAxisLabel()
                             .accessibilityHidden(true)
                         }
+                        legend(report)
                     }
                     if report.entries.contains(where: { $0.requestCount > 0 && $0.pricedFraction < 1 }) {
                         Text("Some models lack pricing, so cost is partial")
@@ -78,7 +79,7 @@ struct CostDashboardView: View {
                     .panelFont(size: 13, weight: .semibold)
                     .foregroundStyle(TerminalColors.secondaryText)
                     .frame(maxWidth: .infinity)
-                    .frame(height: scaledStatRowHeight + Self.sectionSpacing + scaledChartHeight)
+                    .frame(height: scaledStatRowHeight + Self.sectionSpacing * panelScale + scaledChartHeight)
             }
         }
         .onAppear {
@@ -110,7 +111,7 @@ struct CostDashboardView: View {
 
     @ViewBuilder
     private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
             QuietTabs(
                 items: CostRange.Kind.allCases.map { QuietTabItem(id: $0, title: Self.rangeKindTitle($0)) },
                 selection: Binding(
@@ -191,7 +192,7 @@ struct CostDashboardView: View {
     private static let pairedColumnWeights: [CGFloat] = [0.32, 0.34, 0.34]
     private static let singleColumnWeights: [CGFloat] = [0.42, 0.24, 0.34]
     private static let statSpacing: CGFloat = 12
-    private static let statValueBaseSize: CGFloat = 19
+    private static let statValueBaseSize = PanelTypeRole.figureStat.size
 
     @ViewBuilder private func statsRow(_ r: DailyCostReport) -> some View {
         let items = Self.statItems(r, selected: currentEntry(r), range: range, now: now, calendar: calendar)
@@ -285,10 +286,10 @@ struct CostDashboardView: View {
     }
 
     private func stat(_ title: String, _ value: String, subtitle: String? = nil, valueSize: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
             Text(title).panelKicker()
                 .lineLimit(1)
-            Text(value).panelFont(size: valueSize, weight: .semibold, design: .serif) { $0.monospacedDigit() }
+            Text(value).panelFigure(.figureStat, size: valueSize)
                 .foregroundStyle(NightPalette.ink)
                 .lineLimit(1)
                 .contentTransition(.numericText())
@@ -301,6 +302,50 @@ struct CostDashboardView: View {
                     .contentTransition(.numericText())
                     .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: subtitle)
             }
+        }
+    }
+
+    /// The models (or accounts, or providers) in the chart, biggest share first.
+    private func legendItems(_ r: DailyCostReport) -> [(color: Color, name: String, share: Double)] {
+        var order: [String] = []
+        var totals: [String: (color: Color, value: Double)] = [:]
+        for entry in r.entries {
+            for s in entry.segments {
+                let name = segmentSeries(s)?.name
+                    ?? (s.models.count == 1 ? CostStatFormatter.modelName(s.models[0]) : String(localized: "Other"))
+                if totals[name] == nil {
+                    order.append(name)
+                    totals[name] = (segmentColor(s, reportProvider: r.provider), 0)
+                }
+                totals[name]?.value += r.chartValue(s)
+            }
+        }
+        let sum = totals.values.reduce(0) { $0 + $1.value }
+        guard sum > 0 else { return [] }
+        return order.compactMap { name in totals[name].map { (color: $0.color, name: name, share: $0.value / sum) } }
+            .sorted { $0.share > $1.share }
+    }
+
+    @ViewBuilder private func legend(_ r: DailyCostReport) -> some View {
+        let items = legendItems(r)
+        if !items.isEmpty {
+            HStack(spacing: 8 * panelScale) {
+                ForEach(Array(items.prefix(4).enumerated()), id: \.offset) { _, item in
+                    HStack(spacing: 4 * panelScale) {
+                        RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
+                            .fill(item.color)
+                            .frame(width: 6 * panelScale, height: 6 * panelScale)
+                        Text("\(item.name) \(item.share.formatted(.percent.precision(.fractionLength(0))))")
+                            .lineLimit(1)
+                    }
+                }
+                if items.count > 4 {
+                    Text("+\(items.count - 4)")
+                }
+            }
+            .panelFont(size: 10) { $0.monospacedDigit() }
+            .foregroundStyle(TerminalColors.secondaryText)
+            .accessibilityHidden(true)
         }
     }
 
@@ -453,7 +498,7 @@ struct CostDashboardView: View {
         let shownRows = Array(rows.prefix(4))
         return VStack(alignment: .leading, spacing: Self.tooltipRowSpacing * panelScale) {
             Text(title)
-                .panelFont(size: 10, weight: .semibold)
+                .panelFont(size: 10, weight: .semibold, transform: { $0.monospacedDigit() })
                 .foregroundStyle(TerminalColors.secondaryText)
                 .lineLimit(1)
             ForEach(Array(shownRows.enumerated()), id: \.offset) { _, row in
