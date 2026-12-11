@@ -105,12 +105,6 @@ struct SessionFeedView: View {
                                         .id(item.id)
                                 }
                             }
-
-                            let questions = session.pendingQuestions
-                            if !questions.isEmpty {
-                                questionCard(questions)
-                                waitingFooter
-                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         // Nearer than the strip's pop, so the card and its answer row move on select.
@@ -141,9 +135,7 @@ struct SessionFeedView: View {
                         }
                     }
                     .onAppear {
-                        if !session.pendingQuestions.isEmpty {
-                            scrollToQuestionPrompt(proxy: proxy)
-                        } else if let lastItem = activityItems.last {
+                        if let lastItem = activityItems.last {
                             proxy.scrollTo(lastItem.id, anchor: .bottom)
                         }
                     }
@@ -154,11 +146,17 @@ struct SessionFeedView: View {
                             }
                         }
                     }
-                    .onChange(of: session.pendingQuestions.count) { _, count in
-                        if count > 0 {
-                            scrollToQuestionPrompt(proxy: proxy)
-                        }
+                }
+
+                // Pinned below the feed, outside its edge fade: a request is never masked.
+                let questions = session.pendingQuestions
+                if !questions.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        questionCard(questions)
+                        waitingFooter
                     }
+                    // Nearer than the strip's pop, so the card and its answer row move on select.
+                    .animation(answerAnimation, value: sentAnswers)
                 }
             }
             .transition(.opacity)
@@ -203,7 +201,6 @@ struct SessionFeedView: View {
                 ? { TerminalJumpService.shared.jump(to: session) }
                 : nil
         )
-        .id("question-prompt")
     }
 
     private var waitingIds: [String] {
@@ -246,15 +243,6 @@ struct SessionFeedView: View {
             let anchor: UnitPoint = expanded ? .top : .bottom
             withAnimation(motionOff ? nil : .easeInOut(duration: 0.22)) {
                 proxy.scrollTo(id, anchor: anchor)
-            }
-        }
-    }
-
-    private func scrollToQuestionPrompt(proxy: ScrollViewProxy) {
-        Task { @MainActor in
-            await Task.yield()
-            withAnimation(motionOff ? nil : .easeOut(duration: 0.2)) {
-                proxy.scrollTo("question-prompt", anchor: .bottom)
             }
         }
     }
