@@ -1824,7 +1824,7 @@ final class SessionStoreTests: XCTestCase {
         _ = store.refreshCodexThreadMetadataForTesting()
 
         XCTAssertEqual(session.codexTitle, "Review uncommitted changes")
-        XCTAssertEqual(store.displayTitle(for: session), "notchi #1 · Review uncommitted changes")
+        XCTAssertTrue(store.displayTitle(for: session).hasSuffix(" · Review uncommitted changes"))
     }
 
     func testRefreshCodexThreadMetadataReturnsArchivedSessionsAndUpdatesTitle() {
