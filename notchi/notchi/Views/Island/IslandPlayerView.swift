@@ -15,34 +15,36 @@ struct IslandPlayerView: View {
         let snapshot = service.current
         let palette = ThemeStore.shared.resolved.palette
         let tint = IslandTint.color(for: snapshot)
-        ZStack(alignment: .topLeading) {
-            art(snapshot, palette: palette)
-                .offset(x: 0, y: 8 - notchHeight)
-            SynthVisualizer(barCount: 6, tint: tint, isPlaying: snapshot?.isPlaying ?? false,
-                            seed: SynthVisualizer.seed(for: snapshot?.trackKey ?? ""), spacing: 2, framesPerSecond: 12)
-                .frame(width: 24, height: 16)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .offset(y: 10 - notchHeight)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: snapshot?.title ?? "")
-                    .panelFont(size: 13, weight: .semibold)
-                    .foregroundColor(palette.bandInk)
-                    .lineLimit(1).truncationMode(.tail)
-                Text(verbatim: snapshot?.artist ?? "")
-                    .panelFont(size: 12)
-                    .foregroundColor(palette.bandInkSecondary)
-                    .lineLimit(1).truncationMode(.tail)
-                transport(snapshot, palette: palette)
+        // Rows: art + title + bars, then the scrubber, then transport + Open Music.
+        VStack(spacing: 6) {
+            HStack(spacing: 12) {
+                art(snapshot, palette: palette)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: snapshot?.title ?? "")
+                        .panelFont(size: 13, weight: .semibold)
+                        .foregroundColor(palette.bandInk)
+                        .lineLimit(1).truncationMode(.tail)
+                    Text(verbatim: snapshot?.artist ?? "")
+                        .panelFont(size: 12)
+                        .foregroundColor(palette.bandInkSecondary)
+                        .lineLimit(1).truncationMode(.tail)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                SynthVisualizer(barCount: 6, tint: tint, isPlaying: snapshot?.isPlaying ?? false,
+                                seed: SynthVisualizer.seed(for: snapshot?.trackKey ?? ""), spacing: 2, framesPerSecond: 12)
+                    .frame(width: 24, height: 16)
+                    // Clear of the band's rounded corner.
+                    .padding(.trailing, 14)
             }
-            .padding(.leading, 56 + 12)
-            .padding(.trailing, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
             scrubber(snapshot, palette: palette, tint: tint)
-                .frame(maxHeight: .infinity, alignment: .bottom)
                 // Clear of the band's rounded bottom corners.
                 .padding(.horizontal, 10)
-                .padding(.bottom, 5)
+            transport(snapshot, palette: palette)
+                .padding(.horizontal, 10)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 8 - notchHeight)
+        .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(snapshot.map { IslandLayout.nowPlayingLabel(title: $0.title, artist: $0.artist) } ?? "")
     }
@@ -59,13 +61,14 @@ struct IslandPlayerView: View {
 
     private func transport(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette) -> some View {
         let playing = snapshot?.isPlaying ?? false
-        return HStack(spacing: 4) {
-            control("backward.fill", String(localized: "Previous track"), palette) { service.send(.previous) }
-            control(playing ? "pause.fill" : "play.fill", playing ? String(localized: "Pause") : String(localized: "Play"), palette) {
-                service.send(.togglePlayPause)
+        return ZStack {
+            HStack(spacing: 4) {
+                control("backward.fill", String(localized: "Previous track"), palette) { service.send(.previous) }
+                control(playing ? "pause.fill" : "play.fill", playing ? String(localized: "Pause") : String(localized: "Play"), palette) {
+                    service.send(.togglePlayPause)
+                }
+                control("forward.fill", String(localized: "Next track"), palette) { service.send(.next) }
             }
-            control("forward.fill", String(localized: "Next track"), palette) { service.send(.next) }
-            Spacer(minLength: 8)
             Button(action: openMusic) {
                 Text("Open Music")
                     .panelFont(size: 11)
@@ -75,6 +78,7 @@ struct IslandPlayerView: View {
             }
             .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(String(localized: "Open Music"))
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
