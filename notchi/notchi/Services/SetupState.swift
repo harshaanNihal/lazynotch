@@ -92,6 +92,12 @@ final class SetupState {
         }
     }
 
+    /// Marks first-run setup done and starts the services that were waiting on it.
+    static func completeSetup(in defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: AppSettings.setupCompletedKey)
+        SectionServices.startEnabled(defaults: defaults)
+    }
+
     nonisolated static func shouldInstallHooksAtLaunch(setupCompleted: Bool) -> Bool {
         setupCompleted
     }

@@ -54,6 +54,20 @@ final class SetupStateTests: XCTestCase {
         XCTAssertFalse(defaults.bool(forKey: AppSettings.showDaySectionKey))
     }
 
+    func testCompletingSetupStartsHooklessDiscovery() {
+        let discovery = ProcessDiscoveryService.shared
+        discovery.stop()
+        addTeardownBlock { @MainActor in discovery.stop() }
+        SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
+        discovery.start(defaults: defaults)
+        XCTAssertFalse(discovery.isPolling, "precondition: discovery waits for setup")
+
+        SetupState.completeSetup(in: defaults)
+
+        XCTAssertTrue(defaults.bool(forKey: AppSettings.setupCompletedKey))
+        XCTAssertTrue(discovery.isPolling)
+    }
+
     func testLaunchGateRequiresSetupCompleted() {
         XCTAssertFalse(SetupState.shouldInstallHooksAtLaunch(setupCompleted: false))
         XCTAssertTrue(SetupState.shouldInstallHooksAtLaunch(setupCompleted: true))
