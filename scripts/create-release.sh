@@ -17,7 +17,7 @@ APP_NAME="Notchi"
 WEBSITE_APPCAST_OUTPUT="website/public/appcast.xml"
 SIGNED_RELEASE_NOTES_DIR="website/release-notes-signed"
 
-# TODO: Set your notarytool keychain profile name.
+# notarytool keychain profile. Create it once, then keep the name below in sync:
 # Create one with: xcrun notarytool store-credentials "notchi-notarize" --apple-id "you@example.com" --team-id "SXT98GH5HN"
 NOTARYTOOL_PROFILE="notchi-notarize"
 

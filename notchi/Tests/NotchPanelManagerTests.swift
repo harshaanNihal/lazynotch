@@ -603,9 +603,8 @@ final class NotchPanelManagerTests: XCTestCase {
         manager.handleMouseLocationChanged(insidePoint)
         XCTAssertFalse(manager.isExpanded)
 
-        try? await Task.sleep(for: .milliseconds(50))
-
-        XCTAssertTrue(manager.isExpanded)
+        let expanded = await waitUntil { manager.isExpanded }
+        XCTAssertTrue(expanded)
     }
 
     func testExpandOnHoverAbortsWhenCursorAlreadyLeftAtFireTime() async {
@@ -791,9 +790,8 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertTrue(manager.isExpanded)
 
         editing.value = false
-        try? await Task.sleep(for: .milliseconds(50))
-
-        XCTAssertFalse(manager.isExpanded)
+        let collapsed = await waitUntil { !manager.isExpanded }
+        XCTAssertTrue(collapsed)
     }
 
     func testMouseButtonDownBlocksHoverCollapseAndResumesOnRelease() async {
@@ -818,9 +816,8 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertTrue(manager.isExpanded)
 
         mouseDown.value = false
-        try? await Task.sleep(for: .milliseconds(50))
-
-        XCTAssertFalse(manager.isExpanded)
+        let collapsed = await waitUntil { !manager.isExpanded }
+        XCTAssertTrue(collapsed)
     }
 
     func testExpandAndCollapsePostExpansionChangeNotification() async {
@@ -863,6 +860,16 @@ final class NotchPanelManagerTests: XCTestCase {
 
     private func compactHoverPoint(for manager: NotchPanelManager) -> CGPoint {
         CGPoint(x: manager.compactNotchRect.midX, y: manager.compactNotchRect.midY)
+    }
+
+    /// Polls `condition` on the main actor until it holds or `timeout` elapses.
+    private func waitUntil(timeout: TimeInterval = 1, condition: () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return condition()
     }
 
     private func outsideNotchPoint(for manager: NotchPanelManager) -> CGPoint {

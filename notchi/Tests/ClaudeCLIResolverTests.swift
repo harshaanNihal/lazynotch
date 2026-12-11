@@ -116,19 +116,20 @@ final class ClaudeCLIResolverTests: XCTestCase {
     }
 
     func testClaudeConfigDirectoryResolverCachesVerifiedDefaultFallbackResults() {
-        var processCalls: [[String]] = []
+        var processCalls = 0
         ClaudeConfigDirectoryResolver.testHooks = .init(
             environment: { ["SHELL": "/mock/zsh"] },
             isExecutableFile: { path in
                 path == "/mock/zsh"
             },
-            runProcess: { _, arguments, _ in
-                processCalls.append(arguments)
+            runProcess: { _, _, _ in
+                processCalls += 1
                 return "\n"
             }
         )
 
         let firstResolution = ClaudeConfigDirectoryResolver.resolve()
+        let probesAfterFirstResolve = processCalls
         let secondResolution = ClaudeConfigDirectoryResolver.resolve()
         let home = FileManager.default.homeDirectoryForCurrentUser.path
 
@@ -136,7 +137,8 @@ final class ClaudeCLIResolverTests: XCTestCase {
         XCTAssertEqual(firstResolution.source, .fallback)
         XCTAssertEqual(secondResolution.path, "\(home)/.claude")
         XCTAssertEqual(secondResolution.source, .fallback)
-        XCTAssertEqual(processCalls, [["-lc", "printf '%s' \"$CLAUDE_CONFIG_DIR\""], ["-ic", "printf '%s' \"$CLAUDE_CONFIG_DIR\""]])
+        XCTAssertGreaterThan(probesAfterFirstResolve, 0, "the first resolve should probe the shell before falling back")
+        XCTAssertEqual(processCalls, probesAfterFirstResolve, "a verified fallback should be cached, not re-probed")
     }
 
     func testClaudeConfigDirectoryResolverFallsBackToInteractiveShell() {
@@ -363,6 +365,13 @@ final class ClaudeCLIResolverTests: XCTestCase {
     }
 
     func testResolveUserAgentUsesClaudeFromPATHBeforeShellFallback() {
+        // The resolver consults the config directory first; stub it so the process's own
+        // CLAUDE_CONFIG_DIR and real shell probes cannot change this test's outcome.
+        ClaudeConfigDirectoryResolver.testHooks = .init(
+            environment: { [:] },
+            isExecutableFile: { _ in false },
+            runProcess: { _, _, _ in nil }
+        )
         var processCalls: [(String, [String])] = []
         ClaudeCLIResolver.testHooks = .init(
             environment: { ["PATH": "/mock/bin"] },

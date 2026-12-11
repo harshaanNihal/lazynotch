@@ -1,4 +1,4 @@
-# Contributing to Notchi
+# Contributing to Notchfly
 
 Thanks for your interest in contributing! This document covers how to report bugs, suggest features, and submit pull requests.
 
