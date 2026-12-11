@@ -7,6 +7,7 @@ struct IslandPlayerView: View {
     let scale: CGFloat
 
     @State private var dragFraction: Double?
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
 
     private var service: NowPlayingService { NowPlayingService.shared }
 
@@ -39,7 +40,7 @@ struct IslandPlayerView: View {
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 // Clear of the band's rounded bottom corners.
                 .padding(.horizontal, 10)
-                .padding(.bottom, 10)
+                .padding(.bottom, 5)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(snapshot.map { IslandLayout.nowPlayingLabel(title: $0.title, artist: $0.artist) } ?? "")
@@ -95,7 +96,7 @@ struct IslandPlayerView: View {
     }
 
     private func scrubber(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette, tint: Color) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+        TimelineView(.animation(minimumInterval: 0.5, paused: !(snapshot?.isPlaying ?? false) || isAnimationPaused)) { context in
             let duration = snapshot?.duration
             let elapsed = dragFraction.flatMap { f in duration.map { $0 * f } } ?? snapshot?.elapsed(at: context.date)
             let fraction = dragFraction ?? IslandLayout.musicFraction(elapsed: elapsed, duration: duration)
@@ -123,7 +124,7 @@ struct IslandPlayerView: View {
                             dragFraction = nil
                         })
                 }
-                .frame(height: 14)
+                .frame(height: 24)
                 Text(verbatim: IslandPlayerLayout.remaining(elapsed: elapsed, duration: duration))
                     .panelFont(size: 9, design: .monospaced) { $0.monospacedDigit() }
                     .foregroundColor(palette.bandInkSecondary)

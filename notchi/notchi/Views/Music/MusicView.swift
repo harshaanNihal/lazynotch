@@ -23,7 +23,7 @@ struct MusicView: View {
                 emptyState
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .onAppear {
             service.retain()
             syncArtworkCache(from: service.current?.artworkData)
@@ -53,10 +53,10 @@ struct MusicView: View {
                 seed: Self.visualizerSeed(for: snapshot.title),
                 spacing: 4 * panelScale
             )
-            .frame(height: 34 * panelScale)
-            .padding(.top, 20 * panelScale)
+            .frame(height: 56 * panelScale)
+            .padding(.top, 24 * panelScale)
 
-            if service.sources.count > 1 {
+            if !service.sources.isEmpty {
                 sourcesRow
                     .padding(.top, 14 * panelScale)
             }

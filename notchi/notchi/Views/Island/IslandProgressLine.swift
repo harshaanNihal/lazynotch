@@ -24,8 +24,19 @@ struct IslandProgressLine: View {
 
     static let lineWidth: CGFloat = 1.5
 
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+
+    /// Nothing moves while music is paused or Focus is not running, so the line stops ticking.
+    private var idle: Bool {
+        switch mode {
+        case .music: !(NowPlayingService.shared.current?.isPlaying ?? false)
+        case .focus: if case .running = FocusTimer.shared.phase { false } else { true }
+        case .needsYou, .slots: true
+        }
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.animation(minimumInterval: 1, paused: idle || isAnimationPaused)) { context in
             let outline = UsageLineOutline(shape: shape)
             let width = Self.lineWidth * 2
             let palette = ThemeStore.shared.resolved.palette

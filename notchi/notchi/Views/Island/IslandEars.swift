@@ -56,7 +56,8 @@ private struct FocusEars: View {
     @Environment(\.isAnimationPaused) private var isAnimationPaused
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        let isRunning: Bool = if case .running = FocusTimer.shared.phase { true } else { false }
+        return TimelineView(.animation(minimumInterval: 1, paused: !isRunning || isAnimationPaused)) { context in
             let timer = FocusTimer.shared
             let remaining = timer.remaining(at: context.date)
             let running: Bool = if case .running = timer.phase { true } else { false }
