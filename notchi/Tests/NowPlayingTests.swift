@@ -141,4 +141,26 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertEqual(last?.isPlaying, false)
     }
     #endif
+
+    func testPreferredSourceIsTriedFirstThenFallsBack() {
+        let mr = FakeBackend(), script = FakeBackend()
+        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)])
+        service.retain()
+        mr.push?(snap("mr"))
+        XCTAssertEqual(service.currentSource, .mediaRemote)
+
+        service.prefer(.appleScript)
+        XCTAssertEqual(script.startCount, 1)
+        XCTAssertEqual(service.current?.title, "mr", "keeps showing the old track while the preferred source answers")
+        script.push?(snap("script"))
+        XCTAssertEqual(service.currentSource, .appleScript)
+        XCTAssertEqual(service.current?.title, "script")
+
+        script.push?(nil)
+        mr.push?(snap("mr again"))
+        XCTAssertEqual(service.currentSource, .mediaRemote, "an empty preferred source falls back to the normal order")
+
+        service.prefer(nil)
+        XCTAssertNil(service.preferred)
+    }
 }

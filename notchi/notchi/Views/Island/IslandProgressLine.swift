@@ -5,9 +5,9 @@ import SwiftUI
 enum IslandTint {
     private static var cached: (key: String, color: Color)?
 
-    static func color(for snapshot: NowPlayingSnapshot?) -> Color {
-        let fallback = ThemeStore.shared.resolved.palette.bandInkSecondary
-        guard let snapshot else { return fallback }
+    static func color(for snapshot: NowPlayingSnapshot?, fallback: Color? = nil) -> Color {
+        let fallback = fallback ?? ThemeStore.shared.resolved.palette.bandInkSecondary
+        guard let snapshot, snapshot.artworkData != nil else { return fallback }
         let key = snapshot.trackKey + "|\(snapshot.artworkData?.count ?? 0)"
         if let cached, cached.key == key { return cached.color }
         let color = ArtworkTint.tint(from: snapshot.artworkData, fallback: fallback)
