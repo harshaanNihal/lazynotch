@@ -241,4 +241,23 @@ final class DevinHookInstallerTests: XCTestCase {
         let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         return try XCTUnwrap(attributes[.posixPermissions] as? NSNumber).int16Value
     }
+
+    func testUpsertConfigLeavesUncastableHooksValuesAlone() {
+        for original in [#"{"hooks": []}"#, #"{"hooks": {"PreToolUse": [{"hooks": []}, "x"]}}"#] {
+            XCTAssertNil(DevinHookInstaller.upsertConfig(from: Data(original.utf8), command: Self.command), original)
+        }
+    }
+
+    func testUpsertConfigUpgradesAnOldUnquotedCommandWithoutDuplicates() throws {
+        let oldCommand = "/Users/Mary Ann/.config/devin/hooks/notchi-devin-hook.sh"
+        let newCommand = HookFile.shellQuote(oldCommand)
+        let first = try XCTUnwrap(DevinHookInstaller.upsertConfig(from: nil, command: oldCommand))
+
+        let upgraded = try XCTUnwrap(DevinHookInstaller.upsertConfig(from: first, command: newCommand))
+
+        for event in DevinHookInstaller.supportedEvents {
+            XCTAssertEqual(try Self.commands(in: Self.hooks(in: upgraded), event: event), [newCommand])
+        }
+        XCTAssertTrue(DevinHookInstaller.isHookInstalled(in: upgraded))
+    }
 }

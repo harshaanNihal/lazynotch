@@ -28,7 +28,7 @@ struct CodexHookInstaller {
     }
 
     nonisolated static var hookCommand: String {
-        hookScriptURL.path
+        HookFile.shellQuote(hookScriptURL.path)
     }
 
     @discardableResult
@@ -82,7 +82,7 @@ struct CodexHookInstaller {
     nonisolated static func upsertHooksJSON(from existingData: Data?, command: String) -> Data? {
         guard var json = HookConfigJSON.editableObject(from: existingData) else { return nil }
 
-        var hooks = json["hooks"] as? [String: Any] ?? [:]
+        guard var hooks = HookConfigJSON.hooksObject(in: json) else { return nil }
 
         let desiredHookEvents: [String: [[String: Any]]] = [
             "SessionStart": [makeHookGroup(matcher: "startup|resume", command: command)],
@@ -90,8 +90,12 @@ struct CodexHookInstaller {
             "Stop": [makeHookGroup(matcher: nil, command: command, timeout: 30)],
         ]
 
+        for event in desiredHookEvents.keys where HookConfigJSON.entries(for: event, in: hooks) == nil {
+            return nil
+        }
+
         for (event, desiredEntries) in desiredHookEvents {
-            let existingEntries = hooks[event] as? [[String: Any]] ?? []
+            let existingEntries = HookConfigJSON.entries(for: event, in: hooks) ?? []
             hooks[event] = HookConfigJSON.pruneManagedHooks(from: existingEntries, isManaged: isManagedCommand) + desiredEntries
         }
 
@@ -101,7 +105,7 @@ struct CodexHookInstaller {
     }
 
     nonisolated private static func isManagedCommand(_ command: String) -> Bool {
-        command.contains(hookScriptName)
+        HookConfigJSON.runsScript(command, namedAnyOf: [hookScriptName])
     }
 
     private nonisolated static let featureLine = "hooks = true"
@@ -112,8 +116,52 @@ struct CodexHookInstaller {
     private nonisolated static let enabledPattern = #"(?m)^[ \t]*hooks[ \t]*=[ \t]*true[ \t]*(#[^\r\n]*)?\r?$"#
     private nonisolated static let enabledLinePattern = #"(?m)^[ \t]*hooks[ \t]*=[ \t]*true[ \t]*(#[^\r\n]*)?(\r?\n|$)"#
 
+    // `features` written as dotted keys or an inline table at the top of the file, not as a `[features]` table.
+    private nonisolated static let dottedFeaturesPattern = #"(?m)^[ \t]*features[ \t]*\."#
+    private nonisolated static let dottedHooksPattern = #"(?m)^[ \t]*features[ \t]*\.[ \t]*hooks[ \t]*=[^\r\n]*"#
+    private nonisolated static let dottedEnabledPattern = #"(?m)^[ \t]*features[ \t]*\.[ \t]*hooks[ \t]*=[ \t]*true[ \t]*(#[^\r\n]*)?\r?$"#
+    private nonisolated static let dottedEnabledLinePattern = #"(?m)^[ \t]*features[ \t]*\.[ \t]*hooks[ \t]*=[ \t]*true[ \t]*(#[^\r\n]*)?(\r?\n|$)"#
+    private nonisolated static let inlineFeaturesPattern = #"(?m)^[ \t]*features[ \t]*="#
+    private nonisolated static let tableHeaderPattern = #"(?m)^[ \t]*\["#
+
+    private nonisolated static func rootRange(of text: String) -> Range<String.Index> {
+        text.startIndex..<(text[...].range(of: tableHeaderPattern, options: .regularExpression)?.lowerBound ?? text.endIndex)
+    }
+
+    /// True when `features` is an inline table, which can't take another key without rewriting it.
+    nonisolated static func hasInlineFeatures(in contents: String) -> Bool {
+        guard featuresHeaderRange(in: contents) == nil else { return false }
+        return contents[rootRange(of: contents)].range(of: inlineFeaturesPattern, options: .regularExpression) != nil
+    }
+
+    private nonisolated static func featuresHeaderRange(in text: String) -> Range<String.Index>? {
+        text.range(of: featuresHeaderPattern, options: .regularExpression)
+    }
+
+    /// Sets `features.hooks = true` among the top-level dotted keys; nil when `features` isn't written that way.
+    private nonisolated static func upsertDottedFeatureFlag(in text: String) -> String? {
+        var text = text
+        let root = rootRange(of: text)
+        if let existing = text[root].range(of: dottedHooksPattern, options: .regularExpression) {
+            text.replaceSubrange(existing, with: "features.\(featureLine)")
+            return text
+        }
+        guard let dotted = text[root].range(of: dottedFeaturesPattern, options: .regularExpression) else { return nil }
+        guard let newline = text[dotted.upperBound...].firstIndex(of: "\n") else {
+            return text + "\nfeatures.\(featureLine)\n"
+        }
+        text.insert(contentsOf: "features.\(featureLine)\n", at: text.index(after: newline))
+        return text
+    }
+
     nonisolated static func upsertFeatureFlag(in existingContents: String?) -> String {
         var text = existingContents ?? ""
+
+        if featuresHeaderRange(in: text) == nil {
+            // A second `[features]` table would be a duplicate key and Codex would reject the whole file.
+            if hasInlineFeatures(in: text) { return text }
+            if let updated = upsertDottedFeatureFlag(in: text) { return updated }
+        }
 
         guard let section = featuresSectionBodyRange(in: &text) else {
             if !text.isEmpty && !text.hasSuffix("\n") {
@@ -137,6 +185,14 @@ struct CodexHookInstaller {
 
     nonisolated static func removeFeatureFlag(in existingContents: String) -> String {
         var text = existingContents
+        if featuresHeaderRange(in: text) == nil {
+            let root = rootRange(of: text)
+            guard let line = text[root].range(of: dottedEnabledLinePattern, options: .regularExpression) else {
+                return existingContents
+            }
+            text.removeSubrange(line)
+            return text
+        }
         guard text.range(of: featuresHeaderPattern, options: .regularExpression) != nil,
               let section = featuresSectionBodyRange(in: &text),
               let flagRange = text[section].range(of: enabledLinePattern, options: .regularExpression) else {
@@ -215,7 +271,11 @@ struct CodexHookInstaller {
     }
 
     nonisolated static func isFeatureEnabled(in configContents: String?) -> Bool {
-        guard var text = configContents, let section = featuresSectionBodyRange(in: &text) else { return false }
+        guard var text = configContents else { return false }
+        if featuresHeaderRange(in: text) == nil {
+            return text[rootRange(of: text)].range(of: dottedEnabledPattern, options: .regularExpression) != nil
+        }
+        guard let section = featuresSectionBodyRange(in: &text) else { return false }
         return text[section].range(of: enabledPattern, options: .regularExpression) != nil
     }
 
@@ -276,6 +336,10 @@ struct CodexHookInstaller {
 
     nonisolated static func updateConfig(at url: URL) -> Bool {
         let existingContents = try? String(contentsOf: url, encoding: .utf8)
+        if let existingContents, hasInlineFeatures(in: existingContents) {
+            codexHookLogger.error("Left Codex config.toml unchanged: `features` is an inline table; enable `hooks = true` in it by hand")
+            return false
+        }
         let updatedContents = upsertFeatureFlag(in: existingContents)
 
         guard updatedContents != existingContents else { return true }

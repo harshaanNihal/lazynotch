@@ -375,4 +375,80 @@ final class CodexHookInstallerTests: XCTestCase {
 
         XCTAssertNil(CodexHookInstaller.removeManagedHooksJSON(from: existing))
     }
+
+    func testUpsertHooksJSONLeavesUncastableHooksValuesAlone() {
+        for original in [#"{"hooks": []}"#, #"{"hooks": {"Stop": [{"hooks": []}, "x"]}}"#] {
+            XCTAssertNil(CodexHookInstaller.upsertHooksJSON(from: Data(original.utf8), command: Self.hookCommand), original)
+        }
+    }
+
+    func testUpsertHooksJSONKeepsAUserHookWhoseFileNameContainsTheScriptName() throws {
+        let userHook = "/usr/local/bin/my-notchi-codex-hook.sh"
+        let existing = try JSONSerialization.data(withJSONObject: [
+            "hooks": ["Stop": [["hooks": [["type": "command", "command": userHook]]]]],
+        ])
+
+        let updated = try XCTUnwrap(CodexHookInstaller.upsertHooksJSON(from: existing, command: Self.hookCommand))
+        let removed = try XCTUnwrap(CodexHookInstaller.removeManagedHooksJSON(from: updated))
+
+        XCTAssertEqual(try Self.commands(in: removed, event: "Stop"), [userHook])
+        XCTAssertFalse(CodexHookInstaller.isHookInstalled(in: removed))
+    }
+
+    func testUpsertHooksJSONUpgradesAnOldUnquotedCommandWithoutDuplicates() throws {
+        let oldCommand = "/Users/Mary Ann/.codex/hooks/notchi-codex-hook.sh"
+        let newCommand = HookFile.shellQuote(oldCommand)
+        let first = try XCTUnwrap(CodexHookInstaller.upsertHooksJSON(from: nil, command: oldCommand))
+
+        let upgraded = try XCTUnwrap(CodexHookInstaller.upsertHooksJSON(from: first, command: newCommand))
+
+        for event in ["SessionStart", "UserPromptSubmit", "Stop"] {
+            XCTAssertEqual(try Self.commands(in: upgraded, event: event), [newCommand])
+        }
+    }
+
+    func testHookCommandQuotesAPathWithSpaces() {
+        XCTAssertEqual(CodexHookInstaller.hookCommand, HookFile.shellQuote(CodexHookInstaller.hookScriptURL.path))
+    }
+
+    func testUpsertFeatureFlagAddsToDottedFeatureKeysInsteadOfASecondTable() {
+        let updated = CodexHookInstaller.upsertFeatureFlag(in: "model = \"x\"\nfeatures.other = true\n\n[profiles.a]\nfoo = 1\n")
+
+        XCTAssertEqual(updated, "model = \"x\"\nfeatures.other = true\nfeatures.hooks = true\n\n[profiles.a]\nfoo = 1\n")
+        XCTAssertFalse(updated.contains("[features]"))
+        XCTAssertTrue(CodexHookInstaller.isFeatureEnabled(in: updated))
+        XCTAssertEqual(CodexHookInstaller.upsertFeatureFlag(in: updated), updated)
+    }
+
+    func testUpsertFeatureFlagFlipsADottedHooksKeyAndCanRemoveIt() {
+        let updated = CodexHookInstaller.upsertFeatureFlag(in: "features.hooks = false\nmodel = \"x\"\n")
+
+        XCTAssertEqual(updated, "features.hooks = true\nmodel = \"x\"\n")
+        XCTAssertEqual(CodexHookInstaller.removeFeatureFlag(in: updated), "model = \"x\"\n")
+    }
+
+    func testUpsertFeatureFlagLeavesAnInlineFeaturesTableAlone() throws {
+        let original = "features = { other = true }\n"
+        XCTAssertEqual(CodexHookInstaller.upsertFeatureFlag(in: original), original)
+
+        let directory = try Self.makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let configURL = directory.appendingPathComponent("config.toml")
+        try original.write(to: configURL, atomically: true, encoding: .utf8)
+
+        XCTAssertFalse(CodexHookInstaller.updateConfig(at: configURL))
+        XCTAssertEqual(try String(contentsOf: configURL, encoding: .utf8), original)
+    }
+
+    func testUpsertFeatureFlagIgnoresDottedFeaturesKeysInsideOtherTables() {
+        let updated = CodexHookInstaller.upsertFeatureFlag(in: "[profiles.a]\nfeatures.x = 1\n")
+
+        XCTAssertTrue(updated.hasSuffix("[features]\nhooks = true\n"))
+    }
+
+    private static func commands(in data: Data, event: String) throws -> [String] {
+        let hooks = try XCTUnwrap((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["hooks"] as? [String: Any])
+        let entries = try XCTUnwrap(hooks[event] as? [[String: Any]])
+        return entries.flatMap { ($0["hooks"] as? [[String: Any]] ?? []).compactMap { $0["command"] as? String } }
+    }
 }

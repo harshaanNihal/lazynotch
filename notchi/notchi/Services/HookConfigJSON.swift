@@ -11,6 +11,27 @@ nonisolated enum HookConfigJSON {
         return try? JSONSerialization.jsonObject(with: existingData) as? [String: Any]
     }
 
+    /// The `hooks` object of `json`: empty when absent, nil when it exists but isn't an object.
+    static func hooksObject(in json: [String: Any]) -> [String: Any]? {
+        guard let value = json["hooks"] else { return [:] }
+        return value as? [String: Any]
+    }
+
+    /// The entries for `event`: empty when absent, nil when the value isn't an array of objects.
+    static func entries(for event: String, in hooks: [String: Any]) -> [[String: Any]]? {
+        guard let value = hooks[event] else { return [] }
+        return value as? [[String: Any]]
+    }
+
+    /// True when `command` runs a script at a path whose last component is one of `names`, quoted or not.
+    /// A bare word such as `grep notchi-hook.sh` or a longer file name such as `my-notchi-hook.sh` doesn't count.
+    static func runsScript(_ command: String, namedAnyOf names: [String]) -> Bool {
+        let separators = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"';|&()=<>`"))
+        return command.components(separatedBy: separators).contains { token in
+            token.contains("/") && names.contains((token as NSString).lastPathComponent)
+        }
+    }
+
     static func serialize(_ json: [String: Any], options: JSONSerialization.WritingOptions) -> Data? {
         try? JSONSerialization.data(withJSONObject: json, options: options)
     }
