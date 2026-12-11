@@ -171,7 +171,8 @@ struct HookInstaller {
             ["matcher": "manual", "hooks": hookEntry]
         ]
 
-        var hooks = json["hooks"] as? [String: Any] ?? [:]
+        // A `hooks` value of another shape is the user's; replacing it would destroy it.
+        guard var hooks = HookConfigJSON.hooksObject(in: json) else { return nil }
 
         let hookEvents: [(String, [[String: Any]])] = [
             ("UserPromptSubmit", withoutMatcher),
@@ -186,8 +187,14 @@ struct HookInstaller {
             ("SessionEnd", withoutMatcher),
         ]
 
+        var eventEntries: [String: [[String: Any]]] = [:]
+        for (event, _) in hookEvents {
+            guard let entries = HookConfigJSON.entries(for: event, in: hooks) else { return nil }
+            eventEntries[event] = entries
+        }
+
         for (event, config) in hookEvents {
-            if var existingEvent = hooks[event] as? [[String: Any]] {
+            if var existingEvent = eventEntries[event], hooks[event] != nil {
                 var foundExistingHook = false
 
                 for index in existingEvent.indices {
@@ -293,6 +300,6 @@ struct HookInstaller {
     }
 
     nonisolated private static func isManagedCommand(_ command: String) -> Bool {
-        command.contains(hookScriptName)
+        HookConfigJSON.runsScript(command, namedAnyOf: [hookScriptName])
     }
 }

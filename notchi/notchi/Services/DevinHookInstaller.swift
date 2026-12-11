@@ -35,6 +35,10 @@ struct DevinHookInstaller {
         hooksDirectoryURL.appendingPathComponent(hookScriptName)
     }
 
+    nonisolated static var hookCommand: String {
+        HookFile.shellWord(forPath: hookScriptURL.path)
+    }
+
     @discardableResult
     nonisolated static func installIfNeeded() -> Bool {
         let fileManager = FileManager.default
@@ -52,7 +56,7 @@ struct DevinHookInstaller {
         ) else { return false }
 
         let existingData = try? Data(contentsOf: configURL)
-        guard let data = upsertConfig(from: existingData, command: hookScriptURL.path) else {
+        guard let data = upsertConfig(from: existingData, command: hookCommand) else {
             devinHookLogger.error("Left Devin config.json untouched: it is not a JSON object Notchi can safely update")
             return false
         }
@@ -94,11 +98,14 @@ struct DevinHookInstaller {
     nonisolated static func upsertConfig(from existingData: Data?, command: String) -> Data? {
         guard var json = HookConfigJSON.editableObject(from: existingData) else { return nil }
 
-        var hooks = json["hooks"] as? [String: Any] ?? [:]
+        guard var hooks = HookConfigJSON.hooksObject(in: json) else { return nil }
+        for event in supportedEvents where HookConfigJSON.entries(for: event, in: hooks) == nil {
+            return nil
+        }
         let hookGroup: [String: Any] = ["hooks": [["type": "command", "command": command]]]
 
         for event in supportedEvents {
-            let existingEntries = hooks[event] as? [[String: Any]] ?? []
+            let existingEntries = HookConfigJSON.entries(for: event, in: hooks) ?? []
             hooks[event] = HookConfigJSON.pruneManagedHooks(from: existingEntries, isManaged: isManagedCommand) + [hookGroup]
         }
 
@@ -122,7 +129,7 @@ struct DevinHookInstaller {
             return entries.contains { entry in
                 let entryHooks = entry["hooks"] as? [[String: Any]] ?? []
                 return entryHooks.contains { hook in
-                    scriptName(of: hook["command"] as? String ?? "") == hookScriptName
+                    HookConfigJSON.runsScript(hook["command"] as? String ?? "", namedAnyOf: [hookScriptName])
                 }
             }
         }
@@ -133,11 +140,6 @@ struct DevinHookInstaller {
     }
 
     nonisolated private static func isManagedCommand(_ command: String) -> Bool {
-        [hookScriptName, legacyClaudeHookScriptName].contains(scriptName(of: command))
-    }
-
-    nonisolated private static func scriptName(of command: String) -> String {
-        let path = command.trimmingCharacters(in: CharacterSet(charactersIn: "\"'").union(.whitespaces))
-        return (path as NSString).lastPathComponent
+        HookConfigJSON.runsScript(command, namedAnyOf: [hookScriptName, legacyClaudeHookScriptName])
     }
 }

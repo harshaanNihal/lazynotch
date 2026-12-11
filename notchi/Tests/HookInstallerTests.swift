@@ -434,4 +434,37 @@ final class HookInstallerTests: XCTestCase {
 
         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains(#"\/"#))
     }
+
+    func testUpsertKeepsAndDoesNotUninstallAUserHookWhoseFileNameContainsNotchiHook() throws {
+        let userHook = "~/bin/my-notchi-hook.sh"
+        let existing = try JSONSerialization.data(withJSONObject: [
+            "hooks": ["Stop": [["hooks": [["type": "command", "command": userHook]]]]],
+        ])
+
+        let updated = try XCTUnwrap(HookInstaller.upsertHookSettings(from: existing, command: HookInstaller.hookCommand))
+        let removed = try XCTUnwrap(HookInstaller.removeManagedHookSettings(from: updated))
+
+        let commands: (Data) throws -> [String] = { data in
+            let hooks = try XCTUnwrap((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["hooks"] as? [String: Any])
+            let entries = try XCTUnwrap(hooks["Stop"] as? [[String: Any]])
+            return entries.flatMap { ($0["hooks"] as? [[String: Any]] ?? []).compactMap { $0["command"] as? String } }
+        }
+        XCTAssertEqual(try commands(updated), [userHook, HookInstaller.hookCommand])
+        XCTAssertEqual(try commands(removed), [userHook])
+    }
+
+    func testUpsertLeavesAHooksValueItCannotCastUntouched() throws {
+        for original in [
+            #"{"hooks": []}"#,
+            #"{"hooks": {"PreToolUse": [{"matcher": "*", "hooks": []}, "x"]}}"#,
+            #"{"hooks": {"Stop": "echo"}}"#,
+        ] {
+            XCTAssertNil(HookInstaller.upsertHookSettings(from: Data(original.utf8), command: HookInstaller.hookCommand), original)
+        }
+    }
+
+    func testHookCommandRequestsNoTimeoutBecauseClaudeDefaultsToTenMinutes() throws {
+        let data = try XCTUnwrap(HookInstaller.upsertHookSettings(from: nil, command: HookInstaller.hookCommand))
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("timeout"))
+    }
 }
