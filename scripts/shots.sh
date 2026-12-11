@@ -142,7 +142,7 @@ for r in fleet usage session day-today day-focus day-notes rewrite dispatch medi
 done
 if want night setup; then
   theme_args night ""
-  SETTLE=7 launch "${TA[@]}" NOTCHDECK_SETUP=1
+  SETTLE=7 launch "${TA[@]}" NOTCHDECK_SETUP=1 NOTCHDECK_OPEN=fleet
   shot night/setup.png $PANEL
 fi
 if want night island; then
