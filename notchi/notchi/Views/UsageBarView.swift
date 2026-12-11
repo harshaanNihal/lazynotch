@@ -313,7 +313,7 @@ struct UsageBarView: View {
     }
 
     private var shouldPulse: Bool {
-        !reduceMotion && ThemeStore.shared.resolved.motion != .still && !isAnimationPaused
+        !Motion.holds(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion, isAnimationPaused: isAnimationPaused)
     }
 
     private var recoveryButton: some View {

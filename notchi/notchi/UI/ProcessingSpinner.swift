@@ -13,7 +13,7 @@ struct ProcessingSpinner: View {
 
     var body: some View {
         // Reduce Motion, Still and a paused panel hold the first frame and stop the clock altogether.
-        let isHeld = systemReduceMotion || ThemeStore.shared.resolved.motion == .still || isAnimationPaused
+        let isHeld = Motion.holds(ThemeStore.shared.resolved.motion, reduceMotion: systemReduceMotion, isAnimationPaused: isAnimationPaused)
         TimelineView(.animation(minimumInterval: 0.15, paused: isHeld)) { context in
             let phase = isHeld ? 0 : Int(context.date.timeIntervalSinceReferenceDate / 0.15) % symbols.count
             Text(symbols[phase])
