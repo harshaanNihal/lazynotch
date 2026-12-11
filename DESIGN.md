@@ -14,6 +14,8 @@ colors:
   moon-ink: "#e6e8f2"
   mist-ink: "#9ea6c7"
   fault-red: "#ff4d4d"
+  glacier: "#8fbeff"
+  daylight-link: "#0b6572"
 typography:
   headline:
     fontFamily: "New York, ui-serif, Georgia, serif"
@@ -48,6 +50,11 @@ typography:
     fontFamily: "SF Pro Rounded, -apple-system, system-ui, sans-serif"
     fontSize: "10px"
     fontWeight: 400
+    fontFeature: "tnum"
+  figure:
+    fontFamily: "New York, ui-serif, Georgia, serif"
+    fontSize: "34px"
+    fontWeight: 600
     fontFeature: "tnum"
 rounded:
   well: "6px"
@@ -114,13 +121,13 @@ The sections below describe the **Night pack**, the default theme. Other packs f
 
 Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.
 
-The system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the chrome type is SF Pro Rounded, so it shares the creatures' soft silhouette; each page gets a New York headline and machine text sets in SF Mono. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.
+The system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the chrome type is SF Pro Rounded, so it shares the creatures' soft silhouette; each page gets a New York headline (Lab and Neo Mirai set it in their own face) and machine text sets in SF Mono. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.
 
 **Key Characteristics:**
 - Pure black band under the notch fading into a night-blue field.
 - One creature per agent session; mood is colour, glow, eyes and height.
 - Lime means alive, amber means needs you, slate means resting or done.
-- Rounded for UI, New York for page headlines, SF Mono for machine text; tabular numerals for times and costs.
+- Rounded for UI, New York for page headlines, SF Mono for machine text; tabular numerals for times and costs (a pack's data face, Azeret Mono in Neo Mirai, where it has one).
 - Depth is glow, not elevation.
 
 ## Colors
@@ -143,10 +150,12 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Deep Slate** (deep-slate): asleep creatures; the flock baseline at 50% opacity.
 - **Moon Ink** (moon-ink): primary text.
 - **Mist Ink** (mist-ink): secondary text, unselected tabs, kickers, machine text, the non-amber summary, and Auto-mode indicators.
-- **Fault Red** (fault-red): failed tools, usage at 80% or more, the reason text on a dangerous permission request, and destructive buttons (Remove all hooks, Uninstall everything). Errors and destructive actions only.
+- **Fault Red** (fault-red): failed tools, usage at 90% or more (`ThemePalette.usageCriticalPercent`, the one red threshold for rows, strip, hero and ring), the reason text on a dangerous permission request, and destructive buttons (Remove all hooks, Uninstall everything). Errors and destructive actions only.
 
 ### Named Rules
-**The One Amber Rule.** Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue.
+**The One Amber Rule.** Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue. Needs-you is #ffb454 in every pack (Daylight keeps that fill and darkens only its text ink, to #8c5902), and Customize refuses any status colour pick within 25 degrees of it (`hueClashDegrees`).
+
+**The Readable Tone Rule.** Every pack re-tunes its secondary text tones (modes, git, chips, links) for its own ground: a share of the pack's ink is mixed in, then each tone is lifted, or deepened on a light pack, until it holds 4.5:1 on both the ground and the well (`tunedSecondaryTones`, `minimumTextContrast`). Daylight's link is dark teal #0b6572 (daylight-link). The Glacier accent is #8fbeff (glacier), 26 degrees clear of Antigravity teal.
 
 **The Night Ink Rule.** Text and wells are tinted toward the night field. Pure white and neutral greys are off-system.
 
@@ -161,13 +170,15 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 **Display Font:** New York (system `.serif` design), semibold, page headlines only.
 **Body Font:** SF Pro Rounded (system `.rounded` design; falls back to SF Pro).
 **Machine Font:** SF Mono (system `.monospaced` design).
+**Data Font:** a pack's tabular face where it has one (Azeret Mono in Neo Mirai, because Chakra Petch has no tabular figures); elsewhere the pack's face with monospaced digits.
 
 **Character:** Rounded for UI, serif for headlines, mono for machine text. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard; the serif gives each page a masthead.
 
 ### Hierarchy
-- **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline). Lab and Neo Mirai set it in the pack's own face (SF Mono, Chakra Petch) through `ThemeTypography.headlineFollowsPack`; the other packs keep New York.
-- **Figure** (New York 600, tabular): the 34pt hero figure (`panelFigure()`: the Usage percentage, the Focus clock) and the 19pt stat value (`panelFigure(.figureStat, size:)`, fitted down to its column).
-- **Axis label** (rounded 500, 10pt, tabular, Dim Ink, no case change): every chart and strip axis (`panelAxisLabel()`).
+- **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline). Lab and Neo Mirai set it in the pack's own face (SF Mono, Chakra Petch SemiBold) through `ThemeTypography.headlineFollowsPack`; the other packs keep New York.
+- **Figure** (New York 600, tabular): the 34pt hero figure (`panelFigure()`: the Usage percentage, the Focus clock) and the 19pt stat value (`panelFigure(.figureStat, size:)`, fitted down to its column). Figures pass an explicit serif design, so they stay New York in every pack.
+- **Axis label** (rounded 500, 10pt, tabular, Dim Ink, no case change): every chart and strip axis (`panelAxisLabel()`). Any `panelFont(..., tabular: true)` that follows the pack, as this does, takes the pack's data face (Azeret Mono in Neo Mirai).
+- **Icon** (`panelIcon(size:weight:)`): every SF Symbol takes its size from this role, scaled by the panel scale, in the system face rather than the pack's font.
 - **Machine** (SF Mono 400, 12pt): paths, commands, branches and file names (`panelMachineText()`), Mist Ink.
 - **Kicker** (rounded 600, 10pt, uppercase, tracked about 0.09em): small section labels (`panelKicker()`), Mist Ink, or amber only when it means "needs you". Data-bearing kickers use `PanelKickerLine`: the word part is uppercase, the detail ("0m", "13h", "6d ago") keeps its case, semibold 10, tracked 0.9pt, tabular.
 - **Title** (600, 13pt): tool names and row heads in the activity feed.
@@ -176,7 +187,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Label** (600, 11pt; summary at 500): tab labels (12pt when regular), creature names, overflow count, guide-word summary.
 - **Caption** (400, 10pt, tabular numerals): creature status line ("busy · 12m").
 
-All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never spelled out.
+All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never spelled out. Chakra Petch ships Light, Regular, Medium and SemiBold.
 
 ### Named Rules
 **The Needs-You Headline Rule.** The Fleet headline is Needs-You Amber only while agents need you (`headlineNeedsYou`); otherwise it is Moon Ink. Kickers follow the same switch.
@@ -187,18 +198,20 @@ All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never sp
 
 ## Layout
 
-The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then one tab row (`PanelPageTabs`: a single top-size `QuietTabs` row of Fleet, Day, Music, Screens and Rewrite at left; Rewrite is named Dispatch when only Dispatch is on), then on Fleet the Fleet masthead, then the flock strip, then the selected agent's feed or permission request. The tab row is always first and sits at the same position and size on every page. The Fleet masthead sits under the tabs at the top of the Fleet content: the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right. The tab row's trailing slot holds the guide words on every page, amber only while something needs you, and hides on Fleet while the Fleet headline shows.
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch, each holding one creature or the usage ring at 15pt and each growing outward on its own side for what it carries (see Ear Creature); the hardware notch itself never moves. Inside the panel the order is fixed: header buttons around the notch, then one tab row (`PanelPageTabs`: a single top-size `QuietTabs` row of Fleet, Day, Music, Screens and Rewrite at left; Rewrite is named Dispatch when only Dispatch is on), then on Fleet the Fleet masthead, then the flock strip, then the selected agent's feed or permission request. The tab row is always first and sits at the same position and size on every page. The Fleet masthead sits under the tabs at the top of the Fleet content: the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right. The tab row's trailing slot holds the guide words on every page, amber only while something needs you, and hides on Fleet while the Fleet headline shows.
 
 The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a capsule that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no cards, wells or card grids. The one allowed card grid is the theme gallery in Settings, because each card is a live preview of its pack. Every hit target is at least 24pt (`24 * panelScale`) in its short side; small glyphs widen their hit area to reach it. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
+**Known gap:** the pages do not yet share one left content edge. each page sets its own leading inset, and there is no shared constant for it. Unifying it is open work, and no value is recorded here.
+
 ## Elevation & Depth
 
-Surfaces are flat and separate by tone: black band, night field, night well. The night fade is halved: the lighter band under the black band is pulled halfway back toward the mid tone (`ThemePalette.fadeLiftSoftening` = 0.5), so Night Lift shows at half strength in the gradient. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood. The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
+Surfaces are flat and separate by tone: black band, night field, night well. The night fade is halved: the lighter band under the black band is pulled halfway back toward the mid tone (`ThemePalette.fadeLiftSoftening` = 0.5), so Night Lift shows at half strength in the gradient. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood (`GlowStyle.opacity(lo:hi:wave:)`). The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
 
 ### Named Rules
 **The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms Firefly Lime from beneath (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel. Like every motion it is also skipped under the Still motion style, and in packs whose glow is off.
 
-The **edge glow** is the second exception, opt-in and off by default, with a live preview in Settings. It has three areas, combinable: Notch only, which hugs the visible closed notch shape including the ears; Top bar, which runs along the menu-bar edge and fades toward the corners; and Whole screen. Ten presets set the colour, Mood (the default), Firefly, Accent spectrum, Intelligence, Aurora, Ocean, Glacier, Orchid, Mono and Night sky. The colour travels along the edge and never rotates. Needs-you is always amber and failure is always fault red, in every preset.
+The **edge glow** is the second exception, opt-in and off by default, with a live preview in Settings. It has three areas, combinable: Notch only, which hugs the visible closed notch shape including the ears; Top bar, which runs along the menu-bar edge and fades toward the corners; and Whole screen. Ten presets set the colour (`EdgeGlowPreset`, with their raw colours in `Theme/EdgeGlowPalette.swift`), Mood (the default, which takes the theme's alive colour), Firefly, Accent spectrum (the five accents), Intelligence (the community Apple Intelligence set with its orange swapped for cyan, so amber stays needs-you's), Aurora, Ocean, Glacier, Orchid, Mono and Night sky. The colour travels along the edge and never rotates. Needs-you is always amber and failure is always fault red, in every preset.
 
 The glow is four stacked layers that pour out from the notch and then fade over 1.2s; Short runs about 2.25s and Long about 3.3s. Under Reduce Motion or Still it fades in place, weighted toward the notch. Bursts are rate-limited so they never cut each other off, and Focus holds it except for needs-you. Settings > Alerts holds the edge glow controls: triggers, areas, preset, intensity, thickness, duration and screens. With Hide in fullscreen apps on and a fullscreen window in front, only needs-you still glows; finishes and failures stay out of fullscreen.
 
@@ -213,7 +226,7 @@ Everything is soft. Creatures are continuous-corner rounded rectangles (corner r
 ### Navigation (Quiet Tabs)
 - **Shape:** left-aligned semibold rounded text, 12pt regular or 11pt compact and top; gaps of 18pt (regular), 14pt (compact), 2pt with 10pt padding (top). No capsule, no fill.
 - **Default:** Mist Ink label. **Hover / Selected:** Moon Ink label.
-- **Selected:** a 2pt Moon Ink underline that slides between tabs with `Motion.select` (matched geometry); instant under Reduce Motion. Tabs squash on press.
+- **Selected:** a 2pt Moon Ink underline that slides between tabs with `Motion.select` (matched geometry); instant under Reduce Motion. Tabs squash on press and take the shared focus ring (see Text Action).
 - **Extras:** an optional 5pt lime dot after the title, announced as "new"; a dragged file dwelling 400ms on a spring-open tab opens it, with a 1pt Mist Ink outline while targeted.
 - **Trailing:** the tab row takes its own width and aligns left; the trailing slot takes the rest, so a fixed-size switch beside it still reaches the page margin. `compact` is for the secondary switches: Day's section switch, Focus's pickers and Screens' Grid / List switch.
 - **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, in the tab row's trailing slot, switching wholly to amber when anything needs you. Hidden on Fleet while the Fleet headline shows.
@@ -223,13 +236,15 @@ Everything is soft. Creatures are continuous-corner rounded rectangles (corner r
 ### Text Action
 Every action in the panel is `PanelTextAction` (`PanelPillButton` and `CapsuleButton` are deleted): semibold, no fill, no border, an optional leading SF Symbol at one point smaller. Sizes: regular 12, small 11, tiny 10, kicker (11, set as a kicker).
 - **Roles:** normal (Moon Ink), quiet (Mist Ink, Moon Ink on hover; secondary actions), alive (Firefly Lime; the page's main action), destructive (Fault Red), needs-you (the theme's needs-you ink). Disabled is dimmed slate text.
-- **Hover:** underline by default; `well` swaps it for a 24pt-tall Night Well fill (12pt continuous corners, 8pt side padding) where a row needs a target. Press squashes on the `press` spring, and keyboard focus draws a 2pt Moon Ink underline (`PressableButtonStyle`). `machine: true` sets the title in SF Mono at the machine role, for paths and folder names. A `trailing` view slot holds a key chip, whose keycap radius is the `well` token (6pt).
+- **Hover:** underline by default; `well` swaps it for a 24pt-tall Night Well fill (12pt continuous corners, 8pt side padding) where a row needs a target. Press squashes on the `press` spring (0.97 scale, 3.5% brighter) and hover brightens the label 5%. `machine: true` sets the title in SF Mono at the machine role, for paths and folder names. A `trailing` view slot holds a key chip, whose keycap radius is the `well` token (6pt).
 - `PanelTextActionLabel` is the look alone, for labels a `Menu` owns.
+
+**The Shared Focus Ring Rule.** Every button, text action and tab uses `PressableButtonStyle`, which draws keyboard focus as a 2pt ring (6pt continuous corners) in the panel's primary ink. On the black band the ring takes the band's own ink (`bandInk`, through the `onBand` environment value), so it stays visible in Daylight, whose panel ink is dark. A new control that skips the style has no focus ring and is wrong.
 
 ### Glow Pet (Signature)
 One agent as a creature. Four moods:
 - **Working:** Firefly Lime, eyes open, glow breathing between 25% and 85% on a 2.4s cycle.
-- **Needs you:** Needs-You Amber, 34pt instead of 22pt, raised 6pt (it pops up on the `pop` spring when the mood changes, and back down when it clears), bobbing 2.5pt on a 1.2s cycle, glow 55% to 95% on 1.6s, an amber "!" disc at the top-right corner.
+- **Needs you:** Needs-You Amber, 34pt instead of 22pt, raised 6pt (it pops up on the `pop` spring when the mood changes, and back down when it clears), bobbing 2.5pt on a 1.2s cycle (lively; calm packs 1.8pt on 1.8s, Still does not bob), glow 55% to 95% on 1.6s, an amber "!" disc at the top-right corner with a 1pt arc that closes over the first five minutes of the wait (`BlockedArc.span`). After those five minutes the creature stops bobbing and the glow holds steady at 85% instead of breathing.
 - **Idle (resting):** Dusk Slate, eyes closed, glow barely breathing (12% to 24%, 5s).
 - **Asleep:** Deep Slate, eyes closed, glow fixed at 6%, no animation.
 - Open eyes blink for 0.12s every 4.3s. With Reduce Motion, or when animation is paused, every creature holds a still pose.
@@ -241,7 +256,9 @@ One agent as a creature. Four moods:
 - Clicking a creature selects its session; the selected one's name sits in a Night Well.
 
 ### Ear Creature
-The closed notch shows one session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening. A session that needs you always leads, ahead of the latest or pinned one. In the needs-you state (closed ears, variant A) the left ear holds the mascot and an amber count (`EarCountLabel`), and the right ear holds the usage ring with its percentage. The percentage steps aside while a Live Ears readout shows (`EarLayout.visiblePercent(_, readoutShowing:)`). Ear growth is capped: `EarLayout.minGrowth` 54pt to `maxGrowth` 104pt per side.
+The closed notch shows one session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening. A session that needs you always leads, ahead of the latest or pinned one. By default the creature sits in the left ear and the usage ring in the right (the left slot defaults to Latest, the right to Ring). In the needs-you state (closed ears, variant A) the left ear holds the creature and an amber count (`EarCountLabel`), and the right ear holds the usage ring with its percentage. The percentage steps aside while a Live Ears readout shows (`EarLayout.visiblePercent(_, readoutShowing:)`).
+
+The ears grow per side, outward and independently (`earGrowthLeft`, `earGrowthRight`): a side gains only what its count, percentage or roll call needs (`EarLayout.maxLabelGrowth` 40pt), and a Live Ears readout takes `EarLayout.minGrowth` 54pt to `maxGrowth` 104pt. **Roll call** (`RollCallDots`): with two or more sessions, the others sit at rest just outside the lead creature as 6pt dots in their mood colour, needs-you first, at most three (two dots and a "+N" past that); they step aside while a readout shows. In the ear the creature is the theme's own unless Appearance > Mascots > "Use in the notch" is on (off by default).
 
 ### Closed-Notch Island
 The closed notch shows one mode at a time (`ClosedNotchMode.resolve`, `Views/Island/ClosedNotchMode.swift`). The priority is needs-you, then Focus (running or paused), then music that is playing, then the slots. Needs-you always wins. The two island modes respect their Appearance settings, "Show Now Playing in the notch" and "Show Focus in the notch", both on by default.
@@ -282,6 +299,8 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Do** separate content by space and kickers, and draw every action as `PanelTextAction`; keep every hit target at 24pt or more.
 - **Do** keep a kicker only when it carries data: the Day dateline, Session meta and the Usage window. The owner waived the "kicker above a heading" ban for these (2026-12).
 - **Do** hold creatures still under Reduce Motion.
+- **Do** give every button `PressableButtonStyle` so it has the shared focus ring and hover feedback, and set SF Symbols with `panelIcon` and tabular text with `panelFont(..., tabular: true)` or `panelFigure`.
+- **Do** use `ThemePalette.usageCriticalPercent` (90) for every red usage state.
 
 ### Don't:
 - **Don't** use amber, or any near-amber, for anything other than an agent that needs you.
@@ -290,10 +309,11 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Don't** separate panel content with borders, cards, wells or card grids; separate by space, kickers and tone. The theme gallery cards are the one allowed card grid, because they are live previews.
 - **Don't** add an eyebrow that only restates its headline; the waiver covers data-bearing kickers only.
 - **Don't** uppercase a duration or unit inside a kicker.
+- **Don't** colour a status within 25 degrees of amber, in any pack or Customize pick.
 - **Don't** bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.
 
 ### Agent mascots
-Optional creatures that replace the theme avatar for a session's agent (Settings > Appearance > Mascots, on by default). All code lives in `notchi/notchi/Mascots/` with its own `Mascots.xcassets`, and `GlowPet` has one narrow hook, so it can become an add-on later. There are four slots, one per agent family: Claude, Codex, Devin and Antigravity (which also covers the agy, antigravity and gemini process names). Hooked and unhooked agents of one family share a slot.
+Optional creatures that replace the theme avatar for a session's agent (Settings > Appearance > Mascots, on by default). "Use in the notch" is a second switch under it and is off by default: until it is on, the 15pt closed-notch ear draws the theme creature, and the flock and the needs-you pop keep the mascots. All code lives in `notchi/notchi/Mascots/` with its own `Mascots.xcassets`, and `GlowPet` has one narrow hook, so it can become an add-on later. There are four slots, one per agent family: Claude, Codex, Devin and Antigravity (which also covers the agy, antigravity and gemini process names). Hooked and unhooked agents of one family share a slot.
 - **Mapping:** Claude, Codex and Devin each default to their own upstream Notchi pixel mascot; Antigravity defaults to the pixel Go gopher. Each provider can pick any of eight (those three, the pixel or 2-bit Go gopher, Ferris, Bot, Owl), any of the five theme avatar styles (drawn in the live palette, listed under a "Theme avatars" subheading), or "Theme creature". Credits are not shown in the app; they live in the README. Theme gallery cards and other previews with no session keep the theme avatar.
 - **Emotion is local:** neutral, happy, elated, sad or sob is derived from tool failures, finished turns and blocked time already in the session (`MascotEmotion.derive`). No prompt text is analysed. It only picks the upstream sheet; it never changes the mood, colours or needs-you logic. The other mascots ignore it.
 - **Needs you:** the upstream sheets use their amber "!" recolouring; every other mascot gets the creature's normal amber badge. A count above one still shows in the badge.
@@ -324,7 +344,7 @@ The bars (`SynthVisualizer`, `Views/Components/SynthVisualizer.swift`) are decor
 Off by default (Settings > Alerts). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
 
 ### Usage Ring
-The closed-notch ring shows the fullest fresh usage window across every enabled provider and account (Claude session or weekly, Codex, Devin, Antigravity), so a nearly spent weekly limit is never hidden behind a light session. Its tooltip names the window ("Claude weekly · 95% · resets Fri 11:09 · in 2d"). Usage detail opens with a one-line strip of each provider's tightest window.
+The closed-notch ring shows the fullest fresh usage window across every enabled provider and account (Claude session or weekly, Codex, Devin, Antigravity), so a nearly spent weekly limit is never hidden behind a light session. Its tooltip names the window ("Claude weekly · 95% · resets Fri 11:09 · in 2d"). Usage detail opens with a one-line strip of each provider's tightest window. The Usage page's range tabs are 7d, 30d, Month and All time (`CostDashboardView`); 90d and Year stay valid saved ranges with no tab, and a saved one opens on the nearest tab shown. Usage is Firefly Lime (alive ink) below 50%, ink from 50% to 89%, and Fault Red from 90% (`usageCriticalPercent`).
 
 ### Plan Progress
 When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of "busy · 12m" and the feed's working line shows the current step. A plan-mode approval shows the plan itself in a 110pt scroll box above the options.
@@ -373,7 +393,7 @@ Each pack names an avatar style, and every style carries mood by shape as well a
 
 Resting reads by form in every style: the glow creature's asleep body settles lower, the orb's idle form is a flat pebble without highlight and its asleep form is smaller, the monogram's resting tile is outlined (asleep smaller still), and same-letter sessions read "N1", "N2". The needs-you badge carries a 1pt knockout ring in the surface colour so it never fuses with the body at 15pt.
 
-Glow strength is off, soft or bright. Bright lifts the glow's low and high opacity by 1.4x but caps the top at 1, so needs-you still breathes (0.77 to 1.0) instead of clipping flat. Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option, "Default (...)", is the pack's own value (it is not offered twice). Picking another pack keeps Font, Corners, Motion and Glow and resets Avatar, Accent and colours. Accent and the Colours > Alive pick write the same slot, so choosing one clears the other. Needs you is amber in every pack and has no colour row; status colour picks within 25° of amber are refused. A picked Background sets light or dark for the controls and ink darkening. Corners also rounds the monogram tile, the gallery card and the selection well. Voice was removed until something reads it.
+Glow strength is off, soft or bright. Bright lifts the glow's low and high opacity by 1.4x but caps the top at 1, so needs-you still breathes (0.77 to 1.0) instead of clipping flat. Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option, "Default (...)", is the pack's own value (it is not offered twice). Picking another pack keeps Font, Corners, Motion and Glow and resets Avatar, Accent and colours. Accent (Lime #e9f7a1, Mint #9df2c6, Glacier #8fbeff, Lilac #d8b8ff, Orchid #f5b0ec) and the Colours > Alive pick write the same slot, so choosing one clears the other. Needs you is amber in every pack and has no colour row; status colour picks within 25° of amber are refused (`ThemePalette.isReserved`). A picked Background sets light or dark for the controls and ink darkening. Corners also rounds the monogram tile, the gallery card and the selection well. Voice was removed until something reads it.
 
 ## Theme contract
 
@@ -385,10 +405,10 @@ Every pack, and every Customize combination, must keep these:
 - Reduce Motion and Increase Contrast are honoured.
 
 ### Daylight
-Light panel under the black band. Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks.
+Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black.
 
 ### Minimal Mono
-Near-monochrome panel; state reads from avatar shape and weight, with a single restrained accent for alive and the reserved needs-you colour.
+Near-monochrome panel; state reads from avatar shape and weight, with a single restrained accent for alive (lime) and the reserved needs-you colour. Squared corners, calm motion, no glow, dot avatars.
 
 ### Fern
 Modelled on Paperman and the Zen Garden themes: moss ground (#131C11), cream ink (#F0ECE0), sage for alive (#85B57E, clear of Mono's lime and Lab's blue), New York serif type, orb avatars, soft corners, calm motion, no glow.
