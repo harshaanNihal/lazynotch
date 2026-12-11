@@ -64,7 +64,7 @@ struct DevinHookInstaller {
         guard data != existingData else { return true }
 
         do {
-            try writeConfig(data, to: configURL)
+            try writeConfig(data, to: configURL, expecting: existingData)
             return true
         } catch {
             devinHookLogger.error("Failed to write Devin config.json: \(error.localizedDescription)")
@@ -135,8 +135,8 @@ struct DevinHookInstaller {
         }
     }
 
-    nonisolated static func writeConfig(_ data: Data, to url: URL, fileManager: FileManager = .default) throws {
-        try HookFile.writeConfig(data, to: url, fileManager: fileManager)
+    nonisolated static func writeConfig(_ data: Data, to url: URL, expecting original: Data?? = nil, fileManager: FileManager = .default) throws {
+        try HookFile.writeConfig(data, to: url, expecting: original, fileManager: fileManager)
     }
 
     nonisolated private static func isManagedCommand(_ command: String) -> Bool {
