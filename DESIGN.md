@@ -185,7 +185,7 @@ All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never sp
 
 ## Layout
 
-The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (Fleet, Day, Screens, Rewrite quiet tabs at left; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission request. On Fleet the tab row becomes a masthead (variant C, `PanelPageTabs`): the top row holds the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right; the compact quiet tabs sit on a row below it, above the flock strip. On every other tab the tabs stay on top with the amber guide words at right.
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (Fleet, Day, Music, Screens, Rewrite quiet tabs at left; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission request. On Fleet the tab row becomes a masthead (variant C, `PanelPageTabs`): the top row holds the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right; the compact quiet tabs sit on a row below it, above the flock strip. On every other tab the tabs stay on top with the amber guide words at right.
 
 The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a capsule that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no cards, wells or card grids. The one allowed card grid is the theme gallery in Settings, because each card is a live preview of its pack. Every hit target is at least 24pt (`24 * panelScale`) in its short side; small glyphs widen their hit area to reach it. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
@@ -240,6 +240,16 @@ One agent as a creature. Four moods:
 ### Ear Creature
 The closed notch shows one session's creature at 15pt in an ear, using the same moods, so "does anything need me?" is answered without opening. A session that needs you always leads, ahead of the latest or pinned one. In the needs-you state (closed ears, variant A) the left ear holds the mascot and an amber count (`EarCountLabel`), and the right ear holds the usage ring with its percentage. The percentage steps aside while a Live Ears readout shows (`EarLayout.visiblePercent(_, readoutShowing:)`). Ear growth is capped: `EarLayout.minGrowth` 54pt to `maxGrowth` 104pt per side.
 
+### Closed-Notch Island
+The closed notch shows one mode at a time (`ClosedNotchMode.resolve`, `Views/Island/ClosedNotchMode.swift`). The priority is needs-you, then Focus (running or paused), then music that is playing, then the slots. Needs-you always wins. The two island modes respect their Appearance settings, "Show Now Playing in the notch" and "Show Focus in the notch", both on by default.
+- **Music:** the album art (16pt, 3.5pt corners) sits in the left ear, and five synth bars sit in the right. A thin progress line in the art's tint runs along the band's outline, showing elapsed time.
+- **Focus:** the Focus creature (15pt) sits in the left ear, with the remaining time in the right. A lime line along the band drains as the run goes.
+- Otherwise the ears show the creature (Ear Creature).
+
+A direct click on the closed notch while music shows opens the compact island player (`PanelPresentation`: closed, island, full; `Views/Island/IslandPlayerView.swift`). Every other open shows the full panel, and hover, the shortcut and automatic opens never take the island. The player is 360pt wide, the notch's height plus a 74pt body. It holds the 56pt art, title and artist, the bars, a scrubber with elapsed and remaining times in 9pt mono, Prev / Play-Pause / Next, and an "Open Music" action that opens the Music tab. Space plays and pauses while it has the keyboard.
+- It closes on an outside click, on a click on the notch, on Esc, or after the pointer has been off the island for about 1s. Pinning stops the timeout.
+- An agent that starts needing you collapses it to the needs-you ears (`afterNeedsYou`).
+
 ### Feed Rows
 - **Bullet:** a 5pt lime circle while a tool runs. On success it becomes a slate tick, on failure a red cross, each drawing itself in over 0.25s when the change happens live (instant under Reduce Motion), so status reads by shape as well as colour. Assistant messages keep a slate circle.
 - **Text:** Title for tool name, Body Secondary italic in Dusk Slate Text for description (paths show the home folder as ~ and truncate in the middle), Mist Ink for "Completed", Fault Red for "Failed".
@@ -290,6 +300,17 @@ The Day page leads with a serif headline: the event on now, "Standup in N min" f
 ### Screens
 Screens (`ClipsView`) has a Grid / List switch, `QuietTabs` compact, defaulting to List. The grid is 3 columns of flexible items at 12pt spacing; the list is one row per screen. This is a content grid of the user's own captures, not a card grid: tiles carry no fill or border.
 
+### Music
+The tab order is Fleet, Day, Music, Screens, Rewrite (Music is hidden when its section is off; `visibleTabs` in `Views/PanelPageTabs.swift`). The Music page (`Views/Music/MusicView.swift`) is one player: 140pt album art, with a metadata column beside it. The column holds the source kicker (the playing app's name, or "Now Playing"), the title in the serif headline (`PanelHeadline`), and the artist in Mist Ink. Below sit the scrubber, the elapsed and remaining times in 11pt SF Mono with tabular digits, and Prev / Play-Pause / Next as text actions (`PanelTextAction`: Prev and Next quiet, Play-Pause normal). The scrubber fill takes the art's tint, and the synth strip sits under the row. A "Sources" row appears only when more than one source is available. With nothing playing, the page shows "Nothing playing" in the serif headline, with a music note above it and a line that names Music, Spotify or a browser.
+
+### Fleet Music Strip
+While a track is loaded (`FleetMusicStrip`, `Views/Fleet/FleetMusicStrip.swift`), Fleet shows one quiet line above the feed: 18pt art, then "Title · Artist" in 12pt medium Mist Ink, then a small Play / Pause text action. Clicking the line opens the Music tab. It hides when the Music section is off or another page is open.
+
+### Synth Visualizer
+The bars (`SynthVisualizer`, `Views/Components/SynthVisualizer.swift`) are decoration. Heights come from seeded noise and a 2 Hz pulse, so no audio is analysed. The tint comes from the album art (`Services/NowPlaying/ArtworkTint.swift`). It picks the most saturated reasonably bright sample. Warm hues between 15 and 60 degrees move to blue (210), with their saturation capped at 0.35, so the tint never reads as amber. The result is then lifted toward white until it has at least 3:1 contrast against black. With no art, the tint is a theme ink. The bars freeze under Reduce Motion and the Still motion style.
+
+**The Never Amber Tint Rule.** The art tint may colour a scrubber, a progress line or the bars, but never amber or a near-amber hue. Warm album colours are moved to blue, not shown as they are.
+
 ### Live Ears
 Off by default (Settings > Alerts). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
 
@@ -302,11 +323,19 @@ When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of
 ### Quiet Focus
 While a Focus run is going (running or paused), "agent finished" sounds are held and the finished agents stack as small resting creatures in a line under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the line reads "3 finished while you focused" until clicked. A General setting turns it off. The wait reminder is the exception: a running Focus drops it rather than holding it (see Wait Reminder).
 
+### Focus Page
+The Focus page (`Planner/PlannerFocusView.swift`, `Planner/FocusTimer.swift`) has three parts.
+- **Firefly dial:** a 94pt ring with one dot per minute of the run, around the creature. A focus dot is lime, a break dot is slate. Finished minutes fade (the last one to 38%, the one before to 18%) and then go dark in the well colour. The current minute pulses on a 1.8s cycle while the run goes. Idle, the dots show at 56%.
+- **Session jars:** under the dial, one 12 by 16pt jar per completed focus session today, each with a lime dot (glowing when glow is on). Past eight, the jars give way to a "+N" count.
+- **Session strip:** today's runs on a track from 09:00 to 18:00 (`FocusRiverLayout`, `Planner/FocusRiverLayout.swift`). The window widens to fit any session before or after those hours, rounded to the hour and clamped to the day. Focus segments are lime and breaks are slate. A running segment has a live growing edge that glows while it runs; idle, a now tick marks the time. Agents held during Focus (Quiet Focus) sit on a bank above the track as resting creatures. Axis labels show four times, and a legend reads "N focus · N break · N waiting".
+
+Lengths are 15, 25, 45 or 60 minutes, and a break is 5. Each run that is long enough to count is saved as a `FocusSessionRecord` (start, end, kind) under its own day key (`plannerFocusSessionHistory-<date>`), so the strip and jars survive a relaunch.
+
 ### Wait Reminder
 Off by default (Settings > Alerts). When an agent has been waiting for you for 3, 5 or 10 minutes (5 by default), it fires once for that wait: the needs-you glow, the notification sound, and an ear reminder. Each wait arms one timer that is cancelled when the agent stops waiting, so one wait never fires twice. A running Focus drops the reminder without replaying it later; a paused Focus does not block it.
 
 ### Settings Map
-Settings is a sidebar: General (Panel > Keyboard focus: "When I open it" by default, "Never" and "Always"; Always includes hover opens, Never refuses all, and automatic opens never take focus in any mode), Appearance (Theme, mascots, ears and fullscreen options), Alerts (sounds, Focus, wait reminder, edge glow, live ears), Local services, Approvals, and What Notchfly touches (privacy). Theme is pushed from Appearance, and Claude account pages open as pushed screens. Onboarding is the Setup view in the expanded panel.
+Settings is a sidebar: General (Panel > Keyboard focus: "When I open it" by default, "Never" and "Always"; Always includes hover opens, Never refuses all, and automatic opens never take focus in any mode), Appearance (Theme, mascots, ears, the notch's Now Playing and Focus toggles, and fullscreen options), Alerts (sounds, Focus, wait reminder, edge glow, live ears), Local services, Approvals, and What Notchfly touches (privacy). Theme is pushed from Appearance, and Claude account pages open as pushed screens. Onboarding is the Setup view in the expanded panel.
 
 ### Agent Hours
 A 7-day by 24-hour grid of dots, one row per local day. A lit dot is an hour with agent activity: firefly lime on dark packs, a deeper ink on light packs, growing in size and opacity with its share of the busiest hour. Empty hours are small dim slate dots. Hovering or pinning a cell draws its ring. The dots twinkle for ten seconds when a report lands, then hold still. Hours come from transcript timestamps: turns less than five minutes apart form one run, and a session never counts twice in the same hour.
