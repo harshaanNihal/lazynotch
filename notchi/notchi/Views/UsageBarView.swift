@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct UsageBarView: View {
+    @Environment(\.panelScale) private var panelScale
     let usage: QuotaPeriod?
     let hasUnlimitedCredits: Bool
     let unlimitedLabel: String
@@ -204,7 +205,7 @@ struct UsageBarView: View {
     }
 
     private var connectedView: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
             HStack {
                 if let error, usage == nil {
                     Text(error)
@@ -223,13 +224,13 @@ struct UsageBarView: View {
                             .lineLimit(1)
                         if let statusMessage {
                             Text("• \(statusMessage)")
-                                .panelFont(size: 10)
+                                .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.dimmedText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         } else if let minutesLeft = minutesLeftAtPace {
                             Text("• \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
-                                .panelFont(size: 10)
+                                .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.secondaryText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -286,7 +287,7 @@ struct UsageBarView: View {
                 progressBar
             }
         }
-        .padding(.top, compact ? 0 : 5)
+        .padding(.top, compact ? 0 : 5 * panelScale)
         .contentShape(Rectangle())
     }
 
@@ -357,7 +358,7 @@ struct UsageBarView: View {
             }
             .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: paceMark)
         }
-        .frame(height: 4)
+        .frame(height: 4 * panelScale)
     }
 
 }

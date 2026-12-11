@@ -35,7 +35,7 @@ struct ActivityRowView: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .padding(.leading, isNeoMirai ? NeoRail.gutterWidth + NeoRail.spacing : 5 + 8 * panelScale)
+                    .padding(.leading, isNeoMirai ? NeoRail.gutterWidth + NeoRail.spacing : (5 + 8) * panelScale)
             }
         }
     }
@@ -66,7 +66,8 @@ struct ActivityRowView: View {
 
     private var toolName: some View {
         Text(event.tool ?? event.type)
-            .panelKicker()
+            .panelFont(size: 13, weight: .semibold)
+            .foregroundColor(TerminalColors.secondaryText)
             .accessibilityValue(toolStatusAccessibilityValue)
     }
 
@@ -80,7 +81,7 @@ struct ActivityRowView: View {
 
     private var statusLabel: some View {
         Text("Failed")
-            .panelKicker()
+            .panelFont(size: 12)
             .foregroundColor(TerminalColors.red)
     }
 }

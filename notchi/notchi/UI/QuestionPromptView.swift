@@ -242,8 +242,9 @@ struct QuestionPromptView: View {
         Text(text)
             .panelFont(size: 10, weight: .semibold)
             .foregroundColor(color)
-            .lineLimit(1)
-            .truncationMode(.tail)
+            .lineLimit(2)
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(text)
     }
 

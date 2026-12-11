@@ -16,7 +16,7 @@ struct CollisionBanner: View {
             .lineLimit(1)
             .truncationMode(.middle)
 
-        HStack(spacing: 6) {
+        HStack(spacing: 6 * panelScale) {
             Image(systemName: "link")
                 .panelIcon(size: 10, weight: .semibold)
                 .foregroundColor(TerminalColors.red)
@@ -34,7 +34,7 @@ struct CollisionBanner: View {
                     .fixedSize()
             }
             Spacer(minLength: 6)
-            PanelTextAction(title: "Show both", size: .tiny, action: onShowBoth)
+            PanelTextAction(title: "Show both", size: .small, action: onShowBoth)
             if let repoRoot = collision.repoRoot {
                 Menu {
                     muteButton(repoRoot)
@@ -51,12 +51,7 @@ struct CollisionBanner: View {
                 .accessibilityLabel(String(localized: "More options"))
             }
         }
-        .padding(.horizontal, 8 * panelScale)
         .padding(.vertical, 5 * panelScale)
-        .background(
-            RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
-                .fill(TerminalColors.red.opacity(0.12))
-        )
         .contextMenu {
             if let repoRoot = collision.repoRoot {
                 muteButton(repoRoot)

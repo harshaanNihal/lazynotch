@@ -6,6 +6,7 @@ struct WorkingIndicatorView: View {
     let workingVerb: String
     var workingSince: Date?
     let color: Color
+    @Environment(\.panelScale) private var panelScale
     @State private var dotCount = 1
     @State private var symbolPhase = 0
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -37,11 +38,11 @@ struct WorkingIndicatorView: View {
     var body: some View {
         // Elapsed time ticks on its own clock so it keeps counting when the dots are held still.
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            HStack(spacing: 3) {
+            HStack(spacing: 3 * panelScale) {
                 Text(displaySymbol)
-                    .panelFont(size: 14, weight: .bold)
+                    .panelFont(size: 12, weight: .semibold)
                     .foregroundColor(color)
-                    .frame(width: 14, alignment: .center)
+                    .frame(width: 14 * panelScale, alignment: .center)
                     .accessibilityHidden(true)
                 ShimmeringText(
                     text: displayText(now: context.date),

@@ -35,13 +35,16 @@ struct DispatchControls: View {
 
             Toggle(String(localized: "Use a new git worktree"), isOn: $store.useNewWorktree)
                 .toggleStyle(RingCheckboxStyle())
-                .panelFont(size: 11)
+                .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
                 .disabled(store.directory != nil && !store.isInGitRepository)
 
             if let note = worktreeNote {
-                Text(note)
-                    .panelMachineText()
+                if store.isInGitRepository {
+                    Text(note).panelMachineText()
+                } else {
+                    Text(note).panelFont(size: 12).foregroundColor(TerminalColors.secondaryText)
+                }
             }
 
             statusLine
@@ -72,7 +75,7 @@ struct DispatchControls: View {
                     HStack(spacing: 6 * panelScale) {
                         if store.hatch != nil { HatchCreature(session: hatched) }
                         Text(status)
-                            .panelFont(size: 11)
+                            .panelFont(size: 12)
                             .foregroundColor(TerminalColors.secondaryText)
                     }
                 }
@@ -80,11 +83,11 @@ struct DispatchControls: View {
                 if store.accounts.isEmpty {
                     // Shown before anything is typed: with no profile there is nothing to pick.
                     Text(DispatchStore.noProfileNote)
-                        .panelFont(size: 11)
+                        .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
                 } else if !store.trimmedTask.isEmpty, !store.startDisabledReason.isEmpty {
                     Text(store.startDisabledReason)
-                        .panelFont(size: 11)
+                        .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
                 } else {
                     Text((DispatchBackend.current ?? .tmux).opensNote)
@@ -135,7 +138,7 @@ private struct RingCheckboxStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack(spacing: 6 * panelScale) {
-                RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous)
+                RoundedRectangle(cornerRadius: themedRadius(3 * panelScale), style: .continuous)
                     .strokeBorder(NightPalette.slate, lineWidth: 1)
                     .frame(width: 12 * panelScale, height: 12 * panelScale)
                     .overlay {
@@ -179,7 +182,7 @@ private struct DispatchChipLabel: View {
                 .panelIcon(size: 8, weight: .semibold)
                 .foregroundColor(TerminalColors.dimmedText)
         }
-        .frame(height: 22 * panelScale)
+        .frame(height: 24 * panelScale)
         .contentShape(Rectangle())
     }
 }

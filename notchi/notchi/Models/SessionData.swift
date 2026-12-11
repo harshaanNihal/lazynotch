@@ -163,10 +163,14 @@ final class SessionData: Identifiable {
             return lastEvent.description ?? lastEvent.tool ?? lastEvent.type
         }
         if let lastMessage = recentAssistantMessages.last {
-            return String(lastMessage.text.prefix(50))
+            let text = lastMessage.text
+            return text.count > 50 ? String(text.prefix(50)) + "…" : text
         }
         return nil
     }
+
+    /// True when the preview is assistant prose rather than a tool description.
+    var activityPreviewIsProse: Bool { recentEvents.isEmpty && !recentAssistantMessages.isEmpty }
 
     var isCodexProcessMonitored: Bool {
         provider == .codex && codexProcessId != nil && (codexOrigin == .cli || hostBundleIdentifier != nil)

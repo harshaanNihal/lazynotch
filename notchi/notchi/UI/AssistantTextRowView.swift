@@ -62,6 +62,12 @@ struct AssistantTextRowView: View {
                     .frame(width: NeoRail.gutterWidth)
                     .trackNeoRailMarkerCenter($markerCenterY)
                     .padding(.top, 6 * panelScale)
+            } else {
+                Circle()
+                    .fill(NightPalette.slate)
+                    .frame(width: 5 * panelScale, height: 5 * panelScale)
+                    .padding(.top, 6 * panelScale)
+                    .accessibilityHidden(true)
             }
 
             // Swap instantly: both views start with the same text, so the default crossfade shows it doubled.

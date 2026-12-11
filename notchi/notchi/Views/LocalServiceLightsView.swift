@@ -16,8 +16,8 @@ struct LocalServiceLightsView: View {
                 }
             }
             .scrollIndicators(.never)
-            .padding(.horizontal, 12)
-            .padding(.bottom, 4)
+            .padding(.horizontal, 12 * panelScale)
+            .padding(.bottom, 4 * panelScale)
         }
     }
 
@@ -31,9 +31,10 @@ struct LocalServiceLightsView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
             }
+            .frame(minHeight: 24 * panelScale)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .help(service.url.absoluteString)
         .accessibilityLabel(Text(verbatim: "\(service.name), \(Self.statusLabel(for: status))"))
     }

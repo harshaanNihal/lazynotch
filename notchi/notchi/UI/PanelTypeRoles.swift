@@ -43,13 +43,15 @@ extension View {
     }
 
     /// SF Mono 12 in Mist Ink: paths, commands, branches, file names.
-    func panelMachineText() -> some View { modifier(PanelTypeModifier(role: .machine, isNeedsYou: false)) }
+    /// `ink` overrides Mist Ink, for the needs-you ask.
+    func panelMachineText(ink: Color? = nil) -> some View { modifier(PanelTypeModifier(role: .machine, isNeedsYou: false, ink: ink)) }
 }
 
 struct PanelTypeModifier: ViewModifier {
     @Environment(\.panelScale) private var panelScale
     let role: PanelTypeRole
     let isNeedsYou: Bool
+    var ink: Color? = nil
 
     func body(content: Content) -> some View {
         let size = role.size * PanelTypography.fontScale(panelScale: panelScale)
@@ -64,7 +66,7 @@ struct PanelTypeModifier: ViewModifier {
             )
         case .kicker:
             return AnyView(base.textCase(.uppercase).foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : TerminalColors.secondaryText))
-        case .machine: return AnyView(base.foregroundStyle(TerminalColors.secondaryText))
+        case .machine: return AnyView(base.foregroundStyle(ink ?? TerminalColors.secondaryText))
         }
     }
 }

@@ -70,7 +70,6 @@ struct AskView: View {
             if isAgentLine {
                 DispatchControls()
                     .padding(.top, 4 * panelScale)
-                    .padding(.horizontal, 6)
             } else if let note = store.commandNote {
                 Text(note)
                     .panelFont(size: 10)
@@ -106,7 +105,6 @@ struct AskView: View {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 6)
     }
 
     /// Keeps a typed request as a chip. The flight is skipped when Reduce Motion or Still is on.
@@ -201,7 +199,6 @@ struct AskView: View {
                 .onSubmit(isAgentLine ? dispatch.send : store.runCustom)
 
         }
-        .padding(.horizontal, 6)
         .padding(.vertical, 6 * panelScale)
     }
 

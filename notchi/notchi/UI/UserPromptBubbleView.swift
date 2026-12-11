@@ -83,6 +83,16 @@ struct UserPromptBubbleView: View {
         .overlay(alignment: .leading) {
             Rectangle().fill(NightPalette.slateDeep).frame(width: 2).accessibilityHidden(true)
         }
+        // Sits in the 12pt the collapse width leaves free on the right.
+        .overlay(alignment: .topTrailing) {
+            if isExpanded || isTruncated {
+                Image(systemName: "chevron.right")
+                    .panelFont(size: 12, weight: .semibold)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+        }
         // lineLimit isn't animatable: the text jumps to full height while the frame animates,
         // so clip to the animating frame to keep the overflow from painting outside the row.
         .clipped()
@@ -132,6 +142,10 @@ struct UserPromptBubbleView: View {
 
     private var displayedAttributed: AttributedString? {
         promptAttributed.map { isExpanded ? $0 : collapsedPrompt($0) }
+    }
+
+    private var isTruncated: Bool {
+        promptAttributed.map { collapsedPrompt($0) != $0 } ?? false
     }
 
     private func promptText(_ attributed: AttributedString) -> Text {
