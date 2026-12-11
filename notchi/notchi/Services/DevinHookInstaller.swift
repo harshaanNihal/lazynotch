@@ -35,6 +35,10 @@ struct DevinHookInstaller {
         hooksDirectoryURL.appendingPathComponent(hookScriptName)
     }
 
+    nonisolated static var hookCommand: String {
+        HookFile.shellWord(forPath: hookScriptURL.path)
+    }
+
     @discardableResult
     nonisolated static func installIfNeeded() -> Bool {
         let fileManager = FileManager.default
@@ -52,7 +56,7 @@ struct DevinHookInstaller {
         ) else { return false }
 
         let existingData = try? Data(contentsOf: configURL)
-        guard let data = upsertConfig(from: existingData, command: HookFile.shellQuote(hookScriptURL.path)) else {
+        guard let data = upsertConfig(from: existingData, command: hookCommand) else {
             devinHookLogger.error("Left Devin config.json untouched: it is not a JSON object Notchi can safely update")
             return false
         }

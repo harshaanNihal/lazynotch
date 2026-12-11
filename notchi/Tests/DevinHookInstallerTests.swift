@@ -248,6 +248,17 @@ final class DevinHookInstallerTests: XCTestCase {
         }
     }
 
+    func testPlainPathKeepsTheBareCommandAndReinstallRewritesNothing() throws {
+        let plain = "/Users/mary/.config/devin/hooks/notchi-devin-hook.sh"
+        XCTAssertEqual(HookFile.shellWord(forPath: plain), plain)
+        let first = try XCTUnwrap(DevinHookInstaller.upsertConfig(from: nil, command: plain))
+
+        let second = try XCTUnwrap(DevinHookInstaller.upsertConfig(from: first, command: HookFile.shellWord(forPath: plain)))
+
+        XCTAssertEqual(second, first)
+        XCTAssertEqual(try Self.commands(in: Self.hooks(in: second), event: "Stop"), [plain])
+    }
+
     func testUpsertConfigUpgradesAnOldUnquotedCommandWithoutDuplicates() throws {
         let oldCommand = "/Users/Mary Ann/.config/devin/hooks/notchi-devin-hook.sh"
         let newCommand = HookFile.shellQuote(oldCommand)

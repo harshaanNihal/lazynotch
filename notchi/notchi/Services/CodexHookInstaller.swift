@@ -28,7 +28,7 @@ struct CodexHookInstaller {
     }
 
     nonisolated static var hookCommand: String {
-        HookFile.shellQuote(hookScriptURL.path)
+        HookFile.shellWord(forPath: hookScriptURL.path)
     }
 
     @discardableResult

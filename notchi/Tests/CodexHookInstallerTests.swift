@@ -407,8 +407,20 @@ final class CodexHookInstallerTests: XCTestCase {
         }
     }
 
-    func testHookCommandQuotesAPathWithSpaces() {
-        XCTAssertEqual(CodexHookInstaller.hookCommand, HookFile.shellQuote(CodexHookInstaller.hookScriptURL.path))
+    func testPlainPathKeepsTheBareCommandAndReinstallRewritesNothing() throws {
+        let plain = "/Users/mary/.codex/hooks/notchi-codex-hook.sh"
+        XCTAssertEqual(HookFile.shellWord(forPath: plain), plain)
+        let first = try XCTUnwrap(CodexHookInstaller.upsertHooksJSON(from: nil, command: plain))
+
+        let second = try XCTUnwrap(CodexHookInstaller.upsertHooksJSON(from: first, command: HookFile.shellWord(forPath: plain)))
+
+        XCTAssertEqual(second, first)
+        XCTAssertEqual(try Self.commands(in: second, event: "Stop"), [plain])
+    }
+
+    func testPathWithSpecialCharactersIsQuoted() {
+        XCTAssertEqual(HookFile.shellWord(forPath: "/Users/Mary Ann/x.sh"), "'/Users/Mary Ann/x.sh'")
+        XCTAssertEqual(HookFile.shellWord(forPath: "/Users/o'neil/x.sh"), HookFile.shellQuote("/Users/o'neil/x.sh"))
     }
 
     func testUpsertFeatureFlagAddsToDottedFeatureKeysInsteadOfASecondTable() {

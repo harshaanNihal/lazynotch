@@ -14,6 +14,12 @@ nonisolated enum HookFile {
         return Data(script.replacingOccurrences(of: bundledSocketAssignment, with: "SOCKET_PATH=\(shellQuote(socketPath))").utf8)
     }
 
+    /// The bare path when a shell reads it as one word, else quoted. Plain paths keep the exact string
+    /// older installs wrote, which Codex hashes for trust.
+    static func shellWord(forPath path: String) -> String {
+        path.range(of: #"^[A-Za-z0-9_./-]+$"#, options: .regularExpression) != nil ? path : shellQuote(path)
+    }
+
     static func shellQuote(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
