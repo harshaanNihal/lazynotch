@@ -13,24 +13,29 @@ final class NotchiStateMachine {
 
     private var sleepRetirementTimer: Task<Void, Never>?
     private var pendingSyncTasks: [ProviderSessionKey: Task<Void, Never>] = [:]
+    private var pendingSyncTokens: [ProviderSessionKey: UUID] = [:]
     private var pendingPositionMarks: [ProviderSessionKey: Task<Void, Never>] = [:]
     private var pendingSessionStartTimes: [ProviderSessionKey: Date] = [:]
     private var processMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorInterval: Duration?
     private var codexThreadMetadataRefreshTask: Task<Void, Never>?
+    private var codexThreadMetadataRefreshGeneration = 0
     private var codexCompactionSignalRefreshTask: Task<Void, Never>?
     private var codexCompactionSignalRefreshGeneration = 0
     private var lastCodexCompactionSignalRefreshAt: ContinuousClock.Instant?
     private var codexThreadMetadataImmediateRefreshKeys: Set<ProviderSessionKey> = []
     private var codexThreadMetadataAutoRefreshEnabled = true
     private var processMissCounts: [ProviderSessionKey: Int] = [:]
+    private var processStartTimes: [ProviderSessionKey: (pid: Int, start: TimeInterval)] = [:]
     private var fileWatchers: [ProviderSessionKey: (source: DispatchSourceFileSystemObject, fd: Int32)] = [:]
     struct Dependencies {
         var handleClaudeUsageResumeTrigger: (ClaudeUsageResumeTrigger) -> Void = { trigger in
             ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
         }
         var isProcessAlive: (Int) -> Bool = NotchiStateMachine.defaultProcessAlive
+        /// Process start time (seconds since epoch), or nil when it can't be read.
+        var processStartTime: (Int) -> TimeInterval? = NotchiStateMachine.defaultProcessStartTime
         var sleepRetirementAge: () -> TimeInterval? = { AppSettings.sleepRetirement.duration }
         var onCodexSessionsEnded: () -> Void = {
             Task { await CodexUsageService.shared.refreshFromAPI() }
@@ -52,6 +57,7 @@ final class NotchiStateMachine {
     private nonisolated static let codexCompactionSignalRefreshDebounce: Duration = .milliseconds(150)
     private nonisolated static let codexCompactionSignalMinRefreshInterval: Duration = .seconds(2)
     private static let processMissLimit = 2
+    private static let processStartTolerance: TimeInterval = 1
     private static let sleepRetirementCheckInterval: Duration = .seconds(60)
     private static let pendingSessionStartMaxAge: TimeInterval = 10 * 60
 
@@ -93,6 +99,10 @@ final class NotchiStateMachine {
         if isNewSession, session.isInteractive, let transcriptPath,
            ![.userPromptSubmitted, .stop, .sessionEnded].contains(event.event) {
             startFileWatcher(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
+        }
+        // Record the start time now, while the pid is surely the agent's, so later reuse is detectable.
+        if let processId = session.monitoredProcessId {
+            _ = isProcessReused(for: session, processId: processId)
         }
         refreshProcessMonitoring()
         refreshCodexThreadMetadataMonitoring()
@@ -184,6 +194,8 @@ final class NotchiStateMachine {
 
     private func scheduleFileSync(sessionKey: ProviderSessionKey, transcriptPath: String) {
         pendingSyncTasks[sessionKey]?.cancel()
+        let token = UUID()
+        pendingSyncTokens[sessionKey] = token
         pendingSyncTasks[sessionKey] = Task {
             await pendingPositionMarks[sessionKey]?.value
 
@@ -210,8 +222,15 @@ final class NotchiStateMachine {
             )
             refreshCodexThreadMetadataMonitoring()
 
-            pendingSyncTasks.removeValue(forKey: sessionKey)
+            finishFileSync(sessionKey: sessionKey, token: token)
         }
+    }
+
+    /// A cancelled task that was mid-parse must not drop the newer task's handle.
+    func finishFileSync(sessionKey: ProviderSessionKey, token: UUID) {
+        guard pendingSyncTokens[sessionKey] == token else { return }
+        pendingSyncTokens.removeValue(forKey: sessionKey)
+        pendingSyncTasks.removeValue(forKey: sessionKey)
     }
 
     private func applyReplyUsage(_ result: ParseResult, for sessionKey: ProviderSessionKey) {
@@ -311,13 +330,14 @@ final class NotchiStateMachine {
         let trackedSessions = sessionStore.sessions.values.filter { $0.monitoredProcessId != nil }
         let trackedKeys = Set(trackedSessions.map(\.sessionKey))
         processMissCounts = processMissCounts.filter { trackedKeys.contains($0.key) }
+        processStartTimes = processStartTimes.filter { trackedKeys.contains($0.key) }
 
         var endedSessions: [SessionData] = []
 
         for session in trackedSessions {
             guard let processId = session.monitoredProcessId else { continue }
 
-            if dependencies.isProcessAlive(processId) {
+            if dependencies.isProcessAlive(processId), !isProcessReused(for: session, processId: processId) {
                 processMissCounts.removeValue(forKey: session.sessionKey)
                 continue
             }
@@ -336,6 +356,17 @@ final class NotchiStateMachine {
         }
 
         refreshProcessMonitoring()
+    }
+
+    /// True only when the pid's start time was recorded earlier and now differs (the pid was reused).
+    /// Fails open: an unreadable start time never marks a process as reused.
+    private func isProcessReused(for session: SessionData, processId: Int) -> Bool {
+        guard let current = dependencies.processStartTime(processId) else { return false }
+        if let recorded = processStartTimes[session.sessionKey], recorded.pid == processId {
+            return abs(recorded.start - current) > Self.processStartTolerance
+        }
+        processStartTimes[session.sessionKey] = (processId, current)
+        return false
     }
 
     private func reconcileCodexThreadMetadata() {
@@ -362,6 +393,7 @@ final class NotchiStateMachine {
         pendingSessionStartTimes.removeValue(forKey: sessionKey)
         codexThreadMetadataImmediateRefreshKeys.remove(sessionKey)
         stopFileWatcher(sessionKey: sessionKey)
+        pendingSyncTokens.removeValue(forKey: sessionKey)
         pendingSyncTasks.removeValue(forKey: sessionKey)?.cancel()
         pendingPositionMarks.removeValue(forKey: sessionKey)?.cancel()
         SoundService.shared.clearCooldown(for: sessionKey)
@@ -449,6 +481,7 @@ final class NotchiStateMachine {
             processMonitorTask?.cancel()
             processMonitorTask = nil
             processMissCounts.removeAll()
+            processStartTimes.removeAll()
         }
     }
 
@@ -512,9 +545,16 @@ final class NotchiStateMachine {
             return
         }
 
+        codexThreadMetadataRefreshGeneration += 1
+        let generation = codexThreadMetadataRefreshGeneration
         codexThreadMetadataRefreshTask = Task { [weak self] in
             guard let self else { return }
-            defer { self.codexThreadMetadataRefreshTask = nil }
+            // A cancelled older task finishing late must not clear a newer task's handle.
+            defer {
+                if self.codexThreadMetadataRefreshGeneration == generation {
+                    self.codexThreadMetadataRefreshTask = nil
+                }
+            }
 
             let compactionRequests = self.sessionStore.codexCompactionSignalRequests()
             if !compactionRequests.isEmpty {
@@ -598,6 +638,14 @@ final class NotchiStateMachine {
         codexCompactionSignalRefreshTask = nil
     }
 
+    private nonisolated static func defaultProcessStartTime(_ processId: Int) -> TimeInterval? {
+        guard processId > 0, processId <= Int(Int32.max) else { return nil }
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid_t(processId), PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
+    }
+
     private nonisolated static func defaultProcessAlive(_ processId: Int) -> Bool {
         guard processId > 0, processId <= Int(Int32.max) else { return false }
 
@@ -623,7 +671,20 @@ final class NotchiStateMachine {
         codexThreadMetadataImmediateRefreshKeys.removeAll()
         codexThreadMetadataAutoRefreshEnabled = true
         processMissCounts.removeAll()
+        processStartTimes.removeAll()
+        pendingSyncTasks.values.forEach { $0.cancel() }
+        pendingSyncTasks.removeAll()
+        pendingSyncTokens.removeAll()
         pendingSessionStartTimes.removeAll()
+    }
+
+    func scheduleFileSyncForTesting(sessionKey: ProviderSessionKey, transcriptPath: String) -> UUID? {
+        scheduleFileSync(sessionKey: sessionKey, transcriptPath: transcriptPath)
+        return pendingSyncTokens[sessionKey]
+    }
+
+    func hasPendingFileSyncForTesting(_ sessionKey: ProviderSessionKey) -> Bool {
+        pendingSyncTasks[sessionKey] != nil
     }
 
     func reconcileProcessLivenessForTesting() {

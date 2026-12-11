@@ -973,4 +973,88 @@ final class NotchiStateMachineTests: XCTestCase {
             lastAssistantMessage: lastAssistantMessage
         )
     }
+
+    func testStaleFileSyncCompletionKeepsNewerPendingSync() {
+        let stateMachine = NotchiStateMachine.shared
+        let key = ProviderSessionKey(provider: .claude, rawSessionId: "sync-\(UUID().uuidString)")
+
+        let older = stateMachine.scheduleFileSyncForTesting(sessionKey: key, transcriptPath: "/nonexistent/a.jsonl")
+        let newer = stateMachine.scheduleFileSyncForTesting(sessionKey: key, transcriptPath: "/nonexistent/a.jsonl")
+        XCTAssertNotEqual(older, newer)
+
+        // The cancelled older task finishing late must not drop the newer handle.
+        stateMachine.finishFileSync(sessionKey: key, token: older!)
+        XCTAssertTrue(stateMachine.hasPendingFileSyncForTesting(key))
+
+        stateMachine.finishFileSync(sessionKey: key, token: newer!)
+        XCTAssertFalse(stateMachine.hasPendingFileSyncForTesting(key))
+    }
+
+    private func startClaudeSession(pid: Int) -> ProviderSessionKey {
+        let sessionId = "pid-reuse-\(UUID().uuidString)"
+        NotchiStateMachine.shared.handleEvent(HookEvent(
+            rawSessionId: sessionId,
+            transcriptPath: nil,
+            cwd: "/tmp",
+            event: .userPromptSubmitted,
+            status: "processing",
+            userPrompt: "hello",
+            interactive: true,
+            claudeProcessId: pid
+        ))
+        return ProviderSessionKey(provider: .claude, rawSessionId: sessionId)
+    }
+
+    func testReusedPidEndsSessionWhenStartTimeChanges() {
+        let stateMachine = NotchiStateMachine.shared
+        var startTime: TimeInterval? = 1_000
+        stateMachine.dependencies.isProcessAlive = { _ in true }
+        stateMachine.dependencies.processStartTime = { _ in startTime }
+        let key = startClaudeSession(pid: 4242)
+
+        stateMachine.reconcileProcessLivenessForTesting()
+        XCTAssertNotNil(SessionStore.shared.session(for: key))
+
+        startTime = 2_000 // same pid, different process
+        stateMachine.reconcileProcessLivenessForTesting()
+        XCTAssertNotNil(SessionStore.shared.session(for: key))
+        stateMachine.reconcileProcessLivenessForTesting()
+        XCTAssertNil(SessionStore.shared.session(for: key))
+    }
+
+    func testSameStartTimeKeepsLiveSession() {
+        let stateMachine = NotchiStateMachine.shared
+        stateMachine.dependencies.isProcessAlive = { _ in true }
+        stateMachine.dependencies.processStartTime = { _ in 1_000.4 }
+        let key = startClaudeSession(pid: 4243)
+
+        for _ in 0..<4 { stateMachine.reconcileProcessLivenessForTesting() }
+        XCTAssertNotNil(SessionStore.shared.session(for: key))
+    }
+
+    func testUnreadableStartTimeFailsOpen() {
+        let stateMachine = NotchiStateMachine.shared
+        var startTime: TimeInterval? = 1_000
+        stateMachine.dependencies.isProcessAlive = { _ in true }
+        stateMachine.dependencies.processStartTime = { _ in startTime }
+        let key = startClaudeSession(pid: 4244)
+        stateMachine.reconcileProcessLivenessForTesting()
+
+        startTime = nil
+        for _ in 0..<4 { stateMachine.reconcileProcessLivenessForTesting() }
+        XCTAssertNotNil(SessionStore.shared.session(for: key))
+    }
+
+    func testStartTimeFirstReadableLaterIsRecordedNotJudged() {
+        let stateMachine = NotchiStateMachine.shared
+        var startTime: TimeInterval? = nil
+        stateMachine.dependencies.isProcessAlive = { _ in true }
+        stateMachine.dependencies.processStartTime = { _ in startTime }
+        let key = startClaudeSession(pid: 4245)
+
+        stateMachine.reconcileProcessLivenessForTesting()
+        startTime = 5_000
+        for _ in 0..<4 { stateMachine.reconcileProcessLivenessForTesting() }
+        XCTAssertNotNil(SessionStore.shared.session(for: key))
+    }
 }

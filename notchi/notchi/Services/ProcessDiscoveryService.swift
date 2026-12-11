@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import AppKit
 import Observation
 
 enum ClaudeConfigEnv: Equatable, Sendable {
@@ -61,6 +62,11 @@ final class ProcessDiscoveryService {
     }()
 
     private var pollTask: Task<Void, Never>?
+    private var displaySleepObservers: [NSObjectProtocol] = []
+    /// True between screensDidSleep and screensDidWake; the poll loop skips scans meanwhile.
+    private(set) var isPausedForDisplaySleep = false
+    private(set) var isScanning = false
+    private(set) var scansStarted = 0
     private var previousCPUTimes: [pid_t: Double] = [:]
     private var lastScanDate: Date?
     private var transcriptCache: [String: CachedTranscriptTail] = [:]
@@ -78,9 +84,19 @@ final class ProcessDiscoveryService {
         }
         guard pollTask == nil else { return }
 
+        let center = NSWorkspace.shared.notificationCenter
+        displaySleepObservers = [
+            (NSWorkspace.screensDidSleepNotification, true),
+            (NSWorkspace.screensDidWakeNotification, false),
+        ].map { name, asleep in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.isPausedForDisplaySleep = asleep }
+            }
+        }
+
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.scanOnce()
+                if self?.isPausedForDisplaySleep == false { await self?.scanOnce() }
                 try? await Task.sleep(for: .seconds(Self.scanInterval))
             }
         }
@@ -89,6 +105,9 @@ final class ProcessDiscoveryService {
     func stop() {
         pollTask?.cancel()
         pollTask = nil
+        displaySleepObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+        displaySleepObservers = []
+        isPausedForDisplaySleep = false
         previousCPUTimes = [:]
         lastScanDate = nil
         transcriptCache = [:]
@@ -118,6 +137,11 @@ final class ProcessDiscoveryService {
     }
 
     private func scanOnce() async {
+        // A scan already in flight owns previousCPUTimes/lastScanDate; the next poll picks up any change.
+        guard !isScanning else { return }
+        isScanning = true
+        scansStarted += 1
+        defer { isScanning = false }
         let now = Date()
         let interval = lastScanDate.map { now.timeIntervalSince($0) } ?? Self.scanInterval
         let prevCPU = previousCPUTimes
