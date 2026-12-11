@@ -55,8 +55,35 @@ struct AgendaEar<Fallback: View>: View {
         return ceil(digits) + (withGlyph ? 10 : 0)
     }
 
+    /// Seconds only matter while a focus timer runs (or just finished) or a meeting is near; otherwise a minute is plenty.
+    static func tickInterval(focusActive: Bool, eventStarts: [Date], now: Date) -> TimeInterval {
+        let meetingNear = eventStarts.contains { $0 > now && $0.timeIntervalSince(now) <= 3600 }
+        return focusActive || meetingNear ? 1 : 60
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        // The outer minute clock re-picks the inner rate, so a meeting entering the hour switches to per-second ticks.
+        TimelineView(.everyMinute) { outer in
+            let timer = FocusTimer.shared
+            let focusActive: Bool = {
+                if case .running = timer.phase { return true }
+                return timer.lastFocusCompletedAt.map { outer.date.timeIntervalSince($0) < 2 * AgendaEarContent.focusDoneDuration } ?? false
+            }()
+            let interval = Self.tickInterval(
+                focusActive: focusActive, eventStarts: PlannerStore.shared.events.map(\.start), now: outer.date)
+            content(every: interval, from: outer.date)
+        }
+        .task {
+            // Keeps "next meeting" current while the panel stays closed.
+            while !Task.isCancelled {
+                await PlannerStore.shared.reloadInBackground()
+                try? await Task.sleep(for: .seconds(300))
+            }
+        }
+    }
+
+    private func content(every interval: TimeInterval, from start: Date) -> some View {
+        TimelineView(.periodic(from: start, by: interval)) { context in
             let timer = FocusTimer.shared
             let content = AgendaEarContent.resolve(
                 focusPhase: timer.phase,
@@ -116,13 +143,6 @@ struct AgendaEar<Fallback: View>: View {
             .onAppear { NotchPanelManager.shared.setAgendaGrowth(growth) }
             .onChange(of: growth) { _, new in NotchPanelManager.shared.setAgendaGrowth(new) }
             .onDisappear { NotchPanelManager.shared.setAgendaGrowth(0) }
-        }
-        .task {
-            // Keeps "next meeting" current while the panel stays closed.
-            while !Task.isCancelled {
-                await PlannerStore.shared.reloadInBackground()
-                try? await Task.sleep(for: .seconds(300))
-            }
         }
     }
 
