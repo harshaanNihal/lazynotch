@@ -71,14 +71,15 @@ final class CostHistoryStore {
         self.init(windowDays: windowDays, calendar: calendar, provider: provider, pricingCatalog: pricing,
                   pricingClock: pricingClock, ledgerURL: resolvedLedgerURL, legacyLedgerURL: legacyLedgerURL) { now in
             await Task.detached(priority: .utility) {
-                let sig = pricing.signature()
                 let timeZoneID = calendar.timeZone.identifier
                 let (latest, saved) = caches.withLock { $0 } ?? {
                     let loaded = CostUsageCacheStore.load(url: cacheURL)
                     return (loaded, loaded)
                 }()
-                var scanned = scan(latest.reconciled(withPricingSignature: sig, timeZoneIdentifier: timeZoneID), now)
-                scanned.pricingSignature = sig
+                // Only the models the cache holds are signed, so a price change to one nobody used keeps the cache.
+                let reconciledSig = pricing.signature(forModels: latest.modelNames)
+                var scanned = scan(latest.reconciled(withPricingSignature: reconciledSig, timeZoneIdentifier: timeZoneID), now)
+                scanned.pricingSignature = pricing.signature(forModels: scanned.modelNames)
                 scanned.timeZoneIdentifier = timeZoneID
                 let updated = scanned
                 let isSaved = updated == saved || CostUsageCacheStore.save(updated, to: cacheURL)
