@@ -16,12 +16,22 @@ struct PlannerFocusView: View {
         let timelineInterval: TimeInterval = motionOff ? 1.0 : 0.1
 
         VStack(spacing: 4 * panelScale) {
-            kindPicker
+            DayMasthead {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Session").panelKicker()
+                    PanelHeadline(String(localized: "Focus"))
+                }
+            }
 
-            lengthPicker
-                .opacity(isIdle && timer.selectedKind == .focus ? 1 : 0)
-                .disabled(!(isIdle && timer.selectedKind == .focus))
-                .accessibilityHidden(!(isIdle && timer.selectedKind == .focus))
+            HStack(spacing: 14 * panelScale) {
+                kindPicker
+                Spacer(minLength: 0)
+                lengthPicker
+                    .opacity(isIdle && timer.selectedKind == .focus ? 1 : 0)
+                    .disabled(!(isIdle && timer.selectedKind == .focus))
+                    .accessibilityHidden(!(isIdle && timer.selectedKind == .focus))
+            }
+            .padding(.horizontal, 6)
 
             TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning)) { context in
                 let remaining = timer.remaining(at: context.date)
