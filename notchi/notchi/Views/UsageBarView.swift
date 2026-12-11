@@ -152,6 +152,11 @@ struct UsageBarView: View {
             && recoveryAction == .none
     }
 
+    /// Nothing to draw yet: no quota, nothing loading, no error. An empty track would only suggest 0%.
+    var hasNoUsageYet: Bool {
+        !compact && usage == nil && !isLoading && error == nil && !showsUnlimitedCredits
+    }
+
     func resetLabelText(for resetTime: String) -> String {
         if let resetLabelPrefix {
             return String(localized: "\(resetLabelPrefix) resets in \(resetTime)")
@@ -241,7 +246,7 @@ struct UsageBarView: View {
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                 } else {
-                    Text(label)
+                    Text(hasNoUsageYet ? String(localized: "\(label) shows after its first reply") : label)
                         .panelFont(size: 11, weight: .medium)
                         .foregroundColor(TerminalColors.secondaryText)
                 }
@@ -283,7 +288,7 @@ struct UsageBarView: View {
                 }
             }
 
-            if !showsUnlimitedCredits {
+            if !showsUnlimitedCredits, !hasNoUsageYet {
                 progressBar
             }
         }

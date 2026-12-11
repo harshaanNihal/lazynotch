@@ -32,6 +32,7 @@ struct ApproveAllSafeButton: View {
                     let approved = sessionStore.approveAllSafePermissionRequests()
                     if approved > 0 {
                         HapticService.shared.playNavigationTap()
+                        AccessibilityNotification.Announcement(String(localized: "Approved \(approved) read-only requests")).post()
                     }
                 }
             )
