@@ -23,18 +23,28 @@ APP=$ROOT/build/Build/Products/Debug/notchi.app
 [[ -n $OUT ]] || OUT=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/design/shots
 [[ -d $APP ]] || { echo "missing $APP (build the Debug app first)" >&2; exit 1; }
 
+# Regions in points: the notch with its ears and glow, and the open panel down to its footer.
+COLLAPSED=-R356,0,800,110
+PANEL=-R456,0,600,600
+
+# One capture at a time across sessions: the screen and the app are shared.
+LOCK=/private/tmp/notchfly-capture.lock
+while ! mkdir "$LOCK" 2>/dev/null; do echo "waiting for capture lock held by: $(cat "$LOCK/owner" 2>/dev/null)" >&2; sleep 10; done
+echo "shots.sh pid $$" > "$LOCK/owner"
+
 BACKUP=$(mktemp -t notchdeck-shots-defaults)
 LIST=$(mktemp -t notchdeck-shots-list)
 defaults export com.ruban.notchi "$BACKUP"
 
 cleanup() {
   trap - EXIT INT TERM
-  pkill -f "Debug/notchi.app/Contents/MacOS"; sleep 1
+  pkill -f "$APP/Contents/MacOS"; sleep 1
   if [[ -s $BACKUP ]]; then defaults import com.ruban.notchi "$BACKUP"; fi
   rm -f "$BACKUP"
   finish_manifest
   rm -f "$LIST"
   open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchfly.app
+  rm -rf "$LOCK"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -52,7 +62,7 @@ want() {
 
 # launch [KEY=VALUE...]: quit any Debug copy, open a fresh one with that env, let it settle (SETTLE, default 5 s).
 launch() {
-  pkill -f "Debug/notchi.app/Contents/MacOS"; sleep 1.5
+  pkill -f "$APP/Contents/MacOS"; sleep 1.5
   local -a envs=(--env "CLAUDE_CONFIG_DIR=$HOME/.claude-personal")
   local kv
   for kv in "$@"; do envs+=(--env "$kv"); done
@@ -92,7 +102,7 @@ collapsed_shots() {
     fire "$st" 1
     if (( n > 1 )); then fire working $((n - 1)) 2; fi
     sleep 1.2
-    shot "$dir/collapsed-$st-$n.png" -R0,0,1512,420
+    shot "$dir/collapsed-$st-$n.png" $COLLAPSED
     fire end 5; sleep 0.8
   done
 }
@@ -111,7 +121,7 @@ panel_shot() {
   launch "${TA[@]}" NOTCHDECK_OPEN=$route "${extra[@]}"
   fire working 1 1; fire waiting 1 2; fire done 1 3
   sleep 3
-  shot "$dir/panel-$route.png" -R456,0,600,520
+  shot "$dir/panel-$route.png" $PANEL
   fire end 5
 }
 
@@ -133,12 +143,12 @@ done
 if want night setup; then
   theme_args night ""
   SETTLE=7 launch "${TA[@]}" NOTCHDECK_SETUP=1
-  shot night/setup.png -R456,0,600,520
+  shot night/setup.png $PANEL
 fi
 if want night island; then
   theme_args night ""
   launch "${TA[@]}" NOTCHDECK_ISLAND=1 NOTCHDECK_MEDIA_SAMPLE=1
-  shot night/island.png -R0,0,1512,420
+  shot night/island.png -R356,0,800,220
 fi
 if want night glow-needsyou; then
   theme_args night ""
