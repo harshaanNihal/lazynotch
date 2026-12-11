@@ -136,7 +136,11 @@ actor ConversationParser {
         if fileSize < cursor.offset {
             cursor = TranscriptCursor(searchedExtendedWindow: cursor.searchedExtendedWindow)
         }
-        let currentOffset = cursor.offset
+        // A first read only needs the latest replies, so skip a long history.
+        var currentOffset = cursors[stateKey] == nil && fileSize > Self.positionMarkTailBytes
+            ? fileSize - Self.positionMarkTailBytes
+            : cursor.offset
+        let startsMidFile = currentOffset > cursor.offset
 
         if fileSize == currentOffset {
             return Self.emptyResult
@@ -149,8 +153,14 @@ actor ConversationParser {
         }
 
         // Writers can flush one JSONL line across several writes, so leave an unterminated tail for the next read.
-        guard let newData = try? fileHandle.readToEnd(),
-              let lastNewline = newData.lastIndex(of: Self.newline) else {
+        guard var newData = try? fileHandle.readToEnd() else { return Self.emptyResult }
+        if startsMidFile {
+            // The first line of a tail read is cut off.
+            guard let firstNewline = newData.firstIndex(of: Self.newline) else { return Self.emptyResult }
+            currentOffset += UInt64(newData.distance(from: newData.startIndex, to: firstNewline) + 1)
+            newData = newData[newData.index(after: firstNewline)...]
+        }
+        guard let lastNewline = newData.lastIndex(of: Self.newline) else {
             return Self.emptyResult
         }
         let completeData = newData[newData.startIndex...lastNewline]
