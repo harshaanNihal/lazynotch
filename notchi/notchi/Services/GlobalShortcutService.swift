@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import Foundation
 import Observation
@@ -46,6 +47,7 @@ final class GlobalShortcutService {
     private var eventHandlerRef: EventHandlerRef?
     private var settingsObserver: NSObjectProtocol?
     private var collapseObserver: NSObjectProtocol?
+    private var activationObserver: NSObjectProtocol?
     private var lastAttemptedShortcuts: [Hotkey: GlobalShortcut] = [:]
     private var isShortcutSuspended = false
 
@@ -134,6 +136,17 @@ final class GlobalShortcutService {
             }
         }
 
+        // A shortcut another app held at launch may be free by now, so retry failed ones on activation.
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak service = self] in
+                service?.reloadShortcutIfNeeded()
+            }
+        }
+
         collapseObserver = NotificationCenter.default.addObserver(
             forName: .notchiPanelExpansionDidChange,
             object: nil,
@@ -165,6 +178,10 @@ final class GlobalShortcutService {
             NotificationCenter.default.removeObserver(collapseObserver)
             self.collapseObserver = nil
         }
+        if let activationObserver {
+            NotificationCenter.default.removeObserver(activationObserver)
+            self.activationObserver = nil
+        }
     }
 
     /// Unregisters every shortcut, so recording a new one in Settings can't trigger any of them.
@@ -190,7 +207,6 @@ final class GlobalShortcutService {
     private func registerShortcuts() {
         for hotkey in Hotkey.allCases {
             let shortcut = hotkey.shortcut
-            lastAttemptedShortcuts[hotkey] = shortcut
             var registeredHotKeyRef: EventHotKeyRef?
             let registerStatus = RegisterEventHotKey(
                 shortcut.keyCode,
@@ -201,10 +217,12 @@ final class GlobalShortcutService {
                 &registeredHotKeyRef
             )
             guard registerStatus == noErr, let registeredHotKeyRef else {
+                // Not recorded as attempted, so the next settings change or activation retries it.
                 globalShortcutLogger.error("Failed to register \(String(describing: hotkey), privacy: .public) shortcut: \(registerStatus)")
                 continue
             }
             hotKeyRefs[hotkey] = registeredHotKeyRef
+            lastAttemptedShortcuts[hotkey] = shortcut
         }
     }
 
