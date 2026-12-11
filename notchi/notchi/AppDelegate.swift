@@ -295,7 +295,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func repositionWindow() {
         MainActor.assumeIsolated {
-            guard let panel = notchPanel else { return }
+            // A panel that had no screen at launch is created once one connects.
+            guard let panel = notchPanel else { setupNotchWindow(); return }
             ScreenSelector.shared.refreshScreens()
             guard let screen = ScreenSelector.shared.selectedScreen else { return }
 
