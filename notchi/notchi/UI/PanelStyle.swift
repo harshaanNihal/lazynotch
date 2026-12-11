@@ -17,6 +17,8 @@ enum NotchConstants {
 
     /// The closed notch's corner radii: top corners meet the menu bar, bottom ones round the black band.
     static let closedCornerRadii = (top: CGFloat(6), bottom: CGFloat(14))
+    /// The open panel's and the island's corner radii.
+    static let openedCornerRadii = (top: CGFloat(19), bottom: CGFloat(24))
 
     /// An ear icon's offset from the notch's centre: a quarter of the ear plus the closed shape's top radius.
     static func earIconOffset(sideWidth: CGFloat) -> CGFloat {

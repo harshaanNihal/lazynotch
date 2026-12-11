@@ -178,6 +178,35 @@ final class EdgeGlowTests: XCTestCase {
         XCTAssertEqual(EdgeGlowController.drawnBand(rect, compact: true), rect)
     }
 
+    func testOpenBandIsNilClosedAndMatchesThePanelsLayoutOpen() throws {
+        XCTAssertNil(EdgeGlowController.openBand(.closed, notchHeight: 32, scale: 1))
+        let full = try XCTUnwrap(EdgeGlowController.openBand(.full, notchHeight: 32, scale: 1))
+        XCTAssertEqual(full.width, NotchConstants.expandedPanelContentWidth + 38, accuracy: 0.01)
+        XCTAssertEqual(full.height, 32 + NotchConstants.expandedContentHeight(notchHeight: 32) + 12, accuracy: 0.01)
+        let window = NotchConstants.panelSize(scale: 1)
+        XCTAssertLessThanOrEqual(full.width, window.width)
+        XCTAssertLessThanOrEqual(full.height, window.height)
+        let scaled = try XCTUnwrap(EdgeGlowController.openBand(.full, notchHeight: 32, scale: 1.25))
+        XCTAssertGreaterThan(scaled.width, full.width)
+        XCTAssertLessThanOrEqual(scaled.height, NotchConstants.panelSize(scale: 1.25).height)
+        XCTAssertEqual(EdgeGlowController.openBand(.island, notchHeight: 32, scale: 1), IslandPlayerLayout.size(notchHeight: 32, scale: 1))
+    }
+
+    func testGlowHugsTheOpenPanelsEdges() throws {
+        let size = try XCTUnwrap(EdgeGlowController.openBand(.full, notchHeight: 32, scale: 1))
+        let rect = CGRect(x: 700 - size.width / 2, y: 900 - size.height, width: size.width, height: size.height)
+        let radii = NotchConstants.openedCornerRadii
+        let halves = EdgeGlowGeometry.closedShapeHalves(rect, shape: NotchShape(topCornerRadius: radii.top, bottomCornerRadius: radii.bottom))
+        // Starts mid-way along the panel's lower edge, which is its lowest point.
+        XCTAssertEqual(halves[0].first!.x, rect.midX, accuracy: 0.01)
+        XCTAssertEqual(halves[0].map(\.y).min()!, rect.minY, accuracy: 0.01)
+        // Runs up both straight sides (inset by the top radius, as drawn) to the top edge, then out along it.
+        XCTAssertEqual(halves[0].map(\.x).max()!, rect.maxX + EdgeGlowGeometry.notchReach, accuracy: 0.01)
+        XCTAssertEqual(halves[1].map(\.x).min()!, rect.minX - EdgeGlowGeometry.notchReach, accuracy: 0.01)
+        XCTAssertTrue(halves[0].contains { abs($0.x - (rect.maxX - radii.top)) < 0.01 && abs($0.y - (rect.maxY - radii.top)) < 0.5 })
+        XCTAssertTrue(halves.joined().allSatisfy { $0.y >= rect.minY - 0.01 && $0.y <= rect.maxY + 0.01 })
+    }
+
     func testClosedShapeRunsBottomOutAtTheSystemBandsBottomEdge() {
         let curve = CGMutablePath()
         curve.move(to: CGPoint(x: 0, y: 0))

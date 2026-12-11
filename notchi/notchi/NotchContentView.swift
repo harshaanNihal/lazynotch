@@ -1,7 +1,7 @@
 import SwiftUI
 
 private let cornerRadiusInsets = (
-    opened: (top: CGFloat(19), bottom: CGFloat(24)),
+    opened: NotchConstants.openedCornerRadii,
     closed: NotchConstants.closedCornerRadii
 )
 
