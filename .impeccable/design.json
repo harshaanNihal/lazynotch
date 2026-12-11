@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T12:00:00+00:00",
+  "generatedAt": "2026-12-11T17:35:08+00:00",
   "title": "Design System: Notchfly",
   "extensions": {
     "colorMeta": {
@@ -183,12 +183,42 @@
           "#c8cbdc",
           "#eceef4"
         ]
+      },
+      "glacier": {
+        "role": "tertiary",
+        "displayName": "Glacier",
+        "canonical": "#8fbeff",
+        "tonalRamp": [
+          "#00204c",
+          "#003680",
+          "#004bb2",
+          "#0060e6",
+          "#1a7aff",
+          "#5ca0ff",
+          "#a3caff",
+          "#ebf1fa"
+        ]
+      },
+      "daylight-link": {
+        "role": "neutral",
+        "displayName": "Daylight Link Teal",
+        "canonical": "#0b6572",
+        "tonalRamp": [
+          "#073e46",
+          "#0b6774",
+          "#1090a3",
+          "#14b9d1",
+          "#2ed3eb",
+          "#6ae0f1",
+          "#abedf7",
+          "#ecf7f9"
+        ]
       }
     },
     "typographyMeta": {
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page headlines only: New York semibold 20, Moon Ink, amber only while agents need you."
+        "purpose": "Page headlines only: New York semibold 20, Moon Ink, amber only while agents need you; Lab and Neo Mirai follow their pack's face."
       },
       "machine": {
         "displayName": "Machine",
@@ -217,6 +247,10 @@
       "caption": {
         "displayName": "Caption",
         "purpose": "Creature status line with tabular numerals."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Hero figure (Usage percentage, Focus clock): New York semibold 34, tabular; panelFigure keeps it New York in every pack."
       }
     },
     "shadows": [
@@ -244,13 +278,18 @@
       },
       {
         "name": "bob-needs-you",
-        "value": "sine 1.2s, 2.5pt at 22pt (scales with size)",
+        "value": "sine 1.2s, 2.5pt at 22pt (scales with size); calm 1.8pt on 1.8s; Still none",
         "purpose": "Needs-you creature floats."
       },
       {
         "name": "breathe-idle",
         "value": "sine 5s, glow 12%-24%",
         "purpose": "Resting creature."
+      },
+      {
+        "name": "long-wait-hold",
+        "value": "after 300s (BlockedArc.span): no bob, glow steady at 85%",
+        "purpose": "A long wait stops breathing so the arc and amber carry it."
       },
       {
         "name": "blink",
@@ -281,6 +320,11 @@
         "name": "reduce-motion",
         "value": "static pose",
         "purpose": "Reduce Motion or paused animation holds every creature still; asleep is always still."
+      },
+      {
+        "name": "focus-ring",
+        "value": "2pt strokeBorder, 6pt continuous corners; panel ink, or bandInk on the black band",
+        "purpose": "Keyboard focus on every PressableButtonStyle control; hover brightens 5%, press 3.5%."
       }
     ],
     "breakpoints": []
@@ -298,9 +342,9 @@
       "name": "Text Action",
       "kind": "button",
       "refersTo": "text-action",
-      "description": "The one action: semibold text, no fill, underline on hover, keyboard-focus underline, optional machine: SF Mono; roles normal, quiet, alive, destructive, needs-you. PanelPillButton and CapsuleButton are deleted.",
+      "description": "The one action: semibold text, no fill, underline on hover, shared 2pt keyboard focus ring (bandInk on the black band), optional machine: SF Mono; roles normal, quiet, alive, destructive, needs-you. PanelPillButton and CapsuleButton are deleted.",
       "html": "<div class=\"ds-acts\"><button class=\"ds-act\">Open</button><button class=\"ds-act ds-quiet\">Later</button><button class=\"ds-act ds-alive\">Allow</button><button class=\"ds-act ds-bad\">Remove all hooks</button></div>",
-      "css": ".ds-acts{display:flex;gap:16px;padding:12px;background:#0a0d1a} .ds-act{background:none;border:none;padding:5px 4px;font:600 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#e6e8f2;cursor:pointer} .ds-act:hover,.ds-act:focus-visible{text-decoration:underline;outline:none} .ds-quiet{color:#9ea6c7} .ds-quiet:hover{color:#e6e8f2} .ds-alive{color:#e9f7a1} .ds-bad{color:#ff4d4d}"
+      "css": ".ds-acts{display:flex;gap:16px;padding:12px;background:#0a0d1a} .ds-act{background:none;border:none;padding:5px 4px;font:600 12px 'SF Pro Rounded', ui-rounded, -apple-system, system-ui, sans-serif;color:#e6e8f2;cursor:pointer} .ds-act:hover{text-decoration:underline;filter:brightness(1.05)} .ds-act:focus-visible{outline:2px solid #e6e8f2;outline-offset:0;border-radius:6px} .ds-quiet{color:#9ea6c7} .ds-quiet:hover{color:#e6e8f2} .ds-alive{color:#e9f7a1} .ds-bad{color:#ff4d4d}"
     },
     {
       "name": "Masthead Type",
@@ -345,18 +389,23 @@
   ],
   "narrative": {
     "northStar": "The Firefly Jar",
-    "overview": "Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.\n\nThe system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the chrome type is SF Pro Rounded, so it shares the creatures' soft silhouette; each page gets a New York headline and machine text sets in SF Mono. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.",
+    "overview": "Your agents are a small flock of your own creatures living in the notch at night. The hardware notch continues as a pure black band, then the panel falls into a deep blue night field. Against that dark, state is carried by light: a creature glows lime and breathes while it works, dims and closes its eyes when it rests, and turns amber, grows, rises and bobs when it needs you. The grey-card-plus-status-dot list this category defaults to is not used here; the creature's glow, posture and eyes are the status.\n\nThe system is calm by default and spends attention on one thing only. Text is tinted toward the night (moon and mist inks, never neutral grey), surfaces separate by tone rather than borders, and the chrome type is SF Pro Rounded, so it shares the creatures' soft silhouette; each page gets a New York headline (Lab and Neo Mirai set it in their own face) and machine text sets in SF Mono. Density is that of a glance surface: a 450pt panel, 10 to 13pt type, short rows.",
     "keyCharacteristics": [
       "Pure black band under the notch fading into a night-blue field.",
       "One creature per agent session; mood is colour, glow, eyes and height.",
       "Lime means alive, amber means needs you, slate means resting or done.",
-      "Rounded for UI, New York for page headlines, SF Mono for machine text; tabular numerals for times and costs.",
+      "Rounded for UI, New York for page headlines, SF Mono for machine text; tabular numerals for times and costs (a pack's data face, Azeret Mono in Neo Mirai, where it has one).",
       "Depth is glow, not elevation."
     ],
     "rules": [
       {
         "name": "The One Amber Rule",
-        "body": "Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue.",
+        "body": "Amber means exactly one thing: an agent needs you. No warning, mode, setting or progress state may borrow it or a near-amber hue. Needs-you is #ffb454 in every pack (Daylight keeps that fill and darkens only its text ink, to #8c5902), and Customize refuses any status colour pick within 25 degrees of it (`hueClashDegrees`).",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Tone Rule",
+        "body": "Every pack re-tunes its secondary text tones (modes, git, chips, links) for its own ground: a share of the pack's ink is mixed in, then each tone is lifted, or deepened on a light pack, until it holds 4.5:1 on both the ground and the well (`tunedSecondaryTones`, `minimumTextContrast`). Daylight's link is dark teal #0b6572 (daylight-link). The Glacier accent is #8fbeff (glacier), 26 degrees clear of Antigravity teal.",
         "section": "colors"
       },
       {
@@ -370,29 +419,34 @@
         "section": "colors"
       },
       {
+        "name": "The Needs-You Headline Rule",
+        "body": "The Fleet headline is Needs-You Amber only while agents need you (`headlineNeedsYou`); otherwise it is Moon Ink. Kickers follow the same switch.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lowercase Duration Rule",
+        "body": "Durations stay lowercase inside kickers (\"0m\", \"13h\", \"6d ago\"), so a unit never reads as millions or months. Set the word part in the kicker and the duration as `PanelKickerLine` detail.",
+        "section": "typography"
+      },
+      {
         "name": "The Tabular Time Rule",
         "body": "Any time, duration, count or cost uses monospaced digits so values do not jitter as they tick.",
         "section": "typography"
       },
       {
         "name": "The Offset Glow Rule",
-        "body": "Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome.",
+        "body": "Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms Firefly Lime from beneath (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel. Like every motion it is also skipped under the Still motion style, and in packs whose glow is off.",
         "section": "elevation"
       },
       {
         "name": "The Length Is Time Rule",
-        "body": "A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%.",
+        "body": "A small capsule on the baseline under each creature grows from 8 to 38pt over a session's first two hours, in its mood colour at 35%. Its length always means time. When the agent keeps a todo list and every step can have at least 2pt, the capsule splits into one segment per step at the same total length: done steps solid, steps still to come a 1pt line, and the current step breathing with the working creature (held still under Reduce Motion and Still).",
         "section": "elevation"
       },
       {
-        "name": "The Needs-You Headline Rule",
-        "body": "The Fleet headline is Needs-You Amber only while agents need you; otherwise Moon Ink.",
-        "section": "typography"
-      },
-      {
-        "name": "The Lowercase Duration Rule",
-        "body": "Durations stay lowercase inside kickers (\"0m\", \"13h\", \"6d ago\"), so a unit never reads as millions or months.",
-        "section": "typography"
+        "name": "The Shared Focus Ring Rule",
+        "body": "Every button, text action and tab uses `PressableButtonStyle`, which draws keyboard focus as a 2pt ring (6pt continuous corners) in the panel's primary ink. On the black band the ring takes the band's own ink (`bandInk`, through the `onBand` environment value), so it stays visible in Daylight, whose panel ink is dark. A new control that skips the style has no focus ring and is wrong.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -400,18 +454,21 @@
       "Do keep the top of every notch surface pure black (#000000) and let the night field start below it.",
       "Do use Firefly Lime for anything alive or running and slate for anything resting or finished.",
       "Do use rounded for UI, serif for headlines, mono for machine text, with tabular numerals for times, counts and costs.",
+      "Do separate content by space and kickers, and draw every action as `PanelTextAction`; keep every hit target at 24pt or more.",
+      "Do keep a kicker only when it carries data: the Day dateline, Session meta and the Usage window. The owner waived the \"kicker above a heading\" ban for these (2026-12).",
       "Do hold creatures still under Reduce Motion.",
-      "Do separate content by space and kickers, and draw every action as PanelTextAction; keep every hit target at 24pt or more.",
-      "Do keep a kicker only when it carries data: the Day dateline, Session meta and the Usage window. The owner waived the \"kicker above a heading\" ban for these (2026-12)."
+      "Do give every button `PressableButtonStyle` so it has the shared focus ring and hover feedback, and set SF Symbols with `panelIcon` and tabular text with `panelFont(..., tabular: true)` or `panelFigure`.",
+      "Do use `ThemePalette.usageCriticalPercent` (90) for every red usage state."
     ],
     "donts": [
       "Don't use amber, or any near-amber, for anything other than an agent that needs you.",
       "Don't draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.",
       "Don't use pure white or neutral grey text; use Moon Ink and Mist Ink.",
       "Don't separate panel content with borders, cards, wells or card grids; separate by space, kickers and tone. The theme gallery cards are the one allowed card grid, because they are live previews.",
-      "Don't bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic.",
       "Don't add an eyebrow that only restates its headline; the waiver covers data-bearing kickers only.",
-      "Don't uppercase a duration or unit inside a kicker."
+      "Don't uppercase a duration or unit inside a kicker.",
+      "Don't colour a status within 25 degrees of amber, in any pack or Customize pick.",
+      "Don't bring back the grass island, or let a mascot change a mood colour, the amber, or the needs-you logic."
     ]
   }
 }
