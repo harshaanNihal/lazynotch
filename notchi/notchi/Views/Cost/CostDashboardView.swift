@@ -16,6 +16,7 @@ struct CostDashboardView: View {
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var selected: DailyCostReport.DayEntry?
     /// A clicked or arrow-stepped day stays selected until Esc, another click or a range change.
     @State private var isPinned = false
@@ -559,7 +560,7 @@ struct CostDashboardView: View {
     @ViewBuilder private func chart(_ r: DailyCostReport) -> some View {
         let motionStyle = ThemeStore.shared.resolved.motion
         let maxY = r.entries.map(r.chartValue).max() ?? 0
-        TimelineView(.animation(paused: !isSweeping)) { timeline in
+        TimelineView(.animation(paused: !isSweeping || isAnimationPaused)) { timeline in
             chartPlot(r, at: timeline.date, motionStyle: motionStyle, maxY: maxY)
         }
     }

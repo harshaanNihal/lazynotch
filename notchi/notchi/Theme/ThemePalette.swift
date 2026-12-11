@@ -115,10 +115,13 @@ struct ThemePalette: Equatable, Sendable {
     var subtleBackground: Color { well.opacity(0.5) }
     var hoverBackground: Color { well }
 
+    /// The one red threshold for usage everywhere: rows, strip, hero, ring.
+    static let usageCriticalPercent = 90
+
     func usageColor(forPercentUsed percentUsed: Int) -> Color {
         switch percentUsed {
         case ..<50: aliveInk
-        case ..<80: inkPrimary
+        case ..<Self.usageCriticalPercent: inkPrimary
         default: fault
         }
     }
@@ -126,7 +129,7 @@ struct ThemePalette: Equatable, Sendable {
     func bandUsageColor(forPercentUsed percentUsed: Int) -> Color {
         switch percentUsed {
         case ..<50: bandAlive
-        case ..<80: bandInk
+        case ..<Self.usageCriticalPercent: bandInk
         default: bandFault
         }
     }

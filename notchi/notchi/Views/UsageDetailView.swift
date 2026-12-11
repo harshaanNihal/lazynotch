@@ -597,7 +597,9 @@ struct UsageDetailView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
                             Text("\(focal.percentUsed)%")
                                 .panelFigure()
-                                .foregroundColor(NightPalette.ink)
+                                .foregroundColor(focal.percentUsed >= ThemePalette.usageCriticalPercent && !focal.isStale
+                                    ? TerminalColors.usageColor(forPercentUsed: focal.percentUsed)
+                                    : NightPalette.ink)
                                 .lineLimit(1)
                                 .contentTransition(.numericText())
                                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
@@ -902,7 +904,9 @@ private struct LimitsStripButton: View {
                 Text(entry.isWeekly
                      ? String(localized: "\(entry.source.displayName) weekly \(entry.percentage)%")
                      : String(localized: "\(entry.name) \(entry.percentage)%"))
-                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .foregroundColor(entry.percentage >= ThemePalette.usageCriticalPercent
+                        ? TerminalColors.usageColor(forPercentUsed: entry.percentage)
+                        : (isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText))
                     .underline(isHovered)
             }
             .widenHitArea(h: 4, v: 6)

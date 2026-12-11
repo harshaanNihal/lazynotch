@@ -11,11 +11,11 @@ final class TerminalColorsTests: XCTestCase {
 
     func testUsageColorIsMoonInkFromFiftyToBelowEightyPercent() {
         XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 50), NightPalette.ink)
-        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 79), NightPalette.ink)
+        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 89), NightPalette.ink)
     }
 
     func testUsageColorIsRedFromEightyPercent() {
-        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 80), TerminalColors.red)
+        XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 90), TerminalColors.red)
         XCTAssertEqual(TerminalColors.usageColor(forPercentUsed: 100), TerminalColors.red)
     }
 }

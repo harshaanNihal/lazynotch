@@ -33,7 +33,7 @@ nonisolated enum DayHeadline: Equatable {
                     return .upNext(title: tomorrow.title, minutes: max(1, Int((seconds / 60).rounded(.up))))
                 }
             }
-            return timedEvents.isEmpty && tomorrow == nil ? .clear : .finished
+            return timedEvents.isEmpty ? .clear : .finished
         }
         let seconds = next.start.timeIntervalSince(now)
         guard seconds <= countdownLimit else { return .later(title: next.title, start: next.start) }

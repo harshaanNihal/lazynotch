@@ -33,7 +33,7 @@ struct PlannerFocusView: View {
             }
             .padding(.horizontal, 6)
 
-            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning)) { context in
+            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning || isAnimationPaused)) { context in
                 let remaining = timer.remaining(at: context.date)
                 let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
                 VStack(spacing: 3 * panelScale) {
@@ -67,7 +67,7 @@ struct PlannerFocusView: View {
 
             Spacer(minLength: 2 * panelScale)
 
-            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning)) { context in
+            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning || isAnimationPaused)) { context in
                 let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
                 sessionRiver(at: context.date, time: animTime, motionOff: motionOff)
             }
@@ -388,10 +388,13 @@ struct PlannerFocusView: View {
                     resetUndoVisible = false
                     timer.start(timer.selectedKind)
                 }
+                .keyboardShortcut(.space, modifiers: [])
             case .running:
                 PanelTextAction(title: "Pause", icon: "pause.fill", role: .normal, hover: .well, action: timer.pause)
+                    .keyboardShortcut(.space, modifiers: [])
             case .paused:
                 PanelTextAction(title: "Resume", icon: "play.fill", role: .alive, hover: .well, action: timer.resume)
+                    .keyboardShortcut(.space, modifiers: [])
             }
             if timer.phase != .idle {
                 PanelTextAction(

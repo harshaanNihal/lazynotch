@@ -74,7 +74,7 @@ struct PlannerTodayView: View {
             case .granted:
                 EmptyView()
             case .notDetermined:
-                PanelTextAction(title: "Allow Calendar") {
+                PanelTextAction(title: "Allow Calendar", role: .alive) {
                     Task { await store.requestCalendarAccess() }
                 }
                 .padding(.top, 4 * panelScale)
