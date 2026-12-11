@@ -14,6 +14,10 @@ enum Motion {
         damping(style, reduceMotion, lively: 0.68).map { .spring(response: 0.42, dampingFraction: $0) }
     }
 
+    static func damping(_ style: MotionStyle, reduceMotion: Bool) -> Double? {
+        damping(style, reduceMotion, lively: 0.82)
+    }
+
     private static func damping(_ style: MotionStyle, _ reduceMotion: Bool, lively: Double) -> Double? {
         if reduceMotion { return nil }
         switch style {

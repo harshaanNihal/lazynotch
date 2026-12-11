@@ -12,7 +12,10 @@ struct PlannerFocusView: View {
     @State private var resetUndoTask: Task<Void, Never>?
 
     var body: some View {
-        VStack(spacing: 12) {
+        let motionOff = isAnimationPaused || Motion.damping(motionStyle, reduceMotion: reduceMotion) == nil
+        let timelineInterval: TimeInterval = motionOff ? 1.0 : 0.1
+
+        VStack(spacing: 4 * panelScale) {
             kindPicker
 
             lengthPicker
@@ -20,21 +23,22 @@ struct PlannerFocusView: View {
                 .disabled(!(isIdle && timer.selectedKind == .focus))
                 .accessibilityHidden(!(isIdle && timer.selectedKind == .focus))
 
-            TimelineView(.animation(minimumInterval: 1, paused: !isRunning)) { context in
+            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning)) { context in
                 let remaining = timer.remaining(at: context.date)
-                VStack(spacing: 8) {
-                    creature(remaining: remaining)
+                let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
+                VStack(spacing: 3 * panelScale) {
+                    ZStack {
+                        fireflyDial(remaining: remaining, time: animTime, motionOff: motionOff)
+                        creature(remaining: remaining)
+                    }
+                    .frame(width: 94 * panelScale, height: 94 * panelScale)
 
                     Text(Self.clockString(remaining))
-                        .panelFont(size: 40, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
+                        .panelFont(size: 34, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
                         .foregroundColor(NightPalette.ink)
                         .accessibilityLabel(String(localized: "Time remaining"))
                         .accessibilityValue(Self.spokenRemaining(remaining))
                         .accessibilityAddTraits(.updatesFrequently)
-
-                    progressBar(fraction: 1 - remaining / timer.currentDuration)
-                        .accessibilityHidden(true)
-                        .overlay(alignment: .bottomLeading) { finishesOnBar }
                 }
             }
 
@@ -51,22 +55,110 @@ struct PlannerFocusView: View {
 
             controls
 
-            Spacer(minLength: 0)
+            if jarCount > 0 {
+                glowingJars
+            }
 
-            if timer.completedFocusSessionsToday > 0 {
-                Text("^[\(timer.completedFocusSessionsToday) focus session](inflect: true) today")
-                    .panelFont(size: 11) { $0.monospacedDigit() }
-                    .foregroundColor(TerminalColors.secondaryText)
+            Spacer(minLength: 2 * panelScale)
+
+            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning)) { context in
+                let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
+                sessionRiver(at: context.date, time: animTime, motionOff: motionOff)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 2 * panelScale)
         .onAppear(perform: timer.refreshCompletedCount)
     }
 
     private var isIdle: Bool { timer.phase == .idle }
 
+    private var isRunning: Bool {
+        if case .running = timer.phase { true } else { false }
+    }
+
     private var motionStyle: MotionStyle { ThemeStore.shared.resolved.motion }
+
+    private var jarCount: Int {
+        max(timer.completedFocusSessionsToday, timer.sessionsToday.filter { $0.kind == .focus }.count)
+    }
+
+    // MARK: - Firefly Dial
+
+    private func fireflyDial(remaining: TimeInterval, time: TimeInterval, motionOff: Bool) -> some View {
+        let palette = ThemeStore.shared.resolved.palette
+        let totalMinutes = max(1, Int((timer.currentDuration / 60).rounded()))
+        let elapsed = max(0, timer.currentDuration - remaining)
+        let finishedMinutes = min(totalMinutes, Int(elapsed / 60))
+        let currentMinute = min(totalMinutes - 1, finishedMinutes)
+        let kind = timer.currentKind
+        let running = isRunning
+        let idle = isIdle
+
+        return Canvas { context, size in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let ringRadius = min(size.width, size.height) / 2 - 5 * panelScale
+            let baseDotRadius: CGFloat = (totalMinutes > 30 ? 1.85 : 2.5) * panelScale
+
+            for index in 0..<totalMinutes {
+                let angle = -.pi / 2 + (2 * .pi * Double(index) / Double(totalMinutes))
+                let dotCenter = CGPoint(
+                    x: center.x + cos(angle) * ringRadius,
+                    y: center.y + sin(angle) * ringRadius
+                )
+
+                var dotRadius = baseDotRadius
+                let dotColor: Color
+                let activeColor = kind == .focus ? palette.aliveFill : palette.inkDim
+
+                if idle {
+                    dotColor = (timer.selectedKind == .focus ? palette.aliveFill : palette.inkDim).opacity(0.56)
+                } else if remaining <= 0 {
+                    dotColor = palette.well.opacity(0.85)
+                } else if index < currentMinute {
+                    let behind = currentMinute - index
+                    if behind == 1 {
+                        dotColor = activeColor.opacity(0.38)
+                    } else if behind == 2 {
+                        dotColor = activeColor.opacity(0.18)
+                    } else {
+                        dotColor = palette.well.opacity(0.85)
+                    }
+                } else if index == currentMinute {
+                    if running {
+                        let wave = motionOff ? 0.85 : (0.5 + 0.5 * sin(time * 2 * .pi / 1.8))
+                        let scale = 1.05 + 0.32 * wave
+                        let alpha = 0.72 + 0.28 * wave
+                        let pulseColor = kind == .focus ? palette.aliveFill : palette.inkPrimary
+                        let haloRadius = baseDotRadius * scale * 2.0
+                        let haloRect = CGRect(
+                            x: dotCenter.x - haloRadius,
+                            y: dotCenter.y - haloRadius,
+                            width: haloRadius * 2,
+                            height: haloRadius * 2
+                        )
+                        context.fill(Path(ellipseIn: haloRect), with: .color(pulseColor.opacity(0.24 * wave)))
+                        dotRadius = baseDotRadius * scale
+                        dotColor = pulseColor.opacity(alpha)
+                    } else {
+                        dotRadius = baseDotRadius * 1.15
+                        dotColor = palette.inkSecondary
+                    }
+                } else {
+                    dotColor = activeColor.opacity(running ? 0.68 : 0.45)
+                }
+
+                let rect = CGRect(
+                    x: dotCenter.x - dotRadius,
+                    y: dotCenter.y - dotRadius,
+                    width: dotRadius * 2,
+                    height: dotRadius * 2
+                )
+                context.fill(Path(ellipseIn: rect), with: .color(dotColor))
+            }
+        }
+        .accessibilityHidden(true)
+    }
 
     /// The run's creature: its glow drains as the run goes, it dozes off in the last minute and pops awake when Focus ends.
     private func creature(remaining: TimeInterval) -> some View {
@@ -75,7 +167,7 @@ struct PlannerFocusView: View {
             elapsed: timer.currentDuration - remaining, duration: timer.currentDuration, stepped: stepped
         )
         let mood = FocusCreature.mood(phase: timer.phase, remaining: remaining)
-        return GlowPet(mood: mood, size: 44 * panelScale, theme: timer.currentKind == .focus ? Self.dozingTheme : nil, revealRank: 0)
+        return GlowPet(mood: mood, size: 32 * panelScale, theme: timer.currentKind == .focus ? Self.dozingTheme : nil, revealRank: 0)
             .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
             // It breathes only while the run goes; a waiting or paused timer holds it still.
             .environment(\.isAnimationPaused, isAnimationPaused || !isRunning)
@@ -99,36 +191,181 @@ struct PlannerFocusView: View {
         return theme
     }
 
-    /// Agents that finished during this run, resting on the bar where the run stood when each finished.
-    @ViewBuilder
-    private var finishesOnBar: some View {
-        // The container stays for the whole run, so even the first finish plays its drop.
-        if timer.currentKind == .focus, !isIdle {
-            let size = 10 * panelScale
-            let barWidth = 180 * panelScale
-            let pop = Motion.pop(motionStyle, reduceMotion: reduceMotion)
-            let transition: AnyTransition = pop != nil ? .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity) : .opacity
-            ZStack(alignment: .bottomLeading) {
-                ForEach(quiet.held) { finish in
-                    GlowPet(mood: .idle, size: size, label: finish.name)
-                        .offset(x: barWidth * finish.barFraction(runDuration: timer.currentDuration) - size * 0.65, y: size * 0.17 - 3 * panelScale)
-                        .transition(transition)
-                }
+    // MARK: - Glowing Jars
+
+    private var glowingJars: some View {
+        let palette = ThemeStore.shared.resolved.palette
+        let glowOn = ThemeStore.shared.resolved.glow != .off
+        let shown = min(jarCount, 8)
+        let extra = jarCount - shown
+
+        return HStack(spacing: 6 * panelScale) {
+            ForEach(0..<shown, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: themedRadius(4 * panelScale), style: .continuous)
+                    .fill(palette.well)
+                    .frame(width: 12 * panelScale, height: 16 * panelScale)
+                    .overlay {
+                        Circle()
+                            .fill(palette.aliveFill)
+                            .frame(width: 4 * panelScale, height: 4 * panelScale)
+                            .shadow(
+                                color: glowOn ? palette.aliveFill.opacity(0.6) : .clear,
+                                radius: 2.5 * panelScale,
+                                y: 1 * panelScale
+                            )
+                    }
+                    .shadow(
+                        color: glowOn ? palette.aliveFill.opacity(0.22) : .clear,
+                        radius: 3 * panelScale,
+                        y: 2 * panelScale
+                    )
             }
-            .frame(width: barWidth, alignment: .bottomLeading)
-            .animation(pop, value: quiet.held.map(\.id))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(localized: "\(quiet.held.count) agents finished during Focus"))
-            .accessibilityValue(quiet.held.map { finish in
-                String(localized: "\(finish.name) finished at \(finish.finishedAt.formatted(date: .omitted, time: .shortened))")
-            }.joined(separator: ", "))
-            .accessibilityHidden(quiet.held.isEmpty)
+            if extra > 0 {
+                Text("+\(extra)")
+                    .panelFont(size: 10, weight: .semibold) { $0.monospacedDigit() }
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
         }
+        .padding(.top, 2 * panelScale)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "^[\(jarCount) focus session](inflect: true) today"))
     }
 
-    private var isRunning: Bool {
-        if case .running = timer.phase { true } else { false }
+    // MARK: - Session River
+
+    private func sessionRiver(at date: Date, time: TimeInterval, motionOff: Bool) -> some View {
+        let layout = FocusRiverLayout.make(
+            sessions: timer.sessionsToday,
+            live: timer.liveSegment(at: date),
+            held: quiet.held,
+            now: date
+        )
+        let palette = ThemeStore.shared.resolved.palette
+        let glowOn = ThemeStore.shared.resolved.glow != .off
+        let trackHeight = 8 * panelScale
+        let bankHeight = 11 * panelScale
+        let creatureSize = 10 * panelScale
+        let pop = Motion.pop(motionStyle, reduceMotion: reduceMotion)
+        let transition: AnyTransition = pop != nil
+            ? .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity)
+            : .opacity
+
+        let focusText = String(localized: "\(layout.focusCount) focus")
+        let breakText = Self.breakLegendText(layout.breakCount)
+        let waitingText = String(localized: "\(layout.waitingCount) waiting")
+
+        return VStack(alignment: .leading, spacing: 4 * panelScale) {
+            GeometryReader { geometry in
+                let width = max(1, geometry.size.width)
+                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                    // Bank above the strip holding Quiet Focus agents.
+                    ZStack(alignment: .bottomLeading) {
+                        ForEach(Self.placedHeldMarkers(layout.heldMarkers, width: width, creatureSize: creatureSize)) { placed in
+                            GlowPet(mood: .idle, size: creatureSize, label: placed.marker.finish.name)
+                                .offset(x: placed.x)
+                                .transition(transition)
+                        }
+                    }
+                    .frame(width: width, height: bankHeight, alignment: .bottomLeading)
+                    .animation(pop, value: layout.heldMarkers.map(\.id))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(localized: "\(quiet.held.count) agents finished during Focus"))
+                    .accessibilityValue(quiet.held.map { finish in
+                        String(localized: "\(finish.name) finished at \(finish.finishedAt.formatted(date: .omitted, time: .shortened))")
+                    }.joined(separator: ", "))
+                    .accessibilityHidden(quiet.held.isEmpty)
+
+                    // River track.
+                    ZStack(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: themedRadius(4.5 * panelScale), style: .continuous)
+                            .fill(palette.well)
+                            .frame(width: width, height: trackHeight)
+
+                        ForEach(layout.segments) { seg in
+                            let startX = width * seg.startFraction
+                            let segWidth = max(3 * panelScale, width * (seg.endFraction - seg.startFraction))
+                            let clampedX = min(startX, max(0, width - segWidth))
+                            let color = seg.kind == .focus ? palette.aliveFill.opacity(0.75) : palette.inkDim.opacity(0.68)
+                            RoundedRectangle(cornerRadius: themedRadius(3.5 * panelScale), style: .continuous)
+                                .fill(color)
+                                .frame(width: segWidth, height: trackHeight)
+                                .offset(x: clampedX)
+                        }
+
+                        if let live = layout.liveSegment {
+                            let startX = width * live.startFraction
+                            let segWidth = max(4 * panelScale, width * (live.endFraction - live.startFraction))
+                            let clampedX = min(startX, max(0, width - segWidth))
+                            let fillColor = live.isRunning
+                                ? (live.kind == .focus ? palette.aliveFill.opacity(0.95) : palette.inkDim)
+                                : palette.inkSecondary.opacity(0.6)
+                            let pulse = motionOff ? 0.7 : (0.55 + 0.45 * sin(time * 2 * .pi / 1.8))
+                            let edgeColor = live.isRunning
+                                ? (live.kind == .focus ? palette.aliveInk : palette.inkPrimary)
+                                : palette.inkSecondary
+                            let edgeWidth = 2.5 * panelScale
+
+                            RoundedRectangle(cornerRadius: themedRadius(3.5 * panelScale), style: .continuous)
+                                .fill(fillColor)
+                                .frame(width: segWidth, height: trackHeight)
+                                .overlay(alignment: .trailing) {
+                                    Capsule()
+                                        .fill(edgeColor)
+                                        .frame(width: edgeWidth, height: trackHeight + 3 * panelScale)
+                                        .shadow(
+                                            color: live.isRunning && glowOn ? edgeColor.opacity(0.8 * pulse) : .clear,
+                                            radius: 4 * panelScale
+                                        )
+                                }
+                                .offset(x: clampedX)
+                        } else {
+                            let tickWidth = 1.5 * panelScale
+                            Capsule()
+                                .fill(palette.inkSecondary.opacity(0.6))
+                                .frame(width: tickWidth, height: trackHeight + 2 * panelScale)
+                                .offset(x: min(max(0, width * layout.nowFraction - tickWidth * 0.5), max(0, width - tickWidth)))
+                        }
+                    }
+                    .frame(width: width, height: trackHeight, alignment: .leading)
+                }
+            }
+            .frame(height: bankHeight + trackHeight + 2 * panelScale)
+
+            HStack {
+                ForEach(Array(layout.axisLabels.enumerated()), id: \.offset) { index, label in
+                    if index > 0 { Spacer(minLength: 0) }
+                    Text(label)
+                        .panelFont(size: 9.5, design: .monospaced) { $0.monospacedDigit() }
+                        .foregroundColor(TerminalColors.dimmedText)
+                }
+            }
+
+            HStack(spacing: 6 * panelScale) {
+                HStack(spacing: 4 * panelScale) {
+                    RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
+                        .fill(palette.aliveFill)
+                        .frame(width: 6 * panelScale, height: 6 * panelScale)
+                    Text(focusText)
+                }
+                Text("·").foregroundColor(TerminalColors.dimmedText)
+                HStack(spacing: 4 * panelScale) {
+                    RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
+                        .fill(palette.inkDim)
+                        .frame(width: 6 * panelScale, height: 6 * panelScale)
+                    Text(breakText)
+                }
+                Text("·").foregroundColor(TerminalColors.dimmedText)
+                Text(waitingText)
+            }
+            .panelFont(size: 10) { $0.monospacedDigit() }
+            .foregroundColor(TerminalColors.secondaryText)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Today's focus timeline: \(focusText), \(breakText), \(waitingText)"))
+        }
+        .padding(.horizontal, 6)
     }
+
+    // MARK: - Pickers & Controls
 
     private func resetTimer() {
         timer.reset()
@@ -161,19 +398,6 @@ struct PlannerFocusView: View {
             size: .compact
         )
         .fixedSize()
-    }
-
-    private func progressBar(fraction: Double) -> some View {
-        let barShape = RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale))
-        return GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                barShape.fill(TerminalColors.subtleBackground)
-                barShape
-                    .fill(timer.currentKind == .focus ? NightPalette.glowInk : TerminalColors.secondaryText)
-                    .frame(width: geometry.size.width * min(max(fraction, 0), 1))
-            }
-        }
-        .frame(width: 180 * panelScale, height: 3 * panelScale)
     }
 
     /// Nothing while idle: the Start button already says it.
@@ -212,6 +436,34 @@ struct PlannerFocusView: View {
                 PanelTextAction(title: "Reset", icon: "arrow.counterclockwise", role: .quiet, hover: .well, action: resetTimer)
             }
         }
+    }
+
+    static func breakLegendText(_ count: Int) -> String {
+        String(AttributedString(localized: "^[\(count) break](inflect: true)").characters)
+    }
+
+    private struct PlacedHeldMarker: Identifiable {
+        let marker: FocusRiverLayout.HeldMarker
+        let x: CGFloat
+        var id: String { marker.id }
+    }
+
+    private static func placedHeldMarkers(
+        _ markers: [FocusRiverLayout.HeldMarker],
+        width: CGFloat,
+        creatureSize: CGFloat
+    ) -> [PlacedHeldMarker] {
+        let sorted = markers.sorted { $0.fraction < $1.fraction }
+        let minStep = creatureSize * 1.15
+        let maxX = max(0, width - creatureSize)
+        var xs = sorted.map { min(max(0, width * $0.fraction - creatureSize * 0.5), maxX) }
+        for idx in xs.indices.dropFirst() {
+            xs[idx] = min(max(xs[idx], xs[idx - 1] + minStep), maxX)
+        }
+        for idx in stride(from: xs.count - 2, through: 0, by: -1) {
+            xs[idx] = max(0, min(xs[idx], xs[idx + 1] - minStep))
+        }
+        return zip(sorted, xs).map { PlacedHeldMarker(marker: $0, x: $1) }
     }
 
     /// Whole minutes until the last one, so VoiceOver isn't re-reading every second.

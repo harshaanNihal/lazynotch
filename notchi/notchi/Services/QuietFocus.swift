@@ -76,6 +76,13 @@ final class QuietFocus {
         summary.removeAll { $0.id == sessionId }
     }
 
+    #if DEBUG
+    func seedDebugSample(_ items: [HeldFinish]) {
+        held = items
+        summary = []
+    }
+    #endif
+
     private func observePhase() {
         guard !isObserving else { return }
         isObserving = true

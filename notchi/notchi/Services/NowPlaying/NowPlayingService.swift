@@ -1,0 +1,93 @@
+import AppKit
+import Observation
+
+/// Now Playing for the whole Mac. Backends run only while at least one consumer has called `retain()`.
+/// Order is priority: the first backend that reports a track wins, later ones start only when the
+/// earlier ones are unavailable or silent.
+@MainActor @Observable
+final class NowPlayingService {
+    static let shared = NowPlayingService()
+
+    private(set) var current: NowPlayingSnapshot?
+    /// Backends that can work on this Mac, in priority order.
+    private(set) var sources: [NowPlayingSource] = []
+    /// Backend `current` came from.
+    private(set) var currentSource: NowPlayingSource?
+
+    @ObservationIgnored private var entries: [(source: NowPlayingSource, backend: NowPlayingBackend)]
+    @ObservationIgnored private var consumers = 0
+    @ObservationIgnored private var started: Set<Int> = []
+    @ObservationIgnored private var reported: Set<Int> = []
+    @ObservationIgnored private var latest: [Int: NowPlayingSnapshot] = [:]
+
+    init(backends: [(NowPlayingSource, NowPlayingBackend)]? = nil) {
+        if let backends {
+            entries = backends
+        } else {
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["NOTCHDECK_MEDIA_SAMPLE"] == "1" {
+                entries = [(.sample, SampleNowPlayingBackend())]
+                refreshSources()
+                return
+            }
+            #endif
+            entries = [(.mediaRemote, MediaRemoteBackend()), (.appleScript, AppleScriptBackend())]
+        }
+        refreshSources()
+    }
+
+    func retain() {
+        consumers += 1
+        if consumers == 1 { reconcile() }
+    }
+
+    func release() {
+        guard consumers > 0 else { return }
+        consumers -= 1
+        guard consumers == 0 else { return }
+        for i in started { entries[i].backend.stop() }
+        started = []; reported = []; latest = [:]
+        current = nil; currentSource = nil
+    }
+
+    /// Sends to the backend that supplies `current`, else the first available one.
+    func send(_ command: NowPlayingCommand) {
+        let index = entries.firstIndex { $0.source == currentSource } ?? entries.firstIndex { $0.backend.isAvailable }
+        if let index { entries[index].backend.send(command) }
+    }
+
+    private func reconcile() {
+        guard consumers > 0 else { return }
+        var winner: Int?
+        for i in entries.indices {
+            let backend = entries[i].backend
+            if winner != nil || !backend.isAvailable {
+                if started.remove(i) != nil { backend.stop() }
+                latest[i] = nil
+                continue
+            }
+            if !started.contains(i) {
+                started.insert(i)
+                backend.start { [weak self] snapshot in self?.received(snapshot, from: i) }
+            }
+            if let snapshot = latest[i] { winner = i; current = snapshot; currentSource = entries[i].source }
+            // A later backend waits until this one has said something, so a slow first answer
+            // doesn't wake AppleScript for nothing.
+            else if !reported.contains(i) { break }
+        }
+        if winner == nil { current = nil; currentSource = nil }
+        refreshSources()
+    }
+
+    private func received(_ snapshot: NowPlayingSnapshot?, from index: Int) {
+        guard consumers > 0, started.contains(index) else { return }
+        reported.insert(index)
+        latest[index] = snapshot
+        reconcile()
+    }
+
+    private func refreshSources() {
+        let available = entries.filter { $0.backend.isAvailable }.map(\.source)
+        if available != sources { sources = available }
+    }
+}

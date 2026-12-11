@@ -90,4 +90,135 @@ final class FocusTimerTests: XCTestCase {
         XCTAssertNotEqual(PlannerFocusView.spokenRemaining(45), PlannerFocusView.spokenRemaining(44))
         XCTAssertFalse(PlannerFocusView.spokenRemaining(1_500).isEmpty)
     }
+
+    func testSessionHistoryRecordsOnCompletionAndPersistsPerDay() async throws {
+        var clock = makeDate(hour: 10, minute: 0)
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+
+        timer.start(.focus, duration: 0.05)
+        clock = clock.addingTimeInterval(1500)
+        try await Task.sleep(for: .milliseconds(120))
+
+        XCTAssertEqual(timer.completedFocusSessionsToday, 1)
+        XCTAssertEqual(timer.sessionsToday.count, 1)
+        XCTAssertEqual(timer.sessionsToday.first?.kind, .focus)
+
+        timer.start(.rest, duration: 0.05)
+        clock = clock.addingTimeInterval(300)
+        try await Task.sleep(for: .milliseconds(120))
+
+        XCTAssertEqual(timer.completedFocusSessionsToday, 1)
+        XCTAssertEqual(timer.sessionsToday.count, 2)
+        XCTAssertEqual(timer.sessionsToday.last?.kind, .rest)
+
+        let reloaded = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+        XCTAssertEqual(reloaded.completedFocusSessionsToday, 1)
+        XCTAssertEqual(reloaded.sessionsToday, timer.sessionsToday)
+    }
+
+    func testPauseRecordsOnlyWhenAtLeastOneMinuteRan() {
+        var clock = makeDate(hour: 11, minute: 0)
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+
+        timer.start(.focus)
+        clock = clock.addingTimeInterval(59)
+        timer.pause()
+        XCTAssertTrue(timer.sessionsToday.isEmpty)
+        XCTAssertNotNil(timer.liveSegment(at: clock))
+
+        timer.resume()
+        clock = clock.addingTimeInterval(60)
+        timer.pause()
+        XCTAssertEqual(timer.sessionsToday.count, 1)
+        XCTAssertEqual(timer.sessionsToday[0].duration, 60, accuracy: 0.1)
+        XCTAssertNil(timer.liveSegment(at: clock))
+    }
+
+    func testResetRecordsWhenAtLeastOneMinuteRanAndUndoRevertsIt() {
+        var clock = makeDate(hour: 13, minute: 0)
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+
+        timer.start(.focus)
+        clock = clock.addingTimeInterval(45)
+        timer.reset()
+        XCTAssertTrue(timer.sessionsToday.isEmpty)
+
+        timer.start(.focus)
+        clock = clock.addingTimeInterval(90)
+        timer.reset()
+        XCTAssertEqual(timer.sessionsToday.count, 1)
+        XCTAssertEqual(timer.sessionsToday[0].duration, 90, accuracy: 0.1)
+
+        timer.undoReset()
+        XCTAssertTrue(timer.sessionsToday.isEmpty)
+        if case .running(.focus, _) = timer.phase {
+            // restored
+        } else {
+            XCTFail("Expected undoReset to restore running phase")
+        }
+    }
+
+    func testSessionHistoryRollsOverAtMidnight() async throws {
+        var clock = makeDate(hour: 23, minute: 50)
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+        timer.start(.focus, duration: 0.05)
+        try await Task.sleep(for: .milliseconds(120))
+        XCTAssertEqual(timer.sessionsToday.count, 1)
+        XCTAssertEqual(timer.completedFocusSessionsToday, 1)
+
+        clock = Calendar.current.date(byAdding: .day, value: 1, to: clock)!
+        timer.refreshCompletedCount()
+        XCTAssertTrue(timer.sessionsToday.isEmpty)
+        XCTAssertEqual(timer.completedFocusSessionsToday, 0)
+    }
+
+    func testFocusRiverLayoutDefaultAndWidenedWindows() {
+        let now = makeDate(hour: 14, minute: 0)
+        let normal = FocusRiverLayout.make(
+            sessions: [
+                FocusSessionRecord(start: makeDate(hour: 9, minute: 30), end: makeDate(hour: 9, minute: 55), kind: .focus),
+                FocusSessionRecord(start: makeDate(hour: 9, minute: 55), end: makeDate(hour: 10, minute: 0), kind: .rest),
+            ],
+            live: (start: makeDate(hour: 13, minute: 45), end: now, kind: .focus, isRunning: true),
+            held: [HeldFinish(sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "s1"), name: "app", finishedAt: makeDate(hour: 13, minute: 52))],
+            now: now
+        )
+        XCTAssertEqual(normal.axisLabels, ["09:00", "12:00", "15:00", "18:00"])
+        XCTAssertEqual(normal.focusCount, 1)
+        XCTAssertEqual(normal.breakCount, 1)
+        XCTAssertEqual(normal.waitingCount, 1)
+        XCTAssertEqual(normal.heldMarkers.count, 1)
+        XCTAssertNotNil(normal.liveSegment)
+
+        let widened = FocusRiverLayout.make(
+            sessions: [
+                FocusSessionRecord(start: makeDate(hour: 7, minute: 20), end: makeDate(hour: 7, minute: 45), kind: .focus),
+                FocusSessionRecord(start: makeDate(hour: 19, minute: 10), end: makeDate(hour: 19, minute: 35), kind: .focus),
+            ],
+            live: nil,
+            held: [],
+            now: now
+        )
+        XCTAssertEqual(widened.axisLabels.first, "07:00")
+        XCTAssertEqual(widened.axisLabels.last, "20:00")
+    }
+
+    func testMotionDampingReturnsNilForStillOrReduceMotion() {
+        XCTAssertNil(Motion.damping(.still, reduceMotion: false))
+        XCTAssertNil(Motion.damping(.lively, reduceMotion: true))
+        XCTAssertNotNil(Motion.damping(.lively, reduceMotion: false))
+        XCTAssertNotNil(Motion.damping(.calm, reduceMotion: false))
+    }
+
+    func testBreakLegendTextInflects() {
+        XCTAssertEqual(PlannerFocusView.breakLegendText(0), "0 breaks")
+        XCTAssertEqual(PlannerFocusView.breakLegendText(1), "1 break")
+        XCTAssertEqual(PlannerFocusView.breakLegendText(2), "2 breaks")
+    }
+
+    private func makeDate(hour: Int, minute: Int) -> Date {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: Date())
+        return cal.date(bySettingHour: hour, minute: minute, second: 0, of: start) ?? start
+    }
 }

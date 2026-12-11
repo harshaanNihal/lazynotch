@@ -1,0 +1,143 @@
+import SwiftUI
+
+/// The compact player the closed notch grows into on a direct click while music shows.
+/// It sits below the notch row; the art and bars reach up beside the hardware notch.
+struct IslandPlayerView: View {
+    let notchHeight: CGFloat
+    let scale: CGFloat
+
+    @State private var dragFraction: Double?
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+
+    private var service: NowPlayingService { NowPlayingService.shared }
+
+    var body: some View {
+        let snapshot = service.current
+        let palette = ThemeStore.shared.resolved.palette
+        let tint = IslandTint.color(for: snapshot)
+        ZStack(alignment: .topLeading) {
+            art(snapshot, palette: palette)
+                .offset(x: 0, y: 8 - notchHeight)
+            SynthVisualizer(barCount: 6, tint: tint, isPlaying: snapshot?.isPlaying ?? false,
+                            seed: UInt64(truncatingIfNeeded: snapshot?.trackKey.hashValue ?? 0), spacing: 2)
+                .frame(width: 24, height: 16)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .offset(y: 10 - notchHeight)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: snapshot?.title ?? "")
+                    .panelFont(size: 13, weight: .semibold)
+                    .foregroundColor(palette.bandInk)
+                    .lineLimit(1).truncationMode(.tail)
+                Text(verbatim: snapshot?.artist ?? "")
+                    .panelFont(size: 11)
+                    .foregroundColor(palette.bandInkSecondary)
+                    .lineLimit(1).truncationMode(.tail)
+                transport(snapshot, palette: palette)
+            }
+            .padding(.leading, 56 + 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            scrubber(snapshot, palette: palette, tint: tint)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                // Clear of the band's rounded bottom corners.
+                .padding(.horizontal, 10)
+                .padding(.bottom, 5)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(snapshot.map { IslandLayout.nowPlayingLabel(title: $0.title, artist: $0.artist) } ?? "")
+    }
+
+    @ViewBuilder
+    private func art(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        if let data = snapshot?.artworkData, let image = NSImage(data: data) {
+            Image(nsImage: image).resizable().scaledToFill().frame(width: 56, height: 56).clipShape(shape)
+        } else {
+            shape.fill(palette.bandInkSecondary.opacity(0.35)).frame(width: 56, height: 56)
+        }
+    }
+
+    private func transport(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette) -> some View {
+        let playing = snapshot?.isPlaying ?? false
+        return HStack(spacing: 4) {
+            control("backward.fill", String(localized: "Previous track"), palette) { service.send(.previous) }
+            control(playing ? "pause.fill" : "play.fill", playing ? String(localized: "Pause") : String(localized: "Play"), palette) {
+                service.send(.togglePlayPause)
+            }
+            control("forward.fill", String(localized: "Next track"), palette) { service.send(.next) }
+            Spacer(minLength: 8)
+            Button(action: openMusic) {
+                Text("Open Music")
+                    .panelFont(size: 10)
+                    .foregroundColor(palette.bandInkSecondary)
+                    .frame(minHeight: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel(String(localized: "Open Music"))
+        }
+    }
+
+    private func control(_ symbol: String, _ label: String, _ palette: ThemePalette, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(palette.bandInk)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel(label)
+    }
+
+    /// Opens the full panel on the Music tab. Until that tab exists the open-page route falls back to Fleet.
+    private func openMusic() {
+        NotchPanelManager.shared.expand(reason: .user)
+        NotificationCenter.default.post(name: .notchDeckOpenPage, object: "media")
+    }
+
+    private func scrubber(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette, tint: Color) -> some View {
+        TimelineView(.animation(minimumInterval: 0.5, paused: !(snapshot?.isPlaying ?? false) || isAnimationPaused)) { context in
+            let duration = snapshot?.duration
+            let elapsed = dragFraction.flatMap { f in duration.map { $0 * f } } ?? snapshot?.elapsed(at: context.date)
+            let fraction = dragFraction ?? IslandLayout.musicFraction(elapsed: elapsed, duration: duration)
+            HStack(spacing: 8) {
+                Text(verbatim: IslandPlayerLayout.clock(elapsed))
+                    .panelFont(size: 9, design: .monospaced) { $0.monospacedDigit() }
+                    .foregroundColor(palette.bandInkSecondary)
+                    .frame(width: 34, alignment: .leading)
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(palette.bandInkSecondary.opacity(0.2))
+                        Capsule().fill(tint).frame(width: proxy.size.width * fraction)
+                    }
+                    .frame(height: 3)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            guard duration != nil else { return }
+                            dragFraction = min(max(value.location.x / max(proxy.size.width, 1), 0), 1)
+                        }
+                        .onEnded { value in
+                            let f = min(max(value.location.x / max(proxy.size.width, 1), 0), 1)
+                            if let duration { service.send(.seek(to: duration * f)) }
+                            dragFraction = nil
+                        })
+                }
+                .frame(height: 24)
+                Text(verbatim: IslandPlayerLayout.remaining(elapsed: elapsed, duration: duration))
+                    .panelFont(size: 9, design: .monospaced) { $0.monospacedDigit() }
+                    .foregroundColor(palette.bandInkSecondary)
+                    .frame(width: 38, alignment: .trailing)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Playback position"))
+            .accessibilityValue("\(IslandPlayerLayout.clock(elapsed)) / \(IslandPlayerLayout.clock(duration))")
+            .accessibilityAdjustableAction { direction in
+                guard let duration, let elapsed else { return }
+                let step: TimeInterval = direction == .increment ? 10 : -10
+                service.send(.seek(to: min(max(elapsed + step, 0), duration)))
+            }
+        }
+    }
+}

@@ -31,11 +31,14 @@ struct AppSettings {
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
     static let hideInFullscreenKey = "hideInFullscreen"
+    static let showNowPlayingInNotchKey = "showNowPlayingInNotch"
+    static let showFocusInNotchKey = "showFocusInNotch"
     static let expandedPanelScaleKey = "expandedPanelScale"
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"
     static let costRangeKey = "costRange"
     static let clipsLayoutKey = "clipsLayout"
     static let showDaySectionKey = "showDaySection"
+    static let showMusicSectionKey = "showMusicSection"
     static let showRewriteSectionKey = "showRewriteSection"
     static let showDispatchSectionKey = "showDispatchSection"
     static let showClipsSectionKey = "showClipsSection"
@@ -78,6 +81,7 @@ struct AppSettings {
         expandedPanelScaleKey,
         mainUsageBarPeriodKey,
         showDaySectionKey,
+        showMusicSectionKey,
         showRewriteSectionKey,
         showDispatchSectionKey,
         showClipsSectionKey,
@@ -245,12 +249,15 @@ struct AppSettings {
             showSpriteWhenIdleKey: true,
             showGitBranchAndPullRequestKey: true,
             showDaySectionKey: true,
+            showMusicSectionKey: true,
             showRewriteSectionKey: true,
             showDispatchSectionKey: true,
             showHooklessAgentsKey: true,
             readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,
+            showNowPlayingInNotchKey: true,
+            showFocusInNotchKey: true,
             holdSoundsDuringFocusKey: true,
         ])
     }
@@ -301,6 +308,14 @@ struct AppSettings {
     static var sleepRetirement: SleepRetirement {
         get { sleepRetirement(fromRaw: UserDefaults.standard.string(forKey: sleepRetirementKey)) }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: sleepRetirementKey) }
+    }
+
+    nonisolated static func showNowPlayingInNotch(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: showNowPlayingInNotchKey) as? Bool ?? true
+    }
+
+    nonisolated static func showFocusInNotch(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: showFocusInNotchKey) as? Bool ?? true
     }
 
     static func showSpriteWhenIdle(in defaults: UserDefaults) -> Bool {

@@ -18,6 +18,7 @@ struct ExpandedPanelView: View {
     @Binding var selectedHooklessMemberId: String?
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = true
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -289,9 +290,18 @@ struct ExpandedPanelView: View {
                                 .transition(.opacity)
                         }
 
+                        if auxPage == nil && !isShowingUsageDetail && showMusicSection {
+                            FleetMusicStrip(onOpenMusic: { selectPage(.media) })
+                                .padding(.horizontal, 12)
+                                .transition(.opacity)
+                        }
+
                         ZStack {
                             if auxPage == .planner {
                                 auxPageContent { PlannerView() }
+                                    .transition(primaryContentTransition)
+                            } else if auxPage == .media {
+                                auxPageContent { MusicView() }
                                     .transition(primaryContentTransition)
                             } else if auxPage == .clips {
                                 auxPageContent { ClipsView() }

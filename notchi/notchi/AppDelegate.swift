@@ -30,6 +30,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         // `NOTCHDECK_SETUP=1` shows first-run setup without touching defaults, for captures.
         if ProcessInfo.processInfo.environment["NOTCHDECK_SETUP"] == "1" { SetupState.shared.isSetupShowing = true }
+        // `NOTCHDECK_FOCUS_SAMPLE=running|paused|idle` seeds Focus state and 3 finished sessions in memory, for captures.
+        if let focusSample = ProcessInfo.processInfo.environment["NOTCHDECK_FOCUS_SAMPLE"] {
+            FocusTimer.shared.applyDebugSample(focusSample)
+        }
         #endif
         LegacyCleanup.run()
 
@@ -50,6 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         openPageFromLaunchEnvironment()
+        #if DEBUG
+        openIslandFromLaunchEnvironment()
+        #endif
         previewGlowFromLaunchEnvironment()
         DebugEarHooks.holdEarFromLaunchEnvironment()
     }
@@ -73,7 +80,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// `NOTCHDECK_OPEN=fleet|day|rewrite` opens and pins the panel on that tab, for screenshots.
+    #if DEBUG
+    /// `NOTCHDECK_ISLAND=1` with `NOTCHDECK_MEDIA_SAMPLE=1` opens and pins the island player, for screenshots.
+    private func openIslandFromLaunchEnvironment() {
+        let env = ProcessInfo.processInfo.environment
+        guard env["NOTCHDECK_ISLAND"] == "1", env["NOTCHDECK_MEDIA_SAMPLE"] == "1" else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            NotchPanelManager.shared.showIsland(reason: .automatic)
+            if !NotchPanelManager.shared.isPinned { NotchPanelManager.shared.togglePin() }
+        }
+    }
+    #endif
+
+    /// `NOTCHDECK_OPEN=fleet|day|media|rewrite` opens and pins the panel on that tab, for screenshots.
     private func openPageFromLaunchEnvironment() {
         guard let page = ProcessInfo.processInfo.environment["NOTCHDECK_OPEN"] else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {

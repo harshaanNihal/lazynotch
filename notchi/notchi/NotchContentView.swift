@@ -112,7 +112,8 @@ struct NotchContentView: View {
     private var notchSize: CGSize { panelManager.notchSize }
     private var isExpanded: Bool { panelManager.isExpanded }
     private var collapsedMode: NotchPanelManager.CollapsedMode { panelManager.collapsedMode }
-    private var isCompactIdle: Bool { !isExpanded && collapsedMode == .compactIdle }
+    private var isIsland: Bool { panelManager.isIsland }
+    private var isCompactIdle: Bool { !isExpanded && !isIsland && collapsedMode == .compactIdle }
     private var leftContent: NotchSlotContent {
         NotchSlotContent(rawValue: leftContentRaw) ?? .ring
     }
@@ -160,7 +161,7 @@ struct NotchContentView: View {
     }
 
     private var earGrowth: CGFloat {
-        isExpanded ? 0 : panelManager.earGrowth
+        isExpanded || isIsland ? 0 : panelManager.earGrowth
     }
 
     private var earSnapshots: [EarSessionSnapshot] {
@@ -187,6 +188,12 @@ struct NotchContentView: View {
         return isExpanded
             ? .spring(response: 0.5, dampingFraction: 0.78)
             : .spring(response: 0.36, dampingFraction: 0.88)
+    }
+
+    /// The island grows with the pop spring and shrinks with the select spring; Reduce Motion and Still show it instantly.
+    private var islandAnimation: Animation? {
+        let motion = ThemeStore.shared.resolved.motion
+        return isIsland ? Motion.pop(motion, reduceMotion: accessibilityReduceMotion) : Motion.select(motion, reduceMotion: accessibilityReduceMotion)
     }
 
     private var collapsedHoverAnimation: Animation? {
@@ -328,7 +335,7 @@ struct NotchContentView: View {
 
     /// Hidden under the wake glow and the needs-you leak, which light the same edge.
     private var showsUsageLine: Bool {
-        isUsageLineChosen && !isExpanded && !showsWakeGlow && leakOpacity == 0
+        isUsageLineChosen && !isExpanded && !showsWakeGlow && leakOpacity == 0 && shownIsland == nil
     }
 
     private var compactContentWidth: CGFloat {
@@ -336,16 +343,16 @@ struct NotchContentView: View {
     }
 
     private var topCornerRadius: CGFloat {
-        isExpanded ? cornerRadiusInsets.opened.top : cornerRadiusInsets.closed.top
+        isExpanded || isIsland ? cornerRadiusInsets.opened.top : cornerRadiusInsets.closed.top
     }
 
     private var bottomCornerRadius: CGFloat {
-        isExpanded ? cornerRadiusInsets.opened.bottom : cornerRadiusInsets.closed.bottom
+        isExpanded || isIsland ? cornerRadiusInsets.opened.bottom : cornerRadiusInsets.closed.bottom
     }
 
     /// Uses the system notch curve in collapsed mode when available.
     private var notchClipShape: AnyShape {
-        if !isExpanded {
+        if !isExpanded && !isIsland {
             if panelManager.isPillMode {
                 return AnyShape(Capsule(style: .continuous))
             }
@@ -412,6 +419,50 @@ struct NotchContentView: View {
         showsWakeGlow = false
     }
 
+    /// The closed notch's priority choice: needs-you, then Focus, then music, then the slots.
+    private var islandMode: ClosedNotchMode {
+        ClosedNotchMode.resolve(
+            needsYou: needsYouCount > 0 || earReadouts.current?.status == .needsYou,
+            focusPhase: FocusTimer.shared.phase,
+            nowPlaying: NowPlayingService.shared.current,
+            settings: .current()
+        )
+    }
+
+    private var shownIsland: ClosedNotchMode? {
+        let mode = islandMode
+        return !isExpanded && !isIsland && mode.isIsland ? mode : nil
+    }
+
+    /// Now Playing only runs while the closed notch could still show music: nothing above it in the priority order is showing.
+    private var wantsNowPlaying: Bool {
+        isIsland || (!isExpanded && AppSettings.showNowPlayingInNotch(in: .standard) && [.music, .slots].contains(islandMode))
+    }
+
+    private var earOverlays: some View {
+        ZStack(alignment: .top) {
+            earReadoutOverlay
+            islandEarsOverlay
+            islandLineOverlay.frame(maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var islandEarsOverlay: some View {
+        if let mode = shownIsland {
+            IslandEars(mode: mode, growth: islandGrowth, height: notchSize.height)
+        }
+    }
+
+    @ViewBuilder
+    private var islandLineOverlay: some View {
+        if let mode = shownIsland { IslandProgressLine(mode: mode, shape: notchClipShape) }
+    }
+
+    private var islandGrowth: CGFloat {
+        shownIsland.map { IslandLayout.growth(for: $0, timeWidth: IslandLayout.focusTimeWidth) } ?? 0
+    }
+
     private var needsYouCount: Int {
         sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
     }
@@ -476,13 +527,14 @@ struct NotchContentView: View {
         VStack(spacing: 0) {
             notchLayout
         }
+        .modifier(IslandHooks(growth: islandGrowth, wantsNowPlaying: wantsNowPlaying, mode: islandMode, isIsland: isIsland, onIslandOpen: { updateKeyboardFocus(for: true) }))
         .padding(
             .horizontal,
-            isExpanded
+            isExpanded || isIsland
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowth
         )
-        .padding(.bottom, isExpanded ? 12 : collapsedHoverBottomInset)
+        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : collapsedHoverBottomInset))
         .background {
             ZStack(alignment: .top) {
                 ThemeStore.shared.resolved.palette.bandBlack
@@ -499,7 +551,7 @@ struct NotchContentView: View {
                 }
             }
         }
-        .overlay(alignment: .top) { earReadoutOverlay }
+        .overlay(alignment: .top) { earOverlays }
         .overlay {
             if showsUsageLine, let content = collapsedRingContent {
                 let window = tightestWindow
@@ -519,7 +571,7 @@ struct NotchContentView: View {
             }
         }
         .shadow(
-            color: isExpanded
+            color: isExpanded || isIsland
                 ? .black.opacity(0.7)
                 : (panelManager.isCollapsedHovered ? .black.opacity(0.3) : .clear),
             radius: 6
@@ -529,6 +581,7 @@ struct NotchContentView: View {
         .allowsHitTesting(!isHiddenForFullscreen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(panelAnimation, value: isExpanded)
+        .animation(islandAnimation, value: panelManager.presentation)
         .animation(motionOff ? nil : .easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
         .animation(earAnimation, value: panelManager.earGrowth)
@@ -579,13 +632,15 @@ struct NotchContentView: View {
             haptics.playSessionSelection()
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenPage)) { note in
-            switch note.object as? String {
+            let route = note.object as? String ?? ""
+            switch route {
             case "rewrite": showAskPage()
-            case "day": showAskPage(); auxPage = .planner
+            case "day": showAskPage(); auxPage = Self.auxPage(forRoute: route)
+            case "media": showAskPage(); auxPage = Self.auxPage(forRoute: route)
             case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
             default:
                 #if DEBUG
-                if openDebugRoute(note.object as? String ?? "") { break }
+                if openDebugRoute(route) { break }
                 #endif
                 auxPage = nil
                 showingUsageDetail = false
@@ -625,7 +680,7 @@ struct NotchContentView: View {
     /// The two ear lines sit in the width the shape gains, clear of the creature and ring.
     @ViewBuilder
     private var earReadoutOverlay: some View {
-        if !isExpanded, let readout = earReadouts.current, !earReadouts.drawsAsLabels(readout), earGrowth > 0 {
+        if !isExpanded, shownIsland == nil, let readout = earReadouts.current, !earReadouts.drawsAsLabels(readout), earGrowth > 0 {
             let palette = ThemeStore.shared.resolved.palette
             let width = earGrowth
             HStack(spacing: 0) {
@@ -668,6 +723,16 @@ struct NotchContentView: View {
             VStack(alignment: .center, spacing: 0) {
                 headerRow
                     .frame(height: notchSize.height)
+
+                if isIsland {
+                    IslandPlayerView(notchHeight: notchSize.height, scale: panelScale)
+                        .environment(\.panelScale, panelScale)
+                        .frame(
+                            width: IslandPlayerLayout.width * panelScale - cornerRadiusInsets.opened.top * 2,
+                            height: IslandPlayerLayout.bodyHeight * panelScale
+                        )
+                        .transition(expandedChromeTransition)
+                }
 
                 if isExpanded {
                     Spacer()
@@ -823,6 +888,16 @@ struct NotchContentView: View {
         }
     }
 
+    static func auxPage(forRoute route: String) -> AuxPage? {
+        switch route {
+        case "rewrite", "dispatch": .ask
+        case "day", "day-today", "day-focus", "day-notes": .planner
+        case "media": .media
+        case "clips": .clips
+        default: nil
+        }
+    }
+
     private func showAskPage() {
         showingPanelSettings = false
         showingUsageDetail = false
@@ -874,9 +949,14 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private var headerRow: some View {
-        if isCompactIdle {
+        if isIsland {
+            Color.clear.frame(width: IslandPlayerLayout.width * panelScale - cornerRadiusInsets.opened.top * 2)
+        } else if isCompactIdle {
             Color.clear
                 .frame(width: compactContentWidth)
+        } else if shownIsland != nil {
+            // The island ears are drawn over the whole band; the slots step aside.
+            Color.clear.frame(width: notchSize.width - cornerRadiusInsets.closed.top + sideWidth)
         } else {
             HStack(spacing: 0) {
                 slotView(leftContent, side: .left)
