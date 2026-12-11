@@ -132,7 +132,7 @@ struct QuestionPromptView: View {
             resetAnswerState()
         }
         .onChange(of: pressedOptionIndex) { _, index in
-            if let index, !confirmsTwice, current.options.indices.contains(index), isGuardedAllow(current.options[index].label) {
+            if let index, !confirmsTwice, current.options.indices.contains(index), isGuardedAllow(current.decision(at: index)) {
                 beginHold(index)
             } else if holdingIndex != nil {
                 endHold()
@@ -147,7 +147,7 @@ struct QuestionPromptView: View {
             // Same rule as ⌘↩: a danger-classified permission can't be allowed with a single keystroke.
             // Holding its number key fills the sweep instead.
             if current.options.indices.contains(optionNumber - 1),
-               isGuardedAllow(current.options[optionNumber - 1].label) {
+               isGuardedAllow(current.decision(at: optionNumber - 1)) {
                 guard let event, event.type == .keyDown else { return }
                 if confirmsTwice {
                     confirmTwice(optionNumber - 1)
@@ -160,7 +160,7 @@ struct QuestionPromptView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
             guard isPermissionRequest,
-                  let index = current.options.firstIndex(where: { $0.label == PermissionRequestDecision.allowOnceLabel }) else {
+                  let index = current.optionIndex(for: .allowOnce) else {
                 return
             }
             if permissionRisk?.risk == .danger {
@@ -173,7 +173,7 @@ struct QuestionPromptView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckDenyPermission)) { _ in
             guard isPermissionRequest,
-                  let index = current.options.firstIndex(where: { $0.label == PermissionRequestDecision.denyLabel }) else {
+                  let index = current.optionIndex(for: .deny) else {
                 return
             }
             selectOption(index: index)
@@ -340,7 +340,7 @@ struct QuestionPromptView: View {
                 let isFreeTextOption = PendingQuestion.isFreeTextOptionLabel(option.label)
 
                 if isInteractive, !isFreeTextOption {
-                    let isGuarded = isGuardedAllow(option.label)
+                    let isGuarded = isGuardedAllow(current.decision(at: index))
                     Button {
                         let aborted = didAbortHold
                         didAbortHold = false
@@ -481,13 +481,13 @@ struct QuestionPromptView: View {
     ) -> some View {
         QuestionActionRow(
             number: isPermissionRequest ? nil : index + 1,
-            // Display only: answers match the option's own label.
+            // Display only: answers follow the option's decision, not its label.
             title: armedIndex == index ? String(localized: "Click again to allow") : option.label,
             description: option.description,
-            hint: actionHint(for: option.label),
-            role: option.label == PermissionRequestDecision.allowOnceLabel ? .needsYou : .normal,
+            hint: actionHint(for: current.decision(at: index)),
+            role: current.decision(at: index) == .allowOnce ? .needsYou : .normal,
             holdProgress: holdingIndex == index ? holdProgress : nil,
-            hintShake: option.label == PermissionRequestDecision.allowOnceLabel ? allowHintShakePhase : 0
+            hintShake: current.decision(at: index) == .allowOnce ? allowHintShakePhase : 0
         )
     }
 
@@ -498,13 +498,13 @@ struct QuestionPromptView: View {
     }
 
     /// Yes: its allow hint. No: "⌘⌫".
-    private func actionHint(for label: String) -> String? {
+    private func actionHint(for decision: PermissionRequestDecision?) -> String? {
         guard isPermissionRequest else { return nil }
-        if label == PermissionRequestDecision.allowOnceLabel {
+        if decision == .allowOnce {
             return Self.allowHint(risk: permissionRisk?.risk, confirmsTwice: confirmsTwice)
         }
-        if label == PermissionRequestDecision.denyLabel { return "⌘⌫" }
-        if isGuardedAllow(label), !confirmsTwice { return String(localized: "Hold to allow") }
+        if decision == .deny { return "⌘⌫" }
+        if isGuardedAllow(decision), !confirmsTwice { return String(localized: "Hold to allow") }
         return nil
     }
 
@@ -544,13 +544,12 @@ struct QuestionPromptView: View {
     static let holdDuration: TimeInterval = 0.6
 
     /// A danger-rated permission's allow options need a deliberate act: a 0.6s hold, or two clicks.
-    static func needsDeliberateAllow(label: String, risk: PermissionRisk?) -> Bool {
-        risk == .danger
-            && (label == PermissionRequestDecision.allowOnceLabel || label == PermissionRequestDecision.allowAndRememberLabel)
+    static func needsDeliberateAllow(decision: PermissionRequestDecision?, risk: PermissionRisk?) -> Bool {
+        risk == .danger && (decision == .allowOnce || decision == .allowAndRemember)
     }
 
-    private func isGuardedAllow(_ label: String) -> Bool {
-        isPermissionRequest && Self.needsDeliberateAllow(label: label, risk: permissionRisk?.risk)
+    private func isGuardedAllow(_ decision: PermissionRequestDecision?) -> Bool {
+        isPermissionRequest && Self.needsDeliberateAllow(decision: decision, risk: permissionRisk?.risk)
     }
 
     private func beginHold(_ index: Int) {

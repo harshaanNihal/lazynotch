@@ -10,6 +10,18 @@ struct PendingQuestion {
     var planPreview: String? = nil
     /// The changed lines of an Edit or Write request.
     var diffPreview: [DiffPeek.Line]? = nil
+    /// Which decision each option stands for, parallel to `options`. Nil for a question prompt.
+    /// Decisions are read from here, never from the option's display label.
+    var decisions: [PermissionRequestDecision]? = nil
+
+    func decision(at index: Int) -> PermissionRequestDecision? {
+        guard let decisions, decisions.indices.contains(index) else { return nil }
+        return decisions[index]
+    }
+
+    func optionIndex(for decision: PermissionRequestDecision) -> Int? {
+        decisions?.firstIndex(of: decision)
+    }
 
     static func isFreeTextOptionLabel(_ label: String, localizedLabel: String = freeTextOptionLabel) -> Bool {
         let normalized = normalizedFreeTextLabel(label)
