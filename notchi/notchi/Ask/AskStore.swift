@@ -85,7 +85,12 @@ final class AskStore {
 
     /// Takes the clipboard's text as the new source. Anything that isn't text leaves the source as it was.
     func loadClipboard() {
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+        guard let text = NSPasteboard.general.string(forType: .string) else {
+            let note = String(localized: "The clipboard has no text.")
+            commandNote = note
+            AccessibilityNotification.Announcement(note).post()
+            return
+        }
         setSource(text)
     }
 

@@ -331,7 +331,7 @@ private struct AskActionChips: View {
 
 /// A rewrite action as quiet text; the title is the user's own words for saved chips, so it is shown as written.
 private func AskChip(title: String, action: @escaping () -> Void) -> some View {
-    PanelTextAction(title: LocalizedStringKey(RewriteChip.clipped(title)), role: .quiet, size: .small, action: action)
+    PanelTextAction(title: LocalizedStringKey("\(RewriteChip.clipped(title))"), role: .quiet, size: .small, action: action)
 }
 
 /// Lays chips out left to right, wrapping onto a new row when the next one doesn't fit.

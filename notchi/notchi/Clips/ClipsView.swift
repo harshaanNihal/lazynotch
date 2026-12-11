@@ -89,8 +89,37 @@ struct ClipsView: View {
         }
     }
 
+    /// Today's captures run straight on from the headline; each earlier day gets its own kicker.
     private var clipRows: some View {
-        ForEach(store.clips) { clip in
+        ForEach(Self.days(of: store.clips), id: \.day) { group in
+            Section {
+                clipTiles(group.clips)
+            } header: {
+                if !Calendar.current.isDateInToday(group.day) {
+                    PanelKickerLine(
+                        head: group.day.formatted(.dateTime.weekday(.wide)),
+                        detail: " · " + group.day.formatted(.dateTime.day().month(.abbreviated))
+                    )
+                    .padding(.horizontal, 10 * panelScale)
+                    .padding(.top, 4 * panelScale)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    /// Newest first, split where the calendar day changes.
+    static func days(of clips: [Clip]) -> [(day: Date, clips: [Clip])] {
+        var groups: [(day: Date, clips: [Clip])] = []
+        for clip in clips {
+            let day = Calendar.current.startOfDay(for: clip.createdAt)
+            if groups.last?.day == day { groups[groups.count - 1].clips.append(clip) } else { groups.append((day, [clip])) }
+        }
+        return groups
+    }
+
+    private func clipTiles(_ clips: [Clip]) -> some View {
+        ForEach(clips) { clip in
             ClipRow(
                 clip: clip,
                 layout: layout,
@@ -169,6 +198,7 @@ private struct ClipRow: View {
     @AppStorage(ClipsView.usedKey) private var hasUsedClips = false
     @State private var thumbnail: NSImage?
     @State private var isCopied = false
+    @State private var feedback = ""
     @State private var isHovered = false
     @State private var copyResetTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
@@ -240,7 +270,7 @@ private struct ClipRow: View {
             .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
             .accessibilityActions {
                 ForEach(targets) { member in
-                    Button(String(localized: "Send to \(member.title)")) { _ = ScreenHandoff.give(clip.url, to: member) }
+                    Button(String(localized: "Send to \(member.title)")) { send(to: member) }
                 }
             }
             .task(id: clip.url) { await loadThumbnail() }
@@ -295,14 +325,15 @@ private struct ClipRow: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
             }
-            PanelTextAction(title: "Copy", role: .quiet, size: .small, action: copyFile)
+            // In the grid a click on the picture already copies, and the pair would nearly fill a column.
+            if layout == .list { PanelTextAction(title: "Copy", role: .quiet, size: .small, action: copyFile) }
         }
     }
 
     @ViewBuilder
     private var sendButtons: some View {
         ForEach(targets) { member in
-            Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
+            Button(member.title) { send(to: member) }
         }
     }
 
@@ -359,8 +390,10 @@ private struct ClipRow: View {
                 if isCopied {
                     ZStack {
                         NightPalette.ground.opacity(0.9)
-                        Text("Copied")
+                        Text(verbatim: feedback)
                             .panelFont(size: 11, weight: .semibold)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 6)
                             .foregroundColor(TerminalColors.primaryText)
                     }
                     .transition(.opacity)
@@ -394,7 +427,16 @@ private struct ClipRow: View {
         showCopiedFeedback()
     }
 
-    private func showCopiedFeedback() {
+    private func send(to member: FlockMember) {
+        let message = ScreenHandoff.give(clip.url, to: member)
+            ? String(localized: "Sent to \(member.title)")
+            : String(localized: "Couldn't send")
+        AccessibilityNotification.Announcement(message).post()
+        showCopiedFeedback(message)
+    }
+
+    private func showCopiedFeedback(_ message: String = String(localized: "Copied")) {
+        feedback = message
         copyResetTask?.cancel()
         withAnimation(motion) {
             isCopied = true
