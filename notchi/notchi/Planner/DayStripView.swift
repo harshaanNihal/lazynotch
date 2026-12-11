@@ -10,6 +10,7 @@ struct DayStripView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Where the pointer sits along the strip, 0...1, while it hovers.
     @State private var scrubFraction: Double?
+    @State private var hoveredEventID: String?
 
     var body: some View {
         let baseLayout = DayStripLayout.make(
@@ -47,7 +48,7 @@ struct DayStripView: View {
         }
         .padding(.horizontal, 6)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: scrubFraction == nil)
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(baseLayout.accessibilitySummary)
     }
 
@@ -140,12 +141,18 @@ struct DayStripView: View {
         } label: {
             Capsule()
                 .fill(NightPalette.well)
-                .overlay(Capsule().strokeBorder(isPast ? NightPalette.slateDeep : NightPalette.slate, lineWidth: 1))
+                .overlay(Capsule().strokeBorder(
+                    hoveredEventID == span.event.id ? NightPalette.ink : (isPast ? NightPalette.slateDeep : NightPalette.slate),
+                    lineWidth: 1))
                 .frame(width: capsuleWidth, height: capsuleHeight)
-                .contentShape(Rectangle().inset(by: -6))
+                .widenHitArea(h: max(0, (24 * panelScale - capsuleWidth) / 2), v: max(0, (24 * panelScale - capsuleHeight) / 2))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
+        .onHover { hovering in
+            if hovering { hoveredEventID = span.event.id } else if hoveredEventID == span.event.id { hoveredEventID = nil }
+        }
         .help(span.event.title)
+        .accessibilityLabel(span.event.title)
         .offset(x: xOffset, y: yOffset)
     }
 
@@ -199,6 +206,7 @@ struct DayStripView: View {
             }
         }
         .frame(width: width, height: 14 * panelScale, alignment: .leading)
+        .accessibilityHidden(true)
     }
 
     private func measuredLabelWidth(_ text: String, weight: NSFont.Weight) -> CGFloat {

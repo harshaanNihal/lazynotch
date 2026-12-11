@@ -611,11 +611,9 @@ struct CostDashboardView: View {
         .chartLegend(.hidden)
         .animation(Motion.select(motionStyle, reduceMotion: reduceMotion), value: selected)
         .frame(height: scaledChartHeight)
-        .overlay {
+        .overlay(alignment: .bottom) {
             if chartFocused {
-                RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
-                    .strokeBorder(NightPalette.ink.opacity(0.45), lineWidth: 1)
-                    .allowsHitTesting(false)
+                Capsule().fill(NightPalette.ink).frame(height: 2).allowsHitTesting(false)
             }
         }
         .focusable()

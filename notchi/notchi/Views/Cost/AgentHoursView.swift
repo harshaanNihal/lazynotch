@@ -180,11 +180,9 @@ struct AgentHoursView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: totalGridHeight)
-            .overlay {
+            .overlay(alignment: .bottom) {
                 if gridFocused {
-                    RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
-                        .strokeBorder(NightPalette.ink.opacity(0.45), lineWidth: 1)
-                        .allowsHitTesting(false)
+                    Capsule().fill(NightPalette.ink).frame(height: 2).allowsHitTesting(false)
                 }
             }
             .contentShape(Rectangle())
