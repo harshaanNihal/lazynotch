@@ -158,7 +158,7 @@ struct AppSettings {
     }
 
     static var notchLeftContent: NotchSlotContent {
-        get { NotchSlotContent(rawValue: UserDefaults.standard.string(forKey: notchLeftContentKey) ?? "") ?? .ring }
+        get { NotchSlotContent(rawValue: UserDefaults.standard.string(forKey: notchLeftContentKey) ?? "") ?? .latest }
         set {
             writeNotchSlot(
                 newValue,
@@ -171,7 +171,7 @@ struct AppSettings {
     }
 
     static var notchRightContent: NotchSlotContent {
-        get { NotchSlotContent(rawValue: UserDefaults.standard.string(forKey: notchRightContentKey) ?? "") ?? .latest }
+        get { NotchSlotContent(rawValue: UserDefaults.standard.string(forKey: notchRightContentKey) ?? "") ?? .ring }
         set {
             writeNotchSlot(
                 newValue,

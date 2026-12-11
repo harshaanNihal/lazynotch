@@ -82,14 +82,14 @@ private struct MainUsageBarSettingsView: View {
 private struct NotchLayoutSettingsView: View {
     private enum Side { case left, right }
 
-    @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.ring.rawValue
-    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
     @State private var isLeftExpanded = false
     @State private var isRightExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .ring }
-    private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .latest }
+    private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .latest }
+    private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .ring }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {

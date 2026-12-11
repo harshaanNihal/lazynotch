@@ -80,13 +80,25 @@ final class NotchPanelManager {
     private(set) var notchRect: CGRect = .zero
     private(set) var compactNotchRect: CGRect = .zero
     nonisolated static let earExtraWidth: CGFloat = 16
-    /// Extra width on each side of the closed notch while an ear readout is showing.
-    var earGrowth: CGFloat { islandGrowth > 0 ? islandGrowth : max(readoutGrowth, agendaGrowth, labelGrowth) }
+    /// Extra width on each side of the closed notch. A readout's lines and an ear's labels stack outward on their own side
+    /// (the percentage steps aside while a readout shows, so only a count or the roll call share a side with one); the
+    /// agenda label and the island stand alone.
+    var earGrowthLeft: CGFloat { sideGrowth(readout: readoutGrowth, label: labelGrowthLeft) }
+    var earGrowthRight: CGFloat { sideGrowth(readout: readoutNameOnly ? 0 : readoutGrowth, label: labelGrowthRight) }
+    var earGrowth: CGFloat { max(earGrowthLeft, earGrowthRight) }
+
+    private func sideGrowth(readout: CGFloat, label: CGFloat) -> CGFloat {
+        islandGrowth > 0 ? islandGrowth : max(agendaGrowth, readout + label)
+    }
+
     private var readoutGrowth: CGFloat = 0
+    /// A real needs-you draws its count and ring, so its readout is the name line alone, on the left.
+    private(set) var readoutNameOnly = false
     /// Extra width the focus and meeting label needs to stay inside the black; the readout lines are independent of it.
     private var agendaGrowth: CGFloat = 0
-    /// Extra width the needs-you count and the ring's percentage need beside their icons (`EarLayout.labelGrowth`).
-    private var labelGrowth: CGFloat = 0
+    /// Extra width the needs-you count, the ring's percentage and the roll call need beside their icons (`EarLayout.labelGrowth`), per side.
+    private(set) var labelGrowthLeft: CGFloat = 0
+    private(set) var labelGrowthRight: CGFloat = 0
     /// Extra width the music or Focus island ears need; while it is above zero it replaces the other growth and keeps the notch out of `compactIdle`.
     private(set) var islandGrowth: CGFloat = 0
     private(set) var panelRect: CGRect = .zero
@@ -115,12 +127,12 @@ final class NotchPanelManager {
         return CGRect(x: panelRect.midX - size.width / 2, y: panelRect.maxY - size.height, width: size.width, height: size.height)
     }
 
-    /// What a click can land on right now.
+    /// What a click can land on right now. Closed, that includes the width the ears grew: it is drawn black, so it takes the click.
     var interactiveRect: CGRect {
         switch presentation {
         case .full: panelRect
         case .island: islandRect
-        case .closed: activeCollapsedRect
+        case .closed: visibleCollapsedRect
         }
     }
 
@@ -129,21 +141,23 @@ final class NotchPanelManager {
         return isCollapsedHovered ? Self.makeCollapsedHoverRect(baseRect: collapsedBaseRect) : collapsedBaseRect
     }
 
-    /// What the closed notch draws: the clickable rect plus the width an ear readout or a long label gains.
-    /// The grown part sits over other apps' menu-bar items, so it is not hit-tested.
+    /// What the closed notch draws: the base rect plus the width each ear gained for a readout, a label or the roll call.
     var visibleCollapsedRect: CGRect {
         let rect = activeCollapsedRect
-        return rect == .zero ? rect : rect.insetBy(dx: -earGrowth, dy: 0)
+        guard rect != .zero else { return rect }
+        return CGRect(x: rect.minX - earGrowthLeft, y: rect.minY, width: rect.width + earGrowthLeft + earGrowthRight, height: rect.height)
     }
 
-    func setEarGrowth(_ growth: CGFloat) {
-        guard readoutGrowth != growth else { return }
+    func setEarGrowth(_ growth: CGFloat, nameOnly: Bool = false) {
+        guard readoutGrowth != growth || readoutNameOnly != nameOnly else { return }
         readoutGrowth = growth
+        readoutNameOnly = nameOnly
     }
 
-    func setLabelGrowth(_ growth: CGFloat) {
-        guard labelGrowth != growth else { return }
-        labelGrowth = growth
+    func setLabelGrowth(left: CGFloat, right: CGFloat) {
+        guard labelGrowthLeft != left || labelGrowthRight != right else { return }
+        labelGrowthLeft = left
+        labelGrowthRight = right
     }
 
     func setAgendaGrowth(_ growth: CGFloat) {

@@ -119,6 +119,20 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(settings.choice(for: nil), .theme)
     }
 
+    func testTheNotchEarDrawsTheThemeCreatureUnlessUseInNotchIsOn() {
+        let defaults = UserDefaults(suiteName: "mascot-notch-\(UUID())")!
+        let settings = MascotSettings(defaults: defaults)
+        XCTAssertFalse(settings.inNotch)
+        XCTAssertEqual(settings.choice(for: .claude, inNotch: true), .theme)
+        XCTAssertEqual(settings.choice(for: .claude), .mascot(.claude))
+        settings.setInNotch(true)
+        XCTAssertEqual(settings.choice(for: .claude, inNotch: true), .mascot(.claude))
+        XCTAssertTrue(MascotSettings(defaults: defaults).inNotch)
+        settings.setChoice(.avatar(.dot), for: .codex)
+        settings.setInNotch(false)
+        XCTAssertEqual(settings.choice(for: .codex, inNotch: true), .avatar(.dot))
+    }
+
     func testSlotMapsAgentNamesCaseInsensitively() {
         XCTAssertEqual(MascotSlot(agentName: "Claude"), .claude)
         XCTAssertEqual(MascotSlot(agentName: "claude-code"), .claude)
