@@ -58,13 +58,14 @@ struct GlowPet: View {
     /// The mood glow's opacity: the theme's strength, the mood's wave, and Night's reveal order.
     private func glowOpacity(_ mood: PetMood, glow: GlowStyle, at t: Double) -> Double {
         let wave = { (period: Double) in sin(t * 2 * .pi / period) }
-        let baseGlow: Double = switch mood {
-        case .needsYou: 0.75 + 0.2 * wave(1.6)
-        case .working: 0.55 + 0.3 * wave(2.4)
-        case .idle: 0.18 + 0.06 * wave(5)
-        case .asleep: 0.06
+        let breath: (lo: Double, hi: Double, wave: Double) = switch mood {
+        case .needsYou: (0.55, 0.95, wave(1.6))
+        case .working: (0.25, 0.85, wave(2.4))
+        case .idle: (0.12, 0.24, wave(5))
+        case .asleep: (0.06, 0.06, 0)
         }
-        return glow.strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
+        let baseGlow = glow.opacity(lo: breath.lo, hi: breath.hi, wave: breath.wave)
+        return baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
     }
 
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.

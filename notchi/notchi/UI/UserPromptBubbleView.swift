@@ -151,7 +151,7 @@ struct UserPromptBubbleView: View {
     private func promptText(_ attributed: AttributedString) -> Text {
         FileChipText.render(
             attributed: attributed,
-            surface: .userBubble,
+            surface: .panel,
             baseColor: TerminalColors.secondaryText,
             fontSize: Self.fontSize,
             fontScale: fontScale,

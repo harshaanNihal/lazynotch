@@ -1,13 +1,12 @@
 import AppKit
 import SwiftUI
 
+/// Prompts sit on the panel ground, never on a bubble fill, so chips read in the pack's own ink (white on Daylight is 1.1:1).
 enum ChipSurface {
-    case userBubble
     case panel
 
     var chipForeground: Color {
         switch self {
-        case .userBubble: ThemeStore.shared.resolved.palette.onBubble
         case .panel: NightPalette.ink.opacity(0.92)
         }
     }

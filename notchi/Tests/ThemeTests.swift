@@ -136,7 +136,6 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(night.avatar, .glow)
         XCTAssertEqual(night.corners, .round)
         XCTAssertEqual(night.motion, .lively)
-        XCTAssertEqual(night.voice, .friendly)
         XCTAssertEqual(night.glow, .soft)
         XCTAssertNil(night.colorScheme)
         XCTAssertEqual(CornerStyle.round.radius(8), 8)
@@ -181,7 +180,6 @@ final class ThemeTests: XCTestCase {
             fontDesign: .serif,
             corners: .round,
             motion: .still,
-            voice: .friendly,
             glow: .bright
         )
 
@@ -192,7 +190,6 @@ final class ThemeTests: XCTestCase {
         XCTAssertNil(resolved.typography.customFamily)
         XCTAssertEqual(resolved.corners, .round)
         XCTAssertEqual(resolved.motion, .still)
-        XCTAssertEqual(resolved.voice, .friendly)
         XCTAssertEqual(resolved.glow, .bright)
 
         // Ground and inks never change under overrides.
@@ -204,9 +201,10 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(resolved.palette.needsYouFill, base.palette.needsYouFill)
         XCTAssertEqual(resolved.palette.needsYouInk, base.palette.needsYouInk)
 
-        // Accent override replaces only aliveFill and aliveInk.
+        // Accent override replaces only the alive slots, including the closed-notch band's own twin.
         XCTAssertEqual(resolved.palette.aliveFill, AccentChoice.mint.fill)
         XCTAssertEqual(resolved.palette.aliveInk, AccentChoice.mint.fill)
+        XCTAssertEqual(resolved.palette.bandAlive, AccentChoice.mint.fill)
     }
 
     func testPartialOverrideKeepsPackDefaultsForUnsetFields() {
@@ -216,7 +214,6 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(resolved.avatar, base.avatar)
         XCTAssertEqual(resolved.corners, base.corners)
         XCTAssertEqual(resolved.motion, base.motion)
-        XCTAssertEqual(resolved.voice, base.voice)
         XCTAssertEqual(resolved.glow, base.glow)
         XCTAssertEqual(resolved.typography, base.typography)
         XCTAssertEqual(resolved.palette.aliveFill, AccentChoice.glacier.fill)
@@ -343,12 +340,13 @@ final class ThemeTests: XCTestCase {
         }
     }
 
-    func testNeoMiraiFaultIsRoseAndClearOfPersimmon() throws {
+    func testNeoMiraiNeedsYouIsAmberAndFaultIsRoseClearOfIt() throws {
         let p = ThemePack.neoMirai.palette
         XCTAssertGreaterThanOrEqual(hueDistance(try hueDegrees(p.fault).hue, try hueDegrees(p.needsYouFill).hue), 25)
         try assertColor(p.fault, equals: (1.0, 92.0 / 255.0, 138.0 / 255.0))
         try assertColor(p.bandFault, equals: (1.0, 92.0 / 255.0, 138.0 / 255.0))
-        try assertColor(p.needsYouFill, equals: (226.0 / 255.0, 90.0 / 255.0, 42.0 / 255.0))
+        try assertColor(p.needsYouFill, equals: (1.0, 0.706, 0.329))
+        try assertColor(p.bandNeedsYou, equals: (1.0, 0.706, 0.329))
     }
 
     func testDimSlateKeepsAsleepRingPageDotsAndCapsuleAboveThreeToOne() throws {
@@ -365,7 +363,6 @@ final class ThemeTests: XCTestCase {
             XCTAssertEqual(p.promptBubbleFill, ThemePack.night.palette.promptBubbleFill, "\(pack.id)")
             XCTAssertEqual(p.promptBubbleInk, p.onBubble, "\(pack.id)")
             XCTAssertGreaterThanOrEqual(try wcagContrast(p.promptBubbleInk, p.promptBubbleFill), 4.5, "\(pack.id) ink")
-            XCTAssertGreaterThanOrEqual(try wcagContrast(p.bubbleLink, p.promptBubbleFill), 4.5, "\(pack.id) link")
         }
         for pack in [ThemePack.minimalMono, .lab] {
             let p = pack.palette
@@ -376,7 +373,9 @@ final class ThemeTests: XCTestCase {
         }
         XCTAssertEqual(ThemePack.minimalMono.palette.planMode, ThemePack.minimalMono.palette.inkSecondary)
         XCTAssertEqual(ThemePack.minimalMono.palette.pullRequest, ThemePack.minimalMono.palette.inkSecondary)
-        XCTAssertEqual(ThemePack.minimalMono.palette.bypassPermissions, ThemePack.night.palette.bypassPermissions)
+        // Re-tuned for Mono's ground, but still the same hue as Night's.
+        let monoBypass = try hueDegrees(ThemePack.minimalMono.palette.bypassPermissions).hue
+        XCTAssertLessThan(hueDistance(monoBypass, try hueDegrees(ThemePack.night.palette.bypassPermissions).hue), 10)
     }
 
     func testIncreasedContrastLiftsWellsAndTextInEveryPack() throws {
@@ -447,13 +446,73 @@ final class ThemeTests: XCTestCase {
         }
     }
 
+    func testNoAccentIsNearAntigravityTeal() throws {
+        let teal = try hueDegrees(Color(hex: "#4fc3d7")!).hue
+        for accent in AccentChoice.allCases {
+            XCTAssertGreaterThanOrEqual(hueDistance(try hueDegrees(accent.fill).hue, teal), 25.0, "\(accent.rawValue) reads as Antigravity teal")
+        }
+    }
+
+    func testSecondaryTonesAreReadableAndClearOfAmberInEveryPack() throws {
+        for pack in ThemePack.allPacks {
+            let p = pack.palette
+            let amberHue = try hueDegrees(p.needsYouFill).hue
+            let tones: [(String, Color)] = [
+                ("planMode", p.planMode), ("acceptEdits", p.acceptEdits), ("bypassPermissions", p.bypassPermissions),
+                ("gitBranch", p.gitBranch), ("pullRequest", p.pullRequest), ("green", p.green),
+                ("chipWarm", p.chipWarm), ("chipBlue", p.chipBlue), ("chipScript", p.chipScript),
+                ("chipGreen", p.chipGreen), ("chipCyan", p.chipCyan), ("bubbleLink", p.bubbleLink),
+            ]
+            for (name, tone) in tones {
+                XCTAssertGreaterThanOrEqual(try wcagContrast(tone, p.ground), 4.5, "\(pack.id) \(name) on ground")
+                XCTAssertGreaterThanOrEqual(try wcagContrast(tone, p.well), 4.5, "\(pack.id) \(name) on well")
+                let hue = try hueDegrees(tone)
+                if name.hasPrefix("chip"), hue.saturation > 0.1 {
+                    XCTAssertGreaterThanOrEqual(hueDistance(hue.hue, amberHue), 25.0, "\(pack.id) \(name) is near amber")
+                }
+            }
+        }
+    }
+
+    func testDaylightLinkAndChipsReadOnALightGround() throws {
+        let p = ThemePack.daylight.palette
+        XCTAssertGreaterThanOrEqual(try wcagContrast(p.bubbleLink, p.ground), 4.5)
+        XCTAssertGreaterThanOrEqual(try wcagContrast(p.bubbleLink, p.well), 4.5)
+    }
+
+    func testGlowBrightKeepsBreathingInsteadOfClipping() {
+        // Soft is the plain wave; Bright lifts both ends and caps the top, so needs-you still moves.
+        XCTAssertEqual(GlowStyle.soft.opacity(lo: 0.55, hi: 0.95, wave: -1), 0.55, accuracy: 1e-9)
+        XCTAssertEqual(GlowStyle.soft.opacity(lo: 0.55, hi: 0.95, wave: 1), 0.95, accuracy: 1e-9)
+        XCTAssertEqual(GlowStyle.bright.opacity(lo: 0.55, hi: 0.95, wave: -1), 0.77, accuracy: 1e-9)
+        XCTAssertEqual(GlowStyle.bright.opacity(lo: 0.55, hi: 0.95, wave: 1), 1, accuracy: 1e-9)
+        XCTAssertEqual(GlowStyle.bright.opacity(lo: 0.25, hi: 0.85, wave: -1), 0.35, accuracy: 1e-9)
+        XCTAssertEqual(GlowStyle.bright.opacity(lo: 0.25, hi: 0.85, wave: 1), 1, accuracy: 1e-9)
+        XCTAssertEqual(GlowStyle.off.opacity(lo: 0.55, hi: 0.95, wave: 0), 0)
+        // Mid-wave is no longer pinned at 1.
+        XCTAssertLessThan(GlowStyle.bright.opacity(lo: 0.55, hi: 0.95, wave: 0), 1)
+    }
+
+    func testLabAndNeoMiraiHeadlinesFollowThePackAndDataFaceIsAzeret() {
+        XCTAssertTrue(ThemePack.lab.typography.headlineFollowsPack)
+        XCTAssertTrue(ThemePack.neoMirai.typography.headlineFollowsPack)
+        for pack in [ThemePack.night, .daylight, .minimalMono, .fern] {
+            XCTAssertFalse(pack.typography.headlineFollowsPack, pack.id)
+        }
+        XCTAssertEqual(ThemePack.neoMirai.typography.dataFamily, "Azeret Mono")
+        // A Font override drops the custom faces but keeps the pack's headline rule.
+        let resolved = ResolvedTheme.resolve(pack: .neoMirai, overrides: ThemeOverrides(fontDesign: .serif))
+        XCTAssertNil(resolved.typography.dataFamily)
+        XCTAssertTrue(resolved.typography.headlineFollowsPack)
+    }
+
     func testEveryAvatarStyleRendersForEveryMood() {
         for style in AvatarStyle.allCases {
             for glow in GlowStyle.allCases {
                 let pack = ResolvedTheme(
                     packId: "t", palette: ThemePack.night.palette,
                     typography: ThemePack.night.typography, avatar: style,
-                    corners: .square, motion: .calm, voice: .plain, glow: glow, colorScheme: nil
+                    corners: .square, motion: .calm, glow: glow, colorScheme: nil
                 )
                 for mood in [PetMood.needsYou, .working, .idle, .asleep] {
                     let host = NSHostingView(rootView: GlowPet(mood: mood, size: 22, theme: pack, label: "claude"))
@@ -482,7 +541,6 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(ThemePack.fern.corners, .soft)
         XCTAssertEqual(ThemePack.fern.motion, .calm)
         XCTAssertEqual(ThemePack.fern.glow, .off)
-        XCTAssertEqual(ThemePack.fern.voice, .plain)
     }
 
     func testSharedThemeStoreIsIsolatedUnderXCTest() {

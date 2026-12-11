@@ -29,11 +29,6 @@ enum MotionStyle: String, Codable, CaseIterable, Equatable, Sendable {
     case still
 }
 
-enum VoiceStyle: String, Codable, CaseIterable, Equatable, Sendable {
-    case friendly
-    case plain
-}
-
 enum GlowStyle: String, Codable, CaseIterable, Equatable, Sendable {
     case off
     case soft
@@ -46,6 +41,14 @@ enum GlowStyle: String, Codable, CaseIterable, Equatable, Sendable {
         case .soft: 1
         case .bright: 1.4
         }
+    }
+
+    /// One breath of the mood glow, `wave` in -1...1 between `lo` and `hi`. Bright lifts both ends but caps the top
+    /// at 1, so it keeps breathing where a plain 1.4x multiplier would clip flat for half of every cycle.
+    func opacity(lo: Double, hi: Double, wave: Double) -> Double {
+        let low = min(1, lo * strength)
+        let high = min(1, hi * strength)
+        return low + (high - low) * (wave + 1) / 2
     }
 }
 
@@ -68,9 +71,14 @@ enum ThemeFontDesign: String, Codable, CaseIterable, Equatable, Sendable {
 struct ThemeTypography: Equatable, Sendable {
     let design: Font.Design
     let customFamily: String?
+    /// A face with tabular figures for times, counts and costs, when `customFamily` has none (Chakra Petch).
+    var dataFamily: String? = nil
+    /// Lab and Neo Mirai set page headlines in the pack's own face; every other pack keeps New York.
+    var headlineFollowsPack = false
 
-    func font(size: CGFloat, weight: Font.Weight = .regular, design overrideDesign: Font.Design? = nil) -> Font {
+    func font(size: CGFloat, weight: Font.Weight = .regular, design overrideDesign: Font.Design? = nil, tabular: Bool = false) -> Font {
         if overrideDesign == nil, let customFamily {
+            if tabular, let dataFamily { return .custom(dataFamily, size: size).weight(weight).monospacedDigit() }
             return .custom(customFamily, size: size).weight(weight)
         }
         return .system(size: size, weight: weight, design: overrideDesign ?? design)
@@ -110,17 +118,17 @@ enum AccentChoice: String, Codable, CaseIterable, Equatable, Sendable {
         switch self {
         case .lime: Color(red: 0.914, green: 0.969, blue: 0.631)    // #e9f7a1
         case .mint: Color(red: 157.0 / 255.0, green: 242.0 / 255.0, blue: 198.0 / 255.0)    // #9df2c6
-        case .glacier: Color(red: 143.0 / 255.0, green: 230.0 / 255.0, blue: 245.0 / 255.0) // #8fe6f5
+        case .glacier: Color(red: 143.0 / 255.0, green: 190.0 / 255.0, blue: 255.0 / 255.0) // #8fbeff, 26° clear of Antigravity teal
         case .lilac: Color(red: 216.0 / 255.0, green: 184.0 / 255.0, blue: 255.0 / 255.0)   // #d8b8ff
         case .orchid: Color(red: 245.0 / 255.0, green: 176.0 / 255.0, blue: 236.0 / 255.0)  // #f5b0ec
         }
     }
 
-    func resolved(for colorScheme: ColorScheme?, on ground: Color) -> (fill: Color, ink: Color) {
+    func resolved(for colorScheme: ColorScheme?, on grounds: [Color]) -> (fill: Color, ink: Color) {
         switch colorScheme {
         case .light:
-            // Daylight keeps bright fills (contrasted via avatarRing) and darkens ink to >= 4.6:1.
-            return (fill, ThemePalette.darkened(fill, against: ground, targetContrast: 4.6))
+            // Daylight keeps bright fills (contrasted via avatarRing) and darkens ink to >= 4.6:1 on the ground and the well.
+            return (fill, ThemePalette.darkened(fill, againstAll: grounds, targetContrast: 4.6))
         case .dark, .none:
             return (fill, fill)
         @unknown default:
@@ -135,10 +143,41 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
     var fontDesign: ThemeFontDesign?
     var corners: CornerStyle?
     var motion: MotionStyle?
-    var voice: VoiceStyle?
     var glow: GlowStyle?
     /// Colour-role overrides: `ThemeColourRole.rawValue` to `#rrggbb`. nil (not empty) when none, so old stored data still decodes.
     var colours: [String: String]?
+
+    /// The Accent as a settable slot. Accent and an Alive colour pick write the same palette slot, so choosing one drops the other.
+    var accentPick: AccentChoice? {
+        get { accent }
+        set {
+            accent = newValue
+            if newValue != nil { setColour(.alive, nil) }
+        }
+    }
+
+    /// Writes or clears one colour pick; a new Alive pick drops the Accent.
+    mutating func setColour(_ role: ThemeColourRole, _ hex: String?) {
+        var picks = colours ?? [:]
+        picks[role.rawValue] = hex
+        colours = picks.isEmpty ? nil : picks
+        if role == .alive, hex != nil { accent = nil }
+    }
+
+    /// True while an Alive colour pick, not the Accent, owns the alive slot.
+    var hasCustomAlive: Bool { colours?[ThemeColourRole.alive.rawValue] != nil }
+
+    /// Drops every value that equals what the pack already does, so "Default" and the pack's own option are one state.
+    func normalized(for pack: ThemePack) -> ThemeOverrides {
+        var o = self
+        if o.avatar == pack.avatar { o.avatar = nil }
+        if o.accent == pack.accentChoice { o.accent = nil }
+        if o.corners == pack.corners { o.corners = nil }
+        if o.motion == pack.motion { o.motion = nil }
+        if o.glow == pack.glow { o.glow = nil }
+        if let design = o.fontDesign, pack.typography.customFamily == nil, design.fontDesign == pack.typography.design { o.fontDesign = nil }
+        return o
+    }
 
     var isEmpty: Bool {
         avatar == nil
@@ -146,7 +185,6 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
             && fontDesign == nil
             && corners == nil
             && motion == nil
-            && voice == nil
             && glow == nil
             && (colours?.isEmpty ?? true)
     }

@@ -51,25 +51,25 @@ struct ThemePalette: Equatable, Sendable {
     let devinChartShades: [Color]
 
     // Mode, badge, bubble, and file chip roles.
-    let planMode: Color
-    let acceptEdits: Color
+    var planMode: Color
+    var acceptEdits: Color
     let autoMode: Color
-    let bypassPermissions: Color
-    let gitBranch: Color
-    let pullRequest: Color
-    let iMessageBlue: Color
+    var bypassPermissions: Color
+    var gitBranch: Color
+    var pullRequest: Color
+    var iMessageBlue: Color
     /// The user prompt bubble. Packs default to `iMessageBlue` and `onBubble`; Mono and Lab use a neutral well.
     var promptBubbleFill: Color
     var promptBubbleInk: Color
     var bubbleLink: Color
-    let green: Color
+    var green: Color
     let claudeOrange: Color
 
-    let chipWarm: Color
-    let chipBlue: Color
-    let chipScript: Color
-    let chipGreen: Color
-    let chipCyan: Color
+    var chipWarm: Color
+    var chipBlue: Color
+    var chipScript: Color
+    var chipGreen: Color
+    var chipCyan: Color
 
     static let defaultBandHeight: CGFloat = 36
     /// How far the lighter band under the black band is pulled back toward the mid tone; 0.5 halves the lift.
@@ -189,6 +189,63 @@ struct ThemePalette: Equatable, Sendable {
         let lighter = max(l1, l2)
         let darker = min(l1, l2)
         return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    /// The same, held on every background at once (the ground and the well).
+    static func darkened(_ color: Color, againstAll backgrounds: [Color], targetContrast: Double) -> Color {
+        let (r, g, b) = sRGBComponents(of: color)
+        for step in 0...100 {
+            let factor = 1.0 - Double(step) / 100.0
+            let candidate = Color(red: r * factor, green: g * factor, blue: b * factor)
+            if backgrounds.allSatisfy({ contrastRatio(candidate, $0) >= targetContrast }) { return candidate }
+        }
+        return Color(red: 0, green: 0, blue: 0)
+    }
+
+    /// Mixes `color` toward white until its contrast against every background meets `targetContrast`: the dark-pack twin of `darkened`.
+    static func lightened(_ color: Color, againstAll backgrounds: [Color], targetContrast: Double) -> Color {
+        let (r, g, b) = sRGBComponents(of: color)
+        for step in 0...100 {
+            let t = Double(step) / 100.0
+            let candidate = Color(red: r + (1 - r) * t, green: g + (1 - g) * t, blue: b + (1 - b) * t)
+            if backgrounds.allSatisfy({ contrastRatio(candidate, $0) >= targetContrast }) { return candidate }
+        }
+        return Color(red: 1, green: 1, blue: 1)
+    }
+
+    /// Lifts a tone that is too dim for the ground and the well (lighter on dark packs, deeper on light ones), keeping its hue.
+    func readable(_ tone: Color) -> Color {
+        let backgrounds = [ground, well]
+        guard Self.isLowContrast(tone, on: backgrounds) else { return tone }
+        let isLight = Self.contrastRatio(ground, .black) > Self.contrastRatio(ground, .white)
+        return isLight
+            ? Self.darkened(tone, againstAll: backgrounds, targetContrast: Self.minimumTextContrast)
+            : Self.lightened(tone, againstAll: backgrounds, targetContrast: Self.minimumTextContrast)
+    }
+
+    /// Re-tunes the secondary chromatic roles (modes, git, chips, links) for this palette's own ground: a share of
+    /// the pack's ink is mixed in, then every text tone is held to 4.5:1 on the ground and the well.
+    func tunedSecondaryTones(tint: Color? = nil, share: Double = 0) -> ThemePalette {
+        var p = self
+        func tuned(_ tone: Color) -> Color {
+            // Neutral roles (Mono and Lab draw plan mode and git in secondary ink) stay on the pack's ink.
+            guard tone != inkSecondary else { return tone }
+            let mixed = tint.map { Self.mix(tone, $0, share) } ?? tone
+            return p.readable(mixed)
+        }
+        p.planMode = tuned(planMode)
+        p.acceptEdits = tuned(acceptEdits)
+        p.bypassPermissions = tuned(bypassPermissions)
+        p.gitBranch = tuned(gitBranch)
+        p.pullRequest = tuned(pullRequest)
+        p.green = tuned(green)
+        p.chipWarm = tuned(chipWarm)
+        p.chipBlue = tuned(chipBlue)
+        p.chipScript = tuned(chipScript)
+        p.chipGreen = tuned(chipGreen)
+        p.chipCyan = tuned(chipCyan)
+        p.bubbleLink = tuned(bubbleLink)
+        return p
     }
 
     /// Mixes `color` toward black until its WCAG contrast against `background` meets `targetContrast`.
