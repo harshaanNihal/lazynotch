@@ -61,6 +61,11 @@ enum Guardrails {
         return Int(remaining)
     }
 
+    /// One date per second across the last minute of the cache window, the only stretch the row shows anything.
+    static func cacheCoolingTicks(lastActivity: Date, window: TimeInterval = 300) -> [Date] {
+        (0...60).map { lastActivity.addingTimeInterval(window - 60 + TimeInterval($0)) }
+    }
+
     static func formattedPaceText(minutesLeft: Double) -> String {
         let totalMinutes = max(0, Int(minutesLeft.rounded()))
         let hours = totalMinutes / 60

@@ -66,6 +66,11 @@ struct MascotView: View {
 
     // MARK: Upstream sheets
 
+    /// The bob is about a point at ear size, so 15 fps reads as smooth; the sprite frames only change at 3-4 fps.
+    static func tickInterval(fps: Double, bobAmplitude: Double) -> TimeInterval {
+        bobAmplitude > 0 ? 1 / 15 : 1 / fps
+    }
+
     @ViewBuilder
     private func upstream(_ family: String) -> some View {
         if let key = MascotSheets.upstreamKey(family: family, task: task, emotion: emotion),
@@ -75,7 +80,7 @@ struct MascotView: View {
             let bob = MascotSheets.bob(for: task)
             let scale = size / CGFloat(reference.bodyHeight)
             // Non-bobbing art only changes with its own frames, so the timeline ticks at the sheet's own rate.
-            TimelineView(.animation(minimumInterval: bob.amplitude > 0 ? 1 / 30 : 1 / fps, paused: isAnimationPaused || held)) { context in
+            TimelineView(.animation(minimumInterval: Self.tickInterval(fps: fps, bobAmplitude: bob.amplitude), paused: isAnimationPaused || held)) { context in
                 let t = held ? 0 : context.date.timeIntervalSinceReferenceDate
                 MascotStrip(
                     asset: MascotSheets.assetName(forKey: key), sheet: sheet, scale: scale,

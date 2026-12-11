@@ -446,8 +446,7 @@ struct UsageDetailView: View {
     @ViewBuilder private var antigravityRows: some View {
         if let status = antigravity?.status {
             ForEach(status.quotas) { window in
-                UsagePeriodRowView(display: UsageMetrics.periodDisplay(
-                    title: window.title, period: window.period, isStale: window.period.resetDate.map { $0 <= Date() } ?? false))
+                UsagePeriodRowView(display: UsageMetrics.antigravityDisplay(window: window))
             }
             if let caption = Self.antigravityCaption(planTier: status.planTier, firstDayKey: antigravity?.costStore.buckets.keys.min()) {
                 Text(caption)
@@ -572,10 +571,7 @@ struct UsageDetailView: View {
         case .provider(.claude) where isShowingAllClaudeAccounts: []
         case .provider: periods
         case .antigravity:
-            (antigravity?.status?.quotas ?? []).map { window in
-                UsageMetrics.periodDisplay(
-                    title: window.title, period: window.period, isStale: window.period.resetDate.map { $0 <= Date() } ?? false)
-            }
+            (antigravity?.status?.quotas ?? []).map { UsageMetrics.antigravityDisplay(window: $0) }
         case .all: []
         }
     }

@@ -24,7 +24,9 @@ struct UserPromptBubbleView: View {
     private static let previewPadding: CGFloat = 8
 
     var body: some View {
-        let displayedPrompt = displayedAttributed
+        let prompt = promptAttributed
+        let displayedPrompt = prompt.map { isExpanded ? $0 : collapsedPrompt($0) }
+        let isTruncated = prompt.map { collapsedPrompt($0) != $0 } ?? false
         let renderedPrompt = displayedPrompt.map(promptText)
 
         return VStack(alignment: .leading, spacing: renderedPrompt == nil ? 0 : 10 * panelScale) {
@@ -140,14 +142,6 @@ struct UserPromptBubbleView: View {
         PanelTypography.fontScale(panelScale: panelScale)
     }
 
-    private var displayedAttributed: AttributedString? {
-        promptAttributed.map { isExpanded ? $0 : collapsedPrompt($0) }
-    }
-
-    private var isTruncated: Bool {
-        promptAttributed.map { collapsedPrompt($0) != $0 } ?? false
-    }
-
     private func promptText(_ attributed: AttributedString) -> Text {
         FileChipText.render(
             attributed: attributed,
@@ -170,7 +164,9 @@ struct UserPromptBubbleView: View {
     }
 
     private var promptAttributed: AttributedString? {
-        let body = text.map { FileChipText.displayAttributed(FileChipText.inlineAttributed($0)) }
+        let body = text.map { text in
+            FileChipText.displayAttributed(cache.parsedPrompt(for: text) { FileChipText.inlineAttributed(text) })
+        }
         guard hasOtherAttachments else { return body }
 
         var label = AttributedString(String(localized: "Attached file"))
@@ -198,7 +194,7 @@ struct UserPromptBubbleView: View {
 
 /// Holds what the bubble reuses between renders. Writes here don't invalidate the view the way
 /// @State writes do, so the pointer can be tracked on every mouse move without re-running `body`.
-private final class PromptBubbleCache {
+final class PromptBubbleCache {
     // The prompt carries its image size labels, so a resized image still re-collapses.
     struct CollapsedKey: Equatable {
         let prompt: AttributedString
@@ -210,9 +206,18 @@ private final class PromptBubbleCache {
     // Only read when an image link is clicked, to anchor its popover.
     var hoverLocation: CGPoint = .zero
     private var collapsed: (key: CollapsedKey, prompt: AttributedString)?
+    private var parsed: (text: String, prompt: AttributedString)?
 
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
+
+    /// The markdown parse alone; image size labels are still read fresh on every display.
+    func parsedPrompt(for text: String, compute: () -> AttributedString) -> AttributedString {
+        if let parsed, parsed.text == text { return parsed.prompt }
+        let prompt = compute()
+        parsed = (text, prompt)
+        return prompt
+    }
 
     func collapsedPrompt(for key: CollapsedKey, compute: () -> AttributedString) -> AttributedString {
         if let collapsed, collapsed.key == key { return collapsed.prompt }

@@ -338,7 +338,7 @@ private struct SessionFeedHeader: View {
             }
 
             if session.provider == .claude, session.task == .idle, !session.isProcessing {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                TimelineView(.explicit(Guardrails.cacheCoolingTicks(lastActivity: session.lastActivity))) { context in
                     // Only the last minute matters: before that the cache is plainly fine.
                     if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date), seconds < 60 {
                         let mins = seconds / 60

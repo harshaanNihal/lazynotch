@@ -94,6 +94,11 @@ nonisolated enum UsageMetrics {
         )
     }
 
+    /// An Antigravity quota window; one already past its reset reads as stale.
+    static func antigravityDisplay(window: AntigravityStatus.QuotaWindow, now: Date = Date()) -> UsagePeriodDisplay {
+        periodDisplay(title: window.title, period: window.period, isStale: window.period.resetDate.map { $0 <= now } ?? false, now: now)
+    }
+
     static func claudeHasData(usage: QuotaPeriod?, weeklyUsage: QuotaPeriod?, modelUsage: QuotaPeriod?, extraUsage: ExtraUsage?) -> Bool {
         usage != nil || weeklyUsage != nil || modelUsage != nil || extraUsageDisplay(extraUsage) != nil
     }

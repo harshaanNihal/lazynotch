@@ -45,13 +45,17 @@ private struct ShimmeringText: View {
     let isEnabled: Bool
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var isSweeping = false
 
     private let duration: TimeInterval = 2.5
     private let pauseBetweenSweepsNanoseconds: UInt64 = 1_000_000_000
     private let frameDelayNanoseconds: UInt64 = 16_000_000
 
-    private var reduceMotion: Bool { systemReduceMotion || ThemeStore.shared.resolved.motion == .still }
+    // A panel nobody can see holds still too, which also stops the sweep loop below.
+    private var reduceMotion: Bool {
+        Motion.holds(ThemeStore.shared.resolved.motion, reduceMotion: systemReduceMotion, isAnimationPaused: isAnimationPaused)
+    }
     private var shimmerActive: Bool { isEnabled && !reduceMotion }
 
     private struct ShimmerStateKey: Hashable {

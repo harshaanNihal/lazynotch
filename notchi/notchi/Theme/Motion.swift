@@ -14,6 +14,11 @@ enum Motion {
         damping(style, reduceMotion, lively: 0.68).map { .spring(response: 0.42, dampingFraction: $0) }
     }
 
+    /// The one rule for "hold still": Reduce Motion, the Still theme, or a panel nobody can see.
+    static func holds(_ style: MotionStyle, reduceMotion: Bool, isAnimationPaused: Bool) -> Bool {
+        reduceMotion || style == .still || isAnimationPaused
+    }
+
     static func damping(_ style: MotionStyle, reduceMotion: Bool) -> Double? {
         damping(style, reduceMotion, lively: 0.82)
     }
