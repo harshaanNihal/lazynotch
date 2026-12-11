@@ -86,7 +86,7 @@ struct GlowPet: View {
     static func defaultInterval(for mood: PetMood) -> Double {
         switch mood {
         case .idle: 1.0 / 4
-        case .working: 1.0 / 20
+        case .working: 1.0 / 12
         case .needsYou, .asleep: 1.0 / 30
         }
     }
