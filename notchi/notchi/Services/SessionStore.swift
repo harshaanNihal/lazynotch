@@ -144,6 +144,12 @@ final class SessionStore {
             isInteractive: isInteractive,
             sessionStartTime: sessionStartTimeOverride
         )
+        // Helper events carry the parent's session id; they only prove the helper is alive.
+        if let helperId = event.agentId, !helperId.isEmpty,
+           ![.subagentStarted, .subagentStop, .permissionRequest, .sessionEnded].contains(event.event) {
+            session.insertRunningHelper(helperId)
+            return session
+        }
         let isProcessing = Self.isProcessingStatus(event.status)
         // A helper finishing must not flip a still-working parent's processing state to idle.
         if event.event != .subagentStop {
@@ -285,7 +291,7 @@ final class SessionStore {
 
         case .stop:
             session.clearPendingQuestions()
-            session.clearRunningHelpers()
+            session.pruneStaleHelpers(staleAfter: Self.staleHelperInterval)
             if session.task != .idle { MergeGuard.refreshDiffIfNeeded(for: session) }
             session.updateTask(.idle)
 
@@ -779,6 +785,8 @@ final class SessionStore {
     }
 
     private static let anonymousHelperPrefix = "anon:"
+    /// A helper silent this long is assumed gone when the parent stops; any later event re-adds it.
+    static let staleHelperInterval: TimeInterval = 10 * 60
 
     private static func helperIdentifier(for event: HookEvent) -> String? {
         if let agentId = event.agentId, !agentId.isEmpty {

@@ -119,6 +119,7 @@ final class SessionData: Identifiable {
     private(set) var touchedFiles: [String: Date] = [:]
     private(set) var diffSummary: MergeGuard.DiffSummary?
     private(set) var runningHelpers: Set<String> = []
+    private var helperLastSeen: [String: Date] = [:]
     private(set) var plan = PlanTracker()
     var planProgress: PlanProgress? { plan.progress }
 
@@ -593,18 +594,29 @@ final class SessionData: Identifiable {
         }
     }
 
-    func insertRunningHelper(_ id: String) {
+    func insertRunningHelper(_ id: String, at seenAt: Date = Date()) {
         runningHelpers.insert(id)
+        helperLastSeen[id] = seenAt
         lastActivity = Date()
     }
 
     func removeRunningHelper(_ id: String) {
         runningHelpers.remove(id)
+        helperLastSeen[id] = nil
         lastActivity = Date()
     }
 
     func clearRunningHelpers() {
         runningHelpers.removeAll()
+        helperLastSeen.removeAll()
+    }
+
+    /// Background helpers outlive the parent's turn, so Stop only drops ones silent for `staleAfter`.
+    func pruneStaleHelpers(now: Date = Date(), staleAfter: TimeInterval) {
+        for id in runningHelpers where now.timeIntervalSince(helperLastSeen[id] ?? .distantPast) > staleAfter {
+            runningHelpers.remove(id)
+            helperLastSeen[id] = nil
+        }
     }
 
     func resetSleepTimer() {
