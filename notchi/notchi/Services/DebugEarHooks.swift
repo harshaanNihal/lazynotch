@@ -17,11 +17,23 @@ enum DebugEarHooks {
         #if DEBUG
         let statuses: [String: EarReadout.Status] = ["needsYou": .needsYou, "done": .done, "failed": .failed]
         seedWaitingAgentsForClosedNotch()
+        seedFocusForClosedNotch()
         guard let raw = ProcessInfo.processInfo.environment["NOTCHDECK_EAR"], let status = statuses[raw] else { return }
         for step in 0..<7 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1 + Double(step) * 3) {
                 EarReadoutController.shared.debugOffer(status)
             }
+        }
+        #endif
+    }
+
+    /// `NOTCHDECK_FOCUS_SAMPLE=running|paused` starts a 12:40 Focus run half a second after launch, for captures.
+    private static func seedFocusForClosedNotch() {
+        #if DEBUG
+        guard let raw = ProcessInfo.processInfo.environment["NOTCHDECK_FOCUS_SAMPLE"], raw == "running" || raw == "paused" else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            FocusTimer.shared.start(.focus, duration: 12 * 60 + 40)
+            if raw == "paused" { FocusTimer.shared.pause() }
         }
         #endif
     }

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Notchfly asks iTerm2 and Terminal to select the tab an agent runs in. It never reads or types into your terminal.</string>
+	<string>Notchfly asks iTerm2 and Terminal to select the tab an agent runs in, and asks Music and Spotify which track is playing so it can show and control it. It never reads or types into your terminal.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Notchfly shows today's events in Day. It never changes your calendar.</string>
 	<key>NSDesktopFolderUsageDescription</key>

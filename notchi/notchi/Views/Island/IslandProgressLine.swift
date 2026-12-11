@@ -1,0 +1,58 @@
+import SwiftUI
+
+/// The art tint for the playing track, decoded once per track.
+@MainActor
+enum IslandTint {
+    private static var cached: (key: String, color: Color)?
+
+    static func color(for snapshot: NowPlayingSnapshot?) -> Color {
+        let fallback = ThemeStore.shared.resolved.palette.bandInkSecondary
+        guard let snapshot else { return fallback }
+        let key = snapshot.trackKey + "|\(snapshot.artworkData?.count ?? 0)"
+        if let cached, cached.key == key { return cached.color }
+        let color = ArtworkTint.tint(from: snapshot.artworkData, fallback: fallback)
+        cached = (key, color)
+        return color
+    }
+}
+
+/// A thin line along the closed band's outline: elapsed for music, remaining for Focus (it drains).
+/// Place it inside the band's clip shape, like `UsageLineView`. It updates once a second with no animation.
+struct IslandProgressLine: View {
+    let mode: ClosedNotchMode
+    let shape: AnyShape
+
+    static let lineWidth: CGFloat = 1.5
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let outline = UsageLineOutline(shape: shape)
+            let width = Self.lineWidth * 2
+            let palette = ThemeStore.shared.resolved.palette
+            let (fraction, color) = style(at: context.date, palette: palette)
+            ZStack {
+                outline.stroke(palette.bandInkSecondary.opacity(0.2), style: StrokeStyle(lineWidth: width, lineCap: .round))
+                outline.trim(from: 0, to: fraction)
+                    .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
+            }
+            .transaction { $0.animation = nil }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func style(at date: Date, palette: ThemePalette) -> (Double, Color) {
+        switch mode {
+        case .music:
+            let snapshot = NowPlayingService.shared.current
+            return (IslandLayout.musicFraction(elapsed: snapshot?.elapsed(at: date), duration: snapshot?.duration),
+                    IslandTint.color(for: snapshot).opacity(0.7))
+        case .focus:
+            let timer = FocusTimer.shared
+            return (IslandLayout.focusRemainingFraction(remaining: timer.remaining(at: date), duration: timer.currentDuration),
+                    palette.bandAlive)
+        case .needsYou, .slots:
+            return (0, .clear)
+        }
+    }
+}

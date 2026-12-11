@@ -54,6 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         openPageFromLaunchEnvironment()
+        #if DEBUG
+        openIslandFromLaunchEnvironment()
+        #endif
         previewGlowFromLaunchEnvironment()
         DebugEarHooks.holdEarFromLaunchEnvironment()
     }
@@ -76,6 +79,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
     }
+
+    #if DEBUG
+    /// `NOTCHDECK_ISLAND=1` with `NOTCHDECK_MEDIA_SAMPLE=1` opens and pins the island player, for screenshots.
+    private func openIslandFromLaunchEnvironment() {
+        let env = ProcessInfo.processInfo.environment
+        guard env["NOTCHDECK_ISLAND"] == "1", env["NOTCHDECK_MEDIA_SAMPLE"] == "1" else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            NotchPanelManager.shared.showIsland(reason: .automatic)
+            if !NotchPanelManager.shared.isPinned { NotchPanelManager.shared.togglePin() }
+        }
+    }
+    #endif
 
     /// `NOTCHDECK_OPEN=fleet|day|rewrite` opens and pins the panel on that tab, for screenshots.
     private func openPageFromLaunchEnvironment() {

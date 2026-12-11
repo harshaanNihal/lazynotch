@@ -9,6 +9,8 @@ struct ClosedNotchPreview: View {
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
     @AppStorage(AppSettings.isUsageEnabledKey) private var usageOn = false
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
+    @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
+    @AppStorage(AppSettings.showFocusInNotchKey) private var showFocus = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let scale: CGFloat = 0.8
@@ -32,18 +34,29 @@ struct ClosedNotchPreview: View {
                 spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent))
             )
             : 0
-        let growth = max(liveEars ? EarLayout.growth(for: Self.sample) : 0, labelGrowth)
+        // Mirrors the real notch: a running Focus or playing music replaces the slots (no needs-you here, this is sample data).
+        let island = ClosedNotchMode.resolve(
+            needsYou: false, focusPhase: FocusTimer.shared.phase, nowPlaying: NowPlayingService.shared.current,
+            settings: .init(showNowPlaying: showNowPlaying, showFocus: showFocus)
+        )
+        let islandGrowth = IslandLayout.growth(for: island, timeWidth: IslandLayout.focusTimeWidth)
+        let growth = island.isIsland ? islandGrowth : max(liveEars ? EarLayout.growth(for: Self.sample) : 0, labelGrowth)
         let width = notch.width + sideWidth + NotchPanelManager.earExtraWidth + growth * 2
         let isPill = DisplayPolicy.usesPill(hasNotch: manager.screenHasNotch, setting: usePill)
 
         ZStack {
-            HStack(spacing: 0) {
-                slot(left, side: -1, sideWidth: sideWidth, height: notch.height)
-                Color.clear.frame(width: notch.width - 6 - sideWidth)
-                slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
+            if island.isIsland {
+                IslandEars(mode: island, growth: islandGrowth, height: notch.height)
+                IslandProgressLine(mode: island, shape: shape(isPill))
+            } else {
+                HStack(spacing: 0) {
+                    slot(left, side: -1, sideWidth: sideWidth, height: notch.height)
+                    Color.clear.frame(width: notch.width - 6 - sideWidth)
+                    slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
+                }
             }
-            if liveEars { earLines(width: EarLayout.growth(for: Self.sample), height: notch.height) }
-            if usageOn && (left == .line || right == .line) {
+            if liveEars, !island.isIsland { earLines(width: EarLayout.growth(for: Self.sample), height: notch.height) }
+            if usageOn && !island.isIsland && (left == .line || right == .line) {
                 UsageLineView(content: .percentage(42), shape: shape(isPill))
             }
         }
@@ -55,6 +68,8 @@ struct ClosedNotchPreview: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
         .environment(\.isAnimationPaused, AnimationVisibility.shared.isPaused)
+        .modifier(IslandNowPlayingRetain(active: showNowPlaying))
+        .animation(animation, value: island)
         .animation(animation, value: leftRaw)
         .animation(animation, value: rightRaw)
         .animation(animation, value: usePill)

@@ -5,6 +5,8 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
+    @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
+    @AppStorage(AppSettings.showFocusInNotchKey) private var showFocus = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -39,6 +41,10 @@ struct SettingsAppearanceView: View {
             SettingsKicker("Notch")
 
             NotchLayoutSettingsView()
+
+            SettingsToggleRow(icon: "waveform", title: "Show Now Playing in the notch", isOn: showNowPlaying, action: { showNowPlaying.toggle() })
+
+            SettingsToggleRow(icon: "timer", title: "Show Focus in the notch", isOn: showFocus, action: { showFocus.toggle() })
         }
     }
 }
