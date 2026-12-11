@@ -32,7 +32,7 @@ final class SubagentHelpersTests: XCTestCase {
         XCTAssertEqual(session.runningHelpers, ["agent-2"])
     }
 
-    func testStopClearsRunningHelpers() {
+    func testStopKeepsRecentlyActiveBackgroundHelpers() {
         let store = SessionStore.shared
         let sessionId = "helpers-stop-\(UUID().uuidString)"
         let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
@@ -41,8 +41,40 @@ final class SubagentHelpersTests: XCTestCase {
 
         _ = store.process(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
 
-        XCTAssertTrue(session.runningHelpers.isEmpty)
+        XCTAssertEqual(session.runningHelpers, ["agent-1", "agent-2"])
         XCTAssertEqual(session.task, .idle)
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStop, status: "waiting_for_input", agentId: "agent-1"))
+        XCTAssertEqual(session.runningHelpers, ["agent-2"])
+    }
+
+    func testStopPrunesStaleHelpersOnly() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-stale-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+        session.insertRunningHelper("old", at: Date().addingTimeInterval(-SessionStore.staleHelperInterval - 60))
+        session.insertRunningHelper("fresh")
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
+
+        XCTAssertEqual(session.runningHelpers, ["fresh"])
+    }
+
+    func testHelperToolEventsLeaveParentQuestionAndTaskAlone() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-question-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted, status: "processing"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .preToolUse, status: "running_tool", tool: "AskUserQuestion", toolUseId: "q1",
+            toolInput: ["questions": AnyCodable([["question": "Which path?", "header": "Path", "options": [["label": "Fast"]]]])]))
+        XCTAssertEqual(session.task, .waiting)
+        XCTAssertFalse(session.pendingQuestions.isEmpty)
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .preToolUse, status: "running_tool", tool: "Read", toolUseId: "t1", agentId: "bg-1"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .postToolUse, status: "processing", tool: "Read", toolUseId: "t1", agentId: "bg-1"))
+
+        XCTAssertEqual(session.task, .waiting)
+        XCTAssertFalse(session.pendingQuestions.isEmpty)
+        XCTAssertEqual(session.runningHelpers, ["bg-1"])
     }
 
     func testSessionEndClearsRunningHelpers() {
@@ -152,7 +184,7 @@ final class SubagentHelpersTests: XCTestCase {
         _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, status: "processing"))
         XCTAssertEqual(session.runningHelpers.count, 1)
 
-        _ = store.process(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStop, status: "waiting_for_input"))
         XCTAssertTrue(session.runningHelpers.isEmpty)
     }
 
@@ -308,6 +340,7 @@ final class SubagentHelpersTests: XCTestCase {
         permissionMode: String? = nil,
         tool: String? = nil,
         toolUseId: String? = nil,
+        toolInput: [String: AnyCodable]? = nil,
         agentId: String? = nil,
         agentType: String? = nil
     ) -> HookEvent {
@@ -319,6 +352,7 @@ final class SubagentHelpersTests: XCTestCase {
             event: event,
             status: status,
             tool: tool,
+            toolInput: toolInput,
             toolUseId: toolUseId,
             permissionMode: permissionMode,
             interactive: true,
