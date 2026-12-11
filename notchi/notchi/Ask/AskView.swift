@@ -375,7 +375,7 @@ private struct AskClipboardHistoryList: View {
     var body: some View {
         if !history.entries.isEmpty {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
-                PanelKickerLine(head: String(localized: "Recent clipboard"), detail: " · ⌘1–\(min(history.entries.count, 9))")
+                PanelKickerLine(head: String(localized: "Recent clipboard"), detail: history.entries.count == 1 ? " · ⌘1" : " · ⌘1–\(min(history.entries.count, 9))")
                     .padding(.horizontal, 10 * panelScale)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
