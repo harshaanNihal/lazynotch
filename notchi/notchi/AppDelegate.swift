@@ -30,6 +30,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         // `NOTCHDECK_SETUP=1` shows first-run setup without touching defaults, for captures.
         if ProcessInfo.processInfo.environment["NOTCHDECK_SETUP"] == "1" { SetupState.shared.isSetupShowing = true }
+        // `NOTCHDECK_FOCUS_SAMPLE=running|paused|idle` seeds Focus state and 3 finished sessions in memory, for captures.
+        if let focusSample = ProcessInfo.processInfo.environment["NOTCHDECK_FOCUS_SAMPLE"] {
+            FocusTimer.shared.applyDebugSample(focusSample)
+        }
         #endif
         LegacyCleanup.run()
 
