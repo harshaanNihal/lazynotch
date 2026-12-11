@@ -15,6 +15,9 @@ nonisolated enum ClaudeCLIResolver {
     // snapshot it once per resolution.
     nonisolated(unsafe) private static var lockedTestHooks = TestHooks.live(commandTimeout: commandTimeout)
     nonisolated(unsafe) private static var cachedUserAgent: String?
+    nonisolated(unsafe) private static var lastMissAt: Date?
+    /// How long a failed lookup is remembered; each one can spawn several shells, so retries stay rare.
+    static let missRetryInterval: TimeInterval = 300
     // Every account's usage service asks at launch; one lookup at a time lets the rest reuse its result.
     private static let userAgentResolutionLock = NSLock()
 
@@ -27,15 +30,21 @@ nonisolated enum ClaudeCLIResolver {
         }
     }
 
-    /// The same for every account, so it's looked up once per run; a miss is retried in case Claude Code gets installed.
-    static func resolveUserAgent() -> String? {
+    /// The same for every account, so it's looked up once per run; a miss is retried after `missRetryInterval`
+    /// in case Claude Code gets installed.
+    static func resolveUserAgent(now: Date = Date()) -> String? {
         userAgentResolutionLock.withLock {
-            if let cached = stateQueue.sync(execute: { cachedUserAgent }) {
+            let (cached, missAt) = stateQueue.sync { (cachedUserAgent, lastMissAt) }
+            if let cached {
                 return cached
             }
+            if let missAt, now.timeIntervalSince(missAt) < missRetryInterval {
+                return nil
+            }
             let resolved = lookUpUserAgent(testHooks: testHooks)
-            if let resolved {
-                stateQueue.sync { cachedUserAgent = resolved }
+            stateQueue.sync {
+                cachedUserAgent = resolved
+                lastMissAt = resolved == nil ? now : nil
             }
             return resolved
         }
@@ -82,6 +91,7 @@ nonisolated enum ClaudeCLIResolver {
         stateQueue.sync {
             lockedTestHooks = TestHooks.live(commandTimeout: commandTimeout)
             cachedUserAgent = nil
+            lastMissAt = nil
         }
     }
 
