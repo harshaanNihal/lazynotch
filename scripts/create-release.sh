@@ -14,8 +14,6 @@ SCHEME="notchi"
 PROJECT_PATH="notchi/notchi.xcodeproj"
 APPCAST_OUTPUT="docs/appcast.xml"
 APP_NAME="Notchi"
-WEBSITE_APPCAST_OUTPUT="website/public/appcast.xml"
-SIGNED_RELEASE_NOTES_DIR="website/release-notes-signed"
 
 # notarytool keychain profile. Create it once, then keep the name below in sync:
 # Create one with: xcrun notarytool store-credentials "notchi-notarize" --apple-id "you@example.com" --team-id "SXT98GH5HN"
@@ -298,17 +296,9 @@ cp "$APPCAST_OUTPUT" "$APPCAST_STAGING/" 2>/dev/null || true
     -o "$APPCAST_OUTPUT" \
     "$APPCAST_STAGING"
 
-mkdir -p "$SIGNED_RELEASE_NOTES_DIR"
-cp "$APPCAST_STAGING/${APP_NAME}-${VERSION}.md" \
-    "$SIGNED_RELEASE_NOTES_DIR/${APP_NAME}-${VERSION}.md"
-
 rm -rf "$APPCAST_STAGING"
 
-mkdir -p "$(dirname "$WEBSITE_APPCAST_OUTPUT")"
-cp "$APPCAST_OUTPUT" "$WEBSITE_APPCAST_OUTPUT"
-
 echo "Appcast written to ${APPCAST_OUTPUT}"
-echo "Website appcast synced to ${WEBSITE_APPCAST_OUTPUT}"
 
 # --- Done ---
 step "Release v${VERSION} built successfully!"
@@ -322,5 +312,5 @@ echo ""
 echo "Next steps:"
 echo "  1. Create a GitHub Release tagged v${VERSION}"
 echo "  2. Upload ${DMG_PATH} and ${RELEASE_NOTES_ASSET} to the GitHub Release"
-echo "  3. Commit ${APPCAST_OUTPUT} and ${WEBSITE_APPCAST_OUTPUT}, then push to main"
+echo "  3. Commit ${APPCAST_OUTPUT}, then push to main"
 echo "  4. Verify the appcast download URL matches your GitHub Release asset URL"
