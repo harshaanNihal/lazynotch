@@ -123,10 +123,23 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertEqual(MediaRemoteParser.arguments(for: .previous), ["send", "5"])
         XCTAssertEqual(MediaRemoteParser.arguments(for: .seek(to: 12.5)), ["seek", "12500000"])
         let id = "com.spotify.client"
-        XCTAssertEqual(NowPlayingAppleScript.commandScript(.next, bundleID: id), "tell application id \"com.spotify.client\" to next track")
-        XCTAssertEqual(NowPlayingAppleScript.commandScript(.togglePlayPause, bundleID: "com.apple.Music"), "tell application id \"com.apple.Music\" to playpause")
-        XCTAssertEqual(NowPlayingAppleScript.commandScript(.seek(to: 3), bundleID: id), "tell application id \"com.spotify.client\" to set player position to 3.00")
+        XCTAssertEqual(NowPlayingAppleScript.commandScript(.next, bundleID: id), "if application id \"com.spotify.client\" is running then tell application id \"com.spotify.client\" to next track")
+        XCTAssertEqual(NowPlayingAppleScript.commandScript(.togglePlayPause, bundleID: "com.apple.Music"), "if application id \"com.apple.Music\" is running then tell application id \"com.apple.Music\" to playpause")
+        XCTAssertEqual(NowPlayingAppleScript.commandScript(.seek(to: 3), bundleID: id), "if application id \"com.spotify.client\" is running then tell application id \"com.spotify.client\" to set player position to 3.00")
+        XCTAssertTrue(NowPlayingAppleScript.infoScript(bundleID: "com.apple.Music").hasPrefix("if application id \"com.apple.Music\" is running then"))
         XCTAssertNil(NowPlayingAppleScript.commandScript(.play, bundleID: "com.google.Chrome"))
+    }
+
+    func testMediaRemoteRestartBudgetBacksOffThenSpendsUntilAnOutputLine() {
+        var budget = MediaRemoteRestartBudget()
+        XCTAssertEqual(budget.recordExit(), .seconds(2))
+        XCTAssertEqual(budget.recordExit(), .seconds(4))
+        XCTAssertEqual(budget.recordExit(), .seconds(8))
+        XCTAssertEqual(budget.recordExit(), .seconds(16))
+        XCTAssertEqual(budget.recordExit(), .seconds(32))
+        XCTAssertNil(budget.recordExit())
+        budget.recordSuccess()
+        XCTAssertEqual(budget.recordExit(), .seconds(2))
     }
 
     #if DEBUG
