@@ -26,6 +26,8 @@ struct SetupView: View {
     @State private var previews: [String: SetupState.HookPreview] = [:]
 
     @State private var testTask: Task<Void, Never>?
+    @State private var codexSetup: CodexHookSetup?
+    @State private var isCheckingCodex = false
 
     private var setup: SetupState { .shared }
     private var didConnect: Bool { setup.didConnect }
@@ -316,6 +318,18 @@ struct SetupView: View {
         }
     }
 
+    private func checkCodexSetup() async {
+        isCheckingCodex = true
+        let applicationURLs = ["com.openai.codex", "com.openai.chat"].compactMap {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)
+        }
+        let result = await Task.detached(priority: .utility) {
+            CodexHookStatusService.check(applicationURLs: applicationURLs)
+        }.value
+        codexSetup = result
+        isCheckingCodex = false
+    }
+
     @ViewBuilder
     private var postConnectSection: some View {
         let testable = SetupHookTest.provider(toTest: connectedProviders) != nil
@@ -329,13 +343,16 @@ struct SetupView: View {
             }
 
             if connectedCodex {
-                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: false) {
-                    Text("Open Codex in Terminal, approve all 3 Notchfly hooks, then send a message in a new Codex chat.")
-                        .panelFont(size: 12)
-                        .foregroundColor(TerminalColors.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(verbatim: "/hooks · notchi-codex-hook.sh")
-                        .panelMachineText()
+                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: codexSetup?.readiness == .approved) {
+                    // The same view and check as Settings; its own inset is dropped to sit in the step.
+                    CodexHookSetupView(
+                        setup: codexSetup,
+                        isChecking: isCheckingCodex,
+                        hasSession: sessionStore.sortedSessions.contains { $0.provider == .codex },
+                        recheck: { Task { await checkCodexSetup() } }
+                    )
+                    .padding(.horizontal, -SettingsLayout.pickerOptionHorizontalPadding)
+                    .task { await checkCodexSetup() }
                 }
             }
 
