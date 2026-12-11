@@ -85,13 +85,25 @@ final class AskStore {
 
     /// Takes the clipboard's text as the new source. Anything that isn't text leaves the source as it was.
     func loadClipboard() {
-        guard let text = NSPasteboard.general.string(forType: .string) else {
-            let note = String(localized: "The clipboard has no text.")
-            commandNote = note
-            AccessibilityNotification.Announcement(note).post()
+        loadClipboard(from: .general)
+    }
+
+    func loadClipboard(from pasteboard: NSPasteboard) {
+        // Checked before the text is read, so a password manager's secret never reaches the source.
+        guard !ClipboardHistory.isConcealed(types: (pasteboard.types ?? []).map(\.rawValue)) else {
+            announceClipboardNote(String(localized: "The clipboard holds a password or other secret, so it wasn't used."))
+            return
+        }
+        guard let text = pasteboard.string(forType: .string) else {
+            announceClipboardNote(String(localized: "The clipboard has no text."))
             return
         }
         setSource(text)
+    }
+
+    private func announceClipboardNote(_ note: String) {
+        commandNote = note
+        AccessibilityNotification.Announcement(note).post()
     }
 
     /// A paste into the empty instruction field that is clearly text to work on (a paragraph, not a question)

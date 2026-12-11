@@ -24,6 +24,32 @@ final class RewriteUpgradesTests: XCTestCase {
         XCTAssertEqual(history.entries, ["hello"])
     }
 
+    func testLoadClipboardRefusesConcealedContent() {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("notchi-test-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString("hunter2", forType: .string)
+        pasteboard.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+        let store = AskStore(runner: { _ in "" })
+
+        store.loadClipboard(from: pasteboard)
+
+        XCTAssertEqual(store.sourceText, "")
+        XCTAssertEqual(store.commandNote, "The clipboard holds a password or other secret, so it wasn't used.")
+    }
+
+    func testLoadClipboardTakesPlainText() {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("notchi-test-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString("a draft to fix", forType: .string)
+        let store = AskStore(runner: { _ in "" })
+
+        store.loadClipboard(from: pasteboard)
+
+        XCTAssertEqual(store.sourceText, "a draft to fix")
+    }
+
     func testClipboardHistoryKeepsNineDistinctNewestFirst() {
         let history = ClipboardHistory()
         for number in 1...10 { history.record("\(number)", types: []) }
