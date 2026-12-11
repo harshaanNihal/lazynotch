@@ -38,7 +38,15 @@ nonisolated enum ClaudeAskRunner {
     static let model = "haiku"
     static let searchPath = "/usr/bin:/bin:/usr/sbin:/sbin"
     static let failureMessageLimit = 300
-    private static let terminationGrace: TimeInterval = 5
+    static let terminationGrace: TimeInterval = 5
+    /// Cap on the raw stdout kept for error messages; only its first few hundred characters are ever shown.
+    static let rawLimit = failureMessageLimit * 4
+
+    private static let forwardedNames: Set<String> = [
+        "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
+        "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE",
+    ]
+    private static let forwardedPrefixes = ["ANTHROPIC_", "CLAUDE_CODE_USE_"]
 
     /// The first account running notchi that the user hasn't marked "Never touch".
     static func configDirectory(accountsWithNotchi: [URL], excludedKeys: Set<String>) -> URL? {
@@ -79,15 +87,27 @@ nonisolated enum ClaudeAskRunner {
     }
 
     /// Built from scratch so nothing the app inherited, like its own `CLAUDE_CONFIG_DIR`, reaches the CLI.
-    static func environment(home: String, userName: String, configDirectory: URL, executablePath: String) -> [String: String] {
-        [
+    /// Only proxy, CA and provider variables are copied from `inherited`, so setups behind a proxy or on
+    /// Bedrock/Vertex keep working.
+    static func environment(
+        home: String,
+        userName: String,
+        configDirectory: URL,
+        executablePath: String,
+        inherited: [String: String] = ProcessInfo.processInfo.environment
+    ) -> [String: String] {
+        var forwarded = inherited.filter { name, _ in
+            forwardedNames.contains(name) || forwardedPrefixes.contains { name.hasPrefix($0) }
+        }
+        forwarded.merge([
             "HOME": home,
             // Without these the CLI can't find its Keychain login and reports "Not logged in".
             "USER": userName,
             "LOGNAME": userName,
             "PATH": searchPath(executablePath: executablePath),
             "CLAUDE_CONFIG_DIR": configDirectory.path,
-        ]
+        ]) { _, scrubbed in scrubbed }
+        return forwarded
     }
 
     static func invocation(
@@ -118,14 +138,15 @@ nonisolated enum ClaudeAskRunner {
         _ invocation: ClaudeAskInvocation,
         input: String,
         timeout: TimeInterval,
+        terminationGrace: TimeInterval = terminationGrace,
         onPartial: @escaping @Sendable (String) -> Void = { _ in }
     ) async throws -> String {
-        let handle = ProcessHandle()
+        let handle = ProcessHandle(grace: terminationGrace)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
                     continuation.resume(with: Result {
-                        try runBlocking(invocation, input: input, timeout: timeout, handle: handle, onPartial: onPartial)
+                        try runBlocking(invocation, input: input, timeout: timeout, grace: terminationGrace, handle: handle, onPartial: onPartial)
                     })
                 }
             }
@@ -149,6 +170,7 @@ nonisolated enum ClaudeAskRunner {
         _ invocation: ClaudeAskInvocation,
         input: String,
         timeout: TimeInterval,
+        grace: TimeInterval,
         handle: ProcessHandle,
         onPartial: @escaping @Sendable (String) -> Void
     ) throws -> String {
@@ -180,27 +202,26 @@ nonisolated enum ClaudeAskRunner {
 
         // Both pipes drain while the process runs, since a full 64 KB pipe would stall it.
         let drained = DispatchGroup()
-        let stdout = StreamBox()
-        let stderr = DataBox()
+        let state = DrainState()
         DispatchQueue.global(qos: .userInitiated).async(group: drained) {
             let reader = stdoutPipe.fileHandleForReading
             var pending = Data()
             while true {
                 let chunk = reader.availableData
                 if chunk.isEmpty { break }
-                stdout.raw.append(chunk)
                 pending.append(chunk)
-                var grew = false
+                var lines: [Data] = []
                 while let newline = pending.firstIndex(of: 0x0A) {
-                    if stdout.parser.consume(line: pending[pending.startIndex..<newline]) { grew = true }
+                    lines.append(Data(pending[pending.startIndex..<newline]))
                     pending.removeSubrange(pending.startIndex...newline)
                 }
-                if grew { onPartial(stdout.parser.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                if let text = state.consume(chunk: chunk, lines: lines) { onPartial(text) }
             }
-            if stdout.parser.consume(line: pending) { onPartial(stdout.parser.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            if let text = state.consume(chunk: Data(), lines: [pending]) { onPartial(text) }
         }
         DispatchQueue.global(qos: .userInitiated).async(group: drained) {
-            stderr.data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+            let data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+            state.setStderr(data)
         }
         DispatchQueue.global(qos: .userInitiated).async {
             let writer = stdinPipe.fileHandleForWriting
@@ -212,28 +233,30 @@ nonisolated enum ClaudeAskRunner {
         if exited.wait(timeout: .now() + timeout) == .timedOut {
             didTimeOut = true
             process.terminate()
-            if exited.wait(timeout: .now() + terminationGrace) == .timedOut {
+            if exited.wait(timeout: .now() + grace) == .timedOut {
                 kill(process.processIdentifier, SIGKILL)
                 exited.wait()
             }
         }
-        drained.wait()
+        // A grandchild that inherited the pipes can keep them open after the CLI is gone.
+        if drained.wait(timeout: .now() + grace) == .timedOut { state.seal() }
 
         if handle.isCancelled { throw CancellationError() }
         if didTimeOut { throw ClaudeAskError.timedOut }
 
-        let output = stdout.parser.result ?? stdout.parser.text
-        guard process.terminationReason == .exit, process.terminationStatus == 0, !stdout.parser.isError else {
+        let (parser, raw, stderrData) = state.snapshot()
+        let output = parser.result ?? parser.text
+        guard process.terminationReason == .exit, process.terminationStatus == 0, !parser.isError else {
             throw ClaudeAskError.exited(
                 status: process.terminationStatus,
                 message: failureMessage(
                     status: process.terminationStatus,
-                    stderr: String(decoding: stderr.data, as: UTF8.self),
-                    stdout: output.isEmpty ? String(decoding: stdout.raw.prefix(failureMessageLimit * 4), as: UTF8.self) : output
+                    stderr: String(decoding: stderrData, as: UTF8.self),
+                    stdout: output.isEmpty ? String(decoding: raw, as: UTF8.self) : output
                 )
             )
         }
-        let result = stdout.parser.reply
+        let result = parser.reply
         guard !result.isEmpty else { throw ClaudeAskError.emptyResult }
         return result
     }
@@ -244,6 +267,9 @@ nonisolated private final class ProcessHandle: @unchecked Sendable {
     private let lock = NSLock()
     private var process: Process?
     private var cancelled = false
+    private let grace: TimeInterval
+
+    init(grace: TimeInterval) { self.grace = grace }
 
     var isCancelled: Bool { lock.withLock { cancelled } }
 
@@ -260,18 +286,37 @@ nonisolated private final class ProcessHandle: @unchecked Sendable {
     func cancel() {
         lock.withLock {
             cancelled = true
-            if let process, process.isRunning { process.terminate() }
+            if let process, process.isRunning {
+                process.terminate()
+                // A CLI that ignores SIGTERM must not keep running, with its auth session, until the timeout.
+                DispatchQueue.global().asyncAfter(deadline: .now() + grace) {
+                    if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                }
+            }
         }
     }
 }
 
-/// Written by one drain before the group signals, and read only after that.
-nonisolated private final class DataBox: @unchecked Sendable {
-    var data = Data()
-}
+/// What the two pipe drains collect. After `seal()` a drain that is still stuck can no longer change it.
+nonisolated private final class DrainState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var raw = Data()
+    private var parser = ClaudeStreamParser()
+    private var stderr = Data()
+    private var sealed = false
 
-/// Written by one drain before the group signals, and read only after that.
-nonisolated private final class StreamBox: @unchecked Sendable {
-    var raw = Data()
-    var parser = ClaudeStreamParser()
+    /// Returns the reply text so far when `lines` made it grow.
+    func consume(chunk: Data, lines: [Data]) -> String? {
+        lock.withLock {
+            guard !sealed else { return nil }
+            if raw.count < ClaudeAskRunner.rawLimit { raw.append(chunk.prefix(ClaudeAskRunner.rawLimit - raw.count)) }
+            var grew = false
+            for line in lines where parser.consume(line: line) { grew = true }
+            return grew ? parser.text.trimmingCharacters(in: .whitespacesAndNewlines) : nil
+        }
+    }
+
+    func setStderr(_ data: Data) { lock.withLock { if !sealed { stderr = data } } }
+    func seal() { lock.withLock { sealed = true } }
+    func snapshot() -> (ClaudeStreamParser, Data, Data) { lock.withLock { (parser, raw, stderr) } }
 }

@@ -26,6 +26,11 @@ nonisolated enum MCPTools {
                         "description": "Short message title (max 80 chars).",
                         "maxLength": 80,
                     ],
+                    "detail": [
+                        "type": "string",
+                        "description": "Optional longer text shown on hover (max 200 chars).",
+                        "maxLength": 200,
+                    ],
                     "url": [
                         "type": "string",
                         "description": "Optional http or https URL to open when clicked.",

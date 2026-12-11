@@ -109,7 +109,7 @@ nonisolated enum MCPBridge {
 
         guard let replyData = forward(ToolCall(tool: toolName, arguments: arguments)),
               !replyData.isEmpty else {
-            return toolResult(text: "Notchfly isn't running", isError: true, id: requestID)
+            return toolResult(text: "Notchfly isn't running, or didn't answer in time", isError: true, id: requestID)
         }
 
         if let replyObject = try? JSONSerialization.jsonObject(with: replyData) as? [String: Any],

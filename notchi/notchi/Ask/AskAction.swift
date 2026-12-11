@@ -180,7 +180,8 @@ nonisolated enum RewriteCommand: Equatable, Sendable {
         case "open":
             guard !argument.contains(where: \.isWhitespace) else { return nil }
             let string = argument.contains("://") ? argument : "https://" + argument
-            guard let url = URL(string: string), url.host?.isEmpty == false else { return nil }
+            guard let url = URL(string: string), url.host?.isEmpty == false,
+                  ["http", "https"].contains(url.scheme?.lowercased()) else { return nil }
             self = .open(url)
         default:
             return nil
