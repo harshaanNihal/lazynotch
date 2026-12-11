@@ -67,14 +67,25 @@ nonisolated enum ClaudeAskRunner {
         ]
     }
 
+    /// The directories of the claude script and of what it links to come first, so an npm or nvm install's
+    /// `#!/usr/bin/env node` finds the node beside it.
+    static func searchPath(executablePath: String) -> String {
+        var directories: [String] = []
+        for path in [executablePath, URL(fileURLWithPath: executablePath).resolvingSymlinksInPath().path] {
+            let directory = URL(fileURLWithPath: path).deletingLastPathComponent().path
+            if !directories.contains(directory) { directories.append(directory) }
+        }
+        return (directories + [searchPath]).joined(separator: ":")
+    }
+
     /// Built from scratch so nothing the app inherited, like its own `CLAUDE_CONFIG_DIR`, reaches the CLI.
-    static func environment(home: String, userName: String, configDirectory: URL) -> [String: String] {
+    static func environment(home: String, userName: String, configDirectory: URL, executablePath: String) -> [String: String] {
         [
             "HOME": home,
             // Without these the CLI can't find its Keychain login and reports "Not logged in".
             "USER": userName,
             "LOGNAME": userName,
-            "PATH": searchPath,
+            "PATH": searchPath(executablePath: executablePath),
             "CLAUDE_CONFIG_DIR": configDirectory.path,
         ]
     }
@@ -90,7 +101,12 @@ nonisolated enum ClaudeAskRunner {
         ClaudeAskInvocation(
             executablePath: executablePath,
             arguments: arguments(systemPrompt: systemPrompt),
-            environment: environment(home: home, userName: userName, configDirectory: configDirectory),
+            environment: environment(
+                home: home,
+                userName: userName,
+                configDirectory: configDirectory,
+                executablePath: executablePath
+            ),
             workingDirectory: workingDirectory
         )
     }
