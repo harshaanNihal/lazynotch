@@ -25,6 +25,17 @@ nonisolated struct AntigravityStatus: Equatable, Sendable {
     let planTier: String?
     let quotas: [QuotaWindow]
 
+    private init(planTier: String?, quotas: [QuotaWindow]) {
+        self.planTier = planTier
+        self.quotas = quotas
+    }
+
+    /// Without the windows that already reset, which the CLI hasn't reported on since; nil when nothing is left to show.
+    func droppingExpiredWindows(now: Date) -> AntigravityStatus? {
+        let live = quotas.filter { ($0.period.resetDate ?? .distantFuture) > now }
+        return live.isEmpty && planTier == nil ? nil : AntigravityStatus(planTier: planTier, quotas: live)
+    }
+
     /// Quota windows used% = (1 - remaining_fraction) * 100, soonest reset first.
     init?(payload: Data) {
         guard let root = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any] else { return nil }
@@ -163,10 +174,13 @@ final class AntigravityUsageStore {
         timer = nil
     }
 
-    func reload() {
+    func reload(now: Date = Date()) {
         isConnected = statusline.isInstalled
-        // A disconnected CLI's last status would only go stale, so the quota shows while connected.
-        status = isConnected ? (try? Data(contentsOf: statusline.lastStatusURL)).flatMap { AntigravityStatus(payload: $0) } : nil
+        // A disconnected CLI's last status would only go stale, so the quota shows while connected,
+        // and a window that has since reset isn't the CLI's current quota.
+        status = isConnected
+            ? (try? Data(contentsOf: statusline.lastStatusURL)).flatMap { AntigravityStatus(payload: $0) }?.droppingExpiredWindows(now: now)
+            : nil
     }
 
     func setConnected(_ connected: Bool) throws {

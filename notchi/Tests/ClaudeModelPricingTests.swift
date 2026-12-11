@@ -137,7 +137,7 @@ final class ClaudeModelPricingTests: XCTestCase {
         let snapURL = dir.appendingPathComponent("models-dev.json")
 
         let snapJSON = """
-        {"version":1,"models":{"claude-test-9000":{"inputPerToken":0.001,"outputPerToken":0.002,
+        {"version":2,"models":{"claude-test-9000":{"inputPerToken":0.001,"outputPerToken":0.002,
         "cacheCreationPerToken":0.0015,"cacheReadPerToken":0.0001,
         "thresholdTokens":null,"inputPerTokenAboveThreshold":null,
         "outputPerTokenAboveThreshold":null,"cacheCreationPerTokenAboveThreshold":null,

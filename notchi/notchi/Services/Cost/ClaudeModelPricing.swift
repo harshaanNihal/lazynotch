@@ -19,7 +19,7 @@ protocol ClaudePricingProviding: Sendable {
 }
 
 nonisolated enum CostPricing {
-    /// Opus fast mode bills every token class at 2x the standard rate.
+    /// Fast mode (Fable, Mythos, Opus) bills input and output at 2x standard, and cache multipliers stack on top (checked against Anthropic's fast mode pricing table).
     static let fastModeMultiplier = 2.0
     /// Anthropic bills 1-hour cache writes at 2x base input (5-minute writes are 1.25x).
     static let oneHourCacheWriteInputMultiplier = 2.0

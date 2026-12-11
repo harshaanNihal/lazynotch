@@ -37,6 +37,9 @@ nonisolated struct CostUsageCache: Codable, Equatable {
     var pricingSignature: String? = nil
     var timeZoneIdentifier: String? = nil
 
+    /// The models the cached buckets hold; their prices are what the cache depends on.
+    var modelNames: Set<String> { Set(buckets.values.flatMap(\.keys)) }
+
     /// Buckets are keyed by local day, so a time zone change (e.g. travel) invalidates them.
     func reconciled(withPricingSignature signature: String, timeZoneIdentifier: String) -> CostUsageCache {
         pricingSignature == signature && self.timeZoneIdentifier == timeZoneIdentifier

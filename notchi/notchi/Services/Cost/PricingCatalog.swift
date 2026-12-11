@@ -83,6 +83,8 @@ nonisolated final class PricingCatalog: ClaudePricingProviding, @unchecked Senda
 
     private let lock = NSLock()
     private var table: [String: ClaudeModelPricing]
+    /// Only what a network refresh supplied; the snapshot persists this and never the bundled fallback.
+    private var networkOverlay: [String: ClaudeModelPricing] = [:]
     private let snapshotURL: URL?
     private let config: ProviderConfig
     private let fetchCatalog: @Sendable () async -> Data?
@@ -94,6 +96,7 @@ nonisolated final class PricingCatalog: ClaudePricingProviding, @unchecked Senda
         table = Self.loadFallback(bundle: fallbackBundle, config: config)
         if let url = snapshotURL, let overlay = Self.loadSnapshot(url: url) {
             table.merge(overlay) { _, new in new }
+            networkOverlay = overlay
         }
         self.snapshotURL = snapshotURL
     }
@@ -113,9 +116,14 @@ nonisolated final class PricingCatalog: ClaudePricingProviding, @unchecked Senda
         return snap.models
     }
 
+    /// Version 1 snapshots held the whole merged table, bundled prices included, so they could shadow a newer
+    /// bundled fallback; they are ignored and replaced by the next refresh.
+    private static let snapshotVersion = 2
+
     private static func loadSnapshot(url: URL) -> [String: ClaudeModelPricing]? {
         guard let data = try? Data(contentsOf: url),
-              let snap = try? JSONDecoder().decode(Snapshot.self, from: data)
+              let snap = try? JSONDecoder().decode(Snapshot.self, from: data),
+              snap.version >= snapshotVersion
         else { return nil }
         return snap.models
     }
@@ -172,6 +180,8 @@ nonisolated final class PricingCatalog: ClaudePricingProviding, @unchecked Senda
 
         for (rawId, lenient) in provider.models {
             guard let cost = lenient.entry?.cost else { continue }
+            // Claude bills cache writes, so an entry without that price would make them free and still count as priced.
+            if config.modelsDevKey == .anthropic, cost.cache_write == nil { continue }
             let key = config.normalize(rawId)
 
             let firstTier = cost.tiers?.first(where: { $0.tier?.type == "context" })
@@ -198,12 +208,13 @@ nonisolated final class PricingCatalog: ClaudePricingProviding, @unchecked Senda
     private func mergeIntoTable(_ updated: [String: ClaudeModelPricing]) -> [String: ClaudeModelPricing] {
         lock.lock(); defer { lock.unlock() }
         table.merge(updated) { _, new in new }
-        return table
+        networkOverlay.merge(updated) { _, new in new }
+        return networkOverlay
     }
 
     private func persistSnapshot(_ updated: [String: ClaudeModelPricing]) {
         guard let url = snapshotURL else { return }
-        let snap = Snapshot(version: 1, models: updated)
+        let snap = Snapshot(version: Self.snapshotVersion, models: updated)
         guard let data = try? JSONEncoder().encode(snap) else { return }
         try? FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -212,15 +223,26 @@ nonisolated final class PricingCatalog: ClaudePricingProviding, @unchecked Senda
         _ = try? FileManager.default.replaceItemAt(url, withItemAt: tmp)
     }
 
-    func signature() -> String {
-        lock.lock()
-        let sorted = table.sorted(by: { $0.key < $1.key })
-        lock.unlock()
+    /// A hash of the prices in the table, or only of what `models` resolve to (unpriced ones count as such),
+    /// so a change to a model nobody used doesn't read as a price change.
+    func signature(forModels models: Set<String>? = nil) -> String {
+        let entries: [(key: String, price: ClaudeModelPricing?)]
+        if let models {
+            entries = models.sorted().map { ($0, pricing(model: $0)) }
+        } else {
+            lock.lock()
+            entries = table.sorted(by: { $0.key < $1.key }).map { ($0.key, $0.value) }
+            lock.unlock()
+        }
 
         let fmt: (Double) -> String = { String(format: "%.12g", $0) }
         let fmtOpt: (Double?) -> String = { $0.map { String(format: "%.12g", $0) } ?? "-" }
         var buffer = ""
-        for (key, p) in sorted {
+        for (key, price) in entries {
+            guard let p = price else {
+                buffer += "\(key):unpriced"
+                continue
+            }
             buffer += "\(key):\(fmt(p.inputPerToken)):\(fmt(p.outputPerToken)):\(fmt(p.cacheCreationPerToken)):\(fmt(p.cacheReadPerToken)):\(p.thresholdTokens ?? -1):\(fmtOpt(p.inputPerTokenAboveThreshold)):\(fmtOpt(p.outputPerTokenAboveThreshold)):\(fmtOpt(p.cacheCreationPerTokenAboveThreshold)):\(fmtOpt(p.cacheReadPerTokenAboveThreshold))"
             // Added only when set, so caches signed before this price was covered still match.
             if let oneHourCacheWrite = p.cacheCreation1hPerToken {
