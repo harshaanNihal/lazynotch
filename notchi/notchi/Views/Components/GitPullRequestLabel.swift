@@ -12,7 +12,7 @@ struct GitPullRequestLabel: View {
             }
         } label: {
             HStack(spacing: 3) {
-                Image("GitPullRequest")
+                Image(systemName: "arrow.triangle.pull")
                     .renderingMode(.template)
                     .resizable()
                     .aspectRatio(contentMode: .fit)

@@ -174,6 +174,15 @@ final class NotchPanel: NSPanel {
             return true
         }
 
+        // Cmd-, opens the panel's own Settings; the app has no Settings window.
+        if isKeyWindow, event.type == .keyDown,
+           event.modifierFlags.intersection([.command, .control, .option, .shift]) == [.command],
+           event.keyCode == UInt16(kVK_ANSI_Comma) {
+            NotchPanelManager.shared.expand(reason: .user)
+            NotificationCenter.default.post(name: .notchDeckOpenPage, object: "settings")
+            return true
+        }
+
         if event.type == .keyDown,
            Self.canHandlePanelShortcut(
                isExpanded: NotchPanelManager.shared.isExpanded,
@@ -182,6 +191,12 @@ final class NotchPanel: NSPanel {
            ),
            event.modifierFlags.intersection([.command, .control, .option, .shift]) == [.command] {
             switch event.keyCode {
+            case UInt16(kVK_ANSI_LeftBracket):
+                NotificationCenter.default.post(name: .notchDeckOpenPage, object: "back")
+                return true
+            case UInt16(kVK_ANSI_W):
+                NotificationCenter.default.post(name: .notchiShouldCollapse, object: nil)
+                return true
             case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter):
                 NotificationCenter.default.post(name: .notchDeckApprovePermission, object: nil)
                 return true

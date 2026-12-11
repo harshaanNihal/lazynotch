@@ -639,6 +639,13 @@ struct NotchContentView: View {
             case "day": showAskPage(); auxPage = Self.auxPage(forRoute: route)
             case "media": showAskPage(); auxPage = Self.auxPage(forRoute: route)
             case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
+            case "settings":
+                auxPage = nil
+                showingUsageDetail = false
+                showingSessionActivity = false
+                settingsPath = []
+                showingPanelSettings = true
+            case "back": goBack()
             default:
                 #if DEBUG
                 if openDebugRoute(route) { break }

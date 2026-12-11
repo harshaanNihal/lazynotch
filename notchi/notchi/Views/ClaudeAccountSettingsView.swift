@@ -42,7 +42,7 @@ struct ClaudeAccountSettingsView: View {
 
                 SettingsRowView(icon: "folder", title: "Folder") {
                     Text(Self.displayPath(for: account.directory))
-                        .panelFont(size: 10, design: .monospaced)
+                        .panelMachineText()
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
                         .truncationMode(.middle)

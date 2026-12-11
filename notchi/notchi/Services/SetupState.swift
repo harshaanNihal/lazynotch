@@ -81,7 +81,7 @@ final class SetupState {
         let domain = bundleIdentifier.flatMap { defaults.persistentDomain(forName: $0) }
         let isNewInstall = domain == nil || domain?.isEmpty == true
         if isNewInstall {
-            defaults.set(false, forKey: AppSettings.showDaySectionKey)
+            defaults.set(true, forKey: AppSettings.showDaySectionKey)
             defaults.set(false, forKey: AppSettings.showRewriteSectionKey)
             defaults.set(false, forKey: AppSettings.showDispatchSectionKey)
             defaults.set(false, forKey: AppSettings.setupCompletedKey)

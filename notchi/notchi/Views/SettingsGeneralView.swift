@@ -11,11 +11,6 @@ struct SettingsGeneralView: View {
     @State private var nextBlockedShortcut = AppSettings.nextBlockedShortcut
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
-    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
     @AppStorage(AppSettings.advanceToNextWaitingKey) private var advanceToNextWaiting = true
@@ -72,7 +67,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", hint: "Only when Next agent waiting opened the panel.", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
 
-            SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show keys on request cards", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
+            SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show key hints on permission requests", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
 
             SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: doubleTapOpen ? "Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access." : nil, isOn: doubleTapOpen, action: toggleDoubleTap)
             if doubleTapOpen {
@@ -85,6 +80,7 @@ struct SettingsGeneralView: View {
                     name: { $0.symbol },
                     title: "Open with a double-tap"
                 )
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 if accessibilityTrusted {
                     SettingsHint("Accessibility is on.")
                 } else {
@@ -93,44 +89,21 @@ struct SettingsGeneralView: View {
                 }
             }
 
-            SettingsRowView(icon: "keyboard.badge.eye", title: "Keyboard focus when the panel opens") { EmptyView() }
-            SegmentedChoice(
-                options: KeyboardFocusMode.allCases,
+            SettingsChoiceRow(
+                title: "Keyboard focus when the panel opens",
+                icon: "keyboard.badge.eye",
                 selection: Binding(
                     get: { KeyboardFocusMode(rawValue: keyboardFocus) ?? .whenIOpenIt },
                     set: { keyboardFocus = $0.rawValue }
                 ),
+                options: KeyboardFocusMode.allCases,
                 name: { $0.label },
-                title: "Keyboard focus when the panel opens",
-                hint: keyboardFocusHint,
-                compact: true
+                hint: keyboardFocusHint
             )
-            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
 
             ScreenPickerRow(screenSelector: ScreenSelector.shared)
 
             SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
-
-            SettingsKicker("Sections")
-            SectionDeckPreview()
-
-            SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
-
-            SettingsToggleRow(icon: "music.note", title: "Music section", isOn: showMusic, action: { showMusic.toggle() })
-
-            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
-                showClips.toggle()
-                SectionServices.clipsChanged()
-            })
-
-            SettingsToggleRow(icon: "text.redaction", title: "Rewrite section", isOn: showRewrite, action: {
-                showRewrite.toggle()
-                SectionServices.rewriteChanged()
-            })
-
-            if DispatchBackend.current != nil {
-                SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
-            }
 
             SettingsToggleRow(icon: "eye", title: "Show agents without hooks", isOn: showHooklessAgents, action: {
                 showHooklessAgents.toggle()
@@ -245,6 +218,39 @@ struct SettingsGeneralView: View {
     }
 }
 
+/// Which sections the panel shows: one page, because it is a product choice and not a panel preference.
+struct SectionsSettingsView: View {
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
+    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            SectionDeckPreview()
+
+            SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
+
+            SettingsToggleRow(icon: "music.note", title: "Music section", isOn: showMusic, action: { showMusic.toggle() })
+
+            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
+                showClips.toggle()
+                SectionServices.clipsChanged()
+            })
+
+            SettingsToggleRow(icon: "text.redaction", title: "Rewrite section", isOn: showRewrite, action: {
+                showRewrite.toggle()
+                SectionServices.rewriteChanged()
+            })
+
+            if DispatchBackend.current != nil {
+                SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
+            }
+        }
+    }
+}
+
 private struct SleepRetirementSettingsView: View {
     @AppStorage(AppSettings.sleepRetirementKey) private var retirement = SleepRetirement.fiveHours
 
@@ -260,15 +266,18 @@ private struct KeyboardShortcutsList: View {
 
     private static let shortcuts: [(keys: String, action: LocalizedStringKey)] = [
         ("↑ ↓", "Move between agents"),
-        ("⌘ ↩", "Approve a permission request"),
-        ("⌘ ⌫", "Deny a permission request"),
-        ("⇧ ⌘ ↩", "Approve every read-only request"),
-        ("⌘ J", "Jump to the agent's terminal"),
-        ("⌘ R", "Reply to the agent"),
+        ("⌘↩", "Approve a permission request"),
+        ("⌘⌫", "Deny a permission request"),
+        ("⇧⌘↩", "Approve every read-only request"),
+        ("⌘J", "Jump to the agent's terminal"),
+        ("⌘R", "Reply to the agent"),
         ("1–9", "Answer a question with option 1 to 9"),
         ("⌘ 1–9", "Load a clipboard entry in Rewrite"),
-        ("⇧ ⌘ C", "Copy the latest Rewrite reply"),
-        ("⌘ ↩", "In Notes, turn the current line into a task"),
+        ("⇧⌘C", "Copy the latest Rewrite reply"),
+        ("⌘↩", "In Notes, turn the current line into a task"),
+        ("⌘[", "Go back one screen"),
+        ("⌘,", "Open Settings"),
+        ("⌘W", "Close the panel"),
         ("esc", "Close the panel"),
     ]
 
@@ -276,7 +285,7 @@ private struct KeyboardShortcutsList: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPickerHeader(
                 icon: "command",
-                title: "Keyboard shortcuts",
+                title: "Panel keys",
                 value: "",
                 isExpanded: isExpanded
             ) {

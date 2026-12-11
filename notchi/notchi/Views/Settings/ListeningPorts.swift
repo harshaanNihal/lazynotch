@@ -17,6 +17,12 @@ nonisolated enum ListeningPorts {
     /// Ports at or above this are ephemeral: picked by the system for a single app, not something to watch.
     private static let ephemeralStart = 49152
 
+    /// Desktop apps (Google Chrome, Cursor Helper) listen on local ports but are not servers to watch.
+    static func isDesktopApp(_ command: String) -> Bool {
+        command.contains(" ") || command.contains("\\x20") || command.hasSuffix("Helper") || desktopApps.contains(command)
+    }
+    private static let desktopApps: Set<String> = ["Cursor", "Code", "Slack", "Spotify", "Discord", "Electron", "Figma", "Notion", "Zoom"]
+
     /// Parses `lsof -F pcn` output: lowest ports first, one per port, at most `limit`.
     static func parse(_ output: String, limit: Int = 6) -> [ListeningPort] {
         var command = ""
@@ -34,7 +40,7 @@ nonisolated enum ListeningPorts {
                       localHosts.contains(String(value[..<colon])),
                       let port = Int(value[value.index(after: colon)...]),
                       (1024..<ephemeralStart).contains(port),
-                      !command.isEmpty, !ignoredCommands.contains(command),
+                      !command.isEmpty, !ignoredCommands.contains(command), !isDesktopApp(command),
                       ports[port] == nil else { continue }
                 ports[port] = command
             default:

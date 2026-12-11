@@ -8,6 +8,7 @@ struct LocalServicesSettingsView: View {
     @State private var showsInvalidURL = false
     @State private var suggestions: [ListeningPort] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -20,12 +21,12 @@ struct LocalServicesSettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if monitor.services.isEmpty {
                         Text("No services yet. Add one below.")
-                            .panelFont(size: 12)
+                            .panelFont(size: 11)
                             .foregroundColor(TerminalColors.dimmedText)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 8)
-                        suggestionChips
                     }
+                    suggestionChips
                     ForEach(Array(monitor.services.enumerated()), id: \.element.id) { index, service in
                         LocalServiceSettingsRow(
                             service: service,
@@ -45,22 +46,23 @@ struct LocalServicesSettingsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Listed in the Privacy ledger: lsof runs only while the watch list is empty.
-        .task(id: monitor.services.isEmpty) {
-            guard monitor.services.isEmpty else { return }
+        .task {
             suggestions = await Task.detached(priority: .utility) { ListeningPorts.scan() }.value
         }
     }
 
     @ViewBuilder
     private var suggestionChips: some View {
-        if !suggestions.isEmpty {
+        let watched = Set(monitor.services.map { $0.url.absoluteString })
+        let unwatched = suggestions.filter { !watched.contains($0.url.absoluteString) }
+        if !unwatched.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Listening on this Mac")
                     .panelKicker()
                     .accessibilityAddTraits(.isHeader)
                 PortChipFlow(spacing: 6) {
-                    ForEach(suggestions) { suggestion in
-                        PanelTextAction(title: LocalizedStringKey(suggestion.label), icon: "plus", role: .quiet, accessibilityLabel: String(localized: "Watch port \(suggestion.port), \(suggestion.command)")) {
+                    ForEach(unwatched) { suggestion in
+                        PanelTextAction(title: LocalizedStringKey(suggestion.label), icon: "plus", role: .quiet, size: .small, accessibilityLabel: String(localized: "Watch port \(suggestion.port), \(suggestion.command)")) {
                             monitor.services.append(LocalService(name: suggestion.command, url: suggestion.url))
                         }
                     }
@@ -73,7 +75,7 @@ struct LocalServicesSettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 field("Name", text: $newName)
-                    .frame(maxWidth: 110)
+                    .frame(maxWidth: 110 * panelScale)
                 field("http://localhost:3000", text: $newURL)
                 PanelTextAction(title: "Add", icon: "plus", role: .alive, action: add)
             }

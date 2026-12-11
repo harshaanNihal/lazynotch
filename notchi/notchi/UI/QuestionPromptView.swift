@@ -366,6 +366,7 @@ struct QuestionPromptView: View {
                     .disabled(isSubmitting)
                     .simultaneousGesture(pressGesture(for: index))
                     .accessibilityHint(isGuarded ? String(localized: "Needs a second click to allow") : "")
+                    .accessibilityAddTraits(answers.selectedOption(for: clampedIndex) == index ? .isSelected : [])
                     // Voice Control and Switch Control can't hold, so their press takes the two-step path.
                     .accessibilityAction {
                         if isGuarded { confirmTwice(index) } else { selectOption(index: index) }

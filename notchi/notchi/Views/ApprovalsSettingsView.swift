@@ -78,10 +78,11 @@ struct ApprovalsSettingsView: View {
     }
 }
 
-private struct ApprovalLogRow: View {
+struct ApprovalLogRow: View {
     let record: ApprovalRecord
     let isExpanded: Bool
     let toggle: () -> Void
+    @Environment(\.panelScale) private var panelScale
 
     /// Records carry no id; the time, session and summary together are stable across reloads.
     static func key(for record: ApprovalRecord) -> String {
@@ -91,19 +92,34 @@ private struct ApprovalLogRow: View {
     private static let timestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .none
-        formatter.timeStyle = .medium
+        formatter.timeStyle = .short
         return formatter
     }()
-    private static let dayTimeFormatter: DateFormatter = {
+    private static let weekdayTimeFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.setLocalizedDateFormatFromTemplate("EEE jj:mm:ss")
+        formatter.setLocalizedDateFormatFromTemplate("EEE jj:mm")
+        return formatter
+    }()
+    private static let dateTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("d MMM jj:mm")
         return formatter
     }()
 
-    private var timestamp: String {
-        let formatter = Calendar.current.isDateInToday(record.time) ? Self.timestampFormatter : Self.dayTimeFormatter
-        return formatter.string(from: record.time)
+    /// Today shows the time; within six days the weekday too; older records the date, so a week-old Friday isn't this Friday.
+    static func timestamp(for time: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let formatter: DateFormatter
+        if calendar.isDate(time, inSameDayAs: now) {
+            formatter = timestampFormatter
+        } else if let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: time), to: calendar.startOfDay(for: now)).day, days < 6 {
+            formatter = weekdayTimeFormatter
+        } else {
+            formatter = dateTimeFormatter
+        }
+        return formatter.string(from: time)
     }
+
+    private var timestamp: String { Self.timestamp(for: record.time) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -126,8 +142,7 @@ private struct ApprovalLogRow: View {
                     .foregroundColor(TerminalColors.dimmedText)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
-                Text(record.summary)
-                    .panelFont(size: 11, weight: .medium)
+                summaryText
                     .foregroundColor(TerminalColors.primaryText)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -140,13 +155,16 @@ private struct ApprovalLogRow: View {
             }
 
             HStack(spacing: 6) {
-                Text(riskLabel)
-                    .panelFont(size: 10, weight: riskWeight)
-                    .foregroundColor(riskColor)
+                // "Needs review" beside "Allowed" read as an unresolved request, so it shows nothing.
+                if let riskLabel {
+                    Text(riskLabel)
+                        .panelFont(size: 10, weight: riskWeight)
+                        .foregroundColor(riskColor)
 
-                Text(verbatim: "·")
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
+                    Text(verbatim: "·")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                }
 
                 Text(actorLabel)
                     .panelFont(size: 10)
@@ -158,8 +176,21 @@ private struct ApprovalLogRow: View {
                     .panelFont(size: 10) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.dimmedText)
             }
+            // Lines up under the command, past the chevron.
+            .padding(.leading, 14 * panelScale)
         }
         .contentShape(Rectangle())
+    }
+
+    /// "Tool: command": the tool name stays rounded, the command takes the machine face.
+    private var summaryText: Text {
+        let font = PanelTypography.font(size: 11 * PanelTypography.fontScale(panelScale: panelScale), weight: .medium)
+        guard let separator = record.summary.range(of: ": ") else {
+            return Text(verbatim: record.summary).font(font)
+        }
+        let command = PanelTypography.font(size: 11 * PanelTypography.fontScale(panelScale: panelScale), weight: .medium, design: .monospaced)
+        return Text(verbatim: String(record.summary[..<separator.upperBound])).font(font)
+            + Text(verbatim: String(record.summary[separator.upperBound...])).font(command)
     }
 
     private var decisionLabel: String {
@@ -187,12 +218,12 @@ private struct ApprovalLogRow: View {
         }
     }
 
-    private var riskLabel: String {
+    private var riskLabel: String? {
         switch record.risk {
         case .safe:
             String(localized: "Read-only")
         case .review:
-            String(localized: "Needs review")
+            nil
         case .danger:
             String(localized: "Danger")
         }
@@ -216,7 +247,7 @@ private struct ApprovalLogRow: View {
         case .user:
             String(localized: "you")
         case .approveAll:
-            String(localized: "via Approve every read-only request")
+            String(localized: "via Approve all read-only")
         case .collapsed:
             String(localized: "on collapse")
         }
