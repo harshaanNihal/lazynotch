@@ -3,8 +3,8 @@ import SwiftUI
 /// The closed notch at 0.8 scale with sample data, so Appearance changes show where they land.
 /// Composed from the same pieces as the real ears (UsageRingView, GlowPet) and the same geometry as NotchPanelManager.
 struct ClosedNotchPreview: View {
-    @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.ring.rawValue
-    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
     @AppStorage(AppSettings.isUsageEnabledKey) private var usageOn = false
@@ -17,8 +17,8 @@ struct ClosedNotchPreview: View {
     private static let sample = EarReadout(sessionId: "preview", name: "my-app", status: .done, now: Date())
     private static let samplePercent = 42
 
-    private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .ring }
-    private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .latest }
+    private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .latest }
+    private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .ring }
 
     var body: some View {
         let manager = NotchPanelManager.shared
@@ -27,21 +27,25 @@ struct ClosedNotchPreview: View {
         let sideOffset = NotchConstants.earIconOffset(sideWidth: sideWidth)
         let radii = NotchConstants.closedCornerRadii
         let percent = EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars)
-        let ringShown = usageOn && [left, right].contains(where: { $0 == .ring || $0 == .agenda })
-        let labelGrowth = ringShown
-            ? EarLayout.labelGrowth(
+        // Each ear grows for its own ring percentage, as the real notch does (`NotchContentView.earLabelGrowth(side:)`).
+        let labelGrowth = { (slot: NotchSlotContent) -> CGFloat in
+            guard usageOn, slot == .ring || slot == .agenda else { return 0 }
+            return EarLayout.labelGrowth(
                 count: nil, percent: percent, sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
-                spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent))
+                spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true)
             )
-            : 0
+        }
         // Mirrors the real notch: a running Focus or playing music replaces the slots (no needs-you here, this is sample data).
         let island = ClosedNotchMode.resolve(
             needsYou: false, focusPhase: FocusTimer.shared.phase, nowPlaying: NowPlayingService.shared.current,
             settings: .init(showNowPlaying: showNowPlaying, showFocus: showFocus)
         )
         let islandGrowth = IslandLayout.growth(for: island, timeWidth: IslandLayout.focusTimeWidth)
-        let growth = island.isIsland ? islandGrowth : max(liveEars ? EarLayout.growth(for: Self.sample) : 0, labelGrowth)
-        let width = notch.width + sideWidth + NotchPanelManager.earExtraWidth + growth * 2
+        let readoutGrowth = liveEars ? EarLayout.growth(for: Self.sample) : 0
+        let leftGrowth = island.isIsland ? islandGrowth : readoutGrowth + labelGrowth(left)
+        let rightGrowth = island.isIsland ? islandGrowth : readoutGrowth + labelGrowth(right)
+        // The drawn black: the slots' row plus the closed shape's bottom radius each side, as in NotchContentView.
+        let width = notch.width - radii.top + sideWidth + radii.bottom * 2 + leftGrowth + rightGrowth
         let isPill = DisplayPolicy.usesPill(hasNotch: manager.screenHasNotch, setting: usePill)
 
         ZStack {
@@ -54,8 +58,9 @@ struct ClosedNotchPreview: View {
                     Color.clear.frame(width: notch.width - 6 - sideWidth)
                     slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
                 }
+                .offset(x: (leftGrowth - rightGrowth) / 2)
             }
-            if liveEars, !island.isIsland { earLines(width: EarLayout.growth(for: Self.sample), height: notch.height) }
+            if liveEars, !island.isIsland { earLines(left: leftGrowth, right: rightGrowth, height: notch.height) }
             if usageOn && !island.isIsland && (left == .line || right == .line) {
                 UsageLineView(content: .percentage(42), shape: shape(isPill))
             }
@@ -105,15 +110,15 @@ struct ClosedNotchPreview: View {
             case .ring, .agenda:
                 // With usage off the real ear shows no ring, so the preview shows none either.
                 if usageOn {
-                    UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars) != nil)
+                    UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: true)
                         .overlay {
                             if !liveEars {
                                 let text = EarLayout.percentText(Self.samplePercent)
                                 EarPercentLabel(percentage: Self.samplePercent)
-                                    .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent)) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
+                                    .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
                             }
                         }
-                        .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth), y: -1)
+                        .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth))
                 }
             case .latest, .claude, .codex, .devin:
                 // The sample creature is idle, so "Show ears when no agent is running" off hides it, as the real ear does.
@@ -128,24 +133,25 @@ struct ClosedNotchPreview: View {
         .transition(.opacity)
     }
 
-    private func earLines(width: CGFloat, height: CGFloat) -> some View {
+    private func earLines(left: CGFloat, right: CGFloat, height: CGFloat) -> some View {
         let palette = ThemeStore.shared.resolved.palette
         return HStack(spacing: 0) {
-            earLine(Self.sample.name, color: palette.bandInkSecondary, width: width, alignment: .leading)
+            earLine(Self.sample.name, color: palette.bandInkSecondary, width: left, isStatus: false)
             Spacer(minLength: 0)
-            earLine(EarLayout.statusWord(.done), color: palette.bandInkSecondary, width: width, alignment: .trailing)
+            earLine(EarLayout.statusWord(.done), color: palette.bandInkSecondary, width: right, isStatus: true)
         }
         .frame(height: height)
         .transition(.opacity)
     }
 
-    private func earLine(_ text: String, color: Color, width: CGFloat, alignment: Alignment) -> some View {
+    /// The name hugs the creature and the status the ring, as in the real ears.
+    private func earLine(_ text: String, color: Color, width: CGFloat, isStatus: Bool) -> some View {
         Text(verbatim: text)
-            .earText(isStatus: alignment == .trailing)
+            .earText(isStatus: isStatus)
             .foregroundColor(color)
             .lineLimit(1)
-            .padding(.leading, alignment == .leading ? EarLayout.outerInset : EarLayout.innerInset)
-            .padding(.trailing, alignment == .leading ? EarLayout.innerInset : EarLayout.outerInset)
-            .frame(width: width, alignment: alignment)
+            .padding(.leading, isStatus ? EarLayout.innerInset : EarLayout.outerInset)
+            .padding(.trailing, isStatus ? EarLayout.outerInset : EarLayout.innerInset)
+            .frame(width: width, alignment: isStatus ? .leading : .trailing)
     }
 }

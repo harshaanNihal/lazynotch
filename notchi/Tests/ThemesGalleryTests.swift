@@ -28,6 +28,30 @@ final class ThemesGalleryTests: XCTestCase {
         XCTAssertFalse(store.select(.night))
     }
 
+    func testSwitchingPacksKeepsPersonalOverridesAndResetsPackBoundOnes() {
+        let (store, _) = makeStore()
+        store.select(.daylight)
+        store.overrides = ThemeOverrides(avatar: .monogram, accent: .lilac, fontDesign: .serif, corners: .square, motion: .still, glow: .bright)
+        XCTAssertTrue(store.select(.night))
+        XCTAssertNil(store.overrides.avatar)
+        XCTAssertNil(store.overrides.accent)
+        XCTAssertEqual(store.overrides.fontDesign, .serif)
+        XCTAssertEqual(store.overrides.corners, .square)
+        XCTAssertEqual(store.overrides.motion, .still)
+        XCTAssertEqual(store.overrides.glow, .bright)
+        // Nothing pack-bound left to clear: no Undo prompt.
+        XCTAssertFalse(store.select(.fern))
+    }
+
+    func testAnOverrideEqualToThePackValueIsStoredAsDefault() {
+        let (store, _) = makeStore()
+        store.overrides = ThemeOverrides(avatar: .glow, motion: .calm)
+        XCTAssertNil(store.overrides.avatar)
+        XCTAssertEqual(store.overrides.motion, .calm)
+        store.overrides = ThemeOverrides(corners: .round)
+        XCTAssertTrue(store.overrides.isEmpty)
+    }
+
     func testPreviewColorsComeFromPassedPackNotGlobalStore() {
         for pack in ThemePack.allPacks {
             XCTAssertEqual(PetMood.working.color(in: pack.palette), pack.palette.aliveFill)

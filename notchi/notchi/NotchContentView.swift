@@ -78,8 +78,8 @@ struct NotchContentView: View {
     var earReadouts: EarReadoutController = .shared
     var animationVisibility: AnimationVisibility = .shared
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
-    @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.ring.rawValue
-    @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.latest.rawValue
+    @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.ring.rawValue
     @State private var showingPanelSettings = false
     @State private var showsWakeGlow = false
     @State private var wakeGlowOpacity = 0.0
@@ -116,11 +116,11 @@ struct NotchContentView: View {
     private var isIsland: Bool { panelManager.isIsland }
     private var isCompactIdle: Bool { !isExpanded && !isIsland && collapsedMode == .compactIdle }
     private var leftContent: NotchSlotContent {
-        NotchSlotContent(rawValue: leftContentRaw) ?? .ring
+        NotchSlotContent(rawValue: leftContentRaw) ?? .latest
     }
 
     private var rightContent: NotchSlotContent {
-        NotchSlotContent(rawValue: rightContentRaw) ?? .latest
+        NotchSlotContent(rawValue: rightContentRaw) ?? .ring
     }
 
     private func spriteContent(for content: NotchSlotContent, side: NotchSide) -> HeaderSpriteContent? {
@@ -144,9 +144,17 @@ struct NotchContentView: View {
         case .claude: sessionStore.leadSession(for: .claude)
         case .codex: sessionStore.leadSession(for: .codex)
         case .devin: sessionStore.leadSession(for: .devin)
-        case .latest: sessionStore.leadSession(excluding: excluded)
+        case .latest: readoutSession(excluding: excluded) ?? sessionStore.leadSession(excluding: excluded)
         case .nothing, .ring, .line, .agenda: nil
         }
+    }
+
+    /// While a readout shows, the creature beside it is the session it names, not whichever agent leads the fleet.
+    private func readoutSession(excluding excluded: AgentProvider?) -> SessionData? {
+        guard let readout = earReadouts.current,
+              let session = sessionStore.sortedSessions.first(where: { $0.id == readout.sessionId }),
+              session.provider != excluded else { return nil }
+        return session
     }
 
     private var collapsedHoverHorizontalInset: CGFloat {
@@ -161,9 +169,16 @@ struct NotchContentView: View {
             : 0
     }
 
-    private var earGrowth: CGFloat {
-        isExpanded || isIsland ? 0 : panelManager.earGrowth
+    private var earGrowthLeft: CGFloat {
+        isExpanded || isIsland ? 0 : panelManager.earGrowthLeft
     }
+
+    private var earGrowthRight: CGFloat {
+        isExpanded || isIsland ? 0 : panelManager.earGrowthRight
+    }
+
+    /// Unequal growth would slide the notch off the camera by half the difference; this slides it back.
+    private var earCentering: CGFloat { (earGrowthRight - earGrowthLeft) / 2 }
 
     private var earSnapshots: [EarSessionSnapshot] {
         sessionStore.sortedSessions.map(EarSessionSnapshot.init(session:))
@@ -186,9 +201,8 @@ struct NotchContentView: View {
     private var panelAnimation: Animation? {
         if isStill { return nil }
         if accessibilityReduceMotion { return .easeInOut(duration: 0.15) }
-        return isExpanded
-            ? .spring(response: 0.5, dampingFraction: 0.78)
-            : .spring(response: 0.36, dampingFraction: 0.88)
+        let damping = Motion.damping(ThemeStore.shared.resolved.motion, reduceMotion: false) ?? 1
+        return .spring(response: isExpanded ? 0.5 : 0.36, dampingFraction: damping)
     }
 
     /// The island grows with the pop spring and shrinks with the select spring; Reduce Motion and Still show it instantly.
@@ -198,10 +212,7 @@ struct NotchContentView: View {
     }
 
     private var collapsedHoverAnimation: Animation? {
-        if motionOff { return nil }
-        return panelManager.isCollapsedHovered
-            ? .spring(response: 0.36, dampingFraction: 0.74)
-            : .spring(response: 0.28, dampingFraction: 0.96)
+        Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: accessibilityReduceMotion)
     }
 
     private var expandedChromeTransition: AnyTransition {
@@ -272,10 +283,6 @@ struct NotchContentView: View {
     /// so its outer half has the shape's side inset plus the slot's outer half, less that shift and a 7pt margin (measured against the drawn shape).
     private var agendaFitWidth: CGFloat {
         2 * max(0, cornerRadiusInsets.closed.bottom + sideWidth / 2 - collapsedHeaderSpriteOffsetX - 2 - 7)
-    }
-
-    private var collapsedUsageRingOffsetY: CGFloat {
-        !motionOff && !isExpanded && panelManager.isCollapsedHovered ? 2 : -1
     }
 
     // The faded-out header sprite stays in the tree so collapsing fades it back in unchanged,
@@ -468,9 +475,10 @@ struct NotchContentView: View {
         sessionStore.sortedSessions.filter { $0.state.task == .waiting }.count
     }
 
-    /// The ear whose mascot carries the needs-you count, or nil when nobody waits or no ear shows a waiting mascot.
+    /// The ear whose creature carries the needs-you count, or nil below two waiting agents or when no ear shows a waiting creature.
     private var countSide: NotchSide? {
-        guard needsYouCount > 0 else { return nil }
+        // One waiting agent is already the mascot's "!"; the count says something new only from two.
+        guard needsYouCount >= 2 else { return nil }
         if earShowsNeedsYou(leftContent, side: .left) { return .left }
         return earShowsNeedsYou(rightContent, side: .right) ? .right : nil
     }
@@ -483,15 +491,22 @@ struct NotchContentView: View {
         return EarLayout.visiblePercent(min(max(value, 0), 100), readoutShowing: readoutShowing)
     }
 
-    private var earLabelGrowth: CGFloat {
+    /// What one ear gains for the labels it carries: the count, the percentage beside its ring and the roll call.
+    private func earLabelGrowth(side: NotchSide) -> CGFloat {
         guard !isExpanded else { return 0 }
+        let slot = side == .left ? leftContent : rightContent
         return EarLayout.labelGrowth(
-            count: countSide == nil ? nil : needsYouCount, percent: ringPercent,
+            count: side == countSide ? needsYouCount : nil,
+            percent: slot == .ring || slot == .agenda ? ringPercent : nil,
+            dotsReach: side == rollCallSide ? RollCallDots.reach(others: rollCallShown) : 0,
             sideWidth: sideWidth, closedTop: cornerRadiusInsets.closed.top, closedBottom: cornerRadiusInsets.closed.bottom,
             spriteOffset: 15, ringOffset: sideWidth / 4 + cornerRadiusInsets.closed.top,
-            ringHalf: collapsedRingContent.map(UsageRingView.outerRadius(for:)) ?? 9
+            ringHalf: collapsedRingContent.map { UsageRingView.outerRadius(for: $0, percentLabelOutside: true) } ?? 9
         )
     }
+
+    /// The labels' growth per side, as one value so a change on either side reports once.
+    private var earLabelGrowths: [CGFloat] { [earLabelGrowth(side: .left), earLabelGrowth(side: .right)] }
 
     private func earShowsNeedsYou(_ content: NotchSlotContent, side: NotchSide) -> Bool {
         spriteContent(for: content, side: side)?.state.task == .waiting
@@ -530,10 +545,16 @@ struct NotchContentView: View {
         }
         .modifier(IslandHooks(growth: islandGrowth, wantsNowPlaying: wantsNowPlaying, mode: islandMode, isIsland: isIsland, onIslandOpen: { updateKeyboardFocus(for: true) }))
         .padding(
-            .horizontal,
+            .leading,
             isExpanded || isIsland
                 ? cornerRadiusInsets.opened.top
-                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowth
+                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowthLeft
+        )
+        .padding(
+            .trailing,
+            isExpanded || isIsland
+                ? cornerRadiusInsets.opened.top
+                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowthRight
         )
         .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : collapsedHoverBottomInset))
         .background {
@@ -578,6 +599,7 @@ struct NotchContentView: View {
             radius: 6
         )
         .padding(.top, panelManager.pillTopOffset)
+        .offset(x: earCentering)
         .opacity(isHiddenForFullscreen ? 0 : 1)
         .allowsHitTesting(!isHiddenForFullscreen)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -585,8 +607,9 @@ struct NotchContentView: View {
         .animation(islandAnimation, value: panelManager.presentation)
         .animation(motionOff ? nil : .easeInOut(duration: 0.18), value: collapsedMode)
         .animation(collapsedHoverAnimation, value: panelManager.isCollapsedHovered)
-        .animation(earAnimation, value: panelManager.earGrowth)
-        .onChange(of: earLabelGrowth, initial: true) { _, growth in panelManager.setLabelGrowth(growth) }
+        .animation(earAnimation, value: panelManager.earGrowthLeft)
+        .animation(earAnimation, value: panelManager.earGrowthRight)
+        .onChange(of: earLabelGrowths, initial: true) { _, growth in panelManager.setLabelGrowth(left: growth[0], right: growth[1]) }
         .animation(earTextAnimation, value: earReadouts.current)
         .animation(earTextAnimation, value: earReadouts.showsAsk)
         .animation(motionOff ? nil : .easeInOut(duration: 0.2), value: isHiddenForFullscreen)
@@ -597,11 +620,17 @@ struct NotchContentView: View {
         .task { earReadouts.ingest(earSnapshots) }
         .onChange(of: earSnapshots) { _, snapshots in earReadouts.ingest(snapshots) }
         .onChange(of: panelManager.isCollapsedHovered) { _, hovered in
-            if hovered { earReadouts.cancel() }
+            // Reaching for a readout shouldn't erase it: hold it while the pointer is on the notch, clear it on the way out.
+            if hovered { earReadouts.freeze() } else if earReadouts.isFrozen { earReadouts.cancel() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
-            // Esc closes only; a pending request is denied by its own control or Cmd-Delete.
-            panelManager.collapse()
+            // Esc steps out of a Settings sub-screen or usage detail first; otherwise it closes only.
+            // A pending request is denied by its own control or Cmd-Delete.
+            if (showingPanelSettings && !settingsPath.isEmpty) || showingUsageDetail {
+                goBack()
+            } else {
+                panelManager.collapse()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
             showAskPage()
@@ -616,6 +645,9 @@ struct NotchContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
             guard let direction = note.object as? Int else { return }
+            // Up/Down only switch sessions from Fleet, not under Settings, usage detail or an aux page.
+            guard !showingPanelSettings, auxPage == nil, !showingUsageDetail,
+                  !SetupState.shared.isSetupShowing else { return }
             let sessions = sessionStore.needsYouFirstSessions
             guard !sessions.isEmpty else { return }
             let currentIndex = sessions.firstIndex { $0.id == sessionStore.selectedSessionId }
@@ -688,35 +720,50 @@ struct NotchContentView: View {
         .environment(\.isAnimationPaused, animationVisibility.isPaused)
     }
 
-    /// The two ear lines sit in the width the shape gains, clear of the creature and ring.
+    /// The two ear lines sit in the width the shape gains, clear of the creature and ring. While an agent really waits
+    /// the count and ring already speak for the right ear, so only the name line shows, on the left.
     @ViewBuilder
     private var earReadoutOverlay: some View {
-        if !isExpanded, shownIsland == nil, let readout = earReadouts.current, !earReadouts.drawsAsLabels(readout), earGrowth > 0 {
+        if !isExpanded, shownIsland == nil, let readout = earReadouts.current, max(earGrowthLeft, earGrowthRight) > 0 {
             let palette = ThemeStore.shared.resolved.palette
-            let width = earGrowth
+            let nameOnly = earReadouts.drawsAsLabels(readout)
+            let status = EarLayout.statusLine(readout, showingAsk: earReadouts.showsAsk)
             HStack(spacing: 0) {
-                earLine(readout.name, color: palette.bandInkSecondary, width: width, alignment: .leading)
+                earLine(readout.name, color: palette.bandInkSecondary, width: earGrowthLeft, reserve: panelManager.labelGrowthLeft, isStatus: false, readout: readout)
                 Spacer(minLength: 0)
-                earLine(EarLayout.statusLine(readout, showingAsk: earReadouts.showsAsk), color: earStatusColor(readout.status), width: width, alignment: .trailing, isNeedsYou: readout.status == .needsYou)
+                if !nameOnly {
+                    earLine(status, color: earStatusColor(readout.status), width: earGrowthRight, reserve: panelManager.labelGrowthRight, isStatus: true, isNeedsYou: readout.status == .needsYou, readout: readout)
+                }
             }
             .frame(height: notchSize.height)
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(readout.name), \(EarLayout.statusLine(readout, showingAsk: earReadouts.showsAsk))")
+            .accessibilityLabel(nameOnly ? "\(readout.name), \(EarLayout.statusWord(readout.status))" : "\(readout.name), \(status)")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { openFromReadout(readout) }
         }
     }
 
-    private func earLine(_ text: String, color: Color, width: CGFloat, alignment: Alignment, isNeedsYou: Bool = false) -> some View {
+    private func openFromReadout(_ readout: EarReadout) {
+        earReadouts.cancel()
+        openSession(readout.sessionId)
+    }
+
+    /// The name hugs the creature's side and the status the ring's, 8pt off each, so the words stay next to their icons;
+    /// `reserve` is what a count or the roll call already holds on that side.
+    private func earLine(_ text: String, color: Color, width: CGFloat, reserve: CGFloat, isStatus: Bool, isNeedsYou: Bool = false, readout: EarReadout) -> some View {
         Text(verbatim: text)
-            .earText(isStatus: alignment == .trailing, isNeedsYou: isNeedsYou)
+            .earText(isStatus: isStatus, isNeedsYou: isNeedsYou)
             .foregroundColor(color)
             .contentTransition(.opacity)
             .lineLimit(1)
             // A project name survives losing its middle; the status line or the ask reads from its start.
-            .truncationMode(alignment == .leading ? .middle : .tail)
-            .padding(.leading, alignment == .leading ? EarLayout.outerInset : EarLayout.innerInset)
-            .padding(.trailing, alignment == .leading ? EarLayout.innerInset : EarLayout.outerInset)
-            .frame(width: width, alignment: alignment)
+            .truncationMode(isStatus ? .tail : .middle)
+            .padding(.leading, isStatus ? EarLayout.innerInset + reserve : EarLayout.outerInset)
+            .padding(.trailing, isStatus ? EarLayout.outerInset : EarLayout.innerInset + reserve)
+            .frame(width: width, alignment: isStatus ? .leading : .trailing)
+            .contentShape(Rectangle())
+            .onTapGesture { openFromReadout(readout) }
     }
 
     private func earStatusColor(_ status: EarReadout.Status) -> Color {
@@ -734,6 +781,8 @@ struct NotchContentView: View {
             VStack(alignment: .center, spacing: 0) {
                 headerRow
                     .frame(height: notchSize.height)
+                    // The collapsed ears fade out while the panel is open; their buttons are not there to reach.
+                    .accessibilityHidden(isExpanded)
 
                 if isIsland {
                     IslandPlayerView(notchHeight: notchSize.height, scale: panelScale)
@@ -801,12 +850,15 @@ struct NotchContentView: View {
                 .padding(.top, Self.expandedHeaderTopPadding * panelScale)
                 .padding(.horizontal, 8 * panelScale)
                 .environment(\.panelScale, panelScale)
+                .environment(\.onBand, true)
                 .frame(
                     width: NotchConstants.expandedPanelContentWidth * panelScale,
                     height: Self.expandedHeaderRowHeight * panelScale,
                     alignment: .top
                 )
                 .transition(expandedHeaderTransition)
+                // The bar is the last sibling, so VoiceOver would reach it after the whole panel body; it leads instead.
+                .accessibilitySortPriority(1)
             }
         }
     }
@@ -1018,6 +1070,20 @@ struct NotchContentView: View {
         }
     }
 
+    /// "3 other agents: 1 busy, 2 resting", or nil with nobody else. The roll call is hidden from VoiceOver, so the creature says it.
+    static func fleetSummary(_ others: [PetMood]) -> String? {
+        guard !others.isEmpty else { return nil }
+        let counts = [PetMood.needsYou, .working, .idle, .asleep].compactMap { mood -> String? in
+            let count = others.filter { $0 == mood }.count
+            return count == 0 ? nil : "\(count) \(mood.label)"
+        }
+        let head = others.count == 1 ? String(localized: "1 other agent") : String(localized: "\(others.count) other agents")
+        return "\(head): \(counts.joined(separator: ", "))"
+    }
+
+    /// The first ear that holds a creature carries the broken-hook signal, wherever the creature sits.
+    private var brokenHookSide: NotchSide { leftContent.isSprite ? .left : .right }
+
     private func spriteAccessibilityLabel(for content: NotchSlotContent, side: NotchSide) -> String {
         guard let sprite = spriteContent(for: content, side: side) else { return String(localized: "Notchfly") }
         let mood = PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing)
@@ -1025,7 +1091,10 @@ struct NotchContentView: View {
         if needsYouCount > 1 {
             parts.append(String(localized: "\(needsYouCount) agents need you"))
         }
-        if side == .left, needsYouCount == 0, HookHealthService.shared.hasBrokenProvider {
+        if side == rollCallSide, let others = Self.fleetSummary(rollCallMoods(excluding: sprite.sessionId)) {
+            parts.append(others)
+        }
+        if side == brokenHookSide, needsYouCount == 0, HookHealthService.shared.hasBrokenProvider {
             parts.append(String(localized: "a hook needs repair"))
         }
         return parts.joined(separator: ", ")
@@ -1065,7 +1134,7 @@ struct NotchContentView: View {
     private func ringSlot(side: NotchSide) -> some View {
         if let collapsedRingContent {
             let window = tightestWindow
-            UsageRingView(content: collapsedRingContent, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip(), paceFraction: window.flatMap { UsageMetrics.paceFraction(for: $0) }, percentLabelOutside: ringPercent != nil)
+            UsageRingView(content: collapsedRingContent, isStale: window == nil && ringIsStale, windowLabel: window?.tooltip(), paceFraction: window.flatMap { UsageMetrics.paceFraction(for: $0) }, percentLabelOutside: true)
                 .overlay { ringPercentLabel(side: side) }
                 .opacity(isExpanded ? 0 : 1)
                 .animation(collapsedHeaderSpriteVisibilityAnimation, value: isExpanded)
@@ -1079,7 +1148,7 @@ struct NotchContentView: View {
                 .accessibilityHint(String(localized: "Opens usage"))
                 .accessibilityAction { openUsageFromRing() }
                 .scaleEffect(collapsedHeaderSpriteScale, anchor: .bottom)
-                .offset(x: ringOffsetX(side: side), y: collapsedUsageRingOffsetY)
+                .offset(x: ringOffsetX(side: side))
         } else {
             Color.clear.frame(width: sideWidth)
         }
@@ -1089,15 +1158,20 @@ struct NotchContentView: View {
     @ViewBuilder
     private func ringPercentLabel(side: NotchSide) -> some View {
         if let percent = ringPercent, let content = collapsedRingContent {
-            let distance = UsageRingView.outerRadius(for: content) + EarLayout.labelGap + EarLayout.labelWidth(EarLayout.percentText(percent), size: EarLayout.percentSize) / 2
-            EarPercentLabel(percentage: percent).offset(x: side == .left ? -distance : distance)
+            let distance = UsageRingView.outerRadius(for: content, percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(EarLayout.percentText(percent), size: EarLayout.percentSize) / 2
+            // The label sits on grown black outside the ring's own hit area, so it takes the click itself.
+            EarPercentLabel(percentage: percent)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+                .onTapGesture { openUsageFromRing() }
+                .offset(x: side == .left ? -distance : distance)
         }
     }
 
     @ViewBuilder
     private func spriteSlot(content: HeaderSpriteContent?, side: NotchSide) -> some View {
         if let content {
-            let showBrokenHookDot = side == .left && needsYouCount == 0 && HookHealthService.shared.hasBrokenProvider
+            let showBrokenHookDot = side == brokenHookSide && needsYouCount == 0 && HookHealthService.shared.hasBrokenProvider
             GlowPet(
                 mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),
                 size: 15,
@@ -1115,8 +1189,8 @@ struct NotchContentView: View {
                 if side == rollCallSide {
                     RollCallDots(
                         moods: rollCallMoods(excluding: content.sessionId),
-                        isShown: !isExpanded && panelManager.isCollapsedHovered,
-                        direction: side == .right ? -1 : 1
+                        isShown: rollCallShown > 0,
+                        direction: side == .right ? 1 : -1
                     )
                 }
             }
@@ -1159,7 +1233,7 @@ struct NotchContentView: View {
     /// stands lower in the ear, and shrinks only when the band is too short to hold all of it.
     private func earArtFit(for content: HeaderSpriteContent) -> EarArtFit {
         let mood = PetMood(task: content.state.task, isProcessing: content.isProcessing)
-        guard case .mascot(let kind) = MascotSettings.shared.choice(for: content.provider.map(MascotSlot.init)) else {
+        guard case .mascot(let kind) = MascotSettings.shared.choice(for: content.provider.map(MascotSlot.init), inNotch: true) else {
             return EarArtFit(shift: 0, scale: 1)
         }
         let over = MascotView.overhang(kind: kind, mood: mood, size: 15, emotion: content.emotion, compacting: content.state.task == .compacting)
@@ -1169,6 +1243,13 @@ struct NotchContentView: View {
     /// The roll call hangs off the right ear's creature, or the left's when the right shows none.
     private var rollCallSide: NotchSide {
         spriteContent(for: rightContent, side: .right) != nil ? .right : .left
+    }
+
+    /// Others in the fleet beside the lead creature, shown at rest; a readout takes the same outer black, so the dots wait for it.
+    private var rollCallShown: Int {
+        guard !isExpanded, earReadouts.current == nil,
+              let lead = spriteContent(for: rollCallSide == .right ? rightContent : leftContent, side: rollCallSide) else { return 0 }
+        return rollCallMoods(excluding: lead.sessionId).count
     }
 
     private func rollCallMoods(excluding leadId: String?) -> [PetMood] {

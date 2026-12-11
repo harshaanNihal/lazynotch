@@ -33,7 +33,7 @@ struct GitBranchLabel: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(height: 10)
-                    .contentTransition(.symbolEffect(.replace))
+                    .contentTransition(reduceMotion || ThemeStore.shared.resolved.motion == .still ? .identity : .symbolEffect(.replace))
                 Text(showsCopyConfirmation ? String(localized: "Copied!") : branch)
                     .panelFont(size: 11, weight: .medium)
                     .underline(isHovered)
@@ -41,8 +41,9 @@ struct GitBranchLabel: View {
                     .contentTransition(.opacity)
             }
             .foregroundColor(TerminalColors.gitBranch)
+            .widenHitArea(h: 4, v: 5)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
         .help(String(localized: "Copy branch name"))
         .accessibilityLabel(branch)

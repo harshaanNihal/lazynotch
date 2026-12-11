@@ -38,17 +38,30 @@ struct PressableButtonStyle: ButtonStyle {
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         /// True while Full Keyboard Access (or Tab) has this button focused.
         @Environment(\.isFocused) private var isFocused
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.onBand) private var onBand
+        @State private var isHovered = false
 
         var body: some View {
             let style = ThemeStore.shared.resolved.motion
             let animation = Motion.press(style, reduceMotion: reduceMotion)
             configuration.label
                 .scaleEffect(configuration.isPressed && animation != nil ? 0.97 : 1)
-                .brightness(configuration.isPressed ? 0.035 : 0)
-                .overlay(alignment: .bottom) {
-                    if isFocused { Rectangle().fill(TerminalColors.primaryText).frame(height: 2) }
+                .brightness(configuration.isPressed ? 0.035 : (isHovered && isEnabled ? 0.05 : 0))
+                .onHover { isHovered = $0 }
+                .overlay {
+                    // A ring, not a bar, so circular buttons and cards read as focused too.
+                    if isFocused {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(onBand ? ThemeStore.shared.resolved.palette.bandInk : TerminalColors.primaryText, lineWidth: 2)
+                    }
                 }
                 .animation(animation, value: configuration.isPressed)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// True for controls drawn on the black band, where the panel's ink can be dark (Daylight).
+    @Entry var onBand = false
 }

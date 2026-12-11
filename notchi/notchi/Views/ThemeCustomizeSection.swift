@@ -1,78 +1,83 @@
 import SwiftUI
 
 struct ThemeCustomizeSection: View {
-    /// The overrides a hovered option would make; the gallery's selected card draws them. Never committed.
+    /// The overrides a hovered option would make; the gallery's selected card and the pinned strip draw them. Never committed.
     @Binding var pending: ThemeOverrides?
 
     var body: some View {
         let store = ThemeStore.shared
         let pack = store.currentPack
         let live = store.resolved
+        let avatarOptions = AvatarStyle.allCases.filter { $0 != pack.avatar }
 
         VStack(alignment: .leading, spacing: 8) {
-            Text("Customize")
-                .panelFont(size: 11, weight: .semibold)
-                .foregroundColor(TerminalColors.secondaryText)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Customize")
+                    .panelFont(size: 11, weight: .semibold)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if !store.overrides.isEmpty {
+                    PanelTextAction(title: "Reset to \(pack.displayName) defaults", role: .quiet, size: .small) {
+                        store.overrides = ThemeOverrides()
+                    }
+                }
+            }
 
             CustomizeRow(
-                title: "Avatar", defaultName: pack.avatar.label, options: AvatarStyle.allCases,
+                title: "Avatar", defaultName: pack.avatar.label, options: avatarOptions,
                 field: \.avatar, pending: $pending, name: { $0.label },
+                hint: MascotSettings.shared.showsMascots ? "Agent mascots are on, so live sessions show mascots. Change in Appearance > Mascots." : nil,
                 leading: { style in
                     AnyView(GlowPet(mood: .working, size: 16, theme: live.withAvatar(style), label: "A"))
                 }
             )
 
             CustomizeRow(
-                title: "Accent", defaultName: String(localized: "Pack"), options: AccentChoice.allCases,
-                field: \.accent, pending: $pending, name: { $0.label },
-                leading: { choice in
-                    AnyView(
-                        Circle().fill(choice.fill).frame(width: 10, height: 10)
-                            .overlay { if let ring = live.palette.avatarRing { Circle().strokeBorder(ring, lineWidth: 1) } }
-                    )
-                }
+                title: "Accent", defaultName: pack.accentLabel, options: AccentChoice.allCases.filter { $0 != pack.accentChoice },
+                field: \.accentPick, pending: $pending, name: { $0.label },
+                hint: store.overrides.hasCustomAlive ? "Custom colour set under Colours" : nil,
+                noSelection: store.overrides.hasCustomAlive,
+                leading: { choice in AnyView(Self.accentSwatch(choice.fill, ring: live.palette.avatarRing)) },
+                defaultLeading: AnyView(Self.accentSwatch(pack.palette.aliveFill, ring: live.palette.avatarRing))
             )
 
             CustomizeRow(
-                title: "Font", defaultName: pack.fontLabel, options: ThemeFontDesign.allCases,
+                title: "Font", defaultName: pack.fontLabel,
+                options: ThemeFontDesign.allCases.filter { pack.typography.customFamily != nil || $0.fontDesign != pack.typography.design },
                 field: \.fontDesign, pending: $pending, name: { $0.label }, design: { $0.fontDesign }
             )
 
             CustomizeRow(
-                title: "Corners", defaultName: pack.corners.label, options: CornerStyle.allCases,
+                title: "Corners", defaultName: pack.corners.label, options: CornerStyle.allCases.filter { $0 != pack.corners },
                 field: \.corners, pending: $pending, name: { $0.label }
             )
 
             CustomizeRow(
-                title: "Motion", defaultName: pack.motion.label, options: MotionStyle.allCases,
-                field: \.motion, pending: $pending, name: { $0.label }, hint: "Still also follows Reduce Motion."
+                title: "Motion", defaultName: pack.motion.label, options: MotionStyle.allCases.filter { $0 != pack.motion },
+                field: \.motion, pending: $pending, name: { $0.label },
+                hint: "Reduce Motion in System Settings always holds everything still."
             )
 
             CustomizeRow(
-                title: "Glow", defaultName: pack.glow.label, options: GlowStyle.allCases,
+                title: "Glow", defaultName: pack.glow.label, options: GlowStyle.allCases.filter { $0 != pack.glow },
                 field: \.glow, pending: $pending, name: { $0.label }
             )
 
-            ThemeColoursSection()
-
-            ChartColoursSection()
-
-            if !store.overrides.isEmpty {
-                Button("Reset to \(pack.displayName) defaults") {
-                    store.overrides = ThemeOverrides()
-                }
-                .buttonStyle(PressableButtonStyle())
-                .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
-            }
+            ThemeColoursSection(pending: $pending)
         }
+    }
+
+    private static func accentSwatch(_ fill: Color, ring: Color?) -> some View {
+        Circle().fill(fill).frame(width: 10, height: 10)
+            .overlay { if let ring { Circle().strokeBorder(ring, lineWidth: 1) } }
     }
 }
 
 /// A customize row: a dimmed title over a `SegmentedChoice` whose leading segment is "Default (pack)".
 /// Hovering a segment previews it through `pending`; only a click writes `ThemeStore.overrides`.
-private struct CustomizeRow<Option: Hashable>: View {
+/// The pack's own value is the Default segment, so it is not offered a second time as an option.
+struct CustomizeRow<Option: Hashable>: View {
     let title: LocalizedStringKey
     let defaultName: String
     let options: [Option]
@@ -81,7 +86,9 @@ private struct CustomizeRow<Option: Hashable>: View {
     let name: (Option) -> String
     var design: ((Option) -> Font.Design?)? = nil
     var hint: LocalizedStringKey? = nil
+    var noSelection = false
     var leading: ((Option) -> AnyView)? = nil
+    var defaultLeading: AnyView? = nil
 
     var body: some View {
         let store = ThemeStore.shared
@@ -89,12 +96,12 @@ private struct CustomizeRow<Option: Hashable>: View {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
-                .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
                 options: options,
                 selection: Binding(get: { store.overrides[keyPath: field] }, set: { store.overrides[keyPath: field] = $0 }),
                 name: name, defaultName: defaultName,
                 title: title, hint: hint, design: design, leading: leading,
+                defaultLeading: defaultLeading, noSelection: noSelection,
                 onHover: { option, isInside in
                     let trial = ThemeCustomizeSection.trial(store.overrides, setting: field, to: option)
                     if isInside {
@@ -106,6 +113,13 @@ private struct CustomizeRow<Option: Hashable>: View {
                 }
             )
         }
+    }
+}
+
+private extension MascotSettings {
+    /// True while some creature slot draws a mascot, which hides the theme's Avatar on live surfaces.
+    var showsMascots: Bool {
+        MascotSlot.allCases.contains { if case .mascot = choice(for: $0) { true } else { false } }
     }
 }
 

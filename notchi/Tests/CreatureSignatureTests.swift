@@ -10,7 +10,9 @@ final class CreatureSignatureTests: XCTestCase {
         XCTAssertEqual(CreatureDrift(style: .monogram, mood: .working, packId: "lab", size: 15), .scanLine)
         XCTAssertNil(CreatureDrift(style: .monogram, mood: .idle, packId: "lab", size: 22))
         XCTAssertEqual(CreatureDrift(style: .orb, mood: .working, packId: "fern", size: 22), .leafLight)
-        XCTAssertNil(CreatureDrift(style: .orb, mood: .working, packId: "daylight", size: 22))
+        // Creature moments follow the avatar style, in any pack.
+        XCTAssertEqual(CreatureDrift(style: .orb, mood: .working, packId: "daylight", size: 22), .leafLight)
+        XCTAssertEqual(CreatureDrift(style: .sunDisc, mood: .working, packId: "night", size: 22), .horizon)
         XCTAssertNil(CreatureDrift(style: .orb, mood: .idle, packId: "fern", size: 22))
         XCTAssertNil(CreatureDrift(style: .glow, mood: .working, packId: "night", size: 22))
         // Slow drifts stay at or under 20fps.
@@ -101,7 +103,7 @@ final class CreatureSignatureTests: XCTestCase {
 
     func testSunriseGateAndBandCompression() {
         XCTAssertEqual(CreatureBeat(from: .working, to: .needsYou, style: .sunDisc, packId: "neo-mirai"), .sunrise)
-        XCTAssertNil(CreatureBeat(from: .working, to: .needsYou, style: .sunDisc))
+        XCTAssertEqual(CreatureBeat(from: .working, to: .needsYou, style: .sunDisc), .sunrise)
         XCTAssertNil(CreatureBeat(from: .needsYou, to: .working, style: .sunDisc, packId: "neo-mirai"))
         XCTAssertEqual(CreatureSignature.compressed(SunBand.resting, rise: 1), SunBand.resting)
         let stretched = CreatureSignature.compressed(SunBand.resting, rise: 0)

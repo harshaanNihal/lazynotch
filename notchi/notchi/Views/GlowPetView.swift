@@ -48,7 +48,7 @@ struct GlowPet: View {
 
     private var look: Look {
         let base = theme ?? ThemeStore.shared.resolved
-        switch theme == nil ? MascotSettings.shared.choice(for: mascotSlot) : .theme {
+        switch theme == nil ? MascotSettings.shared.choice(for: mascotSlot, inNotch: onBand) : .theme {
         case .mascot(let kind): return Look(theme: base, mascot: kind)
         case .avatar(let style): return Look(theme: base.withAvatar(style), mascot: nil)
         case .theme: return Look(theme: base, mascot: nil)
@@ -58,13 +58,20 @@ struct GlowPet: View {
     /// The mood glow's opacity: the theme's strength, the mood's wave, and Night's reveal order.
     private func glowOpacity(_ mood: PetMood, glow: GlowStyle, at t: Double) -> Double {
         let wave = { (period: Double) in sin(t * 2 * .pi / period) }
-        let baseGlow: Double = switch mood {
-        case .needsYou: 0.75 + 0.2 * wave(1.6)
-        case .working: 0.55 + 0.3 * wave(2.4)
-        case .idle: 0.18 + 0.06 * wave(5)
-        case .asleep: 0.06
+        let breath: (lo: Double, hi: Double, wave: Double) = switch mood {
+        // A long wait holds steady at 0.85 of full instead of breathing.
+        case .needsYou: (0.55, 0.95, Self.isLongWait(since: waitingSince, at: Date(timeIntervalSinceReferenceDate: t)) ? 0.5 : wave(1.6))
+        case .working: (0.25, 0.85, wave(2.4))
+        case .idle: (0.12, 0.24, wave(5))
+        case .asleep: (0.06, 0.06, 0)
         }
-        return glow.strength * baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
+        let baseGlow = glow.opacity(lo: breath.lo, hi: breath.hi, wave: breath.wave)
+        return baseGlow * CreatureSignature.revealStrength(progress: glowReveal, rank: mood == .needsYou ? 0 : revealRank)
+    }
+
+    /// After `BlockedArc.span` the full arc already says "long wait", so the creature stops bobbing and its glow holds steady.
+    static func isLongWait(since: Date?, at date: Date) -> Bool {
+        since.map { date.timeIntervalSince($0) >= BlockedArc.span } ?? false
     }
 
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
@@ -184,7 +191,7 @@ struct GlowPet: View {
         let ownsAlert = mascot?.drawsOwnAlert == true
 
         let bobMotion = Self.bob(for: motion)
-        let bob: CGFloat = mood == .needsYou && !ownsAlert ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
+        let bob: CGFloat = mood == .needsYou && !ownsAlert && !Self.isLongWait(since: waitingSince, at: Date(timeIntervalSinceReferenceDate: t)) ? CGFloat(-bobMotion.amplitude * sin(t * 2 * .pi / bobMotion.period)) * size / 22 : 0
         // Relit: the answered creature keeps its needs-you colour until the drop's midpoint, then cuts to lime.
         let shown: PetMood = style == .glow && mood == .working && beat.amber > 0.5 ? .needsYou : mood
         let flipping = style == .monogram && mood == .needsYou && beat.flip < 1 && mascot == nil
@@ -279,7 +286,8 @@ struct GlowPet: View {
         let glow = glowOpacity(mood, glow: theme.glow, at: t)
         // A quick blink every few seconds; asleep eyes stay shut.
         let blinking = mood != .asleep && !still && t.truncatingRemainder(dividingBy: 4.3) < 0.12
-        let eyesClosed = blinking || mood == .idle || mood == .asleep
+        // Compacting is busy but not progressing: a working creature holds its eyes shut, a shape-only cue.
+        let eyesClosed = blinking || mood == .idle || mood == .asleep || (compacting && mood == .working)
 
         let bodyShape: AnyShape = switch style {
         case .glow: AnyShape(RoundedRectangle(cornerRadius: size * 0.46, style: .continuous))

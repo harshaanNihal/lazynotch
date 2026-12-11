@@ -2,20 +2,21 @@ import SwiftUI
 
 /// A slow ambient drift a working creature runs inside its timeline, at well under 30fps.
 enum CreatureDrift: Equatable {
-    /// Neo Mirai: the sun disc's band cuts sink and widen.
+    /// Sun disc: the band cuts sink and widen.
     case horizon
-    /// Lab: a faint hairline sweeps down the monogram tile.
+    /// Monogram: a faint hairline sweeps down the tile.
     case scanLine
-    /// Fern: the orb's highlight wanders as if under moving leaves.
+    /// Orb: the highlight wanders as if under moving leaves.
     case leafLight
 
+    /// Creature moments belong to the avatar style, wherever it is picked; `packId` is kept for the callers and no longer gates.
     init?(style: AvatarStyle, mood: PetMood, packId: String, size: CGFloat) {
         guard mood == .working else { return nil }
         switch style {
         // At ear size moving cuts shimmer, so the bands hold still there.
         case .sunDisc where size > 15: self = .horizon
         case .monogram: self = .scanLine
-        case .orb where packId == ThemePack.fern.id: self = .leafLight
+        case .orb: self = .leafLight
         default: return nil
         }
     }
@@ -30,18 +31,19 @@ enum CreatureDrift: Equatable {
 
 /// A one-shot moment a mood change plays on the creature itself.
 enum CreatureBeat: Equatable {
-    /// Night: answered, the amber creature flares once and cuts to lime.
+    /// Glow: answered, the amber creature flares once and cuts to lime.
     case relit
-    /// Lab: needs-you flips the tile like a split-flap display.
+    /// Monogram: needs-you flips the tile like a split-flap display.
     case flip
-    /// Neo Mirai: needs-you lifts the disc from behind the baseline.
+    /// Sun disc: needs-you lifts the disc from behind the baseline.
     case sunrise
 
+    /// Gated by avatar style alone, like the drifts; `packId` is kept for the callers and no longer gates.
     init?(from old: PetMood, to new: PetMood, style: AvatarStyle, packId: String = "") {
         switch style {
         case .glow where old == .needsYou && new == .working: self = .relit
         case .monogram where old != .needsYou && new == .needsYou: self = .flip
-        case .sunDisc where packId == ThemePack.neoMirai.id && old != .needsYou && new == .needsYou: self = .sunrise
+        case .sunDisc where old != .needsYou && new == .needsYou: self = .sunrise
         default: return nil
         }
     }

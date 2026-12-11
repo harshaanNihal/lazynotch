@@ -47,7 +47,7 @@ final class ThemeStore {
 
     var overrides: ThemeOverrides {
         get { selection.overrides }
-        set { selection.overrides = newValue }
+        set { selection.overrides = newValue.normalized(for: currentPack) }
     }
 
     func apply(_ selection: ThemeSelection) { self.selection = selection }
@@ -121,12 +121,18 @@ final class ThemeStore {
 extension ThemeStore {
     var currentPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
 
-    /// Switches pack and drops per-element customizations; returns whether any were cleared.
+    /// Switches pack. Font, Motion, Glow and Corners are about the person, so they stay; the Avatar, Accent and
+    /// colour picks are tuned to one pack and reset. Returns whether any of those were cleared.
     @discardableResult
     func select(_ pack: ThemePack) -> Bool {
-        let hadOverrides = !overrides.isEmpty
-        apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
-        return hadOverrides
+        var kept = ThemeOverrides()
+        kept.fontDesign = overrides.fontDesign
+        kept.motion = overrides.motion
+        kept.glow = overrides.glow
+        kept.corners = overrides.corners
+        let clearedPackBound = overrides.avatar != nil || overrides.accent != nil || !(overrides.colours?.isEmpty ?? true)
+        apply(ThemeSelection(packId: pack.id, overrides: kept.normalized(for: pack)))
+        return clearedPackBound
     }
 }
 

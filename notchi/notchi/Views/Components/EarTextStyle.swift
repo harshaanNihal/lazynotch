@@ -4,7 +4,7 @@ import SwiftUI
 /// the project name and every other status sit quieter. Tracking here must stay within `EarLayout`'s bold measure.
 extension View {
     func earText(isStatus: Bool, isNeedsYou: Bool = false) -> some View {
-        panelFont(size: EarLayout.textSize, weight: isNeedsYou ? .bold : isStatus ? .semibold : .medium) { $0.monospacedDigit() }
+        panelFont(size: EarLayout.readoutSize, weight: isNeedsYou ? .bold : isStatus ? .semibold : .medium) { $0.monospacedDigit() }
             .tracking(isStatus ? EarLayout.statusTracking : 0)
     }
 }

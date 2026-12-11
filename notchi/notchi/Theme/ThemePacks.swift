@@ -8,11 +8,15 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     let avatar: AvatarStyle
     let corners: CornerStyle
     let motion: MotionStyle
-    let voice: VoiceStyle
     let glow: GlowStyle
     let colorScheme: ColorScheme?
 
     static let allPacks: [ThemePack] = [.night, .daylight, .minimalMono, .neoMirai, .lab, .fern]
+
+    /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
+    var accentChoice: AccentChoice? {
+        AccentChoice.allCases.first { $0.fill.hexString == palette.aliveFill.hexString }
+    }
 
     static func pack(id: String) -> ThemePack? {
         switch id.lowercased() {
@@ -34,7 +38,6 @@ struct ResolvedTheme: Equatable, Sendable {
     var avatar: AvatarStyle
     var corners: CornerStyle
     var motion: MotionStyle
-    var voice: VoiceStyle
     var glow: GlowStyle
     var colorScheme: ColorScheme?
 
@@ -46,16 +49,19 @@ struct ResolvedTheme: Equatable, Sendable {
 
     static func resolve(pack: ThemePack, overrides: ThemeOverrides, increaseContrast: Bool = false) -> ResolvedTheme {
         var palette = pack.palette
+        // Grounds first, so the Accent is darkened against the ground the user actually sees.
+        let scheme = palette.applyGroundOverrides(overrides.colours, colorScheme: pack.colorScheme)
         if let accent = overrides.accent {
-            let (fill, ink) = accent.resolved(for: pack.colorScheme, on: pack.palette.well)
+            let (fill, ink) = accent.resolved(for: scheme, on: [palette.ground, palette.well])
             palette.aliveFill = fill
             palette.aliveInk = ink
+            palette.bandAlive = fill
         }
         palette.applyColourOverrides(overrides.colours, colorScheme: pack.colorScheme)
         if increaseContrast { palette = palette.increasedContrast() }
 
         let typography: ThemeTypography = if let fontDesign = overrides.fontDesign {
-            ThemeTypography(design: fontDesign.fontDesign, customFamily: nil)
+            ThemeTypography(design: fontDesign.fontDesign, customFamily: nil, headlineFollowsPack: pack.typography.headlineFollowsPack)
         } else {
             pack.typography
         }
@@ -67,9 +73,8 @@ struct ResolvedTheme: Equatable, Sendable {
             avatar: overrides.avatar ?? pack.avatar,
             corners: overrides.corners ?? pack.corners,
             motion: overrides.motion ?? pack.motion,
-            voice: overrides.voice ?? pack.voice,
             glow: overrides.glow ?? pack.glow,
-            colorScheme: pack.colorScheme
+            colorScheme: scheme
         )
     }
 }
@@ -163,7 +168,7 @@ extension ThemePack {
             chipScript: Color(red: 0.78, green: 0.90, blue: 0.38),
             chipGreen: Color(red: 0.37, green: 0.8, blue: 0.44),
             chipCyan: Color(red: 0.34, green: 0.82, blue: 0.84)
-        )
+        ).tunedSecondaryTones()
 
         return ThemePack(
             id: "night",
@@ -173,7 +178,6 @@ extension ThemePack {
             avatar: .glow,
             corners: .round,
             motion: .lively,
-            voice: .friendly,
             glow: .soft,
             colorScheme: nil
         )
@@ -246,7 +250,7 @@ extension ThemePack {
             iMessageBlue: Color(red: 0, green: 0.478, blue: 1),
             promptBubbleFill: Color(red: 0, green: 98.0 / 255.0, blue: 204.0 / 255.0), // #0062CC
             promptBubbleInk: Color(red: 1, green: 1, blue: 1),
-            bubbleLink: Color(red: 155.0 / 255.0, green: 240.0 / 255.0, blue: 255.0 / 255.0),
+            bubbleLink: Color(red: 11.0 / 255.0, green: 101.0 / 255.0, blue: 114.0 / 255.0), // #0B6572, dark teal for a light ground
             green: Color(red: 0.15, green: 0.47, blue: 0.22),
             claudeOrange: night.claudeOrange,
             chipWarm: Color(red: 0.72, green: 0.18, blue: 0.28),
@@ -254,7 +258,7 @@ extension ThemePack {
             chipScript: Color(red: 0.34, green: 0.46, blue: 0.08),
             chipGreen: Color(red: 0.15, green: 0.47, blue: 0.22),
             chipCyan: Color(red: 0.10, green: 0.45, blue: 0.52)
-        )
+        ).tunedSecondaryTones()
 
         return ThemePack(
             id: "daylight",
@@ -264,7 +268,6 @@ extension ThemePack {
             avatar: .orb,
             corners: .soft,
             motion: .calm,
-            voice: .friendly,
             glow: .off,
             colorScheme: .light
         )
@@ -341,7 +344,7 @@ extension ThemePack {
             chipScript: night.chipScript,
             chipGreen: night.chipGreen,
             chipCyan: night.chipCyan
-        )
+        ).tunedSecondaryTones(tint: inkPrimary, share: 0.14)
 
         return ThemePack(
             id: "minimal-mono",
@@ -351,7 +354,6 @@ extension ThemePack {
             avatar: .dot,
             corners: .square,
             motion: .calm,
-            voice: .plain,
             glow: .off,
             colorScheme: nil
         )
@@ -359,7 +361,8 @@ extension ThemePack {
 
     static let neoMirai: ThemePack = {
         let bandBlack = Color(red: 0, green: 0, blue: 0)
-        // Brand swatches from theme-decisions.md: Ink #1D1F21, Gold #D4AF37, Persimmon #E25A2A, Sand #F2E6C9, Ivory #FFF6E6.
+        // Brand swatches from theme-decisions.md: Ink #1D1F21, Gold #D4AF37, Sand #F2E6C9, Ivory #FFF6E6. Persimmon #E25A2A
+        // is no longer needs-you: the One Amber Rule keeps it amber here too, matching the mascots' baked "!".
         let ground = Color(red: 29.0 / 255.0, green: 31.0 / 255.0, blue: 33.0 / 255.0)
         let well = Color(red: 35.0 / 255.0, green: 44.0 / 255.0, blue: 43.0 / 255.0) // night teal-black surface
         let inkPrimary = Color(red: 1.0, green: 246.0 / 255.0, blue: 230.0 / 255.0)   // Ivory #FFF6E6
@@ -368,10 +371,9 @@ extension ThemePack {
         let slateDeep = Color(red: 69.0 / 255.0, green: 66.0 / 255.0, blue: 59.0 / 255.0)
 
         let gold = Color(red: 212.0 / 255.0, green: 175.0 / 255.0, blue: 55.0 / 255.0)       // Gold #D4AF37
-        let persimmon = Color(red: 226.0 / 255.0, green: 90.0 / 255.0, blue: 42.0 / 255.0)   // Persimmon #E25A2A
-        // Rose, >= 30° of hue from persimmon so an error never reads as needs-you.
+        let amber = Color(red: 1.0, green: 0.706, blue: 0.329)                               // #FFB454 reserved amber
+        // Rose, >= 30° of hue from amber so an error never reads as needs-you.
         let fault = Color(red: 1.0, green: 92.0 / 255.0, blue: 138.0 / 255.0)                 // #FF5C8A
-        let persimmonInk = Color(red: 236.0 / 255.0, green: 112.0 / 255.0, blue: 68.0 / 255.0) // #EC7044, >= 4.5:1 on well
 
         let night = ThemePack.night.palette
         let palette = ThemePalette(
@@ -385,8 +387,8 @@ extension ThemePack {
             slateDeep: slateDeep,
             aliveFill: gold,
             aliveInk: gold,
-            needsYouFill: persimmon,
-            needsYouInk: persimmonInk,
+            needsYouFill: amber,
+            needsYouInk: amber,
             fault: fault,
             onAccent: ground,
             onBubble: inkPrimary,
@@ -399,7 +401,7 @@ extension ThemePack {
             bandInkSecondary: inkSecondary,
             bandWell: well,
             bandAlive: gold,
-            bandNeedsYou: persimmon,
+            bandNeedsYou: amber,
             bandSlate: inkDim,
             bandSlateDeep: slateDeep,
             bandOnAccent: ground,
@@ -430,17 +432,16 @@ extension ThemePack {
             chipScript: night.chipScript,
             chipGreen: night.chipGreen,
             chipCyan: night.chipCyan
-        )
+        ).tunedSecondaryTones(tint: inkPrimary, share: 0.14)
 
         return ThemePack(
             id: "neo-mirai",
             displayName: "Neo Mirai",
             palette: palette,
-            typography: ThemeTypography(design: .default, customFamily: "Chakra Petch"),
+            typography: ThemeTypography(design: .default, customFamily: "Chakra Petch", dataFamily: "Azeret Mono", headlineFollowsPack: true),
             avatar: .sunDisc,
             corners: .square,
             motion: .calm,
-            voice: .plain,
             glow: .off,
             colorScheme: nil
         )
@@ -456,7 +457,7 @@ extension ThemePack {
         let inkDim = Color(red: 122.0 / 255.0, green: 114.0 / 255.0, blue: 102.0 / 255.0)
         let slateDeep = Color(red: 74.0 / 255.0, green: 68.0 / 255.0, blue: 58.0 / 255.0)
 
-        let sky = Color(red: 156.0 / 255.0, green: 196.0 / 255.0, blue: 228.0 / 255.0)            // alive #9CC4E4, paler than Codex indigo and Antigravity teal
+        let sky = Color(red: 156.0 / 255.0, green: 196.0 / 255.0, blue: 228.0 / 255.0)            // alive #9CC4E4: paler than Codex indigo, but 17.8° from Antigravity teal and gitBranch, under the 25° rule (kept by choice)
         let amber = Color(red: 1.0, green: 0.706, blue: 0.329)
         let fault = Color(red: 239.0 / 255.0, green: 92.0 / 255.0, blue: 88.0 / 255.0)          // coral red #EF5C58, 1 step lighter than #EE5B57 to clear 4.5:1 on the well
 
@@ -517,17 +518,16 @@ extension ThemePack {
             chipScript: night.chipScript,
             chipGreen: night.chipGreen,
             chipCyan: night.chipCyan
-        )
+        ).tunedSecondaryTones(tint: inkPrimary, share: 0.14)
 
         return ThemePack(
             id: "lab",
             displayName: "Lab",
             palette: palette,
-            typography: ThemeTypography(design: .monospaced, customFamily: nil),
+            typography: ThemeTypography(design: .monospaced, customFamily: nil, headlineFollowsPack: true),
             avatar: .monogram,
             corners: .square,
             motion: .calm,
-            voice: .plain,
             glow: .off,
             colorScheme: nil
         )
@@ -604,7 +604,7 @@ extension ThemePack {
             chipScript: night.chipScript,
             chipGreen: night.chipGreen,
             chipCyan: night.chipCyan
-        )
+        ).tunedSecondaryTones(tint: inkPrimary, share: 0.14)
 
         return ThemePack(
             id: "fern",
@@ -614,7 +614,6 @@ extension ThemePack {
             avatar: .orb,
             corners: .soft,
             motion: .calm,
-            voice: .plain,
             glow: .off,
             colorScheme: nil
         )

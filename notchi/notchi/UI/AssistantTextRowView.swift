@@ -84,7 +84,7 @@ struct AssistantTextRowView: View {
 
             if isTruncatable {
                 Image(systemName: "chevron.right")
-                    .panelFont(size: 12, weight: .semibold)
+                    .panelIcon(size: 12, weight: .semibold)
                     .foregroundColor(TerminalColors.secondaryText)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
             }

@@ -50,9 +50,11 @@ enum PanelTypography {
     static func font(
         size: CGFloat,
         weight: Font.Weight = .regular,
-        design: Font.Design? = nil
+        design: Font.Design? = nil,
+        tabular: Bool = false
     ) -> Font {
-        ThemeStore.shared.resolved.typography.font(size: size, weight: weight, design: design)
+        let font = ThemeStore.shared.resolved.typography.font(size: size, weight: weight, design: design, tabular: tabular)
+        return tabular ? font.monospacedDigit() : font
     }
 }
 
@@ -76,9 +78,10 @@ extension View {
         size: CGFloat,
         weight: Font.Weight = .regular,
         design: Font.Design? = nil,
+        tabular: Bool = false,
         transform: @escaping (Font) -> Font = { $0 }
     ) -> some View {
-        modifier(PanelFontModifier(size: size, weight: weight, design: design, transform: transform))
+        modifier(PanelFontModifier(size: size, weight: weight, design: design, tabular: tabular, transform: transform))
     }
 
     /// A short fade at the top and a longer one at the bottom, so a scrolled page dissolves instead of being sliced flat.
@@ -116,11 +119,12 @@ struct PanelFontModifier: ViewModifier {
     let size: CGFloat
     let weight: Font.Weight
     let design: Font.Design?
+    let tabular: Bool
     let transform: (Font) -> Font
 
     func body(content: Content) -> some View {
         let scaledSize = size * PanelTypography.fontScale(panelScale: panelScale)
-        return content.font(transform(PanelTypography.font(size: scaledSize, weight: weight, design: design)))
+        return content.font(transform(PanelTypography.font(size: scaledSize, weight: weight, design: design, tabular: tabular)))
     }
 }
 

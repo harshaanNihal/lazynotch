@@ -108,7 +108,7 @@ struct QuestionPromptView: View {
                             .foregroundColor(accentColor)
                             .padding(.vertical, 4 * panelScale)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .padding(.top, 4 * panelScale)
                 }
             }
@@ -256,23 +256,23 @@ struct QuestionPromptView: View {
         HStack(spacing: 2 * panelScale) {
             Button(action: { showQuestion(at: currentIndex - 1) }) {
                 Image(systemName: "chevron.left")
-                    .panelFont(size: 9, weight: .semibold)
+                    .panelIcon(size: 9, weight: .semibold)
                     .foregroundColor(currentIndex > 0 ? TerminalColors.primaryText : TerminalColors.dimmedText)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(String(localized: "Previous question"))
             .disabled(isSubmitting || currentIndex == 0)
 
             Button(action: { showQuestion(at: currentIndex + 1) }) {
                 Image(systemName: "chevron.right")
-                    .panelFont(size: 9, weight: .semibold)
+                    .panelIcon(size: 9, weight: .semibold)
                     .foregroundColor(currentIndex < questions.count - 1 ? TerminalColors.primaryText : TerminalColors.dimmedText)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(String(localized: "Next question"))
             .disabled(isSubmitting || currentIndex == questions.count - 1)
         }
@@ -454,12 +454,12 @@ struct QuestionPromptView: View {
                 submitFreeTextAnswer(answer, for: questionIndex)
             } label: {
                 Image(systemName: "arrow.turn.down.left")
-                    .panelFont(size: 9, weight: .semibold)
+                    .panelIcon(size: 9, weight: .semibold)
                     .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.dimmedText)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(String(localized: "Submit answer"))
             .disabled(!isSelected || isSubmitting)
         }

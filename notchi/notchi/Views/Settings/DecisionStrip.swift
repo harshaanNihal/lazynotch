@@ -83,7 +83,7 @@ struct DecisionStripView: View {
                             }
                         }
                     Text(verbatim: caption(layout))
-                        .panelFont(size: 10, transform: { $0.monospacedDigit() })
+                        .panelFont(size: 10, tabular: true)
                         .foregroundColor(TerminalColors.dimmedText)
                         .lineLimit(1)
                 }

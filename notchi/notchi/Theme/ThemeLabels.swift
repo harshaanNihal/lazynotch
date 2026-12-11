@@ -68,3 +68,27 @@ extension ThemePack {
         return ThemeFontDesign.allCases.first { $0.fontDesign == typography.design }?.label ?? String(localized: "System")
     }
 }
+
+extension ThemePack {
+    /// What the pack's own alive colour is called, for the Accent row's "Default (...)".
+    var accentLabel: String {
+        switch id {
+        case "neo-mirai": String(localized: "Gold")
+        case "lab": String(localized: "Sky")
+        case "fern": String(localized: "Sage")
+        default: String(localized: "Lime")
+        }
+    }
+
+    /// The moments the pack's world plays, in one line for its gallery card.
+    var momentsLabel: String {
+        switch id {
+        case "night": String(localized: "Relit · light under the door")
+        case "daylight": String(localized: "Lift and shadow")
+        case "neo-mirai": String(localized: "Horizon · sunrise · agenda rail")
+        case "lab": String(localized: "Split-flap · scan line")
+        case "fern": String(localized: "Leaf light · raked arcs")
+        default: String(localized: "No signature moments")
+        }
+    }
+}

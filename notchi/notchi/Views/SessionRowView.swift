@@ -85,7 +85,7 @@ struct SessionRowView: View {
 
             Button(action: onDelete) {
                 Image(systemName: "xmark")
-                    .panelFont(size: 11)
+                    .panelIcon(size: 11)
                     .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
                     .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)

@@ -361,7 +361,7 @@ struct PrivacySettingsView: View {
     private func readReceipt(_ isOn: Bool, _ text: String) -> some View {
         if isOn {
             Text(text)
-                .panelFont(size: 10, transform: { $0.monospacedDigit() })
+                .panelFont(size: 10, tabular: true)
                 .foregroundColor(TerminalColors.dimmedText)
                 .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 .padding(.top, -SettingsLayout.sectionSpacing / 2)

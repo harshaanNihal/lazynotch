@@ -63,7 +63,7 @@ struct UsagePeriodRowView: View {
                 }
                 Spacer(minLength: 4)
                 Text("\(display.percentUsed)%")
-                    .panelFont(size: 13, weight: .semibold, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 13, weight: .semibold, tabular: true)
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()
@@ -124,7 +124,7 @@ struct ExtraUsageRowView: View {
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 Text("\(display.percentUsed)%")
-                    .panelFont(size: 13, weight: .semibold, transform: { $0.monospacedDigit() })
+                    .panelFont(size: 13, weight: .semibold, tabular: true)
                     .foregroundColor(color)
                     .lineLimit(1)
                     .fixedSize()

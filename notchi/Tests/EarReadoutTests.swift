@@ -87,10 +87,69 @@ final class EarReadoutTests: XCTestCase {
         manager.setEarGrowth(60)
         XCTAssertEqual(manager.visibleCollapsedRect.width, base.width + 120)
         XCTAssertEqual(manager.visibleCollapsedRect.midX, base.midX)
-        // The grown part lies over other apps' menu-bar items, so clicks and hits keep the base rect.
+        // The grown part is drawn black, so it takes the click; the base rect is what hover and the mouse-down monitor test.
         XCTAssertEqual(manager.activeCollapsedRect, base)
+        XCTAssertEqual(manager.interactiveRect, manager.visibleCollapsedRect)
         manager.setEarGrowth(0)
         XCTAssertEqual(manager.visibleCollapsedRect, base)
+    }
+
+    @MainActor
+    func testEachEarGrowsOnItsOwnSideOnly() {
+        let manager = NotchPanelManager(
+            userDefaults: UserDefaults(suiteName: "EarReadoutTests.\(UUID().uuidString)")!,
+            startEventMonitors: false,
+            observeExternalState: false
+        )
+        manager.setGeometryForTesting(notchSize: CGSize(width: 180, height: 32), notchRect: CGRect(x: 100, y: 0, width: 240, height: 32))
+        let base = manager.activeCollapsedRect
+        manager.setLabelGrowth(left: 0, right: 24)
+        XCTAssertEqual(manager.visibleCollapsedRect.minX, base.minX)
+        XCTAssertEqual(manager.visibleCollapsedRect.maxX, base.maxX + 24)
+        // A readout's name line stacks on the left ear's labels; the right ear is the labels alone while only the name shows.
+        manager.setLabelGrowth(left: 10, right: 24)
+        manager.setEarGrowth(60, nameOnly: true)
+        XCTAssertEqual(manager.earGrowthLeft, 70)
+        XCTAssertEqual(manager.earGrowthRight, 24)
+        manager.setEarGrowth(60)
+        XCTAssertEqual(manager.earGrowthRight, 84)
+    }
+
+    func testTheWaitReminderIsATextReadoutAndKeepsItsMarkWhenRestamped() {
+        let reminder = EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "waiting 5m", isReminder: true, now: now.addingTimeInterval(5))
+        XCTAssertTrue(reminder.isReminder)
+        let queue = EarQueue()
+            .offering(readout("b", .needsYou), holdFinishes: false, now: now)
+            .offering(reminder, holdFinishes: false, now: now.addingTimeInterval(5))
+        XCTAssertTrue(queue.next?.isReminder == true)
+        XCTAssertTrue(queue.ticked(now: now.addingTimeInterval(9)).current?.isReminder == true)
+        XCTAssertFalse(readout("a", .needsYou).isReminder)
+    }
+
+    @MainActor
+    func testFrozenReadoutSurvivesItsDwellUntilCancelled() {
+        let controller = EarReadoutController(panelManager: NotchPanelManager(
+            userDefaults: UserDefaults(suiteName: "EarReadoutTests.\(UUID().uuidString)")!,
+            startEventMonitors: false,
+            observeExternalState: false
+        ))
+        controller.debugOffer(.done)
+        XCTAssertNotNil(controller.current)
+        controller.freeze()
+        XCTAssertTrue(controller.isFrozen)
+        controller.ingest([])
+        controller.ingest([], now: Date().addingTimeInterval(60))
+        XCTAssertNotNil(controller.current)
+        controller.cancel()
+        XCTAssertNil(controller.current)
+        XCTAssertFalse(controller.isFrozen)
+    }
+
+    @MainActor
+    func testNameOnlyReadoutNeedsNoStatusWidth() {
+        let long = EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "Allow this very long command to run?", now: now)
+        XCTAssertLessThanOrEqual(EarLayout.growth(for: long, showingAsk: true, nameOnly: true), EarLayout.growth(for: long, showingAsk: true))
+        XCTAssertEqual(EarLayout.growth(for: long, showingAsk: true, nameOnly: true), EarLayout.minGrowth)
     }
 
     func testNeedsYouReadoutCarriesTheAskButOtherStatusesDoNot() {
@@ -135,7 +194,24 @@ final class EarReadoutTests: XCTestCase {
 
     func testRollCallPutsNeedsYouFirstAndCapsTheDots() {
         let ordered = RollCallDots.ordered([.idle, .working, .needsYou, .asleep, .needsYou])
-        XCTAssertEqual(ordered, [.needsYou, .needsYou, .idle])
+        // More than three others: two dots and a "+N" for the rest.
+        XCTAssertEqual(ordered, [.needsYou, .needsYou])
+        XCTAssertEqual(RollCallDots.ordered([.idle, .working, .asleep]), [.idle, .working, .asleep])
         XCTAssertTrue(RollCallDots.ordered([]).isEmpty)
+    }
+
+    @MainActor
+    func testBlockedCreatureStopsBobbingAfterTheArcCloses() {
+        let since = Date(timeIntervalSinceReferenceDate: 1_000)
+        XCTAssertFalse(GlowPet.isLongWait(since: since, at: since.addingTimeInterval(BlockedArc.span - 1)))
+        XCTAssertTrue(GlowPet.isLongWait(since: since, at: since.addingTimeInterval(BlockedArc.span)))
+        XCTAssertFalse(GlowPet.isLongWait(since: nil, at: since))
+    }
+
+    @MainActor
+    func testFleetSummaryNamesTheOthersByMood() {
+        XCTAssertNil(NotchContentView.fleetSummary([]))
+        XCTAssertEqual(NotchContentView.fleetSummary([.working]), "1 other agent: 1 busy")
+        XCTAssertEqual(NotchContentView.fleetSummary([.working, .idle, .idle, .needsYou]), "4 other agents: 1 needs you, 1 busy, 2 resting")
     }
 }

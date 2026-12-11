@@ -184,7 +184,7 @@ private struct LocalServiceSettingsRow: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .panelFont(size: 10, weight: .semibold)
+                .panelIcon(size: 10, weight: .semibold)
                 .foregroundColor(isEnabled ? TerminalColors.secondaryText : TerminalColors.dimmedText.opacity(0.4))
                 .frame(width: 24 * panelScale, height: 24 * panelScale)
                 .contentShape(Rectangle())

@@ -12,6 +12,10 @@ struct SegmentedChoice<Option: Hashable>: View {
     var hint: LocalizedStringKey? = nil
     var design: ((Option) -> Font.Design?)? = nil
     var leading: ((Option) -> AnyView)? = nil
+    /// Drawn before the "Default" label, so the default can show what it is as well as name it.
+    var defaultLeading: AnyView? = nil
+    /// Nothing is selected, not even "Default": another control owns the setting right now.
+    var noSelection = false
     /// Secondary rows (a range under a provider tab): smaller, shorter, idle segments dimmer.
     var compact = false
     /// Segments share the row's width equally while it fits.
@@ -27,26 +31,29 @@ struct SegmentedChoice<Option: Hashable>: View {
         VStack(alignment: .leading, spacing: 4) {
             SegmentFlow(spacing: 2, expands: expands) {
                 if let defaultName {
+                    let defaultSelected = !noSelection && selection.wrappedValue == nil
                     segment(
-                        isSelected: selection.wrappedValue == nil,
+                        isSelected: defaultSelected,
                         a11y: String(localized: "Default, \(defaultName)"),
                         action: { selection.wrappedValue = nil },
-                        hover: onHover.map { onHover in { onHover(nil, $0) } }
+                        hover: onHover.map { onHover in { onHover(nil, $0) } },
+                        leading: defaultLeading
                     ) {
-                        Text("Default").foregroundColor(selection.wrappedValue == nil ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                        Text("Default").foregroundColor(defaultSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
                         + Text(" (\(defaultName))").foregroundColor(TerminalColors.dimmedText)
                     }
                 }
                 ForEach(options, id: \.self) { option in
+                    let isSelected = !noSelection && selection.wrappedValue == option
                     segment(
-                        isSelected: selection.wrappedValue == option, a11y: name(option),
+                        isSelected: isSelected, a11y: name(option),
                         action: { selection.wrappedValue = option },
                         hover: onHover.map { onHover in { onHover(option, $0) } },
                         leading: leading?(option),
                         design: design?(option)
                     ) {
                         Text(name(option))
-                            .foregroundColor(selection.wrappedValue == option ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                            .foregroundColor(isSelected ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     }
                 }
             }
@@ -71,7 +78,15 @@ struct SegmentedChoice<Option: Hashable>: View {
         return Button(action: action) {
             HStack(spacing: 6) {
                 if let leading { leading }
-                content().panelFont(size: compact ? 10 : 11, weight: .medium, design: design).lineLimit(1)
+                content()
+                    .panelFont(size: compact ? 10 : 11, weight: isSelected ? .semibold : .medium, design: design)
+                    .lineLimit(1)
+                    // The well alone is 1.15:1 on most grounds, so the pick also carries weight and a 2pt underline.
+                    .overlay(alignment: .bottom) {
+                        if isSelected {
+                            Rectangle().fill(TerminalColors.primaryText).frame(height: 2).offset(y: 4)
+                        }
+                    }
             }
             .padding(.horizontal, 8 * panelScale)
             .frame(maxWidth: expands ? .infinity : nil)

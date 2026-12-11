@@ -51,7 +51,7 @@ struct FleetEmptyState: View {
                     fontSize: 12,
                     color: TerminalColors.secondaryText,
                     alignment: .center,
-                    lineLimit: 2
+                    lineLimit: 3
                 )
                 if hooksInstalled && !presenceOnly {
                     Text(verbatim: installedAgents)

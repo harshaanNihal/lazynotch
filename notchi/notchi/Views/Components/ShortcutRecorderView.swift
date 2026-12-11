@@ -24,7 +24,7 @@ struct ShortcutRecorderView: View {
             if shortcut != defaultShortcut {
                 Button(action: resetShortcut) {
                     Image(systemName: "arrow.counterclockwise")
-                        .panelFont(size: 10, weight: .semibold)
+                        .panelIcon(size: 10, weight: .semibold)
                         .foregroundColor(TerminalColors.dimmedText)
                         .frame(width: 24 * panelScale, height: 24 * panelScale)
                         .contentShape(Rectangle())

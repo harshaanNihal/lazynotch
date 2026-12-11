@@ -67,16 +67,16 @@ struct HookDiagnosticsCopyButton: View {
         Button(action: copyDiagnostics) {
             HStack(spacing: 4) {
                 Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
-                    .panelFont(size: 10, weight: .medium)
+                    .panelIcon(size: 10, weight: .medium)
                 Text(didCopy ? "Copied" : "Copy diagnostics")
                     .panelFont(size: 10, weight: .medium)
             }
             .foregroundColor(didCopy ? NightPalette.glowInk : TerminalColors.secondaryText)
             .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
             .padding(.vertical, 3 * panelScale)
-            .contentShape(Rectangle())
+            .widenHitArea(h: 0, v: 3)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(String(localized: "Copy diagnostics"))
     }
 

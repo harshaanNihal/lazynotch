@@ -518,7 +518,7 @@ struct CostDashboardView: View {
         let shownRows = Array(rows.prefix(4))
         return VStack(alignment: .leading, spacing: Self.tooltipRowSpacing * panelScale) {
             Text(title)
-                .panelFont(size: 10, weight: .semibold, transform: { $0.monospacedDigit() })
+                .panelFont(size: 10, weight: .semibold, tabular: true)
                 .foregroundStyle(TerminalColors.secondaryText)
                 .lineLimit(1)
             ForEach(Array(shownRows.enumerated()), id: \.offset) { _, row in

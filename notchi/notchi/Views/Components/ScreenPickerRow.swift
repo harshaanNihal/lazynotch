@@ -75,7 +75,7 @@ struct ScreenPickerRow: View {
             isSelected: isSelected,
             trailing: isSelected ? AnyView(
                 Image(systemName: "checkmark")
-                    .panelFont(size: 10, weight: .bold)
+                    .panelIcon(size: 10, weight: .bold)
                     .foregroundColor(NightPalette.glowInk)
             ) : nil,
             action: action

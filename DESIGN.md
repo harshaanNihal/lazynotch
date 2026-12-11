@@ -154,7 +154,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 
 **The Provider Brand Rule.** Usage charts and provider dots use each provider's brand colour, the same in every theme: Claude orange, Codex blue, Devin yellow, Antigravity Google teal #4FC3D7 (owner decisions, 2026-12-04). They appear only in usage charts, stats and provider dots, never as a state, so they don't compete with amber. Never change them in a polish pass.
 
-**Chart colours** (Settings > Appearance > Theme > Customize) are the one place a user can recolour a series. Brand is the default and keeps the provider colours above. Moon & teal and Custom change only chart series, never provider dots, and Custom takes any hex per series. Devin's brand colour is yellow; seafoam #5bd19a is only its Moon & teal option. Chart colours are a user setting, so this does not break the rule above; a polish pass still leaves Brand alone.
+**Chart colours** (Settings > Appearance > Theme, the section after Customize) are the one place a user can recolour a series. Brand is the default and keeps the provider colours above. Moon & teal and Custom change only chart series, never provider dots, and Custom takes any hex per series. Devin's brand colour is yellow; seafoam #5bd19a is only its Moon & teal option. Chart colours are a user setting, so this does not break the rule above; a polish pass still leaves Brand alone.
 
 ## Typography
 
@@ -165,7 +165,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 **Character:** Rounded for UI, serif for headlines, mono for machine text. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard; the serif gives each page a masthead.
 
 ### Hierarchy
-- **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline).
+- **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline). Lab and Neo Mirai set it in the pack's own face (SF Mono, Chakra Petch) through `ThemeTypography.headlineFollowsPack`; the other packs keep New York.
 - **Figure** (New York 600, tabular): the 34pt hero figure (`panelFigure()`: the Usage percentage, the Focus clock) and the 19pt stat value (`panelFigure(.figureStat, size:)`, fitted down to its column).
 - **Axis label** (rounded 500, 10pt, tabular, Dim Ink, no case change): every chart and strip axis (`panelAxisLabel()`).
 - **Machine** (SF Mono 400, 12pt): paths, commands, branches and file names (`panelMachineText()`), Mist Ink.
@@ -353,11 +353,11 @@ A 7-day by 24-hour grid of dots, one row per local day. A lit dot is an hour wit
 There is no card (variant A). A 2pt needs-you amber rule runs down the left edge with 12pt of leading padding, in place of a frame or fill. A tracked amber kicker heads it, with plain text on its right: "Read-only" in Firefly Lime for safe requests, the danger reason in Fault Red for dangerous ones, nothing for review. The command is the hero, SF Mono at 16pt (`QuestionPromptView`); other questions are prose. Yes and No are text actions in a list of rows, and a multi-option request is a vertical list of the options. A dangerous allow shows "Hold to allow" with an amber hold bar filling along the row (or "Needs a second click to allow" when motion is off) and never promises ⌘↩. Otherwise Yes is ⌘↩ and No is ⌘⌫. Key hints (⌘J for the terminal, ⇧⌘↩ for all read-only) show only when Show keys on request cards is on. A plan preview scrolls in a 110pt box above the options.
 
 ## Signature Moments
-Each pack owns a few event-driven moments, chosen by the owner in the Signature Lab (2026-12-09). All are gated to their pack or avatar style and fall back to a still frame under Reduce Motion or the Still motion style.
+Each pack owns a few event-driven moments, chosen by the owner in the Signature Lab (2026-12-09). Creature moments are gated by avatar style (Relit for glow, split-flap and scan line for monogram, horizon and sunrise for sun disc, leaf light for orb); ground moments are gated by pack. Each gallery card names its pack's moments. All fall back to a still frame under Reduce Motion or the Still motion style.
 - **Night:** Relit (answering an agent drops the creature and flares its glow once, cutting amber to lime at 175ms; its name and caption hold amber until the same cut); light under the door (with the panel closed, a new needs-you leaks amber under the notch beside that ear, 0.6s in, 1.2s held, 1.2s out); uncovering the jar (on open, glows come up needs-you first, then left to right, 60ms apart).
 - **Daylight:** needs-you lift (the orb rises while a soft ink shadow stays on the baseline and widens).
 - **Minimal Mono:** morphing dot (a ring fills inward to solid, swells with the badge on needs-you, hollows out on finish; colour cuts, never blends toward amber).
-- **Neo Mirai:** horizon drift (a working sun's bands sink and widen over 7s); sunrise (a needs-you disc rises from behind the baseline and turns persimmon as it clears it); agenda rail (feed rows hang on one spine with ring markers that close as tools finish).
+- **Neo Mirai:** horizon drift (a working sun's bands sink and widen over 7s); sunrise (a needs-you disc rises from behind the baseline and turns amber as it clears it); agenda rail (feed rows hang on one spine with ring markers that close as tools finish).
 - **Lab:** split-flap (a tile flips to amber in 0.35s, then pops); scan line (a faint hairline sweeps a working tile every 4s).
 - **Fern:** leaf light (a working orb's highlight drifts slowly); raked arcs (amber arcs spread once along the ground under a new needs-you); paper grain (a static fibre texture on the moss ground, off under Increase Contrast).
 
@@ -373,7 +373,7 @@ Each pack names an avatar style, and every style carries mood by shape as well a
 
 Resting reads by form in every style: the glow creature's asleep body settles lower, the orb's idle form is a flat pebble without highlight and its asleep form is smaller, the monogram's resting tile is outlined (asleep smaller still), and same-letter sessions read "N1", "N2". The needs-you badge carries a 1pt knockout ring in the surface colour so it never fuses with the body at 15pt.
 
-Glow strength is off, soft or bright (1.4x). Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option follows the pack. Picking another pack clears the overrides. Voice has no control yet because nothing reads it.
+Glow strength is off, soft or bright. Bright lifts the glow's low and high opacity by 1.4x but caps the top at 1, so needs-you still breathes (0.77 to 1.0) instead of clipping flat. Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option, "Default (...)", is the pack's own value (it is not offered twice). Picking another pack keeps Font, Corners, Motion and Glow and resets Avatar, Accent and colours. Accent and the Colours > Alive pick write the same slot, so choosing one clears the other. Needs you is amber in every pack and has no colour row; status colour picks within 25° of amber are refused. A picked Background sets light or dark for the controls and ink darkening. Corners also rounds the monogram tile, the gallery card and the selection well. Voice was removed until something reads it.
 
 ## Theme contract
 
@@ -394,7 +394,7 @@ Near-monochrome panel; state reads from avatar shape and weight, with a single r
 Modelled on Paperman and the Zen Garden themes: moss ground (#131C11), cream ink (#F0ECE0), sage for alive (#85B57E, clear of Mono's lime and Lab's blue), New York serif type, orb avatars, soft corners, calm motion, no glow.
 
 ### Lab
-Modelled on a research-lab brand reference: warm matte carbon ground (#16140F), bone ink (#E5DDD2), pale sky-blue for alive (#9CC4E4, kept clear of Codex indigo and Antigravity teal), monospaced system type, square corners, calm motion, no glow, monogram avatars.
+Modelled on a research-lab brand reference: warm matte carbon ground (#16140F), bone ink (#E5DDD2), pale sky-blue for alive (#9CC4E4: paler than Codex indigo, but 17.8° from Antigravity teal, under the 25° rule and kept by choice), monospaced system type, square corners, calm motion, no glow, monogram avatars.
 
 ### Neo Mirai
-The dark agenda side of the Neo Mirai world: Ink ground, Ivory text, gold for alive, persimmon for needs you (unique to this pack). Sun-disc avatars, a thin vertical rail for feed rows, Chakra Petch and Azeret Mono type, slow ease-out motion. Inspired by the Impeccable Neo Mirai world; no imagery is embedded.
+The dark agenda side of the Neo Mirai world: Ink ground, Ivory text, gold for alive, amber for needs you (the One Amber Rule; persimmon is no longer used). Sun-disc avatars, a thin vertical rail for feed rows, Chakra Petch (Light to SemiBold) for text and Azeret Mono for the times, counts and costs that need tabular figures (`ThemeTypography.dataFamily`), slow ease-out motion. Inspired by the Impeccable Neo Mirai world; no imagery is embedded.

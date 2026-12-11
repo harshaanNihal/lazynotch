@@ -110,6 +110,8 @@ enum MascotChoice: Equatable, Sendable {
 
 extension AppSettings {
     static let mascotsEnabledKey = "mascotsEnabled"
+    /// Off: the 15pt closed-notch ear draws the theme creature, whose mood shows in its shape and colour. The flock and the pop keep mascots.
+    static let mascotsInNotchKey = "mascotsInNotch"
     /// Raw `MascotKind`, or `themeCreatureChoice`; absent means the provider's own mascot.
     static func mascotChoiceKey(for slot: MascotSlot) -> String { "mascot.\(slot.rawValue)" }
     static let themeCreatureChoice = "theme"
@@ -123,11 +125,13 @@ final class MascotSettings {
 
     private let defaults: UserDefaults
     private(set) var enabled: Bool
+    private(set) var inNotch: Bool
     private(set) var choices: [MascotSlot: String]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         enabled = Self.isEnabled(in: defaults)
+        inNotch = defaults.bool(forKey: AppSettings.mascotsInNotchKey)
         choices = Dictionary(uniqueKeysWithValues: MascotSlot.allCases.compactMap { slot in
             defaults.string(forKey: AppSettings.mascotChoiceKey(for: slot)).map { (slot, $0) }
         })
@@ -142,15 +146,23 @@ final class MascotSettings {
         defaults.set(value, forKey: AppSettings.mascotsEnabledKey)
     }
 
+    func setInNotch(_ value: Bool) {
+        inNotch = value
+        defaults.set(value, forKey: AppSettings.mascotsInNotchKey)
+    }
+
     func setChoice(_ choice: MascotChoice, for slot: MascotSlot) {
         choices[slot] = choice.rawValue
         defaults.set(choice.rawValue, forKey: AppSettings.mascotChoiceKey(for: slot))
     }
 
     /// What a creature of this slot draws; `.theme` when the slot is unknown or mascots are off.
-    func choice(for slot: MascotSlot?) -> MascotChoice {
+    /// In the closed-notch ear a mascot also needs "Use in the notch"; a picked avatar style is the user's own choice and stays.
+    func choice(for slot: MascotSlot?, inNotch ear: Bool = false) -> MascotChoice {
         guard enabled, let slot else { return .theme }
-        return Self.resolve(choice: choices[slot], slot: slot)
+        let choice = Self.resolve(choice: choices[slot], slot: slot)
+        if ear, !inNotch, case .mascot = choice { return .theme }
+        return choice
     }
 
     nonisolated static func resolve(choice: String?, slot: MascotSlot) -> MascotChoice {
