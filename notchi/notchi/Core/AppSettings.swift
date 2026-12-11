@@ -331,39 +331,41 @@ struct AppSettings {
         set { UserDefaults.standard.set(newValue, forKey: expandOnHoverKey) }
     }
 
-    static var panelToggleShortcut: GlobalShortcut {
-        get { shortcut(forKey: panelToggleShortcutKey, default: .defaultTogglePanel) }
+    /// Global shortcuts are unset until the user records one: an absent key means never saved, so nothing registers.
+    static var panelToggleShortcut: GlobalShortcut? {
+        get { shortcut(forKey: panelToggleShortcutKey) }
         set { setShortcut(newValue, forKey: panelToggleShortcutKey) }
     }
 
-    static var askShortcut: GlobalShortcut {
-        get { shortcut(forKey: askShortcutKey, default: .defaultAsk) }
+    static var askShortcut: GlobalShortcut? {
+        get { shortcut(forKey: askShortcutKey) }
         set { setShortcut(newValue, forKey: askShortcutKey) }
     }
 
-    static var nextBlockedShortcut: GlobalShortcut {
+    static var nextBlockedShortcut: GlobalShortcut? {
         get { nextBlockedShortcut(in: .standard) }
         set { setNextBlockedShortcut(newValue, in: .standard) }
     }
 
-    static func nextBlockedShortcut(in defaults: UserDefaults) -> GlobalShortcut {
-        shortcut(forKey: nextBlockedShortcutKey, default: .defaultNextBlocked, in: defaults)
+    static func nextBlockedShortcut(in defaults: UserDefaults) -> GlobalShortcut? {
+        shortcut(forKey: nextBlockedShortcutKey, in: defaults)
     }
 
-    static func setNextBlockedShortcut(_ shortcut: GlobalShortcut, in defaults: UserDefaults) {
+    static func setNextBlockedShortcut(_ shortcut: GlobalShortcut?, in defaults: UserDefaults) {
         setShortcut(shortcut, forKey: nextBlockedShortcutKey, in: defaults)
     }
 
-    static func shortcut(forKey key: String, default fallback: GlobalShortcut, in defaults: UserDefaults = .standard) -> GlobalShortcut {
-        guard let rawValue = defaults.string(forKey: key),
-              let shortcut = GlobalShortcut(rawValue: rawValue) else {
-            return fallback
-        }
-        return shortcut
+    static func shortcut(forKey key: String, in defaults: UserDefaults = .standard) -> GlobalShortcut? {
+        guard let rawValue = defaults.string(forKey: key) else { return nil }
+        return GlobalShortcut(rawValue: rawValue)
     }
 
-    private static func setShortcut(_ shortcut: GlobalShortcut, forKey key: String, in defaults: UserDefaults = .standard) {
-        defaults.set(shortcut.rawValue, forKey: key)
+    private static func setShortcut(_ shortcut: GlobalShortcut?, forKey key: String, in defaults: UserDefaults = .standard) {
+        if let shortcut {
+            defaults.set(shortcut.rawValue, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     static var lastUsedAgentProvider: AgentProvider {

@@ -6,7 +6,8 @@ struct ShortcutRecorderView: View {
     private static let recordingPrompt = String(localized: "Press keys")
 
     let title: LocalizedStringKey
-    let shortcut: GlobalShortcut
+    /// Nil until the user records one; the button then reads "Not set" and still records on press.
+    let shortcut: GlobalShortcut?
     var defaultShortcut: GlobalShortcut = .defaultTogglePanel
     var onBeginRecording: () -> Void = {}
     var onCancelRecording: () -> Void = {}
@@ -21,7 +22,7 @@ struct ShortcutRecorderView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if shortcut != defaultShortcut {
+            if let shortcut, shortcut != defaultShortcut {
                 Button(action: resetShortcut) {
                     Image(systemName: "arrow.counterclockwise")
                         .panelIcon(size: 10, weight: .semibold)
@@ -73,7 +74,7 @@ struct ShortcutRecorderView: View {
         if isRecording {
             return recordingPreview
         }
-        return shortcut.displayName
+        return shortcut?.displayName ?? String(localized: "Not set")
     }
 
     private var buttonForeground: Color {
