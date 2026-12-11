@@ -68,7 +68,17 @@ final class EdgeGlowController {
         let rect = manager.visibleCollapsedRect
         guard screen.hasNotch, !manager.isPillMode, rect.width > physical.width + 1,
               screen.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) else { return nil }
-        return rect.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
+        return drawnBand(rect, compact: manager.collapsedMode == .compactIdle)
+            .offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
+    }
+
+    /// The black band is its content plus `2 × bottom radius` of padding (`NotchContentView`), which is
+    /// `2 × bottom - top - earExtraWidth` wider than the manager's rect outside compact idle (3 pt a side at the
+    /// default radii). The glow must trace the band as drawn, not the rect the manager hit-tests.
+    static func drawnBand(_ rect: CGRect, compact: Bool) -> CGRect {
+        let radii = NotchConstants.closedCornerRadii
+        let overhang = compact ? 0 : max(0, (2 * radii.bottom - radii.top - NotchPanelManager.earExtraWidth) / 2)
+        return rect.insetBy(dx: -overhang, dy: 0)
     }
 
     /// The shape the closed band draws: the system notch curve when there is one, else the plain notch shape.

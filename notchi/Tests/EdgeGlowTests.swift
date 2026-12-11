@@ -169,6 +169,15 @@ final class EdgeGlowTests: XCTestCase {
         XCTAssertTrue(halves.joined().allSatisfy { $0.y >= rect.minY - 0.01 && $0.y <= rect.maxY + 0.01 })
     }
 
+    func testDrawnBandIsAsWideAsTheBlackBandWithPadding() {
+        let rect = CGRect(x: 400, y: 800, width: 300, height: 32)
+        let radii = NotchConstants.closedCornerRadii
+        let normal = EdgeGlowController.drawnBand(rect, compact: false)
+        XCTAssertEqual(normal.width, rect.width + 2 * radii.bottom - radii.top - NotchPanelManager.earExtraWidth, accuracy: 0.01)
+        XCTAssertEqual(normal.midX, rect.midX, accuracy: 0.01)
+        XCTAssertEqual(EdgeGlowController.drawnBand(rect, compact: true), rect)
+    }
+
     func testClosedShapeRunsBottomOutAtTheSystemBandsBottomEdge() {
         let curve = CGMutablePath()
         curve.move(to: CGPoint(x: 0, y: 0))
