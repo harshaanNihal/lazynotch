@@ -2,42 +2,51 @@ import SwiftUI
 
 /// Decorative synthesized equaliser bars. No audio is analysed: heights come from seeded noise and a 2 Hz pulse.
 struct SynthVisualizer: View {
+    /// The most the bars may tick anywhere: the closed notch asks for 8, the island 12.
+    static let maxFramesPerSecond = 12.0
+
     let barCount: Int
     let tint: Color
     let isPlaying: Bool
     let seed: UInt64
     var spacing: CGFloat = 2
+    /// Frames per second, capped at `maxFramesPerSecond`. Heights step at this rate instead of gliding.
+    var framesPerSecond: Double = 12
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
 
-    private static let restLevel = 0.3
+    private static let pausedOpacity = 0.5
     private static let minLevel = 0.25
+
+    private var fps: Double { max(1, min(framesPerSecond, Self.maxFramesPerSecond)) }
 
     var body: some View {
         let still = reduceMotion || ThemeStore.shared.resolved.motion == .still
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: still || !isPlaying)) { context in
-            let time = context.date.timeIntervalSinceReferenceDate
+        let frozen = still || !isPlaying || isAnimationPaused
+        TimelineView(.animation(minimumInterval: 1.0 / fps, paused: frozen)) { context in
+            // Quantised so each frame is a clean step.
+            let time = (context.date.timeIntervalSinceReferenceDate * fps).rounded(.down) / fps
             Canvas { gc, size in
-                draw(into: gc, size: size, time: time, still: still)
+                draw(into: gc, size: size, time: time, animated: !frozen)
             }
         }
+        .opacity(isPlaying ? 1 : Self.pausedOpacity)
         .accessibilityHidden(true)
     }
 
-    private func draw(into gc: GraphicsContext, size: CGSize, time: Double, still: Bool) {
+    private func draw(into gc: GraphicsContext, size: CGSize, time: Double, animated: Bool) {
         guard barCount > 0, size.width > 0, size.height > 0 else { return }
         let count = CGFloat(barCount)
         let barWidth = max(1, (size.width - spacing * (count - 1)) / count)
         for bar in 0..<barCount {
+            // Frozen (paused, Still, hidden): one varied frame, never a flat row of identical bars.
             let level: Double
-            if still {
-                // Static frame: varied heights, no motion.
-                level = Self.level(bar: bar, time: 0, seed: seed, pulse: 0.5)
-            } else if isPlaying {
+            if animated {
                 let pulse = 0.5 + 0.5 * sin(2 * .pi * 2 * time - Double(bar) * 0.3)
                 level = Self.level(bar: bar, time: time, seed: seed, pulse: pulse)
             } else {
-                level = Self.restLevel
+                level = Self.level(bar: bar, time: 0, seed: seed, pulse: 0.5)
             }
             let height = size.height * CGFloat(level)
             let x = CGFloat(bar) * (barWidth + spacing)
@@ -45,6 +54,16 @@ struct SynthVisualizer: View {
             let path = Path(roundedRect: rect, cornerRadius: min(barWidth / 2, 2))
             gc.fill(path, with: .color(tint))
         }
+    }
+
+    /// Stable across launches (FNV-1a), unlike `hashValue`.
+    static func seed(for text: String) -> UInt64 {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1_099_511_628_211
+        }
+        return hash
     }
 
     // MARK: - Pure maths

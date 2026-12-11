@@ -19,7 +19,7 @@ struct IslandPlayerView: View {
             art(snapshot, palette: palette)
                 .offset(x: 0, y: 8 - notchHeight)
             SynthVisualizer(barCount: 6, tint: tint, isPlaying: snapshot?.isPlaying ?? false,
-                            seed: UInt64(truncatingIfNeeded: snapshot?.trackKey.hashValue ?? 0), spacing: 2)
+                            seed: SynthVisualizer.seed(for: snapshot?.trackKey ?? ""), spacing: 2, framesPerSecond: 12)
                 .frame(width: 24, height: 16)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .offset(y: 10 - notchHeight)
@@ -29,7 +29,7 @@ struct IslandPlayerView: View {
                     .foregroundColor(palette.bandInk)
                     .lineLimit(1).truncationMode(.tail)
                 Text(verbatim: snapshot?.artist ?? "")
-                    .panelFont(size: 11)
+                    .panelFont(size: 12)
                     .foregroundColor(palette.bandInkSecondary)
                     .lineLimit(1).truncationMode(.tail)
                 transport(snapshot, palette: palette)
@@ -49,8 +49,8 @@ struct IslandPlayerView: View {
     @ViewBuilder
     private func art(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        if let data = snapshot?.artworkData, let image = NSImage(data: data) {
-            Image(nsImage: image).resizable().scaledToFill().frame(width: 56, height: 56).clipShape(shape)
+        if let image = ArtworkCache.shared.image(for: snapshot, points: 56) {
+            Image(nsImage: image).resizable().interpolation(.high).scaledToFill().frame(width: 56, height: 56).clipShape(shape)
         } else {
             shape.fill(palette.bandInkSecondary.opacity(0.35)).frame(width: 56, height: 56)
         }
@@ -67,7 +67,7 @@ struct IslandPlayerView: View {
             Spacer(minLength: 8)
             Button(action: openMusic) {
                 Text("Open Music")
-                    .panelFont(size: 10)
+                    .panelFont(size: 11)
                     .foregroundColor(palette.bandInkSecondary)
                     .frame(minHeight: 24)
                     .contentShape(Rectangle())
@@ -101,10 +101,10 @@ struct IslandPlayerView: View {
             let elapsed = dragFraction.flatMap { f in duration.map { $0 * f } } ?? snapshot?.elapsed(at: context.date)
             let fraction = dragFraction ?? IslandLayout.musicFraction(elapsed: elapsed, duration: duration)
             HStack(spacing: 8) {
-                Text(verbatim: IslandPlayerLayout.clock(elapsed))
-                    .panelFont(size: 9, design: .monospaced) { $0.monospacedDigit() }
+                Text(verbatim: MusicTime.clock(elapsed))
+                    .panelFont(size: 11, design: .monospaced) { $0.monospacedDigit() }
                     .foregroundColor(palette.bandInkSecondary)
-                    .frame(width: 34, alignment: .leading)
+                    .frame(width: 40, alignment: .leading)
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(palette.bandInkSecondary.opacity(0.2))
@@ -125,14 +125,14 @@ struct IslandPlayerView: View {
                         })
                 }
                 .frame(height: 24)
-                Text(verbatim: IslandPlayerLayout.remaining(elapsed: elapsed, duration: duration))
-                    .panelFont(size: 9, design: .monospaced) { $0.monospacedDigit() }
+                Text(verbatim: MusicTime.remaining(elapsed: elapsed, duration: duration))
+                    .panelFont(size: 11, design: .monospaced) { $0.monospacedDigit() }
                     .foregroundColor(palette.bandInkSecondary)
-                    .frame(width: 38, alignment: .trailing)
+                    .frame(width: 46, alignment: .trailing)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "Playback position"))
-            .accessibilityValue("\(IslandPlayerLayout.clock(elapsed)) / \(IslandPlayerLayout.clock(duration))")
+            .accessibilityValue(MusicTime.accessibilityValue(elapsed: elapsed, duration: duration))
             .accessibilityAdjustableAction { direction in
                 guard let duration, let elapsed else { return }
                 let step: TimeInterval = direction == .increment ? 10 : -10

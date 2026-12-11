@@ -31,7 +31,7 @@ private struct MusicEars: View {
         Group {
             art(snapshot).frame(width: growth)
             Spacer(minLength: 0)
-            SynthVisualizer(barCount: 5, tint: tint, isPlaying: snapshot?.isPlaying ?? false, seed: UInt64(truncatingIfNeeded: snapshot?.trackKey.hashValue ?? 0), spacing: 1.5)
+            SynthVisualizer(barCount: 5, tint: tint, isPlaying: snapshot?.isPlaying ?? false, seed: SynthVisualizer.seed(for: snapshot?.trackKey ?? ""), spacing: 1.5, framesPerSecond: 8)
                 .frame(width: 13, height: 11)
                 .frame(width: growth)
         }
@@ -42,8 +42,8 @@ private struct MusicEars: View {
     @ViewBuilder
     private func art(_ snapshot: NowPlayingSnapshot?) -> some View {
         let shape = RoundedRectangle(cornerRadius: 3.5, style: .continuous)
-        if let data = snapshot?.artworkData, let image = NSImage(data: data) {
-            Image(nsImage: image).resizable().scaledToFill().frame(width: 16, height: 16).clipShape(shape)
+        if let image = ArtworkCache.shared.image(for: snapshot, points: 16) {
+            Image(nsImage: image).resizable().interpolation(.high).scaledToFill().frame(width: 16, height: 16).clipShape(shape)
         } else {
             shape.fill(ThemeStore.shared.resolved.palette.bandInkSecondary.opacity(0.35)).frame(width: 16, height: 16)
         }

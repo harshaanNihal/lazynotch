@@ -8,18 +8,12 @@ struct FleetMusicStrip: View {
     private let service = NowPlayingService.shared
     @Environment(\.panelScale) private var panelScale
 
-    @State private var cachedArtworkData: Data?
-    @State private var cachedArtworkImage: NSImage?
-
     var body: some View {
         VStack(spacing: 0) {
             // Keeps appear/disappear balanced even when `service.current` is nil.
             Color.clear
                 .frame(height: 0)
-                .onAppear {
-                    service.retain()
-                    syncArtworkCache(from: service.current?.artworkData)
-                }
+                .onAppear { service.retain() }
                 .onDisappear {
                     service.release()
                 }
@@ -29,9 +23,6 @@ struct FleetMusicStrip: View {
                     .padding(.top, 4 * panelScale)
                     .padding(.bottom, 10 * panelScale)
             }
-        }
-        .onChange(of: service.current?.artworkData) { _, data in
-            syncArtworkCache(from: data)
         }
     }
 
@@ -44,9 +35,10 @@ struct FleetMusicStrip: View {
             Button(action: onOpenMusic) {
                 HStack(spacing: 8 * panelScale) {
                     ZStack {
-                        if let image = cachedArtworkImage {
+                        if let image = ArtworkCache.shared.image(for: snapshot, points: 18) {
                             Image(nsImage: image)
                                 .resizable()
+                                .interpolation(.high)
                                 .scaledToFill()
                         } else {
                             NightPalette.well
@@ -83,12 +75,6 @@ struct FleetMusicStrip: View {
             )
             .frame(minHeight: 24 * panelScale)
         }
-    }
-
-    private func syncArtworkCache(from data: Data?) {
-        guard data != cachedArtworkData || (data == nil && cachedArtworkImage != nil) else { return }
-        cachedArtworkData = data
-        cachedArtworkImage = data.flatMap(NSImage.init(data:))
     }
 
     nonisolated static func trackLine(title: String, artist: String) -> String {
