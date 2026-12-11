@@ -13,7 +13,9 @@ nonisolated enum NowPlayingAppleScript {
     /// One line of fields joined by U+001F, or "stopped".
     static func infoScript(bundleID: String) -> String {
         let extra = bundleID == spotifyID ? " & s & (artwork url of t as text)" : ""
+        // `is running` never launches the app; `tell application id` would.
         return """
+        if application id "\(bundleID)" is running then
         tell application id "\(bundleID)"
             set st to player state as text
             if st is "stopped" then return "stopped"
@@ -21,6 +23,9 @@ nonisolated enum NowPlayingAppleScript {
             set s to character id 31
             return st & s & (name of t as text) & s & (artist of t as text) & s & (album of t as text) & s & (duration of t as text) & s & (player position as text)\(extra)
         end tell
+        else
+        return "stopped"
+        end if
         """
     }
 
@@ -68,7 +73,7 @@ nonisolated enum NowPlayingAppleScript {
         case .previous: verb = "previous track"
         case .seek(let t): verb = "set player position to \(String(format: "%.2f", max(0, t)))"
         }
-        return "tell application id \"\(bundleID)\" to \(verb)"
+        return "if application id \"\(bundleID)\" is running then tell application id \"\(bundleID)\" to \(verb)"
     }
 
     /// Music only: writes `data of artwork 1` to `path` (raw JPEG/PNG), answers "ok".
