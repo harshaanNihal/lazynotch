@@ -15,6 +15,19 @@ struct PlannerNotesView: View {
     var body: some View {
         let linked = PlannerNotes.linkedLines(in: notes.text, links: notes.taskLinks)
         let resolved = ThemeStore.shared.resolved
+        VStack(spacing: 10 * panelScale) {
+            DayMasthead { PanelHeadline(String(localized: "Notes")) }
+            notesCard(linked: linked, resolved: resolved)
+        }
+        .onChange(of: notes.text) { _, _ in
+                failedHint = nil
+                if !dispatch.isSending { sentFromNotes = false }
+            }
+            .onChange(of: linked.map(\.reminderId), initial: true) { _, ids in store.watchLinkedReminders(Set(ids)) }
+            .onDisappear(perform: notes.saveNow)
+    }
+
+    private func notesCard(linked: [PlannerNotes.LinkedLine], resolved: ResolvedTheme) -> some View {
         VStack(spacing: 0) {
             NotesTextView(
                 text: $notes.text,
@@ -50,12 +63,6 @@ struct PlannerNotesView: View {
                 .padding(.bottom, 6)
         }
             .background(RoundedRectangle(cornerRadius: themedRadius(6)).fill(TerminalColors.subtleBackground))
-            .onChange(of: notes.text) { _, _ in
-                failedHint = nil
-                if !dispatch.isSending { sentFromNotes = false }
-            }
-            .onChange(of: linked.map(\.reminderId), initial: true) { _, ids in store.watchLinkedReminders(Set(ids)) }
-            .onDisappear(perform: notes.saveNow)
     }
 
     @ViewBuilder
