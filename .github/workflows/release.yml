@@ -241,10 +241,6 @@ jobs:
             -o docs/appcast.xml \
             $RUNNER_TEMP/appcast_staging
 
-          mkdir -p website/release-notes-signed
-          cp "$RUNNER_TEMP/appcast_staging/Notchi-$VERSION.md" \
-            "website/release-notes-signed/Notchi-$VERSION.md"
-
       - name: Cleanup Sparkle key
         if: always()
         run: rm -f "$RUNNER_TEMP/sparkle_key"
@@ -269,7 +265,6 @@ jobs:
           git checkout main
           git pull origin main
           cp /tmp/appcast.xml docs/appcast.xml
-          cp /tmp/appcast.xml website/public/appcast.xml
-          git add docs/appcast.xml website/public/appcast.xml website/release-notes-signed/Notchi-$VERSION.md
+          git add docs/appcast.xml
           git diff --cached --quiet && echo "No appcast changes" || git commit -m "chore: update appcast for v$VERSION"
           git push origin main
