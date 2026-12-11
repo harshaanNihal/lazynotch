@@ -527,6 +527,15 @@ final class HookScriptImportIsolationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(elapsed, Self.codexTranscriptPollingDelay)
     }
 
+    func testBundledHooksBoundTheSocketConnect() throws {
+        for name in Self.bundledHookNames {
+            let script = try String(contentsOf: bundledScriptURL(named: name), encoding: .utf8)
+            let settimeout = try XCTUnwrap(script.range(of: "sock.settimeout(1)"), "\(name).sh must cap the connect")
+            let connect = try XCTUnwrap(script.range(of: "sock.connect("))
+            XCTAssertLessThan(settimeout.lowerBound, connect.lowerBound, "\(name).sh must set the timeout before connecting")
+        }
+    }
+
     func testBundledHooksRunPythonInIsolatedMode() throws {
         for name in Self.bundledHookNames {
             let script = try String(contentsOf: bundledScriptURL(named: name), encoding: .utf8)

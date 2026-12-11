@@ -231,6 +231,7 @@ def should_wait_for_response():
 
 try:
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(1)
     sock.connect(os.environ['NOTCHI_SOCKET_PATH'])
     sock.sendall(json.dumps(output).encode())
     if should_wait_for_response():
