@@ -456,8 +456,8 @@ struct UsageDetailView: View {
                     .lineLimit(1)
             }
         } else if antigravity?.isConnected == true {
-            // Connected, but agy hasn't refreshed its statusline since: say what fills this in.
-            Text("Open agy to load your quota. It updates whenever agy refreshes its status line.")
+            // Connected, but Antigravity hasn't refreshed since: say what fills this in.
+            Text("Open Antigravity to load your quota. It updates each time Antigravity refreshes.")
                 .panelFont(size: 11)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -503,14 +503,8 @@ struct UsageDetailView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            // A short top fade so rows scrolled under the pinned tabs dissolve instead of being sliced flat.
-            .mask(
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 10 * panelScale)
-                    Color.black
-                }
-            )
+            // Fades at both edges: rows scrolled under the pinned tabs, and the last row at the panel's foot, dissolve instead of being sliced flat.
+            .panelScrollFade(scale: panelScale)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onAppear { antigravity?.startPolling() }
@@ -590,20 +584,22 @@ struct UsageDetailView: View {
     @ViewBuilder private var masthead: some View {
         let focal = Self.focalPeriod(focalDisplays)
         if focal != nil || !elsewhereEntries.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 4 * panelScale) {
                 if let focal {
                     let name = Self.tabTitle(resolvedTab)
                     let secondary = focal.isStale
                         ? String(localized: "stale data")
                         : focal.resetText.map { focal.isAheadOfPace ? String(localized: "\($0) · ahead of pace") : $0 }
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 2 * panelScale) {
                         Text(verbatim: "\(name) · \(focal.title)")
                             .panelKicker()
                             .lineLimit(1)
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
                             Text("\(focal.percentUsed)%")
-                                .panelFont(size: 34, weight: .semibold, design: .serif) { $0.monospacedDigit() }
-                                .foregroundColor(NightPalette.ink)
+                                .panelFigure()
+                                .foregroundColor(focal.percentUsed >= ThemePalette.usageCriticalPercent && !focal.isStale
+                                    ? TerminalColors.usageColor(forPercentUsed: focal.percentUsed)
+                                    : NightPalette.ink)
                                 .lineLimit(1)
                                 .contentTransition(.numericText())
                                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
@@ -622,7 +618,7 @@ struct UsageDetailView: View {
                 }
                 limitsStrip
             }
-            .padding(.bottom, 2)
+            .padding(.bottom, 2 * panelScale)
         }
     }
 
@@ -826,7 +822,7 @@ struct UsageDetailView: View {
                     .frame(width: 6 * panelScale, height: 6 * panelScale)
                     .accessibilityHidden(true)
                 Text(name)
-                    .panelFont(size: 14, weight: .semibold, design: .serif)
+                    .panelFont(size: 13, weight: .semibold)
                     .foregroundColor(NightPalette.ink)
                     .lineLimit(1)
                 if let isExpanded {
@@ -877,7 +873,7 @@ struct UsageDetailView: View {
         switch tab {
         case .provider(let provider): provider.displayName
         case .antigravity: antigravityName
-        case .all: String(localized: "All")
+        case .all: String(localized: "Combined")
         }
     }
 
@@ -906,9 +902,11 @@ private struct LimitsStripButton: View {
                     .frame(width: 6 * panelScale, height: 6 * panelScale)
                     .accessibilityHidden(true)
                 Text(entry.isWeekly
-                     ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
+                     ? String(localized: "\(entry.source.displayName) weekly \(entry.percentage)%")
                      : String(localized: "\(entry.name) \(entry.percentage)%"))
-                    .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
+                    .foregroundColor(entry.percentage >= ThemePalette.usageCriticalPercent
+                        ? TerminalColors.usageColor(forPercentUsed: entry.percentage)
+                        : (isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText))
                     .underline(isHovered)
             }
             .widenHitArea(h: 4, v: 6)

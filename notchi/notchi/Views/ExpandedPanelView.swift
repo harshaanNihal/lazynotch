@@ -589,6 +589,7 @@ struct ExpandedPanelView: View {
                     ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id,
                 initialTab: usageDetailTab
             )
+            .padding(.horizontal, 6 * panelScale)
             .padding(.horizontal, 12)
             .padding(.top, 8)
             .padding(.bottom, 12)

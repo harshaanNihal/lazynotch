@@ -130,6 +130,8 @@ final class UsageDisplayTests: XCTestCase {
 
     func testUsdFormatterTwoDecimalsWithThousands() {
         XCTAssertEqual(CostStatFormatter.usd(3638.66), "$3,638.66")
+        XCTAssertEqual(CostStatFormatter.usdStat(3107), "$3,107")
+        XCTAssertEqual(CostStatFormatter.usdStat(81.01), "$81.01")
         XCTAssertEqual(CostStatFormatter.usd(174.41), "$174.41")
     }
 
