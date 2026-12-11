@@ -30,6 +30,7 @@ struct SettingsRowView<Trailing: View>: View {
         case symbol(String)
         /// A template image in the asset catalog, for icons SF Symbols doesn't have.
         case asset(String)
+        case view(AnyView)
     }
 
     private let icon: Icon
@@ -48,6 +49,12 @@ struct SettingsRowView<Trailing: View>: View {
 
     init(icon: String, title: LocalizedStringKey, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.icon = .symbol(icon)
+        self.title = title
+        self.trailing = trailing
+    }
+
+    init(leading: AnyView, title: LocalizedStringKey, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.icon = .view(leading)
         self.title = title
         self.trailing = trailing
     }
@@ -82,6 +89,8 @@ struct SettingsRowView<Trailing: View>: View {
         case .symbol(let name):
             Image(systemName: name)
                 .panelIcon(size: Self.iconSize)
+        case .view(let view):
+            view.accessibilityHidden(true)
         case .asset(let name):
             Image(name)
                 .renderingMode(.template)
@@ -141,6 +150,23 @@ struct SettingsHint: View {
     }
 }
 
+/// A hover well behind a pressable settings row: 6pt radius, 8pt wider than the row on each side.
+private struct SettingsRowHover: ViewModifier {
+    @Environment(\.panelScale) private var panelScale
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 8 * panelScale)
+            .background(
+                RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
+                    .fill(isHovered ? TerminalColors.hoverBackground : .clear)
+            )
+            .padding(.horizontal, -8 * panelScale)
+            .onHover { isHovered = $0 }
+    }
+}
+
 /// One settings row with a switch: the single place that gives VoiceOver the switch's On/Off state.
 struct SettingsToggleRow: View {
     let icon: String
@@ -166,6 +192,7 @@ struct SettingsToggleRow: View {
             }
         }
         .buttonStyle(PressableButtonStyle())
+        .modifier(SettingsRowHover())
         .accessibilityLabel(Text(accessibilityLabel ?? title))
         .accessibilityValue(state)
         .accessibilityAddTraits(.isToggle)
@@ -215,6 +242,7 @@ struct SettingsPickerValue: View {
 /// The row that expands or collapses a settings picker.
 struct SettingsPickerHeader: View {
     let icon: String
+    var leading: AnyView? = nil
     let title: LocalizedStringKey
     let value: String
     let isExpanded: Bool
@@ -224,17 +252,23 @@ struct SettingsPickerHeader: View {
 
     var body: some View {
         Button(action: action) {
-            SettingsRowView(icon: icon, title: title) {
-                SettingsPickerValue(
-                    value: value,
-                    isExpanded: isExpanded,
-                    lineLimit: valueLineLimit,
-                    truncationMode: valueTruncationMode
-                )
+            if let leading {
+                SettingsRowView(leading: leading, title: title) { pickerValue }
+            } else {
+                SettingsRowView(icon: icon, title: title) { pickerValue }
             }
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+    }
+
+    private var pickerValue: some View {
+        SettingsPickerValue(
+            value: value,
+            isExpanded: isExpanded,
+            lineLimit: valueLineLimit,
+            truncationMode: valueTruncationMode
+        )
     }
 }
 
@@ -359,6 +393,7 @@ struct SettingsNavigationRow: View {
             }
         }
         .buttonStyle(PressableButtonStyle())
+        .modifier(SettingsRowHover())
         .accessibilityLabel(Text(title))
         .accessibilityValue(value ?? "")
     }

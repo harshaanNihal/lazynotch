@@ -18,6 +18,7 @@ struct MascotSettingsView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         SettingsPickerHeader(
                             icon: "pawprint",
+                            leading: preview(for: settings.choice(for: slot), size: 15),
                             title: LocalizedStringKey(slot.displayName),
                             value: choiceName(for: slot),
                             isExpanded: expanded == slot
@@ -32,6 +33,15 @@ struct MascotSettingsView: View {
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: expanded)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: settings.enabled)
+    }
+
+    /// The slot's current creature, shown in the icon column in place of a pawprint every row shares.
+    private func preview(for choice: MascotChoice, size: CGFloat) -> AnyView {
+        switch choice {
+        case .mascot(let kind): AnyView(MascotView(kind: kind, mood: .working, size: size, color: NightPalette.glowInk, eye: NightPalette.ground))
+        case .avatar(let style): AnyView(GlowPet(mood: .working, size: size, theme: ThemeStore.shared.resolved.withAvatar(style), label: "A"))
+        case .theme: AnyView(GlowPet(mood: .working, size: size))
+        }
     }
 
     private func choiceName(for slot: MascotSlot) -> String {

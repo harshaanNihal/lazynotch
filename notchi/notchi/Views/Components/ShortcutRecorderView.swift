@@ -89,6 +89,7 @@ struct ShortcutRecorderView: View {
         didRejectLastKey = false
         recordingPreview = Self.recordingPrompt
         isRecording = true
+        AccessibilityNotification.Announcement(String(localized: "Recording shortcut. Press the new keys, or Escape to cancel.")).post()
         onBeginRecording()
     }
 
@@ -96,10 +97,14 @@ struct ShortcutRecorderView: View {
         isRecording = false
         didRejectLastKey = false
         recordingPreview = Self.recordingPrompt
+        AccessibilityNotification.Announcement(String(localized: "Shortcut set to \(newShortcut.displayName)")).post()
         onShortcutChange(newShortcut)
     }
 
     private func cancelRecording() {
+        // Losing focus also cancels, after a capture or Escape has already ended the recording.
+        guard isRecording else { return }
+        AccessibilityNotification.Announcement(String(localized: "Shortcut recording cancelled")).post()
         isRecording = false
         didRejectLastKey = false
         recordingPreview = Self.recordingPrompt
@@ -161,6 +166,11 @@ private struct ShortcutCaptureView: NSViewRepresentable {
         var onReject: () -> Void = {}
 
         override var acceptsFirstResponder: Bool { true }
+
+        override func resignFirstResponder() -> Bool {
+            onCancel()
+            return super.resignFirstResponder()
+        }
 
         override func keyDown(with event: NSEvent) {
             if event.keyCode == UInt16(kVK_Escape) {

@@ -84,6 +84,7 @@ struct SoundPickerView: View {
             .settingsPickerOptionChrome(isSelected: false)
         }
         .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel(String(localized: "Add custom notification sound"))
     }
 
     private func soundRow(_ sound: NotificationSound) -> some View {
@@ -146,7 +147,7 @@ struct SoundPickerView: View {
             }
             .buttonStyle(PressableButtonStyle())
             .help("Rename")
-            .accessibilityLabel(String(localized: "Rename"))
+            .accessibilityLabel(String(localized: "Rename \(sound.displayName)"))
 
             let confirming = pendingDeleteID == sound.id
             Button(action: {
@@ -173,7 +174,7 @@ struct SoundPickerView: View {
             }
             .buttonStyle(PressableButtonStyle())
             .help(confirming ? Text("Click again to delete this sound") : Text("Delete"))
-            .accessibilityLabel(String(localized: "Delete"))
+            .accessibilityLabel(String(localized: "Delete \(sound.displayName)"))
             .accessibilityHint(Text("Asks to confirm first"))
         }
         .settingsPickerOptionChrome(isSelected: isSelected)

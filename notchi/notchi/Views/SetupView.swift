@@ -232,22 +232,15 @@ struct SetupView: View {
 
                 Spacer()
 
-                Button {
+                PanelTextAction(
+                    title: "Show changes",
+                    icon: isExpanded ? "chevron.down" : "chevron.right",
+                    role: .quiet,
+                    size: .tiny,
+                    accessibilityLabel: String(localized: "Show changes for \(name)")
+                ) {
                     togglePreview(id, build: preview)
-                } label: {
-                    HStack(spacing: 4 * panelScale) {
-                        Image(systemName: "chevron.right")
-                            .panelIcon(size: 9, weight: .semibold)
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        Text("Show changes")
-                            .panelFont(size: 10, weight: .medium)
-                    }
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .frame(minHeight: 24 * panelScale)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Show changes for \(name)")
 
                 Button { isOn.wrappedValue.toggle() } label: {
                     ToggleSwitch(isOn: isOn.wrappedValue)
