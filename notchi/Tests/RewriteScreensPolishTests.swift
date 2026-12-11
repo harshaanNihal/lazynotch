@@ -35,3 +35,56 @@ final class RewriteScreensPolishTests: XCTestCase {
         XCTAssertEqual(groups.map(\.clips.count), [2, 1])
     }
 }
+
+@MainActor
+final class RewriteScreensPolishPartTwoTests: XCTestCase {
+    func testPastedParagraphBecomesTheSourceAndEmptiesTheField() {
+        let store = AskStore(runner: { _ in "" })
+        store.instruction = "line one\nline two"
+        XCTAssertTrue(store.absorbPastedSource())
+        XCTAssertEqual(store.sourceText, "line one\nline two")
+        XCTAssertEqual(store.instruction, "")
+    }
+
+    func testLongPasteBecomesTheSourceButAShortQuestionDoesNot() {
+        let store = AskStore(runner: { _ in "" })
+        store.instruction = "make it friendlier"
+        XCTAssertFalse(store.absorbPastedSource())
+        XCTAssertEqual(store.instruction, "make it friendlier")
+        store.instruction = String(repeating: "a", count: AskStore.pastedSourceThreshold + 1)
+        XCTAssertTrue(store.absorbPastedSource())
+    }
+
+    func testPasteIsLeftAloneOnceThereIsASource() {
+        let store = AskStore(runner: { _ in "" })
+        store.setSource("existing")
+        store.instruction = "a\nb"
+        XCTAssertFalse(store.absorbPastedSource())
+        XCTAssertEqual(store.instruction, "a\nb")
+    }
+
+    private func image(gray: CGFloat) -> NSImage {
+        let image = NSImage(size: NSSize(width: 32, height: 32))
+        image.lockFocus()
+        NSColor(white: gray, alpha: 1).setFill()
+        NSRect(x: 0, y: 0, width: 32, height: 32).fill()
+        image.unlockFocus()
+        return image
+    }
+
+    func testLuminanceGateSeparatesDarkFromLightCaptures() {
+        XCTAssertLessThan(ClipThumbnailCache.meanLuminance(of: image(gray: 0.05)), ClipThumbnailCache.darkThreshold)
+        XCTAssertGreaterThan(ClipThumbnailCache.meanLuminance(of: image(gray: 0.9)), ClipThumbnailCache.darkThreshold)
+    }
+
+    func testUnhideRestoresAClipInDateOrder() {
+        let store = ClipStore()
+        func clip(_ name: String, _ t: Double) -> Clip { Clip(url: URL(fileURLWithPath: "/tmp/\(name)"), name: name, createdAt: Date(timeIntervalSince1970: t)) }
+        let a = clip("a", 300), b = clip("b", 200), c = clip("c", 100)
+        store.applyQueryResults([a, b, c], isInitialGather: true)
+        store.hide(b)
+        XCTAssertEqual(store.clips.map(\.name), ["a", "c"])
+        store.unhide(b)
+        XCTAssertEqual(store.clips.map(\.name), ["a", "b", "c"])
+    }
+}

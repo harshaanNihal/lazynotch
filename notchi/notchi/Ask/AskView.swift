@@ -59,6 +59,7 @@ struct AskView: View {
         .onChange(of: store.focusRequest, focusInstruction)
         .onChange(of: store.instruction) {
             store.commandNote = nil
+            if showRewrite, !isAgentLine { store.absorbPastedSource() }
             if canDispatch { store.switchToAgentModeIfPrefixed() }
         }
     }
@@ -255,7 +256,7 @@ private struct AskSourceCard: View {
     var body: some View {
         if store.sourceText.isEmpty {
             HStack(spacing: 12 * panelScale) {
-                PanelTextAction(title: "Paste clipboard", icon: "doc.on.clipboard", action: store.loadClipboard)
+                PanelTextAction(title: "Paste clipboard", icon: "doc.on.clipboard", role: .alive, action: store.loadClipboard)
                 Text("to use the chips")
                     .panelFont(size: 10)
                     .foregroundColor(TerminalColors.secondaryText)
@@ -419,6 +420,7 @@ private struct AskHistoryRow: View {
             }
             .padding(.horizontal, 10 * panelScale)
             .padding(.vertical, 5 * panelScale)
+            .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(isHovered ? NightPalette.well : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -725,8 +727,7 @@ private struct CommandHint: View {
 
     private func line(_ string: String) -> some View {
         Text(string)
-            .panelFont(size: 12, design: .monospaced)
-            .foregroundColor(TerminalColors.dimmedText)
+            .panelMachineText()
             .lineLimit(1)
     }
 }

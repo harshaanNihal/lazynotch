@@ -10,6 +10,18 @@ struct ClipsView: View {
     @AppStorage(AppSettings.clipsLayoutKey) private var layoutRaw = ClipsLayout.list.rawValue
     @AppStorage(ClipsView.usedKey) private var hasUsedClips = false
     @Environment(\.panelScale) private var panelScale
+    @State private var lastHidden: Clip?
+    @State private var undoTask: Task<Void, Never>?
+
+    private func offerUndo(for clip: Clip) {
+        lastHidden = clip
+        undoTask?.cancel()
+        undoTask = Task {
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            lastHidden = nil
+        }
+    }
 
     /// Set by the first copy or drag, after which the page stops explaining them.
     fileprivate static let usedKey = "clipsHasCopiedOrDragged"
@@ -135,6 +147,7 @@ struct ClipsView: View {
                 },
                 onRemove: {
                     store.hide(clip)
+                    offerUndo(for: clip)
                 }
             )
             .focused($focusedClipURL, equals: clip.url)
@@ -148,6 +161,14 @@ struct ClipsView: View {
                 PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date)))
             }
             Spacer(minLength: 0)
+            if let clip = lastHidden {
+                PanelTextAction(title: "Undo", role: .quiet, size: .small) {
+                    store.unhide(clip)
+                    lastHidden = nil
+                    undoTask?.cancel()
+                }
+                .padding(.trailing, 8 * panelScale)
+            }
             if !store.clips.isEmpty {
                 QuietTabs(
                     items: [
@@ -178,6 +199,33 @@ struct ClipsView: View {
 
 enum ClipThumbnailCache {
     static let images = NSCache<NSURL, NSImage>()
+    /// Mean luminance per capture, worked out once when its thumbnail arrives.
+    static let luminance = NSCache<NSURL, NSNumber>()
+
+    /// Below this a capture is dark enough that the ground veil would blend it into the panel.
+    static let darkThreshold = 0.2
+
+    /// Mean Rec. 709 luminance, 0...1, from the image shrunk to 8 by 8.
+    static func meanLuminance(of image: NSImage) -> Double {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 1 }
+        let side = 8
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drew = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard drew else { return 1 }
+        var total = 0.0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            total += 0.2126 * Double(pixels[index]) + 0.7152 * Double(pixels[index + 1]) + 0.0722 * Double(pixels[index + 2])
+        }
+        return total / Double(side * side) / 255
+    }
 }
 
 private struct ClipRow: View {
@@ -199,6 +247,7 @@ private struct ClipRow: View {
     @State private var thumbnail: NSImage?
     @State private var isCopied = false
     @State private var feedback = ""
+    @State private var isDark = false
     @State private var isHovered = false
     @State private var copyResetTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
@@ -251,6 +300,7 @@ private struct ClipRow: View {
             .focusable()
             .onKeyPress(.return) { copyFile(); return .handled }
             .onKeyPress(.space) { onQuickLook(); return .handled }
+            .onKeyPress(.delete) { onRemove(); return .handled }
             .contextMenu {
                 if !targets.isEmpty {
                     Menu(String(localized: "Send to agent")) { sendButtons }
@@ -340,6 +390,7 @@ private struct ClipRow: View {
     private func loadThumbnail() async {
         if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
             thumbnail = cached
+            isDark = ClipThumbnailCache.luminance.object(forKey: clip.url as NSURL).map { $0.doubleValue < ClipThumbnailCache.darkThreshold } ?? false
             return
         }
         let request = QLThumbnailGenerator.Request(
@@ -351,6 +402,9 @@ private struct ClipRow: View {
         let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
         guard !Task.isCancelled, let image = representation?.nsImage else { return }
         ClipThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
+        let mean = ClipThumbnailCache.meanLuminance(of: image)
+        ClipThumbnailCache.luminance.setObject(NSNumber(value: mean), forKey: clip.url as NSURL)
+        isDark = mean < ClipThumbnailCache.darkThreshold
         withAnimation(motion) { thumbnail = image }
     }
 
@@ -374,7 +428,7 @@ private struct ClipRow: View {
             }
             // On dark themes, rest under a ground veil so a white capture can't outshine the panel; hover lifts it.
             .overlay {
-                if thumbnail != nil, ThemeStore.shared.resolved.colorScheme != .light {
+                if thumbnail != nil, !isDark, ThemeStore.shared.resolved.colorScheme != .light {
                     NightPalette.ground.opacity(isActive ? 0 : 0.12)
                         .animation(motion, value: isActive)
                         .allowsHitTesting(false)

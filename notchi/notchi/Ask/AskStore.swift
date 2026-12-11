@@ -94,6 +94,21 @@ final class AskStore {
         setSource(text)
     }
 
+    /// A paste into the empty instruction field that is clearly text to work on (a paragraph, not a question)
+    /// becomes the source and leaves the field empty. Returns whether it did.
+    @discardableResult
+    func absorbPastedSource() -> Bool {
+        guard sourceText.isEmpty, turns.isEmpty, !isRunning,
+              instruction.contains("\n") || instruction.count > Self.pastedSourceThreshold,
+              !instruction.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(">") else { return false }
+        let text = instruction
+        instruction = ""
+        setSource(text)
+        return true
+    }
+
+    nonisolated static let pastedSourceThreshold = 200
+
     func setSource(_ text: String) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         // Picking text to work on means rewriting, so the line leaves agent mode.
