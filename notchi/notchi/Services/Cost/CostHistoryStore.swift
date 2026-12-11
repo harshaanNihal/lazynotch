@@ -46,7 +46,9 @@ final class CostHistoryStore {
         self.pricingCatalog = nil
         self.pricingClock = PricingRefreshClock()
         self.ledgerURL = ledgerURL
-        let loaded = ledgerURL.map { CostLedgerStore.load(url: $0, legacyURL: legacyLedgerURL) } ?? CostLedger()
+        let required = CostLedger.requiredRevision(for: provider)
+        let loaded = ledgerURL.map { CostLedgerStore.load(url: $0, legacyURL: legacyLedgerURL, requiredRevision: required) }
+            ?? CostLedger(revision: required)
         self.ledger = loaded
         self.savedLedger = loaded
     }
@@ -122,7 +124,9 @@ final class CostHistoryStore {
         self.pricingCatalog = pricingCatalog
         self.pricingClock = pricingClock
         self.ledgerURL = ledgerURL
-        let loaded = ledgerURL.map { CostLedgerStore.load(url: $0, legacyURL: legacyLedgerURL) } ?? CostLedger()
+        let required = CostLedger.requiredRevision(for: provider)
+        let loaded = ledgerURL.map { CostLedgerStore.load(url: $0, legacyURL: legacyLedgerURL, requiredRevision: required) }
+            ?? CostLedger(revision: required)
         self.ledger = loaded
         self.savedLedger = loaded
     }

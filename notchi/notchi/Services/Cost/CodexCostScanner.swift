@@ -122,11 +122,18 @@ nonisolated final class CodexCostScanner {
         let last = info["last_token_usage"] as? [String: Any]
         let total = info["total_token_usage"] as? [String: Any]
 
+        let totalTuple = total.map { (intval($0["input_tokens"]), intval($0["cached_input_tokens"]), intval($0["output_tokens"])) }
+        // Codex re-sends the previous token_count (new timestamp, same cumulative total, same `last_token_usage`).
+        // A total that did not grow past the baseline means nothing new was spent, whatever `last` says.
+        if let totalTuple, let baseline = runningBaseline,
+           totalTuple.0 <= baseline.input, totalTuple.1 <= baseline.cached, totalTuple.2 <= baseline.output {
+            return nil
+        }
+
         let delta: (input: Int, cached: Int, output: Int)
         if let last {
             delta = (intval(last["input_tokens"]), intval(last["cached_input_tokens"]), intval(last["output_tokens"]))
-        } else if let total {
-            let totalTuple = (intval(total["input_tokens"]), intval(total["cached_input_tokens"]), intval(total["output_tokens"]))
+        } else if let totalTuple {
             if let baseline = runningBaseline {
                 delta = (
                     max(0, totalTuple.0 - baseline.input),
@@ -140,8 +147,8 @@ nonisolated final class CodexCostScanner {
             return nil
         }
 
-        if let total {
-            runningBaseline = (intval(total["input_tokens"]), intval(total["cached_input_tokens"]), intval(total["output_tokens"]))
+        if let totalTuple {
+            runningBaseline = (totalTuple.0, totalTuple.1, totalTuple.2)
         }
 
         if delta.input == 0, delta.cached == 0, delta.output == 0 { return nil }
