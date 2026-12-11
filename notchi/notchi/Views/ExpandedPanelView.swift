@@ -9,6 +9,8 @@ struct ExpandedPanelView: View {
     let usageDetailProvider: AgentProvider?
     /// The Claude account whose ring opened the usage page, which can differ from the session in view.
     let usageDetailClaudeAccountId: String?
+    /// The tab the ring's tightest window belongs to when no provider tab owns it.
+    let usageDetailTab: UsageDetailView.UsageTab?
     @Binding var showingSettings: Bool
     @Binding var settingsPath: [SettingsScreen]
     @Binding var showingSessionActivity: Bool
@@ -50,6 +52,7 @@ struct ExpandedPanelView: View {
         devinUsageService: DevinUsageService,
         usageDetailProvider: AgentProvider?,
         usageDetailClaudeAccountId: String? = nil,
+        usageDetailTab: UsageDetailView.UsageTab? = nil,
         showingSettings: Binding<Bool>,
         settingsPath: Binding<[SettingsScreen]>,
         showingSessionActivity: Binding<Bool>,
@@ -64,6 +67,7 @@ struct ExpandedPanelView: View {
         self.devinUsageService = devinUsageService
         self.usageDetailProvider = usageDetailProvider
         self.usageDetailClaudeAccountId = usageDetailClaudeAccountId
+        self.usageDetailTab = usageDetailTab
         _showingSettings = showingSettings
         _settingsPath = settingsPath
         _showingSessionActivity = showingSessionActivity
@@ -567,7 +571,8 @@ struct ExpandedPanelView: View {
                 claudeAccounts: claudeAccountUsages,
                 // Opens on the account whose ring or usage bar led here.
                 initialClaudeAccountId: usageDetailClaudeAccountId
-                    ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id
+                    ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id,
+                initialTab: usageDetailTab
             )
             .padding(.horizontal, 12)
             .padding(.top, 8)

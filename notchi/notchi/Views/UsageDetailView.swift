@@ -58,6 +58,7 @@ struct UsageDetailView: View {
         defaultProvider: AgentProvider,
         claudeAccounts: [ClaudeAccountUsage] = [],
         initialClaudeAccountId: String? = nil,
+        initialTab: UsageTab? = nil,
         initialRange: CostRange = AppSettings.costRange
     ) {
         self.claudeUsage = claudeUsage
@@ -70,7 +71,7 @@ struct UsageDetailView: View {
         self.defaultProvider = defaultProvider
         self.claudeAccounts = claudeAccounts
         _selectedClaudeAccountId = State(initialValue: initialClaudeAccountId)
-        _selectedTab = State(initialValue: .provider(defaultProvider))
+        _selectedTab = State(initialValue: Self.startTab(initial: initialTab, defaultProvider: defaultProvider))
         #if DEBUG
         // Captures: NOTCHDECK_USAGE_TAB=all|antigravity opens that tab.
         switch ProcessInfo.processInfo.environment["NOTCHDECK_USAGE_TAB"] {
@@ -80,6 +81,11 @@ struct UsageDetailView: View {
         }
         #endif
         _selectedRange = State(initialValue: initialRange)
+    }
+
+    /// The ring can lead here from a window no provider tab owns (Antigravity); anything else opens on the provider.
+    static func startTab(initial: UsageTab?, defaultProvider: AgentProvider) -> UsageTab {
+        initial ?? .provider(defaultProvider)
     }
 
     private func selectRange(_ newRange: CostRange) {
