@@ -26,8 +26,8 @@ nonisolated enum DispatchBackend: Sendable {
 
     var opensNote: String {
         switch self {
-        case .herdr: String(localized: "Opens a Herdr tab in the folder, starts Claude under the profile, and sends the task.")
-        case .tmux: String(localized: "Opens a tmux window in the folder, starts Claude under the profile, and sends the task.")
+        case .herdr: String(localized: "Opens a Herdr tab in the folder and starts Claude with your task.")
+        case .tmux: String(localized: "Opens a tmux window in the folder and starts Claude with your task.")
         }
     }
 

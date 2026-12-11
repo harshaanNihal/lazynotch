@@ -223,13 +223,13 @@ struct UsageBarView: View {
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                         if let statusMessage {
-                            Text("• \(statusMessage)")
+                            Text("· \(statusMessage)")
                                 .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.dimmedText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         } else if let minutesLeft = minutesLeftAtPace {
-                            Text("• \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
+                            Text("· \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
                                 .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.secondaryText)
                                 .lineLimit(1)
@@ -258,7 +258,7 @@ struct UsageBarView: View {
                                 .lineLimit(1)
                         }
                         if shouldShowExtraUsageIndicator {
-                            Text("Extra Usage")
+                            Text("Extra usage")
                                 .panelFont(size: 10, weight: .medium)
                                 .foregroundColor(extraUsageColor)
                                 .lineLimit(1)

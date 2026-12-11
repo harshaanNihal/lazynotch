@@ -319,15 +319,10 @@ final class SessionStore {
     }
 
     func displaySessionLabel(for session: SessionData) -> String {
-        let number = displaySessionNumber(for: session)
-        guard let name = session.claudeSessionName else {
-            return "\(session.projectName) #\(number)"
-        }
-        let isShared = sessions.values.contains { $0 !== session && $0.claudeSessionName == name }
-        return isShared ? "\(name) #\(number)" : name
+        shortLabel(for: session)
     }
 
-    /// A short name for tight places (the flock strip): the number only when another session shares the name.
+    /// The name, numbered only when another session shares it, so the list, headline and flock strip agree.
     func shortLabel(for session: SessionData) -> String {
         let name = session.claudeSessionName ?? session.projectName
         let isShared = sessions.values.contains { other in

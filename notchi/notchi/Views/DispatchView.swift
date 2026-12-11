@@ -85,17 +85,27 @@ struct DispatchControls: View {
                     Text(DispatchStore.noProfileNote)
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
+                } else if store.directory == nil {
+                    // Start is dimmed, so say why even before anything is typed.
+                    Text(String(localized: "Choose a folder"))
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    opensNote
                 } else if !store.trimmedTask.isEmpty, !store.startDisabledReason.isEmpty {
                     Text(store.startDisabledReason)
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
                 } else {
-                    Text((DispatchBackend.current ?? .tmux).opensNote)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
+                    opensNote
                 }
             }
         }
+    }
+
+    private var opensNote: some View {
+        Text((DispatchBackend.current ?? .tmux).opensNote)
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.dimmedText)
     }
 
     private func chooseFolder() {

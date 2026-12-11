@@ -50,7 +50,7 @@ nonisolated struct SharedUsageBarState {
         if let labelOverride {
             return labelOverride
         }
-        return String(localized: "\(provider.displayName) Usage")
+        return String(localized: "\(provider.displayName) usage")
     }
 
     func withStatusMessage(_ message: String?) -> SharedUsageBarState {
@@ -206,7 +206,8 @@ extension ExpandedPanelView {
 
         // The label always names its period: "Session resets in 3h" rather than a bare "Resets in".
         let periodName = state.period.displayName(for: state.provider)
-        let provider = hasMixedProviderSessions(activeSessions) ? state.provider.displayName : nil
+        // A status note may name another provider's window, so the label says whose reset it is.
+        let provider = hasMixedProviderSessions(activeSessions) || state.statusMessage != nil ? state.provider.displayName : nil
         switch (provider, state.accountName) {
         case (nil, nil):
             return periodName

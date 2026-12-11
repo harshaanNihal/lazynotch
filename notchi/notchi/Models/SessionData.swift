@@ -160,7 +160,8 @@ final class SessionData: Identifiable {
 
     var activityPreview: String? {
         if let lastEvent = recentEvents.last {
-            return lastEvent.description ?? lastEvent.tool ?? lastEvent.type
+            if let description = lastEvent.description { return description }
+            return String(localized: "Last: \(lastEvent.tool ?? lastEvent.type)")
         }
         if let lastMessage = recentAssistantMessages.last {
             let text = lastMessage.text

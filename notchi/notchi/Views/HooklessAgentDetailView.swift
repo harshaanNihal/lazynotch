@@ -71,9 +71,14 @@ struct HooklessAgentDetailView: View {
 
     private var headerRow: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
-            Text(target.agentKind)
-                .panelKicker()
-                .lineLimit(1)
+            let agentName = MascotSlot(agentName: target.agentKind)?.displayName ?? target.agentKind
+            if let startedAt = target.activity.startedAt {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    PanelKickerLine(head: agentName, detail: " · " + Self.formattedUptime(from: startedAt, now: context.date))
+                }
+            } else {
+                PanelKickerLine(head: agentName)
+            }
             Text(ExpandedPanelView.folderName(target.cwd, fallback: target.agentKind))
                 .panelHeadline()
                 .lineLimit(1)
@@ -87,14 +92,6 @@ struct HooklessAgentDetailView: View {
             Text(target.mood.label)
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(stateColor)
-
-            if let startedAt = target.activity.startedAt {
-                TimelineView(.periodic(from: .now, by: 30)) { context in
-                    Text(Self.formattedUptime(from: startedAt, now: context.date))
-                        .panelMachineText()
-                        .lineLimit(1)
-                }
-            }
 
             if let modelName = target.activity.shortModelName {
                 Text(modelName)

@@ -273,9 +273,16 @@ private struct SessionFeedHeader: View {
             let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
             let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
             let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
-            PanelKickerLine(head: [session.provider.displayName, session.projectName].joined(separator: " · "), detail: " · " + shown)
+            PanelKickerLine(head: kickerHead, detail: " · " + shown)
                 .lineLimit(1)
         }
+    }
+
+    /// The headline already names the project; a custom session name that doesn't contain it keeps the project in the kicker.
+    private var kickerHead: String {
+        let label = sessionStore.displaySessionLabel(for: session)
+        guard !label.localizedCaseInsensitiveContains(session.projectName) else { return session.provider.displayName }
+        return [session.provider.displayName, session.projectName].joined(separator: " · ")
     }
 
     private var meta: some View {
@@ -332,14 +339,15 @@ private struct SessionFeedHeader: View {
 
             if session.provider == .claude, session.task == .idle, !session.isProcessing {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date) {
+                    // Only the last minute matters: before that the cache is plainly fine.
+                    if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date), seconds < 60 {
                         let mins = seconds / 60
                         let secs = seconds % 60
-                        Text(String(localized: "cache warm \(mins):\(String(format: "%02d", secs))"))
+                        Text(String(localized: "Cache cools in \(mins):\(String(format: "%02d", secs))"))
                             .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
-                            .foregroundColor(seconds < 60 ? NightPalette.glowInk : TerminalColors.secondaryText)
+                            .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
-                            .accessibilityLabel(Text("Prompt cache warm \(mins) minutes \(secs) seconds"))
+                            .accessibilityLabel(Text("Prompt cache cools in \(mins) minutes \(secs) seconds"))
                     }
                 }
             }
