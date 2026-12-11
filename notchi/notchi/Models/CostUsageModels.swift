@@ -74,7 +74,12 @@ nonisolated enum CostRange: Codable, Equatable, Hashable, Sendable {
 
     init?(kindRawValue: String?) {
         guard let kindRawValue, let kind = Kind(rawValue: kindRawValue) else { return nil }
-        self = Self.fromKind(kind)
+        // 90d and Year lost their tabs; a saved one opens on the nearest tab still shown.
+        switch kind {
+        case .last90: self = .last30
+        case .year: self = .allTime
+        default: self = Self.fromKind(kind)
+        }
     }
 
     static func fromKind(_ kind: Kind) -> CostRange {

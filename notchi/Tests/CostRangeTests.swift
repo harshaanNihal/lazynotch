@@ -348,6 +348,11 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(calendar.dateComponents([.day], from: bounds.start, to: bounds.end).day, 89)
         XCTAssertEqual(CostRange.last90.granularity, .day)
         XCTAssertTrue(CostRange.last90.showsToday)
-        XCTAssertEqual(CostRange(kindRawValue: "last90"), .last90)
+    }
+
+    func testSavedRangesWithoutATabOpenOnTheNearestShownTab() {
+        XCTAssertEqual(CostRange(kindRawValue: "last90"), .last30)
+        XCTAssertEqual(CostRange(kindRawValue: "year"), .allTime)
+        XCTAssertEqual(CostRange(kindRawValue: "month"), .month(offset: 0))
     }
 }
