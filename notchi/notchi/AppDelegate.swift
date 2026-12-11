@@ -92,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     #endif
 
-    /// `NOTCHDECK_OPEN=fleet|day|rewrite` opens and pins the panel on that tab, for screenshots.
+    /// `NOTCHDECK_OPEN=fleet|day|media|rewrite` opens and pins the panel on that tab, for screenshots.
     private func openPageFromLaunchEnvironment() {
         guard let page = ProcessInfo.processInfo.environment["NOTCHDECK_OPEN"] else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {

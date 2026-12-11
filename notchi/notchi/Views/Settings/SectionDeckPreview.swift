@@ -4,6 +4,7 @@ import SwiftUI
 /// shows its pill dealt in or out of the deck.
 struct SectionDeckPreview: View {
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
@@ -11,11 +12,11 @@ struct SectionDeckPreview: View {
 
     private static let scale: CGFloat = 0.7
 
-    private var deck: [Bool] { [showDay, showClips, showRewrite, showDispatch] }
+    private var deck: [Bool] { [showDay, showMusic, showClips, showRewrite, showDispatch] }
 
     private var tabNames: [String] {
         PanelPageTabs.visibleTabs(
-            showDay: showDay, showClips: showClips, showRewrite: showRewrite,
+            showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
             showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil
         ).map { String(localized: String.LocalizationValue($0.title)) }
     }

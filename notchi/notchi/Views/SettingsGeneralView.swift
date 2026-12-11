@@ -12,6 +12,7 @@ struct SettingsGeneralView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
@@ -114,6 +115,8 @@ struct SettingsGeneralView: View {
             SectionDeckPreview()
 
             SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
+
+            SettingsToggleRow(icon: "music.note", title: "Music section", isOn: showMusic, action: { showMusic.toggle() })
 
             SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
                 showClips.toggle()

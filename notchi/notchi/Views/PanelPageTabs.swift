@@ -29,10 +29,11 @@ struct PanelPageTabs: View {
     }
     /// The one source for which tabs show, shared with the Settings deck preview's VoiceOver label.
     static func visibleTabs(
-        showDay: Bool, showClips: Bool, showRewrite: Bool, showDispatch: Bool, canDispatch: Bool
+        showDay: Bool, showMusic: Bool = true, showClips: Bool, showRewrite: Bool, showDispatch: Bool, canDispatch: Bool
     ) -> [(page: AuxPage?, title: String)] {
         var tabs: [(page: AuxPage?, title: String)] = [(nil, "Fleet")]
         if showDay { tabs.append((.planner, "Day")) }
+        if showMusic { tabs.append((.media, "Music")) }
         if showClips { tabs.append((.clips, "Screens")) }
         if let title = promptTabTitle(showRewrite: showRewrite, showDispatch: showDispatch, canDispatch: canDispatch) {
             tabs.append((.ask, title))
@@ -41,6 +42,7 @@ struct PanelPageTabs: View {
     }
 
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
@@ -49,7 +51,7 @@ struct PanelPageTabs: View {
 
     private var tabs: [(page: AuxPage?, title: String)] {
         Self.visibleTabs(
-            showDay: showDay, showClips: showClips, showRewrite: showRewrite,
+            showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
             showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil
         )
     }

@@ -632,13 +632,15 @@ struct NotchContentView: View {
             haptics.playSessionSelection()
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenPage)) { note in
-            switch note.object as? String {
+            let route = note.object as? String ?? ""
+            switch route {
             case "rewrite": showAskPage()
-            case "day": showAskPage(); auxPage = .planner
+            case "day": showAskPage(); auxPage = Self.auxPage(forRoute: route)
+            case "media": showAskPage(); auxPage = Self.auxPage(forRoute: route)
             case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
             default:
                 #if DEBUG
-                if openDebugRoute(note.object as? String ?? "") { break }
+                if openDebugRoute(route) { break }
                 #endif
                 auxPage = nil
                 showingUsageDetail = false
@@ -883,6 +885,16 @@ struct NotchContentView: View {
         } else if showingSessionActivity {
             showingSessionActivity = false
             sessionStore.clearSelectedSession()
+        }
+    }
+
+    static func auxPage(forRoute route: String) -> AuxPage? {
+        switch route {
+        case "rewrite", "dispatch": .ask
+        case "day", "day-today", "day-focus", "day-notes": .planner
+        case "media": .media
+        case "clips": .clips
+        default: nil
         }
     }
 

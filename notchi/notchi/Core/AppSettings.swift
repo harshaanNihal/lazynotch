@@ -38,6 +38,7 @@ struct AppSettings {
     static let costRangeKey = "costRange"
     static let clipsLayoutKey = "clipsLayout"
     static let showDaySectionKey = "showDaySection"
+    static let showMusicSectionKey = "showMusicSection"
     static let showRewriteSectionKey = "showRewriteSection"
     static let showDispatchSectionKey = "showDispatchSection"
     static let showClipsSectionKey = "showClipsSection"
@@ -80,6 +81,7 @@ struct AppSettings {
         expandedPanelScaleKey,
         mainUsageBarPeriodKey,
         showDaySectionKey,
+        showMusicSectionKey,
         showRewriteSectionKey,
         showDispatchSectionKey,
         showClipsSectionKey,
@@ -247,6 +249,7 @@ struct AppSettings {
             showSpriteWhenIdleKey: true,
             showGitBranchAndPullRequestKey: true,
             showDaySectionKey: true,
+            showMusicSectionKey: true,
             showRewriteSectionKey: true,
             showDispatchSectionKey: true,
             showHooklessAgentsKey: true,
