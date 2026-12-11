@@ -70,9 +70,13 @@ struct GlowPet: View {
     /// True when something on the creature actually moves; otherwise a 30fps timeline would redraw an identical frame.
     static func animates(
         mood: PetMood, style: AvatarStyle, glow: GlowStyle, motion: MotionStyle,
-        packId: String = "", size: CGFloat = 22
+        packId: String = "", size: CGFloat = 22, mascotOwnsAlert: Bool? = nil
     ) -> Bool {
         guard motion != .still, mood != .asleep else { return false }
+        // A drawn mascot animates on its own timeline; here only the glow and the needs-you bob are left.
+        if let mascotOwnsAlert {
+            return glow != .off || (mood == .needsYou && !mascotOwnsAlert)
+        }
         let hasLiveEyes = (style == .glow || style == .orb) && mood == .working
         return glow != .off || hasLiveEyes || mood == .needsYou
             || CreatureDrift(style: style, mood: mood, packId: packId, size: size) != nil
@@ -103,7 +107,7 @@ struct GlowPet: View {
         let packId = look.theme.packId
         let moves = Self.animates(
             mood: mood, style: style, glow: look.theme.glow, motion: motion,
-            packId: packId, size: size
+            packId: packId, size: size, mascotOwnsAlert: look.mascot.map { $0.drawsOwnAlert }
         )
         let still = reduceMotion || isAnimationPaused || !moves
         let interval = CreatureDrift(style: style, mood: mood, packId: packId, size: size)?.frameInterval ?? Self.defaultInterval(for: mood)
