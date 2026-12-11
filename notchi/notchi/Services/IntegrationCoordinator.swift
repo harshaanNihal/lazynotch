@@ -112,10 +112,15 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
             }
             self.enqueue(event)
             guard let requestId = event.interactionRequestId else { return nil }
-            return HookInteractionResponseBroker.shared.waitForResponse(
+            let response = HookInteractionResponseBroker.shared.waitForResponse(
                 requestId: requestId,
                 timeout: HookInteractionRequest.responseWaitTimeout
             )
+            if response == nil {
+                // Timed out or abandoned. A card already cleared or replaced no longer matches this id.
+                Task { @MainActor in SessionStore.shared.expireInteractionRequest(requestId) }
+            }
+            return response
         }
     }
 

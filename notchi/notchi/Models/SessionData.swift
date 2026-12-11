@@ -117,7 +117,7 @@ final class SessionData: Identifiable {
     nonisolated static let storedPromptMaxLength = 2000
     private static let maxAssistantMessages = 10
     private static let maxAnswers = 5
-    private static let sleepDelay: Duration = .seconds(300)
+    static var sleepDelay: Duration = .seconds(300)
 
     var projectName: String {
         Self.projectName(forDirectory: cwd)
@@ -242,8 +242,10 @@ final class SessionData: Identifiable {
         } else {
             waitingSince = nil
         }
+        let wasWaiting = task == .waiting
         task = newTask
         lastActivity = Date()
+        if wasWaiting, newTask != .waiting, newTask != .sleeping { resetSleepTimer() }
     }
 
     private var hasActiveCodexCompactionSignal: Bool {
@@ -499,8 +501,10 @@ final class SessionData: Identifiable {
     }
 
     func clearPendingQuestions() {
+        let hadQuestions = !pendingQuestions.isEmpty
         pendingQuestions = []
         pendingQuestionResponseContext = nil
+        if hadQuestions { resetSleepTimer() }
     }
 
     func recordPreToolUse(tool: String?, toolInput: [String: Any]?, toolUseId: String?) {
@@ -596,9 +600,13 @@ final class SessionData: Identifiable {
         sleepTimer = Task {
             try? await Task.sleep(for: Self.sleepDelay)
             guard !Task.isCancelled else { return }
+            // Waiting on the user is not idleness. The timer is re-armed when the wait ends.
+            guard !isWaitingOnUser else { return }
             updateTask(.sleeping)
         }
     }
+
+    private var isWaitingOnUser: Bool { task == .waiting || !pendingQuestions.isEmpty }
 
     func hasSlept(for duration: TimeInterval, now: Date) -> Bool {
         task == .sleeping && now.timeIntervalSince(lastActivity) >= duration

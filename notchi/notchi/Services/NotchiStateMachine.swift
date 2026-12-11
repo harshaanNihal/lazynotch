@@ -293,6 +293,7 @@ final class NotchiStateMachine {
            session.task == .idle || session.task == .sleeping {
             session.updateTask(.working)
             session.updateProcessingState(isProcessing: true)
+            session.resetSleepTimer()
         }
 
         if result.interrupted && session.task == .working {
