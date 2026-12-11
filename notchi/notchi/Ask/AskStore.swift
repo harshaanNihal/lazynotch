@@ -24,6 +24,8 @@ final class AskStore {
     nonisolated deinit {}
 
     var sourceText = ""
+    /// The length before the source was cut to `maxSourceLength`.
+    private(set) var sourceFullLength = 0
     var instruction = ""
     private(set) var phase: AskPhase = .idle
     /// The chat so far. A new source or "New chat" starts it over.
@@ -83,9 +85,29 @@ final class AskStore {
 
     /// Takes the clipboard's text as the new source. Anything that isn't text leaves the source as it was.
     func loadClipboard() {
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+        guard let text = NSPasteboard.general.string(forType: .string) else {
+            let note = String(localized: "The clipboard has no text.")
+            commandNote = note
+            AccessibilityNotification.Announcement(note).post()
+            return
+        }
         setSource(text)
     }
+
+    /// A paste into the empty instruction field that is clearly text to work on (a paragraph, not a question)
+    /// becomes the source and leaves the field empty. Returns whether it did.
+    @discardableResult
+    func absorbPastedSource() -> Bool {
+        guard sourceText.isEmpty, turns.isEmpty, !isRunning,
+              instruction.contains("\n") || instruction.count > Self.pastedSourceThreshold,
+              !instruction.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(">") else { return false }
+        let text = instruction
+        instruction = ""
+        setSource(text)
+        return true
+    }
+
+    nonisolated static let pastedSourceThreshold = 200
 
     func setSource(_ text: String) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -95,6 +117,7 @@ final class AskStore {
         guard truncated != sourceText else { return }
         resetChat()
         sourceText = truncated
+        sourceFullLength = text.count
     }
 
     /// Cmd+1…9: loads that clipboard history entry, but only while the Rewrite page is on screen.
@@ -163,7 +186,7 @@ final class AskStore {
             lastRequest = nil
             phase = .idle
             // A usage hint, not an error: it stays in the quiet ink and clears when the line is edited.
-            let note = String(localized: "Commands: > task <text>, > focus <minutes>, > open <url>")
+            let note = String(localized: "Commands: \(RewriteCommand.usage(canDispatch: (UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true) && DispatchBackend.current != nil))")
             commandNote = note
             AccessibilityNotification.Announcement(note).post()
             return
@@ -178,7 +201,7 @@ final class AskStore {
     /// Adds a chip to `rewrite-actions.json`. Returns false when the file can't be updated, and leaves it as it was.
     @discardableResult
     func addUserChip(title: String, instruction: String) -> Bool {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = RewriteChip.clipped(title.trimmingCharacters(in: .whitespacesAndNewlines))
         let instruction = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !instruction.isEmpty else { return false }
         let url = RewriteChip.fileURL

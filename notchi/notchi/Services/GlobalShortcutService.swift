@@ -87,7 +87,8 @@ final class GlobalShortcutService {
     /// Loads the clipboard into Ask and opens the panel on that page, ready to type.
     static func openAskWithClipboard() {
         guard UserDefaults.standard.bool(forKey: AppSettings.showRewriteSectionKey) else { return }
-        AskStore.shared.loadClipboard()
+        // Loading a source empties the chat, so a conversation in progress is left alone.
+        if AskStore.shared.turns.isEmpty, !AskStore.shared.isRunning { AskStore.shared.loadClipboard() }
         AskStore.shared.requestFocus()
         NotchPanelManager.shared.expand()
         NotificationCenter.default.post(name: .notchiOpenAsk, object: nil)
