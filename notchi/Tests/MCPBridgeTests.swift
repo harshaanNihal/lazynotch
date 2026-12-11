@@ -107,6 +107,8 @@ final class MCPBridgeTests: XCTestCase {
 
         let notifySchema = try XCTUnwrap(tools[0]["inputSchema"] as? [String: Any])
         XCTAssertEqual(notifySchema["required"] as? [String], ["title"])
+        let notifyProperties = try XCTUnwrap(notifySchema["properties"] as? [String: Any])
+        XCTAssertNotNil(notifyProperties["detail"], "the handler accepts detail, so the schema must advertise it")
         let addTaskSchema = try XCTUnwrap(tools[1]["inputSchema"] as? [String: Any])
         XCTAssertEqual(addTaskSchema["required"] as? [String], ["title"])
     }
@@ -163,7 +165,7 @@ final class MCPBridgeTests: XCTestCase {
         let notRunningResult = try XCTUnwrap(notRunningJSON["result"] as? [String: Any])
         XCTAssertEqual(notRunningResult["isError"] as? Bool, true)
         let notRunningContent = try XCTUnwrap(notRunningResult["content"] as? [[String: Any]])
-        XCTAssertEqual(notRunningContent.first?["text"] as? String, "Notchfly isn't running")
+        XCTAssertEqual(notRunningContent.first?["text"] as? String, "Notchfly isn't running, or didn't answer in time")
 
         let appErrorReply = try XCTUnwrap(MCPBridge.response(for: callReq) { _ in
             Data(#"{"error":"Agent tools are disabled"}"#.utf8)
