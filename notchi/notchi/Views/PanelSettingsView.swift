@@ -58,7 +58,6 @@ struct PanelSettingsView: View {
     @State private var availableAccountKeys: Set<String> = []
     @State private var antigravityConnected = false
     @State private var antigravityFailed = false
-    @State private var areHooksExpanded = false
     @State private var failedAccountKeys: Set<String> = []
     @State private var codexSetup: CodexHookSetup?
     @State private var isCheckingCodex = false
@@ -105,7 +104,7 @@ struct PanelSettingsView: View {
             await checkCodexSetup()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if areHooksExpanded { refreshHookStatuses() }
+            if path.last == .providers { refreshHookStatuses() }
         }
     }
 
@@ -149,6 +148,8 @@ struct PanelSettingsView: View {
     private func subScreenTitle(_ screen: SettingsScreen) -> String? {
         switch screen {
         case .general: String(localized: "General")
+        case .sections: String(localized: "Sections")
+        case .providers: String(localized: "Providers")
         case .appearance: String(localized: "Appearance")
         case .alerts: String(localized: "Alerts")
         case .themes: String(localized: "Theme")
@@ -162,7 +163,8 @@ struct PanelSettingsView: View {
     /// The index group a page lives under; sub-pages repeat it above their headline.
     private static func groupName(_ screen: SettingsScreen) -> LocalizedStringKey? {
         switch screen {
-        case .general, .appearance, .alerts: "App"
+        case .general, .sections, .appearance, .alerts: "App"
+        case .providers: "Connections"
         case .themes: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
         case .claudeAccount: "Providers"
@@ -175,6 +177,10 @@ struct PanelSettingsView: View {
         switch screen {
         case .general:
             SettingsGeneralView()
+        case .sections:
+            SectionsSettingsView()
+        case .providers:
+            providersScreen
         case .appearance:
             SettingsAppearanceView(path: $path)
         case .alerts:
@@ -204,6 +210,7 @@ struct PanelSettingsView: View {
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
+                    navigationRow(icon: "square.grid.2x2", title: "Sections", screen: .sections)
                     SettingsKicker("Agents & data")
                     navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approval history", screen: .approvals)
@@ -230,20 +237,21 @@ struct PanelSettingsView: View {
 
     private var integrationsSection: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            Button(action: toggleHooksExpanded) {
-                SettingsRowView(assetIcon: "ProvidersBot", title: "Providers") {
+            Button {
+                refreshHookStatuses()
+                path.append(.providers)
+            } label: {
+                SettingsRowView(icon: "terminal", title: "Providers") {
                     HStack(spacing: 6) {
-                        if !areHooksExpanded {
-                            let status = hooksSummaryStatus()
-                            let members = flockMembers()
-                            if !members.isEmpty {
-                                ProvidersFlock(members: members, summary: status.text)
-                            }
-                            if members.isEmpty || hooksSummaryNeedsAction {
-                                status
-                            }
+                        let status = hooksSummaryStatus()
+                        let members = flockMembers()
+                        if !members.isEmpty {
+                            ProvidersFlock(members: members, summary: status.text)
                         }
-                        Image(systemName: areHooksExpanded ? "chevron.up" : "chevron.down")
+                        if members.isEmpty || hooksSummaryNeedsAction {
+                            status
+                        }
+                        Image(systemName: "chevron.right")
                             .panelFont(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
                             .accessibilityHidden(true)
@@ -251,19 +259,20 @@ struct PanelSettingsView: View {
                 }
             }
             .buttonStyle(PressableButtonStyle())
-            .accessibilityValue(areHooksExpanded ? Text("Expanded") : Text("Collapsed"))
 
-            if areHooksExpanded {
-                hooksProviderList
-            }
-
-            Button(action: connectUsage) {
+            if AppSettings.isUsageEnabled {
+                // Already on: nothing to press, so the row is status only.
                 SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Live Claude quota") {
-                    let status = usageStatus()
-                    status
+                    usageStatus()
                 }
+            } else {
+                Button(action: connectUsage) {
+                    SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Live Claude quota") {
+                        usageStatus()
+                    }
+                }
+                .buttonStyle(PressableButtonStyle())
             }
-            .buttonStyle(PressableButtonStyle())
 
             if showingUsageConfirmation {
                 LiveQuotaConfirmationCard(
@@ -278,6 +287,21 @@ struct PanelSettingsView: View {
                 )
             }
         }
+    }
+
+    /// Providers is a screen of its own, and the home for running setup again.
+    private var providersScreen: some View {
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            hooksProviderList
+            PanelTextAction(title: "Run setup again", icon: "arrow.counterclockwise", role: .quiet, action: runSetupAgain)
+                .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
+        }
+    }
+
+    private func runSetupAgain() {
+        SetupState.shared.resetProgress()
+        SetupState.shared.isSetupShowing = true
+        NotificationCenter.default.post(name: .notchDeckOpenPage, object: "setup")
     }
 
     private var hooksProviderList: some View {
@@ -477,20 +501,7 @@ struct PanelSettingsView: View {
     }
 
     private func connectUsage() {
-        if AppSettings.isUsageEnabled {
-            ClaudeUsageServices.shared.connectAndStartPolling()
-        } else {
-            showingUsageConfirmation.toggle()
-        }
-    }
-
-    private func toggleHooksExpanded() {
-        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
-            areHooksExpanded.toggle()
-        }
-        if areHooksExpanded {
-            refreshHookStatuses()
-        }
+        showingUsageConfirmation.toggle()
     }
 
     private func hooksSummaryStatus() -> SettingsStatusBadge {

@@ -316,15 +316,36 @@ struct SetupView: View {
         .accessibilityLabel(String(localized: "Enable \(name) section"))
     }
 
+    private var hasAnyAgent: Bool { isClaudeAvailable || isCodexAvailable || isDevinAvailable }
+
+    private var hasSelection: Bool {
+        (isClaudeAvailable && accountStore.accounts.contains { !accountStore.isExcluded($0) && (claudeSelections[$0.key] ?? $0.isDefault) })
+            || (isCodexAvailable && codexEnabled)
+            || (isDevinAvailable && devinEnabled)
+    }
+
     private var actionButtons: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             HStack(spacing: 12 * panelScale) {
-                PanelTextAction(
-                    title: "Connect",
-                    role: .alive,
-                    accessibilityLabel: String(localized: "Connect selected agents"),
-                    action: applyConnect
-                )
+                if hasAnyAgent {
+                    PanelTextAction(
+                        title: "Connect",
+                        role: .alive,
+                        accessibilityLabel: String(localized: "Connect selected agents"),
+                        action: applyConnect
+                    )
+                    .disabled(!hasSelection)
+                    .keyboardShortcut(.defaultAction)
+                } else {
+                    // Nothing to connect: Connect would only report a false "Done".
+                    PanelTextAction(
+                        title: "Continue",
+                        role: .alive,
+                        accessibilityLabel: String(localized: "Continue without connecting"),
+                        action: skipSetup
+                    )
+                    .keyboardShortcut(.defaultAction)
+                }
 
                 PanelTextAction(
                     title: "Skip for now",
@@ -367,7 +388,7 @@ struct SetupView: View {
             }
 
             if connectedCodex {
-                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: codexSetup?.readiness == .approved) {
+                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: setup.isAwake(.codex)) {
                     // The same view and check as Settings; its own inset is dropped to sit in the step.
                     CodexHookSetupView(
                         setup: codexSetup,
@@ -416,6 +437,7 @@ struct SetupView: View {
                 accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
                 action: finishSetup
             )
+            .keyboardShortcut(isDone ? KeyboardShortcut.defaultAction : nil)
             .padding(.leading, 26 * panelScale)
         }
     }

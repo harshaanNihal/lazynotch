@@ -11,11 +11,6 @@ struct SettingsGeneralView: View {
     @State private var nextBlockedShortcut = AppSettings.nextBlockedShortcut
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
-    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
     @AppStorage(AppSettings.advanceToNextWaitingKey) private var advanceToNextWaiting = true
@@ -114,27 +109,6 @@ struct SettingsGeneralView: View {
                 showHooklessAgents.toggle()
                 SectionServices.hooklessChanged()
             })
-
-            SettingsKicker("Sections")
-            SectionDeckPreview()
-
-            SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
-
-            SettingsToggleRow(icon: "music.note", title: "Music section", isOn: showMusic, action: { showMusic.toggle() })
-
-            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
-                showClips.toggle()
-                SectionServices.clipsChanged()
-            })
-
-            SettingsToggleRow(icon: "text.redaction", title: "Rewrite section", isOn: showRewrite, action: {
-                showRewrite.toggle()
-                SectionServices.rewriteChanged()
-            })
-
-            if DispatchBackend.current != nil {
-                SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
-            }
 
             SettingsKicker("System")
 
@@ -244,6 +218,39 @@ struct SettingsGeneralView: View {
     }
 }
 
+/// Which sections the panel shows: one page, because it is a product choice and not a panel preference.
+struct SectionsSettingsView: View {
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
+    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            SectionDeckPreview()
+
+            SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
+
+            SettingsToggleRow(icon: "music.note", title: "Music section", isOn: showMusic, action: { showMusic.toggle() })
+
+            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
+                showClips.toggle()
+                SectionServices.clipsChanged()
+            })
+
+            SettingsToggleRow(icon: "text.redaction", title: "Rewrite section", isOn: showRewrite, action: {
+                showRewrite.toggle()
+                SectionServices.rewriteChanged()
+            })
+
+            if DispatchBackend.current != nil {
+                SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
+            }
+        }
+    }
+}
+
 private struct SleepRetirementSettingsView: View {
     @AppStorage(AppSettings.sleepRetirementKey) private var retirement = SleepRetirement.fiveHours
 
@@ -268,6 +275,9 @@ private struct KeyboardShortcutsList: View {
         ("⌘ 1–9", "Load a clipboard entry in Rewrite"),
         ("⇧⌘C", "Copy the latest Rewrite reply"),
         ("⌘↩", "In Notes, turn the current line into a task"),
+        ("⌘[", "Go back one screen"),
+        ("⌘,", "Open Settings"),
+        ("⌘W", "Close the panel"),
         ("esc", "Close the panel"),
     ]
 

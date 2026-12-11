@@ -154,7 +154,7 @@ struct PrivacySettingsView: View {
 
             infoRow(
                 icon: "dot.radiowaves.left.and.right",
-                title: "Lists your listening localhost ports to suggest services, only while Local services is empty",
+                title: "Lists your listening localhost ports to suggest services",
                 value: "lsof"
             )
 
