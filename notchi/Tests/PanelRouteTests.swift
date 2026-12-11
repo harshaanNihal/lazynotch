@@ -1,0 +1,281 @@
+import XCTest
+@testable import notchi
+
+final class PanelRouteTests: XCTestCase {
+    private func nav(_ build: (inout PanelNavigation) -> Void = { _ in }) -> PanelNavigation {
+        var n = PanelNavigation()
+        build(&n)
+        return n
+    }
+
+    private var onSession: PanelNavigation { nav { $0.showSession(forgetsUsageProvider: false) } }
+    private var onAux: PanelNavigation { nav { $0.openAux(.planner) } }
+    private var onHookless: PanelNavigation { nav { $0.showHookless("h1") } }
+    private let ring = PanelRoute.UsageRequest(provider: .codex, claudeAccountId: "acct", tab: .antigravity)
+
+    // MARK: collapse
+
+    func testCollapseFromEveryStateIsFleetAndForgetsProvider() {
+        let states: [PanelNavigation] = [
+            nav(), onSession, onAux, onHookless,
+            nav { $0.openUsage(ring) },
+            nav { $0.openSettings(keepingSession: true); $0.setSettingsPath([.general]) },
+        ]
+        for var state in states {
+            state.collapse()
+            XCTAssertEqual(state, PanelNavigation())
+        }
+    }
+
+    // MARK: back
+
+    func testBackReturnsTrueOnlyWhenLeavingSession() {
+        var n = onSession
+        XCTAssertTrue(n.back())
+        XCTAssertEqual(n.route, .fleet)
+
+        for var other in [nav(), onAux, onHookless, nav { $0.openUsage(ring) }, nav { $0.openSettings(keepingSession: true) }] {
+            XCTAssertFalse(other.back())
+        }
+    }
+
+    func testBackOnFleetAndAuxChangesNothing() {
+        var fleet = nav()
+        fleet.back()
+        XCTAssertEqual(fleet, PanelNavigation())
+        var aux = onAux
+        aux.back()
+        XCTAssertEqual(aux.route, .aux(.planner))
+    }
+
+    func testBackFromHooklessGoesToFleet() {
+        var n = onHookless
+        n.back()
+        XCTAssertEqual(n.route, .fleet)
+    }
+
+    func testBackFromSettingsPopsThenReturnsToBase() {
+        var n = onSession
+        n.openSettings(keepingSession: true)
+        n.setSettingsPath([.sections, .appearance, .themes])
+        n.back(); XCTAssertEqual(n.route.settingsPath, [.sections, .appearance])
+        n.back(); n.back()
+        XCTAssertEqual(n.route.settingsPath, [])
+        XCTAssertTrue(n.route.isSettings)
+        n.back()
+        XCTAssertEqual(n.route, .session)
+    }
+
+    // MARK: open
+
+    func testOpenAuxFromAnywhereShowsAux() {
+        for var n in [nav(), onSession, onHookless, nav { $0.openUsage(ring) }, nav { $0.openSettings(keepingSession: true) }, onAux] {
+            n.openAux(.ask)
+            XCTAssertEqual(n.route, .aux(.ask))
+        }
+    }
+
+    func testSelectTab() {
+        var n = nav()
+        XCTAssertFalse(n.selectTab(nil))
+        XCTAssertTrue(n.selectTab(.media)); XCTAssertEqual(n.route, .aux(.media))
+        XCTAssertFalse(n.selectTab(.media))
+        XCTAssertTrue(n.selectTab(.clips)); XCTAssertEqual(n.route, .aux(.clips))
+        XCTAssertTrue(n.selectTab(nil)); XCTAssertEqual(n.route, .fleet)
+
+        var s = onSession
+        XCTAssertFalse(s.selectTab(nil))
+        XCTAssertEqual(s.route, .session)
+        XCTAssertTrue(s.selectTab(.ask))
+        XCTAssertEqual(s.route, .aux(.ask))
+        XCTAssertFalse(s.route.showsSessionActivity)
+
+        var h = onHookless
+        XCTAssertTrue(h.selectTab(.planner))
+        XCTAssertEqual(h.route, .aux(.planner))
+    }
+
+    func testShowSessionFromEveryState() {
+        for var n in [nav(), onSession, onAux, onHookless, nav { $0.openUsage(ring) }] {
+            n.showSession(forgetsUsageProvider: true)
+            XCTAssertEqual(n.route, .session)
+        }
+    }
+
+    func testShowSessionKeepsSettingsOnTopOfTheSession() {
+        var n = nav { $0.openSettings(keepingSession: true); $0.setSettingsPath([.alerts]) }
+        n.showSession(forgetsUsageProvider: true)
+        XCTAssertEqual(n.route, .settings([.alerts], over: .session))
+        n.back(); n.back()
+        XCTAssertEqual(n.route, .session)
+    }
+
+    func testLeaveAuxAndUsage() {
+        var aux = onAux; aux.leaveAuxAndUsage(); XCTAssertEqual(aux.route, .fleet)
+        var usage = onSession; usage.openUsage(ring); usage.leaveAuxAndUsage(); XCTAssertEqual(usage.route, .session)
+        for var n in [nav(), onSession, onHookless, nav { $0.openSettings(keepingSession: true) }] {
+            let before = n.route
+            n.leaveAuxAndUsage()
+            XCTAssertEqual(n.route, before)
+        }
+    }
+
+    func testShowHooklessThenMoveSelectionGoesToSession() {
+        var n = onHookless
+        XCTAssertTrue(n.route.canMoveSelection)
+        n.showSession(forgetsUsageProvider: true)
+        XCTAssertEqual(n.route, .session)
+    }
+
+    func testOpenSettingsKeepingSession() {
+        var fromSession = onSession; fromSession.openSettings(keepingSession: true)
+        XCTAssertEqual(fromSession.route, .settings([], over: .session))
+        var fromFleet = nav(); fromFleet.openSettings(keepingSession: true)
+        XCTAssertEqual(fromFleet.route, .settings([], over: .fleet))
+        for var n in [onAux, onHookless] {
+            n.openSettings(keepingSession: true)
+            XCTAssertEqual(n.route, .settings([], over: .fleet))
+        }
+        var fromUsage = onSession; fromUsage.openUsage(ring); fromUsage.openSettings(keepingSession: true)
+        XCTAssertEqual(fromUsage.route, .settings([], over: .session))
+        var inSettings = onSession; inSettings.openSettings(keepingSession: true); inSettings.setSettingsPath([.privacy])
+        inSettings.openSettings(keepingSession: true)
+        XCTAssertEqual(inSettings.route, .settings([.privacy], over: .session))
+    }
+
+    func testOpenSettingsDroppingSessionAlwaysLandsOnFleetBase() {
+        for var n in [nav(), onSession, onAux, onHookless, nav { $0.openUsage(ring) }, nav { $0.openSettings(keepingSession: true); $0.setSettingsPath([.themes]) }] {
+            n.openSettings(keepingSession: false)
+            XCTAssertEqual(n.route, .settings([], over: .fleet))
+        }
+    }
+
+    func testSetSettingsPathIgnoredOutsideSettings() {
+        var n = onSession
+        n.setSettingsPath([.general])
+        XCTAssertEqual(n.route, .session)
+    }
+
+    func testOpenUsageKeepsTheLayerUnderneath() {
+        var fromFleet = nav(); fromFleet.openUsage(ring)
+        XCTAssertEqual(fromFleet.route, .usage(ring, over: .fleet))
+        var fromSession = onSession; fromSession.openUsage(ring)
+        XCTAssertEqual(fromSession.route, .usage(ring, over: .session))
+        var fromHookless = onHookless; fromHookless.openUsage(ring)
+        XCTAssertEqual(fromHookless.route, .usage(ring, over: .fleet))
+        var fromSettings = onSession; fromSettings.openSettings(keepingSession: true); fromSettings.openUsage(ring)
+        XCTAssertEqual(fromSettings.route, .usage(ring, over: .session))
+    }
+
+    func testDropOverlay() {
+        var aux = onAux; aux.dropOverlay(); XCTAssertEqual(aux.route, .fleet)
+        var usage = onSession; usage.openUsage(ring); usage.dropOverlay(); XCTAssertEqual(usage.route, .session)
+        var settings = onSession; settings.openSettings(keepingSession: true); settings.dropOverlay(); XCTAssertEqual(settings.route, .session)
+        // The feed and the hookless detail stay (today's quirk).
+        for var n in [onSession, onHookless, nav()] {
+            let before = n.route
+            n.dropOverlay()
+            XCTAssertEqual(n.route, before)
+        }
+    }
+
+    func testSessionsBelowTwo() {
+        var session = onSession; session.sessionsBelowTwo(); XCTAssertEqual(session.route, .fleet)
+        var usage = onSession; usage.openUsage(ring); usage.sessionsBelowTwo()
+        XCTAssertEqual(usage.route, .usage(ring, over: .fleet))
+        for var n in [nav(), onAux, onHookless] {
+            let before = n.route
+            n.sessionsBelowTwo()
+            XCTAssertEqual(n.route, before)
+        }
+    }
+
+    func testHooklessGone() {
+        var n = onHookless; n.hooklessGone(); XCTAssertEqual(n.route, .fleet)
+        var s = onSession; s.hooklessGone(); XCTAssertEqual(s.route, .session)
+    }
+
+    // MARK: named sequences
+
+    func testGearFromSessionThenBackReturnsToSession() {
+        var n = onSession
+        n.openSettings(keepingSession: true)
+        n.back()
+        XCTAssertEqual(n.route, .session)
+    }
+
+    func testCmdCommaThenBackLandsOnThePicker() {
+        var n = onSession
+        n.openSettings(keepingSession: false)
+        n.back()
+        XCTAssertEqual(n.route, .fleet)
+    }
+
+    func testEscOnSettingsRootCollapsesAndOnSubScreenPops() {
+        var n = onSession
+        n.openSettings(keepingSession: true)
+        XCTAssertFalse(n.route.escapeStepsBack)
+        n.setSettingsPath([.appearance])
+        XCTAssertTrue(n.route.escapeStepsBack)
+        n.back()
+        XCTAssertFalse(n.route.escapeStepsBack)
+        XCTAssertTrue(nav { $0.openUsage(ring) }.route.escapeStepsBack)
+        XCTAssertFalse(onSession.route.escapeStepsBack)
+    }
+
+    func testFooterUsageFromSessionThenBackReturnsToTheFeed() {
+        var n = onSession
+        n.openUsage(PanelRoute.UsageRequest(provider: n.stickyUsageProvider))
+        XCTAssertTrue(n.route.isUsage)
+        n.back()
+        XCTAssertEqual(n.route, .session)
+        XCTAssertEqual(n.route.showsSessionActivity, true)
+    }
+
+    func testSessionCountDroppingUnderSettingsKeepsSettingsAndReturnsToPicker() {
+        var n = onSession
+        n.openSettings(keepingSession: true)
+        n.sessionsBelowTwo()
+        XCTAssertEqual(n.route, .settings([], over: .fleet))
+        n.back()
+        XCTAssertEqual(n.route, .fleet)
+    }
+
+    func testStickyUsageProviderOutlivesUsageUntilItIsForgotten() {
+        var n = nav { $0.openUsage(ring) }
+        n.openSettings(keepingSession: true)   // gear
+        n.back()
+        XCTAssertEqual(n.stickyUsageProvider, .codex)
+        n.openUsage(PanelRoute.UsageRequest(provider: n.stickyUsageProvider))   // footer
+        XCTAssertEqual(n.route.usageRequest?.provider, .codex)
+        n.back()                                                               // leaving usage forgets it
+        XCTAssertNil(n.stickyUsageProvider)
+
+        var m = nav { $0.openUsage(ring) }
+        m.collapse(); XCTAssertNil(m.stickyUsageProvider)
+        var a = nav { $0.openUsage(ring) }
+        a.openAux(.ask); XCTAssertNil(a.stickyUsageProvider)
+        var s = nav { $0.openUsage(ring) }
+        s.showSession(forgetsUsageProvider: false); XCTAssertEqual(s.stickyUsageProvider, .codex)
+        s.showSession(forgetsUsageProvider: true); XCTAssertNil(s.stickyUsageProvider)
+    }
+
+    // MARK: derived values
+
+    func testBackButtonDerivation() {
+        XCTAssertFalse(PanelRoute.fleet.showsBackButton(sessionCount: 3))
+        XCTAssertFalse(PanelRoute.aux(.ask).showsBackButton(sessionCount: 3))
+        XCTAssertFalse(PanelRoute.session.showsBackButton(sessionCount: 1))
+        XCTAssertTrue(PanelRoute.session.showsBackButton(sessionCount: 2))
+        XCTAssertTrue(PanelRoute.hookless(memberId: "h").showsBackButton(sessionCount: 0))
+        XCTAssertTrue(PanelRoute.usage(.init(), over: .fleet).showsBackButton(sessionCount: 0))
+        XCTAssertTrue(PanelRoute.settings([], over: .fleet).showsBackButton(sessionCount: 0))
+    }
+
+    func testPageTabsHideOnlyOnUsage() {
+        XCTAssertFalse(PanelRoute.usage(.init(), over: .fleet).showsPageTabs)
+        for route in [PanelRoute.fleet, .session, .aux(.clips), .hookless(memberId: "h"), .settings([], over: .fleet)] {
+            XCTAssertTrue(route.showsPageTabs)
+        }
+    }
+}
