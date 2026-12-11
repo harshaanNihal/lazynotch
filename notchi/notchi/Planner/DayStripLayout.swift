@@ -100,8 +100,7 @@ nonisolated struct DayStripLayout: Equatable, Sendable {
     }
 
     static func formattedClockTime(_ date: Date, calendar: Calendar = .current) -> String {
-        let components = calendar.dateComponents([.hour, .minute], from: date)
-        return String(format: "%02d:%02d", components.hour ?? 0, components.minute ?? 0)
+        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: calendar, timeZone: calendar.timeZone))
     }
 
     /// The time under a point `fraction` of the way along the strip.

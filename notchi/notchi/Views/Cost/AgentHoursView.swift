@@ -146,7 +146,7 @@ struct AgentHoursView: View {
             return AgentHoursReport.peakText(peak, calendar: calendar)
         }
         return report.hasMissingTranscriptHistory
-            ? String(localized: "No turn logs")
+            ? String(localized: "No history yet")
             : String(localized: "No activity")
     }
 

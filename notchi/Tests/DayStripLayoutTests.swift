@@ -58,11 +58,11 @@ final class DayStripLayoutTests: XCTestCase {
         )
         XCTAssertEqual(normal.window.start, date(hour: 0))
         XCTAssertEqual(normal.window.end, date(hour: 0, day: 10))
-        XCTAssertEqual(normal.startLabel, "00:00")
+        XCTAssertEqual(normal.startLabel, date(hour: 0).formatted(date: .omitted, time: .shortened))
         XCTAssertEqual(normal.endLabel, "24:00")
         XCTAssertEqual(normal.hourTicks.map(\.hour), [6, 12, 18, 24])
         XCTAssertEqual(normal.hourTicks.map(\.label), ["06", "12", "18", "24"])
-        XCTAssertEqual(normal.nowLabel, "now · 12:00")
+        XCTAssertEqual(normal.nowLabel, "now · \(date(hour: 12).formatted(date: .omitted, time: .shortened))")
 
         let filtered = DayStripLayout.make(
             events: [
@@ -212,7 +212,7 @@ final class DayStripLayoutTests: XCTestCase {
             width: 240
         )
         XCTAssertEqual(yesterdayNow.nowX ?? -1, 75, accuracy: 0.01)
-        XCTAssertEqual(yesterdayNow.nowLabel, "now · 07:30")
+        XCTAssertEqual(yesterdayNow.nowLabel, "now · \(date(hour: 7, minute: 30).formatted(date: .omitted, time: .shortened))")
 
         let insideNow = DayStripLayout.make(
             events: events,
@@ -222,7 +222,7 @@ final class DayStripLayoutTests: XCTestCase {
             width: 240
         )
         XCTAssertEqual(insideNow.nowX ?? -1, 135, accuracy: 0.01)
-        XCTAssertEqual(insideNow.nowLabel, "now · 13:30")
+        XCTAssertEqual(insideNow.nowLabel, "now · \(date(hour: 13, minute: 30).formatted(date: .omitted, time: .shortened))")
     }
 
     func testCaptionSelectionCoversInProgressUpNextAndNothingElse() {
@@ -295,9 +295,9 @@ final class DayStripLayoutTests: XCTestCase {
             calendar: calendar,
             width: 240
         )
-        XCTAssertTrue(layout.accessibilitySummary.contains("00:00"))
+        XCTAssertTrue(layout.accessibilitySummary.contains(date(hour: 0).formatted(date: .omitted, time: .shortened)))
         XCTAssertTrue(layout.accessibilitySummary.contains("24:00"))
-        XCTAssertTrue(layout.accessibilitySummary.contains("10:18"))
+        XCTAssertTrue(layout.accessibilitySummary.contains(date(hour: 10, minute: 18).formatted(date: .omitted, time: .shortened)))
         XCTAssertTrue(layout.accessibilitySummary.contains("Standup"))
     }
 }

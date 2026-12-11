@@ -60,12 +60,17 @@ struct CostDashboardView: View {
                             HStack {
                                 Text(tooltipTitle(for: first, granularity: report.granularity))
                                 Spacer()
-                                Text(tooltipTitle(for: last, granularity: report.granularity))
+                                Text(axisEndLabel(for: last, report: report))
                             }
                             .panelAxisLabel()
                             .accessibilityHidden(true)
                         }
                         legend(report)
+                        if !report.provider.isTokenBased {
+                            Text("Costs are estimates at API prices.")
+                                .panelFont(size: 10)
+                                .foregroundStyle(TerminalColors.secondaryText)
+                        }
                     }
                     if report.entries.contains(where: { $0.requestCount > 0 && $0.pricedFraction < 1 }) {
                         Text("Some models lack pricing, so cost is partial")
@@ -113,7 +118,7 @@ struct CostDashboardView: View {
     private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             QuietTabs(
-                items: CostRange.Kind.allCases.map { QuietTabItem(id: $0, title: Self.rangeKindTitle($0)) },
+                items: Self.shownRangeKinds.map { QuietTabItem(id: $0, title: Self.rangeKindTitle($0)) },
                 selection: Binding(
                     get: { range.kind },
                     set: { kind in
@@ -127,6 +132,9 @@ struct CostDashboardView: View {
             }
         }
     }
+
+    /// 90d and Year stay valid ranges but have no tab: Month steps back, All time covers the long view.
+    private static let shownRangeKinds: [CostRange.Kind] = [.last7, .last30, .month, .allTime]
 
     private static let stepperLabelWidth: CGFloat = 116
 
@@ -176,9 +184,9 @@ struct CostDashboardView: View {
 
     private static func rangeKindTitle(_ kind: CostRange.Kind) -> String {
         switch kind {
-        case .last7: String(localized: "7D")
-        case .last30: String(localized: "30D")
-        case .last90: String(localized: "90D")
+        case .last7: String(localized: "7d")
+        case .last30: String(localized: "30d")
+        case .last90: String(localized: "90d")
         case .month: String(localized: "Month")
         case .year: String(localized: "Year")
         case .allTime: String(localized: "All time")
@@ -287,8 +295,12 @@ struct CostDashboardView: View {
 
     private func stat(_ title: String, _ value: String, subtitle: String? = nil, valueSize: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 2 * panelScale) {
-            Text(title).panelKicker()
-                .lineLimit(1)
+            if title.hasPrefix(Self.lastPrefix) {
+                PanelKickerLine(head: Self.lastPrefix, detail: String(title.dropFirst(Self.lastPrefix.count)))
+            } else {
+                Text(title).panelKicker()
+                    .lineLimit(1)
+            }
             Text(value).panelFigure(.figureStat, size: valueSize)
                 .foregroundStyle(NightPalette.ink)
                 .lineLimit(1)
@@ -463,6 +475,13 @@ struct CostDashboardView: View {
     private static let tooltipRowHeight: CGFloat = 12
     private static let tooltipRowSpacing: CGFloat = 2
     private static let tooltipVerticalPadding: CGFloat = 4
+
+    /// The chart's last label: "Today so far" while the final bar is today, since its dashed cap is still filling.
+    private func axisEndLabel(for entry: DailyCostReport.DayEntry, report: DailyCostReport) -> String {
+        report.granularity == .day && calendar.isDate(entry.date, inSameDayAs: now)
+            ? String(localized: "Today so far")
+            : tooltipTitle(for: entry, granularity: report.granularity)
+    }
 
     private func tooltipTitle(for entry: DailyCostReport.DayEntry, granularity: CostGranularity) -> String {
         switch granularity {

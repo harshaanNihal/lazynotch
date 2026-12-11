@@ -214,7 +214,7 @@ struct PlannerFocusView: View {
 
         let focusText = String(localized: "\(layout.focusCount) focus")
         let breakText = Self.breakLegendText(layout.breakCount)
-        let waitingText = String(localized: "\(layout.waitingCount) waiting")
+        let waitingText = String(localized: "\(layout.waitingCount) finished")
 
         return VStack(alignment: .leading, spacing: 4 * panelScale) {
             GeometryReader { geometry in

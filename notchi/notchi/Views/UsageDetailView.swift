@@ -456,8 +456,8 @@ struct UsageDetailView: View {
                     .lineLimit(1)
             }
         } else if antigravity?.isConnected == true {
-            // Connected, but agy hasn't refreshed its statusline since: say what fills this in.
-            Text("Open agy to load your quota. It updates whenever agy refreshes its status line.")
+            // Connected, but Antigravity hasn't refreshed since: say what fills this in.
+            Text("Open Antigravity to load your quota. It updates each time Antigravity refreshes.")
                 .panelFont(size: 11)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -871,7 +871,7 @@ struct UsageDetailView: View {
         switch tab {
         case .provider(let provider): provider.displayName
         case .antigravity: antigravityName
-        case .all: String(localized: "All")
+        case .all: String(localized: "Combined")
         }
     }
 
@@ -900,7 +900,7 @@ private struct LimitsStripButton: View {
                     .frame(width: 6 * panelScale, height: 6 * panelScale)
                     .accessibilityHidden(true)
                 Text(entry.isWeekly
-                     ? String(localized: "\(entry.source.displayName) \(entry.percentage)% weekly")
+                     ? String(localized: "\(entry.source.displayName) weekly \(entry.percentage)%")
                      : String(localized: "\(entry.name) \(entry.percentage)%"))
                     .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                     .underline(isHovered)

@@ -47,9 +47,7 @@ struct PlannerNotesView: View {
                 .padding(.vertical, 6 * panelScale)
                 .overlay(alignment: .topLeading) {
                     if notes.text.isEmpty {
-                        Text(store.remindersAccess == .granted
-                             ? "Jot something down. Press ⌘↩ to turn a line into a task."
-                             : "Jot something down.")
+                        Text("Jot something down.")
                             .panelFont(size: 13)
                             .foregroundColor(TerminalColors.dimmedText)
                             .padding(.horizontal, 6)
@@ -76,8 +74,18 @@ struct PlannerNotesView: View {
             notesErrorHint(failedHint)
         } else if (UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true),
                   DispatchBackend.current != nil {
-            notesHint(String(localized: "⇧⌘↩ sends this line to an agent"))
+            notesHint(hintText(canSend: true))
+        } else if store.remindersAccess == .granted {
+            notesHint(hintText(canSend: false))
         }
+    }
+
+    /// Both key hints live here so they stay visible once typing starts; each shows only when its feature is available.
+    private func hintText(canSend: Bool) -> String {
+        var parts: [String] = []
+        if store.remindersAccess == .granted { parts.append(String(localized: "⌘↩ makes a task")) }
+        if canSend { parts.append(String(localized: "⇧⌘↩ sends to an agent")) }
+        return parts.joined(separator: " · ")
     }
 
     private func notesErrorHint(_ text: String) -> some View {

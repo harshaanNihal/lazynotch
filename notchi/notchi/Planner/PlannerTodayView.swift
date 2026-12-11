@@ -66,7 +66,7 @@ struct PlannerTodayView: View {
                     PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now)))
                         .lineLimit(2)
                 case .notDetermined, .denied:
-                    PanelHeadline(String(localized: "Connect your calendar to see what's next."))
+                    PanelHeadline(String(localized: "Connect your calendar to see what's next"))
                         .lineLimit(2)
                 }
             }
@@ -181,8 +181,13 @@ struct PlannerTodayView: View {
                 }
                 wrapUpRow
             case .notDetermined:
-                PanelTextAction(title: "Allow Reminders") {
-                    Task { await store.requestRemindersAccess() }
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
+                    Text("Show your reminders as today's tasks.")
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    PanelTextAction(title: "Allow Reminders") {
+                        Task { await store.requestRemindersAccess() }
+                    }
                 }
                 .padding(.horizontal, 6)
             case .denied:
