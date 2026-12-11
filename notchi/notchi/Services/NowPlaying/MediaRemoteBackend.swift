@@ -1,0 +1,166 @@
+import AppKit
+
+/// Parses `mediaremote-adapter` JSON lines (`stream --no-diff --micros`).
+nonisolated enum MediaRemoteParser {
+    static func snapshot(fromLine line: Data) -> NowPlayingSnapshot? {
+        guard let root = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { return nil }
+        // `stream` wraps the payload; `get` prints it bare.
+        let payload = (root["payload"] as? [String: Any]) ?? root
+        guard let title = payload["title"] as? String, !title.isEmpty else { return nil }
+        let micros = { (key: String) in (payload[key] as? NSNumber).map { $0.doubleValue / 1_000_000 } }
+        let bundle = (payload["parentApplicationBundleIdentifier"] as? String) ?? (payload["bundleIdentifier"] as? String)
+        let rate = (payload["playbackRate"] as? NSNumber)?.doubleValue ?? 0
+        let playing = (payload["playing"] as? Bool) ?? (rate > 0)
+        return NowPlayingSnapshot(
+            title: title,
+            artist: payload["artist"] as? String ?? "",
+            album: payload["album"] as? String ?? "",
+            artworkData: (payload["artworkData"] as? String).flatMap { Data(base64Encoded: $0) },
+            duration: micros("durationMicros"),
+            elapsed: micros("elapsedTimeMicros"),
+            timestamp: micros("timestampEpochMicros").map(Date.init(timeIntervalSince1970:)) ?? Date(),
+            playbackRate: playing ? (rate > 0 ? rate : 1) : 0,
+            isPlaying: playing,
+            bundleIdentifier: bundle,
+            appName: nil
+        )
+    }
+
+    /// Adapter CLI arguments for a command (ids are MediaRemote's `MRCommand` values).
+    static func arguments(for command: NowPlayingCommand) -> [String] {
+        switch command {
+        case .play: ["send", "0"]
+        case .pause: ["send", "1"]
+        case .togglePlayPause: ["send", "2"]
+        case .next: ["send", "4"]
+        case .previous: ["send", "5"]
+        case .seek(let seconds): ["seek", String(Int(max(0, seconds) * 1_000_000))]
+        }
+    }
+}
+
+/// System-wide Now Playing through the bundled mediaremote-adapter (BSD-3, see THIRD_PARTY.md).
+/// It runs the adapter's perl script under `/usr/bin/perl`, which keeps Apple's MediaRemote entitlement.
+@MainActor
+final class MediaRemoteBackend: NowPlayingBackend {
+    private var process: Process?
+    private var onUpdate: (@MainActor (NowPlayingSnapshot?) -> Void)?
+    private var buffer = Data()
+    private var startedAt = Date()
+    private var failed = false
+    private var restartTask: Task<Void, Never>?
+
+    private let resources: (script: URL, framework: URL)?
+
+    init(bundle: Bundle = .main) {
+        // The script wants a path ending in ".framework" whose binary sits inside it.
+        // Xcode flattens resources, so link the bundled library into that shape in the caches folder.
+        guard let script = bundle.url(forResource: "mediaremote-adapter", withExtension: "pl"),
+              let lib = bundle.url(forResource: "MediaRemoteAdapter", withExtension: "bin"),
+              let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
+            resources = nil
+            return
+        }
+        let framework = caches.appendingPathComponent("Notchfly/MediaRemoteAdapter.framework")
+        let link = framework.appendingPathComponent("MediaRemoteAdapter")
+        let fm = FileManager.default
+        try? fm.createDirectory(at: framework, withIntermediateDirectories: true)
+        if (try? fm.destinationOfSymbolicLink(atPath: link.path)) != lib.path {
+            try? fm.removeItem(at: link)
+            try? fm.createSymbolicLink(at: link, withDestinationURL: lib)
+        }
+        resources = fm.fileExists(atPath: link.path) ? (script, framework) : nil
+    }
+
+    var isAvailable: Bool { resources != nil && !failed }
+
+    func start(onUpdate: @escaping @MainActor (NowPlayingSnapshot?) -> Void) {
+        guard isAvailable, process == nil else { return }
+        self.onUpdate = onUpdate
+        launch()
+    }
+
+    func stop() {
+        restartTask?.cancel()
+        restartTask = nil
+        if let process {
+            process.terminationHandler = nil
+            (process.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
+            process.terminate()
+        }
+        process = nil
+        onUpdate = nil
+        buffer.removeAll()
+    }
+
+    func send(_ command: NowPlayingCommand) {
+        guard let resources else { return }
+        let args = [resources.script.path, resources.framework.path] + MediaRemoteParser.arguments(for: command)
+        Task.detached(priority: .userInitiated) {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+            p.arguments = args
+            p.standardOutput = FileHandle.nullDevice
+            p.standardError = FileHandle.nullDevice
+            guard (try? p.run()) != nil else { return }
+            // Never hang on a stuck helper.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 5) { if p.isRunning { p.terminate() } }
+            p.waitUntilExit()
+        }
+    }
+
+    private func launch() {
+        guard let resources else { return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+        p.arguments = [resources.script.path, resources.framework.path, "stream", "--no-diff", "--micros", "--debounce=150"]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        out.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard !data.isEmpty else { handle.readabilityHandler = nil; return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.consume(data) } }
+        }
+        p.terminationHandler = { [weak self] proc in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.terminated(proc) } }
+        }
+        do {
+            try p.run()
+            process = p
+            startedAt = Date()
+        } catch {
+            failed = true
+            onUpdate?(nil)
+        }
+    }
+
+    private func consume(_ data: Data) {
+        buffer.append(data)
+        while let newline = buffer.firstIndex(of: 0x0A) {
+            let line = buffer.subdata(in: buffer.startIndex..<newline)
+            buffer.removeSubrange(buffer.startIndex...newline)
+            guard !line.isEmpty else { continue }
+            var snapshot = MediaRemoteParser.snapshot(fromLine: line)
+            if let id = snapshot?.bundleIdentifier {
+                snapshot?.appName = NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName
+            }
+            onUpdate?(snapshot)
+        }
+    }
+
+    private func terminated(_ proc: Process) {
+        guard proc === process else { return }
+        process = nil
+        buffer.removeAll()
+        // Dying right away means the adapter is refused on this macOS: report unavailable, don't loop.
+        if Date().timeIntervalSince(startedAt) < 5 { failed = true }
+        onUpdate?(nil)
+        guard isAvailable else { return }
+        restartTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            self?.launch()
+        }
+    }
+}
