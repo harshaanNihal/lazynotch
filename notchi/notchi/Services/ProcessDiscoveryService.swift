@@ -69,8 +69,9 @@ final class ProcessDiscoveryService {
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
-    func start() {
-        let defaults = UserDefaults.standard
+    var isPolling: Bool { pollTask != nil }
+
+    func start(defaults: UserDefaults = .standard) {
         guard defaults.bool(forKey: AppSettings.setupCompletedKey),
               defaults.object(forKey: AppSettings.showHooklessAgentsKey) as? Bool ?? true else {
             return

@@ -3,15 +3,16 @@ import Foundation
 /// The one place a section or service switch starts or stops its service. Each toggle site calls the
 /// function for its own setting, so a service is only stopped when its own switch flips off.
 @MainActor enum SectionServices {
-    private static func isOn(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
+    private static func isOn(_ key: String, in defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: key) }
 
-    /// Launch: start what is switched on. `ProcessDiscoveryService.start()` reads its own key.
-    static func startEnabled() {
-        if isOn(AppSettings.keepAwakeWhileAgentsWorkKey) { KeepAwake.shared.start() }
-        ProcessDiscoveryService.shared.start()
+    /// Launch, and the end of first-run setup: start what is switched on. `ProcessDiscoveryService.start()`
+    /// reads its own key and waits for setup to be completed, so it must be called again once setup is.
+    static func startEnabled(defaults: UserDefaults = .standard) {
+        if isOn(AppSettings.keepAwakeWhileAgentsWorkKey, in: defaults) { KeepAwake.shared.start() }
+        ProcessDiscoveryService.shared.start(defaults: defaults)
         // Clipboard history is Rewrite's; with Rewrite off the app never reads the clipboard.
-        if isOn(AppSettings.showRewriteSectionKey) { ClipboardHistory.shared.start() }
-        if isOn(AppSettings.showClipsSectionKey) { ClipStore.shared.start() }
+        if isOn(AppSettings.showRewriteSectionKey, in: defaults) { ClipboardHistory.shared.start() }
+        if isOn(AppSettings.showClipsSectionKey, in: defaults) { ClipStore.shared.start() }
     }
 
     static func clipsChanged() {

@@ -964,6 +964,82 @@ final class SessionStoreTests: XCTestCase {
         )
     }
 
+    private func shortenSleepDelay() {
+        let original = SessionData.sleepDelay
+        SessionData.sleepDelay = .milliseconds(50)
+        addTeardownBlock { @MainActor in SessionData.sleepDelay = original }
+    }
+
+    private func permissionEvent(sessionId: String, requestId: String? = nil) -> HookEvent {
+        makeEvent(
+            sessionId: sessionId,
+            event: .permissionRequest,
+            status: "waiting_for_input",
+            tool: "Bash",
+            toolUseId: "tool-bash",
+            toolInput: ["command": AnyCodable("ls")],
+            interactionRequestId: requestId
+        )
+    }
+
+    func testSessionWaitingOnAPermissionDoesNotSleepAndSleepsAfterTheWaitEnds() async {
+        shortenSleepDelay()
+        let store = SessionStore.shared
+        let waitingId = "sleep-waiting-\(UUID().uuidString)"
+        let controlId = "sleep-control-\(UUID().uuidString)"
+        let waiting = store.process(permissionEvent(sessionId: waitingId))
+        let control = store.process(makeEvent(sessionId: controlId, event: .userPromptSubmitted, status: "processing", userPrompt: "hi"))
+        waiting.resetSleepTimer()
+        control.resetSleepTimer()
+
+        let controlSlept = await waitUntil(timeout: 2) { control.task == .sleeping }
+        XCTAssertTrue(controlSlept, "precondition: the sleep timer fires")
+        XCTAssertEqual(waiting.task, .waiting)
+        XCTAssertFalse(waiting.pendingQuestions.isEmpty)
+
+        _ = store.process(makeEvent(sessionId: waitingId, event: .postToolUse, status: "processing", tool: "Bash", toolUseId: "tool-bash"))
+        XCTAssertEqual(waiting.task, .working)
+        let sleptAfterWait = await waitUntil(timeout: 2) { waiting.task == .sleeping }
+        XCTAssertTrue(sleptAfterWait)
+    }
+
+    func testExpiredHookWaitClearsThePendingPermissionCard() {
+        let store = SessionStore.shared
+        let sessionId = "expire-\(UUID().uuidString)"
+        let requestId = HookInteractionRequest.id(
+            provider: .claude, rawSessionId: sessionId,
+            hookEventName: NormalizedAgentEvent.permissionRequest.rawValue, toolUseId: "tool-bash"
+        )
+        let session = store.process(permissionEvent(sessionId: sessionId, requestId: requestId))
+        XCTAssertFalse(session.pendingQuestions.isEmpty)
+
+        store.expireInteractionRequest("some-other-request")
+        XCTAssertFalse(session.pendingQuestions.isEmpty)
+
+        store.expireInteractionRequest(requestId)
+        XCTAssertTrue(session.pendingQuestions.isEmpty)
+        XCTAssertNil(session.pendingQuestionResponseContext)
+        XCTAssertEqual(session.task, .waiting)
+    }
+
+    func testFileWatcherRevivalStillSleepsWhenNoHookFollows() async {
+        shortenSleepDelay()
+        let session = SessionStore.shared.process(
+            makeEvent(sessionId: "revive-sleep-\(UUID().uuidString)", event: .userPromptSubmitted, status: "processing", userPrompt: "hi")
+        )
+        session.updateTask(.sleeping)
+        let result = ParseResult(
+            messages: [AssistantMessage(id: UUID().uuidString, text: "more", timestamp: Date())],
+            interrupted: false
+        )
+
+        NotchiStateMachine.shared.reconcileFileSyncResult(result, for: session.sessionKey, hasActiveWatcher: true)
+        XCTAssertEqual(session.task, .working)
+
+        let slept = await waitUntil(timeout: 2) { session.task == .sleeping }
+        XCTAssertTrue(slept)
+    }
+
     func testAgentMovingOnReleasesTheUnansweredPermissionWait() async throws {
         let store = SessionStore.shared
         let sessionId = "permission-answered-in-terminal-\(UUID().uuidString)"

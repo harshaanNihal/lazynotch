@@ -521,7 +521,7 @@ struct SetupView: View {
             AppSettings.setHooksEnabled(false, for: .devin)
         }
 
-        UserDefaults.standard.set(true, forKey: AppSettings.setupCompletedKey)
+        SetupState.completeSetup()
         setup.connectedProviders = AgentProvider.allCases.filter { AppSettings.areHooksEnabled(for: $0) }
         setup.listenForEvents()
         setup.didConnect = true
@@ -531,7 +531,7 @@ struct SetupView: View {
         for provider in AgentProvider.allCases {
             AppSettings.setHooksEnabled(false, for: provider)
         }
-        UserDefaults.standard.set(true, forKey: AppSettings.setupCompletedKey)
+        SetupState.completeSetup()
         SetupState.shared.isSetupShowing = false
     }
 
