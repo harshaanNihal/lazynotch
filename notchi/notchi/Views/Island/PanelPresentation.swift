@@ -20,7 +20,7 @@ nonisolated enum PanelPresentation: Equatable {
 nonisolated enum IslandPlayerLayout {
     static let width: CGFloat = 360
     /// Height below the notch row; the whole island is the notch's height plus this.
-    static let bodyHeight: CGFloat = 74
+    static let bodyHeight: CGFloat = 96
 
     static func size(notchHeight: CGFloat, scale: CGFloat) -> CGSize {
         CGSize(width: width * scale, height: notchHeight + bodyHeight * scale)
