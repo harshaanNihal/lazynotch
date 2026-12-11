@@ -57,6 +57,38 @@ final class PlannerNotesTests: XCTestCase {
         notes.saveNow()
         XCTAssertEqual(PlannerNotes(fileURL: url).taskLinks, [:])
     }
+
+    @MainActor
+    func testUnreadableNotesAreNeverOverwritten() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("notes-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("planner-notes.md")
+        let invalidUTF8 = Data([0x66, 0x6F, 0xFF, 0xFE, 0x6F])
+        try invalidUTF8.write(to: url)
+
+        let notes = PlannerNotes(fileURL: url)
+        notes.text = "typed after the failed read"
+        notes.saveNow()
+
+        XCTAssertEqual(try Data(contentsOf: url), invalidUTF8)
+    }
+
+    @MainActor
+    func testUndecodableLinksAreNeverOverwritten() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("notes-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("planner-notes.md")
+        let linksURL = directory.appendingPathComponent("planner-notes.links.json")
+        let garbage = Data("not json".utf8)
+        try garbage.write(to: linksURL)
+
+        let notes = PlannerNotes(fileURL: url)
+        notes.link(line: "Ship it", toReminder: "r1")
+
+        XCTAssertEqual(try Data(contentsOf: linksURL), garbage)
+    }
 }
 
 @MainActor final class SendLineToAgentTests: XCTestCase {

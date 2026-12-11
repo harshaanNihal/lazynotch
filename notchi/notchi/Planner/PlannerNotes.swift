@@ -27,6 +27,9 @@ final class PlannerNotes {
 
     private let fileURL: URL
     private var hasUnsavedChanges = false
+    /// Set when a file exists but can't be read. Saving then would replace it with what is in memory, so saves are skipped.
+    private var notesUnreadable = false
+    private var linksUnreadable = false
     private var saveTask: Task<Void, Never>?
     private var terminationObserver: NSObjectProtocol?
 
@@ -37,11 +40,20 @@ final class PlannerNotes {
         } catch CocoaError.fileReadNoSuchFile {
             text = ""
         } catch {
-            logger.error("Failed to read planner notes: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to read planner notes, so they won't be saved: \(error.localizedDescription, privacy: .public)")
             text = ""
+            notesUnreadable = true
         }
-        taskLinks = (try? Data(contentsOf: Self.linksURL(for: fileURL)))
-            .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+        let linksURL = Self.linksURL(for: fileURL)
+        do {
+            taskLinks = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: linksURL))
+        } catch CocoaError.fileReadNoSuchFile {
+            taskLinks = [:]
+        } catch {
+            logger.error("Failed to read planner note links, so they won't be saved: \(error.localizedDescription, privacy: .public)")
+            taskLinks = [:]
+            linksUnreadable = true
+        }
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification,
             object: nil,
@@ -63,6 +75,7 @@ final class PlannerNotes {
     }
 
     private func saveLinks() {
+        guard !linksUnreadable else { return }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(taskLinks).write(to: Self.linksURL(for: fileURL), options: .atomic)
@@ -79,7 +92,7 @@ final class PlannerNotes {
     func saveNow() {
         saveTask?.cancel()
         saveTask = nil
-        guard hasUnsavedChanges else { return }
+        guard hasUnsavedChanges, !notesUnreadable else { return }
         do {
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(),
