@@ -44,7 +44,8 @@ struct ChartColoursSection: View {
                         presets: series.presets,
                         packDefault: series.brandTone(in: palette),
                         hex: Binding(get: { chart.customHexes[series.rawValue] }, set: { chart.setCustom($0, for: series) }),
-                        warnings: []
+                        warnings: [],
+                        presetName: { ThemeColourRole.sharedPresetName($0) }
                     )
                 }
             }

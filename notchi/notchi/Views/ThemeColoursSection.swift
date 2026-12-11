@@ -141,7 +141,17 @@ struct ThemeColoursSection: View {
                                 }
                             ),
                             warnings: (warnings[role] ?? []).map { $0.message(for: role) }
-                                + (rejected == role ? [ThemeColourWarning.reservedForNeedsYou.message(for: role)] : [])
+                                + (rejected == role ? [ThemeColourWarning.reservedForNeedsYou.message(for: role)] : []),
+                            presetName: { role.presetName($0, in: pack) },
+                            onHover: { hex, isInside in
+                                var trial = store.overrides
+                                trial.setColour(role, hex)
+                                if isInside {
+                                    pending = trial
+                                } else if pending == trial {
+                                    pending = nil
+                                }
+                            }
                         )
                     }
 
@@ -168,6 +178,11 @@ struct ColourRoleRow: View {
     let packDefault: Color
     @Binding var hex: String?
     let warnings: [String]
+    /// Names a preset for VoiceOver and the tooltip.
+    var presetName: (String) -> String = { $0 }
+    /// A pointer over (true) or off (false) a preset swatch.
+    var onHover: ((String, Bool) -> Void)? = nil
+
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
@@ -175,7 +190,6 @@ struct ColourRoleRow: View {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
-                .accessibilityAddTraits(.isHeader)
             HStack(spacing: 2) {
                 Button { hex = nil } label: {
                     HStack(spacing: 4) {
@@ -194,8 +208,9 @@ struct ColourRoleRow: View {
                         swatch(Color(hex: preset) ?? .clear, selected: hex == preset)
                     }
                     .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel(Text("Colour preset"))
-                    .accessibilityValue(Text(verbatim: preset))
+                    .onHover { onHover?(preset, $0) }
+                    .help(presetName(preset))
+                    .accessibilityLabel(Text(verbatim: presetName(preset)))
                     .accessibilityAddTraits(hex == preset ? .isSelected : [])
                 }
 

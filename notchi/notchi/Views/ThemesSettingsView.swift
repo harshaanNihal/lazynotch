@@ -62,7 +62,7 @@ struct ThemesSettingsView: View {
                         )
                             .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
                     }
-                    .buttonStyle(NoHighlightButtonStyle())
+                    .buttonStyle(PressableButtonStyle())
                     .accessibilityLabel(pack.displayName)
                     .accessibilityAddTraits(store.packId == pack.id ? .isSelected : [])
                 }

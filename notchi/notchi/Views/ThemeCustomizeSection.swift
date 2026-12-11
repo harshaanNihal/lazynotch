@@ -96,7 +96,6 @@ struct CustomizeRow<Option: Hashable>: View {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
-                .accessibilityAddTraits(.isHeader)
             SegmentedChoice(
                 options: options,
                 selection: Binding(get: { store.overrides[keyPath: field] }, set: { store.overrides[keyPath: field] = $0 }),
