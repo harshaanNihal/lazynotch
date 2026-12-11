@@ -62,3 +62,6 @@ docs/downloads.csv
 
 # Python bytecode
 __pycache__/
+
+# Screenshot library (screens carry real calendar, music and usage data)
+design/shots/
