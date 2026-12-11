@@ -79,8 +79,8 @@ extension ClaudeUsageServiceTests {
         XCTAssertEqual(getOAuthCredentialCalls, [false])
         XCTAssertEqual(service.error, "Claude authentication needs attention.")
         XCTAssertEqual(service.recoveryAction, .reconnect)
-        XCTAssertTrue(scheduler.intervals.isEmpty)
-        XCTAssertFalse(usageSettings.isUsageEnabled)
+        XCTAssertEqual(scheduler.intervals, [300], "a transient miss schedules the self-heal retry")
+        XCTAssertTrue(usageSettings.isUsageEnabled, "an unresolved token must not switch usage off")
     }
 
     func testConnectAndStartPollingKeepsUsageEnabledWhenUsageIsVisible() async throws {
@@ -185,7 +185,8 @@ extension ClaudeUsageServiceTests {
         XCTAssertEqual(environmentTokenCalls, 1)
         XCTAssertEqual(getCachedTokenCalls, 1)
         XCTAssertEqual(getOAuthCredentialCalls, [false])
-        XCTAssertFalse(usageSettings.isUsageEnabled)
+        XCTAssertTrue(usageSettings.isUsageEnabled)
+        XCTAssertEqual(service.recoveryAction, .reconnect)
     }
 
     func testSystemWakeKeepsUsageEnabledWhenKeychainBrieflyUnavailable() async throws {
@@ -219,7 +220,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertEqual(service.currentUsage?.usagePercentage, 42)
     }
 
-    func testStartPollingDisablesUsageWhenNoCachedTokenExists() async throws {
+    func testStartPollingKeepsUsageEnabledAndRetriesWhenNoCachedTokenExists() async throws {
         let scheduler = PollSchedulerSpy()
         var getCachedTokenCalls = 0
         let dependencies = makeDependencies(
@@ -242,9 +243,42 @@ extension ClaudeUsageServiceTests {
         await Task.yield()
 
         XCTAssertEqual(getCachedTokenCalls, 1)
-        XCTAssertFalse(usageSettings.isUsageEnabled)
+        XCTAssertTrue(usageSettings.isUsageEnabled)
         XCTAssertFalse(service.isConnected)
-        XCTAssertTrue(scheduler.intervals.isEmpty)
+        XCTAssertEqual(service.recoveryAction, .reconnect)
+        XCTAssertEqual(service.error, "Claude authentication needs attention.")
+        XCTAssertEqual(scheduler.intervals, [300])
+    }
+
+    func testLaunchKeychainMissHealsOnceCredentialsReturnWithoutReconnecting() async throws {
+        let scheduler = PollSchedulerSpy()
+        var keychainUnlocked = false
+        let dependencies = makeDependencies(
+            scheduler: scheduler,
+            resolveUserAgent: { "claude-code/2.1.77" },
+            getCachedOAuthToken: { nil },
+            getOAuthCredentials: { _ in
+                keychainUnlocked ? self.makeCredentials(accessToken: "fresh-token") : nil
+            },
+            fetchUsage: { _ in
+                (self.makeSuccessPayload(utilization: 27), self.makeResponse(statusCode: 200))
+            }
+        )
+
+        let service = ClaudeUsageService(dependencies: dependencies)
+        usageSettings.isUsageEnabled = true
+        service.startPolling()
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertTrue(usageSettings.isUsageEnabled)
+        XCTAssertNil(service.currentUsage)
+
+        keychainUnlocked = true
+        scheduler.fireLast()
+        for _ in 0..<8 { await Task.yield() }
+
+        XCTAssertTrue(usageSettings.isUsageEnabled)
+        XCTAssertEqual(service.currentUsage?.usagePercentage, 27)
+        XCTAssertEqual(service.recoveryAction, .none)
     }
 
     func testStartPollingWithoutTokenKeepsReconnectAffordanceWhenUsageIsVisible() async throws {

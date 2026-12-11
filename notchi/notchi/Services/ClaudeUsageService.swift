@@ -143,12 +143,10 @@ final class ClaudeUsageService {
             )
             guard externalStopGeneration == stop else { return }
             guard let resolution else {
+                // A nil resolution can't tell a missing login from a locked keychain, a timed-out `security` read
+                // or Claude Code rewriting its item, so it never switches usage off; the retry picks it back up.
                 presentReconnectRequired(message: String(localized: "Claude authentication needs attention."))
-                if currentUsage != nil {
-                    scheduleSelfHealRetry()
-                } else {
-                    dependencies.setUsageEnabled(false)
-                }
+                scheduleSelfHealRetry()
                 return
             }
             cachedToken = resolution.token
@@ -206,13 +204,9 @@ final class ClaudeUsageService {
             guard let resolution else {
                 isConnected = false
                 clearOAuthBackoffState()
-                if currentUsage != nil {
-                    presentReconnectRequired(message: String(localized: "Claude authentication needs attention."))
-                    scheduleSelfHealRetry()
-                } else {
-                    dependencies.setUsageEnabled(false)
-                    clearTransientState()
-                }
+                // See connectAndStartPolling: a nil resolution is not proof the login is gone.
+                presentReconnectRequired(message: String(localized: "Claude authentication needs attention."))
+                scheduleSelfHealRetry()
                 return
             }
 
