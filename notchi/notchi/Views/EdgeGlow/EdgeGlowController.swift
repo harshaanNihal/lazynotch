@@ -18,6 +18,8 @@ final class EdgeGlowController {
     private var panels: [NSPanel] = []
     private var teardownTask: Task<Void, Never>?
     private var limiter = EdgeGlowRateLimiter()
+    /// The burst in flight, kept so the light can be redrawn when the notch panel changes shape under it.
+    private var running: (look: EdgeGlowLook, screens: [NSScreen], start: Date, notches: [CGRect?])?
 
     private init() {
         NotificationCenter.default.addObserver(
@@ -61,14 +63,50 @@ final class EdgeGlowController {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || ThemeStore.shared.resolved.motion == .still
     }
 
-    /// What the user sees of the closed notch on this screen, in screen-local points (y up), when it is wider than the
-    /// physical notch (ears showing). The notch panel sits above the glow, so the light has to follow that wider shape.
-    static func visibleClosedNotch(on screen: NSScreen, physical: CGSize) -> CGRect? {
+    /// What the user sees of the notch on this screen, in screen-local points (y up), and the shape it draws: the open
+    /// panel or island while one is up, else the closed band when it is wider than the physical notch (ears showing).
+    /// The notch panel sits above the glow, so the light has to follow whatever that panel shows.
+    static func visibleNotch(on screen: NSScreen, physical: CGSize) -> (rect: CGRect, shape: AnyShape)? {
         let manager = NotchPanelManager.shared
+        guard screen.hasNotch, !manager.isPillMode else { return nil }
+        let radii = NotchConstants.openedCornerRadii
+        if let size = openBand(manager.presentation, notchHeight: manager.notchSize.height, scale: manager.panelScale) {
+            let panel = manager.panelRect
+            let rect = CGRect(x: panel.midX - size.width / 2, y: panel.maxY - size.height, width: size.width, height: size.height)
+            guard screen.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) else { return nil }
+            return (rect.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY),
+                    AnyShape(NotchShape(topCornerRadius: radii.top, bottomCornerRadius: radii.bottom)))
+        }
         let rect = manager.visibleCollapsedRect
-        guard screen.hasNotch, !manager.isPillMode, rect.width > physical.width + 1,
+        guard rect.width > physical.width + 1,
               screen.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) else { return nil }
-        return rect.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
+        return (drawnBand(rect, compact: manager.collapsedMode == .compactIdle)
+            .offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY), closedShape)
+    }
+
+    /// The open panel's or island's black band as `NotchContentView` lays it out: content width plus the opened top
+    /// radius each side; a header the notch's height (scaled with the panel) above the body, and 12 pt of bottom padding
+    /// under the full panel. Nil while closed.
+    static func openBand(_ presentation: PanelPresentation, notchHeight: CGFloat, scale: CGFloat) -> CGSize? {
+        let inset = NotchConstants.openedCornerRadii.top * 2
+        switch presentation {
+        case .closed: return nil
+        case .island: return IslandPlayerLayout.size(notchHeight: notchHeight, scale: scale)
+        case .full:
+            return CGSize(
+                width: NotchConstants.expandedPanelContentWidth * scale + inset,
+                height: (notchHeight + NotchConstants.expandedContentHeight(notchHeight: notchHeight)) * scale + 12
+            )
+        }
+    }
+
+    /// The black band is its content plus `2 × bottom radius` of padding (`NotchContentView`), which is
+    /// `2 × bottom - top - earExtraWidth` wider than the manager's rect outside compact idle (3 pt a side at the
+    /// default radii). The glow must trace the band as drawn, not the rect the manager hit-tests.
+    static func drawnBand(_ rect: CGRect, compact: Bool) -> CGRect {
+        let radii = NotchConstants.closedCornerRadii
+        let overhang = compact ? 0 : max(0, (2 * radii.bottom - radii.top - NotchPanelManager.earExtraWidth) / 2)
+        return rect.insetBy(dx: -overhang, dy: 0)
     }
 
     /// The shape the closed band draws: the system notch curve when there is one, else the plain notch shape.
@@ -98,8 +136,10 @@ final class EdgeGlowController {
             twinkles: status == .done && settings.preset.twinkles && !still
         )
 
-        panels = screens.compactMap { makePanel(on: $0, look: look) }
+        running = (look, screens, Date(), screens.map(Self.visibleRect))
+        panels = screens.compactMap { makePanel(on: $0, look: look, elapsed: 0) }
         panels.forEach { $0.orderFrontRegardless() }
+        observeNotch()
 
         teardownTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(look.timing.total + 0.1))
@@ -108,24 +148,54 @@ final class EdgeGlowController {
         }
     }
 
+    private static func visibleRect(_ screen: NSScreen) -> CGRect? {
+        visibleNotch(on: screen, physical: screen.notchSize)?.rect
+    }
+
+    /// The panel opening, closing or its ears settling changes the notch shape the light must hug. Observation fires
+    /// once per registration and before the change lands, so it re-arms after each redraw and looks on the next turn.
+    private func observeNotch() {
+        guard running != nil else { return }
+        withObservationTracking {
+            let manager = NotchPanelManager.shared
+            _ = (manager.presentation, manager.visibleCollapsedRect, manager.panelRect, manager.panelScale, manager.collapsedMode)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.notchChanged() }
+        }
+    }
+
+    private func notchChanged() {
+        guard let burst = running else { return }
+        defer { observeNotch() }
+        let notches = burst.screens.map(Self.visibleRect)
+        guard notches != burst.notches else { return }
+        running?.notches = notches
+        // Same light, same moment in its animation: the new panels start `elapsed` seconds in.
+        let fresh = burst.screens.compactMap { makePanel(on: $0, look: burst.look, elapsed: Date().timeIntervalSince(burst.start)) }
+        fresh.forEach { $0.orderFrontRegardless() }
+        panels.forEach { $0.orderOut(nil) }
+        panels = fresh
+    }
+
     private func tearDown() {
+        running = nil
         teardownTask?.cancel()
         teardownTask = nil
         panels.forEach { $0.orderOut(nil) }
         panels = []
     }
 
-    private func makePanel(on screen: NSScreen, look: EdgeGlowLook) -> NSPanel? {
+    private func makePanel(on screen: NSScreen, look: EdgeGlowLook, elapsed: TimeInterval) -> NSPanel? {
         let frame = screen.frame
         let bounds = CGRect(origin: .zero, size: frame.size)
         let realOutline = screen.displayOutline
         let outline = realOutline ?? NSBezierPath(roundedRect: bounds, xRadius: Self.fallbackCornerRadius, yRadius: Self.fallbackCornerRadius)
         let physicalNotch = screen.notchSize
-        let closed = Self.visibleClosedNotch(on: screen, physical: physicalNotch)
-        let notch = closed?.size ?? physicalNotch
+        let visible = Self.visibleNotch(on: screen, physical: physicalNotch)
+        let notch = visible?.rect.size ?? physicalNotch
         let areas = look.settings.areas.resolved(hasNotch: screen.hasNotch && realOutline != nil)
         let runs = EdgeGlowArea.ordered.filter(areas.contains).compactMap { area in
-            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: closed, closedShape: Self.closedShape).map { (area, $0) }
+            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: visible?.rect, closedShape: visible?.shape ?? Self.closedShape).map { (area, $0) }
         }
         guard !runs.isEmpty else { return nil }
 
@@ -152,6 +222,8 @@ final class EdgeGlowController {
         let glow = CALayer()
         glow.frame = bounds
         glow.opacity = 0
+        // Layer time flows to every sublayer, mask and animation, so one offset resumes the whole burst part-way through.
+        if elapsed > 0 { glow.timeOffset = elapsed }
         for (area, halves) in runs {
             glow.addSublayer(painter.area(area, halves: halves))
         }
@@ -401,9 +473,11 @@ struct EdgeGlowPainter {
             return gradient
         case .notch:
             // Full strength around the notch, dying out along the menu bar past its corners.
-            let radius = notch.width / 2 + EdgeGlowGeometry.notchReach
+            // From the band's centre to its corner, so an open panel (tall, wide) is lit all round.
+            let reach = hypot(notch.width / 2, notch.height / 2)
+            let radius = reach + EdgeGlowGeometry.notchReach
             return radial(center: CGPoint(x: bounds.midX, y: bounds.maxY - notch.height / 2), radius: radius,
-                          alphas: [1, 1, 0], locations: [0, (notch.width / 2 + 6) / radius, 1])
+                          alphas: [1, 1, 0], locations: [0, (reach + 6) / radius, 1])
         default:
             guard look.still else { return nil }
             // Still has no pour to say where the light comes from, so it leans toward the notch instead.
