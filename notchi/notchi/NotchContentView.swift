@@ -850,6 +850,7 @@ struct NotchContentView: View {
                 .padding(.top, Self.expandedHeaderTopPadding * panelScale)
                 .padding(.horizontal, 8 * panelScale)
                 .environment(\.panelScale, panelScale)
+                .environment(\.onBand, true)
                 .frame(
                     width: NotchConstants.expandedPanelContentWidth * panelScale,
                     height: Self.expandedHeaderRowHeight * panelScale,
