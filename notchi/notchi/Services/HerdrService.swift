@@ -142,10 +142,11 @@ extension HerdrService {
         task: String,
         directory: URL,
         account: ClaudeAccount,
+        defaults: UserDefaults = .standard,
         onStep: @Sendable (DispatchStep) -> Void = { _ in }
     ) async throws {
+        guard !ClaudeAccountStore.excludedKeys(in: defaults).contains(account.key) else { throw DispatchError.accountExcluded }
         guard executablePath != nil else { throw DispatchError.herdrMissing }
-        guard !ClaudeAccountStore.excludedKeys().contains(account.key) else { throw DispatchError.accountExcluded }
         onStep(.tab)
         var create = ["tab", "create", "--cwd", directory.path, "--label", String(task.prefix(24)), "--no-focus"]
         if let configDir = configDirEnvironment(for: account.directory, home: FileManager.default.homeDirectoryForCurrentUser) {

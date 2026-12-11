@@ -15,16 +15,24 @@ final class DispatchTests: XCTestCase {
         XCTAssertEqual(offered.map(\.key), [personal.key])
     }
 
-    func testDispatchRefusesAnExcludedProfile() async {
+    func testDispatchRefusesAnExcludedProfile() async throws {
         let work = account("/tmp/nd-refuse/.claude", isDefault: true)
-        let defaults = UserDefaults.standard
-        let saved = defaults.stringArray(forKey: ClaudeAccountStore.excludedAccountsKey)
+        let suiteName = "DispatchTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         defaults.set([work.key], forKey: ClaudeAccountStore.excludedAccountsKey)
-        defer { defaults.set(saved, forKey: ClaudeAccountStore.excludedAccountsKey) }
         do {
-            try await HerdrService.dispatch(task: "x", directory: URL(fileURLWithPath: "/tmp"), account: work)
+            try await HerdrService.dispatch(
+                task: "x",
+                directory: URL(fileURLWithPath: "/tmp"),
+                account: work,
+                defaults: defaults
+            )
             XCTFail("dispatch ran under an excluded profile")
-        } catch {}
+        } catch DispatchError.accountExcluded {
+        } catch {
+            XCTFail("Expected accountExcluded, got \(error)")
+        }
     }
 
     func testProfilesWithoutNotchDeckAreNotOffered() {

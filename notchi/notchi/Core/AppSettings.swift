@@ -342,20 +342,28 @@ struct AppSettings {
     }
 
     static var nextBlockedShortcut: GlobalShortcut {
-        get { shortcut(forKey: nextBlockedShortcutKey, default: .defaultNextBlocked) }
-        set { setShortcut(newValue, forKey: nextBlockedShortcutKey) }
+        get { nextBlockedShortcut(in: .standard) }
+        set { setNextBlockedShortcut(newValue, in: .standard) }
     }
 
-    private static func shortcut(forKey key: String, default fallback: GlobalShortcut) -> GlobalShortcut {
-        guard let rawValue = UserDefaults.standard.string(forKey: key),
+    static func nextBlockedShortcut(in defaults: UserDefaults) -> GlobalShortcut {
+        shortcut(forKey: nextBlockedShortcutKey, default: .defaultNextBlocked, in: defaults)
+    }
+
+    static func setNextBlockedShortcut(_ shortcut: GlobalShortcut, in defaults: UserDefaults) {
+        setShortcut(shortcut, forKey: nextBlockedShortcutKey, in: defaults)
+    }
+
+    static func shortcut(forKey key: String, default fallback: GlobalShortcut, in defaults: UserDefaults = .standard) -> GlobalShortcut {
+        guard let rawValue = defaults.string(forKey: key),
               let shortcut = GlobalShortcut(rawValue: rawValue) else {
             return fallback
         }
         return shortcut
     }
 
-    private static func setShortcut(_ shortcut: GlobalShortcut, forKey key: String) {
-        UserDefaults.standard.set(shortcut.rawValue, forKey: key)
+    private static func setShortcut(_ shortcut: GlobalShortcut, forKey key: String, in defaults: UserDefaults = .standard) {
+        defaults.set(shortcut.rawValue, forKey: key)
     }
 
     static var lastUsedAgentProvider: AgentProvider {

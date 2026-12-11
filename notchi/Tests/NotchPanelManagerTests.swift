@@ -114,10 +114,6 @@ final class NotchPanelManagerTests: XCTestCase {
     }
 
     func testIdleNotchKeepsRingWhenOnlyANonLastUsedProviderHasUsage() async {
-        let saved = (AppSettings.isUsageEnabled, AppSettings.lastUsedAgentProvider)
-        defer { (AppSettings.isUsageEnabled, AppSettings.lastUsedAgentProvider) = saved }
-        AppSettings.isUsageEnabled = true
-        AppSettings.lastUsedAgentProvider = .claude
         let codex = CodexUsageService(dependencies: CodexUsageServiceDependencies(
             loadAuth: { .signedOut }, fetchAPIUsage: { _ in nil }, now: { Date() }
         ))
@@ -126,7 +122,7 @@ final class NotchPanelManagerTests: XCTestCase {
         // Explicit inputs only: the live Claude accounts, Devin and Antigravity stores can hold real usage in the test host.
         let window = UsageWindow.tightest(
             UsageWindow.all(claude: [ClaudeUsageService()], codex: codex, devin: nil, antigravity: nil),
-            preferring: AppSettings.lastUsedAgentProvider
+            preferring: .claude
         )
         XCTAssertEqual(window?.source, .provider(.codex))
         XCTAssertEqual(window?.percentage, 40)

@@ -5,6 +5,10 @@ extension AppSettings {
     static let controlTerminalTabsKey = "controlTerminalTabs"
 
     static var controlsTerminalTabs: Bool {
-        UserDefaults.standard.object(forKey: controlTerminalTabsKey) as? Bool ?? true
+        controlsTerminalTabs(in: .standard)
+    }
+
+    static func controlsTerminalTabs(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: controlTerminalTabsKey) as? Bool ?? true
     }
 }

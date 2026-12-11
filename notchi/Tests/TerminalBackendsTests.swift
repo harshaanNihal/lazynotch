@@ -502,9 +502,15 @@ final class TerminalBackendsTests: XCTestCase {
         XCTAssertNil(TerminalBackends.isItermSessionFocused(sessionId: "bad id", enabled: true, run: { _ in "true" }))
     }
 
-    func testTabControlSettingDefaultsOn() {
-        UserDefaults.standard.removeObject(forKey: AppSettings.controlTerminalTabsKey)
-        XCTAssertTrue(AppSettings.controlsTerminalTabs)
+    func testTabControlSettingDefaultsOn() throws {
+        let suiteName = "TerminalBackendsTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertTrue(AppSettings.controlsTerminalTabs(in: defaults))
+
+        defaults.set(false, forKey: AppSettings.controlTerminalTabsKey)
+        XCTAssertFalse(AppSettings.controlsTerminalTabs(in: defaults))
     }
 
     func testHookPayloadCarriesTabIds() throws {
