@@ -26,7 +26,7 @@ struct SessionRowView: View {
                         HStack(spacing: 6 * panelScale) {
                             // The name is what the eye scans for; the prompt it was given steps back.
                             Text(SessionStore.shared.displaySessionLabel(for: session))
-                                .panelFont(size: leads ? 16 : 12, weight: .semibold)
+                                .panelFont(size: 13, weight: .semibold)
                                 .foregroundColor(TerminalColors.primaryText)
                                 .lineLimit(1)
                                 .layoutPriority(1)
@@ -53,8 +53,7 @@ struct SessionRowView: View {
                                     .fixedSize()
                                 if let ask = needsYouAsk {
                                     Text(ask)
-                                        .panelMachineText()
-                                        .foregroundColor(PetMood.needsYou.inkColor)
+                                        .panelMachineText(ink: PetMood.needsYou.inkColor)
                                         .truncationMode(.tail)
                                         .lineLimit(leads ? 2 : 1)
                                 }
@@ -63,10 +62,10 @@ struct SessionRowView: View {
                             .accessibilityElement(children: .ignore)
                         } else if let preview = session.activityPreview {
                             Text(SetupState.abbreviatingHomeInText(preview))
-                                .panelMachineText()
+                                .modifier(PreviewType(isProse: session.activityPreviewIsProse))
                                 .foregroundColor(TerminalColors.dimmedText)
                                 .lineLimit(1)
-                                .truncationMode(.middle)
+                                .truncationMode(session.activityPreviewIsProse ? .tail : .middle)
                         }
                     }
 
@@ -79,22 +78,22 @@ struct SessionRowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(title)
             .accessibilityValue(mood == .needsYou ? needsYouCaption : mood.label)
             .accessibilityAction(named: String(localized: "Remove session"), onDelete)
 
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                Image(systemName: "xmark")
                     .panelFont(size: 11)
                     .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
-                    .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0.35)
+                    .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help(String(localized: "Remove session"))
-            .accessibilityLabel(String(localized: "Remove session"))
+            .buttonStyle(PressableButtonStyle())
+            .help(String(localized: "Dismiss from Notchfly (the agent keeps running)"))
+            .accessibilityLabel(String(localized: "Dismiss from Notchfly"))
             .onHover { isTrashHovered = $0 }
         }
         .padding(.horizontal, 8 * panelScale)
@@ -123,6 +122,15 @@ struct SessionRowView: View {
         let accounts = ClaudeAccountStore.shared
         guard session.provider == .claude, accounts.showsAccountBadges else { return nil }
         return accounts.account(forSessionDirectory: session.claudeConfigDirectory)
+    }
+}
+
+/// Tool descriptions are machine text; assistant prose is body-secondary.
+private struct PreviewType: ViewModifier {
+    let isProse: Bool
+
+    func body(content: Content) -> some View {
+        if isProse { content.panelFont(size: 12) } else { content.panelMachineText() }
     }
 }
 

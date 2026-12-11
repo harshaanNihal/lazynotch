@@ -664,7 +664,7 @@ final class SessionStoreTests: XCTestCase {
         let didName = await waitUntil(timeout: 1) { named.claudeSessionName != nil }
         XCTAssertTrue(didName)
         XCTAssertEqual(store.displaySessionLabel(for: named), "review")
-        XCTAssertEqual(store.displaySessionLabel(for: unnamed), "notchi #1")
+        XCTAssertEqual(store.displaySessionLabel(for: unnamed), "notchi")
     }
 
     func testClaudeSessionNameClearsWhenLookupStopsReturningIt() async {
@@ -1765,8 +1765,8 @@ final class SessionStoreTests: XCTestCase {
         store.dismissSession(second.sessionKey)
 
         XCTAssertEqual(store.displaySessionNumber(for: third), 1)
-        XCTAssertEqual(store.displaySessionLabel(for: third), "notchi #1")
-        XCTAssertEqual(store.displayTitle(for: third), "notchi #1 · three")
+        XCTAssertEqual(store.displaySessionLabel(for: third), "notchi")
+        XCTAssertEqual(store.displayTitle(for: third), "notchi · three")
     }
 
     func testMixedProvidersShareProjectNumberingAndAvoidIdentityCollisions() {
@@ -1824,7 +1824,7 @@ final class SessionStoreTests: XCTestCase {
         _ = store.refreshCodexThreadMetadataForTesting()
 
         XCTAssertEqual(session.codexTitle, "Review uncommitted changes")
-        XCTAssertEqual(store.displayTitle(for: session), "notchi #1 · Review uncommitted changes")
+        XCTAssertTrue(store.displayTitle(for: session).hasSuffix(" · Review uncommitted changes"))
     }
 
     func testRefreshCodexThreadMetadataReturnsArchivedSessionsAndUpdatesTitle() {

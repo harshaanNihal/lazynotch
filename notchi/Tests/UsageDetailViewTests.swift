@@ -48,6 +48,11 @@ final class UsageDetailViewTests: XCTestCase {
         XCTAssertTrue(view.codexHasData)
     }
 
+    func testStartTabSeedsAntigravityElseTheProvider() {
+        XCTAssertEqual(UsageDetailView.startTab(initial: .antigravity, defaultProvider: .claude), .antigravity)
+        XCTAssertEqual(UsageDetailView.startTab(initial: nil, defaultProvider: .codex), .provider(.codex))
+    }
+
     func testUnlimitedCreditsRowMarksStaleDataOnlyAfterFailedRefresh() async {
         let codex = CodexUsageService()
         codex.hasUnlimitedCredits = true

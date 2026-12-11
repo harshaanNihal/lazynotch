@@ -75,6 +75,7 @@ struct PrivacySettingsView: View {
     @State private var uninstallReport: UninstallReport?
     @State private var hookRemovalErrors: [String] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.panelScale) private var panelScale
 
     private var localServiceCount: Int {
         LocalServiceMonitor.shared.services.count
@@ -117,6 +118,7 @@ struct PrivacySettingsView: View {
                 )
             }
 
+            SettingsHint("Panel tabs with these reads on")
             SectionDeckPreview()
             clipboardRow
             readReceipt(showRewrite, String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
@@ -152,7 +154,7 @@ struct PrivacySettingsView: View {
 
             infoRow(
                 icon: "dot.radiowaves.left.and.right",
-                title: "Lists your listening localhost ports to suggest services, only while Local services is empty",
+                title: "Lists your listening localhost ports to suggest services",
                 value: "lsof"
             )
 
@@ -162,6 +164,7 @@ struct PrivacySettingsView: View {
 
             Color.clear.frame(height: SettingsLayout.sectionSpacing)
 
+            removeHooksSection
             uninstallSection
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: pendingQuotaConfirmation)
@@ -176,38 +179,13 @@ struct PrivacySettingsView: View {
 
     private var hooksSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 8) {
-                Label {
-                    Text("Adds hooks to")
-                        .panelFont(size: 12)
-                        .foregroundColor(TerminalColors.primaryText)
-                } icon: {
-                    Image(systemName: "link")
-                        .panelIcon(size: 12)
-                        .foregroundColor(TerminalColors.secondaryText)
-                }
-
-                Spacer()
-
-                if !installedHookPaths.isEmpty {
-                    PanelTextAction(title: "Remove all hooks", icon: "trash", role: .destructive) { showingRemoveHooksConfirmation.toggle() }
-                }
-            }
-
-            if showingRemoveHooksConfirmation, !installedHookPaths.isEmpty {
-                HookRemovalConfirmationCard(
-                    onConfirm: {
-                        showingRemoveHooksConfirmation = false
-                        removeAllHooks()
-                    },
-                    onCancel: { showingRemoveHooksConfirmation = false }
-                )
-            }
+            SettingsRowView(icon: "link", title: "Adds hooks to") { EmptyView() }
 
             if installedHookPaths.isEmpty {
                 Text("None")
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.dimmedText)
+                    .padding(.leading, titleInset)
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(installedHookPaths, id: \.self) { path in
@@ -217,6 +195,7 @@ struct PrivacySettingsView: View {
                             .truncationMode(.middle)
                     }
                 }
+                .padding(.leading, titleInset)
             }
 
             if !hookRemovalErrors.isEmpty {
@@ -229,56 +208,78 @@ struct PrivacySettingsView: View {
             }
         }
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
-        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: showingRemoveHooksConfirmation)
+    }
+
+    private var titleInset: CGFloat { SettingsRowView<EmptyView>.titleInset(panelScale: panelScale) }
+
+    /// Last on the page, above Uninstall: the loud action no longer opens an information page.
+    @ViewBuilder
+    private var removeHooksSection: some View {
+        if !installedHookPaths.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                PanelTextAction(title: "Remove all hooks", icon: "trash", role: .destructive) { showingRemoveHooksConfirmation.toggle() }
+                if showingRemoveHooksConfirmation {
+                    HookRemovalConfirmationCard(
+                        onConfirm: {
+                            showingRemoveHooksConfirmation = false
+                            removeAllHooks()
+                        },
+                        onCancel: { showingRemoveHooksConfirmation = false }
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: showingRemoveHooksConfirmation)
+        }
     }
 
     private var claudeUsageRow: some View {
-        SettingsToggleRow(icon: "key", title: "Reads your Claude Code login from the Keychain", showsStateText: true, isOn: isClaudeUsageEnabled, action: toggleClaudeUsage)
+        SettingsToggleRow(icon: "key", title: "Claude live quota", hint: "Reads your Claude Code login from the Keychain. Also under Connections › Live Claude quota.", isOn: isClaudeUsageEnabled, action: toggleClaudeUsage)
     }
 
     private var claudeAccountRow: some View {
-        SettingsToggleRow(icon: "person.crop.circle", title: "Show Claude account: asks Anthropic's profile endpoint who is signed in (only while this is on)", accessibilityLabel: "Show Claude account", showsStateText: true, isOn: showClaudeAccount, action: {
+        SettingsToggleRow(icon: "person.crop.circle", title: "Show Claude account", hint: "Asks Anthropic's profile endpoint who is signed in, only while on.", isOn: showClaudeAccount, action: {
             showClaudeAccount.toggle()
             ClaudeUsageServices.shared.setProfileShown(showClaudeAccount)
         })
     }
 
     private var codexUsageRow: some View {
-        SettingsToggleRow(icon: "gauge.with.dots.needle.33percent", title: "Reads your Codex login for ChatGPT quota", showsStateText: true, isOn: isCodexUsageEnabled, action: toggleCodexUsage)
+        SettingsToggleRow(icon: "gauge.with.dots.needle.33percent", title: "Codex live quota", hint: "Reads your Codex login for ChatGPT quota.", isOn: isCodexUsageEnabled, action: toggleCodexUsage)
     }
 
     private var clipboardRow: some View {
-        SettingsToggleRow(icon: "doc.on.clipboard", title: "Reads the clipboard every second (memory only, skips password managers). Turning it off hides the Rewrite section.", accessibilityLabel: "Reads the clipboard every second", showsStateText: true, isOn: showRewrite, action: toggleClipboard)
+        SettingsToggleRow(icon: "doc.on.clipboard", title: "Clipboard · Rewrite section", hint: "Reads the clipboard every second (memory only, skips password managers). Turning it off hides the Rewrite section.", isOn: showRewrite, action: toggleClipboard)
     }
 
     private var clipsRow: some View {
-        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Screens section.", accessibilityLabel: "Reads your screenshot folder", showsStateText: true, isOn: showClips, action: toggleClips)
+        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screenshots · Screens section", hint: "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Screens section.", isOn: showClips, action: toggleClips)
     }
 
     private var calendarRow: some View {
-        SettingsToggleRow(icon: "calendar", title: "Reads Calendar and Reminders. Turning it off hides the Day section.", showsStateText: true, isOn: showDay, action: { showDay.toggle() })
+        SettingsToggleRow(icon: "calendar", title: "Calendar · Day section", hint: "Reads Calendar and Reminders. Turning it off hides the Day section.", isOn: showDay, action: { showDay.toggle() })
     }
 
     private var processDiscoveryRow: some View {
-        SettingsToggleRow(icon: "eye", title: "Lists running agent processes on this Mac (names and folders only)", showsStateText: true, isOn: showHooklessAgents, action: {
+        SettingsToggleRow(icon: "eye", title: "Agent processes", hint: "Lists running agent processes on this Mac (names and folders only).", isOn: showHooklessAgents, action: {
             showHooklessAgents.toggle()
             SectionServices.hooklessChanged()
         })
     }
 
     private var hooklessAgentActivityRow: some View {
-        SettingsToggleRow(icon: "doc.text.magnifyingglass", title: "Shows what agents without hooks are doing (reads their last prompt and reply from their session files on this Mac)", showsStateText: true, isOn: readHooklessAgentActivity, action: {
+        SettingsToggleRow(icon: "doc.text.magnifyingglass", title: "Agent activity", hint: "Shows what agents without hooks are doing, from their last prompt and reply in session files on this Mac.", isOn: readHooklessAgentActivity, action: {
             readHooklessAgentActivity.toggle()
             ProcessDiscoveryService.shared.refreshForActivityOptInChange(enabled: readHooklessAgentActivity)
         })
     }
 
     private var terminalTabsRow: some View {
-        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab (asks for Automation permission once)", showsStateText: true, isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
+        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
     }
 
     private var agentToolsRow: some View {
-        SettingsToggleRow(icon: "wrench.and.screwdriver", title: "Lets agents add reminders and read today's agenda (any program running as you can use this)", showsStateText: true, isOn: agentToolsEnabled, action: { agentToolsEnabled.toggle() })
+        SettingsToggleRow(icon: "wrench.and.screwdriver", title: "Agent tools", hint: "Lets agents add reminders and read today's agenda. Any program running as you can use this.", isOn: agentToolsEnabled, action: { agentToolsEnabled.toggle() })
     }
 
     private func infoRow(icon: String, title: LocalizedStringKey, value: String) -> some View {
@@ -306,6 +307,7 @@ struct PrivacySettingsView: View {
             ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.secondaryText)
             ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
+            SettingsHint("Notchi and NotchDeck are Notchfly's older names; the folders keep them.")
         }
     }
 
@@ -361,7 +363,7 @@ struct PrivacySettingsView: View {
             Text(text)
                 .panelFont(size: 10, transform: { $0.monospacedDigit() })
                 .foregroundColor(TerminalColors.dimmedText)
-                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: SettingsLayout.scale))
+                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
                 .padding(.top, -SettingsLayout.sectionSpacing / 2)
         }
     }
@@ -412,7 +414,7 @@ struct PrivacySettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(report.succeeded ? "Notchfly data removed" : "Uninstall finished with errors")
                 .panelFont(size: 13, weight: .semibold)
-                .foregroundColor(report.succeeded ? NightPalette.glowInk : TerminalColors.red)
+                .foregroundColor(report.succeeded ? TerminalColors.primaryText : TerminalColors.red)
 
             if !report.removedItems.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {

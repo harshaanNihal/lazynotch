@@ -68,6 +68,8 @@ struct PanelTextActionLabel<Trailing: View>: View {
     var size: PanelTextActionSize = .regular
     var hover: PanelTextActionHover = .underline
     var machine = false
+    /// Set for text that must not run through Markdown or the string catalogue, such as an agent's option label.
+    var verbatim: String? = nil
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.panelScale) private var panelScale
@@ -88,12 +90,13 @@ struct PanelTextActionLabel<Trailing: View>: View {
         let lit = isHovered && isEnabled
         HStack(spacing: 6) {
             if let icon { Image(systemName: icon).panelIcon(size: size.points - 1, weight: .semibold) }
+            let text = verbatim.map { Text(verbatim: $0) } ?? Text(title)
             if size == .kicker {
-                Text(title).panelKicker()
+                text.panelKicker()
             } else if machine {
-                Text(title).panelMachineText()
+                text.panelMachineText()
             } else {
-                Text(title).panelFont(size: size.points, weight: .semibold)
+                text.panelFont(size: size.points, weight: .semibold)
             }
             trailing()
         }

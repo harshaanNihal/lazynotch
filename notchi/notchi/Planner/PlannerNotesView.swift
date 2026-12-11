@@ -43,24 +43,23 @@ struct PlannerNotesView: View {
                 onOpenReminder: store.openReminder,
                 onTicks: { ticks = $0 }
             )
-                .padding(6)
+                .padding(.horizontal, 1)
+                .padding(.vertical, 6 * panelScale)
                 .overlay(alignment: .topLeading) {
                     if notes.text.isEmpty {
-                        Text(store.remindersAccess == .granted
-                             ? "Jot something down. Press ⌘↩ to turn a line into a task."
-                             : "Jot something down.")
+                        Text("Jot something down.")
                             .panelFont(size: 13)
                             .foregroundColor(TerminalColors.dimmedText)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 6 * panelScale)
                             .allowsHitTesting(false)
                     }
                 }
                 .overlay(alignment: .topLeading) { doneTicks }
             footer
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 11)
-                .padding(.bottom, 6)
+                .padding(.horizontal, 6)
+                .padding(.bottom, 6 * panelScale)
         }
             .background(RoundedRectangle(cornerRadius: themedRadius(6)).fill(TerminalColors.subtleBackground))
     }
@@ -75,8 +74,18 @@ struct PlannerNotesView: View {
             notesErrorHint(failedHint)
         } else if (UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true),
                   DispatchBackend.current != nil {
-            notesHint(String(localized: "⇧⌘↩ sends this line to an agent"))
+            notesHint(hintText(canSend: true))
+        } else if store.remindersAccess == .granted {
+            notesHint(hintText(canSend: false))
         }
+    }
+
+    /// Both key hints live here so they stay visible once typing starts; each shows only when its feature is available.
+    private func hintText(canSend: Bool) -> String {
+        var parts: [String] = []
+        if store.remindersAccess == .granted { parts.append(String(localized: "⌘↩ makes a task")) }
+        if canSend { parts.append(String(localized: "⇧⌘↩ sends to an agent")) }
+        return parts.joined(separator: " · ")
     }
 
     private func notesErrorHint(_ text: String) -> some View {
@@ -112,7 +121,8 @@ struct PlannerNotesView: View {
                     .accessibilityLabel(String(localized: "\(tick.title) is done in Reminders"))
             }
         }
-        .padding(6)
+        .padding(.horizontal, 1)
+        .padding(.vertical, 6 * panelScale)
         .clipped()
         .allowsHitTesting(false)
         .animation(pop, value: ticks.map(\.id))

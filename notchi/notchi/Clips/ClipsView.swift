@@ -8,7 +8,23 @@ struct ClipsView: View {
     @FocusState private var focusedClipURL: URL?
     @State private var targets: [FlockMember] = []
     @AppStorage(AppSettings.clipsLayoutKey) private var layoutRaw = ClipsLayout.list.rawValue
+    @AppStorage(ClipsView.usedKey) private var hasUsedClips = false
     @Environment(\.panelScale) private var panelScale
+    @State private var lastHidden: Clip?
+    @State private var undoTask: Task<Void, Never>?
+
+    private func offerUndo(for clip: Clip) {
+        lastHidden = clip
+        undoTask?.cancel()
+        undoTask = Task {
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            lastHidden = nil
+        }
+    }
+
+    /// Set by the first copy or drag, after which the page stops explaining them.
+    fileprivate static let usedKey = "clipsHasCopiedOrDragged"
 
     private var layout: ClipsLayout {
         #if DEBUG
@@ -31,21 +47,35 @@ struct ClipsView: View {
             if store.clips.isEmpty {
                 emptyState
             } else {
+                if !hasUsedClips {
+                    Text("Click to copy · drag onto an agent or into a terminal")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.horizontal, 10 * panelScale)
+                }
                 ScrollView(showsIndicators: false) {
                     Group {
                         if layout == .grid {
                             LazyVGrid(
-                                columns: Array(repeating: GridItem(.flexible(), spacing: 8 * panelScale, alignment: .top), count: 3),
+                                columns: Array(repeating: GridItem(.flexible(), spacing: 12 * panelScale, alignment: .top), count: 3),
                                 alignment: .leading,
                                 spacing: 12 * panelScale
                             ) { clipRows }
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, 10 * panelScale)
                         } else {
                             LazyVStack(alignment: .leading, spacing: 0) { clipRows }
                         }
                     }
                     .padding(.bottom, 4 * panelScale)
                 }
+                // The last row dissolves at the scroll edge instead of being sliced flat.
+                .mask(
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 16 * panelScale)
+                    }
+                )
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -71,8 +101,37 @@ struct ClipsView: View {
         }
     }
 
+    /// Today's captures run straight on from the headline; each earlier day gets its own kicker.
     private var clipRows: some View {
-        ForEach(store.clips) { clip in
+        ForEach(Self.days(of: store.clips), id: \.day) { group in
+            Section {
+                clipTiles(group.clips)
+            } header: {
+                if !Calendar.current.isDateInToday(group.day) {
+                    PanelKickerLine(
+                        head: group.day.formatted(.dateTime.weekday(.wide)),
+                        detail: " · " + group.day.formatted(.dateTime.day().month(.abbreviated))
+                    )
+                    .padding(.horizontal, 10 * panelScale)
+                    .padding(.top, 4 * panelScale)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    /// Newest first, split where the calendar day changes.
+    static func days(of clips: [Clip]) -> [(day: Date, clips: [Clip])] {
+        var groups: [(day: Date, clips: [Clip])] = []
+        for clip in clips {
+            let day = Calendar.current.startOfDay(for: clip.createdAt)
+            if groups.last?.day == day { groups[groups.count - 1].clips.append(clip) } else { groups.append((day, [clip])) }
+        }
+        return groups
+    }
+
+    private func clipTiles(_ clips: [Clip]) -> some View {
+        ForEach(clips) { clip in
             ClipRow(
                 clip: clip,
                 layout: layout,
@@ -88,6 +147,7 @@ struct ClipsView: View {
                 },
                 onRemove: {
                     store.hide(clip)
+                    offerUndo(for: clip)
                 }
             )
             .focused($focusedClipURL, equals: clip.url)
@@ -96,11 +156,19 @@ struct ClipsView: View {
 
     /// The headline names the page's state; the layout switch sits right of it. Only the minute tick re-renders the headline.
     private var masthead: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .lastTextBaseline) {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date)))
             }
             Spacer(minLength: 0)
+            if let clip = lastHidden {
+                PanelTextAction(title: "Undo", role: .quiet, size: .small) {
+                    store.unhide(clip)
+                    lastHidden = nil
+                    undoTask?.cancel()
+                }
+                .padding(.trailing, 8 * panelScale)
+            }
             if !store.clips.isEmpty {
                 QuietTabs(
                     items: [
@@ -113,7 +181,7 @@ struct ClipsView: View {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10 * panelScale)
     }
 
     private var emptyState: some View {
@@ -125,12 +193,39 @@ struct ClipsView: View {
         }
         .panelFont(size: 12)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10 * panelScale)
     }
 }
 
 enum ClipThumbnailCache {
     static let images = NSCache<NSURL, NSImage>()
+    /// Mean luminance per capture, worked out once when its thumbnail arrives.
+    static let luminance = NSCache<NSURL, NSNumber>()
+
+    /// Below this a capture is dark enough that the ground veil would blend it into the panel.
+    static let darkThreshold = 0.2
+
+    /// Mean Rec. 709 luminance, 0...1, from the image shrunk to 8 by 8.
+    static func meanLuminance(of image: NSImage) -> Double {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 1 }
+        let side = 8
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drew = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard drew else { return 1 }
+        var total = 0.0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            total += 0.2126 * Double(pixels[index]) + 0.7152 * Double(pixels[index + 1]) + 0.0722 * Double(pixels[index + 2])
+        }
+        return total / Double(side * side) / 255
+    }
 }
 
 private struct ClipRow: View {
@@ -148,8 +243,11 @@ private struct ClipRow: View {
     let onQuickLook: () -> Void
     let onRemove: () -> Void
 
+    @AppStorage(ClipsView.usedKey) private var hasUsedClips = false
     @State private var thumbnail: NSImage?
     @State private var isCopied = false
+    @State private var feedback = ""
+    @State private var isDark = false
     @State private var isHovered = false
     @State private var copyResetTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
@@ -172,10 +270,13 @@ private struct ClipRow: View {
     /// The age ticks once a minute inside this line alone, so the rest of the row stays still.
     private var kicker: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
-            PanelKickerLine(
-                head: weekday,
-                detail: " · \(time) · \(ClipStore.relativeTime(from: clip.createdAt, to: context.date))"
-            )
+            let age = ClipStore.relativeTime(from: clip.createdAt, to: context.date)
+            // Today's captures sit under a headline that already says "today", so the weekday is dropped.
+            if Calendar.current.isDateInToday(clip.createdAt) {
+                PanelKickerLine(head: time, detail: " · \(age)")
+            } else {
+                PanelKickerLine(head: weekday, detail: " · \(time) · \(age)")
+            }
         }
     }
 
@@ -199,6 +300,7 @@ private struct ClipRow: View {
             .focusable()
             .onKeyPress(.return) { copyFile(); return .handled }
             .onKeyPress(.space) { onQuickLook(); return .handled }
+            .onKeyPress(.delete) { onRemove(); return .handled }
             .contextMenu {
                 if !targets.isEmpty {
                     Menu(String(localized: "Send to agent")) { sendButtons }
@@ -218,7 +320,7 @@ private struct ClipRow: View {
             .accessibilityAction(named: String(localized: "Hide from Screens"), onRemove)
             .accessibilityActions {
                 ForEach(targets) { member in
-                    Button(String(localized: "Send to \(member.title)")) { _ = ScreenHandoff.give(clip.url, to: member) }
+                    Button(String(localized: "Send to \(member.title)")) { send(to: member) }
                 }
             }
             .task(id: clip.url) { await loadThumbnail() }
@@ -247,18 +349,16 @@ private struct ClipRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 8 * panelScale)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10 * panelScale)
     }
 
-    /// Two to a row: the picture and its time, nothing else. The actions take their line's space but show only while the tile is active.
+    /// Three to a row: the picture and its time; the actions take the time's line while the tile is active.
     private var gridTile: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             preview
-            kicker
-            actions
-                .opacity(isActive ? 1 : 0)
-                .allowsHitTesting(isActive)
-                .animation(motion, value: isActive)
+            ZStack(alignment: .leading) {
+                if isActive { actions } else { kicker }
+            }
         }
     }
 
@@ -275,20 +375,22 @@ private struct ClipRow: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
             }
-            PanelTextAction(title: "Copy", role: .quiet, size: .small, action: copyFile)
+            // In the grid a click on the picture already copies, and the pair would nearly fill a column.
+            if layout == .list { PanelTextAction(title: "Copy", role: .quiet, size: .small, action: copyFile) }
         }
     }
 
     @ViewBuilder
     private var sendButtons: some View {
         ForEach(targets) { member in
-            Button(member.title) { _ = ScreenHandoff.give(clip.url, to: member) }
+            Button(member.title) { send(to: member) }
         }
     }
 
     private func loadThumbnail() async {
         if let cached = ClipThumbnailCache.images.object(forKey: clip.url as NSURL) {
             thumbnail = cached
+            isDark = ClipThumbnailCache.luminance.object(forKey: clip.url as NSURL).map { $0.doubleValue < ClipThumbnailCache.darkThreshold } ?? false
             return
         }
         let request = QLThumbnailGenerator.Request(
@@ -300,6 +402,9 @@ private struct ClipRow: View {
         let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
         guard !Task.isCancelled, let image = representation?.nsImage else { return }
         ClipThumbnailCache.images.setObject(image, forKey: clip.url as NSURL)
+        let mean = ClipThumbnailCache.meanLuminance(of: image)
+        ClipThumbnailCache.luminance.setObject(NSNumber(value: mean), forKey: clip.url as NSURL)
+        isDark = mean < ClipThumbnailCache.darkThreshold
         withAnimation(motion) { thumbnail = image }
     }
 
@@ -323,7 +428,7 @@ private struct ClipRow: View {
             }
             // On dark themes, rest under a ground veil so a white capture can't outshine the panel; hover lifts it.
             .overlay {
-                if thumbnail != nil, ThemeStore.shared.resolved.colorScheme != .light {
+                if thumbnail != nil, !isDark, ThemeStore.shared.resolved.colorScheme != .light {
                     NightPalette.ground.opacity(isActive ? 0 : 0.12)
                         .animation(motion, value: isActive)
                         .allowsHitTesting(false)
@@ -331,7 +436,7 @@ private struct ClipRow: View {
             }
             .overlay {
                 if isFocused {
-                    shape.strokeBorder(TerminalColors.secondaryText, lineWidth: 1)
+                    shape.strokeBorder(TerminalColors.secondaryText, lineWidth: 2)
                         .allowsHitTesting(false)
                 }
             }
@@ -339,8 +444,10 @@ private struct ClipRow: View {
                 if isCopied {
                     ZStack {
                         NightPalette.ground.opacity(0.9)
-                        Text("Copied")
+                        Text(verbatim: feedback)
                             .panelFont(size: 11, weight: .semibold)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 6)
                             .foregroundColor(TerminalColors.primaryText)
                     }
                     .transition(.opacity)
@@ -354,7 +461,8 @@ private struct ClipRow: View {
             .onTapGesture(perform: copyFile)
             .help(String(localized: "Click to copy · drag onto an agent or into a terminal") + "\n" + clip.name)
             .onDrag {
-                NSItemProvider(object: clip.url as NSURL)
+                hasUsedClips = true
+                return NSItemProvider(object: clip.url as NSURL)
             }
     }
 
@@ -362,6 +470,7 @@ private struct ClipRow: View {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.writeObjects([clip.url as NSURL])
+        hasUsedClips = true
         showCopiedFeedback()
     }
 
@@ -372,7 +481,16 @@ private struct ClipRow: View {
         showCopiedFeedback()
     }
 
-    private func showCopiedFeedback() {
+    private func send(to member: FlockMember) {
+        let message = ScreenHandoff.give(clip.url, to: member)
+            ? String(localized: "Sent to \(member.title)")
+            : String(localized: "Couldn't send")
+        AccessibilityNotification.Announcement(message).post()
+        showCopiedFeedback(message)
+    }
+
+    private func showCopiedFeedback(_ message: String = String(localized: "Copied")) {
+        feedback = message
         copyResetTask?.cancel()
         withAnimation(motion) {
             isCopied = true

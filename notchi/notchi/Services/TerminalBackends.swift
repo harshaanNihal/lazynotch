@@ -430,39 +430,45 @@ nonisolated enum TerminalBackends {
         }
     }
 
-    static func reply(to target: TerminalTarget, text: String) {
+    /// Types `text` into the agent's pane. Returns whether the backend took it; false for a failed or unsupported send.
+    static func send(to target: TerminalTarget, text: String) async -> Bool {
         switch target {
         case .herdr(let paneId):
-            guard let sanitized = sanitizeReplyText(text) else { return }
-            Task { @MainActor in
-                HerdrService.shared.prompt(paneId: paneId, text: sanitized)
-            }
+            guard let sanitized = sanitizeReplyText(text) else { return false }
+            return await HerdrService.shared.prompt(paneId: paneId, text: sanitized)
 
         case .tmux(let socket, let pane):
-            guard let commands = tmuxReplyCommands(socket: socket, pane: pane, text: text) else { return }
-            Task.detached(priority: .userInitiated) {
-                guard let tmuxPath = resolveExecutable(named: "tmux") else { return }
+            guard let commands = tmuxReplyCommands(socket: socket, pane: pane, text: text) else { return false }
+            return await Task.detached(priority: .userInitiated) {
+                guard let tmuxPath = resolveExecutable(named: "tmux") else { return false }
                 let env = cleanEnvironment()
                 for args in commands {
                     guard let result = runProcessWithStatus(executablePath: tmuxPath, arguments: args, environment: env),
-                          result.status == 0 else { return }
+                          result.status == 0 else { return false }
                 }
-            }
+                return true
+            }.value
 
         case .wezterm(let socket, let pane):
-            guard let commands = weztermReplyCommands(pane: pane, text: text) else { return }
-            Task.detached(priority: .userInitiated) {
-                guard let weztermPath = resolveExecutable(named: "wezterm", extraPaths: weztermExtraPaths) else { return }
+            guard let commands = weztermReplyCommands(pane: pane, text: text) else { return false }
+            return await Task.detached(priority: .userInitiated) {
+                guard let weztermPath = resolveExecutable(named: "wezterm", extraPaths: weztermExtraPaths) else { return false }
                 let env = weztermEnvironment(socket: socket)
                 for args in commands {
                     guard let result = runProcessWithStatus(executablePath: weztermPath, arguments: args, environment: env),
-                          result.status == 0 else { return }
+                          result.status == 0 else { return false }
                 }
-            }
+                return true
+            }.value
 
         case .kitty, .iterm, .appleTerminal, .appOnly:
-            break
+            return false
         }
+    }
+
+    /// Fire-and-forget form of `send`, for callers with no field to keep.
+    static func reply(to target: TerminalTarget, text: String) {
+        Task { _ = await send(to: target, text: text) }
     }
 
     @MainActor

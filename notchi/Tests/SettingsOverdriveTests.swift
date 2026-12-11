@@ -83,6 +83,8 @@ final class SettingsOverdriveTests: XCTestCase {
         ])
         XCTAssertEqual(ListeningPorts.parse(output, limit: 1).map(\.port), [5173])
         XCTAssertEqual(ListeningPort(port: 3000, command: "node").url.absoluteString, "http://localhost:3000")
+        XCTAssertTrue(ListeningPorts.isDesktopApp("Cursor Helper"))
+        XCTAssertFalse(ListeningPorts.isDesktopApp("node"))
     }
 
     // MARK: G4-AP-1 Decision strip

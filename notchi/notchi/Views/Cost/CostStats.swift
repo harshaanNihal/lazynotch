@@ -37,6 +37,9 @@ extension CostDashboardView {
         }
     }
 
+    /// The window stat's title starts with this, so the view can keep its duration lowercase.
+    static let lastPrefix = String(localized: "Last ")
+
     static func statItems(
         _ r: DailyCostReport,
         selected: DailyCostReport.DayEntry?,
@@ -48,23 +51,19 @@ extension CostDashboardView {
         switch range {
         case .last30, .last7, .last90:
             let df = formatter("MMMd", calendar: calendar)
-            let windowTitle = switch range {
-            case .last7: String(localized: "7 days")
-            case .last90: String(localized: "90 days")
-            default: String(localized: "30 days")
-            }
+            let windowTitle = lastPrefix + periodLabel(range: range, now: now, calendar: calendar)
             let selectedTokens = CostStatFormatter.tokens(selected?.totalTokens ?? r.todayTokens)
             let windowTokens = CostStatFormatter.tokens(r.windowTokens)
             return [
                 (
                     selected.map { df.string(from: $0.date) } ?? String(localized: "Today"),
-                    tokenOnly ? selectedTokens : CostStatFormatter.usd(selected?.costUSD ?? r.todayCostUSD),
-                    tokenOnly ? apiEstimate(selected?.costUSD ?? r.todayCostUSD) : String(localized: "\(selectedTokens) tokens · at API prices")
+                    tokenOnly ? selectedTokens : "≈ " + CostStatFormatter.usdStat(selected?.costUSD ?? r.todayCostUSD),
+                    tokenOnly ? apiEstimate(selected?.costUSD ?? r.todayCostUSD) : String(localized: "\(selectedTokens) tokens")
                 ),
                 (
                     windowTitle,
-                    tokenOnly ? windowTokens : CostStatFormatter.usd(r.windowCostUSD),
-                    tokenOnly ? apiEstimate(r.windowCostUSD) : String(localized: "\(windowTokens) tokens · at API prices")
+                    tokenOnly ? windowTokens : "≈ " + CostStatFormatter.usdStat(r.windowCostUSD),
+                    tokenOnly ? apiEstimate(r.windowCostUSD) : String(localized: "\(windowTokens) tokens")
                 ),
                 (
                     String(localized: "Top model"),
@@ -78,7 +77,7 @@ extension CostDashboardView {
                     ? formatter("yyyyMMM", calendar: calendar).string(from: selected.date)
                     : formatter("MMMd", calendar: calendar).string(from: selected.date)
                 let items: [(title: String, value: String, subtitle: String?)] = [
-                    (label, CostStatFormatter.usd(selected.costUSD), nil),
+                    (label, "≈ " + CostStatFormatter.usdStat(selected.costUSD), nil),
                     (String(localized: "Tokens"), CostStatFormatter.tokens(selected.totalTokens), nil),
                     (
                         String(localized: "Top model"),
@@ -101,7 +100,7 @@ extension CostDashboardView {
                 title = periodLabel(range: range, now: now, calendar: calendar)
             }
             let items: [(title: String, value: String, subtitle: String?)] = [
-                (title, CostStatFormatter.usd(r.windowCostUSD), nil),
+                (title, "≈ " + CostStatFormatter.usdStat(r.windowCostUSD), nil),
                 (String(localized: "Tokens"), CostStatFormatter.tokens(r.windowTokens), nil),
                 (
                     String(localized: "Top model"),
@@ -115,7 +114,7 @@ extension CostDashboardView {
 
     /// A token-based provider's subtitle: what the tokens would cost at API prices, never presented as spend.
     static func apiEstimate(_ usd: Double) -> String {
-        String(localized: "≈ \(CostStatFormatter.usd(usd)) at API prices")
+        String(localized: "≈ \(CostStatFormatter.usdStat(usd)) at API prices")
     }
 
     private static let modelSizingReference = "Opus 4.8"

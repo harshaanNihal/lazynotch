@@ -181,7 +181,7 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(AppSettings.costRange(in: defaults), .month(offset: 0))
 
         AppSettings.setCostRange(.year(offset: -1), in: defaults)
-        XCTAssertEqual(AppSettings.costRange(in: defaults), .year(offset: 0))
+        XCTAssertEqual(AppSettings.costRange(in: defaults), .allTime, "Year has no tab, so it opens on All time")
 
         AppSettings.setCostRange(.allTime, in: defaults)
         XCTAssertEqual(AppSettings.costRange(in: defaults), .allTime)
@@ -201,9 +201,9 @@ final class CostRangeTests: XCTestCase {
         let stats30 = CostDashboardView.statItems(report30, selected: nil, range: .last30, now: now, calendar: utcCalendar)
         XCTAssertEqual(stats30.count, 3)
         XCTAssertEqual(stats30[0].title, String(localized: "Today"))
-        XCTAssertEqual(stats30[0].subtitle, String(localized: "1K tokens · at API prices"))
-        XCTAssertEqual(stats30[1].title, String(localized: "30 days"))
-        XCTAssertEqual(stats30[1].subtitle, String(localized: "1K tokens · at API prices"))
+        XCTAssertEqual(stats30[0].subtitle, String(localized: "1K tokens"))
+        XCTAssertEqual(stats30[1].title, CostDashboardView.lastPrefix + "30d")
+        XCTAssertEqual(stats30[1].subtitle, String(localized: "1K tokens"))
         XCTAssertEqual(stats30[2].title, String(localized: "Top model"))
 
         let report7 = DailyCostReport.make(
@@ -212,8 +212,8 @@ final class CostRangeTests: XCTestCase {
         let hovered = report7.entries.last
         let stats7 = CostDashboardView.statItems(report7, selected: hovered, range: .last7, now: now, calendar: utcCalendar)
         XCTAssertEqual(stats7.count, 3)
-        XCTAssertEqual(stats7[1].title, String(localized: "7 days"))
-        XCTAssertEqual(stats7[0].subtitle, String(localized: "1K tokens · at API prices"))
+        XCTAssertEqual(stats7[1].title, CostDashboardView.lastPrefix + "7d")
+        XCTAssertEqual(stats7[0].subtitle, String(localized: "1K tokens"))
 
         let reportMonth = DailyCostReport.make(
             provider: .claude, buckets: buckets, range: .month(offset: -1), now: now, calendar: utcCalendar
@@ -348,6 +348,11 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(calendar.dateComponents([.day], from: bounds.start, to: bounds.end).day, 89)
         XCTAssertEqual(CostRange.last90.granularity, .day)
         XCTAssertTrue(CostRange.last90.showsToday)
-        XCTAssertEqual(CostRange(kindRawValue: "last90"), .last90)
+    }
+
+    func testSavedRangesWithoutATabOpenOnTheNearestShownTab() {
+        XCTAssertEqual(CostRange(kindRawValue: "last90"), .last30)
+        XCTAssertEqual(CostRange(kindRawValue: "year"), .allTime)
+        XCTAssertEqual(CostRange(kindRawValue: "month"), .month(offset: 0))
     }
 }

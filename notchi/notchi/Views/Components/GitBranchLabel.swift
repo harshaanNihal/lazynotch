@@ -28,7 +28,7 @@ struct GitBranchLabel: View {
             HStack(spacing: 3) {
                 (showsCopyConfirmation
                     ? Image(systemName: "checkmark")
-                    : Image("GitBranch"))
+                    : Image(systemName: "arrow.triangle.branch"))
                     .renderingMode(.template)
                     .resizable()
                     .aspectRatio(contentMode: .fit)

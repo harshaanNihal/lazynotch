@@ -21,7 +21,7 @@ enum MonogramLabel {
 /// One creature in the flock: a hooked session or an agent seen only through Herdr.
 struct FlockMember: Identifiable {
     let id: String
-    let title: String
+    var title: String
     let mood: PetMood
     let startedAt: Date?
     /// When a needs-you session began waiting; nil for agents seen only through Herdr or a process scan.

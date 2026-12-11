@@ -146,7 +146,7 @@ struct AgentHoursView: View {
             return AgentHoursReport.peakText(peak, calendar: calendar)
         }
         return report.hasMissingTranscriptHistory
-            ? String(localized: "No turn logs")
+            ? String(localized: "No history yet")
             : String(localized: "No activity")
     }
 
@@ -180,11 +180,9 @@ struct AgentHoursView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: totalGridHeight)
-            .overlay {
+            .overlay(alignment: .bottom) {
                 if gridFocused {
-                    RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
-                        .strokeBorder(NightPalette.ink.opacity(0.45), lineWidth: 1)
-                        .allowsHitTesting(false)
+                    Capsule().fill(NightPalette.ink).frame(height: 2).allowsHitTesting(false)
                 }
             }
             .contentShape(Rectangle())
@@ -278,8 +276,7 @@ struct AgentHoursView: View {
                 ForEach(Self.axisHours, id: \.self) { hour in
                     let x = leadingOffset + (CGFloat(hour) + 0.5) * colWidth
                     Text(String(format: "%02d", hour))
-                        .panelFont(size: 10) { $0.monospacedDigit() }
-                        .foregroundColor(TerminalColors.dimmedText)
+                        .panelAxisLabel()
                         .fixedSize()
                         .position(x: x, y: geo.size.height / 2)
                 }

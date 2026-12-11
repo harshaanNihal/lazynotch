@@ -48,9 +48,9 @@ struct CodexHookSetupView: View {
 
             HStack(spacing: 12 * panelScale) {
                 if setup?.readiness != .approved, let command = setup?.launchCommand {
-                    PanelTextAction(title: "Open in Terminal", action: openTerminal)
+                    PanelTextAction(title: "Open in Terminal", role: .alive, action: openTerminal)
                         .disabled(isLaunching)
-                    PanelTextAction(title: copied ? "Copied" : "Copy command") {
+                    PanelTextAction(title: copied ? "Copied" : "Copy command", role: .quiet) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = true
@@ -61,7 +61,7 @@ struct CodexHookSetupView: View {
                     }
                 }
 
-                PanelTextAction(title: isChecking ? "Checking…" : "Check again", action: recheck)
+                PanelTextAction(title: isChecking ? "Checking…" : "Check again", role: .quiet, action: recheck)
                     .disabled(isChecking)
             }
 

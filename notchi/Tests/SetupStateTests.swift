@@ -27,7 +27,7 @@ final class SetupStateTests: XCTestCase {
 
         XCTAssertTrue(shouldShow)
         XCTAssertFalse(defaults.bool(forKey: AppSettings.setupCompletedKey))
-        XCTAssertFalse(defaults.bool(forKey: AppSettings.showDaySectionKey))
+        XCTAssertTrue(defaults.bool(forKey: AppSettings.showDaySectionKey))
         XCTAssertFalse(defaults.bool(forKey: AppSettings.showRewriteSectionKey))
         XCTAssertFalse(defaults.bool(forKey: AppSettings.showDispatchSectionKey))
         XCTAssertFalse(SetupState.shouldInstallHooksAtLaunch(in: defaults))

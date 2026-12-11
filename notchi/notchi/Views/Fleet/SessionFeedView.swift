@@ -105,12 +105,6 @@ struct SessionFeedView: View {
                                         .id(item.id)
                                 }
                             }
-
-                            let questions = session.pendingQuestions
-                            if !questions.isEmpty {
-                                questionCard(questions)
-                                waitingFooter
-                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         // Nearer than the strip's pop, so the card and its answer row move on select.
@@ -141,9 +135,7 @@ struct SessionFeedView: View {
                         }
                     }
                     .onAppear {
-                        if !session.pendingQuestions.isEmpty {
-                            scrollToQuestionPrompt(proxy: proxy)
-                        } else if let lastItem = activityItems.last {
+                        if let lastItem = activityItems.last {
                             proxy.scrollTo(lastItem.id, anchor: .bottom)
                         }
                     }
@@ -154,11 +146,17 @@ struct SessionFeedView: View {
                             }
                         }
                     }
-                    .onChange(of: session.pendingQuestions.count) { _, count in
-                        if count > 0 {
-                            scrollToQuestionPrompt(proxy: proxy)
-                        }
+                }
+
+                // Pinned below the feed, outside its edge fade: a request is never masked.
+                let questions = session.pendingQuestions
+                if !questions.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        questionCard(questions)
+                        waitingFooter
                     }
+                    // Nearer than the strip's pop, so the card and its answer row move on select.
+                    .animation(answerAnimation, value: sentAnswers)
                 }
             }
             .transition(.opacity)
@@ -201,9 +199,9 @@ struct SessionFeedView: View {
             onSubmitAnswers: submitAnswers,
             onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
                 ? { TerminalJumpService.shared.jump(to: session) }
-                : nil
+                : nil,
+            onOpenTerminal: { TerminalJumpService.shared.jump(to: session) }
         )
-        .id("question-prompt")
     }
 
     private var waitingIds: [String] {
@@ -249,15 +247,6 @@ struct SessionFeedView: View {
             }
         }
     }
-
-    private func scrollToQuestionPrompt(proxy: ScrollViewProxy) {
-        Task { @MainActor in
-            await Task.yield()
-            withAnimation(motionOff ? nil : .easeOut(duration: 0.2)) {
-                proxy.scrollTo("question-prompt", anchor: .bottom)
-            }
-        }
-    }
 }
 
 private struct SessionFeedHeader: View {
@@ -285,9 +274,16 @@ private struct SessionFeedHeader: View {
             let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
             let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
             let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
-            PanelKickerLine(head: [session.provider.displayName, session.projectName].joined(separator: " · "), detail: " · " + shown)
+            PanelKickerLine(head: kickerHead, detail: " · " + shown)
                 .lineLimit(1)
         }
+    }
+
+    /// The headline already names the project; a custom session name that doesn't contain it keeps the project in the kicker.
+    private var kickerHead: String {
+        let label = sessionStore.displaySessionLabel(for: session)
+        guard !label.localizedCaseInsensitiveContains(session.projectName) else { return session.provider.displayName }
+        return [session.provider.displayName, session.projectName].joined(separator: " · ")
     }
 
     private var meta: some View {
@@ -344,14 +340,15 @@ private struct SessionFeedHeader: View {
 
             if session.provider == .claude, session.task == .idle, !session.isProcessing {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date) {
+                    // Only the last minute matters: before that the cache is plainly fine.
+                    if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date), seconds < 60 {
                         let mins = seconds / 60
                         let secs = seconds % 60
-                        Text(String(localized: "cache warm \(mins):\(String(format: "%02d", secs))"))
+                        Text(String(localized: "Cache cools in \(mins):\(String(format: "%02d", secs))"))
                             .panelFont(size: 10, weight: .medium, transform: { $0.monospacedDigit() })
-                            .foregroundColor(seconds < 60 ? NightPalette.glowInk : TerminalColors.secondaryText)
+                            .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
-                            .accessibilityLabel(Text("Prompt cache warm \(mins) minutes \(secs) seconds"))
+                            .accessibilityLabel(Text("Prompt cache cools in \(mins) minutes \(secs) seconds"))
                     }
                 }
             }

@@ -59,6 +59,7 @@ struct AskView: View {
         .onChange(of: store.focusRequest, focusInstruction)
         .onChange(of: store.instruction) {
             store.commandNote = nil
+            if showRewrite, !isAgentLine { store.absorbPastedSource() }
             if canDispatch { store.switchToAgentModeIfPrefixed() }
         }
     }
@@ -70,17 +71,18 @@ struct AskView: View {
             if isAgentLine {
                 DispatchControls()
                     .padding(.top, 4 * panelScale)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 10 * panelScale)
             } else if let note = store.commandNote {
                 Text(note)
                     .panelFont(size: 10)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 10 * panelScale)
             } else {
                 CommandHint(text: RewriteCommand.hint(canDispatch: canDispatch))
-                    .padding(.horizontal, 6)
+                    .help(RewriteCommand.usage(canDispatch: canDispatch))
+                    .padding(.horizontal, 10 * panelScale)
             }
         }
     }
@@ -89,7 +91,7 @@ struct AskView: View {
 
     /// The page names what it is doing; the two modes are quiet text options beside it.
     private var masthead: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .lastTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
                 PanelHeadline(isAgentLine ? String(localized: "Dispatch an agent") : String(localized: "Rewrite the clipboard"))
             }
@@ -97,8 +99,8 @@ struct AskView: View {
             if canDispatch, showRewrite {
                 QuietTabs(
                     items: [
-                        QuietTabItem(id: false, title: String(localized: "Rewrite")),
-                        QuietTabItem(id: true, title: String(localized: "Dispatch")),
+                        QuietTabItem(id: false, title: String(localized: "Text")),
+                        QuietTabItem(id: true, title: String(localized: "Agent")),
                     ],
                     selection: Binding(get: { isAgentLine }, set: setAgentMode),
                     size: .compact
@@ -106,7 +108,7 @@ struct AskView: View {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10 * panelScale)
     }
 
     /// Keeps a typed request as a chip. The flight is skipped when Reduce Motion or Still is on.
@@ -201,24 +203,18 @@ struct AskView: View {
                 .onSubmit(isAgentLine ? dispatch.send : store.runCustom)
 
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 8 * panelScale)
         .padding(.vertical, 6 * panelScale)
+        .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
+        // The well reaches 8pt past the text edge, so the text still lands on the page's grid line.
+        .padding(.horizontal, 2 * panelScale)
     }
 
-    /// `> agent` in the alive ink, leading the line in agent mode; clicking it goes back to Rewrite.
-    @ViewBuilder
+    /// `> agent` in the alive ink, leading the line in agent mode. Plain text: the Rewrite/Dispatch switch is the one control.
     private var agentToken: some View {
-        let token = Text(verbatim: "> agent")
+        Text(verbatim: "> agent")
             .panelFont(size: 12, weight: .medium)
             .foregroundColor(NightPalette.glowInk)
-        if showRewrite {
-            Button { setAgentMode(false) } label: { token.widenHitArea(h: 4, v: 4) }
-                .buttonStyle(PressableButtonStyle())
-                .help(String(localized: "Back to Rewrite"))
-                .accessibilityLabel(String(localized: "Back to Rewrite"))
-        } else {
-            token
-        }
     }
 
     private func setAgentMode(_ on: Bool) {
@@ -235,29 +231,38 @@ private struct AskSourceCard: View {
     let store: AskStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var sourceDetail: String {
+        let count = store.sourceText.count
+        if store.sourceFullLength > count {
+            return " · " + String(localized: "\(count.formatted()) of \(store.sourceFullLength.formatted()) characters")
+        }
+        return " · " + String(AttributedString(localized: "^[\(count) character](inflect: true)").characters)
+    }
+
+    private var editChips: some View {
+        PanelTextAction(title: "Edit chips…", role: .quiet, size: .small, action: store.editUserChips)
+            .help(String(localized: "Add your own chips in rewrite-actions.json"))
+    }
+
     var body: some View {
         if store.sourceText.isEmpty {
-            PanelTextAction(title: "Paste clipboard", action: store.loadClipboard)
-                .padding(.horizontal, 6)
+            HStack(spacing: 12 * panelScale) {
+                PanelTextAction(title: "Paste clipboard", icon: "doc.on.clipboard", role: .alive, action: store.loadClipboard)
+                Text("to use the chips")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+                Spacer(minLength: 0)
+                editChips
+            }
+            .padding(.horizontal, 10 * panelScale)
         } else {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
-                HStack(spacing: 6 * panelScale) {
-                    Text("Source")
-                        .panelKicker()
-                    Text("^[\(store.sourceText.count) character](inflect: true)")
-                        .panelFont(size: 10, transform: { $0.monospacedDigit() })
-                        .foregroundColor(TerminalColors.secondaryText)
+                HStack(spacing: 12 * panelScale) {
+                    PanelKickerLine(head: String(localized: "Source"), detail: sourceDetail)
                     Spacer(minLength: 0)
-                    Button(action: store.clearSource) {
-                        Image(systemName: "xmark")
-                            .panelIcon(size: 9, weight: .bold)
-                            .foregroundColor(TerminalColors.dimmedText)
-                            .frame(width: 16 * panelScale, height: 16 * panelScale)
-                            .widenHitArea(h: 4, v: 4)
-                    }
-                    .buttonStyle(PressableButtonStyle())
-                    .help(String(localized: "Clear source"))
-                    .accessibilityLabel(String(localized: "Clear source"))
+                    PanelTextAction(title: "Clear", role: .quiet, size: .small, action: store.clearSource)
+                        .help(String(localized: "Clear source"))
+                    editChips
                 }
 
                 ScrollView {
@@ -272,7 +277,7 @@ private struct AskSourceCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: store.phase == .idle)
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 10 * panelScale)
             .padding(.bottom, 4 * panelScale)
         }
     }
@@ -305,29 +310,20 @@ private struct AskActionChips: View {
                 }
             }
             .disabled(!isEnabled)
-
-            AskChip(title: "Edit chips…", action: store.editUserChips)
-                .help(String(localized: "Add your own chips in rewrite-actions.json"))
         }
-        .padding(.horizontal, 6)
-        if !isEnabled {
-            Text("Paste or pick some text first.")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.secondaryText)
-                .padding(.horizontal, 6)
-        }
+        .padding(.horizontal, 10 * panelScale)
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
                 .panelFont(size: 12, design: .monospaced)
                 .foregroundColor(TerminalColors.red)
-                .padding(.horizontal, 6)
+                .padding(.horizontal, 10 * panelScale)
         }
     }
 }
 
 /// A rewrite action as quiet text; the title is the user's own words for saved chips, so it is shown as written.
 private func AskChip(title: String, action: @escaping () -> Void) -> some View {
-    PanelTextAction(title: LocalizedStringKey(title), role: .quiet, size: .small, action: action)
+    PanelTextAction(title: LocalizedStringKey("\(RewriteChip.clipped(title))"), role: .quiet, size: .small, action: action)
 }
 
 /// Lays chips out left to right, wrapping onto a new row when the next one doesn't fit.
@@ -379,9 +375,8 @@ private struct AskClipboardHistoryList: View {
     var body: some View {
         if !history.entries.isEmpty {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
-                Text("Recent clipboard")
-                    .panelKicker()
-                    .padding(.horizontal, 6)
+                PanelKickerLine(head: String(localized: "Recent clipboard"), detail: history.entries.count == 1 ? " · ⌘1" : " · ⌘1–\(min(history.entries.count, 9))")
+                    .padding(.horizontal, 10 * panelScale)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
                         ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
@@ -405,9 +400,7 @@ private struct AskHistoryRow: View {
     var body: some View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
-                Text(verbatim: "⌘\(number)")
-                    .panelFont(size: 12, design: .monospaced)
-                    .foregroundColor(TerminalColors.secondaryText)
+                KeyCap(text: "⌘\(number)")
                 // Two lines per entry, so a multi-line copy doesn't take over the list.
                 Text(String(text.prefix(400)).replacingOccurrences(of: "\n", with: " "))
                     .panelFont(size: 11)
@@ -416,8 +409,9 @@ private struct AskHistoryRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4 * panelScale)
+            .padding(.horizontal, 10 * panelScale)
+            .padding(.vertical, 5 * panelScale)
+            .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(isHovered ? NightPalette.well : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -504,11 +498,16 @@ private struct AskThread: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .panelIcon(size: 10, weight: .semibold)
                                 .accessibilityHidden(true)
-                            Text(message)
-                                .textSelection(.enabled)
+                            Text("Claude couldn't finish this. Try again, or check Claude Code in a terminal.")
                         }
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: message)
+                            .panelMachineText()
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .lineLimit(3)
+                            .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if store.failedRequestText != nil {
                             PanelTextAction(title: "Try again", action: store.retry)
@@ -517,7 +516,7 @@ private struct AskThread: View {
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
                 .padding(.vertical, 2 * panelScale)
-                .padding(.horizontal, 6)
+                .padding(.horizontal, 10 * panelScale)
                 .animation(motion, value: store.turns.count)
                 .animation(motion, value: store.pendingRequest)
             }
@@ -574,7 +573,13 @@ private struct AskThread: View {
 
     private var latestReplyActions: some View {
         HStack(spacing: 12 * panelScale) {
-            PanelTextAction(title: store.isShowingCopied ? "Copied" : "Copy", action: store.copyResult)
+            // Both titles are laid out, so the slot keeps the width of the wider one.
+            ZStack(alignment: .leading) {
+                PanelTextAction(title: "Copied", action: {}).hidden().accessibilityHidden(true)
+                PanelTextAction(title: store.isShowingCopied ? "Copied" : "Copy", trailing: {
+                    if AppSettings.showKeysOnRequestCards() { KeyCap(text: "⇧⌘C") }
+                }, action: store.copyResult)
+            }
             if comparisonBase != nil {
                 PanelTextAction(title: "Changes", role: showsChanges ? .normal : .quiet) { isChangesPinned.toggle() }
                 .accessibilityAddTraits(showsChanges ? .isSelected : [])
@@ -617,7 +622,7 @@ private struct AskRequestBubble: View {
                     }
                     .overlay(alignment: .leading) {
                         if onSave != nil, isHovered || isBubbleFocused, !isNaming {
-                            PanelTextAction(title: "Save as chip", role: .quiet, size: .tiny, action: beginNaming)
+                            PanelTextAction(title: "Save as chip", role: .quiet, size: .small, action: beginNaming)
                                 .alignmentGuide(.leading) { $0[.trailing] + 6 * panelScale }
                         }
                     }
@@ -631,7 +636,7 @@ private struct AskRequestBubble: View {
                     .onSubmit(commit)
                     .onExitCommand { isNaming = false }
                     .padding(.horizontal, 6 * panelScale)
-                    .frame(width: 150 * panelScale, height: 22 * panelScale)
+                    .frame(width: 150 * panelScale, height: 24 * panelScale)
                     .background(RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous).fill(NightPalette.well))
             }
         }
@@ -713,8 +718,7 @@ private struct CommandHint: View {
 
     private func line(_ string: String) -> some View {
         Text(string)
-            .panelFont(size: 12, design: .monospaced)
-            .foregroundColor(TerminalColors.dimmedText)
+            .panelMachineText()
             .lineLimit(1)
     }
 }

@@ -22,6 +22,13 @@ enum CostStatFormatter {
         usdFormatter.string(from: NSNumber(value: amount)) ?? String(format: "$%.2f", amount)
     }
 
+    /// Stat totals: whole dollars from $1,000 up, cents below.
+    static func usdStat(_ amount: Double) -> String {
+        abs(amount) >= 1000
+            ? amount.formatted(.currency(code: "USD").locale(Locale(identifier: "en_US")).precision(.fractionLength(0)))
+            : usd(amount)
+    }
+
     /// Whole dollars drop the cents ("$20"); anything else shows two decimals.
     static func usdTrimmed(_ value: Double) -> String {
         let fractionDigits = value == value.rounded() ? 0 : 2

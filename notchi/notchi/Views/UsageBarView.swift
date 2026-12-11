@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct UsageBarView: View {
+    @Environment(\.panelScale) private var panelScale
     let usage: QuotaPeriod?
     let hasUnlimitedCredits: Bool
     let unlimitedLabel: String
@@ -151,6 +152,11 @@ struct UsageBarView: View {
             && recoveryAction == .none
     }
 
+    /// Nothing to draw yet: no quota, nothing loading, no error. An empty track would only suggest 0%.
+    var hasNoUsageYet: Bool {
+        !compact && usage == nil && !isLoading && error == nil && !showsUnlimitedCredits
+    }
+
     func resetLabelText(for resetTime: String) -> String {
         if let resetLabelPrefix {
             return String(localized: "\(resetLabelPrefix) resets in \(resetTime)")
@@ -198,13 +204,20 @@ struct UsageBarView: View {
             .padding(.top, 3)
             .padding(.leading, 2)
             .padding(.bottom, -7)
+        } else if shouldShowRecoveryButton {
+            // A sibling of the open-detail button, not nested inside it, so each keeps its own hit target.
+            HStack(alignment: .top, spacing: 0) {
+                connectedButton
+                recoveryButton
+                    .padding(.top, compact ? -5 : 0)
+            }
         } else {
             connectedButton
         }
     }
 
     private var connectedView: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
             HStack {
                 if let error, usage == nil {
                     Text(error)
@@ -222,14 +235,14 @@ struct UsageBarView: View {
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                         if let statusMessage {
-                            Text("• \(statusMessage)")
-                                .panelFont(size: 10)
+                            Text("· \(statusMessage)")
+                                .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.dimmedText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         } else if let minutesLeft = minutesLeftAtPace {
-                            Text("• \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
-                                .panelFont(size: 10)
+                            Text("· \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
+                                .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.secondaryText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -240,7 +253,7 @@ struct UsageBarView: View {
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                 } else {
-                    Text(label)
+                    Text(hasNoUsageYet ? String(localized: "\(label) shows after its first reply") : label)
                         .panelFont(size: 11, weight: .medium)
                         .foregroundColor(TerminalColors.secondaryText)
                 }
@@ -257,7 +270,7 @@ struct UsageBarView: View {
                                 .lineLimit(1)
                         }
                         if shouldShowExtraUsageIndicator {
-                            Text("Extra Usage")
+                            Text("Extra usage")
                                 .panelFont(size: 10, weight: .medium)
                                 .foregroundColor(extraUsageColor)
                                 .lineLimit(1)
@@ -274,19 +287,16 @@ struct UsageBarView: View {
                                 .contentTransition(.numericText())
                                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: effectivePercentage)
                         }
-                        if shouldShowRecoveryButton {
-                            recoveryButton
-                        }
                     }
                     .padding(.bottom, 1)
                 }
             }
 
-            if !showsUnlimitedCredits {
+            if !showsUnlimitedCredits, !hasNoUsageYet {
                 progressBar
             }
         }
-        .padding(.top, compact ? 0 : 5)
+        .padding(.top, compact ? 0 : 5 * panelScale)
         .contentShape(Rectangle())
     }
 
@@ -312,10 +322,11 @@ struct UsageBarView: View {
                 .panelFont(size: 11, weight: .semibold)
                 .foregroundColor(isStale ? TerminalColors.secondaryText : TerminalColors.red.opacity(0.8))
                 .opacity(isPulsing ? 0.8 : 1.0)
-                .offset(y: -1)
+                .frame(minWidth: 24 * panelScale, minHeight: 24 * panelScale)
+                .contentShape(Rectangle())
                 .animation(isPulsing ? .easeInOut(duration: 1.4).repeatForever(autoreverses: true) : nil, value: isPulsing)
         }
-        .buttonStyle(RecoveryButtonStyle())
+        .buttonStyle(PressableButtonStyle())
         .help(recoveryActionLabel)
         .accessibilityLabel(recoveryActionLabel)
         .onAppear { isPulsing = shouldPulse }
@@ -357,7 +368,7 @@ struct UsageBarView: View {
             }
             .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: paceMark)
         }
-        .frame(height: 4)
+        .frame(height: 4 * panelScale)
     }
 
 }
@@ -373,21 +384,5 @@ private struct PaceHatch: Shape {
             x += 2.5
         }
         return path
-    }
-}
-
-private struct RecoveryButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        let press = Motion.press(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
-        configuration.label
-            .scaleEffect(configuration.isPressed && press != nil ? 0.9 : 1.0)
-            .animation(press, value: configuration.isPressed)
-            .onChange(of: configuration.isPressed) { _, pressed in
-                if pressed {
-                    NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
-                }
-            }
     }
 }

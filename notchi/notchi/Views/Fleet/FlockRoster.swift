@@ -96,7 +96,20 @@ struct FlockRoster {
                 )
             }
             : []
-        return ExpandedPanelView.ordered(sessions + herdrOnly + discovered)
+        return ExpandedPanelView.ordered(Self.numberingSharedTitles(sessions + herdrOnly + discovered))
+    }
+
+    /// `shortLabel` only sees hooked sessions, so a hookless agent sharing a name still needs its number.
+    static func numberingSharedTitles(_ members: [FlockMember]) -> [FlockMember] {
+        let counts = Dictionary(grouping: members, by: \.title).mapValues(\.count)
+        var seen: [String: Int] = [:]
+        return members.map { member in
+            guard counts[member.title, default: 0] > 1 else { return member }
+            seen[member.title, default: 0] += 1
+            var numbered = member
+            numbered.title += " #\(seen[member.title, default: 1])"
+            return numbered
+        }
     }
 
     static func needsYouIds(_ members: [FlockMember]) -> [String] {
@@ -173,7 +186,7 @@ extension ExpandedPanelView {
     static func herdrFlockMember(agent: HerdrAgent, activity: HooklessActivity?) -> FlockMember {
         let mood = activity?.mood ?? agent.mood
         // The creature already shows the mood, so the caption names the model or agent: it fits a 75pt column.
-        let caption = activity?.shortModelName ?? agent.kind
+        let caption = activity?.shortModelName ?? MascotSlot(agentName: agent.kind)?.displayName ?? agent.kind
         return FlockMember(
             id: FlockMemberID.herdr(paneId: agent.paneId).raw,
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.kind),
@@ -187,7 +200,7 @@ extension ExpandedPanelView {
 
     static func discoveredFlockMember(agent: DiscoveredAgent, activity: HooklessActivity?) -> FlockMember {
         let mood = activity?.mood ?? agent.mood
-        let caption = activity?.shortModelName ?? agent.name
+        let caption = activity?.shortModelName ?? MascotSlot(agentName: agent.name)?.displayName ?? agent.name
         return FlockMember(
             id: FlockMemberID.process(pid: agent.pid).raw,
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.name),

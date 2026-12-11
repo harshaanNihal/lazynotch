@@ -531,6 +531,21 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(store.resolved.colorScheme, .light)
         XCTAssertNil(defaults.object(forKey: AppSettings.themePackIdKey))
     }
+
+    func testDebugLaunchEnvOverridesApplyAndNeverPersist() {
+        let suiteName = "com.ruban.notchi.ThemeTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let env = ["NOTCHDECK_THEME": "fern", "NOTCHDECK_THEME_OVERRIDES": #"{"glow":"bright","fontDesign":"rounded"}"#]
+        let store = ThemeStore(defaults: defaults, environment: env)
+        XCTAssertEqual(store.packId, ThemePack.fern.id)
+        XCTAssertEqual(store.overrides.glow, .bright)
+        XCTAssertEqual(store.overrides.fontDesign, .rounded)
+
+        store.packId = ThemePack.daylight.id
+        XCTAssertNil(defaults.object(forKey: AppSettings.themePackIdKey))
+    }
     #endif
 
     func testMotionTokensRespectStyleAndReduceMotion() {

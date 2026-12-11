@@ -39,6 +39,7 @@ struct PlannerTodayView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .panelScrollFade(scale: panelScale)
         }
     }
 
@@ -49,17 +50,23 @@ struct PlannerTodayView: View {
 
     /// The dateline and the one thing that matters: what is next, or how to connect the calendar.
     private func masthead(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
-                .panelKicker()
-                .padding(.horizontal, 6)
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            HStack {
+                Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
+                    .panelKicker()
+                Spacer(minLength: 0)
+                if store.remindersAccess == .granted {
+                    openRemindersButton
+                }
+            }
+            .padding(.horizontal, 6)
             DayMasthead {
                 switch store.calendarAccess {
                 case .granted:
                     PanelHeadline(Self.headlineText(DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now)))
                         .lineLimit(2)
                 case .notDetermined, .denied:
-                    PanelHeadline(String(localized: "Connect your calendar to see what's next."))
+                    PanelHeadline(String(localized: "Connect your calendar to see what's next"))
                         .lineLimit(2)
                 }
             }
@@ -67,17 +74,17 @@ struct PlannerTodayView: View {
             case .granted:
                 EmptyView()
             case .notDetermined:
-                PanelTextAction(title: "Allow Calendar") {
+                PanelTextAction(title: "Allow Calendar", role: .alive) {
                     Task { await store.requestCalendarAccess() }
                 }
-                .padding(.top, 4)
+                .padding(.top, 4 * panelScale)
                 .padding(.horizontal, 6)
             case .denied:
                 PlannerAccessDeniedView(
                     message: "Turn on Calendar access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Calendars"
                 )
-                .padding(.top, 2)
+                .padding(.top, 2 * panelScale)
                 .padding(.horizontal, 6)
             }
         }
@@ -91,6 +98,20 @@ struct PlannerTodayView: View {
         case .clear: String(localized: "Nothing scheduled")
         case .finished: String(localized: "Nothing more today")
         }
+    }
+
+    /// Trailing end of the dateline; its hit area is 24pt but takes no height from the line.
+    private var openRemindersButton: some View {
+        Button(action: store.openReminders) {
+            Image(systemName: "arrow.up.right")
+                .panelIcon(size: 10, weight: .semibold)
+                .foregroundColor(TerminalColors.dimmedText)
+                .frame(width: 24 * panelScale, height: 24 * panelScale, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .padding(.vertical, -7 * panelScale)
+        .accessibilityLabel(String(localized: "Open Reminders"))
     }
 
     private func allDayLine(events: [PlannerEvent]) -> some View {
@@ -121,20 +142,6 @@ struct PlannerTodayView: View {
     private func todaySection(timeline: TodayTimeline, now: Date) -> some View {
         let highlightedId = Self.highlightedEventID(events: store.events, now: now)
         return VStack(alignment: .leading, spacing: 2 * panelScale) {
-            PlannerSectionHeader(title: "Today") {
-                if store.remindersAccess == .granted {
-                    Button(action: store.openReminders) {
-                        Image(systemName: "arrow.up.right")
-                            .panelIcon(size: 10, weight: .semibold)
-                            .foregroundColor(TerminalColors.dimmedText)
-                            .frame(width: 24 * panelScale, height: 24 * panelScale, alignment: .trailing)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel(String(localized: "Open Reminders"))
-                }
-            }
-
             if !timeline.timedItems.isEmpty {
                 ForEach(timeline.timedBeforeNow) { item in
                     timelineRow(item, now: now, highlightedEventID: highlightedId)
@@ -167,15 +174,20 @@ struct PlannerTodayView: View {
                 addTaskField
                 if let hint = addFailure ?? parsedDueHint ?? addedConfirmation {
                     Text(hint)
-                        .panelFont(size: 10)
+                        .panelFont(size: 10, transform: { $0.monospacedDigit() })
                         .foregroundColor(addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
-                        .padding(.leading, 6 + PlannerTaskRow.checkboxWidth * panelScale + 8)
+                        .padding(.leading, 6 + (PlannerTaskRow.checkboxWidth + 8) * panelScale)
                         .padding(.trailing, 6)
                 }
                 wrapUpRow
             case .notDetermined:
-                PanelTextAction(title: "Allow Reminders") {
-                    Task { await store.requestRemindersAccess() }
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
+                    Text("Show your reminders as today's tasks.")
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    PanelTextAction(title: "Allow Reminders") {
+                        Task { await store.requestRemindersAccess() }
+                    }
                 }
                 .padding(.horizontal, 6)
             case .denied:
@@ -244,7 +256,7 @@ struct PlannerTodayView: View {
     }
 
     private var addTaskField: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 * panelScale) {
             Image(systemName: "plus")
                 .panelIcon(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
@@ -274,7 +286,7 @@ struct PlannerTodayView: View {
                 store.undoRoll()
             }
             .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+            .padding(.vertical, 4 * panelScale)
         } else if store.tasks.contains(where: { !$0.isCompleted && $0.due != nil }) {
             PanelTextAction(
                 title: "Move unfinished to tomorrow",
@@ -284,7 +296,7 @@ struct PlannerTodayView: View {
                 action: wrapUp
             )
             .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+            .padding(.vertical, 4 * panelScale)
         }
     }
 
@@ -423,9 +435,9 @@ private struct PlannerEventRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 6 * panelScale) {
             Button(action: action) {
-                HStack(spacing: 8) {
+                HStack(spacing: 8 * panelScale) {
                     Circle()
                         .fill(event.color ?? TerminalColors.secondaryText)
                         .frame(width: 6 * panelScale, height: 6 * panelScale)
@@ -444,7 +456,7 @@ private struct PlannerEventRow: View {
                     .lineLimit(1)
                     .frame(width: 58 * panelScale, alignment: .leading)
 
-                    HStack(spacing: 6) {
+                    HStack(spacing: 6 * panelScale) {
                         if isHighlighted {
                             Circle()
                                 .fill(NightPalette.glowInk)
@@ -461,8 +473,9 @@ private struct PlannerEventRow: View {
 
                     Spacer(minLength: 0)
                 }
+                .frame(minHeight: 24 * panelScale)
                 .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+                .padding(.vertical, 2 * panelScale)
                 .background(
                     RoundedRectangle(cornerRadius: themedRadius(6))
                         .fill(isHovered ? TerminalColors.hoverBackground : .clear)
@@ -506,7 +519,7 @@ private struct PlannerTaskRow: View {
         let overdue = !task.isCompleted && task.isOverdue(at: now)
         let dimmed = task.isCompleted || isPast
 
-        HStack(spacing: 8) {
+        HStack(spacing: 8 * panelScale) {
             Button(action: onToggle) {
                 Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                     .panelIcon(size: 13)
@@ -537,7 +550,7 @@ private struct PlannerTaskRow: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 4 * panelScale)
 
             if let due = task.due, !task.isCompleted, !showsTimeColumn || !Calendar.current.isDate(due, inSameDayAs: now) {
                 dueLabel(due)

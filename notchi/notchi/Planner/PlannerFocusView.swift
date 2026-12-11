@@ -33,7 +33,7 @@ struct PlannerFocusView: View {
             }
             .padding(.horizontal, 6)
 
-            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning)) { context in
+            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning || isAnimationPaused)) { context in
                 let remaining = timer.remaining(at: context.date)
                 let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
                 VStack(spacing: 3 * panelScale) {
@@ -44,7 +44,7 @@ struct PlannerFocusView: View {
                     .frame(width: 94 * panelScale, height: 94 * panelScale)
 
                     Text(Self.clockString(remaining))
-                        .panelFont(size: 34, weight: .semibold, design: .serif, transform: { $0.monospacedDigit() })
+                        .panelFigure()
                         .foregroundColor(NightPalette.ink)
                         .accessibilityLabel(String(localized: "Time remaining"))
                         .accessibilityValue(Self.spokenRemaining(remaining))
@@ -65,13 +65,9 @@ struct PlannerFocusView: View {
 
             controls
 
-            if jarCount > 0 {
-                glowingJars
-            }
-
             Spacer(minLength: 2 * panelScale)
 
-            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning)) { context in
+            TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning || isAnimationPaused)) { context in
                 let animTime = motionOff ? 0 : context.date.timeIntervalSinceReferenceDate
                 sessionRiver(at: context.date, time: animTime, motionOff: motionOff)
             }
@@ -88,10 +84,6 @@ struct PlannerFocusView: View {
     }
 
     private var motionStyle: MotionStyle { ThemeStore.shared.resolved.motion }
-
-    private var jarCount: Int {
-        max(timer.completedFocusSessionsToday, timer.sessionsToday.filter { $0.kind == .focus }.count)
-    }
 
     // MARK: - Firefly Dial
 
@@ -201,46 +193,6 @@ struct PlannerFocusView: View {
         return theme
     }
 
-    // MARK: - Glowing Jars
-
-    private var glowingJars: some View {
-        let palette = ThemeStore.shared.resolved.palette
-        let glowOn = ThemeStore.shared.resolved.glow != .off
-        let shown = min(jarCount, 8)
-        let extra = jarCount - shown
-
-        return HStack(spacing: 6 * panelScale) {
-            ForEach(0..<shown, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: themedRadius(4 * panelScale), style: .continuous)
-                    .fill(palette.well)
-                    .frame(width: 12 * panelScale, height: 16 * panelScale)
-                    .overlay {
-                        Circle()
-                            .fill(palette.aliveFill)
-                            .frame(width: 4 * panelScale, height: 4 * panelScale)
-                            .shadow(
-                                color: glowOn ? palette.aliveFill.opacity(0.6) : .clear,
-                                radius: 2.5 * panelScale,
-                                y: 1 * panelScale
-                            )
-                    }
-                    .shadow(
-                        color: glowOn ? palette.aliveFill.opacity(0.22) : .clear,
-                        radius: 3 * panelScale,
-                        y: 2 * panelScale
-                    )
-            }
-            if extra > 0 {
-                Text("+\(extra)")
-                    .panelFont(size: 10, weight: .semibold) { $0.monospacedDigit() }
-                    .foregroundColor(TerminalColors.secondaryText)
-            }
-        }
-        .padding(.top, 2 * panelScale)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "^[\(jarCount) focus session](inflect: true) today"))
-    }
-
     // MARK: - Session River
 
     private func sessionRiver(at date: Date, time: TimeInterval, motionOff: Bool) -> some View {
@@ -262,7 +214,7 @@ struct PlannerFocusView: View {
 
         let focusText = String(localized: "\(layout.focusCount) focus")
         let breakText = Self.breakLegendText(layout.breakCount)
-        let waitingText = String(localized: "\(layout.waitingCount) waiting")
+        let waitingText = String(localized: "\(layout.waitingCount) finished")
 
         return VStack(alignment: .leading, spacing: 4 * panelScale) {
             GeometryReader { geometry in
@@ -341,14 +293,19 @@ struct PlannerFocusView: View {
             }
             .frame(height: bankHeight + trackHeight + 2 * panelScale)
 
-            HStack {
-                ForEach(Array(layout.axisLabels.enumerated()), id: \.offset) { index, label in
-                    if index > 0 { Spacer(minLength: 0) }
-                    Text(label)
-                        .panelFont(size: 9.5, design: .monospaced) { $0.monospacedDigit() }
-                        .foregroundColor(TerminalColors.dimmedText)
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    ForEach(layout.axisLabels, id: \.fraction) { label in
+                        let f = label.fraction
+                        Text(label.text)
+                            .panelAxisLabel()
+                            .fixedSize()
+                            .alignmentGuide(.leading) { $0.width * f }
+                            .offset(x: geometry.size.width * f)
+                    }
                 }
             }
+            .frame(height: 14 * panelScale)
 
             HStack(spacing: 6 * panelScale) {
                 HStack(spacing: 4 * panelScale) {
@@ -365,7 +322,10 @@ struct PlannerFocusView: View {
                     Text(breakText)
                 }
                 Text("·").foregroundColor(TerminalColors.dimmedText)
-                Text(waitingText)
+                HStack(spacing: 4 * panelScale) {
+                    GlowPet(mood: .idle, size: 6 * panelScale)
+                    Text(waitingText)
+                }
             }
             .panelFont(size: 10) { $0.monospacedDigit() }
             .foregroundColor(TerminalColors.secondaryText)
@@ -428,10 +388,13 @@ struct PlannerFocusView: View {
                     resetUndoVisible = false
                     timer.start(timer.selectedKind)
                 }
+                .keyboardShortcut(.space, modifiers: [])
             case .running:
                 PanelTextAction(title: "Pause", icon: "pause.fill", role: .normal, hover: .well, action: timer.pause)
+                    .keyboardShortcut(.space, modifiers: [])
             case .paused:
                 PanelTextAction(title: "Resume", icon: "play.fill", role: .alive, hover: .well, action: timer.resume)
+                    .keyboardShortcut(.space, modifiers: [])
             }
             if timer.phase != .idle {
                 PanelTextAction(

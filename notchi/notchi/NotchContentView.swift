@@ -91,6 +91,7 @@ struct NotchContentView: View {
     @State private var showingUsageDetail = false
     @State private var usageDetailProvider: AgentProvider?
     @State private var usageDetailClaudeAccountId: String?
+    @State private var usageDetailTab: UsageDetailView.UsageTab?
     @State private var showingSessionActivity = false
     @State private var auxPage: AuxPage?
     // Sound pickers also write this key, so read it live rather than caching it at launch.
@@ -638,6 +639,13 @@ struct NotchContentView: View {
             case "day": showAskPage(); auxPage = Self.auxPage(forRoute: route)
             case "media": showAskPage(); auxPage = Self.auxPage(forRoute: route)
             case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
+            case "settings":
+                auxPage = nil
+                showingUsageDetail = false
+                showingSessionActivity = false
+                settingsPath = []
+                showingPanelSettings = true
+            case "back": goBack()
             default:
                 #if DEBUG
                 if openDebugRoute(route) { break }
@@ -664,7 +672,10 @@ struct NotchContentView: View {
         }
         // However usage closes (Back, Settings, collapsing), the ring's account only applies to the next ring click.
         .onChange(of: showingUsageDetail) { _, showing in
-            if !showing { usageDetailClaudeAccountId = nil }
+            if !showing {
+                usageDetailClaudeAccountId = nil
+                usageDetailTab = nil
+            }
         }
         .onChange(of: sessionStore.activeSessionCount) { _, count in
             if count < 2 {
@@ -745,6 +756,7 @@ struct NotchContentView: View {
                         devinUsageService: DevinUsageService.shared,
                         usageDetailProvider: usageDetailProvider,
                         usageDetailClaudeAccountId: usageDetailClaudeAccountId,
+                        usageDetailTab: usageDetailTab,
                         showingSettings: $showingPanelSettings,
                         settingsPath: $settingsPath,
                         showingSessionActivity: $showingSessionActivity,
@@ -1035,8 +1047,12 @@ struct NotchContentView: View {
 
     private func openUsageFromRing() {
         guard !isExpanded else { return }
+        usageDetailTab = nil
         if let window = tightestWindow, case .provider(let provider) = window.source {
             usageDetailProvider = provider
+        } else if tightestWindow?.source == .antigravity {
+            usageDetailProvider = ringProvider
+            usageDetailTab = .antigravity
         } else {
             usageDetailProvider = ringProvider
         }

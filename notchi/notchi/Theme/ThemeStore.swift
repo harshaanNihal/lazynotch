@@ -24,14 +24,16 @@ final class ThemeStore {
     nonisolated deinit {}
 
     private let defaults: UserDefaults
+    /// False when `NOTCHDECK_THEME` drove the selection (DEBUG captures), so nothing is written back to defaults.
+    private let persists: Bool
 
     /// The pack and its overrides change together, so `resolved` never holds a theme the user did not choose.
     private(set) var selection: ThemeSelection {
         didSet {
-            if selection.packId != oldValue.packId {
+            if persists, selection.packId != oldValue.packId {
                 defaults.setEncoded(selection.packId, forKey: AppSettings.themePackIdKey)
             }
-            if selection.overrides != oldValue.overrides {
+            if persists, selection.overrides != oldValue.overrides {
                 defaults.setEncoded(selection.overrides.isEmpty ? nil : selection.overrides, forKey: AppSettings.themeOverridesKey)
             }
             recompute()
@@ -69,20 +71,30 @@ final class ThemeStore {
             ?? ThemeOverrides()
 
         let effectivePackId: String
+        let effectiveOverrides: ThemeOverrides
         #if DEBUG
         if let envPackId = environment["NOTCHDECK_THEME"], !envPackId.isEmpty,
            let envPack = ThemePack.pack(id: envPackId) {
             effectivePackId = envPack.id
+            // Captures set their own overrides with `NOTCHDECK_THEME_OVERRIDES` (JSON); stored ones never apply.
+            effectiveOverrides = environment["NOTCHDECK_THEME_OVERRIDES"]
+                .flatMap { try? JSONDecoder().decode(ThemeOverrides.self, from: Data($0.utf8)) }
+                ?? ThemeOverrides()
+            self.persists = false
         } else {
             effectivePackId = storedPackId
+            effectiveOverrides = storedOverrides
+            self.persists = true
         }
         #else
         effectivePackId = storedPackId
+        effectiveOverrides = storedOverrides
+        self.persists = true
         #endif
 
-        self.selection = ThemeSelection(packId: effectivePackId, overrides: storedOverrides)
+        self.selection = ThemeSelection(packId: effectivePackId, overrides: effectiveOverrides)
         let pack = ThemePack.pack(id: effectivePackId) ?? .night
-        self.resolved = ResolvedTheme.resolve(pack: pack, overrides: storedOverrides, increaseContrast: increaseContrast)
+        self.resolved = ResolvedTheme.resolve(pack: pack, overrides: effectiveOverrides, increaseContrast: increaseContrast)
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in

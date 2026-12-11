@@ -132,17 +132,19 @@ private struct PageDots: View {
                                         .frame(width: (dot + 3) * panelScale, height: (dot + 3) * panelScale)
                                 }
                             }
-                            .frame(width: pitch * panelScale, height: 20 * panelScale)
+                            .frame(width: 24 * panelScale, height: 24 * panelScale)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
+                    // The 24pt hit square overlaps its neighbours by 5pt each side so the dots keep their 14pt pitch.
+                    .padding(.horizontal, -((24 - pitch) / 2) * panelScale)
                     .accessibilityLabel(String(localized: "Page \(page + 1) of \(count)"))
                     .accessibilityValue(needsYou.indices.contains(page) && needsYou[page] ? String(localized: "an agent needs you") : "")
                     .accessibilityAddTraits(page == current ? .isSelected : [])
                 }
             }
-            // Taller hit area without growing the row: the 20pt frame overhangs 6pt above and below.
-            .padding(.vertical, -6 * panelScale)
+            // Taller hit area without growing the row: the 24pt frame overhangs 8pt above and below.
+            .padding(.vertical, -8 * panelScale)
             Capsule()
                 .fill(NightPalette.ink.opacity(0.7))
                 .frame(
@@ -581,13 +583,12 @@ struct FlockStrip: View {
                         .foregroundColor(TerminalColors.secondaryText)
                     } else {
                         // Only the status word is a kicker; "· 12m" stays lowercase so it can't read as millions.
-                        let caption = Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction)
-                        let split = caption.range(of: " · ")
-                        PanelKickerLine(
-                            head: split.map { String(caption[..<$0.lowerBound]) } ?? caption,
-                            detail: split.map { String(caption[$0.lowerBound...]) },
-                            isNeedsYou: tint == .needsYou && !showsNames
-                        )
+                        let narrow = showsNames && mood == .needsYou
+                        let caption = Self.sessionCaption(mood: mood, minutes: captionMinutes, helperCount: member.helperCount, planFraction: member.planFraction, narrow: narrow)
+                        Text(caption)
+                            .panelFont(size: 10)
+                            .monospacedDigit()
+                            .foregroundColor(tint == .needsYou && !showsNames ? resolved.palette.needsYouInk : TerminalColors.secondaryText)
                         .frame(height: captionHeight)
                     }
                 }
@@ -648,7 +649,7 @@ struct FlockStrip: View {
         bundle: Bundle = .main
     ) -> String {
         let duration: String? = if member.caption == nil, captionMinutes >= 1 {
-            Duration.seconds(Int(captionMinutes) * 60).formatted(.units(allowed: [.minutes], width: .wide))
+            Duration.seconds(Int(captionMinutes) * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 1))
         } else {
             nil
         }
@@ -665,15 +666,22 @@ struct FlockStrip: View {
             .joined(separator: ", ")
     }
 
+    private static let captionDuration = Duration.UnitsFormatStyle.units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 1)
+
     static func sessionCaption(
         mood: PetMood,
         minutes: Double,
         helperCount: Int = 0,
         planFraction: String? = nil,
+        narrow: Bool = false,
         bundle: Bundle = .main
     ) -> String {
+        // Narrow needs-you columns have no room for the status word: only the wait.
+        if narrow, mood == .needsYou {
+            return minutes >= 1 ? Duration.seconds(Int(minutes) * 60).formatted(Self.captionDuration) : String(localized: "now", bundle: bundle)
+        }
         let label = mood == .working ? (planFraction ?? mood.label) : mood.label
-        let base = minutes >= 1 ? "\(label) · \(Duration.seconds(Int(minutes) * 60).formatted(.units(allowed: [.minutes], width: .narrow)))" : label
+        let base = minutes >= 1 ? "\(label) · \(Duration.seconds(Int(minutes) * 60).formatted(Self.captionDuration))" : label
         guard helperCount > 0 else { return base }
         return "\(base) · \(helperCaptionSuffix(count: helperCount, bundle: bundle))"
     }

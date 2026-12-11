@@ -17,6 +17,17 @@ final class DayHeadlineTests: XCTestCase {
         XCTAssertEqual(DayHeadline.resolve(events: [], now: now), .clear)
     }
 
+    func testNoEventsTodayStaysClearWhenTomorrowStartsLater() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let tomorrowNoon = cal.date(byAdding: .hour, value: 36, to: cal.startOfDay(for: now))!
+        let later = PlannerEvent(
+            id: "t", calendarItemIdentifier: "t", title: "Tomorrow call",
+            start: tomorrowNoon, end: tomorrowNoon.addingTimeInterval(1800), isAllDay: false, color: nil
+        )
+        XCTAssertEqual(DayHeadline.resolve(events: [], tomorrowEvents: [later], now: now, calendar: cal), .clear)
+    }
+
     func testAllDayAndPastEventsAreIgnored() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0)!

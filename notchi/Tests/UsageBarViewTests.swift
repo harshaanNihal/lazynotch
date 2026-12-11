@@ -24,6 +24,15 @@ final class UsageBarViewTests: XCTestCase {
         }
     }
 
+    func testEmptyTrackIsReplacedByAReasonOnlyWhenNothingIsPending() {
+        func view(loading: Bool, error: String?) -> UsageBarView {
+            UsageBarView(usage: nil, isLoading: loading, error: error, statusMessage: nil, isStale: false, recoveryAction: .none)
+        }
+        XCTAssertTrue(view(loading: false, error: nil).hasNoUsageYet)
+        XCTAssertFalse(view(loading: true, error: nil).hasNoUsageYet)
+        XCTAssertFalse(view(loading: false, error: "Network error").hasNoUsageYet)
+    }
+
     func testPlaceholderShowsOnlyWhenTrulyDisconnected() {
         let view = UsageBarView(
             usage: nil,

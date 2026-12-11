@@ -166,6 +166,8 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 
 ### Hierarchy
 - **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline).
+- **Figure** (New York 600, tabular): the 34pt hero figure (`panelFigure()`: the Usage percentage, the Focus clock) and the 19pt stat value (`panelFigure(.figureStat, size:)`, fitted down to its column).
+- **Axis label** (rounded 500, 10pt, tabular, Dim Ink, no case change): every chart and strip axis (`panelAxisLabel()`).
 - **Machine** (SF Mono 400, 12pt): paths, commands, branches and file names (`panelMachineText()`), Mist Ink.
 - **Kicker** (rounded 600, 10pt, uppercase, tracked about 0.09em): small section labels (`panelKicker()`), Mist Ink, or amber only when it means "needs you". Data-bearing kickers use `PanelKickerLine`: the word part is uppercase, the detail ("0m", "13h", "6d ago") keeps its case, semibold 10, tracked 0.9pt, tabular.
 - **Title** (600, 13pt): tool names and row heads in the activity feed.

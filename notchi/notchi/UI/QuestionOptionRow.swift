@@ -13,6 +13,8 @@ struct QuestionActionRow: View {
     let role: PanelTextActionRole
     /// How far the hold sweep has filled; nil when this row isn't being held.
     let holdProgress: CGFloat?
+    /// Bumped to shake the hint, for a key press that can't act yet.
+    var hintShake: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2 * panelScale) {
@@ -23,11 +25,18 @@ struct QuestionActionRow: View {
                         .foregroundColor(TerminalColors.dimmedText)
                         .frame(width: 10 * panelScale, alignment: .trailing)
                 }
-                PanelTextActionLabel(title: LocalizedStringKey(title), role: role) {
+                PanelTextActionLabel(title: "", role: role, verbatim: title) {
                     if let hint {
-                        Text(hint)
-                            .panelFont(size: 10, weight: .medium)
-                            .foregroundColor(TerminalColors.secondaryText)
+                        Group {
+                            if hint.hasPrefix("⌘") {
+                                KeyCap(text: hint)
+                            } else {
+                                Text(hint)
+                                    .panelFont(size: 10, weight: .medium)
+                                    .foregroundColor(TerminalColors.secondaryText)
+                            }
+                        }
+                        .modifier(QuestionHintShake(animatableData: hintShake))
                     }
                 }
                 .overlay(alignment: .bottomLeading) {

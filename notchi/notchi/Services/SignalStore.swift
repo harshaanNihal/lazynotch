@@ -64,6 +64,7 @@ final class SignalStore {
 /// Recent signals as small pills; an alert takes the fault colour (amber is only for an agent that needs you), clicking opens its link.
 struct SignalPills: View {
     let signals: [Signal]
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -77,9 +78,12 @@ struct SignalPills: View {
 
     private func pill(_ signal: Signal) -> some View {
         let tint = signal.level == .alert ? TerminalColors.red : NightPalette.glowInk
-        let shape = RoundedRectangle(cornerRadius: themedRadius(14), style: .continuous)
         let label = HStack(spacing: 6) {
-            Circle().fill(tint).frame(width: 6, height: 6)
+            if signal.url != nil {
+                Image(systemName: "link").panelIcon(size: 10, weight: .semibold).foregroundColor(tint)
+            } else {
+                Circle().fill(tint).frame(width: 6, height: 6)
+            }
             Text(signal.title)
                 .panelFont(size: 11, weight: .semibold)
                 .foregroundColor(TerminalColors.primaryText)
@@ -96,17 +100,12 @@ struct SignalPills: View {
                 Image(systemName: "xmark")
                     .panelFont(size: 8, weight: .bold)
                     .foregroundColor(TerminalColors.secondaryText)
-                    .frame(width: 20, height: 20)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Dismiss"))
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 4)
-        .padding(.vertical, 2)
-        .background(shape.fill(NightPalette.well))
-        .contentShape(shape)
         .help(signal.detail ?? signal.title)
     }
 }

@@ -183,7 +183,8 @@ final class FocusTimerTests: XCTestCase {
             held: [HeldFinish(sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "s1"), name: "app", finishedAt: makeDate(hour: 13, minute: 52))],
             now: now
         )
-        XCTAssertEqual(normal.axisLabels, ["09:00", "12:00", "15:00", "18:00"])
+        // Whole hours on even boundaries across 09:00-18:00, each placed by its hour.
+        XCTAssertEqual(normal.axisLabels.map(\.fraction), [1, 3, 5, 7, 9].map { Double($0) / 9 })
         XCTAssertEqual(normal.focusCount, 1)
         XCTAssertEqual(normal.breakCount, 1)
         XCTAssertEqual(normal.waitingCount, 1)
@@ -199,8 +200,8 @@ final class FocusTimerTests: XCTestCase {
             held: [],
             now: now
         )
-        XCTAssertEqual(widened.axisLabels.first, "07:00")
-        XCTAssertEqual(widened.axisLabels.last, "20:00")
+        // 07:00-20:00 is 13 hours, so every third hour: 09, 12, 15, 18.
+        XCTAssertEqual(widened.axisLabels.map(\.fraction), [2, 5, 8, 11].map { Double($0) / 13 })
     }
 
     func testMotionDampingReturnsNilForStillOrReduceMotion() {

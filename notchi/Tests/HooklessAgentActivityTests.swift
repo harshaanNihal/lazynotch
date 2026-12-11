@@ -520,7 +520,7 @@ final class HooklessAgentActivityTests: XCTestCase {
         XCTAssertEqual(visible[0].startedAt, started1)
         XCTAssertEqual(visible[1].caption, "Opus 4.5")
         XCTAssertEqual(visible[1].startedAt, started2)
-        XCTAssertEqual(visible[2].caption, "agy")
+        XCTAssertEqual(visible[2].caption, "Antigravity")
         XCTAssertNil(visible[2].startedAt)
 
         let hidden = ExpandedPanelView.herdrFlockMembers(
@@ -566,7 +566,7 @@ final class HooklessAgentActivityTests: XCTestCase {
         let startedAt = Date(timeIntervalSince1970: 1_700_000_000)
         let agent = DiscoveredAgent(pid: 888, name: "claude", cwd: "/tmp/demo", mood: .idle)
         let withoutActivity = ExpandedPanelView.discoveredFlockMember(agent: agent, activity: nil)
-        XCTAssertEqual(withoutActivity.caption, "claude")
+        XCTAssertEqual(withoutActivity.caption, "Claude")
         XCTAssertNil(withoutActivity.startedAt)
         XCTAssertTrue(withoutActivity.isUnhooked)
 

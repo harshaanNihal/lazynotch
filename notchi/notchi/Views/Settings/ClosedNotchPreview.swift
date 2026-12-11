@@ -14,7 +14,7 @@ struct ClosedNotchPreview: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let scale: CGFloat = 0.8
-    private static let sample = EarReadout(sessionId: "preview", name: "notchi", status: .done, now: Date())
+    private static let sample = EarReadout(sessionId: "preview", name: "my-app", status: .done, now: Date())
     private static let samplePercent = 42
 
     private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .ring }

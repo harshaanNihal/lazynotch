@@ -37,5 +37,7 @@ struct SessionListView: View {
             }
             .frame(maxHeight: 200 * panelScale)
         }
+        // The row's own 8pt inset puts its text on the page margin; the hover well bleeds into the gutter.
+        .padding(.horizontal, -8 * panelScale)
     }
 }

@@ -7,12 +7,13 @@ struct HookHealthRow: View {
     let onReconnect: () -> Void
 
     private static let lightSize: CGFloat = 6
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         HStack(spacing: 6) {
             Circle()
                 .fill(lightColor)
-                .frame(width: Self.lightSize * SettingsLayout.scale, height: Self.lightSize * SettingsLayout.scale)
+                .frame(width: Self.lightSize * panelScale, height: Self.lightSize * panelScale)
                 .accessibilityHidden(true)
 
             // The relative time is minute-grained, so one tick a minute keeps "Last event 4 min. ago" honest.
@@ -28,24 +29,12 @@ struct HookHealthRow: View {
             Spacer(minLength: 4)
 
             if item.isReconnectable {
-                let reconnectShape = RoundedRectangle(cornerRadius: themedRadius(11), style: .continuous)
-                Button(action: onReconnect) {
-                    Text("Reconnect")
-                        .panelFont(size: 10, weight: .semibold)
-                        .foregroundColor(NightPalette.ground)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(reconnectShape.fill(TerminalColors.red))
-                        .frame(minHeight: 22)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Reconnect hooks"))
+                PanelTextAction(title: "Reconnect", role: .destructive, size: .tiny, accessibilityLabel: String(localized: "Reconnect hooks"), action: onReconnect)
             }
         }
-        .padding(.leading, SettingsLayout.pickerOptionHorizontalPadding + 16 * SettingsLayout.scale)
+        .padding(.leading, SettingsLayout.pickerOptionHorizontalPadding + 16 * panelScale)
         .padding(.trailing, SettingsLayout.pickerOptionHorizontalPadding)
-        .padding(.bottom, 2 * SettingsLayout.scale)
+        .padding(.bottom, 2 * panelScale)
     }
 
     private var lightColor: Color {
@@ -72,6 +61,7 @@ struct HookHealthRow: View {
 
 struct HookDiagnosticsCopyButton: View {
     @State private var didCopy = false
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         Button(action: copyDiagnostics) {
@@ -83,7 +73,7 @@ struct HookDiagnosticsCopyButton: View {
             }
             .foregroundColor(didCopy ? NightPalette.glowInk : TerminalColors.secondaryText)
             .padding(.horizontal, SettingsLayout.pickerOptionHorizontalPadding)
-            .padding(.vertical, 3 * SettingsLayout.scale)
+            .padding(.vertical, 3 * panelScale)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

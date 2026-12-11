@@ -142,6 +142,12 @@ final class ClipStore {
         clips.removeAll { $0.url == clip.url }
     }
 
+    /// Puts a hidden clip back where its date puts it.
+    func unhide(_ clip: Clip) {
+        guard hidden.remove(clip.url) != nil, !clips.contains(where: { $0.url == clip.url }) else { return }
+        clips = (clips + [clip]).sorted { $0.createdAt > $1.createdAt }
+    }
+
     func markSeen() {
         hasUnseen = false
     }

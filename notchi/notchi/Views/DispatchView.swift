@@ -13,16 +13,7 @@ struct DispatchControls: View {
                 FolderChip(store: store, chooseFolder: chooseFolder)
 
                 if !store.accounts.isEmpty {
-                    let selected = store.accounts.first { $0.key == store.accountKey }
-                    DispatchChip(caption: String(localized: "Profile"), value: selected?.name ?? String(localized: "Choose a profile")) {
-                        Picker(String(localized: "Profile"), selection: $store.accountKey) {
-                            ForEach(store.accounts, id: \.key) { account in
-                                Text(account.name).tag(Optional(account.key))
-                            }
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    }
+                    ProfileChip(store: store)
                 }
 
                 Spacer(minLength: 0)
@@ -35,13 +26,16 @@ struct DispatchControls: View {
 
             Toggle(String(localized: "Use a new git worktree"), isOn: $store.useNewWorktree)
                 .toggleStyle(RingCheckboxStyle())
-                .panelFont(size: 11)
+                .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
                 .disabled(store.directory != nil && !store.isInGitRepository)
 
             if let note = worktreeNote {
-                Text(note)
-                    .panelMachineText()
+                if store.isInGitRepository {
+                    Text(note).panelMachineText()
+                } else {
+                    Text(note).panelFont(size: 12).foregroundColor(TerminalColors.secondaryText)
+                }
             }
 
             statusLine
@@ -55,7 +49,7 @@ struct DispatchControls: View {
         guard store.isInGitRepository else { return String(localized: "This folder isn't in a git repository.") }
         guard store.useNewWorktree, let directory = store.directory,
               let plan = try? MergeGuard.worktreeDestination(for: directory, task: store.trimmedTask) else { return nil }
-        return String(localized: "New folder \(plan.destination.lastPathComponent) · branch notchdeck/\(plan.slug)")
+        return String(localized: "New folder \(plan.destination.lastPathComponent) · branch \(MergeGuard.branchPrefix)\(plan.slug)")
     }
 
     @ViewBuilder
@@ -72,7 +66,7 @@ struct DispatchControls: View {
                     HStack(spacing: 6 * panelScale) {
                         if store.hatch != nil { HatchCreature(session: hatched) }
                         Text(status)
-                            .panelFont(size: 11)
+                            .panelFont(size: 12)
                             .foregroundColor(TerminalColors.secondaryText)
                     }
                 }
@@ -80,19 +74,29 @@ struct DispatchControls: View {
                 if store.accounts.isEmpty {
                     // Shown before anything is typed: with no profile there is nothing to pick.
                     Text(DispatchStore.noProfileNote)
-                        .panelFont(size: 11)
+                        .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
+                } else if store.directory == nil {
+                    // Start is dimmed, so say why even before anything is typed.
+                    Text(String(localized: "Choose a folder"))
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.secondaryText)
+                    opensNote
                 } else if !store.trimmedTask.isEmpty, !store.startDisabledReason.isEmpty {
                     Text(store.startDisabledReason)
-                        .panelFont(size: 11)
+                        .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
                 } else {
-                    Text((DispatchBackend.current ?? .tmux).opensNote)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
+                    opensNote
                 }
             }
         }
+    }
+
+    private var opensNote: some View {
+        Text((DispatchBackend.current ?? .tmux).opensNote)
+            .panelFont(size: 10)
+            .foregroundColor(TerminalColors.dimmedText)
     }
 
     private func chooseFolder() {
@@ -107,23 +111,34 @@ struct DispatchControls: View {
     }
 }
 
-/// A folder or profile choice drawn in the panel's inks: Mist caption, Moon value, on a well.
-private struct DispatchChip<Items: View>: View {
-    let caption: String
-    let value: String
-    @ViewBuilder let items: () -> Items
+/// The profile chip: the same popover of 24pt rows as the folder chip.
+private struct ProfileChip: View {
+    let store: DispatchStore
+    @State private var isOpen = false
     @State private var isHovered = false
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        Menu(content: items) {
-            DispatchChipLabel(caption: caption, value: value, isHovered: isHovered)
+        let value = store.accounts.first { $0.key == store.accountKey }?.name ?? String(localized: "Choose a profile")
+        Button { isOpen.toggle() } label: {
+            DispatchChipLabel(caption: String(localized: "Profile"), value: value, isHovered: isHovered)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .buttonStyle(PressableButtonStyle())
         .fixedSize()
         .onHover { isHovered = $0 }
-        .accessibilityLabel(Text(verbatim: "\(caption), \(value)"))
+        .accessibilityLabel(Text(verbatim: "\(String(localized: "Profile")), \(value)"))
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2 * panelScale) {
+                ForEach(store.accounts, id: \.key) { account in
+                    FolderRow(path: account.name, isPath: false, mood: nil) {
+                        store.accountKey = account.key
+                        isOpen = false
+                    }
+                }
+            }
+            .padding(6 * panelScale)
+            .frame(minWidth: 160 * panelScale)
+        }
     }
 }
 
@@ -135,7 +150,7 @@ private struct RingCheckboxStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack(spacing: 6 * panelScale) {
-                RoundedRectangle(cornerRadius: themedRadius(6 * panelScale), style: .continuous)
+                RoundedRectangle(cornerRadius: themedRadius(3 * panelScale), style: .continuous)
                     .strokeBorder(NightPalette.slate, lineWidth: 1)
                     .frame(width: 12 * panelScale, height: 12 * panelScale)
                     .overlay {
@@ -179,7 +194,7 @@ private struct DispatchChipLabel: View {
                 .panelIcon(size: 8, weight: .semibold)
                 .foregroundColor(TerminalColors.dimmedText)
         }
-        .frame(height: 22 * panelScale)
+        .frame(height: 24 * panelScale)
         .contentShape(Rectangle())
     }
 }

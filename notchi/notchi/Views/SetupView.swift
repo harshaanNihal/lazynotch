@@ -26,6 +26,8 @@ struct SetupView: View {
     @State private var previews: [String: SetupState.HookPreview] = [:]
 
     @State private var testTask: Task<Void, Never>?
+    @State private var codexSetup: CodexHookSetup?
+    @State private var isCheckingCodex = false
 
     private var setup: SetupState { .shared }
     private var didConnect: Bool { setup.didConnect }
@@ -82,6 +84,7 @@ struct SetupView: View {
 
             if !didConnect {
                 connectStep
+                upcomingSteps
                 // Extras line up under the step text, past the number.
                 extrasSection
                     .padding(.leading, 26 * panelScale)
@@ -99,7 +102,7 @@ struct SetupView: View {
                 // Asleep after Connect until the test's event actually arrives through the socket.
                 GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
                     .accessibilityHidden(true)
-                PanelHeadline("Watch your agents from the notch.")
+                PanelHeadline("Watch your agents from the notch")
                 Spacer(minLength: 0)
             }
             Text("Notchfly sits in your notch, shows what your coding agents are doing, and tells you when one needs you.")
@@ -117,6 +120,18 @@ struct SetupView: View {
                 .foregroundColor(TerminalColors.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
             providerRows
+        }
+    }
+
+    /// Before Connect, the rest of setup as titles, so the user can see how long it is.
+    @ViewBuilder
+    private var upcomingSteps: some View {
+        if isClaudeAvailable || isCodexAvailable || isDevinAvailable {
+            let codexOn = isCodexAvailable && codexEnabled
+            if codexOn {
+                SetupStep(number: 2, title: "Approve Codex hooks", isDone: false, isUpcoming: true) {}
+            }
+            SetupStep(number: codexOn ? 3 : 2, title: "Check the connection", isDone: false, isUpcoming: true) {}
         }
     }
 
@@ -217,22 +232,15 @@ struct SetupView: View {
 
                 Spacer()
 
-                Button {
+                PanelTextAction(
+                    title: "Show changes",
+                    icon: isExpanded ? "chevron.down" : "chevron.right",
+                    role: .quiet,
+                    size: .tiny,
+                    accessibilityLabel: String(localized: "Show changes for \(name)")
+                ) {
                     togglePreview(id, build: preview)
-                } label: {
-                    HStack(spacing: 4 * panelScale) {
-                        Image(systemName: "chevron.right")
-                            .panelIcon(size: 9, weight: .semibold)
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        Text("Show changes")
-                            .panelFont(size: 10, weight: .medium)
-                    }
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .frame(minHeight: 24 * panelScale)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Show changes for \(name)")
 
                 Button { isOn.wrappedValue.toggle() } label: {
                     ToggleSwitch(isOn: isOn.wrappedValue)
@@ -259,7 +267,7 @@ struct SetupView: View {
                             .truncationMode(.middle)
                     }
 
-                    ScrollView(.horizontal) {
+                    ScrollView([.horizontal, .vertical]) {
                         Text(preview.fragment)
                             .panelMachineText()
                             .textSelection(.enabled)
@@ -273,6 +281,11 @@ struct SetupView: View {
 
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
+            SettingsKicker("Sections")
+            Text("Choose what the panel shows. Change it later in Settings › General.")
+                .panelFont(size: 12)
+                .foregroundColor(TerminalColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: $showDaySection)
                 extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: $showMusicSection)
@@ -296,24 +309,63 @@ struct SetupView: View {
         .accessibilityLabel(String(localized: "Enable \(name) section"))
     }
 
+    private var hasAnyAgent: Bool { isClaudeAvailable || isCodexAvailable || isDevinAvailable }
+
+    private var hasSelection: Bool {
+        (isClaudeAvailable && accountStore.accounts.contains { !accountStore.isExcluded($0) && (claudeSelections[$0.key] ?? $0.isDefault) })
+            || (isCodexAvailable && codexEnabled)
+            || (isDevinAvailable && devinEnabled)
+    }
+
     private var actionButtons: some View {
-        HStack(spacing: 12 * panelScale) {
-            PanelTextAction(
-                title: "Connect",
-                role: .alive,
-                accessibilityLabel: String(localized: "Connect selected agents"),
-                action: applyConnect
-            )
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            HStack(spacing: 12 * panelScale) {
+                if hasAnyAgent {
+                    PanelTextAction(
+                        title: "Connect",
+                        role: .alive,
+                        accessibilityLabel: String(localized: "Connect selected agents"),
+                        action: applyConnect
+                    )
+                    .disabled(!hasSelection)
+                    .keyboardShortcut(.defaultAction)
+                } else {
+                    // Nothing to connect: Connect would only report a false "Done".
+                    PanelTextAction(
+                        title: "Continue",
+                        role: .alive,
+                        accessibilityLabel: String(localized: "Continue without connecting"),
+                        action: skipSetup
+                    )
+                    .keyboardShortcut(.defaultAction)
+                }
 
-            PanelTextAction(
-                title: "Skip for now",
-                role: .quiet,
-                accessibilityLabel: String(localized: "Skip setup for now"),
-                action: skipSetup
-            )
+                PanelTextAction(
+                    title: "Skip for now",
+                    role: .quiet,
+                    accessibilityLabel: String(localized: "Skip setup for now"),
+                    action: skipSetup
+                )
 
-            Spacer()
+                Spacer()
+            }
+            // Skipping turns every hook off and Setup does not return, so say where it lives.
+            Text("Connect agents later in Settings › Providers.")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
         }
+    }
+
+    private func checkCodexSetup() async {
+        isCheckingCodex = true
+        let applicationURLs = ["com.openai.codex", "com.openai.chat"].compactMap {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)
+        }
+        let result = await Task.detached(priority: .utility) {
+            CodexHookStatusService.check(applicationURLs: applicationURLs)
+        }.value
+        codexSetup = result
+        isCheckingCodex = false
     }
 
     @ViewBuilder
@@ -329,13 +381,16 @@ struct SetupView: View {
             }
 
             if connectedCodex {
-                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: false) {
-                    Text("Open Codex in Terminal, approve all 3 Notchfly hooks, then send a message in a new Codex chat.")
-                        .panelFont(size: 12)
-                        .foregroundColor(TerminalColors.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(verbatim: "/hooks · notchi-codex-hook.sh")
-                        .panelMachineText()
+                SetupStep(number: approveNumber, title: "Approve Codex hooks", isDone: setup.isAwake(.codex)) {
+                    // The same view and check as Settings; its own inset is dropped to sit in the step.
+                    CodexHookSetupView(
+                        setup: codexSetup,
+                        isChecking: isCheckingCodex,
+                        hasSession: sessionStore.sortedSessions.contains { $0.provider == .codex },
+                        recheck: { Task { await checkCodexSetup() } }
+                    )
+                    .padding(.horizontal, -SettingsLayout.pickerOptionHorizontalPadding)
+                    .task { await checkCodexSetup() }
                 }
             }
 
@@ -375,6 +430,7 @@ struct SetupView: View {
                 accessibilityLabel: isDone ? String(localized: "Done") : String(localized: "Skip test"),
                 action: finishSetup
             )
+            .keyboardShortcut(isDone ? KeyboardShortcut.defaultAction : nil)
             .padding(.leading, 26 * panelScale)
         }
     }
@@ -543,6 +599,8 @@ private struct SetupStep<Content: View>: View {
     let number: Int
     let title: LocalizedStringKey
     let isDone: Bool
+    /// A step still ahead: its title is dimmed.
+    var isUpcoming = false
     @ViewBuilder let content: Content
     @Environment(\.panelScale) private var panelScale
 
@@ -557,7 +615,7 @@ private struct SetupStep<Content: View>: View {
                 HStack(spacing: 8 * panelScale) {
                     Text(title)
                         .panelFont(size: 13, weight: .semibold)
-                        .foregroundColor(TerminalColors.primaryText)
+                        .foregroundColor(isUpcoming ? TerminalColors.dimmedText : TerminalColors.primaryText)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
                     Text(isDone ? "Done" : "To do")

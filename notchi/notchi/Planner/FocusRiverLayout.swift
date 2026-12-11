@@ -21,6 +21,12 @@ nonisolated struct FocusRiverLayout: Equatable, Sendable {
         var id: String { finish.id }
     }
 
+    /// A whole-hour axis label, `fraction` of the way along the window.
+    struct AxisLabel: Equatable, Sendable {
+        let text: String
+        let fraction: Double
+    }
+
     static let defaultStartHour = 9
     static let defaultEndHour = 18
 
@@ -30,10 +36,30 @@ nonisolated struct FocusRiverLayout: Equatable, Sendable {
     let liveSegment: LiveSegment?
     let nowFraction: Double
     let heldMarkers: [HeldMarker]
-    let axisLabels: [String]
+    let axisLabels: [AxisLabel]
     let focusCount: Int
     let breakCount: Int
     let waitingCount: Int
+
+    /// Whole hours on multiples of a 1, 2, 3 or 4 hour step, the smallest that leaves 3 to 5 labels.
+    private static func axisLabels(
+        windowStart: Date, windowEnd: Date, calendar: Calendar, fraction: (Date) -> Double
+    ) -> [AxisLabel] {
+        func hours(step: Int) -> [Date] {
+            var result: [Date] = []
+            var date = calendar.dateInterval(of: .hour, for: windowStart)?.start ?? windowStart
+            if date < windowStart { date = calendar.date(byAdding: .hour, value: 1, to: date) ?? windowEnd }
+            while date <= windowEnd {
+                let hour = calendar.component(.hour, from: date)
+                if hour % step == 0 { result.append(date) }
+                guard let next = calendar.date(byAdding: .hour, value: 1, to: date) else { break }
+                date = next
+            }
+            return result
+        }
+        let dates = [1, 2, 3].map(hours(step:)).first { $0.count <= 5 } ?? hours(step: 4)
+        return dates.map { AxisLabel(text: $0.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).hour(.defaultDigits(amPM: .narrow))), fraction: fraction($0)) }
+    }
 
     static func make(
         sessions: [FocusSessionRecord],
@@ -98,14 +124,7 @@ nonisolated struct FocusRiverLayout: Equatable, Sendable {
             HeldMarker(finish: finish, fraction: fraction(for: finish.finishedAt))
         }
 
-        let labels = (0...3).map { step -> String in
-            let date = windowStart.addingTimeInterval(total * Double(step) / 3.0)
-            if step == 3, abs(date.timeIntervalSince(nextDayStart)) < 60 {
-                return "24:00"
-            }
-            let comps = calendar.dateComponents([.hour, .minute], from: date)
-            return String(format: "%02d:%02d", comps.hour ?? 0, comps.minute ?? 0)
-        }
+        let labels = axisLabels(windowStart: windowStart, windowEnd: windowEnd, calendar: calendar, fraction: fraction(for:))
 
         return FocusRiverLayout(
             windowStart: windowStart,
