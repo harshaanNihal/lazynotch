@@ -181,7 +181,7 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(AppSettings.costRange(in: defaults), .month(offset: 0))
 
         AppSettings.setCostRange(.year(offset: -1), in: defaults)
-        XCTAssertEqual(AppSettings.costRange(in: defaults), .year(offset: 0))
+        XCTAssertEqual(AppSettings.costRange(in: defaults), .allTime, "Year has no tab, so it opens on All time")
 
         AppSettings.setCostRange(.allTime, in: defaults)
         XCTAssertEqual(AppSettings.costRange(in: defaults), .allTime)
