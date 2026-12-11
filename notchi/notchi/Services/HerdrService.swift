@@ -80,7 +80,8 @@ final class HerdrService {
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 let agents = await Task.detached { Self.run(["agent", "list"]).map(HerdrAgent.parseList) ?? [] }.value
-                self?.unhookedAgents = agents
+                // Observation notifies on every assignment, even an equal one.
+                if self?.unhookedAgents != agents { self?.unhookedAgents = agents }
                 try? await Task.sleep(for: .seconds(5))
             }
         }

@@ -165,10 +165,10 @@ final class ProcessDiscoveryService {
         previousCPUTimes = result.cpuTimes
         lastScanDate = now
         let published = Self.publishedState(from: result, optInEnabled: AppSettings.readHooklessAgentActivity())
-        transcriptCache = published.transcriptCache
-        transcriptPathCache = published.transcriptPathCache
-        herdrActivities = published.herdrActivities
-        agents = published.agents
+        if transcriptCache != published.transcriptCache { transcriptCache = published.transcriptCache }
+        if transcriptPathCache != published.transcriptPathCache { transcriptPathCache = published.transcriptPathCache }
+        if herdrActivities != published.herdrActivities { herdrActivities = published.herdrActivities }
+        if agents != published.agents { agents = published.agents }
     }
 
     // MARK: - Pure Helpers (nonisolated)
