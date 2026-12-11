@@ -131,7 +131,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Firefly Lime** (firefly-lime): the colour of a live agent. Working creatures, running-tool bullets in the feed, and the usage meter below 50%.
 
 ### Secondary
-- **Needs-You Amber** (needs-you-amber): reserved for an agent blocked on the owner. The needs-you creature, its "!" badge, its name in the flock, and the guide-word summary when it contains "needs you".
+- **Needs-You Amber** (needs-you-amber): reserved for an agent blocked on the owner. The needs-you creature, its "!" badge, its name in the flock, and the guide-word summary while anything needs you.
 
 ### Neutral
 - **Notch Black** (notch-black): the band that continues the hardware notch, the closed ears, and the top 8% of the expanded panel.
@@ -185,7 +185,7 @@ All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never sp
 
 ## Layout
 
-The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then the tab row (Fleet, Day, Music, Screens, Rewrite quiet tabs at left; Rewrite is named Dispatch when only Dispatch is on), then the flock strip, then the selected agent's feed or permission request. On Fleet the tab row becomes a masthead (variant C, `PanelPageTabs`): the top row holds the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right; the compact quiet tabs sit on a row below it, above the flock strip. On every other tab the tabs stay on top with the amber guide words at right.
+The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch (about 45pt each), each holding one creature at 15pt. Inside the panel the order is fixed: header buttons around the notch, then one tab row (`PanelPageTabs`: a single top-size `QuietTabs` row of Fleet, Day, Music, Screens and Rewrite at left; Rewrite is named Dispatch when only Dispatch is on), then on Fleet the Fleet masthead, then the flock strip, then the selected agent's feed or permission request. The tab row is always first and sits at the same position and size on every page. The Fleet masthead sits under the tabs at the top of the Fleet content: the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right. The tab row's trailing slot holds the guide words on every page, amber only while something needs you, and hides on Fleet while the Fleet headline shows.
 
 The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a capsule that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no cards, wells or card grids. The one allowed card grid is the theme gallery in Settings, because each card is a live preview of its pack. Every hit target is at least 24pt (`24 * panelScale`) in its short side; small glyphs widen their hit area to reach it. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
@@ -213,8 +213,9 @@ Everything is soft. Creatures are continuous-corner rounded rectangles (corner r
 - **Default:** Mist Ink label. **Hover / Selected:** Moon Ink label.
 - **Selected:** a 2pt Moon Ink underline that slides between tabs with `Motion.select` (matched geometry); instant under Reduce Motion. Tabs squash on press.
 - **Extras:** an optional 5pt lime dot after the title, announced as "new"; a dragged file dwelling 400ms on a spring-open tab opens it, with a 1pt Mist Ink outline while targeted.
-- **Trailing:** the tab row fills the width and aligns left with no trailing spacer, so a fixed-size switch beside it still reaches the page margin. `compact` sits below the Fleet masthead and in the Screens Grid / List switch.
-- **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, switching wholly to amber when anything needs you.
+- **Trailing:** the tab row takes its own width and aligns left; the trailing slot takes the rest, so a fixed-size switch beside it still reaches the page margin. `compact` is for the secondary switches: Day's section switch, Focus's pickers and Screens' Grid / List switch.
+- **Guide words:** right-aligned summary ("1 needs you · 2 busy") in Mist Ink, in the tab row's trailing slot, switching wholly to amber when anything needs you. Hidden on Fleet while the Fleet headline shows.
+- **One row:** never stack a second underlined tab row under the main one. Second-level choices are compact switches in a masthead row, or pickers on one line.
 - Disabled sections drop out of the row; if the open one is switched off, the panel falls back to Fleet.
 
 ### Text Action
@@ -267,6 +268,8 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 ### Named Rules
 **The Reduce Motion Rule.** With Reduce Motion on, every token is instant: no scale, slide, bounce or blur. The panel opens and closes on a plain 0.15s ease with no spring and no content slide, page swaps crossfade, and spinners hold one frame.
 
+**The Frame Budget Rule.** Idle glow 4 fps, working glow 12 fps, `SynthVisualizer` as Core Animation layers at 8 fps in the ears and 12 fps in the island (hard cap 12), and every animation timeline paused when not visible (`isAnimationPaused`: display asleep or panel occluded).
+
 ## Do's and Don'ts
 
 ### Do:
@@ -296,6 +299,8 @@ Optional creatures that replace the theme avatar for a session's agent (Settings
 
 ### Day
 The Day page leads with a serif headline: the event on now, "Standup in N min" for an event under an hour away (`DayHeadline.countdownLimit`), the clock time beyond that, or "Nothing scheduled" / "Nothing more today". Below it the full-day timeline rail runs 00:00 to 24:00 (`DayStripLayout`, axis labels at 06, 12, 18, 24) and shows event capsules in slate or well, reminder ticks, and a lime now marker that moves each minute with its "now · HH:mm" label. All-day events never sit on the rail: they sit on an "All day" kicker line above it. Under the rail is one chronological list: past items dimmed, a now divider (`NowDividerRow`), then an "Anytime" group for untimed reminders. The rail is hidden without calendar access or timed items. Below today's list a Tomorrow section opens with a kicker ("TOMORROW · FRI, 11 DEC", localized date), then tomorrow's timed events in time order and its all-day events on one line; nothing shows when tomorrow is empty. The headline looks across midnight, so a 00:00 call 40 minutes away reads "Call in 40 min".
+
+Day's three sections (Today, Focus, Notes) share one second-level control: a compact switch (`DaySectionSwitch`, `QuietTabs` compact) at the right end of each section's masthead row (`DayMasthead`), the same pattern as Screens' Grid / List. ⌘1/2/3 switch sections from anywhere on Day. The mastheads: Today is the dateline kicker plus the headline, which wraps to two lines first; Focus is the "Session" kicker plus "Focus"; Notes is a "Notes" masthead. Focus's kind and length pickers share one compact line under its masthead.
 
 ### Screens
 Screens (`ClipsView`) has a Grid / List switch, `QuietTabs` compact, defaulting to List. The grid is 3 columns of flexible items at 12pt spacing; the list is one row per screen. This is a content grid of the user's own captures, not a card grid: tiles carry no fill or border.
