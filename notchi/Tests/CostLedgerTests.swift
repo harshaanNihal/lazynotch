@@ -13,20 +13,31 @@ final class CostLedgerTests: XCTestCase {
         ModelTokenTotals(input: input, output: 5, costNanos: costNanos, requestCount: requestCount, pricedCount: pricedCount)
     }
 
-    func testCodexLedgerWithoutRevisionIsDroppedButCurrentOneKept() throws {
+    func testOldRevisionLedgerKeepsDaysButRescanReplacesRebuildableOnes() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("codex-ledger.json")
-        let days: DayModelBuckets = ["2026-06-01": ["gpt-5": ModelTokenTotals(input: 10, requestCount: 1)]]
+        let inflatedA = ModelTokenTotals(input: 200, requestCount: 4)
+        let keptB = ModelTokenTotals(input: 50, requestCount: 2)
+        let old: DayModelBuckets = ["2026-06-01": ["gpt-5": inflatedA], "2026-06-02": ["gpt-5": keptB]]
+        XCTAssertTrue(CostLedgerStore.save(CostLedger(buckets: old), to: url))
 
-        XCTAssertTrue(CostLedgerStore.save(CostLedger(buckets: days), to: url))
-        let dropped = CostLedgerStore.load(url: url, requiredRevision: CostLedger.codexRevision)
-        XCTAssertTrue(dropped.buckets.isEmpty)
-        XCTAssertEqual(dropped.revision, CostLedger.codexRevision)
-        XCTAssertEqual(CostLedgerStore.load(url: url).buckets, days, "providers without a required revision keep their days")
+        var ledger = CostLedgerStore.load(url: url, requiredRevision: CostLedger.codexRevision)
+        XCTAssertEqual(ledger.buckets, old, "old days survive the load")
+        XCTAssertEqual(ledger.revision, CostLedger.codexRevision)
 
-        XCTAssertTrue(CostLedgerStore.save(CostLedger(buckets: days, revision: CostLedger.codexRevision), to: url))
-        XCTAssertEqual(CostLedgerStore.load(url: url, requiredRevision: CostLedger.codexRevision).buckets, days)
+        let rescannedA = ModelTokenTotals(input: 100, requestCount: 2)
+        let merged = ledger.mergeAndRecord(scanned: ["2026-06-01": ["gpt-5": rescannedA]], todayKey: "2026-06-10")
+        XCTAssertEqual(merged["2026-06-01"]?["gpt-5"], rescannedA, "rebuildable day takes the rescan even with fewer requests")
+        XCTAssertEqual(merged["2026-06-02"]?["gpt-5"], keptB, "day whose logs are gone is kept")
+
+        XCTAssertTrue(CostLedgerStore.save(ledger, to: url))
+        var reloaded = CostLedgerStore.load(url: url, requiredRevision: CostLedger.codexRevision)
+        XCTAssertTrue(reloaded.staleDays.isEmpty)
+        let again = reloaded.mergeAndRecord(scanned: ["2026-06-01": ["gpt-5": ModelTokenTotals(input: 1, requestCount: 1)]],
+                                            todayKey: "2026-06-10")
+        XCTAssertEqual(again["2026-06-01"]?["gpt-5"], rescannedA, "once current, the ledger wins over a smaller partial rescan again")
+        XCTAssertEqual(CostLedgerStore.load(url: url).buckets.count, 2, "providers without a required revision keep their days")
         XCTAssertNil(CostLedger.requiredRevision(for: .claude))
     }
 

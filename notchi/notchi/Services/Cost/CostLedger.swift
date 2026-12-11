@@ -5,13 +5,19 @@ nonisolated struct CostLedger: Codable, Equatable, Sendable {
     var buckets: DayModelBuckets
     /// Marks which counting rules produced `buckets`; nil on ledgers written before it existed.
     var revision: Int?
+    /// Days loaded from an older revision, counted by older rules. Held in memory only: the first rescan
+    /// replaces the ones it can rebuild, and the rest stay as they were.
+    var staleDays: Set<String> = []
+
+    private enum CodingKeys: String, CodingKey { case buckets, revision }
 
     /// Codex rev 1: re-sent `token_count` events no longer count, so older ledger days are inflated.
     static let codexRevision = 1
 
-    init(buckets: DayModelBuckets = [:], revision: Int? = nil) {
+    init(buckets: DayModelBuckets = [:], revision: Int? = nil, staleDays: Set<String> = []) {
         self.buckets = buckets
         self.revision = revision
+        self.staleDays = staleDays
     }
 
     static func requiredRevision(for provider: CostProvider) -> Int? {
@@ -48,7 +54,7 @@ nonisolated struct CostLedger: Codable, Equatable, Sendable {
             if let ledgerModels = buckets[dayKey] {
                 let ledgerRequests = ledgerModels.values.reduce(0) { $0 + $1.requestCount }
                 let scannedRequests = scannedModels.values.reduce(0) { $0 + $1.requestCount }
-                if ledgerRequests > scannedRequests {
+                if ledgerRequests > scannedRequests, !staleDays.contains(dayKey) {
                     continue
                 }
             }
@@ -67,12 +73,14 @@ nonisolated struct CostLedger: Codable, Equatable, Sendable {
     mutating func mergeAndRecord(scanned: DayModelBuckets, todayKey: String) -> DayModelBuckets {
         let mergedBuckets = merged(with: scanned)
         recordCompletedDays(from: mergedBuckets, todayKey: todayKey)
+        staleDays.removeAll()
         return mergedBuckets
     }
 }
 
 nonisolated enum CostLedgerStore {
-    /// A `requiredRevision` newer than the file's drops its days: they were counted by older rules, and the rescan rebuilds them.
+    /// A `requiredRevision` newer than the file's marks every loaded day stale: the first rescan replaces the days it
+    /// can rebuild, and days whose logs are gone keep their old, slightly inflated, totals.
     static func load(url: URL, legacyURL: URL? = nil, now: Date = Date(), requiredRevision: Int? = nil) -> CostLedger {
         let fileManager = FileManager.default
         if !fileManager.fileExists(atPath: url.path),
@@ -89,7 +97,10 @@ nonisolated enum CostLedgerStore {
         if let data = try? Data(contentsOf: url),
            let decoded = try? JSONDecoder().decode(CostLedger.self, from: data) {
             if let requiredRevision, (decoded.revision ?? 0) < requiredRevision {
-                return CostLedger(revision: requiredRevision)
+                var upgraded = decoded
+                upgraded.revision = requiredRevision
+                upgraded.staleDays = Set(decoded.buckets.keys)
+                return upgraded
             }
             return decoded
         }
