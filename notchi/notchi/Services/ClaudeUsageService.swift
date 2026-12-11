@@ -70,7 +70,10 @@ final class ClaudeUsageService {
     private static let maxBackoffInterval: TimeInterval = 600
     private static let oauthRecheckPollCount = 10
     private static let headersFallbackOAuthProbeInterval: TimeInterval = 600
-    private static let headersFallbackRefreshInterval: TimeInterval = 60
+    /// The headers fallback sends a real inference request, so it runs at most this often.
+    /// Consecutive failures double it (`headersFallbackMaxInterval` cap); a larger Retry-After wins.
+    static let headersFallbackMinInterval: TimeInterval = 900
+    static let headersFallbackMaxInterval: TimeInterval = 3600
     private static let resumeReconnectDelay: TimeInterval = 2
     // A terminal session renews the stored token; sessions started from other apps may not.
     private static var waitForClaudeCodeMessage: String {
@@ -101,6 +104,9 @@ final class ClaudeUsageService {
     private var oauthHeadersFallbackProbeUntil: Date?
     private var isHeadersFallbackActive = false
     private var didAttemptHeadersFallbackInOAuthBackoff = false
+    private var headersFallbackLastAttempt: Date?
+    private var headersFallbackFailures = 0
+    private var headersFallbackRetryAfterUntil: Date?
     private var lastObservedExtraUsageCredits: Double?
     private var extraUsageResetMarker: String?
 
@@ -616,7 +622,7 @@ final class ClaudeUsageService {
                     beginOAuthBackoff(delay: backoffDelay)
                     logger.warning("OAuth 429 entered backoff for \(Int(backoffDelay))s (attempt \(self.consecutiveRateLimits))")
 
-                    if !didAttemptHeadersFallbackInOAuthBackoff {
+                    if !didAttemptHeadersFallbackInOAuthBackoff, headersFallbackTimeUntilDue() == 0 {
                         didAttemptHeadersFallbackInOAuthBackoff = true
                         let hadCurrentUsage = currentUsage != nil
                         let fallbackResult = await fetchViaHeaders(
@@ -627,7 +633,7 @@ final class ClaudeUsageService {
                         )
                         if case .success = fallbackResult {
                             logger.info(
-                                "OAuth 429 entered headers refresh mode: refresh every \(Int(Self.headersFallbackRefreshInterval))s, OAuth probe in \(Int(Self.headersFallbackOAuthProbeInterval))s"
+                                "OAuth 429 entered headers refresh mode: refresh at most every \(Int(Self.headersFallbackMinInterval))s, OAuth probe in \(Int(Self.headersFallbackOAuthProbeInterval))s"
                             )
                             return .handled
                         }
@@ -672,6 +678,8 @@ final class ClaudeUsageService {
 
             let usageResponse = try JSONDecoder().decode(UsageResponse.self, from: data)
             consecutiveRateLimits = 0
+            headersFallbackFailures = 0
+            headersFallbackRetryAfterUntil = nil
             clearOAuthBackoffState()
             isConnected = true
             if dependencies.isUsageEnabled() {
@@ -705,12 +713,50 @@ final class ClaudeUsageService {
         }
     }
 
+    /// Time until the next rate-limit fallback request is allowed (0 when due).
+    private func headersFallbackTimeUntilDue() -> TimeInterval {
+        guard let last = headersFallbackLastAttempt else { return 0 }
+        let interval = min(
+            Self.headersFallbackMinInterval * pow(2.0, Double(headersFallbackFailures)),
+            Self.headersFallbackMaxInterval
+        )
+        var due = last.addingTimeInterval(interval)
+        if let retryAfter = headersFallbackRetryAfterUntil { due = max(due, retryAfter) }
+        return max(0, due.timeIntervalSince(dependencies.now()))
+    }
+
     @discardableResult
     private func fetchViaHeaders(
         with accessToken: String,
         userAgent: String,
         userInitiated: Bool,
         context: HeadersFetchContext = .normalRetrying
+    ) async -> FetchResult {
+        let isRateLimitFallback: Bool
+        switch context {
+        case .oauthBackoffEntry, .activeFallbackRefresh: isRateLimitFallback = true
+        case .normalRetrying, .normalNoRetry: isRateLimitFallback = false
+        }
+        guard isRateLimitFallback else {
+            return await sendHeadersProbe(with: accessToken, userAgent: userAgent, userInitiated: userInitiated, context: context)
+        }
+
+        headersFallbackLastAttempt = dependencies.now()
+        let result = await sendHeadersProbe(with: accessToken, userAgent: userAgent, userInitiated: userInitiated, context: context)
+        if case .success = result {
+            headersFallbackFailures = 0
+            headersFallbackRetryAfterUntil = nil
+        } else {
+            headersFallbackFailures += 1
+        }
+        return result
+    }
+
+    private func sendHeadersProbe(
+        with accessToken: String,
+        userAgent: String,
+        userInitiated: Bool,
+        context: HeadersFetchContext
     ) async -> FetchResult {
         var request = URLRequest(url: Self.messagesURL)
         request.httpMethod = "POST"
@@ -746,6 +792,15 @@ final class ClaudeUsageService {
                     schedulePollTimer()
                     return .handled
                 }
+            }
+
+            switch context {
+            case .oauthBackoffEntry, .activeFallbackRefresh:
+                if let seconds = Self.retryAfterSeconds(httpResponse) {
+                    headersFallbackRetryAfterUntil = dependencies.now().addingTimeInterval(seconds)
+                }
+            case .normalRetrying, .normalNoRetry:
+                break
             }
 
             if httpResponse.statusCode == 401 {
@@ -817,7 +872,17 @@ final class ClaudeUsageService {
         }
     }
 
+    private static func retryAfterSeconds(_ response: HTTPURLResponse) -> TimeInterval? {
+        guard let value = response.value(forHTTPHeaderField: "Retry-After"),
+              let seconds = TimeInterval(value), seconds > 0 else { return nil }
+        return min(seconds, headersFallbackMaxInterval)
+    }
+
     private func refreshActiveHeadersFallback(with accessToken: String) async {
+        guard headersFallbackTimeUntilDue() == 0 else {
+            scheduleHeadersFallbackActiveTimer()
+            return
+        }
         guard let userAgent = await resolveUserAgent() else {
             presentReconnectRequired(message: String(localized: "Install Claude Code CLI to continue"))
             haltPolling()
@@ -1234,7 +1299,7 @@ final class ClaudeUsageService {
             schedulePollTimer()
             return
         }
-        let nextInterval = min(Self.headersFallbackRefreshInterval, probeRemaining)
+        let nextInterval = min(headersFallbackTimeUntilDue(), probeRemaining)
         schedulePollTimer(interval: nextInterval, minimumInterval: nextInterval)
     }
 
@@ -1247,7 +1312,7 @@ final class ClaudeUsageService {
     }
 
     private func handleRetryDuringOAuthBackoff(with accessToken: String, remaining: TimeInterval) async {
-        if !didAttemptHeadersFallbackInOAuthBackoff {
+        if !didAttemptHeadersFallbackInOAuthBackoff, headersFallbackTimeUntilDue() == 0 {
             guard let userAgent = await resolveUserAgent() else {
                 presentReconnectRequired(message: String(localized: "Install Claude Code CLI to continue"))
                 haltPolling()
@@ -1320,6 +1385,8 @@ final class ClaudeUsageService {
         oauthBackoffUntil = hasActiveOAuthBackoff ? snapshot.oauthBackoffUntil : nil
         oauthHeadersFallbackProbeUntil = hasActiveHeadersFallback ? snapshot.oauthHeadersFallbackProbeUntil : nil
         isHeadersFallbackActive = hasActiveHeadersFallback
+        // The attempt time isn't persisted; treat a restored window as just probed so a relaunch can't fire one at once.
+        if hasActiveHeadersFallback { headersFallbackLastAttempt = now }
         didAttemptHeadersFallbackInOAuthBackoff = false
 
         if hasActiveHeadersFallback, currentUsage != nil {

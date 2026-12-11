@@ -290,7 +290,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 600])
     }
 
     func testStartPollingRestoresPersistedActiveHeadersFallbackState() async throws {
@@ -326,7 +326,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60])
+        XCTAssertEqual(scheduler.intervals, [600])
     }
 
     func testStartPollingRestoresPersistedOAuthBackoffState() async throws {
@@ -520,6 +520,7 @@ extension ClaudeUsageServiceTests {
         let dependencies = makeDependencies(
             scheduler: scheduler,
             resolveUserAgent: { "claude-code/2.1.77" },
+            now: { Date(timeIntervalSince1970: 100) },
             fetchUsage: { request in
                 let path = request.url?.path ?? ""
                 requestURLs.append(path)
@@ -545,7 +546,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [60, 600])
     }
 
     func testManualRetryDuringActiveBackoffDoesNotSendOAuthAgainWhenHeadersAlreadyTried() async throws {
@@ -647,20 +648,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60])
-
-        recorder.reset()
-        now = now.addingTimeInterval(60)
-        scheduler.fireLast()
-        await Task.yield()
-        await Task.yield()
-
-        recorder.assertHeadersOnly()
-        XCTAssertEqual(service.currentUsage?.usagePercentage, 41)
-        XCTAssertNil(service.statusMessage)
-        XCTAssertFalse(service.isUsageStale)
-        XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600])
 
         recorder.reset()
         now = Date(timeIntervalSince1970: 701)
@@ -674,7 +662,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 60])
     }
 
     func testSystemWakeDuringActiveHeadersFallbackRefreshesHeadersAndResetsProbeWindow() async throws {
@@ -728,17 +716,19 @@ extension ClaudeUsageServiceTests {
 
         recorder.assertHeadersOnly()
         XCTAssertEqual(service.currentUsage?.usagePercentage, 42)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 600])
 
+        // A second wake inside the 15 minute floor must not send another inference request.
         recorder.reset()
         now = now.addingTimeInterval(60)
-        scheduler.fireLast()
+        service.startPolling(afterSystemWake: true)
         await Task.yield()
         await Task.yield()
 
-        recorder.assertHeadersOnly()
-        XCTAssertEqual(service.currentUsage?.usagePercentage, 43)
-        XCTAssertEqual(scheduler.intervals, [60, 60, 60])
+        XCTAssertTrue(recorder.paths.isEmpty)
+        XCTAssertEqual(service.currentUsage?.usagePercentage, 42)
+        XCTAssertFalse(service.isUsageStale)
+        XCTAssertEqual(scheduler.intervals, [600, 600, 600])
     }
 
     func testRetryDuringSuccessfulHeadersFallbackDoesNotForceOAuthProbe() async throws {
@@ -770,7 +760,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 600])
     }
 
     func testActiveHeadersFallbackRefreshUsesHeadersAndKeepsUsageCurrent() async throws {
@@ -795,8 +785,8 @@ extension ClaudeUsageServiceTests {
         await Task.yield()
 
         recorder.reset()
-        now = now.addingTimeInterval(60)
-        scheduler.fireLast()
+        now = Date(timeIntervalSince1970: 1000)
+        service.startPolling(afterSystemWake: true)
         await Task.yield()
         await Task.yield()
 
@@ -806,7 +796,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 600])
     }
 
     func testActiveHeadersFallbackMissKeepsLastGoodUsageVisible() async throws {
@@ -834,8 +824,8 @@ extension ClaudeUsageServiceTests {
         await Task.yield()
 
         recorder.reset()
-        now = now.addingTimeInterval(60)
-        scheduler.fireLast()
+        now = Date(timeIntervalSince1970: 1000)
+        service.startPolling(afterSystemWake: true)
         await Task.yield()
         await Task.yield()
 
@@ -845,7 +835,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 600])
     }
 
     func testOAuthProbe429RestartsHeadersFallbackCycleCleanly() async throws {
@@ -876,7 +866,7 @@ extension ClaudeUsageServiceTests {
         await Task.yield()
 
         recorder.reset()
-        now = Date(timeIntervalSince1970: 701)
+        now = Date(timeIntervalSince1970: 1001)
         scheduler.fireLast()
         await Task.yield()
         await Task.yield()
@@ -887,7 +877,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 600])
     }
 
     func testHeadersFallbackResetsRateLimitCounterBeforeLaterOAuthProbe() async throws {
@@ -922,7 +912,7 @@ extension ClaudeUsageServiceTests {
         await Task.yield()
 
         requestURLs.removeAll()
-        now = Date(timeIntervalSince1970: 701)
+        now = Date(timeIntervalSince1970: 1001)
         scheduler.fireLast()
         await Task.yield()
         await Task.yield()
@@ -932,7 +922,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .none)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 600])
     }
 
     func testMissingClaudeCLIStopsBeforeSendingRequest() async throws {

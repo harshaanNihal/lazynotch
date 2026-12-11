@@ -380,8 +380,8 @@ extension ClaudeUsageServiceTests {
         await Task.yield()
 
         recorder.reset()
-        now = now.addingTimeInterval(60)
-        scheduler.fireLast()
+        now = Date(timeIntervalSince1970: 1000)
+        service.startPolling(afterSystemWake: true)
         await Task.yield()
         await Task.yield()
 
@@ -391,7 +391,7 @@ extension ClaudeUsageServiceTests {
         XCTAssertNil(service.statusMessage)
         XCTAssertFalse(service.isUsageStale)
         XCTAssertEqual(service.recoveryAction, .retry)
-        XCTAssertEqual(scheduler.intervals, [60, 60])
+        XCTAssertEqual(scheduler.intervals, [600, 60])
     }
 
     func testOAuthRecheckAfterTenPolls() async throws {
@@ -772,5 +772,133 @@ extension ClaudeUsageServiceTests {
         XCTAssertEqual(service.error, "Claude authentication needs attention.")
         XCTAssertEqual(service.recoveryAction, .reconnect)
         XCTAssertTrue(scheduler.intervals.isEmpty)
+    }
+}
+
+// MARK: - Rate-limit fallback cadence (the fallback sends a real inference request)
+
+extension ClaudeUsageServiceTests {
+    /// OAuth answers 429 unless `oauthOK`; the messages probe answers with utilization headers unless `probeFails`.
+    final class FallbackCadenceScript {
+        var oauthOK = false
+        var probeFails = false
+        var probeRetryAfter: String?
+    }
+
+    private func makeCadenceService(
+        _ script: FallbackCadenceScript,
+        recorder: RequestRecorder,
+        now: @escaping () -> Date
+    ) -> ClaudeUsageService {
+        makeService(now: now, cachedToken: { "token" }, fetchUsage: { request in
+            let path = recorder.record(request)
+            if path == "/api/oauth/usage" {
+                if script.oauthOK { return (self.makeSuccessPayload(utilization: 30), self.makeResponse(statusCode: 200)) }
+                return (Data(), self.makeResponse(statusCode: 429))
+            }
+            if script.probeFails {
+                let headers = script.probeRetryAfter.map { ["Retry-After": $0] } ?? [:]
+                return (Data(), self.makeResponse(statusCode: 429, headers: headers, url: self.messagesURL))
+            }
+            return (Data(), self.makeHeadersResponse(utilization: "0.42", reset: "2099-01-01T01:00:00Z"))
+        }).service
+    }
+
+    private func probeCount(_ recorder: RequestRecorder) -> Int {
+        recorder.paths.filter { $0 == "/v1/messages" }.count
+    }
+
+    func testRateLimitFallbackRunsAtMostOncePerFifteenMinutes() async throws {
+        var now = Date(timeIntervalSince1970: 100)
+        let recorder = RequestRecorder()
+        let service = makeCadenceService(FallbackCadenceScript(), recorder: recorder) { now }
+        let base = ClaudeUsageService.headersFallbackMinInterval
+
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+        XCTAssertEqual(service.currentUsage?.usagePercentage, 42)
+
+        // Another 429 well inside 15 minutes: no probe, last values stay on screen marked stale.
+        now = Date(timeIntervalSince1970: 400)
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+        XCTAssertEqual(service.currentUsage?.usagePercentage, 42)
+        XCTAssertTrue(service.isUsageStale)
+
+        now = Date(timeIntervalSince1970: 100 + base - 1)
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+
+        now = Date(timeIntervalSince1970: 100 + base)
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 2)
+    }
+
+    func testRateLimitFallbackFailuresBackOffExponentiallyUpToOneHour() async throws {
+        var now = Date(timeIntervalSince1970: 0)
+        let recorder = RequestRecorder()
+        let script = FallbackCadenceScript()
+        script.probeFails = true
+        let service = makeCadenceService(script, recorder: recorder) { now }
+        let base = ClaudeUsageService.headersFallbackMinInterval
+        let cap = ClaudeUsageService.headersFallbackMaxInterval
+        XCTAssertEqual(cap, 3600)
+
+        // Gap after each failure: base*2, then base*4 (capped at an hour), then the cap.
+        var attemptAt: TimeInterval = 1000
+        var expectedProbes = 0
+        for gap in [base * 2, min(base * 4, cap), cap, cap] {
+            now = Date(timeIntervalSince1970: attemptAt)
+            await service.performFetch(with: "token")
+            expectedProbes += 1
+            XCTAssertEqual(probeCount(recorder), expectedProbes, "probe due at \(attemptAt)")
+
+            now = Date(timeIntervalSince1970: attemptAt + gap - 1)
+            await service.performFetch(with: "token")
+            XCTAssertEqual(probeCount(recorder), expectedProbes, "probe must wait until \(attemptAt + gap)")
+            attemptAt += gap
+        }
+    }
+
+    func testRateLimitFallbackHonoursLargerRetryAfter() async throws {
+        var now = Date(timeIntervalSince1970: 1000)
+        let recorder = RequestRecorder()
+        let script = FallbackCadenceScript()
+        script.probeFails = true
+        script.probeRetryAfter = "3000"
+        let service = makeCadenceService(script, recorder: recorder) { now }
+
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+
+        // Failure backoff alone would allow a retry at +1800s; Retry-After holds it until +3000s.
+        now = Date(timeIntervalSince1970: 1000 + 2999)
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 1)
+
+        now = Date(timeIntervalSince1970: 1000 + 3000)
+        await service.performFetch(with: "token")
+        XCTAssertEqual(probeCount(recorder), 2)
+    }
+
+    func testPrimaryEndpointSuccessResetsFallbackFailureBackoff() async throws {
+        var now = Date(timeIntervalSince1970: 1000)
+        let recorder = RequestRecorder()
+        let script = FallbackCadenceScript()
+        script.probeFails = true
+        let service = makeCadenceService(script, recorder: recorder) { now }
+
+        await service.performFetch(with: "token")           // fails: next allowed after 1800s
+        XCTAssertEqual(probeCount(recorder), 1)
+
+        now = Date(timeIntervalSince1970: 1100)
+        script.oauthOK = true
+        await service.performFetch(with: "token")           // primary success resets the penalty
+        XCTAssertEqual(service.currentUsage?.usagePercentage, 30)
+
+        script.oauthOK = false
+        now = Date(timeIntervalSince1970: 1000 + ClaudeUsageService.headersFallbackMinInterval)
+        await service.performFetch(with: "token")           // back to the plain 15 minute floor
+        XCTAssertEqual(probeCount(recorder), 2)
     }
 }
