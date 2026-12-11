@@ -9,6 +9,10 @@ final class DayStripLayoutTests: XCTestCase {
         return cal
     }
 
+    private func clock(_ date: Date) -> String {
+        DayStripLayout.formattedClockTime(date, calendar: calendar)
+    }
+
     private func date(hour: Int, minute: Int = 0, day: Int = 9) -> Date {
         calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
@@ -58,11 +62,11 @@ final class DayStripLayoutTests: XCTestCase {
         )
         XCTAssertEqual(normal.window.start, date(hour: 0))
         XCTAssertEqual(normal.window.end, date(hour: 0, day: 10))
-        XCTAssertEqual(normal.startLabel, date(hour: 0).formatted(date: .omitted, time: .shortened))
+        XCTAssertEqual(normal.startLabel, clock(date(hour: 0)))
         XCTAssertEqual(normal.endLabel, "24:00")
         XCTAssertEqual(normal.hourTicks.map(\.hour), [6, 12, 18, 24])
         XCTAssertEqual(normal.hourTicks.map(\.label), ["06", "12", "18", "24"])
-        XCTAssertEqual(normal.nowLabel, "now · \(date(hour: 12).formatted(date: .omitted, time: .shortened))")
+        XCTAssertEqual(normal.nowLabel, "now · \(clock(date(hour: 12)))")
 
         let filtered = DayStripLayout.make(
             events: [
@@ -212,7 +216,7 @@ final class DayStripLayoutTests: XCTestCase {
             width: 240
         )
         XCTAssertEqual(yesterdayNow.nowX ?? -1, 75, accuracy: 0.01)
-        XCTAssertEqual(yesterdayNow.nowLabel, "now · \(date(hour: 7, minute: 30).formatted(date: .omitted, time: .shortened))")
+        XCTAssertEqual(yesterdayNow.nowLabel, "now · \(clock(date(hour: 7, minute: 30)))")
 
         let insideNow = DayStripLayout.make(
             events: events,
@@ -222,7 +226,7 @@ final class DayStripLayoutTests: XCTestCase {
             width: 240
         )
         XCTAssertEqual(insideNow.nowX ?? -1, 135, accuracy: 0.01)
-        XCTAssertEqual(insideNow.nowLabel, "now · \(date(hour: 13, minute: 30).formatted(date: .omitted, time: .shortened))")
+        XCTAssertEqual(insideNow.nowLabel, "now · \(clock(date(hour: 13, minute: 30)))")
     }
 
     func testCaptionSelectionCoversInProgressUpNextAndNothingElse() {
@@ -295,9 +299,9 @@ final class DayStripLayoutTests: XCTestCase {
             calendar: calendar,
             width: 240
         )
-        XCTAssertTrue(layout.accessibilitySummary.contains(date(hour: 0).formatted(date: .omitted, time: .shortened)))
+        XCTAssertTrue(layout.accessibilitySummary.contains(clock(date(hour: 0))))
         XCTAssertTrue(layout.accessibilitySummary.contains("24:00"))
-        XCTAssertTrue(layout.accessibilitySummary.contains(date(hour: 10, minute: 18).formatted(date: .omitted, time: .shortened)))
+        XCTAssertTrue(layout.accessibilitySummary.contains(clock(date(hour: 10, minute: 18))))
         XCTAssertTrue(layout.accessibilitySummary.contains("Standup"))
     }
 }
