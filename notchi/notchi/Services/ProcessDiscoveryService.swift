@@ -13,12 +13,14 @@ struct DiscoveredAgent: Identifiable, Equatable, Sendable {
     let pid: pid_t
     let name: String
     let cwd: String
-    let mood: PetMood
+    var mood: PetMood
     var activity: HooklessActivity? = nil
     /// Parent chain, nearest first, up to `maxHookedAncestorDepth` levels: how a hooked ancestor claims this process.
     var ancestors: [pid_t] = []
 
     var id: pid_t { pid }
+    /// The transcript session this process is running, when its activity was read.
+    var sessionId: String? { activity?.sessionId }
 }
 
 struct ProcessListEntry: Equatable, Sendable {
@@ -128,8 +130,10 @@ final class ProcessDiscoveryService {
             transcriptCache = [:]
             transcriptPathCache = [:]
             herdrActivities = [:]
-            agents = agents.map {
-                DiscoveredAgent(pid: $0.pid, name: $0.name, cwd: $0.cwd, mood: $0.mood, activity: nil)
+            agents = agents.map { agent in
+                var stripped = agent
+                stripped.activity = nil
+                return stripped
             }
         }
         guard pollTask != nil else { return }
@@ -148,15 +152,6 @@ final class ProcessDiscoveryService {
         let interval = lastScanDate.map { now.timeIntervalSince($0) } ?? Self.scanInterval
         let prevCPU = previousCPUTimes
 
-        let hooked = SessionStore.shared.sortedSessions.map {
-            AgentRoster.HookedClaim(
-                provider: $0.provider,
-                cwd: $0.cwd,
-                pid: $0.hostProcessId.flatMap { pid_t(exactly: $0) },
-                herdrPaneId: $0.herdrPaneId
-            )
-        }
-        let herdr = HerdrService.shared.unhookedAgents
         let excludedKeys = ClaudeAccountStore.excludedKeys()
         let readHooklessActivity = AppSettings.readHooklessAgentActivity()
         let existingCache = readHooklessActivity ? transcriptCache : [:]
@@ -166,8 +161,6 @@ final class ProcessDiscoveryService {
             Self.performScan(
                 previousCPUTimes: prevCPU,
                 interval: interval,
-                hooked: hooked,
-                herdr: herdr,
                 excludedKeys: excludedKeys,
                 readHooklessActivity: readHooklessActivity,
                 previousTranscriptCache: existingCache,
@@ -373,8 +366,11 @@ final class ProcessDiscoveryService {
         transcriptPathCache: [TranscriptPathCacheKey: URL]
     ) {
         guard optInEnabled else {
-            let strippedAgents = result.agents.map {
-                DiscoveredAgent(pid: $0.pid, name: $0.name, cwd: $0.cwd, mood: result.cpuMoods[$0.pid] ?? $0.mood, activity: nil)
+            let strippedAgents = result.agents.map { agent in
+                var stripped = agent
+                stripped.activity = nil
+                stripped.mood = result.cpuMoods[agent.pid] ?? agent.mood
+                return stripped
             }
             return (strippedAgents, [:], [:], [:])
         }
@@ -384,8 +380,6 @@ final class ProcessDiscoveryService {
     nonisolated static func performScan(
         previousCPUTimes: [pid_t: Double],
         interval: TimeInterval,
-        hooked: [AgentRoster.HookedClaim],
-        herdr: [HerdrAgent],
         excludedKeys: Set<String>,
         readHooklessActivity: Bool = false,
         previousTranscriptCache: [String: CachedTranscriptTail] = [:],
@@ -474,11 +468,6 @@ final class ProcessDiscoveryService {
             }
 
             let ancestors = ancestorChain(startingFrom: ppid, parentByPid: parentByPid, maxDepth: maxHookedAncestorDepth)
-            let probe = DiscoveredAgent(pid: pid, name: candidate.agentName, cwd: cwd, mood: .idle, ancestors: ancestors)
-            if AgentRoster.claimedWithoutActivity(probe, hooked: hooked, herdr: herdr, hookedKinds: HerdrService.hookedKinds) {
-                continue
-            }
-
             let activity: HooklessActivity? = if readHooklessActivity && candidate.agentName == "claude" {
                 HooklessAgentActivityReader.readActivity(
                     pid: pid,
@@ -521,25 +510,13 @@ final class ProcessDiscoveryService {
             ))
         }
 
-        // Activity of agents that sit in an unhooked Herdr pane is published by session id, not as a process.
-        let hookedPanes = Set(hooked.compactMap(\.herdrPaneId))
-        let herdrSessionIds = Set(herdr.filter { !hookedPanes.contains($0.paneId) }.compactMap(\.sessionId))
+        // Every activity by transcript session id; the roster matches Herdr panes to it.
         for agent in discovered {
-            if let activity = agent.activity, let sessionId = activity.sessionId, herdrSessionIds.contains(sessionId) {
-                herdrActivities[sessionId] = activity
-            }
+            if let activity = agent.activity, let sessionId = activity.sessionId { herdrActivities[sessionId] = activity }
         }
 
-        let claimed = AgentRoster.claim(
-            hooked: hooked,
-            herdr: herdr,
-            herdrActivity: { _ in nil },
-            discovered: discovered,
-            hookedKinds: HerdrService.hookedKinds,
-            livePids: Set(parentByPid.keys)
-        )
         return ScanResult(
-            agents: claimed.processes,
+            agents: discovered,
             cpuTimes: nextCPUTimes,
             cpuMoods: cpuMoods,
             herdrActivities: herdrActivities,

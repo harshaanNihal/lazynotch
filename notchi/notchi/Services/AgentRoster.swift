@@ -1,5 +1,17 @@
 import Foundation
 
+/// One creature's source: a hooked session, a Herdr-only agent, or a process the scan found.
+struct AgentEntry: Identifiable {
+    enum Source {
+        case hooked(SessionData)
+        case herdr(HerdrAgent, activity: HooklessActivity?)
+        case process(DiscoveredAgent)
+    }
+
+    let id: AgentID
+    let source: Source
+}
+
 /// The one rule set that decides which Herdr panes and scanned processes are really hooked sessions or each other.
 /// Pure: callers pass snapshots.
 nonisolated enum AgentRoster {
@@ -15,31 +27,16 @@ nonisolated enum AgentRoster {
         let kind: String
     }
 
-    /// The pid, pane, and cwd+kind rules: the ones that need no transcript read, so discovery can skip
-    /// the costly activity read for these.
-    static func claimedWithoutActivity(
-        _ agent: DiscoveredAgent,
-        hooked: [HookedClaim],
-        herdr: [HerdrAgent],
-        hookedKinds: Set<String>
-    ) -> Bool {
-        let hookedPids = Set(hooked.compactMap(\.pid))
-        if hookedPids.contains(agent.pid) || agent.ancestors.contains(where: hookedPids.contains) { return true }
-        return herdrCwdKinds(hooked: hooked, herdr: herdr, hookedKinds: hookedKinds)
-            .contains(CwdKind(cwd: normalizePath(agent.cwd), kind: agent.name))
-    }
-
     /// - Herdr agents: drops hooked panes; a pane whose kind has hooks shows only with activity.
     /// - Processes: drops a hooked pid or hooked ancestor, an unhooked Herdr agent's cwd+kind or session id, then lets each
-    ///   hooked session whose process we can't see (`pid` nil or not in `livePids`) claim one agent of its provider,
-    ///   first in the same folder, then in a parent or child folder. One-to-one, so a second hookless agent in the same repo still shows.
+    ///   hooked session with no pid claim one agent of its provider, first in the same folder, then in a parent or child folder.
+    ///   One-to-one, so a second hookless agent in the same repo still shows.
     static func claim(
         hooked: [HookedClaim],
         herdr: [HerdrAgent],
         herdrActivity: (HerdrAgent) -> HooklessActivity?,
         discovered: [DiscoveredAgent],
-        hookedKinds: Set<String>,
-        livePids: Set<pid_t> = []
+        hookedKinds: Set<String>
     ) -> (herdr: [(HerdrAgent, HooklessActivity?)], processes: [DiscoveredAgent]) {
         let active = unhookedHerdr(hooked: hooked, herdr: herdr)
         let herdrOut = active.compactMap { agent -> (HerdrAgent, HooklessActivity?)? in
@@ -49,17 +46,23 @@ nonisolated enum AgentRoster {
         }
 
         let sessionIds = Set(active.compactMap(\.sessionId))
+        let hookedPids = Set(hooked.compactMap(\.pid))
+        let herdrKinds = herdrCwdKinds(hooked: hooked, herdr: herdr, hookedKinds: hookedKinds)
         var remaining = discovered
-            .filter { !claimedWithoutActivity($0, hooked: hooked, herdr: herdr, hookedKinds: hookedKinds) }
-            .filter { $0.activity?.sessionId.map(sessionIds.contains) != true }
+            .filter { agent in
+                !hookedPids.contains(agent.pid)
+                    && !agent.ancestors.contains(where: hookedPids.contains)
+                    && !herdrKinds.contains(CwdKind(cwd: normalizePath(agent.cwd), kind: agent.name))
+                    && agent.sessionId.map(sessionIds.contains) != true
+            }
             .map { (agent: $0, cwd: normalizePath($0.cwd)) }
 
-        // ponytail: deduped as before, so identical claims (same provider, folder, pid) still claim only one agent.
-        struct Open: Hashable { let provider: AgentProvider; let cwd: String; let pid: pid_t? }
+        // ponytail: deduped as before, so identical claims (same provider, folder) still claim only one agent.
+        struct Open: Hashable { let provider: AgentProvider; let cwd: String }
         var open = Array(Set(hooked.compactMap { claim -> Open? in
             let cwd = normalizePath(claim.cwd)
-            guard !cwd.isEmpty, claim.pid.map({ !livePids.contains($0) }) ?? true else { return nil }
-            return Open(provider: claim.provider, cwd: cwd, pid: claim.pid)
+            guard claim.pid == nil, !cwd.isEmpty else { return nil }
+            return Open(provider: claim.provider, cwd: cwd)
         }))
         let isRelated: (String, String) -> Bool = { a, b in
             a.hasPrefix(b.hasSuffix("/") ? b : b + "/") || b.hasPrefix(a.hasSuffix("/") ? a : a + "/")

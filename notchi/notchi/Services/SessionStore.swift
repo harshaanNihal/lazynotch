@@ -26,6 +26,10 @@ final class SessionStore {
     @ObservationIgnored var onApplied: (@MainActor () -> Void)?
     /// Saving sessions across relaunches (C2). Off until AppDelegate calls `startPersisting`, so tests never write.
     @ObservationIgnored var persistence = SessionPersistenceState()
+    /// Where `agents` reads Herdr and the process scan. Tests replace it, so they never run a real scan or call Herdr.
+    @ObservationIgnored var hooklessInputs: @MainActor () -> HooklessInputs = { .live }
+    /// The last claim and what it was made from. `claim` reads the disk to resolve folders, so a read with no input change reuses it.
+    @ObservationIgnored var rosterCache: (key: RosterKey, claimed: ClaimedRoster)?
     private var gitRefreshTask: Task<Void, Never>?
     private static let gitRefreshActivityWindow: TimeInterval = 900
 
@@ -714,6 +718,8 @@ final class SessionStore {
 
     func resetTestingHooks() {
         dependencies = .live
+        hooklessInputs = { .live }
+        rosterCache = nil
         gitRefreshTask?.cancel()
         gitRefreshTask = nil
         pendingSessionStartTimes.removeAll()

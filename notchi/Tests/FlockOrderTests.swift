@@ -60,12 +60,10 @@ final class FlockOrderTests: XCTestCase {
         )
     }
 
-    func testFlockMemberIDRoundTripsEveryKind() {
-        for raw in ["herdr:w1:p1", "proc:4242", "session-key"] {
-            XCTAssertEqual(FlockMemberID(raw).raw, raw)
-        }
-        XCTAssertEqual(FlockMemberID("herdr:w1:p1"), .herdr(paneId: "w1:p1"))
-        XCTAssertEqual(FlockMemberID("proc:4242"), .process(pid: 4242))
-        XCTAssertEqual(FlockMemberID("proc:abc"), .session("proc:abc"))
+    func testAgentIDRawStrings() {
+        let key = ProviderSessionKey(provider: .claude, rawSessionId: "abc")
+        XCTAssertEqual(AgentID.session(key).raw, "claude:abc")
+        XCTAssertEqual(AgentID.herdrPane("w1:p1").raw, "herdr:w1:p1")
+        XCTAssertEqual(AgentID.process(4242).raw, "proc:4242")
     }
 }

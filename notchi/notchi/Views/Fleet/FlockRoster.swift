@@ -1,31 +1,5 @@
 import Foundation
 
-/// A flock creature's id: a hooked session's key, or the pane or process of an agent that has no hooks.
-/// `raw` is the string `FlockMember.id` carries.
-enum FlockMemberID: Hashable {
-    case session(String)
-    case herdr(paneId: String)
-    case process(pid: pid_t)
-
-    init(_ raw: String) {
-        if raw.hasPrefix("herdr:") {
-            self = .herdr(paneId: String(raw.dropFirst("herdr:".count)))
-        } else if raw.hasPrefix("proc:"), let pid = pid_t(raw.dropFirst("proc:".count)) {
-            self = .process(pid: pid)
-        } else {
-            self = .session(raw)
-        }
-    }
-
-    var raw: String {
-        switch self {
-        case .session(let id): id
-        case .herdr(let paneId): "herdr:\(paneId)"
-        case .process(let pid): "proc:\(pid)"
-        }
-    }
-}
-
 /// Who is in the flock right now, built once per panel render from the three inputs the members depend on.
 @MainActor
 struct FlockRoster {
@@ -62,41 +36,35 @@ struct FlockRoster {
 
     /// Needs-you agents first, then hooked sessions, Herdr-only agents, and discovered processes.
     func makeFlockMembers(collisions: [MergeGuard.Collision]) -> [FlockMember] {
-        let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
-        let sessions = sessionStore.stableSessions.map { session in
-            FlockMember(
-                id: session.id,
-                title: sessionStore.shortLabel(for: session),
-                mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
-                startedAt: session.sessionStartTime,
-                waitingSince: session.waitingSince,
-                mascotSlot: MascotSlot(session.provider),
-                emotion: session.mascotEmotion,
-                compacting: session.task == .compacting,
-                collision: collisionCaption(for: session.id, in: collisions)?.long,
-                collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
-                helperCount: session.runningHelpers.count,
-                planFraction: session.planProgress?.fraction,
-                plan: session.planProgress
-            )
+        var sessions: [FlockMember] = []
+        var hookless: [FlockMember] = []
+        for entry in sessionStore.agents {
+            switch entry.source {
+            case .hooked(let session):
+                sessions.append(FlockMember(
+                    id: entry.id.raw,
+                    title: sessionStore.shortLabel(for: session),
+                    mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
+                    startedAt: session.sessionStartTime,
+                    waitingSince: session.waitingSince,
+                    mascotSlot: MascotSlot(session.provider),
+                    emotion: session.mascotEmotion,
+                    compacting: session.task == .compacting,
+                    collision: collisionCaption(for: session.id, in: collisions)?.long,
+                    collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
+                    helperCount: session.runningHelpers.count,
+                    planFraction: session.planProgress?.fraction,
+                    plan: session.planProgress
+                ))
+            case .herdr(let agent, let activity):
+                guard showHooklessAgents else { continue }
+                hookless.append(ExpandedPanelView.herdrFlockMember(agent: agent, activity: readHooklessAgentActivity ? activity : nil))
+            case .process(let agent):
+                guard showHooklessAgents else { continue }
+                hookless.append(ExpandedPanelView.discoveredFlockMember(agent: agent, activity: readHooklessAgentActivity ? agent.activity : nil))
+            }
         }
-        let herdrOnly = ExpandedPanelView.herdrFlockMembers(
-            agents: HerdrService.shared.unhookedAgents,
-            hookedPanes: hookedPanes,
-            showHooklessAgents: showHooklessAgents,
-            activityForAgent: { agent in
-                readHooklessAgentActivity ? ProcessDiscoveryService.shared.activity(for: agent) : nil
-            }
-        )
-        let discovered: [FlockMember] = showHooklessAgents
-            ? ProcessDiscoveryService.shared.agents.map { agent in
-                ExpandedPanelView.discoveredFlockMember(
-                    agent: agent,
-                    activity: readHooklessAgentActivity ? agent.activity : nil
-                )
-            }
-            : []
-        return ExpandedPanelView.ordered(Self.numberingSharedTitles(sessions + herdrOnly + discovered))
+        return ExpandedPanelView.ordered(Self.numberingSharedTitles(sessions + hookless))
     }
 
     /// `shortLabel` only sees hooked sessions, so a hookless agent sharing a name still needs its number.
@@ -129,18 +97,14 @@ struct FlockRoster {
     }
 
     /// The detail view's subject for a creature with no hooks, or nil when it is hooked, gone, or its activity is unread.
-    func hooklessTarget(for id: FlockMemberID) -> HooklessAgentTarget? {
-        guard showHooklessAgents, readHooklessAgentActivity else { return nil }
-        switch id {
-        case .session:
+    func hooklessTarget(forMemberId memberId: String) -> HooklessAgentTarget? {
+        guard showHooklessAgents, readHooklessAgentActivity,
+              let entry = sessionStore.agents.first(where: { $0.id.raw == memberId }) else { return nil }
+        switch entry.source {
+        case .hooked:
             return nil
-        case .herdr(let paneId):
-            let hookedPanes = Set(sessionStore.sortedSessions.compactMap(\.herdrPaneId))
-            guard !hookedPanes.contains(paneId),
-                  let agent = HerdrService.shared.unhookedAgents.first(where: { $0.paneId == paneId }),
-                  let activity = ProcessDiscoveryService.shared.activity(for: agent) else {
-                return nil
-            }
+        case .herdr(let agent, let activity):
+            guard let activity else { return nil }
             return .herdr(
                 paneId: agent.paneId,
                 kind: agent.kind,
@@ -148,11 +112,8 @@ struct FlockRoster {
                 mood: activity.mood ?? agent.mood,
                 activity: activity
             )
-        case .process(let pid):
-            guard let agent = ProcessDiscoveryService.shared.agents.first(where: { $0.pid == pid }),
-                  let activity = agent.activity else {
-                return nil
-            }
+        case .process(let agent):
+            guard let activity = agent.activity else { return nil }
             return .process(
                 pid: agent.pid,
                 name: agent.name,
@@ -165,29 +126,12 @@ struct FlockRoster {
 }
 
 extension ExpandedPanelView {
-    static func herdrFlockMembers(
-        agents: [HerdrAgent],
-        hookedPanes: Set<String>,
-        showHooklessAgents: Bool,
-        activityForAgent: (HerdrAgent) -> HooklessActivity? = { _ in nil }
-    ) -> [FlockMember] {
-        guard showHooklessAgents else { return [] }
-        let hooked = hookedPanes.map { AgentRoster.HookedClaim(provider: .claude, cwd: "", pid: nil, herdrPaneId: $0) }
-        return AgentRoster.claim(
-            hooked: hooked,
-            herdr: agents,
-            herdrActivity: activityForAgent,
-            discovered: [],
-            hookedKinds: HerdrService.hookedKinds
-        ).herdr.map { herdrFlockMember(agent: $0.0, activity: $0.1) }
-    }
-
     static func herdrFlockMember(agent: HerdrAgent, activity: HooklessActivity?) -> FlockMember {
         let mood = activity?.mood ?? agent.mood
         // The creature already shows the mood, so the caption names the model or agent: it fits a 75pt column.
         let caption = activity?.shortModelName ?? MascotSlot(agentName: agent.kind)?.displayName ?? agent.kind
         return FlockMember(
-            id: FlockMemberID.herdr(paneId: agent.paneId).raw,
+            id: AgentID.herdrPane(agent.paneId).raw,
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.kind),
             mood: mood,
             startedAt: activity?.startedAt,
@@ -201,7 +145,7 @@ extension ExpandedPanelView {
         let mood = activity?.mood ?? agent.mood
         let caption = activity?.shortModelName ?? MascotSlot(agentName: agent.name)?.displayName ?? agent.name
         return FlockMember(
-            id: FlockMemberID.process(pid: agent.pid).raw,
+            id: AgentID.process(agent.pid).raw,
             title: hooklessFlockTitle(activity: activity, cwd: agent.cwd, fallback: agent.name),
             mood: mood,
             startedAt: activity?.startedAt,

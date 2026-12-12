@@ -506,29 +506,27 @@ final class HooklessAgentActivityTests: XCTestCase {
             "sess-2": activity2,
         ]
 
-        let visible = ExpandedPanelView.herdrFlockMembers(
-            agents: [pane1, pane2, excludedClaude, unmatchedCodex, agy],
-            hookedPanes: [],
-            showHooklessAgents: true,
-            activityForAgent: { agent in agent.sessionId.flatMap { activitiesBySession[$0] } }
-        )
+        let store = SessionStore.shared
+        store.hooklessInputs = {
+            HooklessInputs(herdr: [pane1, pane2, excludedClaude, unmatchedCodex, agy], activities: activitiesBySession)
+        }
+        addTeardownBlock { @MainActor in store.resetTestingHooks() }
+        let visible = FlockRoster(sessionStore: store, showHooklessAgents: true, readHooklessAgentActivity: true)
+            .makeFlockMembers(collisions: [])
 
-        // Unmatched claude (e.g. Never-touch) and unmatched codex are hidden; matched panes + agy show.
-        XCTAssertEqual(visible.map(\.id), ["herdr:w1:p1", "herdr:w1:p2", "herdr:w1:p5"])
+        // Unmatched claude (e.g. Never-touch) and unmatched codex are hidden; matched panes + agy show, needs-you first.
+        let byId = Dictionary(uniqueKeysWithValues: visible.map { ($0.id, $0) })
+        XCTAssertEqual(visible.map(\.id), ["herdr:w1:p2", "herdr:w1:p5", "herdr:w1:p1"])
         XCTAssertTrue(visible.allSatisfy(\.isUnhooked))
-        XCTAssertEqual(visible[0].caption, "Sonnet 4.6")
-        XCTAssertEqual(visible[0].startedAt, started1)
-        XCTAssertEqual(visible[1].caption, "Opus 4.5")
-        XCTAssertEqual(visible[1].startedAt, started2)
-        XCTAssertEqual(visible[2].caption, "Antigravity")
-        XCTAssertNil(visible[2].startedAt)
+        XCTAssertEqual(byId["herdr:w1:p1"]?.caption, "Sonnet 4.6")
+        XCTAssertEqual(byId["herdr:w1:p1"]?.startedAt, started1)
+        XCTAssertEqual(byId["herdr:w1:p2"]?.caption, "Opus 4.5")
+        XCTAssertEqual(byId["herdr:w1:p2"]?.startedAt, started2)
+        XCTAssertEqual(byId["herdr:w1:p5"]?.caption, "Antigravity")
+        XCTAssertNil(byId["herdr:w1:p5"]?.startedAt)
 
-        let hidden = ExpandedPanelView.herdrFlockMembers(
-            agents: [pane1, pane2, agy],
-            hookedPanes: [],
-            showHooklessAgents: false,
-            activityForAgent: { agent in agent.sessionId.flatMap { activitiesBySession[$0] } }
-        )
+        let hidden = FlockRoster(sessionStore: store, showHooklessAgents: false, readHooklessAgentActivity: true)
+            .makeFlockMembers(collisions: [])
         XCTAssertTrue(hidden.isEmpty)
     }
 
