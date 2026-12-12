@@ -566,7 +566,7 @@ final class SessionStore {
 
     func applyCodexCompactionSignals(_ updates: [CodexCompactionSignalUpdate]) {
         for update in updates {
-            sessions[update.sessionKey]?.updateCodexCompactionSignal(update.signal)
+            apply(AgentObservation(sessionKey: update.sessionKey, context: nil, kind: .compactionSignal(update.signal)))
         }
     }
 

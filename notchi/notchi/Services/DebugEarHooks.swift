@@ -36,7 +36,9 @@ enum DebugEarHooks {
             SessionStore.shared.seedDemoPermissionRequests()
             // `NOTCHDECK_DEMO_TASK=working` then sets the agents working, which is the "nobody needs you" closed notch.
             if environment["NOTCHDECK_DEMO_TASK"] == "working" {
-                for session in SessionStore.shared.sessions.values { session.updateTask(.working) }
+                for key in SessionStore.shared.sessions.keys {
+                    SessionStore.shared.apply(AgentObservation(sessionKey: key, context: nil, kind: .promptSubmitted(PromptRecord(text: nil))))
+                }
             }
         }
         #endif

@@ -57,20 +57,18 @@ extension SessionStore {
             responseData,
             for: context.requestId
         ) else {
-            session.clearPendingQuestions()
-            session.updateTask(.idle)
+            apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: .answered(nil, delivered: false)))
             return false
         }
 
         let answerTexts = session.pendingQuestions.indices.compactMap { answers[session.pendingQuestions[$0].question] }
         let singleOption = session.pendingQuestions.count == 1 && customAnswersByQuestion[0] == nil ? selectedOptionIndexesByQuestion[0] : nil
-        session.recordAnswer(SessionAnswer(
+        let answer = SessionAnswer(
             id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: singleOption),
             timestamp: Date(),
             text: SessionAnswer.questionText(answers: answerTexts)
-        ))
-        session.clearPendingQuestions()
-        session.updateTask(.working)
+        )
+        apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: .answered(answer, delivered: true)))
         return true
     }
 
@@ -98,20 +96,18 @@ extension SessionStore {
             responseData,
             for: context.requestId
         ) else {
-            session.clearPendingQuestions()
-            session.updateTask(.idle)
+            apply(AgentObservation(sessionKey: session.sessionKey, context: nil, kind: .answered(nil, delivered: false)))
             return false
         }
 
-        recordApprovalDecision(
+        let answer = recordApprovalDecision(
             session: session,
             context: context,
             decision: decision.approvalDecision,
             by: actor,
             optionIndex: optionIndex
         )
-        session.clearPendingQuestions()
-        session.updateTask(.working)
+        apply(AgentObservation(sessionKey: session.sessionKey, context: nil, kind: .answered(answer, delivered: true)))
         return true
     }
 
@@ -177,7 +173,7 @@ extension SessionStore {
         guard let session = sessions.values.first(where: { $0.pendingQuestionResponseContext?.requestId == requestId }) else {
             return
         }
-        session.clearPendingQuestions()
+        apply(AgentObservation(sessionKey: session.sessionKey, context: nil, kind: .interactionExpired(requestId: requestId)))
     }
 
     @discardableResult
@@ -201,8 +197,9 @@ extension SessionStore {
             denySubmitted = false
         }
 
+        var answer: SessionAnswer?
         if denySubmitted, let context, context.kind == .permissionRequest {
-            recordApprovalDecision(
+            answer = recordApprovalDecision(
                 session: session,
                 context: context,
                 decision: .deny,
@@ -210,23 +207,23 @@ extension SessionStore {
             )
         }
 
-        session.clearPendingQuestions()
-        session.updateTask(denySubmitted ? .working : .idle)
+        apply(AgentObservation(sessionKey: session.sessionKey, context: nil, kind: .answered(answer, delivered: denySubmitted)))
         return true
     }
 
+    /// Logs the decision and returns the feed line it becomes; the reducer records that line.
     private func recordApprovalDecision(
         session: SessionData,
         context: PendingQuestionResponseContext,
         decision: ApprovalDecision,
         by actor: ApprovalActor,
         optionIndex: Int? = nil
-    ) {
-        session.recordAnswer(SessionAnswer(
+    ) -> SessionAnswer {
+        let answer = SessionAnswer(
             id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: optionIndex),
             timestamp: Date(),
             text: SessionAnswer.permissionText(decision: decision, tool: context.tool)
-        ))
+        )
         let effectiveCwd = context.effectiveCwd(fallback: session.cwd)
         let rawInput = context.toolInput?.mapValues(\.value)
         let risk = PermissionRisk.classify(
@@ -246,6 +243,7 @@ extension SessionStore {
             by: actor,
             summary: summary
         ))
+        return answer
     }
 
     private static func cancellationResponse(for context: PendingQuestionResponseContext) -> Data? {
