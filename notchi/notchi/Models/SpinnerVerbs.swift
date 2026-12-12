@@ -4,14 +4,7 @@ enum SpinnerVerbs {
     static let defaultVerb = "Clanking"
 
     static func providerVerb(for provider: AgentProvider) -> String {
-        switch provider {
-        case .claude:
-            "Clauding"
-        case .codex:
-            "Codexing"
-        case .devin:
-            "Devining"
-        }
+        provider.integration.spinnerVerb
     }
 
     static let all = [

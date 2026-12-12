@@ -1,0 +1,77 @@
+import Foundation
+
+nonisolated enum AgentHookInstallStatus: Equatable, Sendable {
+    case installed
+    case notInstalled
+    case providerUnavailable
+    case failed
+    case disabled
+}
+
+/// What a provider can do and which provider-specific handling it opts into. Defaults are "no".
+nonisolated struct ProviderCapabilities: Sendable, Equatable {
+    /// Permission requests can be answered from the notch (Claude: the hook waits for the answer).
+    var permissionPrompts = false
+    var usageResumeTriggers = false          // Claude
+    var derivedTranscriptFallback = false    // Claude
+    var backfillsPrompt = false              // Claude: reads the last prompt from the transcript
+    var namesSessionsByProcess = false       // Claude: session name read from the agent process
+    var accounts = false                     // Claude: config directory, account note and exclusion
+    var permissionModeFromTranscript = false // Codex
+    var threadMetadata = false               // Codex: sqlite thread row (title, archived, compaction signal)
+    var marksTranscriptOnSessionStart = false // Codex
+    var refreshesUsageOnTurnEnd = false      // Devin
+}
+
+nonisolated protocol ProviderIntegration: Sendable {
+    nonisolated var provider: AgentProvider { get }
+    nonisolated var capabilities: ProviderCapabilities { get }
+    nonisolated var displayName: String { get }
+    nonisolated var spinnerVerb: String { get }
+    /// How this provider's transcript is parsed; nil when it has none.
+    nonisolated var transcriptFormat: TranscriptFormat? { get }
+
+    @discardableResult
+    nonisolated func installIfNeeded() -> Bool
+
+    nonisolated func uninstall()
+
+    /// Returns whether the provider runtime itself is available on this machine,
+    /// regardless of whether Notchi has installed hooks for it yet.
+    nonisolated func isProviderAvailable() -> Bool
+    nonisolated func isInstalled() -> Bool
+    /// The script this provider's hook config runs; its executable bit is part of hook health.
+    nonisolated var hookScriptURL: URL { get }
+    nonisolated func configureForLaunch()
+    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation?
+    /// The agent process whose exit ends the session, when notchi knows it.
+    nonisolated func monitoredProcessId(_ lifecycle: SessionLifecycle, hostBundleId: String?) -> Int?
+    /// The provider's own app deep link to a session, when it has one.
+    nonisolated func appURL(rawSessionId: String, _ lifecycle: SessionLifecycle) -> URL?
+}
+
+nonisolated extension ProviderIntegration {
+    func monitoredProcessId(_ lifecycle: SessionLifecycle, hostBundleId: String?) -> Int? {
+        lifecycle.runtime.processId
+    }
+
+    func appURL(rawSessionId: String, _ lifecycle: SessionLifecycle) -> URL? { nil }
+
+    func installStatus() -> AgentHookInstallStatus {
+        guard isProviderAvailable() else {
+            return .providerUnavailable
+        }
+        return isInstalled() ? .installed : .notInstalled
+    }
+
+    @discardableResult
+    func installIfNeededStatus() -> AgentHookInstallStatus {
+        guard isProviderAvailable() else {
+            return .providerUnavailable
+        }
+        guard installIfNeeded(), isInstalled() else {
+            return .failed
+        }
+        return .installed
+    }
+}

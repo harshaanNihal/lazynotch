@@ -10,7 +10,7 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
     static let shared = IntegrationCoordinator()
 
     private let eventSource: any AgentHookEventSource
-    private let adaptersByProvider: [AgentProvider: any AgentProviderAdapter]
+    private let adaptersByProvider: [AgentProvider: any ProviderIntegration]
     // Socket callbacks arrive from SocketServer's concurrent client queue, so we
     // serialize delivery before handing events to the shared UI/state pipeline.
     private let eventDeliveryQueue = DispatchQueue(
@@ -25,7 +25,7 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
 
     init(
         eventSource: any AgentHookEventSource = SocketServer.shared,
-        adapters: [any AgentProviderAdapter] = [ClaudeProviderAdapter(), CodexProviderAdapter(), DevinProviderAdapter()],
+        adapters: [any ProviderIntegration] = AgentProvider.allCases.map(\.integration),
         hooksEnabledPreference: @escaping @Sendable (AgentProvider) -> Bool = { AppSettings.areHooksEnabled(for: $0) },
         setHooksEnabledPreference: @escaping @Sendable (Bool, AgentProvider) -> Void = { AppSettings.setHooksEnabled($0, for: $1) }
     ) {

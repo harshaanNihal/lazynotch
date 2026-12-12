@@ -727,8 +727,8 @@ final class SessionStoreTests: XCTestCase {
             claudeProcessId: outOfRangeProcessId
         ))
 
-        XCTAssertNil(codexSession.codexProcessId)
-        XCTAssertNil(claudeSession.claudeProcessId)
+        XCTAssertNil(codexSession.hostProcessId)
+        XCTAssertNil(claudeSession.hostProcessId)
         XCTAssertNil(codexSession.hostBundleIdentifier)
         XCTAssertNil(claudeSession.hostBundleIdentifier)
         XCTAssertTrue(resolvedProcessIds.isEmpty)

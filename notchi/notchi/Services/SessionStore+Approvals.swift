@@ -128,7 +128,7 @@ extension SessionStore {
 
         return pending.filter { session in
             guard let context = session.pendingQuestionResponseContext else { return false }
-            if session.provider == .claude {
+            if session.capabilities.accounts {
                 guard let configDirectory = session.claudeConfigDirectory else { return false }
                 let accountKey = ClaudeAccountStore.key(for: configDirectory)
                 guard !excludedAccountKeys.contains(accountKey) else { return false }

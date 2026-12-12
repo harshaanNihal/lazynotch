@@ -60,10 +60,10 @@ func hookObservation(
         agentId: agentId,
         agentType: agentType
     )
-    let adapter: any AgentProviderAdapter = switch provider {
-    case .claude: ClaudeProviderAdapter()
-    case .codex: CodexProviderAdapter()
-    case .devin: DevinProviderAdapter()
+    let adapter: any ProviderIntegration = switch provider {
+    case .claude: ClaudeIntegration()
+    case .codex: CodexIntegration()
+    case .devin: DevinIntegration()
     }
     let observation = adapter.normalize(envelope) ?? fallbackObservation(
         envelope,

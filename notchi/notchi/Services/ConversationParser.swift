@@ -100,7 +100,7 @@ actor ConversationParser {
             return trimmedPath
         }
 
-        guard provider.capabilities.supportsDerivedTranscriptFallback else {
+        guard provider.capabilities.derivedTranscriptFallback else {
             return nil
         }
 
@@ -170,9 +170,10 @@ actor ConversationParser {
         var usageFold = UsageAccumulator()
         let lines = newContent.components(separatedBy: "\n")
 
+        let format = sessionKey.provider.integration.transcriptFormat
         for line in lines where !line.isEmpty {
-            switch sessionKey.provider {
-            case .claude:
+            switch format {
+            case .claudeJSONL:
                 if !interrupted &&
                     line.contains("\"type\":\"user\"") &&
                     line.contains("\"text\":\"[Request interrupted by user") {
@@ -188,7 +189,7 @@ actor ConversationParser {
                 cursor.seenMessages.insert(message.id)
                 messages.append(message)
 
-            case .codex:
+            case .codexRollout:
                 guard let lineData = line.data(using: .utf8),
                       let json = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any] else {
                     continue
@@ -210,7 +211,7 @@ actor ConversationParser {
                     events.append(kind)
                 }
 
-            case .devin:
+            case nil:
                 continue
             }
         }
@@ -254,7 +255,7 @@ actor ConversationParser {
         let fileSize = (try? fileHandle.seekToEnd()) ?? 0
         cursors[stateKey] = TranscriptCursor(offset: fileSize, searchedExtendedWindow: searched)
 
-        guard sessionKey.provider == .claude else { return Self.emptyResult }
+        guard sessionKey.provider.integration.transcriptFormat == .claudeJSONL else { return Self.emptyResult }
         let tailStart = fileSize > Self.positionMarkTailBytes ? fileSize - Self.positionMarkTailBytes : 0
         guard (try? fileHandle.seek(toOffset: tailStart)) != nil,
               let tail = try? fileHandle.readToEnd(),

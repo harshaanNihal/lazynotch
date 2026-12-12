@@ -99,7 +99,7 @@ enum SessionPersistence {
             return []
         }
         return file.sessions.filter { record in
-            if record.provider == .claude,
+            if record.provider.capabilities.accounts,
                let directory = SessionData.claudeConfigDirectory(transcriptPath: record.transcriptPath, rawConfigDir: record.claudeConfigDir),
                excludedAccountKeys.contains(ClaudeAccountStore.key(for: directory)) {
                 return false

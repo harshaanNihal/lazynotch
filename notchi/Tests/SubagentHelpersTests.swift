@@ -274,7 +274,7 @@ final class SubagentHelpersTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = ClaudeProviderAdapter().normalize(envelope)
+        let event = ClaudeIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.hookEvent, .subagentStarted)
         guard case .helperStarted(let id)? = event?.kind else { return XCTFail("expected helperStarted, got \(String(describing: event?.kind))") }

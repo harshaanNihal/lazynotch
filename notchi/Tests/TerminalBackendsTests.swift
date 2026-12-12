@@ -235,7 +235,7 @@ final class TerminalBackendsTests: XCTestCase {
     func testSessionDataKeepsLastNonEmptyTerminalAndReplyTargetRespectsSharedPanes() {
         let first = SessionData(sessionId: "a", provider: .claude, cwd: "/tmp")
         first.seed { $0.runtime.terminal = ["WEZTERM_PANE": "11"] }
-        first.seed { $0.mergeRuntime(ObservedContext(cwd: "/tmp", terminal: nil), provider: .claude) }
+        first.seed { $0.mergeRuntime(ObservedContext(cwd: "/tmp", terminal: nil), capabilities: AgentProvider.claude.capabilities) }
         XCTAssertEqual(first.terminal, ["WEZTERM_PANE": "11"])
 
         XCTAssertEqual(
@@ -399,7 +399,7 @@ final class TerminalBackendsTests: XCTestCase {
             "status": "waiting_for_input",
             "terminal": ["WEZTERM_PANE": "17", "TERM_PROGRAM": "WezTerm"],
         ])
-        let claudeEvent = try XCTUnwrap(ClaudeProviderAdapter().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: claudeData)))
+        let claudeEvent = try XCTUnwrap(ClaudeIntegration().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: claudeData)))
         XCTAssertEqual(claudeEvent.terminal, ["WEZTERM_PANE": "17", "TERM_PROGRAM": "WezTerm"])
 
         let codexData = try JSONSerialization.data(withJSONObject: [
@@ -411,9 +411,9 @@ final class TerminalBackendsTests: XCTestCase {
             "transcript_path": "/tmp/rollout.jsonl",
             "terminal": ["TERM_PROGRAM": "ghostty"],
         ])
-        CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()
-        defer { CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests() }
-        let codexEvent = try XCTUnwrap(CodexProviderAdapter().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: codexData)))
+        CodexIntegration.resetTranscriptBackedSessionTrackingForTests()
+        defer { CodexIntegration.resetTranscriptBackedSessionTrackingForTests() }
+        let codexEvent = try XCTUnwrap(CodexIntegration().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: codexData)))
         XCTAssertEqual(codexEvent.terminal, ["TERM_PROGRAM": "ghostty"])
 
         let devinData = try JSONSerialization.data(withJSONObject: [
@@ -424,7 +424,7 @@ final class TerminalBackendsTests: XCTestCase {
             "status": "waiting_for_input",
             "terminal": ["ITERM_SESSION_ID": "w0t0p0:123"],
         ])
-        let devinEvent = try XCTUnwrap(DevinProviderAdapter().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: devinData)))
+        let devinEvent = try XCTUnwrap(DevinIntegration().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: devinData)))
         XCTAssertEqual(devinEvent.terminal, ["ITERM_SESSION_ID": "w0t0p0:123"])
 
         let store = SessionStore.shared
@@ -519,7 +519,7 @@ final class TerminalBackendsTests: XCTestCase {
             "status": "waiting_for_input",
             "terminal": ["TERM_PROGRAM": "Apple_Terminal", "NOTCHDECK_TTY": "/dev/ttys004"],
         ])
-        let event = try XCTUnwrap(DevinProviderAdapter().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: data)))
+        let event = try XCTUnwrap(DevinIntegration().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: data)))
         XCTAssertEqual(event.terminal?["NOTCHDECK_TTY"], "/dev/ttys004")
     }
 

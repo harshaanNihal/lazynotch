@@ -162,7 +162,7 @@ final class NotchiStateMachine {
         case .promptSubmitted:
             dependencies.handleClaudeUsageResumeTrigger(.userPromptSubmit)
         case .turnEnded:
-            if provider == .devin {
+            if provider.capabilities.refreshesUsageOnTurnEnd {
                 Task { await DevinUsageService.shared.refresh() }
             }
         case .lastSessionEnded:
@@ -351,7 +351,7 @@ final class NotchiStateMachine {
         source.setEventHandler { [weak self] in
             guard let self else { return }
             self.scheduleFileSync(sessionKey: sessionKey, transcriptPath: transcriptPath)
-            if sessionKey.provider == .codex {
+            if sessionKey.provider.capabilities.threadMetadata {
                 self.scheduleCodexCompactionSignalRefresh()
             }
         }

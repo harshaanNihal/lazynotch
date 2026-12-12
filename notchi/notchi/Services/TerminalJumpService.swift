@@ -53,7 +53,7 @@ struct TerminalJumpService {
             return activateApplication(hostBundleIdentifier)
         }
 
-        if let url = Self.codexDesktopThreadURL(for: session) {
+        if let url = session.provider.integration.appURL(rawSessionId: session.rawSessionId, session.lifecycle) {
             return openURL(url)
         }
 
@@ -75,14 +75,6 @@ struct TerminalJumpService {
             return false
         }
         return activateProcess(hostProcessId)
-    }
-
-    static func codexDesktopThreadURL(for session: SessionData) -> URL? {
-        guard session.provider == .codex, session.codexOrigin == .desktop else {
-            return nil
-        }
-
-        return codexDesktopThreadURL(threadId: session.rawSessionId)
     }
 
     nonisolated static func codexDesktopThreadURL(threadId: String) -> URL? {

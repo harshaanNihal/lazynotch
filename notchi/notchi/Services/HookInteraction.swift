@@ -8,7 +8,7 @@ nonisolated enum HookInteractionRequest {
     // a fresh fallback id. Store the result on the observation instead of
     // recomputing it later.
     static func id(for envelope: AgentHookEnvelope) -> String? {
-        guard envelope.provider == .claude,
+        guard envelope.provider.capabilities.permissionPrompts,
               let event = NormalizedAgentEvent.claudeEvent(named: envelope.event) else {
             return nil
         }

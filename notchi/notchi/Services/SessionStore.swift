@@ -173,7 +173,7 @@ final class SessionStore {
         if case .sessionStarted = observation.kind, existing == nil, startsPending, let context = observation.context {
             pendingSessionStartTimes[sessionKey] = now
             let fresh = SessionLifecycle(cwd: context.cwd, isInteractive: context.isInteractive ?? true, lastActivity: now)
-            let (_, effects) = SessionReducer.reduce(fresh, observation, now: now)
+            let (_, effects) = SessionReducer.reduce(fresh, observation, capabilities: sessionKey.provider.capabilities, now: now)
             return deliver(SessionApplyResult(session: nil, effects: effects.filter(\.isPendingStartEffect)), runEffects: runEffects)
         }
 
@@ -206,7 +206,7 @@ final class SessionStore {
             return deliver(SessionApplyResult(session: nil, effects: []), runEffects: runEffects)
         }
 
-        var (next, reduced) = SessionReducer.reduce(session.lifecycle, observation, now: now)
+        var (next, reduced) = SessionReducer.reduce(session.lifecycle, observation, capabilities: session.capabilities, now: now)
         if !isRestore, let processId = next.runtime.processId {
             // Read the start time now, while the pid is surely the agent's, so a later reuse is detectable.
             if processId != session.lifecycle.runtime.processId { next.runtime.processStartedAt = nil }

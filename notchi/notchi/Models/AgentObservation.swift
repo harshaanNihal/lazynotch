@@ -128,6 +128,8 @@ struct PromptRecord {
 }
 
 enum UsageTrigger: Equatable { case sessionStarted, promptSubmitted, turnEnded, lastSessionEnded }
+/// How a provider's transcript file is parsed.
+nonisolated enum TranscriptFormat: Sendable { case claudeJSONL, codexRollout }
 
 extension AgentObservation {
     /// What the three hook adapters share: the hook's event name and fields become one observation.
