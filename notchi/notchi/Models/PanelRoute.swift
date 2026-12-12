@@ -97,8 +97,9 @@ extension PanelRoute {
 struct PanelNavigation: Equatable {
     private(set) var route: PanelRoute = .fleet
 
-    /// The full reset on collapse.
+    /// The reset on collapse: a top tab (Day, Music, Screens, Rewrite) reopens where it was; everything else goes back to Fleet.
     mutating func collapse() {
+        if case .aux = route { return }
         route = .fleet
     }
 

@@ -48,18 +48,9 @@ struct PlannerTodayView: View {
         return Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
     }
 
-    /// The dateline and the one thing that matters: what is next, or how to connect the calendar.
+    /// The one thing that matters: what is next, or how to connect the calendar. The dateline sits in Day's top row.
     private func masthead(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
-            HStack {
-                Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .panelKicker()
-                Spacer(minLength: 0)
-                if store.remindersAccess == .granted {
-                    openRemindersButton
-                }
-            }
-            .padding(.horizontal, 6)
             DayMasthead {
                 switch store.calendarAccess {
                 case .granted:
@@ -68,6 +59,10 @@ struct PlannerTodayView: View {
                 case .notDetermined, .denied:
                     PanelHeadline(String(localized: "Connect your calendar to see what's next"))
                         .lineLimit(2)
+                }
+            } trailing: {
+                if store.remindersAccess == .granted {
+                    openRemindersButton
                 }
             }
             switch store.calendarAccess {

@@ -15,9 +15,15 @@ final class PanelRouteTests: XCTestCase {
 
     // MARK: collapse
 
-    func testCollapseFromEveryStateIsFleetAndForgetsProvider() {
+    func testCollapseKeepsTheTopTab() {
+        var n = onAux
+        n.collapse()
+        XCTAssertEqual(n.route, .aux(.planner))
+    }
+
+    func testCollapseFromEveryOtherStateIsFleetAndForgetsProvider() {
         let states: [PanelNavigation] = [
-            nav(), onSession, onAux, onHookless,
+            nav(), onSession, onHookless,
             nav { $0.openUsage(ring) },
             nav { $0.openSettings(keepingSession: true); $0.setSettingsPath([.general]) },
         ]

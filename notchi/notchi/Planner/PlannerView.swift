@@ -8,7 +8,14 @@ struct PlannerView: View {
     private let store = PlannerStore.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10 * panelScale) {
+        VStack(alignment: .leading, spacing: 4 * panelScale) {
+            // One row for every section, so the switch never moves when the section changes.
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                kicker
+                Spacer(minLength: 0)
+                DaySectionSwitch()
+            }
+            .padding(.horizontal, 6)
             Group {
                 switch section {
                 case .today:
@@ -23,9 +30,24 @@ struct PlannerView: View {
         }
         .task { await store.refresh() }
     }
+
+    @ViewBuilder
+    private var kicker: some View {
+        switch section {
+        case .today:
+            TimelineView(.everyMinute) { context in
+                Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
+                    .panelKicker()
+            }
+        case .focus:
+            Text("Session").panelKicker()
+        case .notes:
+            EmptyView()
+        }
+    }
 }
 
-/// Day's section switch: compact options at the right end of each section's masthead row, ⌘1/2/3 from anywhere on Day.
+/// Day's section switch: compact options at the right end of Day's top row, ⌘1/2/3 from anywhere on Day.
 struct DaySectionSwitch: View {
     @AppStorage(PlannerSection.storageKey) private var section: PlannerSection = .today
 
@@ -48,15 +70,21 @@ struct DaySectionSwitch: View {
     }
 }
 
-/// A Day section's masthead row: optional kicker and serif headline on the left, the section switch on the right.
-struct DayMasthead<Content: View>: View {
+/// A Day section's headline row: the serif headline on the left, an optional action on the right.
+struct DayMasthead<Content: View, Trailing: View>: View {
     @ViewBuilder let content: () -> Content
+    @ViewBuilder let trailing: () -> Trailing
+
+    init(@ViewBuilder content: @escaping () -> Content, @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }) {
+        self.content = content
+        self.trailing = trailing
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
-            DaySectionSwitch()
+            trailing()
         }
         .padding(.horizontal, 6)
     }

@@ -16,12 +16,7 @@ struct PlannerFocusView: View {
         let timelineInterval: TimeInterval = motionOff ? 1.0 : 0.1
 
         VStack(spacing: 4 * panelScale) {
-            DayMasthead {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Session").panelKicker()
-                    PanelHeadline(String(localized: "Focus"))
-                }
-            }
+            DayMasthead { PanelHeadline(String(localized: "Focus")) }
 
             HStack(spacing: 14 * panelScale) {
                 kindPicker
