@@ -2,8 +2,8 @@ import Foundation
 import XCTest
 @testable import notchi
 
-final class AgentProviderAdapterTests: XCTestCase {
-    private struct TestProviderAdapter: AgentProviderAdapter {
+final class ProviderIntegrationTests: XCTestCase {
+    private struct TestIntegration: ProviderIntegration {
         nonisolated let provider: AgentProvider
         nonisolated let available: Bool
         nonisolated let installed: Bool
@@ -31,6 +31,10 @@ final class AgentProviderAdapterTests: XCTestCase {
         nonisolated var hookScriptURL: URL { URL(fileURLWithPath: "/dev/null") }
         nonisolated func configureForLaunch() {}
         nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation? { nil }
+        nonisolated var capabilities: ProviderCapabilities { ProviderCapabilities() }
+        nonisolated var displayName: String { "Test" }
+        nonisolated var spinnerVerb: String { "Testing" }
+        nonisolated var transcriptFormat: TranscriptFormat? { nil }
     }
 
     private nonisolated final class HooksPreferenceRecorder: @unchecked Sendable {
@@ -50,19 +54,93 @@ final class AgentProviderAdapterTests: XCTestCase {
         }
     }
 
-    func testCodexProviderCapabilitiesIncludePermissionPrompts() {
-        XCTAssertTrue(AgentProvider.codex.capabilities.supportsPermissionPrompts)
+    // Only Claude's hook waits for an answer, so only Claude's permission prompts can be answered from the notch.
+    func testOnlyClaudePermissionPromptsAreAnswerable() {
+        XCTAssertTrue(AgentProvider.claude.capabilities.permissionPrompts)
+        XCTAssertFalse(AgentProvider.codex.capabilities.permissionPrompts)
+        XCTAssertFalse(AgentProvider.devin.capabilities.permissionPrompts)
+    }
+
+    func testCapabilitiesPerIntegration() {
+        XCTAssertEqual(ClaudeIntegration().capabilities, ProviderCapabilities(
+            permissionPrompts: true, usageResumeTriggers: true, derivedTranscriptFallback: true,
+            backfillsPrompt: true, namesSessionsByProcess: true, accounts: true
+        ))
+        XCTAssertEqual(CodexIntegration().capabilities, ProviderCapabilities(
+            permissionModeFromTranscript: true, threadMetadata: true, marksTranscriptOnSessionStart: true
+        ))
+        XCTAssertEqual(DevinIntegration().capabilities, ProviderCapabilities(refreshesUsageOnTurnEnd: true))
+        for provider in AgentProvider.allCases {
+            XCTAssertEqual(provider.capabilities, provider.integration.capabilities)
+            XCTAssertEqual(provider.integration.provider, provider)
+        }
+    }
+
+    func testDisplayNamesSpinnerVerbsAndTranscriptFormats() {
+        XCTAssertEqual(AgentProvider.allCases.map(\.displayName), ["Claude", "Codex", "Devin"])
+        XCTAssertEqual(AgentProvider.allCases.map { $0.integration.spinnerVerb }, ["Clauding", "Codexing", "Devining"])
+        XCTAssertEqual(ClaudeIntegration().transcriptFormat, .claudeJSONL)
+        XCTAssertEqual(CodexIntegration().transcriptFormat, .codexRollout)
+        XCTAssertNil(DevinIntegration().transcriptFormat)
+    }
+
+    private func lifecycle(processId: Int?, origin: CodexOrigin? = nil) -> SessionLifecycle {
+        var lifecycle = SessionLifecycle(cwd: "/tmp", isInteractive: true, lastActivity: Date(timeIntervalSince1970: 0))
+        lifecycle.runtime.processId = processId
+        lifecycle.runtime.codexOrigin = origin
+        return lifecycle
+    }
+
+    func testClaudeAndDevinMonitorTheirProcessWhateverTheHost() {
+        for integration in [ClaudeIntegration() as any ProviderIntegration, DevinIntegration()] {
+            XCTAssertEqual(integration.monitoredProcessId(lifecycle(processId: 42), hostBundleId: nil), 42)
+            XCTAssertNil(integration.monitoredProcessId(lifecycle(processId: nil), hostBundleId: "com.example.host"))
+        }
+    }
+
+    func testCodexMonitorsACLISessionOrADesktopSessionWithAKnownHost() {
+        let codex = CodexIntegration()
+        XCTAssertEqual(codex.monitoredProcessId(lifecycle(processId: 42, origin: .cli), hostBundleId: nil), 42)
+        XCTAssertEqual(codex.monitoredProcessId(lifecycle(processId: 42, origin: .desktop), hostBundleId: "com.openai.codex"), 42)
+        XCTAssertNil(codex.monitoredProcessId(lifecycle(processId: 42, origin: .desktop), hostBundleId: nil))
+        XCTAssertNil(codex.monitoredProcessId(lifecycle(processId: 42, origin: nil), hostBundleId: nil))
+        XCTAssertNil(codex.monitoredProcessId(lifecycle(processId: nil, origin: .cli), hostBundleId: "com.openai.codex"))
+    }
+
+    // Each integration reads its own provider's pid field off the envelope into the one runtime pid.
+    func testEachIntegrationNormalizesItsOwnProcessIdIntoTheContext() {
+        CodexIntegration.resetTranscriptBackedSessionTrackingForTests()
+        defer { CodexIntegration.resetTranscriptBackedSessionTrackingForTests() }
+        let cases: [(AgentProvider, AgentHookEnvelope)] = [
+            (.claude, AgentHookEnvelope(provider: .claude, sessionId: "s", transcriptPath: nil, cwd: "/tmp", event: "SessionStart", claudeProcessId: 11)),
+            (.codex, AgentHookEnvelope(provider: .codex, sessionId: "s", transcriptPath: "/tmp/r.jsonl", cwd: "/tmp", event: "SessionStart", codexProcessId: 22)),
+            (.devin, AgentHookEnvelope(provider: .devin, sessionId: "s", transcriptPath: nil, cwd: "/tmp", event: "SessionStart", devinProcessId: 33)),
+        ]
+        for (provider, envelope) in cases {
+            let observation = provider.integration.normalize(envelope)
+            XCTAssertEqual(observation?.context?.processId, [AgentProvider.claude: 11, .codex: 22, .devin: 33][provider], "\(provider)")
+        }
+    }
+
+    func testOnlyCodexDesktopSessionsHaveAnAppURL() {
+        XCTAssertEqual(
+            CodexIntegration().appURL(rawSessionId: "thread-1", lifecycle(processId: 1, origin: .desktop))?.absoluteString,
+            "codex://threads/thread-1"
+        )
+        XCTAssertNil(CodexIntegration().appURL(rawSessionId: "thread-1", lifecycle(processId: 1, origin: .cli)))
+        XCTAssertNil(ClaudeIntegration().appURL(rawSessionId: "s", lifecycle(processId: 1, origin: .desktop)))
+        XCTAssertNil(DevinIntegration().appURL(rawSessionId: "s", lifecycle(processId: 1)))
     }
 
     @MainActor
     func testIntegrationCoordinatorDeliversCodexEventsInReceivedOrder() async throws {
-        CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()
-        defer { CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests() }
+        CodexIntegration.resetTranscriptBackedSessionTrackingForTests()
+        defer { CodexIntegration.resetTranscriptBackedSessionTrackingForTests() }
 
         let eventSource = TestAgentHookEventSource()
         let coordinator = IntegrationCoordinator(
             eventSource: eventSource,
-            adapters: [CodexProviderAdapter()]
+            adapters: [CodexIntegration()]
         )
         defer { coordinator.stop() }
 
@@ -94,7 +172,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = ClaudeProviderAdapter().normalize(envelope)
+        let event = ClaudeIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.provider, .claude)
         XCTAssertEqual(event?.hookEvent, .sessionStarted)
@@ -108,26 +186,26 @@ final class AgentProviderAdapterTests: XCTestCase {
             userPrompt: "look at this <pasted_content id=\"c32b\">\nfix the bubble\n</pasted_content id=\"c32b\"> please"
         )
 
-        XCTAssertEqual(ClaudeProviderAdapter().normalize(envelope)?.userPrompt, "look at this fix the bubble please")
+        XCTAssertEqual(ClaudeIntegration().normalize(envelope)?.userPrompt, "look at this fix the bubble please")
     }
 
     func testClaudeAdapterKeepsAPromptThatOnlyMentionsTheTagName() {
         let prompt = "what does <pasted_content> mean in <b>this</b> file?"
         let envelope = AgentHookEnvelope(sessionId: "claude-plain", cwd: "/tmp", event: "UserPromptSubmit", userPrompt: prompt)
 
-        XCTAssertEqual(ClaudeProviderAdapter().normalize(envelope)?.userPrompt, prompt)
+        XCTAssertEqual(ClaudeIntegration().normalize(envelope)?.userPrompt, prompt)
     }
 
     func testCodexAdapterLeavesPastedContentTagsVerbatim() {
-        CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()
-        defer { CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests() }
+        CodexIntegration.resetTranscriptBackedSessionTrackingForTests()
+        defer { CodexIntegration.resetTranscriptBackedSessionTrackingForTests() }
         let prompt = "why does <pasted_content id=\"x\">text</pasted_content id=\"x\"> show up?"
         let envelope = AgentHookEnvelope(
             provider: .codex, sessionId: "codex-pasted", transcriptPath: "/tmp/rollout.jsonl", cwd: "/tmp",
             event: "UserPromptSubmit", userPrompt: prompt
         )
 
-        XCTAssertEqual(CodexProviderAdapter().normalize(envelope)?.userPrompt, prompt)
+        XCTAssertEqual(CodexIntegration().normalize(envelope)?.userPrompt, prompt)
     }
 
     func testClaudeAdapterLeavesCodexStylePreambleIntact() throws {
@@ -145,7 +223,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = ClaudeProviderAdapter().normalize(envelope)
+        let event = ClaudeIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.userPrompt, prompt)
         XCTAssertEqual(event?.userPromptHasAttachments, false)
@@ -165,7 +243,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = CodexProviderAdapter().normalize(envelope)
+        let event = CodexIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.provider, .codex)
         XCTAssertEqual(event?.hookEvent, .userPromptSubmitted)
@@ -194,7 +272,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = CodexProviderAdapter().normalize(envelope)
+        let event = CodexIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.userPrompt, "testing")
         XCTAssertEqual(event?.userPromptHasAttachments, true)
@@ -216,7 +294,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = CodexProviderAdapter().normalize(envelope)
+        let event = CodexIntegration().normalize(envelope)
 
         XCTAssertNil(event?.userPrompt)
         XCTAssertEqual(event?.userPromptHasAttachments, true)
@@ -235,7 +313,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = CodexProviderAdapter().normalize(envelope)
+        let event = CodexIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.userPrompt, "testing")
         XCTAssertEqual(event?.userPromptHasAttachments, true)
@@ -253,7 +331,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = CodexProviderAdapter().normalize(envelope)
+        let event = CodexIntegration().normalize(envelope)
 
         XCTAssertNil(event?.userPrompt)
         XCTAssertEqual(event?.userPromptHasAttachments, true)
@@ -275,7 +353,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        let event = CodexProviderAdapter().normalize(envelope)
+        let event = CodexIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.userPrompt, "can you check this?")
         XCTAssertEqual(event?.userPromptHasAttachments, true)
@@ -297,14 +375,14 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        XCTAssertNil(CodexProviderAdapter().normalize(envelope))
+        XCTAssertNil(CodexIntegration().normalize(envelope))
     }
 
     func testCodexAdapterDropsCodexSessionWithoutTranscriptPath() throws {
         let sessionId = "codex-untrackable-\(UUID().uuidString)"
-        let adapter = CodexProviderAdapter()
+        let adapter = CodexIntegration()
         addTeardownBlock {
-            CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()
+            CodexIntegration.resetTranscriptBackedSessionTrackingForTests()
         }
 
         let promptData = try JSONSerialization.data(withJSONObject: [
@@ -335,9 +413,9 @@ final class AgentProviderAdapterTests: XCTestCase {
 
     func testCodexAdapterAllowsTranscriptBackedSessionAndLaterStopWithoutTranscriptPath() throws {
         let sessionId = "codex-trackable-\(UUID().uuidString)"
-        let adapter = CodexProviderAdapter()
+        let adapter = CodexIntegration()
         addTeardownBlock {
-            CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()
+            CodexIntegration.resetTranscriptBackedSessionTrackingForTests()
         }
 
         let promptData = try JSONSerialization.data(withJSONObject: [
@@ -366,9 +444,9 @@ final class AgentProviderAdapterTests: XCTestCase {
 
     func testCodexAdapterClearsTrackingOnStopWithTranscriptPath() throws {
         let sessionId = "codex-trackable-\(UUID().uuidString)"
-        let adapter = CodexProviderAdapter()
+        let adapter = CodexIntegration()
         addTeardownBlock {
-            CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()
+            CodexIntegration.resetTranscriptBackedSessionTrackingForTests()
         }
 
         let promptData = try JSONSerialization.data(withJSONObject: [
@@ -416,15 +494,15 @@ final class AgentProviderAdapterTests: XCTestCase {
         ])
         let envelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: data)
 
-        XCTAssertNil(ClaudeProviderAdapter().normalize(envelope))
+        XCTAssertNil(ClaudeIntegration().normalize(envelope))
     }
 
     func testIntegrationCoordinatorReportsProviderAvailabilityFromAdapters() {
         let coordinator = IntegrationCoordinator(
             eventSource: SocketServer(socketPath: "/tmp/notchi-test-\(UUID().uuidString).sock"),
             adapters: [
-                TestProviderAdapter(provider: .claude, available: false, installed: false),
-                TestProviderAdapter(provider: .codex, available: true, installed: false),
+                TestIntegration(provider: .claude, available: false, installed: false),
+                TestIntegration(provider: .codex, available: true, installed: false),
             ],
             hooksEnabledPreference: { _ in true },
             setHooksEnabledPreference: { _, _ in }
@@ -438,12 +516,12 @@ final class AgentProviderAdapterTests: XCTestCase {
         let coordinator = IntegrationCoordinator(
             eventSource: SocketServer(socketPath: "/tmp/notchi-test-\(UUID().uuidString).sock"),
             adapters: [
-                TestProviderAdapter(
+                TestIntegration(
                     provider: .claude,
                     available: false,
                     installed: false
                 ),
-                TestProviderAdapter(
+                TestIntegration(
                     provider: .codex,
                     available: true,
                     installed: false,
@@ -464,7 +542,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         let coordinator = IntegrationCoordinator(
             eventSource: SocketServer(socketPath: "/tmp/notchi-test-\(UUID().uuidString).sock"),
             adapters: [
-                TestProviderAdapter(provider: .claude, available: true, installed: true),
+                TestIntegration(provider: .claude, available: true, installed: true),
             ],
             hooksEnabledPreference: { _ in false },
             setHooksEnabledPreference: { _, _ in }
@@ -477,7 +555,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         let coordinator = IntegrationCoordinator(
             eventSource: SocketServer(socketPath: "/tmp/notchi-test-\(UUID().uuidString).sock"),
             adapters: [
-                TestProviderAdapter(provider: .claude, available: false, installed: false),
+                TestIntegration(provider: .claude, available: false, installed: false),
             ],
             hooksEnabledPreference: { _ in false },
             setHooksEnabledPreference: { _, _ in }
@@ -491,8 +569,8 @@ final class AgentProviderAdapterTests: XCTestCase {
         let coordinator = IntegrationCoordinator(
             eventSource: SocketServer(socketPath: "/tmp/notchi-test-\(UUID().uuidString).sock"),
             adapters: [
-                TestProviderAdapter(provider: .claude, available: true, installed: true),
-                TestProviderAdapter(provider: .codex, available: true, installed: false, installSucceeds: false),
+                TestIntegration(provider: .claude, available: true, installed: true),
+                TestIntegration(provider: .codex, available: true, installed: false, installSucceeds: false),
             ],
             hooksEnabledPreference: { recorder.value(for: $0) ?? true },
             setHooksEnabledPreference: { recorder.set($0, for: $1) }
@@ -511,7 +589,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         let coordinator = IntegrationCoordinator(
             eventSource: SocketServer(socketPath: "/tmp/notchi-test-\(UUID().uuidString).sock"),
             adapters: [
-                TestProviderAdapter(
+                TestIntegration(
                     provider: .claude,
                     available: true,
                     installed: true,
@@ -535,7 +613,7 @@ final class AgentProviderAdapterTests: XCTestCase {
             "devin_process_id": 4321,
         ])
 
-        let event = DevinProviderAdapter().normalize(envelope)
+        let event = DevinIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.provider, .devin)
         XCTAssertEqual(event?.hookEvent, .userPromptSubmitted)
@@ -568,7 +646,7 @@ final class AgentProviderAdapterTests: XCTestCase {
                 "tool": devinTool,
             ])
 
-            XCTAssertEqual(DevinProviderAdapter().normalize(envelope)?.tool, notchiTool, devinTool)
+            XCTAssertEqual(DevinIntegration().normalize(envelope)?.tool, notchiTool, devinTool)
         }
     }
 
@@ -580,7 +658,7 @@ final class AgentProviderAdapterTests: XCTestCase {
             "last_assistant_message": reply,
         ])
 
-        let event = DevinProviderAdapter().normalize(envelope)
+        let event = DevinIntegration().normalize(envelope)
 
         XCTAssertEqual(event?.hookEvent, .stop)
         XCTAssertEqual(event?.lastAssistantMessage, reply)
@@ -590,7 +668,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         for unregisteredEvent in ["PermissionRequest", "PostCompaction", "Notification"] {
             let envelope = try devinEnvelope(["event": unregisteredEvent, "status": "unknown"])
 
-            XCTAssertNil(DevinProviderAdapter().normalize(envelope), unregisteredEvent)
+            XCTAssertNil(DevinIntegration().normalize(envelope), unregisteredEvent)
         }
     }
 

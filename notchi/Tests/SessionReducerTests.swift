@@ -46,7 +46,7 @@ final class SessionReducerTests: XCTestCase {
         _ observation: AgentObservation,
         after seconds: TimeInterval = 1
     ) -> (SessionLifecycle, [SessionEffect]) {
-        SessionReducer.reduce(state, observation, now: t0.addingTimeInterval(seconds))
+        SessionReducer.reduce(state, observation, capabilities: observation.sessionKey.provider.capabilities, now: t0.addingTimeInterval(seconds))
     }
 
     private func call(_ name: String? = "Bash", id: String? = "tool-1", input: [String: AnyCodable]? = nil) -> ToolCall {
@@ -928,8 +928,8 @@ final class SessionReducerTests: XCTestCase {
         // Same inputs, same outputs, regardless of when it runs.
         let state = working()
         let observation = hook(.turnEnded(reply: nil))
-        let first = SessionReducer.reduce(state, observation, now: t0.addingTimeInterval(5))
-        let second = SessionReducer.reduce(state, observation, now: t0.addingTimeInterval(5))
+        let first = SessionReducer.reduce(state, observation, capabilities: observation.sessionKey.provider.capabilities, now: t0.addingTimeInterval(5))
+        let second = SessionReducer.reduce(state, observation, capabilities: observation.sessionKey.provider.capabilities, now: t0.addingTimeInterval(5))
 
         XCTAssertEqual(first.1, second.1)
         XCTAssertEqual(first.0.lastActivity, second.0.lastActivity)

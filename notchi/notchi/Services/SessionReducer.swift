@@ -29,11 +29,11 @@ enum SessionReducer {
     static func reduce(
         _ state: SessionLifecycle,
         _ observation: AgentObservation,
+        capabilities: ProviderCapabilities,
         now: Date
     ) -> (SessionLifecycle, [SessionEffect]) {
         var next = state
         var effects: [SessionEffect] = []
-        let provider = observation.sessionKey.provider
         var rearm = false
 
         switch observation.kind {
@@ -60,7 +60,7 @@ enum SessionReducer {
             }
 
         case .compactionSignal(let signal):
-            guard provider == .codex else { break }
+            guard capabilities.threadMetadata else { break }
             guard let signal else {
                 next.compactionSignal = nil
                 break
@@ -99,7 +99,7 @@ enum SessionReducer {
             effects.append(.stopTracking(keepTranscriptPosition: true))
 
         case .restored(let record):
-            restore(&next, &effects, record: record, provider: provider)
+            restore(&next, &effects, record: record, capabilities: capabilities)
 
         case .ended:
             if let requestId = state.pendingQuestionResponseContext?.requestId {
@@ -111,7 +111,7 @@ enum SessionReducer {
 
         case .sessionStarted, .promptSubmitted, .toolStarted, .toolFinished, .permissionRequested,
              .compacting, .turnEnded, .helperStarted, .helperStopped:
-            activity(&next, &effects, &rearm, observation: observation, previous: state, now: now)
+            activity(&next, &effects, &rearm, observation: observation, previous: state, capabilities: capabilities, now: now)
         }
 
         if rearm { effects.append(.armSleepTimer) }
@@ -134,7 +134,7 @@ enum SessionReducer {
         _ next: inout SessionLifecycle,
         _ effects: inout [SessionEffect],
         record: PersistedSession,
-        provider: AgentProvider
+        capabilities: ProviderCapabilities
     ) {
         next.task = record.sleeping == true ? .sleeping : .idle
         next.waitingSince = nil
@@ -150,7 +150,7 @@ enum SessionReducer {
         next.runtime.herdrPaneId = record.herdrPaneId
         next.runtime.terminal = record.terminal
         next.runtime.transcriptPath = record.transcriptPath
-        if provider == .claude {
+        if capabilities.accounts {
             next.runtime.claudeConfigDir = record.claudeConfigDir
             next.runtime.claudeConfigDirectory = SessionData.claudeConfigDirectory(
                 transcriptPath: record.transcriptPath, rawConfigDir: record.claudeConfigDir
@@ -163,13 +163,13 @@ enum SessionReducer {
             effects.append(.watchTranscript(path: path))
         }
         effects.append(.refreshGitBranch(cwd: next.cwd))
-        if provider == .claude, let path = record.transcriptPath {
+        if capabilities.backfillsPrompt, let path = record.transcriptPath {
             effects.append(.backfillPrompt(transcriptPath: path))
         }
-        if provider == .claude, let pid = next.runtime.processId {
+        if capabilities.namesSessionsByProcess, let pid = next.runtime.processId {
             effects.append(.refreshSessionName(processId: pid, recheck: false))
         }
-        if provider == .codex { effects.append(.refreshThreadMetadata) }
+        if capabilities.threadMetadata { effects.append(.refreshThreadMetadata) }
         if record.hostBundleId == nil, let pid = next.runtime.processId {
             effects.append(.resolveHostBundle(processId: pid))
         }
@@ -185,10 +185,10 @@ enum SessionReducer {
         _ rearm: inout Bool,
         observation: AgentObservation,
         previous: SessionLifecycle,
+        capabilities: ProviderCapabilities,
         now: Date
     ) {
         let provider = observation.sessionKey.provider
-        let capabilities = provider.capabilities
         let context = observation.context
         let fromHook = context != nil
         let kind = observation.kind
@@ -209,14 +209,14 @@ enum SessionReducer {
             next.updateProcessingState(isProcessing: kind.marksBusy, now: now)
         }
 
-        if provider == .claude, !isPrompt, next.lastUserPrompt == nil,
+        if capabilities.backfillsPrompt, !isPrompt, next.lastUserPrompt == nil,
            let reported = context?.reportedTranscriptPath, !reported.isEmpty,
            !next.promptBackfillAttempted {
             next.promptBackfillAttempted = true
             effects.append(.backfillPrompt(transcriptPath: reported))
         }
 
-        if provider == .codex {
+        if capabilities.permissionModeFromTranscript {
             if let path = context?.reportedTranscriptPath ?? previous.runtime.transcriptPath, !path.isEmpty {
                 effects.append(.refreshPermissionMode(transcriptPath: path))
             }
@@ -241,9 +241,9 @@ enum SessionReducer {
         effects.append(.refreshGitBranch(cwd: cwd))
 
         let previousHostProcessId = next.runtime.processId
-        if let context { next.mergeRuntime(context, provider: provider) }
-        if provider == .claude { effects.append(.noteClaudeAccount) }
-        if provider == .claude, let processId = next.runtime.processId {
+        if let context { next.mergeRuntime(context, capabilities: capabilities) }
+        if capabilities.accounts { effects.append(.noteClaudeAccount) }
+        if capabilities.namesSessionsByProcess, let processId = next.runtime.processId {
             if context?.processId != nil {
                 effects.append(.refreshSessionName(processId: processId, recheck: false))
             } else if case .turnEnded = kind {
@@ -255,7 +255,7 @@ enum SessionReducer {
            pid_t(exactly: hostProcessId) != nil {
             effects.append(.resolveHostBundle(processId: hostProcessId))
         }
-        if fromHook, provider == .codex, context?.reportedTranscriptPath != nil {
+        if fromHook, capabilities.threadMetadata, context?.reportedTranscriptPath != nil {
             effects.append(.refreshThreadMetadata)
         }
 
@@ -284,7 +284,7 @@ enum SessionReducer {
                 if next.isInteractive, let transcriptPath {
                     effects.append(.watchTranscript(path: transcriptPath))
                 }
-                if next.isInteractive, capabilities.supportsUsageResumeTriggers, !isSlashCommand {
+                if next.isInteractive, capabilities.usageResumeTriggers, !isSlashCommand {
                     effects.append(.usage(.promptSubmitted))
                 }
             }
@@ -294,11 +294,11 @@ enum SessionReducer {
 
         case .sessionStarted:
             if fromHook {
-                if provider == .codex, let transcriptPath {
+                if capabilities.marksTranscriptOnSessionStart, let transcriptPath {
                     effects.append(.markTranscriptPosition(path: transcriptPath))
                     if next.isInteractive { effects.append(.watchTranscript(path: transcriptPath)) }
                 }
-                if capabilities.supportsUsageResumeTriggers { effects.append(.usage(.sessionStarted)) }
+                if capabilities.usageResumeTriggers { effects.append(.usage(.sessionStarted)) }
             }
 
         case .toolStarted(let call, let requestId):
@@ -311,7 +311,7 @@ enum SessionReducer {
                 next.setPendingQuestions(
                     SessionStore.parseQuestions(from: call.input),
                     responseContext: responseContext(
-                        provider: provider, requestId: requestId, event: .preToolUse, call: call,
+                        capabilities: capabilities, requestId: requestId, event: .preToolUse, call: call,
                         suggestions: nil, cwd: cwd, kind: .askUserQuestion
                     ),
                     now: now
@@ -327,7 +327,7 @@ enum SessionReducer {
                 next.setPendingQuestions(
                     SessionStore.parseQuestions(from: call.input),
                     responseContext: responseContext(
-                        provider: provider, requestId: requestId, event: .permissionRequest, call: call,
+                        capabilities: capabilities, requestId: requestId, event: .permissionRequest, call: call,
                         suggestions: suggestions, cwd: cwd, kind: .askUserQuestion
                     ),
                     now: now
@@ -338,7 +338,7 @@ enum SessionReducer {
                         provider: provider, tool: call.name, toolInput: call.input, permissionSuggestions: suggestions
                     )],
                     responseContext: responseContext(
-                        provider: provider, requestId: requestId, event: .permissionRequest, call: call,
+                        capabilities: capabilities, requestId: requestId, event: .permissionRequest, call: call,
                         suggestions: suggestions, cwd: cwd, kind: .permissionRequest
                     ),
                     now: now
@@ -405,7 +405,7 @@ enum SessionReducer {
     }
 
     private static func responseContext(
-        provider: AgentProvider,
+        capabilities: ProviderCapabilities,
         requestId: String?,
         event: NormalizedAgentEvent,
         call: ToolCall,
@@ -413,7 +413,7 @@ enum SessionReducer {
         cwd: String,
         kind: PendingQuestionResponseContext.Kind
     ) -> PendingQuestionResponseContext? {
-        guard provider == .claude, let requestId else { return nil }
+        guard capabilities.permissionPrompts, let requestId else { return nil }
         return PendingQuestionResponseContext(
             requestId: requestId,
             hookEventName: event.rawValue,

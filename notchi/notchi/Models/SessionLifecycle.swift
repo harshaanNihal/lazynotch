@@ -5,7 +5,7 @@ struct SessionRuntime: Equatable {
     /// Two start times this close are the same process.
     static let processStartTolerance: TimeInterval = 1
 
-    /// The agent's own pid (Claude, Codex or Devin: the session's provider says which). B1 forgets the three-field history.
+    /// The agent's own pid (Claude, Codex or Devin: the session's provider says which).
     var processId: Int?
     /// When that process started (seconds since epoch), read by the store the first time it sees the pid. A different
     /// value later means the pid was reused. Nil when unreadable: the check fails open.
@@ -278,16 +278,15 @@ struct SessionLifecycle {
 
     /// Merges a hook's context into the runtime. Each field is "kept once known", except Claude's config dir,
     /// which every Claude hook restates.
-    mutating func mergeRuntime(_ context: ObservedContext, provider: AgentProvider) {
+    mutating func mergeRuntime(_ context: ObservedContext, capabilities: ProviderCapabilities) {
         if let processId = context.processId, Self.isValidProcessId(processId) {
             runtime.processId = processId
         }
-        if provider == .codex, let origin = context.codexOrigin {
-            runtime.codexOrigin = origin
-        }
+        // Only Codex hooks report an origin.
+        if let origin = context.codexOrigin { runtime.codexOrigin = origin }
         if let paneId = context.herdrPaneId, !paneId.isEmpty { runtime.herdrPaneId = paneId }
         if let terminal = context.terminal, !terminal.isEmpty { runtime.terminal = terminal }
-        if provider == .claude {
+        if capabilities.accounts {
             runtime.claudeConfigDir = context.claudeConfigDir
             runtime.claudeConfigDirectory = SessionData.claudeConfigDirectory(
                 transcriptPath: context.reportedTranscriptPath,

@@ -1,8 +1,22 @@
 import Foundation
 
-struct ClaudeProviderAdapter: AgentProviderAdapter {
+struct ClaudeIntegration: ProviderIntegration {
     nonisolated let provider: AgentProvider = .claude
     nonisolated init() {}
+
+    nonisolated var displayName: String { "Claude" }
+    nonisolated var spinnerVerb: String { "Clauding" }
+    nonisolated var transcriptFormat: TranscriptFormat? { .claudeJSONL }
+    nonisolated var capabilities: ProviderCapabilities {
+        ProviderCapabilities(
+            permissionPrompts: true,
+            usageResumeTriggers: true,
+            derivedTranscriptFallback: true,
+            backfillsPrompt: true,
+            namesSessionsByProcess: true,
+            accounts: true
+        )
+    }
 
     @discardableResult
     nonisolated func installIfNeeded() -> Bool {

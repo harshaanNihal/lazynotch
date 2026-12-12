@@ -1,8 +1,32 @@
 import Foundation
 
-struct CodexProviderAdapter: AgentProviderAdapter {
+struct CodexIntegration: ProviderIntegration {
     nonisolated let provider: AgentProvider = .codex
     nonisolated init() {}
+
+    nonisolated var displayName: String { "Codex" }
+    nonisolated var spinnerVerb: String { "Codexing" }
+    nonisolated var transcriptFormat: TranscriptFormat? { .codexRollout }
+    nonisolated var capabilities: ProviderCapabilities {
+        ProviderCapabilities(
+            permissionModeFromTranscript: true,
+            threadMetadata: true,
+            marksTranscriptOnSessionStart: true
+        )
+    }
+
+    /// A Codex session is only watched for exit when it has a process and the app can tell it is alive:
+    /// a CLI session, or a desktop one whose host app is known.
+    nonisolated func monitoredProcessId(_ lifecycle: SessionLifecycle, hostBundleId: String?) -> Int? {
+        guard lifecycle.runtime.processId != nil,
+              lifecycle.runtime.codexOrigin == .cli || hostBundleId != nil else { return nil }
+        return lifecycle.runtime.processId
+    }
+
+    nonisolated func appURL(rawSessionId: String, _ lifecycle: SessionLifecycle) -> URL? {
+        guard lifecycle.runtime.codexOrigin == .desktop else { return nil }
+        return TerminalJumpService.codexDesktopThreadURL(threadId: rawSessionId)
+    }
 
     // WHY: Adapter normalization can happen from multiple queues, and the
     // struct itself has no identity we can synchronize on. Track transcript-backed

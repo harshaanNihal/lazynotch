@@ -1,8 +1,17 @@
 import Foundation
 
-struct DevinProviderAdapter: AgentProviderAdapter {
+struct DevinIntegration: ProviderIntegration {
     nonisolated let provider: AgentProvider = .devin
     nonisolated init() {}
+
+    nonisolated var displayName: String { "Devin" }
+    nonisolated var spinnerVerb: String { "Devining" }
+    nonisolated var transcriptFormat: TranscriptFormat? { nil }
+    nonisolated var capabilities: ProviderCapabilities {
+        ProviderCapabilities(
+            refreshesUsageOnTurnEnd: true
+        )
+    }
 
     nonisolated private static let notchiToolNamesByDevinToolName = [
         "exec": "Bash",

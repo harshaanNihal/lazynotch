@@ -109,15 +109,12 @@ final class SessionData: Identifiable {
     var claudeConfigDir: String? { lifecycle.runtime.claudeConfigDir }
     /// The session's Claude config directory on disk; nil when unknown.
     var claudeConfigDirectory: URL? { lifecycle.runtime.claudeConfigDirectory }
-    var claudeProcessId: Int? { provider == .claude ? lifecycle.runtime.processId : nil }
-    var codexProcessId: Int? { provider == .codex ? lifecycle.runtime.processId : nil }
-    var devinProcessId: Int? { provider == .devin ? lifecycle.runtime.processId : nil }
     var codexOrigin: CodexOrigin? { lifecycle.runtime.codexOrigin }
     /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
     var herdrPaneId: String? { lifecycle.runtime.herdrPaneId }
     /// Terminal environment metadata captured by hooks; kept once known.
     var terminal: [String: String]? { lifecycle.runtime.terminal }
-    var codexTranscriptPath: String? { provider == .codex ? lifecycle.runtime.transcriptPath : nil }
+    var codexTranscriptPath: String? { capabilities.threadMetadata ? lifecycle.runtime.transcriptPath : nil }
 
     // Enrichment: set by effect completions, never read by the reducer.
     private(set) var isFastMode = false
@@ -189,18 +186,14 @@ final class SessionData: Identifiable {
     /// True when the preview is assistant prose rather than a tool description.
     var activityPreviewIsProse: Bool { recentEvents.isEmpty && !recentAssistantMessages.isEmpty }
 
-    var isCodexProcessMonitored: Bool {
-        provider == .codex && codexProcessId != nil && (codexOrigin == .cli || hostBundleIdentifier != nil)
-    }
-
     /// The agent process whose exit ends this session, when notchi knows it.
     var monitoredProcessId: Int? {
-        provider == .codex && !isCodexProcessMonitored ? nil : hostProcessId
+        provider.integration.monitoredProcessId(lifecycle, hostBundleId: hostBundleIdentifier)
     }
 
-    var isCodexThreadBacked: Bool {
-        provider == .codex && codexTranscriptPath != nil
-    }
+    var isCodexThreadBacked: Bool { codexTranscriptPath != nil }
+
+    var capabilities: ProviderCapabilities { provider.capabilities }
 
     var hostProcessId: Int? { lifecycle.runtime.processId }
 
@@ -219,7 +212,7 @@ final class SessionData: Identifiable {
         self.isInteractive = isInteractive
         self.sessionStartTime = sessionStartTime
         self.lifecycle = lifecycle ?? SessionLifecycle(cwd: cwd, isInteractive: isInteractive, lastActivity: sessionStartTime)
-        self.currentSpinnerVerb = SpinnerVerbs.providerVerb(for: sessionKey.provider)
+        self.currentSpinnerVerb = sessionKey.provider.integration.spinnerVerb
     }
 
     nonisolated deinit {}
@@ -243,7 +236,7 @@ final class SessionData: Identifiable {
 
     /// `SessionStore.apply` is the only caller outside tests.
     func apply(_ next: SessionLifecycle) {
-        if provider == .codex, next.runtime.transcriptPath != lifecycle.runtime.transcriptPath {
+        if capabilities.threadMetadata, next.runtime.transcriptPath != lifecycle.runtime.transcriptPath {
             hasResolvedCodexThread = false
         }
         lifecycle = next
@@ -315,12 +308,12 @@ final class SessionData: Identifiable {
 
     func updateClaudeSessionName(_ name: String?) {
         let name = name.map { $0.truncatedForPrompt() }.flatMap { $0.isEmpty ? nil : $0 }
-        guard provider == .claude, name != claudeSessionName else { return }
+        guard capabilities.namesSessionsByProcess, name != claudeSessionName else { return }
         claudeSessionName = name
     }
 
     func updateCodexTitle(_ title: String?) {
-        guard provider == .codex,
+        guard capabilities.threadMetadata,
               let title = title?.trimmingCharacters(in: .whitespacesAndNewlines),
               !title.isEmpty else { return }
 
@@ -329,7 +322,7 @@ final class SessionData: Identifiable {
 
     /// The Codex thread row for this session's rollout. The path itself lives in the lifecycle's runtime.
     func updateCodexThreadMetadata(_ metadata: CodexThreadMetadata?) {
-        guard provider == .codex, let metadata else { return }
+        guard capabilities.threadMetadata, let metadata else { return }
         hasResolvedCodexThread = true
         updateCodexTitle(metadata.title)
         codexArchived = metadata.archived
