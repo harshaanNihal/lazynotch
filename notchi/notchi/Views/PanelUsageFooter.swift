@@ -38,7 +38,7 @@ struct PanelUsageFooter: View {
         switch provider {
         case .codex: codexUsageService.hasUnlimitedCredits
         case .devin: devinUsageService.hasNoQuota
-        case .claude: false
+        case .claude, .antigravity: false
         }
     }
 
@@ -110,7 +110,7 @@ struct PanelUsageFooter: View {
                     pendingConfirmation = .codex
                 }
             }
-        case .devin:
+        case .devin, .antigravity:
             return nil
         }
     }

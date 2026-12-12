@@ -522,13 +522,13 @@ struct SetupView: View {
         }
 
         SetupState.completeSetup()
-        setup.connectedProviders = AgentProvider.allCases.filter { AppSettings.areHooksEnabled(for: $0) }
+        setup.connectedProviders = AgentProvider.hooked.filter { AppSettings.areHooksEnabled(for: $0) }
         setup.listenForEvents()
         setup.didConnect = true
     }
 
     private func skipSetup() {
-        for provider in AgentProvider.allCases {
+        for provider in AgentProvider.hooked {
             AppSettings.setHooksEnabled(false, for: provider)
         }
         SetupState.completeSetup()

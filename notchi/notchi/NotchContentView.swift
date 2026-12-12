@@ -743,8 +743,8 @@ struct NotchContentView: View {
     private func openUsageFromRing() {
         guard !isExpanded else { return }
         var request = PanelRoute.UsageRequest()
-        if let window = tightestWindow, case .provider(let provider) = window.source {
-            request.provider = provider
+        if let window = tightestWindow, window.source != .antigravity {
+            request.provider = window.source
         } else if tightestWindow?.source == .antigravity {
             request.provider = ears.ringProvider
             request.tab = .antigravity

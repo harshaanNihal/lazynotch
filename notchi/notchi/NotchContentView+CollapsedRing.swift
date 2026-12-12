@@ -21,6 +21,7 @@ extension NotchContentView {
         case .claude: claudeUsage
         case .codex: codexSessionUsage ?? codexWeeklyUsage
         case .devin: devinDailyUsage ?? devinWeeklyUsage
+        case .antigravity: nil
         }
     }
 
@@ -76,7 +77,7 @@ extension NotchContentView {
         switch provider {
         case .codex: return codexHasUnlimitedCredits && !hasCodexQuota ? .unlimited : nil
         case .devin: return devinHasNoQuota ? .unlimited : nil
-        case .claude: return nil
+        case .claude, .antigravity: return nil
         }
     }
 }

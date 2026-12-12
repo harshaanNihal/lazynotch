@@ -1,15 +1,5 @@
 import Foundation
 
-nonisolated enum CostProvider: String, Codable, Sendable, CaseIterable {
-    case claude
-    case codex
-    case devin
-    case antigravity
-
-    /// Antigravity has no dollar cost, only plan quota, so its charts and stats count tokens.
-    var isTokenBased: Bool { self == .antigravity }
-}
-
 nonisolated struct ModelTokenTotals: Equatable, Sendable, Codable {
     var input: Int = 0
     var cacheRead: Int = 0
@@ -190,7 +180,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
 
     static let shadedModelCount = 2
 
-    let provider: CostProvider
+    let provider: AgentProvider
     let entries: [DayEntry]
     let topModel: String?
     let shadedModels: [String]
@@ -198,7 +188,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
     let earliestDate: Date?
 
     init(
-        provider: CostProvider,
+        provider: AgentProvider,
         entries: [DayEntry],
         topModel: String?,
         shadedModels: [String],
@@ -259,7 +249,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
     }
 
     static func make(
-        provider: CostProvider, buckets: DayModelBuckets,
+        provider: AgentProvider, buckets: DayModelBuckets,
         windowStart: Date, today: Date = Date(), end: Date? = nil,
         calendar: Calendar, granularity: CostGranularity = .day,
         earliestDate: Date? = nil,
@@ -329,7 +319,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
     }
 
     static func make(
-        provider: CostProvider, buckets: DayModelBuckets,
+        provider: AgentProvider, buckets: DayModelBuckets,
         range: CostRange, now: Date, calendar: Calendar,
         shadedModelCount: Int = shadedModelCount) -> DailyCostReport
     {
@@ -376,7 +366,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
     /// One bar segment per series (a provider, a Claude account, …), stacked in the given order;
     /// each segment's `models` holds just its series key.
     static func combined(
-        _ series: [(key: String, buckets: DayModelBuckets)], provider: CostProvider,
+        _ series: [(key: String, buckets: DayModelBuckets)], provider: AgentProvider,
         windowStart: Date, today: Date = Date(), end: Date? = nil,
         calendar: Calendar, granularity: CostGranularity = .day,
         earliestDate: Date? = nil) -> DailyCostReport
@@ -425,7 +415,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
     }
 
     static func combined(
-        _ series: [(key: String, buckets: DayModelBuckets)], provider: CostProvider,
+        _ series: [(key: String, buckets: DayModelBuckets)], provider: AgentProvider,
         range: CostRange, now: Date, calendar: Calendar) -> DailyCostReport
     {
         let today = calendar.startOfDay(for: now)

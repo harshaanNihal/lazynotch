@@ -45,6 +45,7 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case .claude: self = .claude
         case .codex: self = .codex
         case .devin: self = .devin
+        case .antigravity: self = .antigravity
         }
     }
 

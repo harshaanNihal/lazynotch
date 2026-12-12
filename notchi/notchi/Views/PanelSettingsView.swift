@@ -656,7 +656,7 @@ struct PanelSettingsView: View {
             let accounts = ClaudeAccountStore.shared.accounts.map { ($0.key, $0.directory.path) }
             let snapshot = await Task.detached(priority: .userInitiated) {
                 (
-                    AgentProvider.allCases.map { ($0, IntegrationCoordinator.shared.installStatus(for: $0), AppSettings.areHooksEnabled(for: $0)) },
+                    AgentProvider.hooked.map { ($0, IntegrationCoordinator.shared.installStatus(for: $0), AppSettings.areHooksEnabled(for: $0)) },
                     Set(accounts.filter { FileManager.default.fileExists(atPath: $0.1) }.map(\.0))
                 )
             }.value
