@@ -182,7 +182,7 @@ final class MergeGuardTests: XCTestCase {
         let base = Date(timeIntervalSince1970: 1_700_000_000)
 
         for i in 0..<205 {
-            session.noteTouchedFile("file\(i).swift", at: base.addingTimeInterval(Double(i)))
+            session.seed { $0.noteTouchedFile("file\(i).swift", at: base.addingTimeInterval(Double(i))) }
         }
 
         XCTAssertEqual(session.touchedFiles.count, 200)

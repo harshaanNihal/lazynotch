@@ -126,10 +126,10 @@ final class FleetOverdriveTests: XCTestCase {
     func testSessionKeepsTheLastFiveAnswersUntilTheNextPrompt() {
         let session = SessionData(sessionId: "answers", provider: .claude, cwd: "/tmp/answers")
         for index in 1...7 {
-            session.recordAnswer(SessionAnswer(id: "a\(index)", timestamp: Date(), text: "You allowed Bash"))
+            session.seed { $0.recordAnswer(SessionAnswer(id: "a\(index)", timestamp: Date(), text: "You allowed Bash")) }
         }
         XCTAssertEqual(session.recentAnswers.map(\.id), ["a3", "a4", "a5", "a6", "a7"])
-        session.clearRecentEvents()
+        session.seed { $0.clearRecentEvents() }
         XCTAssertTrue(session.recentAnswers.isEmpty)
     }
 }

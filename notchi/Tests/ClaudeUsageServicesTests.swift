@@ -105,7 +105,7 @@ final class ClaudeUsageServicesTests: XCTestCase {
     func testUsagePageOpensOnTheAccountOfTheSessionItWasOpenedFrom() throws {
         let (accounts, home) = try makeAccounts()
         let personal = SessionData(sessionId: "personal", provider: .claude, cwd: "/tmp")
-        personal.updateClaudeAccount(
+        personal.seedClaudeAccount(
             configDir: home.appendingPathComponent(".claude-personal").path,
             transcriptPath: home.appendingPathComponent(".claude-personal/projects/-tmp/1b2c.jsonl").path
         )

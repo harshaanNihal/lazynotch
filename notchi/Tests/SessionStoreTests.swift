@@ -394,9 +394,9 @@ final class SessionStoreTests: XCTestCase {
             tool: "Read",
             toolUseId: "tool-1"
         ))
-        session.recordAssistantMessages([
-            AssistantMessage(id: UUID().uuidString, text: "Old reply", timestamp: Date())
-        ])
+        session.seed {
+            $0.recordAssistantMessages([AssistantMessage(id: UUID().uuidString, text: "Old reply", timestamp: Date())], now: Date())
+        }
 
         XCTAssertEqual(session.recentEvents.count, 1)
         XCTAssertEqual(session.recentAssistantMessages.count, 1)
@@ -1574,10 +1574,13 @@ final class SessionStoreTests: XCTestCase {
                 interactionRequestId: requestId
             ))
             let original = try XCTUnwrap(session.pendingQuestions.first)
-            session.setPendingQuestions(
-                [PendingQuestion(question: original.question, header: original.header, options: relabelled, decisions: decisions)],
-                responseContext: session.pendingQuestionResponseContext
-            )
+            session.seed {
+                $0.setPendingQuestions(
+                    [PendingQuestion(question: original.question, header: original.header, options: relabelled, decisions: decisions)],
+                    responseContext: session.pendingQuestionResponseContext,
+                    now: Date()
+                )
+            }
             let responseTask = Task.detached {
                 HookInteractionResponseBroker.shared.waitForResponse(requestId: requestId, timeout: 1)
             }

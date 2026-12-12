@@ -246,18 +246,21 @@ final class PermissionPolicyTests: XCTestCase {
         XCTAssertEqual(selected.map(\.rawSessionId), ["allowed-safe"])
 
         // Re-classifies at call time: changing allowedSafe's context to .danger drops it immediately.
-        allowedSafe.setPendingQuestions(
-            allowedSafe.pendingQuestions,
-            responseContext: PendingQuestionResponseContext(
-                requestId: "req-mutated",
-                hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
-                tool: "Bash",
-                toolInput: ["command": AnyCodable("rm -rf build")],
-                permissionSuggestions: nil,
-                cwd: cwd,
-                kind: .permissionRequest
+        allowedSafe.seed {
+            $0.setPendingQuestions(
+                allowedSafe.pendingQuestions,
+                responseContext: PendingQuestionResponseContext(
+                    requestId: "req-mutated",
+                    hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
+                    tool: "Bash",
+                    toolInput: ["command": AnyCodable("rm -rf build")],
+                    permissionSuggestions: nil,
+                    cwd: cwd,
+                    kind: .permissionRequest
+                ),
+                now: Date()
             )
-        )
+        }
         let reselected = SessionStore.approvableSafePermissionSessions(
             from: [excludedSafe, allowedSafe, allowedReview],
             excludedAccountKeys: excludedKeys,
@@ -275,31 +278,34 @@ final class PermissionPolicyTests: XCTestCase {
     ) -> SessionData {
         let session = SessionData(sessionId: id, provider: .claude, cwd: cwd)
         if let configDir {
-            session.updateClaudeAccount(
+            session.seedClaudeAccount(
                 configDir: configDir.path,
                 transcriptPath: configDir.appendingPathComponent("projects/p/\(id).jsonl").path
             )
         }
-        session.setPendingQuestions(
-            [PendingQuestion(
-                question: "Allow?",
-                header: "Permission Request",
-                options: [
-                    (label: PermissionRequestDecision.allowOnceLabel, description: nil),
-                    (label: PermissionRequestDecision.denyLabel, description: nil),
-                ],
-                decisions: [.allowOnce, .deny]
-            )],
-            responseContext: PendingQuestionResponseContext(
-                requestId: "req-\(id)",
-                hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
-                tool: tool,
-                toolInput: toolInput,
-                permissionSuggestions: nil,
-                cwd: cwd,
-                kind: .permissionRequest
+        session.seed {
+            $0.setPendingQuestions(
+                [PendingQuestion(
+                    question: "Allow?",
+                    header: "Permission Request",
+                    options: [
+                        (label: PermissionRequestDecision.allowOnceLabel, description: nil),
+                        (label: PermissionRequestDecision.denyLabel, description: nil),
+                    ],
+                    decisions: [.allowOnce, .deny]
+                )],
+                responseContext: PendingQuestionResponseContext(
+                    requestId: "req-\(id)",
+                    hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
+                    tool: tool,
+                    toolInput: toolInput,
+                    permissionSuggestions: nil,
+                    cwd: cwd,
+                    kind: .permissionRequest
+                ),
+                now: Date()
             )
-        )
+        }
         return session
     }
 }

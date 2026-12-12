@@ -133,10 +133,6 @@ final class SessionData: Identifiable {
     private(set) var hasResolvedCodexThread: Bool = false
     private(set) var diffSummary: MergeGuard.DiffSummary?
 
-    // TEMPORARY (removed when the last writer is routed through the store): legacy mutators keep their own timer.
-    @ObservationIgnored var legacySleepTimer: Task<Void, Never>?
-    static var sleepDelay: Duration = .seconds(300)
-
     nonisolated static let storedPromptMaxLength = 2000
 
     var projectName: String {

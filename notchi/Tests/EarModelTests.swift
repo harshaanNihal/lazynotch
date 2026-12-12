@@ -5,7 +5,7 @@ import XCTest
 final class EarModelTests: XCTestCase {
     private func session(_ id: String, _ provider: AgentProvider = .claude, cwd: String = "/tmp/app", task: NotchiTask = .working) -> SessionData {
         let session = SessionData(sessionId: id, provider: provider, cwd: cwd)
-        session.updateTask(task)
+        session.seed { $0.updateTask(task, now: Date()) }
         return session
     }
 
@@ -128,10 +128,10 @@ final class EarModelTests: XCTestCase {
     func testAnEventThatChangesNoEarValueBuildsAnEqualModel() {
         let a = session("c1"), b = session("x1", .codex, task: .idle)
         let before = model([a, b], .latest, .codex)
-        a.updateTask(.working)   // another working event: only lastActivity moves
-        b.updateTask(.idle)
+        a.seed { $0.updateTask(.working, now: Date()) }   // another working event: only lastActivity moves
+        b.seed { $0.updateTask(.idle, now: Date()) }
         XCTAssertEqual(model([a, b], .latest, .codex), before)
-        b.updateTask(.waiting)
+        b.seed { $0.updateTask(.waiting, now: Date()) }
         XCTAssertNotEqual(model([a, b], .latest, .codex), before)
     }
 

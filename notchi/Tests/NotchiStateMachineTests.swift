@@ -29,8 +29,8 @@ final class NotchiStateMachineTests: XCTestCase {
         for initialTask in [NotchiTask.idle, .sleeping] {
             let sessionId = "wake-\(initialTask.rawValue)-\(UUID().uuidString)"
             let session = makeInteractiveSession(sessionId: sessionId)
-            session.updateTask(initialTask)
-            session.updateProcessingState(isProcessing: false)
+            session.seed { $0.updateTask(initialTask, now: Date()) }
+            session.seed { $0.updateProcessingState(isProcessing: false, now: Date()) }
 
             stateMachine.reconcileFileSyncResult(result, for: session.sessionKey, hasActiveWatcher: true)
 

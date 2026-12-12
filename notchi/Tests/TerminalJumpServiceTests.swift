@@ -5,7 +5,7 @@ import XCTest
 final class TerminalJumpServiceTests: XCTestCase {
     func testCodexDesktopSessionOpensThreadURL() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 123, origin: .desktop)
+        session.seed { $0.runtime.processId = 123; $0.runtime.codexOrigin = .desktop }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
@@ -28,7 +28,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexCLISessionActivatesHostingTerminalApp() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .cli)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .cli }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
@@ -53,7 +53,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testClaudeCLISessionActivatesHostingTerminalApp() {
         let session = SessionData(sessionId: "claude-session", provider: .claude, cwd: "/tmp/project")
-        session.updateClaudeRuntime(processId: 30)
+        session.seed { $0.runtime.processId = 30 }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
@@ -78,7 +78,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testDevinSessionActivatesHostingApp() {
         let session = SessionData(sessionId: "opposite-beechnut", provider: .devin, cwd: "/tmp/project")
-        session.updateDevinRuntime(processId: 30)
+        session.seed { $0.runtime.processId = 30 }
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
             processSnapshot: { self.makeSnapshot(parentProcessId: Self.terminalAncestry[$0]) },
@@ -97,7 +97,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexCLISessionDoesNotActivateNonTerminalAncestor() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .cli)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .cli }
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
             processSnapshot: { self.makeSnapshot(parentProcessId: Self.terminalAncestry[$0]) },
@@ -118,7 +118,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexCLISessionWithoutProcessIdDoesNotJump() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: nil, origin: .cli)
+        session.seed { $0.runtime.codexOrigin = .cli }
         var activatedProcessIds: [pid_t] = []
         let service = makeService { processId in
             activatedProcessIds.append(processId)
@@ -133,7 +133,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexCLISessionWithStaleProcessIdDoesNotJump() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .cli)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .cli }
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
             processSnapshot: { _ in nil },
@@ -151,7 +151,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexCLISessionStopsOnAncestorCycle() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .cli)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .cli }
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
             processSnapshot: { processId in
@@ -172,7 +172,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexCLISessionStopsAfterAncestryDepthLimit() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .cli)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .cli }
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
             processSnapshot: { processId in
@@ -195,7 +195,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testNonDesktopCodexSessionDoesNotOpenURL() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 123, origin: .cli)
+        session.seed { $0.runtime.processId = 123; $0.runtime.codexOrigin = .cli }
         var openedURLs: [URL] = []
         let service = makeService(openURL: { url in
             openedURLs.append(url)
@@ -249,7 +249,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testClaudeSessionHostedByT3CodeActivatesHostApp() {
         let session = SessionData(sessionId: "claude-session", provider: .claude, cwd: "/tmp/project")
-        session.updateClaudeRuntime(processId: 30)
+        session.seed { $0.runtime.processId = 30 }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
@@ -274,7 +274,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexDesktopSessionHostedByT3CodeActivatesHostAppInsteadOfOpeningURL() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .desktop)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .desktop }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
@@ -299,7 +299,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexDesktopSessionWithLiveHostDoesNotOpenURLWhenActivationFails() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .desktop)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .desktop }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
@@ -324,7 +324,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexSessionWithDeadProcessActivatesStoredHostApp() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .desktop)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .desktop }
         session.updateHostBundleIdentifier("com.t3tools.t3code")
         var openedURLs: [URL] = []
         var activatedBundleIds: [String] = []
@@ -349,7 +349,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexSessionWithDeadProcessAndQuitHostDoesNotOpenURL() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .desktop)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .desktop }
         session.updateHostBundleIdentifier("com.t3tools.t3code")
         var openedURLs: [URL] = []
         let service = makeService(
@@ -369,7 +369,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testClaudeSessionWithDeadProcessActivatesStoredHostApp() {
         let session = SessionData(sessionId: "claude-session", provider: .claude, cwd: "/tmp/project")
-        session.updateClaudeRuntime(processId: 30)
+        session.seed { $0.runtime.processId = 30 }
         session.updateHostBundleIdentifier("com.t3tools.t3code")
         var activatedBundleIds: [String] = []
         let service = makeService(
@@ -406,7 +406,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexDesktopSessionHostedByCodexAppOpensThreadURL() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: 30, origin: .desktop)
+        session.seed { $0.runtime.processId = 30; $0.runtime.codexOrigin = .desktop }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(
@@ -431,7 +431,7 @@ final class TerminalJumpServiceTests: XCTestCase {
 
     func testCodexDesktopSessionWithoutProcessIdOpensThreadURL() {
         let session = SessionData(sessionId: "thread-123", provider: .codex, cwd: "/tmp/project")
-        session.updateCodexRuntime(processId: nil, origin: .desktop)
+        session.seed { $0.runtime.codexOrigin = .desktop }
         var openedURLs: [URL] = []
         var activatedProcessIds: [pid_t] = []
         let service = makeService(

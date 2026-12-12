@@ -7,7 +7,7 @@ final class SessionDataTests: XCTestCase {
     func testAutoPermissionModeShowsAutoBadge() {
         let session = SessionData(sessionId: "auto-session", provider: .claude, cwd: "/tmp/project")
 
-        session.updatePermissionMode("auto")
+        session.seed { $0.permissionMode = "auto" }
 
         XCTAssertEqual(session.currentModeDisplay, "Auto")
     }
@@ -15,9 +15,8 @@ final class SessionDataTests: XCTestCase {
     func testRecordUserPromptUnwrapsPastedContentTags() {
         let session = SessionData(sessionId: "pasted-session", provider: .claude, cwd: "/tmp/project")
 
-        session.recordUserPrompt(
-            "look at this <pasted_content id=\"c32b\">\nfix the bubble\n</pasted_content id=\"c32b\"> please"
-        )
+        let prompt = "look at this <pasted_content id=\"c32b\">\nfix the bubble\n</pasted_content id=\"c32b\"> please"
+        session.seed { $0.recordUserPrompt(PromptRecord(text: prompt), provider: .claude, now: Date()) }
 
         XCTAssertEqual(session.lastUserPrompt, "look at this fix the bubble please")
     }
@@ -25,7 +24,9 @@ final class SessionDataTests: XCTestCase {
     func testRecordUserPromptKeepsPromptsWithoutPastedContentTagsUnchanged() {
         let session = SessionData(sessionId: "plain-session", provider: .claude, cwd: "/tmp/project")
 
-        session.recordUserPrompt("what does <pasted_content> mean in <b>this</b> file?")
+        session.seed {
+            $0.recordUserPrompt(PromptRecord(text: "what does <pasted_content> mean in <b>this</b> file?"), provider: .claude, now: Date())
+        }
 
         XCTAssertEqual(session.lastUserPrompt, "what does <pasted_content> mean in <b>this</b> file?")
     }
@@ -34,7 +35,7 @@ final class SessionDataTests: XCTestCase {
         let session = SessionData(sessionId: "codex-session", provider: .codex, cwd: "/tmp/project")
         let prompt = "why does <pasted_content id=\"x\">text</pasted_content id=\"x\"> show up?"
 
-        session.recordUserPrompt(prompt)
+        session.seed { $0.recordUserPrompt(PromptRecord(text: prompt), provider: .codex, now: Date()) }
 
         XCTAssertEqual(session.lastUserPrompt, prompt)
     }
@@ -49,8 +50,8 @@ final class SessionDataTests: XCTestCase {
         let session = SessionData(sessionId: "session-1", cwd: "/tmp/project")
         let initialVerb = session.currentSpinnerVerb
 
-        session.recordPreToolUse(tool: "Read", toolInput: ["file_path": "README.md"], toolUseId: "tool-1")
-        session.recordPostToolUse(tool: "Read", toolUseId: "tool-1", success: true)
+        session.seed { $0.recordPreToolUse(tool: "Read", toolInput: ["file_path": "README.md"], toolUseId: "tool-1", now: Date()) }
+        session.seed { $0.recordPostToolUse(tool: "Read", toolUseId: "tool-1", success: true, now: Date()) }
 
         XCTAssertEqual(session.currentSpinnerVerb, initialVerb)
 
