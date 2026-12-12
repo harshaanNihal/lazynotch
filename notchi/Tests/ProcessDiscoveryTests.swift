@@ -160,27 +160,6 @@ final class ProcessDiscoveryTests: XCTestCase {
         return data
     }
 
-    func testHookedSessionsClaimOneDiscoveredAgentEach() {
-        let repo = "/Users/someone/repo"
-        let a = DiscoveredAgent(pid: 10, name: "claude", cwd: repo, mood: .idle)
-        let b = DiscoveredAgent(pid: 11, name: "claude", cwd: repo, mood: .idle)
-        let codex = DiscoveredAgent(pid: 12, name: "codex", cwd: repo, mood: .idle)
-        let other = DiscoveredAgent(pid: 13, name: "claude", cwd: "/Users/someone/elsewhere", mood: .idle)
-        let all = [a, b, codex, other]
-
-        // Session moved into a subfolder: still claims the agent launched at the repo root, but only one.
-        let sub = ProcessDiscoveryService.HookedCwdProvider(cwd: repo + "/app", provider: .claude)
-        XCTAssertEqual(ProcessDiscoveryService.unclaimed(all, by: [sub]).map(\.pid), [11, 12, 13])
-
-        // Exact folder wins over a related one, and the provider must match.
-        let exact = ProcessDiscoveryService.HookedCwdProvider(cwd: "/Users/someone/elsewhere", provider: .claude)
-        XCTAssertEqual(ProcessDiscoveryService.unclaimed(all, by: [exact, sub]).map(\.pid), [11, 12])
-
-        // A sibling folder (repo2 is not inside repo) is not related.
-        let sibling = ProcessDiscoveryService.HookedCwdProvider(cwd: repo + "2", provider: .claude)
-        XCTAssertEqual(ProcessDiscoveryService.unclaimed(all, by: [sibling]).count, 4)
-    }
-
     private func makeStartedService(_ name: String) -> (ProcessDiscoveryService, UserDefaults) {
         let defaults = UserDefaults(suiteName: "ProcessDiscoveryTests.\(name).\(UUID().uuidString)")!
         defaults.set(true, forKey: AppSettings.setupCompletedKey)

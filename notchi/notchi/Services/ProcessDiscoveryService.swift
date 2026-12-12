@@ -15,6 +15,8 @@ struct DiscoveredAgent: Identifiable, Equatable, Sendable {
     let cwd: String
     let mood: PetMood
     var activity: HooklessActivity? = nil
+    /// Parent chain, nearest first, up to `maxHookedAncestorDepth` levels: how a hooked ancestor claims this process.
+    var ancestors: [pid_t] = []
 
     var id: pid_t { pid }
 }
@@ -146,26 +148,15 @@ final class ProcessDiscoveryService {
         let interval = lastScanDate.map { now.timeIntervalSince($0) } ?? Self.scanInterval
         let prevCPU = previousCPUTimes
 
-        let hookedPids = Set(SessionStore.shared.sortedSessions.compactMap { session -> pid_t? in
-            session.hostProcessId.flatMap { pid_t(exactly: $0) }
-        })
-        let hookedPanes = Set(SessionStore.shared.sortedSessions.compactMap(\.herdrPaneId))
-        let hookedCwdProviders = Set(SessionStore.shared.sortedSessions.compactMap { session -> HookedCwdProvider? in
-            let normalized = Self.normalizePath(session.cwd)
-            guard !normalized.isEmpty else { return nil }
-            return HookedCwdProvider(cwd: normalized, provider: session.provider, pid: session.hostProcessId.flatMap { pid_t(exactly: $0) })
-        })
-        let activeHerdrAgents = HerdrService.shared.unhookedAgents.filter { !hookedPanes.contains($0.paneId) }
-        let herdrAgents = Set(
-            activeHerdrAgents
-                .filter { !HerdrService.hookedKinds.contains($0.kind) }
-                .compactMap { agent -> HerdrCwdKind? in
-                    let normalized = Self.normalizePath(agent.cwd)
-                    guard !normalized.isEmpty else { return nil }
-                    return HerdrCwdKind(cwd: normalized, kind: agent.kind)
-                }
-        )
-        let herdrSessionIds = Set(activeHerdrAgents.compactMap(\.sessionId))
+        let hooked = SessionStore.shared.sortedSessions.map {
+            AgentRoster.HookedClaim(
+                provider: $0.provider,
+                cwd: $0.cwd,
+                pid: $0.hostProcessId.flatMap { pid_t(exactly: $0) },
+                herdrPaneId: $0.herdrPaneId
+            )
+        }
+        let herdr = HerdrService.shared.unhookedAgents
         let excludedKeys = ClaudeAccountStore.excludedKeys()
         let readHooklessActivity = AppSettings.readHooklessAgentActivity()
         let existingCache = readHooklessActivity ? transcriptCache : [:]
@@ -175,10 +166,8 @@ final class ProcessDiscoveryService {
             Self.performScan(
                 previousCPUTimes: prevCPU,
                 interval: interval,
-                hookedHostPids: hookedPids,
-                hookedCwdProviders: hookedCwdProviders,
-                herdrAgents: herdrAgents,
-                herdrSessionIds: herdrSessionIds,
+                hooked: hooked,
+                herdr: herdr,
                 excludedKeys: excludedKeys,
                 readHooklessActivity: readHooklessActivity,
                 previousTranscriptCache: existingCache,
@@ -353,17 +342,6 @@ final class ProcessDiscoveryService {
 
     // MARK: - Private Scanning
 
-    struct HookedCwdProvider: Hashable, Sendable {
-        let cwd: String
-        let provider: AgentProvider
-        var pid: pid_t? = nil
-    }
-
-    struct HerdrCwdKind: Hashable, Sendable {
-        let cwd: String
-        let kind: String
-    }
-
     struct ScanResult: Sendable {
         let agents: [DiscoveredAgent]
         let cpuTimes: [pid_t: Double]
@@ -394,10 +372,8 @@ final class ProcessDiscoveryService {
     nonisolated static func performScan(
         previousCPUTimes: [pid_t: Double],
         interval: TimeInterval,
-        hookedHostPids: Set<pid_t>,
-        hookedCwdProviders: Set<HookedCwdProvider>,
-        herdrAgents: Set<HerdrCwdKind>,
-        herdrSessionIds: Set<String> = [],
+        hooked: [AgentRoster.HookedClaim],
+        herdr: [HerdrAgent],
         excludedKeys: Set<String>,
         readHooklessActivity: Bool = false,
         previousTranscriptCache: [String: CachedTranscriptTail] = [:],
@@ -482,18 +458,13 @@ final class ProcessDiscoveryService {
                 continue
             }
 
-            if hookedHostPids.contains(pid) ||
-               hasAncestor(in: hookedHostPids, startingFrom: ppid, parentByPid: parentByPid, maxDepth: maxHookedAncestorDepth) {
-                continue
-            }
-
             if candidateNameByPid[ppid] == candidate.agentName {
                 continue
             }
 
-            let normalizedCwd = normalizePath(cwd)
-            if !normalizedCwd.isEmpty,
-               herdrAgents.contains(HerdrCwdKind(cwd: normalizedCwd, kind: candidate.agentName)) {
+            let ancestors = ancestorChain(startingFrom: ppid, parentByPid: parentByPid, maxDepth: maxHookedAncestorDepth)
+            let probe = DiscoveredAgent(pid: pid, name: candidate.agentName, cwd: cwd, mood: .idle, ancestors: ancestors)
+            if AgentRoster.claimedWithoutActivity(probe, hooked: hooked, herdr: herdr, hookedKinds: HerdrService.hookedKinds) {
                 continue
             }
 
@@ -515,13 +486,6 @@ final class ProcessDiscoveryService {
                 nil
             }
 
-            if let activity,
-               let sessionId = activity.sessionId,
-               herdrSessionIds.contains(sessionId) {
-                herdrActivities[sessionId] = activity
-                continue
-            }
-
             let cpuSeconds = processCPUTimeSeconds(pid: pid)
             if let cpuSeconds {
                 nextCPUTimes[pid] = cpuSeconds
@@ -541,16 +505,30 @@ final class ProcessDiscoveryService {
                 name: candidate.agentName,
                 cwd: cwd,
                 mood: activity?.mood ?? cpuMood,
-                activity: activity
+                activity: activity,
+                ancestors: ancestors
             ))
         }
 
-        // Hooked sessions whose process we can't see by pid (pid not reported yet, or stale) each claim one match.
-        let unmatchedSessions = hookedCwdProviders.filter { session in
-            session.pid.map { parentByPid[$0] == nil } ?? true
+        // Activity of agents that sit in an unhooked Herdr pane is published by session id, not as a process.
+        let hookedPanes = Set(hooked.compactMap(\.herdrPaneId))
+        let herdrSessionIds = Set(herdr.filter { !hookedPanes.contains($0.paneId) }.compactMap(\.sessionId))
+        for agent in discovered {
+            if let activity = agent.activity, let sessionId = activity.sessionId, herdrSessionIds.contains(sessionId) {
+                herdrActivities[sessionId] = activity
+            }
         }
+
+        let claimed = AgentRoster.claim(
+            hooked: hooked,
+            herdr: herdr,
+            herdrActivity: { _ in nil },
+            discovered: discovered,
+            hookedKinds: HerdrService.hookedKinds,
+            livePids: Set(parentByPid.keys)
+        )
         return ScanResult(
-            agents: unclaimed(discovered, by: Array(unmatchedSessions)),
+            agents: claimed.processes,
             cpuTimes: nextCPUTimes,
             cpuMoods: cpuMoods,
             herdrActivities: herdrActivities,
@@ -559,30 +537,16 @@ final class ProcessDiscoveryService {
         )
     }
 
-    /// Drops discovered agents that are really hooked sessions: each session claims at most one agent of the
-    /// same provider, first in the same folder, then in a parent or child folder (the agent may have changed
-    /// directory since launch). One-to-one, so a second, genuinely hookless agent in the same repo still shows.
-    nonisolated static func unclaimed(_ agents: [DiscoveredAgent], by sessions: [HookedCwdProvider]) -> [DiscoveredAgent] {
-        var remaining = agents.map { (agent: $0, cwd: normalizePath($0.cwd)) }
-        var openSessions = sessions.filter { !$0.cwd.isEmpty }
-        let isRelated: (String, String) -> Bool = { a, b in
-            a.hasPrefix(b.hasSuffix("/") ? b : b + "/") || b.hasPrefix(a.hasSuffix("/") ? a : a + "/")
+    nonisolated private static func ancestorChain(startingFrom firstParent: pid_t, parentByPid: [pid_t: pid_t], maxDepth: Int) -> [pid_t] {
+        var chain: [pid_t] = []
+        var current = firstParent
+        for _ in 0..<maxDepth {
+            guard current > 1, !chain.contains(current) else { break }
+            chain.append(current)
+            guard let next = parentByPid[current] else { break }
+            current = next
         }
-        for matches in [{ (a: String, b: String) in a == b }, isRelated] {
-            openSessions.removeAll { session in
-                guard let index = remaining.firstIndex(where: {
-                    !$0.cwd.isEmpty && AgentProvider(rawValue: $0.agent.name) == session.provider && matches($0.cwd, session.cwd)
-                }) else { return false }
-                remaining.remove(at: index)
-                return true
-            }
-        }
-        return remaining.map(\.agent)
-    }
-
-    nonisolated private static func normalizePath(_ path: String) -> String {
-        guard !path.isEmpty else { return "" }
-        return URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath().path
+        return chain
     }
 
     nonisolated private static func isDescendant(_ pid: pid_t, of ancestorPid: pid_t, parentByPid: [pid_t: pid_t]) -> Bool {

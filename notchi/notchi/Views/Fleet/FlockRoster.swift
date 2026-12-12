@@ -172,15 +172,14 @@ extension ExpandedPanelView {
         activityForAgent: (HerdrAgent) -> HooklessActivity? = { _ in nil }
     ) -> [FlockMember] {
         guard showHooklessAgents else { return [] }
-        return agents
-            .filter { !hookedPanes.contains($0.paneId) }
-            .compactMap { agent in
-                let activity = activityForAgent(agent)
-                if HerdrService.hookedKinds.contains(agent.kind), activity == nil {
-                    return nil
-                }
-                return herdrFlockMember(agent: agent, activity: activity)
-            }
+        let hooked = hookedPanes.map { AgentRoster.HookedClaim(provider: .claude, cwd: "", pid: nil, herdrPaneId: $0) }
+        return AgentRoster.claim(
+            hooked: hooked,
+            herdr: agents,
+            herdrActivity: activityForAgent,
+            discovered: [],
+            hookedKinds: HerdrService.hookedKinds
+        ).herdr.map { herdrFlockMember(agent: $0.0, activity: $0.1) }
     }
 
     static func herdrFlockMember(agent: HerdrAgent, activity: HooklessActivity?) -> FlockMember {
