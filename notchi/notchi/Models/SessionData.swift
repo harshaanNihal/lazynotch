@@ -71,66 +71,73 @@ final class SessionData: Identifiable {
     let sessionStartTime: Date
     let isInteractive: Bool
 
-    private(set) var task: NotchiTask = .idle
+    /// Every field a transition reads or writes. Only `SessionStore.apply` replaces it (through `apply(_:)`).
+    private(set) var lifecycle: SessionLifecycle
+
+    // The lifecycle, under the names the views already read.
+    var task: NotchiTask { lifecycle.task }
     /// When the session last began waiting on you; nil while it is not waiting.
-    private(set) var waitingSince: Date?
+    var waitingSince: Date? { lifecycle.waitingSince }
     var state: NotchiState {
         NotchiState(task: task)
     }
-    private(set) var isProcessing: Bool = false
+    var isProcessing: Bool { lifecycle.isProcessing }
     /// Local turn history that feeds the mascot's emotion; no prompt text.
-    private(set) var lastTurnEndedAt: Date?
-    private(set) var lastTurnWasClean = false
-    private(set) var cleanTurnStreak = 0
-    private var turnStartedAt: Date?
-    private(set) var lastActivity: Date
-    private(set) var recentEvents: [SessionEvent] = []
-    private(set) var recentAssistantMessages: [AssistantMessage] = []
-    private(set) var recentAnswers: [SessionAnswer] = []
-    private(set) var lastUserPrompt: String?
-    private(set) var lastUserPromptHasAttachments: Bool = false
-    private(set) var lastUserPromptImageAttachments: [UserPromptImageAttachment] = []
-    private(set) var lastUserPromptHasOtherAttachments: Bool = false
-    private(set) var promptSubmitTime: Date?
-    private(set) var permissionMode: String = "default"
+    var lastTurnEndedAt: Date? { lifecycle.lastTurnEndedAt }
+    var lastTurnWasClean: Bool { lifecycle.lastTurnWasClean }
+    var cleanTurnStreak: Int { lifecycle.cleanTurnStreak }
+    var lastActivity: Date { lifecycle.lastActivity }
+    var recentEvents: [SessionEvent] { lifecycle.recentEvents }
+    var recentAssistantMessages: [AssistantMessage] { lifecycle.recentAssistantMessages }
+    var recentAnswers: [SessionAnswer] { lifecycle.recentAnswers }
+    var lastUserPrompt: String? { lifecycle.lastUserPrompt }
+    var lastUserPromptHasAttachments: Bool { lifecycle.lastUserPromptHasAttachments }
+    var lastUserPromptImageAttachments: [UserPromptImageAttachment] { lifecycle.lastUserPromptImageAttachments }
+    var lastUserPromptHasOtherAttachments: Bool { lifecycle.lastUserPromptHasOtherAttachments }
+    var promptSubmitTime: Date? { lifecycle.promptSubmitTime }
+    var permissionMode: String { lifecycle.permissionMode }
+    var pendingQuestions: [PendingQuestion] { lifecycle.pendingQuestions }
+    var pendingQuestionResponseContext: PendingQuestionResponseContext? { lifecycle.pendingQuestionResponseContext }
+    var touchedFiles: [String: Date] { lifecycle.touchedFiles }
+    var runningHelpers: Set<String> { lifecycle.runningHelpers }
+    var plan: PlanTracker { lifecycle.plan }
+    var planProgress: PlanProgress? { lifecycle.plan.progress }
+    var codexCompactionSignal: CodexCompactionSignal? { lifecycle.compactionSignal }
+
+    // Where the agent runs.
+    /// Raw `CLAUDE_CONFIG_DIR` the session ran with; nil for the default Claude account.
+    var claudeConfigDir: String? { lifecycle.runtime.claudeConfigDir }
+    /// The session's Claude config directory on disk; nil when unknown.
+    var claudeConfigDirectory: URL? { lifecycle.runtime.claudeConfigDirectory }
+    var claudeProcessId: Int? { provider == .claude ? lifecycle.runtime.processId : nil }
+    var codexProcessId: Int? { provider == .codex ? lifecycle.runtime.processId : nil }
+    var devinProcessId: Int? { provider == .devin ? lifecycle.runtime.processId : nil }
+    var codexOrigin: CodexOrigin? { lifecycle.runtime.codexOrigin }
+    /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
+    var herdrPaneId: String? { lifecycle.runtime.herdrPaneId }
+    /// Terminal environment metadata captured by hooks; kept once known.
+    var terminal: [String: String]? { lifecycle.runtime.terminal }
+    var codexTranscriptPath: String? { provider == .codex ? lifecycle.runtime.transcriptPath : nil }
+
+    // Enrichment: set by effect completions, never read by the reducer.
     private(set) var isFastMode = false
     private(set) var contextTokens: Int?
     private(set) var contextWindowTokens = SessionData.standardContextWindow
     private(set) var gitBranch: String?
     private(set) var gitPullRequest: GitPullRequest?
-    private(set) var pendingQuestions: [PendingQuestion] = []
-    private(set) var pendingQuestionResponseContext: PendingQuestionResponseContext?
     private(set) var currentSpinnerVerb: String
-    private(set) var claudeProcessId: Int?
-    /// Raw `CLAUDE_CONFIG_DIR` the session ran with; nil for the default Claude account.
-    private(set) var claudeConfigDir: String?
-    /// The session's Claude config directory on disk; nil when unknown.
-    private(set) var claudeConfigDirectory: URL?
-    private(set) var devinProcessId: Int?
-    private(set) var codexProcessId: Int?
-    private(set) var codexOrigin: CodexOrigin?
     private(set) var hostBundleIdentifier: String?
     private(set) var codexTitle: String?
     private(set) var claudeSessionName: String?
-    private(set) var codexTranscriptPath: String?
     private(set) var codexArchived: Bool = false
     private(set) var hasResolvedCodexThread: Bool = false
-    private(set) var codexCompactionSignal: CodexCompactionSignal?
-    private(set) var touchedFiles: [String: Date] = [:]
     private(set) var diffSummary: MergeGuard.DiffSummary?
-    private(set) var runningHelpers: Set<String> = []
-    private var helperLastSeen: [String: Date] = [:]
-    private(set) var plan = PlanTracker()
-    var planProgress: PlanProgress? { plan.progress }
 
-    private var sleepTimer: Task<Void, Never>?
-
-    private static let maxEvents = 20
-    private static let maxTouchedFiles = 200
-    nonisolated static let storedPromptMaxLength = 2000
-    private static let maxAssistantMessages = 10
-    private static let maxAnswers = 5
+    // TEMPORARY (removed when the last writer is routed through the store): legacy mutators keep their own timer.
+    @ObservationIgnored var legacySleepTimer: Task<Void, Never>?
     static var sleepDelay: Duration = .seconds(300)
+
+    nonisolated static let storedPromptMaxLength = 2000
 
     var projectName: String {
         Self.projectName(forDirectory: cwd)
@@ -199,22 +206,14 @@ final class SessionData: Identifiable {
         provider == .codex && codexTranscriptPath != nil
     }
 
-    var hostProcessId: Int? {
-        switch provider {
-        case .claude:
-            claudeProcessId
-        case .codex:
-            codexProcessId
-        case .devin:
-            devinProcessId
-        }
-    }
+    var hostProcessId: Int? { lifecycle.runtime.processId }
 
     init(
         sessionKey: ProviderSessionKey,
         cwd: String,
         isInteractive: Bool = true,
-        sessionStartTime: Date = Date()
+        sessionStartTime: Date = Date(),
+        lifecycle: SessionLifecycle? = nil
     ) {
         self.id = sessionKey.stableId
         self.provider = sessionKey.provider
@@ -223,7 +222,7 @@ final class SessionData: Identifiable {
         self.cwd = cwd
         self.isInteractive = isInteractive
         self.sessionStartTime = sessionStartTime
-        self.lastActivity = sessionStartTime
+        self.lifecycle = lifecycle ?? SessionLifecycle(cwd: cwd, isInteractive: isInteractive, lastActivity: sessionStartTime)
         self.currentSpinnerVerb = SpinnerVerbs.providerVerb(for: sessionKey.provider)
     }
 
@@ -234,60 +233,24 @@ final class SessionData: Identifiable {
         provider: AgentProvider = .claude,
         cwd: String,
         isInteractive: Bool = true,
-        sessionStartTime: Date = Date()
+        sessionStartTime: Date = Date(),
+        lifecycle: SessionLifecycle? = nil
     ) {
         self.init(
             sessionKey: ProviderSessionKey(provider: provider, rawSessionId: sessionId),
             cwd: cwd,
             isInteractive: isInteractive,
-            sessionStartTime: sessionStartTime
+            sessionStartTime: sessionStartTime,
+            lifecycle: lifecycle
         )
     }
 
-    func updateTask(_ newTask: NotchiTask) {
-        if newTask == .working, task == .compacting, hasActiveCodexCompactionSignal {
-            lastActivity = Date()
-            return
+    /// `SessionStore.apply` is the only caller outside tests.
+    func apply(_ next: SessionLifecycle) {
+        if provider == .codex, next.runtime.transcriptPath != lifecycle.runtime.transcriptPath {
+            hasResolvedCodexThread = false
         }
-
-        if newTask == .waiting {
-            if task != .waiting { waitingSince = Date() }
-        } else {
-            waitingSince = nil
-        }
-        let wasWaiting = task == .waiting
-        task = newTask
-        lastActivity = Date()
-        if wasWaiting, newTask != .waiting, newTask != .sleeping { resetSleepTimer() }
-    }
-
-    private var hasActiveCodexCompactionSignal: Bool {
-        guard provider == .codex,
-              isProcessing,
-              let signal = codexCompactionSignal,
-              signal.tokenLimitReached else {
-            return false
-        }
-
-        if let promptSubmitTime, signal.observedAt < promptSubmitTime {
-            return false
-        }
-
-        return true
-    }
-
-    func updateProcessingState(isProcessing: Bool) {
-        if isProcessing, !self.isProcessing { turnStartedAt = Date() }
-        if !isProcessing, self.isProcessing { finishTurn() }
-        self.isProcessing = isProcessing
-        lastActivity = Date()
-    }
-
-    private func finishTurn() {
-        let started = turnStartedAt ?? .distantPast
-        lastTurnWasClean = !recentEvents.contains { $0.status == .error && $0.timestamp >= started }
-        cleanTurnStreak = lastTurnWasClean ? cleanTurnStreak + 1 : 0
-        lastTurnEndedAt = Date()
+        lifecycle = next
     }
 
     private nonisolated static let harnessInjectedPromptMarkers = [
@@ -309,60 +272,30 @@ final class SessionData: Identifiable {
         prompt.replacing(pastedContentTagPattern) { _ in " " }
     }
 
-    /// Fills the label from the transcript for a session first seen mid-flight; never overrides a live prompt.
-    func backfillUserPrompt(_ prompt: String) {
-        guard lastUserPrompt == nil else { return }
-        let normalized = provider == .claude ? Self.strippingPastedContentTags(prompt) : prompt
-        lastUserPrompt = String(normalized.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.storedPromptMaxLength))
+    /// Transcripts live at `<config dir>/projects/...`; that path is absolute and normalized, unlike
+    /// the raw `CLAUDE_CONFIG_DIR`, which can be relative to wherever Claude was launched.
+    nonisolated static func claudeConfigDirectory(transcriptPath: String?, rawConfigDir: String?) -> URL? {
+        if let transcriptPath, let projects = transcriptPath.range(of: "/projects/", options: .backwards) {
+            return URL(fileURLWithPath: String(transcriptPath[..<projects.lowerBound]), isDirectory: true)
+        }
+        if let rawConfigDir, rawConfigDir.hasPrefix("/") {
+            return URL(fileURLWithPath: rawConfigDir, isDirectory: true)
+        }
+        return nil
     }
 
-    func recordUserPrompt(
-        _ prompt: String?,
-        hasAttachments: Bool = false,
-        imageAttachments: [UserPromptImageAttachment] = [],
-        hasOtherAttachments: Bool = false
-    ) {
-        let now = Date()
-        if Self.isHarnessInjectedPrompt(prompt) {
-            promptSubmitTime = now
-            lastActivity = now
-            if provider == .codex {
-                codexCompactionSignal = nil
-            }
-            return
-        }
-        let normalizedPrompt = provider == .claude ? prompt.map(Self.strippingPastedContentTags) : prompt
-        if let trimmedPrompt = normalizedPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !trimmedPrompt.isEmpty {
-            lastUserPrompt = String(trimmedPrompt.prefix(Self.storedPromptMaxLength))
-        } else {
-            lastUserPrompt = nil
-        }
-        lastUserPromptHasAttachments = hasAttachments
-        lastUserPromptImageAttachments = imageAttachments
-        lastUserPromptHasOtherAttachments = hasOtherAttachments
-        promptSubmitTime = now
-        if provider == .codex {
-            codexCompactionSignal = nil
-        }
-        if planProgress?.isComplete == true { plan = PlanTracker() }
-        lastActivity = now
-    }
+    nonisolated static let standardContextWindow = 200_000
+    nonisolated static let extendedContextWindow = 1_000_000
+
+    // MARK: Enrichment setters
 
     func advanceSpinnerVerbForReply() {
         currentSpinnerVerb = SpinnerVerbs.nextWorkingVerb(after: currentSpinnerVerb)
     }
 
-    func updatePermissionMode(_ mode: String) {
-        permissionMode = mode
-    }
-
     func updateFastMode(_ isFastMode: Bool) {
         self.isFastMode = isFastMode
     }
-
-    nonisolated static let standardContextWindow = 200_000
-    nonisolated static let extendedContextWindow = 1_000_000
 
     // Transcripts don't record the window, so a session is taken as 1M once it has outgrown 200k.
     func updateContextTokens(_ tokens: Int, peak: Int? = nil) {
@@ -378,70 +311,6 @@ final class SessionData: Identifiable {
 
     func updateGitPullRequest(_ pullRequest: GitPullRequest?) {
         gitPullRequest = pullRequest
-    }
-
-    /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
-    private(set) var herdrPaneId: String?
-
-    func updateHerdrPane(_ paneId: String?) {
-        if let paneId, !paneId.isEmpty { herdrPaneId = paneId }
-    }
-
-    /// Terminal environment metadata captured by hooks; kept once known.
-    private(set) var terminal: [String: String]?
-
-    func updateTerminal(_ terminal: [String: String]?) {
-        if let terminal, !terminal.isEmpty { self.terminal = terminal }
-    }
-
-    func updateClaudeAccount(configDir: String?, transcriptPath: String?) {
-        guard provider == .claude else { return }
-        claudeConfigDir = configDir
-        claudeConfigDirectory = Self.claudeConfigDirectory(transcriptPath: transcriptPath, rawConfigDir: configDir)
-    }
-
-    /// Transcripts live at `<config dir>/projects/...`; that path is absolute and normalized, unlike
-    /// the raw `CLAUDE_CONFIG_DIR`, which can be relative to wherever Claude was launched.
-    nonisolated static func claudeConfigDirectory(transcriptPath: String?, rawConfigDir: String?) -> URL? {
-        if let transcriptPath, let projects = transcriptPath.range(of: "/projects/", options: .backwards) {
-            return URL(fileURLWithPath: String(transcriptPath[..<projects.lowerBound]), isDirectory: true)
-        }
-        if let rawConfigDir, rawConfigDir.hasPrefix("/") {
-            return URL(fileURLWithPath: rawConfigDir, isDirectory: true)
-        }
-        return nil
-    }
-
-    func updateClaudeRuntime(processId: Int?) {
-        guard provider == .claude,
-              let processId,
-              Self.isValidProcessId(processId) else { return }
-
-        claudeProcessId = processId
-    }
-
-    func updateCodexRuntime(processId: Int?, origin: CodexOrigin?) {
-        guard provider == .codex else { return }
-
-        if let processId, Self.isValidProcessId(processId) {
-            codexProcessId = processId
-        }
-
-        if let origin {
-            codexOrigin = origin
-        }
-    }
-
-    func updateDevinRuntime(processId: Int?) {
-        guard provider == .devin,
-              let processId,
-              Self.isValidProcessId(processId) else { return }
-
-        devinProcessId = processId
-    }
-
-    private static func isValidProcessId(_ processId: Int) -> Bool {
-        processId > 0 && processId <= Int(pid_t.max)
     }
 
     func updateHostBundleIdentifier(_ bundleIdentifier: String?) {
@@ -462,194 +331,23 @@ final class SessionData: Identifiable {
         codexTitle = title.truncatedForPrompt()
     }
 
-    func updateCodexThreadMetadata(transcriptPath: String, metadata: CodexThreadMetadata?) {
-        guard provider == .codex else { return }
-
-        let trimmedPath = transcriptPath.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedPath.isEmpty else { return }
-
-        if codexTranscriptPath != trimmedPath {
-            hasResolvedCodexThread = false
-        }
-        codexTranscriptPath = trimmedPath
-
-        guard let metadata else { return }
+    /// The Codex thread row for this session's rollout. The path itself lives in the lifecycle's runtime.
+    func updateCodexThreadMetadata(_ metadata: CodexThreadMetadata?) {
+        guard provider == .codex, let metadata else { return }
         hasResolvedCodexThread = true
         updateCodexTitle(metadata.title)
         codexArchived = metadata.archived
-    }
-
-    func updateCodexCompactionSignal(_ signal: CodexCompactionSignal?) {
-        guard provider == .codex else { return }
-
-        guard let signal else {
-            codexCompactionSignal = nil
-            return
-        }
-
-        // WHY: the latest sqlite row can belong to the previous turn until Codex
-        // writes this turn's usage row, so don't let it re-enter compacting.
-        if let promptSubmitTime, signal.observedAt < promptSubmitTime {
-            return
-        }
-
-        codexCompactionSignal = signal
-
-        guard isProcessing else { return }
-
-        if signal.tokenLimitReached {
-            updateTask(.compacting)
-        } else if task == .compacting {
-            updateTask(.working)
-        }
-    }
-
-    func setPendingQuestions(
-        _ questions: [PendingQuestion],
-        responseContext: PendingQuestionResponseContext? = nil
-    ) {
-        pendingQuestions = questions
-        pendingQuestionResponseContext = responseContext
-        lastActivity = Date()
-    }
-
-    func clearPendingQuestions() {
-        let hadQuestions = !pendingQuestions.isEmpty
-        pendingQuestions = []
-        pendingQuestionResponseContext = nil
-        if hadQuestions { resetSleepTimer() }
-    }
-
-    func recordPreToolUse(tool: String?, toolInput: [String: Any]?, toolUseId: String?) {
-        plan.apply(tool: tool, input: toolInput)
-        let description = SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
-        let event = SessionEvent(
-            timestamp: Date(),
-            type: "PreToolUse",
-            tool: tool,
-            status: .running,
-            toolUseId: toolUseId,
-            description: description
-        )
-        recentEvents.append(event)
-        trimEvents()
-        lastActivity = Date()
-    }
-
-    func noteTouchedFile(_ path: String, at date: Date = Date()) {
-        guard let resolved = MergeGuard.resolvePath(path, relativeTo: cwd) else { return }
-        touchedFiles[resolved] = date
-        if touchedFiles.count > Self.maxTouchedFiles {
-            let excess = touchedFiles.count - Self.maxTouchedFiles
-            for key in touchedFiles.sorted(by: { $0.value < $1.value }).prefix(excess).map(\.key) {
-                touchedFiles.removeValue(forKey: key)
-            }
-        }
     }
 
     func updateDiffSummary(_ summary: MergeGuard.DiffSummary?) {
         diffSummary = summary
     }
 
-    func recordPostToolUse(tool: String?, toolUseId: String?, success: Bool) {
-        if let toolUseId,
-           let index = recentEvents.lastIndex(where: { $0.toolUseId == toolUseId && $0.status == .running }) {
-            recentEvents[index].status = success ? .success : .error
-        } else {
-            let event = SessionEvent(
-                timestamp: Date(),
-                type: "PostToolUse",
-                tool: tool,
-                status: success ? .success : .error,
-                toolUseId: toolUseId,
-                description: nil
-            )
-            recentEvents.append(event)
-            trimEvents()
-        }
-        lastActivity = Date()
-    }
-
-    func recordAssistantMessages(_ messages: [AssistantMessage]) {
-        recentAssistantMessages.append(contentsOf: messages)
-        while recentAssistantMessages.count > Self.maxAssistantMessages {
-            recentAssistantMessages.removeFirst()
-        }
-        lastActivity = Date()
-    }
-
-    func clearAssistantMessages() {
-        recentAssistantMessages = []
-    }
-
-    func clearRecentEvents() {
-        recentEvents = []
-        recentAnswers = []
-    }
-
-    func recordAnswer(_ answer: SessionAnswer) {
-        recentAnswers.append(answer)
-        if recentAnswers.count > Self.maxAnswers {
-            recentAnswers.removeFirst(recentAnswers.count - Self.maxAnswers)
-        }
-    }
-
-    func insertRunningHelper(_ id: String, at seenAt: Date = Date()) {
-        runningHelpers.insert(id)
-        helperLastSeen[id] = seenAt
-        lastActivity = Date()
-    }
-
-    func removeRunningHelper(_ id: String) {
-        runningHelpers.remove(id)
-        helperLastSeen[id] = nil
-        lastActivity = Date()
-    }
-
-    func clearRunningHelpers() {
-        runningHelpers.removeAll()
-        helperLastSeen.removeAll()
-    }
-
-    /// Background helpers outlive the parent's turn, so Stop only drops ones silent for `staleAfter`.
-    func pruneStaleHelpers(now: Date = Date(), staleAfter: TimeInterval) {
-        for id in runningHelpers where now.timeIntervalSince(helperLastSeen[id] ?? .distantPast) > staleAfter {
-            runningHelpers.remove(id)
-            helperLastSeen[id] = nil
-        }
-    }
-
-    func resetSleepTimer() {
-        sleepTimer?.cancel()
-        sleepTimer = Task {
-            try? await Task.sleep(for: Self.sleepDelay)
-            guard !Task.isCancelled else { return }
-            // Waiting on the user is not idleness. The timer is re-armed when the wait ends.
-            guard !isWaitingOnUser else { return }
-            updateTask(.sleeping)
-        }
-    }
-
-    private var isWaitingOnUser: Bool { task == .waiting || !pendingQuestions.isEmpty }
-
     func hasSlept(for duration: TimeInterval, now: Date) -> Bool {
         task == .sleeping && now.timeIntervalSince(lastActivity) >= duration
     }
-
-    func endSession() {
-        sleepTimer?.cancel()
-        sleepTimer = nil
-        isProcessing = false
-        plan = PlanTracker()
-        clearRunningHelpers()
-    }
-
-    private func trimEvents() {
-        while recentEvents.count > Self.maxEvents {
-            recentEvents.removeFirst()
-        }
-    }
 }
+
 
 nonisolated struct PendingQuestionResponseContext: Sendable {
     enum Kind: Sendable {
