@@ -68,6 +68,8 @@ launch() {
   for kv in "$@"; do envs+=(--env "$kv"); done
   open -n "${envs[@]}" -a "$APP"
   sleep "${SETTLE:-5}"
+  # Never capture the user's screen in place of the app (e.g. a Debug build that can't load its debug dylib).
+  pgrep -qf "$APP/Contents/MacOS" || { echo "Debug app did not stay running; build with ENABLE_DEBUG_DYLIB=NO" >&2; exit 1; }
 }
 
 fire() { "$ROOT/scripts/fire_state.sh" "$@"; }
