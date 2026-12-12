@@ -133,8 +133,7 @@ struct PanelNavigation: Equatable {
         return true
     }
 
-    /// `forgetsUsageProvider` is vestigial (no provider is remembered any more); drop it with the NotchContentView call sites.
-    mutating func showSession(forgetsUsageProvider: Bool) {
+    mutating func showSession() {
         if case .settings(let path, _) = route {
             route = .settings(path, over: .session)
         } else {
