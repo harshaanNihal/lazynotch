@@ -361,7 +361,7 @@ struct NotchContentView: View {
             needsYou: ears.needsYouCount > 0 || earReadouts.current?.status == .needsYou,
             focusPhase: FocusTimer.shared.phase,
             nowPlaying: NowPlayingService.shared.current,
-            settings: ears.defaults.closedNotch
+            settings: .current()
         )
     }
 
@@ -372,7 +372,7 @@ struct NotchContentView: View {
 
     /// Now Playing only runs while the closed notch could still show music: nothing above it in the priority order is showing.
     private var wantsNowPlaying: Bool {
-        isIsland || (!isExpanded && ears.defaults.showNowPlaying && [.music, .slots].contains(islandMode))
+        isIsland || (!isExpanded && AppSettings.showNowPlayingInNotch(in: .standard) && [.music, .slots].contains(islandMode))
     }
 
     private var earOverlays: some View {
