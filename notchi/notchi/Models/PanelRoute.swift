@@ -92,18 +92,14 @@ extension PanelRoute {
     }
 }
 
-/// The panel's navigation: the route, plus today's leftover usage provider.
+/// The panel's navigation: the route.
 /// Side effects (haptics, session selection, jumps, key focus) stay at the call site.
 struct PanelNavigation: Equatable {
     private(set) var route: PanelRoute = .fleet
-    /// The ring's provider outlives the usage page it opened, as `usageDetailProvider` does today.
-    /// Delete in Step 6 if the owner agrees the footer should follow the context session.
-    private(set) var stickyUsageProvider: AgentProvider?
 
     /// The full reset on collapse.
     mutating func collapse() {
         route = .fleet
-        stickyUsageProvider = nil
     }
 
     /// Back, Cmd-[ and Esc-with-something-to-step-out-of. True means the caller clears the store selection.
@@ -119,7 +115,6 @@ struct PanelNavigation: Equatable {
             route = .fleet
         case .usage(_, let base):
             route = base.route
-            stickyUsageProvider = nil
         case .settings(let path, let base):
             route = path.isEmpty ? base.route : .settings(Array(path.dropLast()), over: base)
         }
@@ -128,7 +123,6 @@ struct PanelNavigation: Equatable {
 
     mutating func openAux(_ page: AuxPage) {
         route = .aux(page)
-        stickyUsageProvider = nil
     }
 
     /// A tab click. True when the page changed (the caller plays the haptic).
@@ -139,8 +133,8 @@ struct PanelNavigation: Equatable {
         return true
     }
 
+    /// `forgetsUsageProvider` is vestigial (no provider is remembered any more); drop it with the NotchContentView call sites.
     mutating func showSession(forgetsUsageProvider: Bool) {
-        if forgetsUsageProvider { stickyUsageProvider = nil }
         if case .settings(let path, _) = route {
             route = .settings(path, over: .session)
         } else {
@@ -150,7 +144,6 @@ struct PanelNavigation: Equatable {
 
     /// The global "open session" shortcut with fewer than two sessions: drops an aux page or usage, nothing else.
     mutating func leaveAuxAndUsage() {
-        stickyUsageProvider = nil
         switch route {
         case .aux: route = .fleet
         case .usage(_, let base): route = base.route
@@ -182,7 +175,6 @@ struct PanelNavigation: Equatable {
     }
 
     mutating func openUsage(_ request: PanelRoute.UsageRequest) {
-        stickyUsageProvider = request.provider
         switch route {
         case .session: route = .usage(request, over: .session)
         case .usage(_, let base), .settings(_, let base): route = .usage(request, over: base)
