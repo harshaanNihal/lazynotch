@@ -985,7 +985,7 @@ final class NotchiStateMachineTests: XCTestCase {
         let stateMachine = NotchiStateMachine.shared
         var startTime: TimeInterval? = 1_000
         stateMachine.dependencies.isProcessAlive = { _ in true }
-        stateMachine.dependencies.processStartTime = { _ in startTime }
+        SessionStore.shared.setProcessStartTimeForTesting { _ in startTime }
         let key = startClaudeSession(pid: 4242)
 
         stateMachine.reconcileProcessLivenessForTesting()
@@ -1001,7 +1001,7 @@ final class NotchiStateMachineTests: XCTestCase {
     func testSameStartTimeKeepsLiveSession() {
         let stateMachine = NotchiStateMachine.shared
         stateMachine.dependencies.isProcessAlive = { _ in true }
-        stateMachine.dependencies.processStartTime = { _ in 1_000.4 }
+        SessionStore.shared.setProcessStartTimeForTesting { _ in 1_000.4 }
         let key = startClaudeSession(pid: 4243)
 
         for _ in 0..<4 { stateMachine.reconcileProcessLivenessForTesting() }
@@ -1012,7 +1012,7 @@ final class NotchiStateMachineTests: XCTestCase {
         let stateMachine = NotchiStateMachine.shared
         var startTime: TimeInterval? = 1_000
         stateMachine.dependencies.isProcessAlive = { _ in true }
-        stateMachine.dependencies.processStartTime = { _ in startTime }
+        SessionStore.shared.setProcessStartTimeForTesting { _ in startTime }
         let key = startClaudeSession(pid: 4244)
         stateMachine.reconcileProcessLivenessForTesting()
 
@@ -1025,7 +1025,7 @@ final class NotchiStateMachineTests: XCTestCase {
         let stateMachine = NotchiStateMachine.shared
         var startTime: TimeInterval? = nil
         stateMachine.dependencies.isProcessAlive = { _ in true }
-        stateMachine.dependencies.processStartTime = { _ in startTime }
+        SessionStore.shared.setProcessStartTimeForTesting { _ in startTime }
         let key = startClaudeSession(pid: 4245)
 
         stateMachine.reconcileProcessLivenessForTesting()

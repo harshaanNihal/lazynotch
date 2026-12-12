@@ -44,6 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeScreenChanges()
         observePanelExpansionChanges()
         observeWakeNotifications()
+        // Before the hook listener starts, so a hook for a restored session finds it. Saving starts only after the restore.
+        NotchiStateMachine.shared.restoreSessions()
+        SessionStore.shared.startPersisting()
         startProviderServices()
         LocalServiceMonitor.shared.start()
         HerdrService.shared.startPolling()
@@ -168,6 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         removeMinimizeShortcutGuard()
+        SessionStore.shared.flushPersistence()
         globalShortcutService.stop()
         integrationCoordinator.stop()
         ClaudeUsageServices.shared.stopPolling()

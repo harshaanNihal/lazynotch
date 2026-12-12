@@ -22,6 +22,8 @@ final class SessionStore {
     /// Set by NotchiStateMachine: runs the effects only a runner can (watchers, timers, sounds) for writers that have no
     /// runner of their own, such as the approval card and the sleep timer.
     @ObservationIgnored var runnerSink: (@MainActor (SessionApplyResult) -> Void)?
+    /// Saving sessions across relaunches (C2). Off until AppDelegate calls `startPersisting`, so tests never write.
+    @ObservationIgnored var persistence = SessionPersistenceState()
     private var gitRefreshTask: Task<Void, Never>?
     private static let gitRefreshActivityWindow: TimeInterval = 900
 
@@ -160,6 +162,9 @@ final class SessionStore {
             observation.context = context
         }
         let existing = sessions[sessionKey]
+        if case .restored = observation.kind, existing != nil {
+            return deliver(SessionApplyResult(session: existing, effects: []), runEffects: runEffects)
+        }
 
         // WHY: SessionStart fires before there is any user-visible content for a brand new chat. Track it immediately,
         // but don't surface a blank session until later events give us real prompt/reply/tool content.
@@ -175,6 +180,7 @@ final class SessionStore {
             dependencies.recordLastUsedProvider(sessionKey.provider)
         }
         let isNewSession = existing == nil
+        let isRestore: Bool = if case .restored = observation.kind { true } else { false }
         let session: SessionData
         if let existing {
             session = existing
@@ -185,12 +191,27 @@ final class SessionStore {
                 isInteractive: context.isInteractive ?? true,
                 sessionStartTime: pendingSessionStartTimes.removeValue(forKey: sessionKey)
             )
+        } else if case .restored(let record) = observation.kind {
+            session = createSession(
+                sessionKey: sessionKey,
+                cwd: record.cwd,
+                isInteractive: record.interactive ?? true,
+                sessionStartTime: record.startedAt
+            )
+            session.updateHostBundleIdentifier(record.hostBundleId)
         } else {
             // Only a hook can introduce a session. A timer, the transcript or the user acting on a gone session does nothing.
             return deliver(SessionApplyResult(session: nil, effects: []), runEffects: runEffects)
         }
 
-        let (next, reduced) = SessionReducer.reduce(session.lifecycle, observation, now: now)
+        var (next, reduced) = SessionReducer.reduce(session.lifecycle, observation, now: now)
+        if !isRestore, let processId = next.runtime.processId {
+            // Read the start time now, while the pid is surely the agent's, so a later reuse is detectable.
+            if processId != session.lifecycle.runtime.processId { next.runtime.processStartedAt = nil }
+            if next.runtime.processStartedAt == nil {
+                next.runtime.processStartedAt = dependencies.processStartTime(processId)
+            }
+        }
         session.apply(next)
 
         var effects = reduced.filter { !perform($0, for: session, observation: observation) }
@@ -212,8 +233,14 @@ final class SessionStore {
     }
 
     private func deliver(_ result: SessionApplyResult, runEffects: Bool) -> SessionApplyResult {
+        scheduleSaveIfChanged()
         if runEffects { runnerSink?(result) }
         return result
+    }
+
+    /// Records a start time that was unreadable when the pid first arrived.
+    func recordProcessStart(_ startedAt: TimeInterval, for session: SessionData) {
+        updateLifecycle(of: session) { $0.runtime.processStartedAt = startedAt }
     }
 
     /// The entry the store tests use: no runner, and a first SessionStart creates the session.
@@ -652,6 +679,10 @@ final class SessionStore {
         dependencies.recordLastUsedProvider = recorder
     }
 
+    func setProcessStartTimeForTesting(_ reader: @escaping (Int) -> TimeInterval?) {
+        dependencies.processStartTime = reader
+    }
+
     func setClaudeSessionNameRecheckDelayForTesting(_ delay: Duration) {
         dependencies.claudeSessionNameRecheckDelay = delay
     }
@@ -768,6 +799,8 @@ struct SessionStoreDependencies {
     var noteClaudeAccountSession: @MainActor (URL?, String?) -> Void = { directory, configDir in
         ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
     }
+    /// Process start time (seconds since epoch), or nil when it can't be read.
+    var processStartTime: (Int) -> TimeInterval? = SessionStoreDependencies.defaultProcessStartTime
     var recordLastUsedProvider: @MainActor (AgentProvider) -> Void = SessionStore.persistLastUsedProvider
     var approvalLog: ApprovalLog = .shared
     // T3 Code names a thread about a second after its first reply; reading again after a reply catches that.
@@ -775,6 +808,14 @@ struct SessionStoreDependencies {
     var gitRefreshInterval: Duration = .seconds(30)
 
     static var live: SessionStoreDependencies { SessionStoreDependencies() }
+
+    nonisolated static func defaultProcessStartTime(_ processId: Int) -> TimeInterval? {
+        guard processId > 0, processId <= Int(Int32.max) else { return nil }
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid_t(processId), PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
+    }
 }
 
 #if DEBUG

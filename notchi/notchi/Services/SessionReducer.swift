@@ -98,6 +98,9 @@ enum SessionReducer {
             next.end()
             effects.append(.stopTracking(keepTranscriptPosition: true))
 
+        case .restored(let record):
+            restore(&next, &effects, record: record, provider: provider)
+
         case .ended:
             if let requestId = state.pendingQuestionResponseContext?.requestId {
                 effects.append(.abandonInteraction(requestId: requestId))
@@ -113,6 +116,56 @@ enum SessionReducer {
 
         if rearm { effects.append(.armSleepTimer) }
         return (next, effects)
+    }
+
+    // MARK: Relaunch
+
+    /// A saved session comes back asleep or idle, never waiting and never busy: its card and request ids died with the app.
+    /// A pid with no recorded start time is dropped, since reuse could not be detected.
+    private static func restore(
+        _ next: inout SessionLifecycle,
+        _ effects: inout [SessionEffect],
+        record: PersistedSession,
+        provider: AgentProvider
+    ) {
+        next.task = record.sleeping == true ? .sleeping : .idle
+        next.waitingSince = nil
+        next.isProcessing = false
+        next.lastActivity = record.lastActivity ?? record.startedAt
+        next.permissionMode = record.permissionMode ?? "default"
+        next.promptBackfillAttempted = true
+        if let pid = record.processId, let started = record.processStartedAt, SessionLifecycle.isValidProcessId(pid) {
+            next.runtime.processId = pid
+            next.runtime.processStartedAt = started
+        }
+        next.runtime.codexOrigin = record.codexOrigin
+        next.runtime.herdrPaneId = record.herdrPaneId
+        next.runtime.terminal = record.terminal
+        next.runtime.transcriptPath = record.transcriptPath
+        if provider == .claude {
+            next.runtime.claudeConfigDir = record.claudeConfigDir
+            next.runtime.claudeConfigDirectory = SessionData.claudeConfigDirectory(
+                transcriptPath: record.transcriptPath, rawConfigDir: record.claudeConfigDir
+            )
+        }
+
+        // The mark comes first so the first sync doesn't replay history.
+        if next.isInteractive, let path = record.transcriptPath {
+            effects.append(.markTranscriptPosition(path: path))
+            effects.append(.watchTranscript(path: path))
+        }
+        effects.append(.refreshGitBranch(cwd: next.cwd))
+        if provider == .claude, let path = record.transcriptPath {
+            effects.append(.backfillPrompt(transcriptPath: path))
+        }
+        if provider == .claude, let pid = next.runtime.processId {
+            effects.append(.refreshSessionName(processId: pid, recheck: false))
+        }
+        if provider == .codex { effects.append(.refreshThreadMetadata) }
+        if record.hostBundleId == nil, let pid = next.runtime.processId {
+            effects.append(.resolveHostBundle(processId: pid))
+        }
+        effects.append(.armSleepTimer)
     }
 
     // MARK: Hook and transcript activity
