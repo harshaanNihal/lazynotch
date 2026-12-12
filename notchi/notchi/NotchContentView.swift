@@ -83,6 +83,8 @@ struct NotchContentView: View {
     @State private var nav = PanelNavigation()
     // Set only by EarModelFeed, which fires only when an ear value changed; seeded so launch fires no leak.
     @State private var ears = NotchContentView.initialEars()
+    // The readout the last `ears` update was built for; a different one means that update belongs to the readout's animation.
+    @State private var earsReadout = EarReadoutController.shared.current
     @State private var showsWakeGlow = false
     @State private var wakeGlowOpacity = 0.0
     @MainActor private static var hasPlayedWakeGlow = false
@@ -455,7 +457,7 @@ struct NotchContentView: View {
             // Never inside the expanded, island or compact branches: ear values feed the leak and island mode in every state.
             EarModelFeed(
                 sessionStore: sessionStore, earReadouts: earReadouts, left: leftContent, right: rightContent,
-                isExpanded: isExpanded, onChange: { ears = $0 }
+                isExpanded: isExpanded, onChange: earsChanged
             )
         }
         .modifier(IslandHooks(growth: islandGrowth, wantsNowPlaying: wantsNowPlaying, mode: islandMode, isIsland: isIsland, onIslandOpen: { updateKeyboardFocus(for: true) }))
@@ -1107,6 +1109,19 @@ struct NotchContentView: View {
             try? await Task.sleep(for: HeaderSpriteFadeTiming.expandSettleDelay)
             guard generation == headerSettleGeneration else { return }
             hasExpandedPanelSettled = true
+        }
+    }
+
+    /// The feed reports one update after the readout changed, outside `.animation(earTextAnimation, value: earReadouts.current)`.
+    /// Apply that update under the same animation so the sprite, count and roll call ease with the readout as they did when the
+    /// root computed them in the readout's own pass; any other change lands plain, as before.
+    private func earsChanged(_ model: EarModel) {
+        let readout = earReadouts.current
+        if readout != earsReadout {
+            earsReadout = readout
+            withAnimation(earTextAnimation) { ears = model }
+        } else {
+            ears = model
         }
     }
 
