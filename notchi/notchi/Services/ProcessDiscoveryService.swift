@@ -219,6 +219,18 @@ final class ProcessDiscoveryService {
         return name
     }
 
+    /// Parents that may host a tty-less `claude`. Orca's launcher runs its chats this way.
+    nonisolated static let ttylessAgentHosts: Set<String> = ["orca-provider-exec"]
+
+    /// Agents need a tty, except `claude` under an Orca launcher. That covers Orca chats started while Notchfly
+    /// was down, and users with Claude hooks off. Headless and SDK `claude` have no tty and no Orca parent, so they stay out.
+    nonisolated static func hasAgentTty(_ entry: ProcessListEntry, parentComm: String?) -> Bool {
+        let hasTty = !(entry.tty == "??" || entry.tty == "?" || entry.tty.isEmpty)
+        if hasTty { return true }
+        guard let parentComm, (entry.comm as NSString).lastPathComponent == "claude" else { return false }
+        return ttylessAgentHosts.contains((parentComm as NSString).lastPathComponent)
+    }
+
     nonisolated static func mood(cpuDelta: Double, interval: Double) -> PetMood {
         guard interval > 0 else { return .idle }
         return (cpuDelta / interval) > busyCPUThreshold ? .working : .idle
@@ -396,6 +408,7 @@ final class ProcessDiscoveryService {
         }
 
         let ownPid = getpid()
+        let commByPid = Dictionary(entries.map { ($0.pid, $0.comm) }, uniquingKeysWith: { first, _ in first })
 
         struct Candidate {
             let entry: ProcessListEntry
@@ -407,9 +420,7 @@ final class ProcessDiscoveryService {
         for entry in entries {
             guard entry.pid != ownPid,
                   !isDescendant(entry.pid, of: ownPid, parentByPid: parentByPid),
-                  entry.tty != "??",
-                  entry.tty != "?",
-                  !entry.tty.isEmpty else {
+                  hasAgentTty(entry, parentComm: commByPid[entry.ppid]) else {
                 continue
             }
 
