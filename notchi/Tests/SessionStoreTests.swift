@@ -24,7 +24,7 @@ final class SessionStoreTests: XCTestCase {
         SessionStore.shared.setLastUsedProviderRecorderForTesting { recordedProviders.append($0) }
 
         _ = SessionStore.shared.process(
-            makeEvent(sessionId: "last-used-codex", provider: .codex, event: .sessionStarted, status: "waiting_for_input")
+            makeEvent(sessionId: "last-used-codex", provider: .codex, event: .sessionStarted)
         )
 
         XCTAssertEqual(recordedProviders, expectedProviders)
@@ -39,7 +39,7 @@ final class SessionStoreTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: transcript) }
         let sessionId = "backfill-revive-\(UUID().uuidString)"
         func tool() -> HookEvent {
-            makeEvent(sessionId: sessionId, transcriptPath: transcript.path, event: .preToolUse, status: "running_tool", tool: "Read")
+            makeEvent(sessionId: sessionId, transcriptPath: transcript.path, event: .preToolUse, tool: "Read")
         }
 
         let first = SessionStore.shared.process(tool())
@@ -66,7 +66,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             transcriptPath: rollout.path,
             event: .userPromptSubmitted,
-            status: "processing",
             permissionMode: "default"
         ))
 
@@ -94,15 +93,13 @@ final class SessionStoreTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             transcriptPath: "/tmp/\(sessionId)/slow.jsonl",
-            event: .userPromptSubmitted,
-            status: "processing"
+            event: .userPromptSubmitted
         ))
         _ = store.process(makeEvent(
             sessionId: sessionId,
             provider: .codex,
             transcriptPath: "/tmp/\(sessionId)/fast.jsonl",
-            event: .stop,
-            status: "waiting_for_input"
+            event: .stop
         ))
 
         try await Task.sleep(for: .milliseconds(600))
@@ -127,8 +124,7 @@ final class SessionStoreTests: XCTestCase {
         let session = SessionStore.shared.process(makeEvent(
             sessionId: sessionId,
             cwd: repo.path,
-            event: .userPromptSubmitted,
-            status: "processing"
+            event: .userPromptSubmitted
         ))
         for _ in 0..<100 where session.gitPullRequest == nil {
             try await Task.sleep(for: .milliseconds(10))
@@ -140,8 +136,7 @@ final class SessionStoreTests: XCTestCase {
         _ = SessionStore.shared.process(makeEvent(
             sessionId: sessionId,
             cwd: repo.path,
-            event: .stop,
-            status: "waiting_for_input"
+            event: .stop
         ))
         for _ in 0..<100 where session.gitBranch != "feat/b" {
             try await Task.sleep(for: .milliseconds(10))
@@ -173,8 +168,7 @@ final class SessionStoreTests: XCTestCase {
         let session = SessionStore.shared.process(makeEvent(
             sessionId: sessionId,
             cwd: repo.path,
-            event: .userPromptSubmitted,
-            status: "processing"
+            event: .userPromptSubmitted
         ))
         for _ in 0..<100 where !firstLookup.hasClaimed {
             try await Task.sleep(for: .milliseconds(10))
@@ -183,8 +177,7 @@ final class SessionStoreTests: XCTestCase {
         _ = SessionStore.shared.process(makeEvent(
             sessionId: sessionId,
             cwd: repo.path,
-            event: .stop,
-            status: "waiting_for_input"
+            event: .stop
         ))
 
         for _ in 0..<100 where session.gitPullRequest == nil {
@@ -204,7 +197,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: sessionId,
             cwd: "/repo",
             event: .postToolUse,
-            status: "processing",
             tool: "Bash",
             toolInput: ["command": AnyCodable("git push -u origin feat/x && gh pr create")]
         ))
@@ -214,7 +206,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: sessionId,
             cwd: "/repo",
             event: .postToolUse,
-            status: "processing",
             tool: "Bash",
             toolInput: ["command": AnyCodable("git status")]
         ))
@@ -233,7 +224,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: "/repo",
             event: .preToolUse,
-            status: "processing",
             tool: "shell",
             toolInput: ["command": AnyCodable("git push origin feat/x")]
         ))
@@ -244,7 +234,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: "/repo",
             event: .postToolUse,
-            status: "processing",
             tool: "shell"
         ))
         XCTAssertEqual(invalidated.values, ["/repo"])
@@ -254,7 +243,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: "/repo",
             event: .postToolUse,
-            status: "processing",
             tool: "shell"
         ))
         XCTAssertEqual(invalidated.values, ["/repo"], "the armed invalidation must fire only once")
@@ -272,7 +260,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: "/repo",
             event: .preToolUse,
-            status: "processing",
             tool: "shell",
             toolUseId: "push-call",
             toolInput: ["command": AnyCodable("git push origin feat/x")]
@@ -282,7 +269,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: "/repo",
             event: .postToolUse,
-            status: "processing",
             tool: "shell",
             toolUseId: "unrelated-call"
         ))
@@ -293,7 +279,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: "/repo",
             event: .postToolUse,
-            status: "processing",
             tool: "shell",
             toolUseId: "push-call"
         ))
@@ -333,8 +318,7 @@ final class SessionStoreTests: XCTestCase {
         let session = SessionStore.shared.process(makeEvent(
             sessionId: "pr-sweep-\(UUID().uuidString)",
             cwd: repo.path,
-            event: .userPromptSubmitted,
-            status: "processing"
+            event: .userPromptSubmitted
         ))
 
         for _ in 0..<200 where session.gitPullRequest == nil {
@@ -361,8 +345,7 @@ final class SessionStoreTests: XCTestCase {
         let session = SessionStore.shared.process(makeEvent(
             sessionId: "pr-label-\(UUID().uuidString)",
             cwd: repo.path,
-            event: .userPromptSubmitted,
-            status: "processing"
+            event: .userPromptSubmitted
         ))
 
         for _ in 0..<100 where session.gitPullRequest == nil {
@@ -384,8 +367,7 @@ final class SessionStoreTests: XCTestCase {
         let session = SessionStore.shared.process(makeEvent(
             sessionId: "git-branch-\(UUID().uuidString)",
             cwd: repo.path,
-            event: .userPromptSubmitted,
-            status: "processing"
+            event: .userPromptSubmitted
         ))
 
         XCTAssertNil(session.gitBranch, "branch must not be read synchronously on the main actor")
@@ -403,14 +385,12 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "first"
         ))
 
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .preToolUse,
-            status: "processing",
             tool: "Read",
             toolUseId: "tool-1"
         ))
@@ -424,7 +404,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "second"
         ))
 
@@ -441,7 +420,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "fix the panel please"
         ))
         XCTAssertEqual(session.lastUserPrompt, "fix the panel please")
@@ -449,7 +427,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "<task-notification>\n<task-id>abc</task-id>\n</task-notification>"
         ))
         XCTAssertEqual(session.lastUserPrompt, "fix the panel please")
@@ -457,7 +434,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "[SYSTEM NOTIFICATION - NOT USER INPUT] something finished"
         ))
         XCTAssertEqual(session.lastUserPrompt, "fix the panel please")
@@ -465,7 +441,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "<agent-message from=\"a8e08302535266089\">\n[Subagent hand-back] report\n</agent-message>"
         ))
         XCTAssertEqual(session.lastUserPrompt, "fix the panel please")
@@ -487,7 +462,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "long-prompt-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: longPrompt
         ))
 
@@ -504,7 +478,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "testing",
             userPromptHasAttachments: true
         ))
@@ -515,7 +488,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "plain",
             userPromptHasAttachments: false
         ))
@@ -530,7 +502,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "attachment-only-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: nil,
             userPromptHasAttachments: true
         ))
@@ -554,14 +525,12 @@ final class SessionStoreTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             event: .sessionStarted,
-            status: "waiting_for_input",
             codexProcessId: 42
         ))
         _ = store.process(makeEvent(
             sessionId: sessionId,
             provider: .codex,
             event: .stop,
-            status: "waiting_for_input",
             codexProcessId: 42
         ))
 
@@ -578,7 +547,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "claude-name-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "check the audit",
             claudeProcessId: 4242
         ))
@@ -602,7 +570,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: "claude-account-name-\(UUID().uuidString)",
             transcriptPath: "\(personalAccount)/projects/-tmp/1b2c.jsonl",
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: 4244,
             claudeConfigDir: personalAccount
         ))
@@ -626,12 +593,11 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hey test",
             claudeProcessId: 4245
         ))
 
-        let session = store.process(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
+        let session = store.process(makeEvent(sessionId: sessionId, event: .stop))
         try? await Task.sleep(for: Self.threadNamedAfterReplyEnd)
         threadNamed.increment()
 
@@ -649,14 +615,12 @@ final class SessionStoreTests: XCTestCase {
             sessionId: "claude-renumber-1-\(UUID().uuidString)",
             cwd: "/tmp/notchi",
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: 4243
         ))
         let unnamed = store.process(makeEvent(
             sessionId: "claude-renumber-2-\(UUID().uuidString)",
             cwd: "/tmp/notchi",
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: 4244
         ))
         XCTAssertEqual(store.displaySessionLabel(for: unnamed), "notchi #2")
@@ -675,7 +639,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: 4245
         ))
         let named = await waitUntil(timeout: 1) { session.claudeSessionName == "review" }
@@ -685,7 +648,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "next",
             claudeProcessId: 4245
         ))
@@ -700,13 +662,11 @@ final class SessionStoreTests: XCTestCase {
         let first = store.process(makeEvent(
             sessionId: "claude-dup-1-\(UUID().uuidString)",
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: 4246
         ))
         let second = store.process(makeEvent(
             sessionId: "claude-dup-2-\(UUID().uuidString)",
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: 4247
         ))
 
@@ -732,13 +692,11 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: 4248
         ))
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "next",
             claudeProcessId: 4249
         ))
@@ -761,13 +719,11 @@ final class SessionStoreTests: XCTestCase {
             sessionId: "oversized-codex-pid-\(UUID().uuidString)",
             provider: .codex,
             event: .sessionStarted,
-            status: "waiting_for_input",
             codexProcessId: outOfRangeProcessId
         ))
         let claudeSession = store.process(makeEvent(
             sessionId: "oversized-claude-pid-\(UUID().uuidString)",
             event: .sessionStarted,
-            status: "waiting_for_input",
             claudeProcessId: outOfRangeProcessId
         ))
 
@@ -790,7 +746,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             event: .sessionStarted,
-            status: "waiting_for_input",
             codexProcessId: 42
         ))
         XCTAssertEqual(session.hostBundleIdentifier, "com.t3tools.t3code")
@@ -799,7 +754,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             event: .stop,
-            status: "waiting_for_input",
             codexProcessId: 43
         ))
 
@@ -816,7 +770,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "image-attachment-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "look at this",
             userPromptHasAttachments: true,
             userPromptImageAttachments: [attachment]
@@ -831,7 +784,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "ask-user-question-permission-\(UUID().uuidString)",
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "AskUserQuestion",
             toolInput: [
                 "questions": AnyCodable([
@@ -888,7 +840,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "ask-user-question-pretool-\(UUID().uuidString)",
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolInput: [
                 "questions": AnyCodable([
@@ -917,7 +868,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "ask-user-question-free-text-dedupe-\(UUID().uuidString)",
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolInput: [
                 "questions": AnyCodable([
@@ -943,7 +893,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "ask-user-question-free-text-normalize-\(UUID().uuidString)",
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolInput: [
                 "questions": AnyCodable([
@@ -974,7 +923,6 @@ final class SessionStoreTests: XCTestCase {
         makeEvent(
             sessionId: sessionId,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolUseId: "tool-bash",
             toolInput: ["command": AnyCodable("ls")],
@@ -988,7 +936,7 @@ final class SessionStoreTests: XCTestCase {
         let waitingId = "sleep-waiting-\(UUID().uuidString)"
         let controlId = "sleep-control-\(UUID().uuidString)"
         let waiting = store.process(permissionEvent(sessionId: waitingId))
-        let control = store.process(makeEvent(sessionId: controlId, event: .userPromptSubmitted, status: "processing", userPrompt: "hi"))
+        let control = store.process(makeEvent(sessionId: controlId, event: .userPromptSubmitted, userPrompt: "hi"))
         waiting.resetSleepTimer()
         control.resetSleepTimer()
 
@@ -997,7 +945,7 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(waiting.task, .waiting)
         XCTAssertFalse(waiting.pendingQuestions.isEmpty)
 
-        _ = store.process(makeEvent(sessionId: waitingId, event: .postToolUse, status: "processing", tool: "Bash", toolUseId: "tool-bash"))
+        _ = store.process(makeEvent(sessionId: waitingId, event: .postToolUse, tool: "Bash", toolUseId: "tool-bash"))
         XCTAssertEqual(waiting.task, .working)
         let sleptAfterWait = await waitUntil(timeout: 2) { waiting.task == .sleeping }
         XCTAssertTrue(sleptAfterWait)
@@ -1025,7 +973,7 @@ final class SessionStoreTests: XCTestCase {
     func testFileWatcherRevivalStillSleepsWhenNoHookFollows() async {
         shortenSleepDelay()
         let session = SessionStore.shared.process(
-            makeEvent(sessionId: "revive-sleep-\(UUID().uuidString)", event: .userPromptSubmitted, status: "processing", userPrompt: "hi")
+            makeEvent(sessionId: "revive-sleep-\(UUID().uuidString)", event: .userPromptSubmitted, userPrompt: "hi")
         )
         session.updateTask(.sleeping)
         let result = ParseResult(
@@ -1054,7 +1002,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolUseId: "tool-bash",
             toolInput: ["command": AnyCodable("ls")],
@@ -1072,7 +1019,6 @@ final class SessionStoreTests: XCTestCase {
         _ = store.process(makeEvent(
             sessionId: sessionId,
             event: .postToolUse,
-            status: "processing",
             tool: "Bash",
             toolUseId: "tool-bash"
         ))
@@ -1145,7 +1091,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolUseId: "tool-ask",
             toolInput: [
@@ -1205,7 +1150,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolUseId: "tool-ask",
             toolInput: [
@@ -1280,7 +1224,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolUseId: "tool-ask",
             toolInput: [
@@ -1346,7 +1289,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolUseId: "tool-ask",
             toolInput: [
@@ -1391,7 +1333,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "permission-question-cancel-\(UUID().uuidString)",
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolInput: [
                 "command": AnyCodable("sysctl -n hw.ncpu"),
@@ -1411,7 +1352,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: "codex-permission-question-\(UUID().uuidString)",
             provider: .codex,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolInput: [
                 "command": AnyCodable("psd"),
@@ -1439,7 +1379,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolInput: [
                 "command": AnyCodable("npm test"),
@@ -1492,7 +1431,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolInput: [
                 "command": AnyCodable("npm test"),
@@ -1556,7 +1494,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolInput: [
                 "command": AnyCodable("rm -rf node_modules"),
@@ -1632,7 +1569,7 @@ final class SessionStoreTests: XCTestCase {
                 toolUseId: "permission-\(UUID().uuidString)"
             )
             let session = store.process(makeEvent(
-                sessionId: sessionId, event: .permissionRequest, status: "waiting_for_input", tool: "Bash",
+                sessionId: sessionId, event: .permissionRequest, tool: "Bash",
                 toolInput: ["command": AnyCodable("npm test")], permissionSuggestions: [suggestion],
                 interactionRequestId: requestId
             ))
@@ -1679,7 +1616,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: "Bash",
             toolInput: [
                 "command": AnyCodable("npm test"),
@@ -1770,7 +1706,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolUseId: "tool-ask",
             toolInput: [
@@ -1811,7 +1746,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: sessionId,
             event: .preToolUse,
-            status: "running_tool",
             tool: "AskUserQuestion",
             toolUseId: "tool-ask",
             toolInput: [
@@ -1891,21 +1825,18 @@ final class SessionStoreTests: XCTestCase {
             sessionId: "renumber-1-\(UUID().uuidString)",
             cwd: cwd,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "one"
         ))
         let second = store.process(makeEvent(
             sessionId: "renumber-2-\(UUID().uuidString)",
             cwd: cwd,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "two"
         ))
         let third = store.process(makeEvent(
             sessionId: "renumber-3-\(UUID().uuidString)",
             cwd: cwd,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "three"
         ))
 
@@ -1930,7 +1861,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .claude,
             cwd: cwd,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "claude"
         ))
         let codex = store.process(makeEvent(
@@ -1938,7 +1868,6 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: cwd,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "codex"
         ))
 
@@ -1965,7 +1894,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: "/tmp/rollout.jsonl",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "raw prompt"
         ))
 
@@ -1992,7 +1920,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "raw prompt"
         ))
 
@@ -2023,7 +1950,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "raw prompt"
         ))
         XCTAssertEqual(store.refreshCodexThreadMetadataForTesting().map(\.sessionKey), [])
@@ -2047,7 +1973,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: "/tmp/row-missing-rollout.jsonl",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "raw prompt"
         ))
         _ = store.refreshCodexThreadMetadataForTesting()
@@ -2067,8 +1992,7 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             cwd: "/tmp/notchi",
             transcriptPath: "/tmp/new-rollout.jsonl",
-            event: .sessionStarted,
-            status: "waiting_for_input"
+            event: .sessionStarted
         ))
 
         XCTAssertEqual(store.refreshCodexThreadMetadataForTesting().map(\.sessionKey), [])
@@ -2185,7 +2109,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: firstPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "first"
         ))
         let secondSession = store.process(makeEvent(
@@ -2194,7 +2117,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: secondPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "second"
         ))
 
@@ -2295,7 +2217,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         let observedAt = Date()
@@ -2328,15 +2249,13 @@ final class SessionStoreTests: XCTestCase {
             provider: .codex,
             transcriptPath: "/tmp/compact-processing-rollout.jsonl",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         _ = store.process(makeEvent(
             sessionId: idleSessionId,
             provider: .codex,
             transcriptPath: "/tmp/compact-idle-rollout.jsonl",
-            event: .stop,
-            status: "waiting_for_input"
+            event: .stop
         ))
 
         XCTAssertEqual(store.codexCompactionSignalRequests().map(\.sessionKey), expectedSessionKeys)
@@ -2352,7 +2271,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         let compactingSignal = CodexCompactionSignal(
@@ -2375,7 +2293,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: transcriptPath,
             event: .postToolUse,
-            status: "processing",
             tool: "Bash",
             toolUseId: "tool-1"
         ))
@@ -2406,7 +2323,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "new prompt"
         ))
 
@@ -2426,7 +2342,6 @@ final class SessionStoreTests: XCTestCase {
             cwd: "/tmp/notchi",
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         let compactingSignal = CodexCompactionSignal(
@@ -2511,7 +2426,6 @@ final class SessionStoreTests: XCTestCase {
         let session = store.process(makeEvent(
             sessionId: "select-stamp-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -2527,7 +2441,6 @@ final class SessionStoreTests: XCTestCase {
         let first = store.process(makeEvent(
             sessionId: "pin-first-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "first"
         ))
         let secondSessionId = "pin-second-\(UUID().uuidString)"
@@ -2535,7 +2448,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: secondSessionId,
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "second"
         ))
 
@@ -2548,7 +2460,6 @@ final class SessionStoreTests: XCTestCase {
             sessionId: secondSessionId,
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "second again"
         ))
         XCTAssertEqual(store.latestSession(excluding: nil)?.id, second.id)
@@ -2556,9 +2467,9 @@ final class SessionStoreTests: XCTestCase {
 
     func testLeadSessionShowsTheOneThatNeedsYouOverTheLatest() {
         let store = SessionStore.shared
-        let waiting = store.process(makeEvent(sessionId: "lead-waiting", cwd: "/tmp/alpha", event: .userPromptSubmitted, status: "processing"))
-        store.process(makeEvent(sessionId: "lead-waiting", cwd: "/tmp/alpha", event: .permissionRequest, status: "waiting_for_input", tool: "Bash"))
-        let busy = store.process(makeEvent(sessionId: "lead-busy", cwd: "/tmp/beta", event: .userPromptSubmitted, status: "processing"))
+        let waiting = store.process(makeEvent(sessionId: "lead-waiting", cwd: "/tmp/alpha", event: .userPromptSubmitted))
+        store.process(makeEvent(sessionId: "lead-waiting", cwd: "/tmp/alpha", event: .permissionRequest, tool: "Bash"))
+        let busy = store.process(makeEvent(sessionId: "lead-busy", cwd: "/tmp/beta", event: .userPromptSubmitted))
 
         XCTAssertEqual(store.latestSession(excluding: nil)?.id, busy.id, "the busy one is the latest")
         XCTAssertEqual(store.leadSession(excluding: nil)?.id, waiting.id, "but the one that needs you leads the closed notch")
@@ -2567,9 +2478,9 @@ final class SessionStoreTests: XCTestCase {
 
     func testShortLabelNumbersOnlySessionsThatShareAName() {
         let store = SessionStore.shared
-        let solo = store.process(makeEvent(sessionId: "label-solo", cwd: "/tmp/solo-project", event: .userPromptSubmitted, status: "processing", userPrompt: "a long prompt that must not appear in the label"))
-        let first = store.process(makeEvent(sessionId: "label-a", cwd: "/tmp/twin", event: .userPromptSubmitted, status: "processing"))
-        let second = store.process(makeEvent(sessionId: "label-b", cwd: "/tmp/twin", event: .userPromptSubmitted, status: "processing"))
+        let solo = store.process(makeEvent(sessionId: "label-solo", cwd: "/tmp/solo-project", event: .userPromptSubmitted, userPrompt: "a long prompt that must not appear in the label"))
+        let first = store.process(makeEvent(sessionId: "label-a", cwd: "/tmp/twin", event: .userPromptSubmitted))
+        let second = store.process(makeEvent(sessionId: "label-b", cwd: "/tmp/twin", event: .userPromptSubmitted))
 
         XCTAssertEqual(store.shortLabel(for: solo), "solo-project")
         XCTAssertTrue(store.shortLabel(for: first).hasPrefix("twin #"))
@@ -2589,7 +2500,6 @@ final class SessionStoreTests: XCTestCase {
         cwd: String = "/tmp",
         transcriptPath: String? = nil,
         event: NormalizedAgentEvent,
-        status: String,
         userPrompt: String? = nil,
         userPromptHasAttachments: Bool = false,
         userPromptImageAttachments: [UserPromptImageAttachment] = [],
@@ -2609,7 +2519,6 @@ final class SessionStoreTests: XCTestCase {
             transcriptPath: transcriptPath,
             cwd: cwd,
             event: event,
-            status: status,
             tool: tool,
             toolInput: toolInput,
             toolUseId: toolUseId,

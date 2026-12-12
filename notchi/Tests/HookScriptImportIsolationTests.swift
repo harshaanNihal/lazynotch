@@ -78,7 +78,6 @@ final class HookScriptImportIsolationTests: XCTestCase {
         let envelope = try XCTUnwrap(snapshot.first { $0.sessionId == "tagged-devin" })
         XCTAssertEqual(envelope.provider, .devin)
         XCTAssertEqual(envelope.cwd, projectDirectory)
-        XCTAssertEqual(envelope.status, "waiting_for_input")
         XCTAssertEqual(envelope.lastAssistantMessage, reply)
     }
 

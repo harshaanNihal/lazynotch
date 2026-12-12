@@ -12,6 +12,18 @@ enum NormalizedAgentEvent: String, CaseIterable, Codable, Sendable {
     case subagentStop = "SubagentStop"
     case sessionEnded = "SessionEnd"
 
+    /// Whether this event leaves the agent working. This is the one place the old hook `status` strings
+    /// (`waiting_for_input`, `ended` = not busy; everything else = busy) are encoded.
+    /// `.subagentStop` reads "not busy" but the store never applies it, so a helper stopping cannot idle the parent.
+    nonisolated var marksBusy: Bool {
+        switch self {
+        case .userPromptSubmitted, .preToolUse, .postToolUse, .preCompact, .subagentStarted:
+            true
+        case .sessionStarted, .permissionRequest, .stop, .subagentStop, .sessionEnded:
+            false
+        }
+    }
+
     nonisolated static func claudeEvent(named rawValue: String) -> Self? {
         Self(rawValue: rawValue)
     }
@@ -60,7 +72,6 @@ struct AgentHookEnvelope: Decodable, Sendable {
     let transcriptPath: String?
     let cwd: String
     let event: String
-    let status: String
     let tool: String?
     let toolInput: [String: AnyCodable]?
     let toolUseId: String?
@@ -84,7 +95,7 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case provider
         case sessionId = "session_id"
         case transcriptPath = "transcript_path"
-        case cwd, event, status, tool
+        case cwd, event, tool
         case toolInput = "tool_input"
         case toolUseId = "tool_use_id"
         case userPrompt = "user_prompt"
@@ -112,7 +123,6 @@ struct AgentHookEnvelope: Decodable, Sendable {
         transcriptPath = (try? container.decodeIfPresent(String.self, forKey: .transcriptPath)) ?? nil
         cwd = try container.decode(String.self, forKey: .cwd)
         event = try container.decode(String.self, forKey: .event)
-        status = try container.decode(String.self, forKey: .status)
         tool = (try? container.decodeIfPresent(String.self, forKey: .tool)) ?? nil
         toolInput = (try? container.decodeIfPresent([String: AnyCodable].self, forKey: .toolInput)) ?? nil
         toolUseId = (try? container.decodeIfPresent(String.self, forKey: .toolUseId)) ?? nil
@@ -143,7 +153,6 @@ extension HookEvent {
             transcriptPath: nil,
             cwd: session.cwd,
             event: .sessionEnded,
-            status: "ended",
             interactive: session.isInteractive,
             codexProcessId: session.codexProcessId,
             codexOrigin: session.codexOrigin
@@ -157,7 +166,8 @@ struct HookEvent: Sendable {
     let transcriptPath: String?
     let cwd: String
     let event: NormalizedAgentEvent
-    let status: String
+    /// False only for a failed PostToolUse (Codex transcripts); every other event is a success.
+    let toolSucceeded: Bool
     let tool: String?
     let toolInput: [String: AnyCodable]?
     let toolUseId: String?
@@ -195,7 +205,7 @@ struct HookEvent: Sendable {
         transcriptPath: String?,
         cwd: String,
         event: NormalizedAgentEvent,
-        status: String,
+        toolSucceeded: Bool = true,
         tool: String? = nil,
         toolInput: [String: AnyCodable]? = nil,
         toolUseId: String? = nil,
@@ -223,7 +233,7 @@ struct HookEvent: Sendable {
         self.transcriptPath = transcriptPath
         self.cwd = cwd
         self.event = event
-        self.status = status
+        self.toolSucceeded = toolSucceeded
         self.tool = tool
         self.toolInput = toolInput
         self.toolUseId = toolUseId

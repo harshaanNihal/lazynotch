@@ -43,7 +43,6 @@ struct ClaudeProviderAdapter: AgentProviderAdapter {
             transcriptPath: envelope.transcriptPath,
             cwd: envelope.cwd,
             event: event,
-            status: envelope.status,
             tool: envelope.tool,
             toolInput: envelope.toolInput,
             toolUseId: envelope.toolUseId,
