@@ -22,6 +22,8 @@ final class SessionStore {
     /// Set by NotchiStateMachine: runs the effects only a runner can (watchers, timers, sounds) for writers that have no
     /// runner of their own, such as the approval card and the sleep timer.
     @ObservationIgnored var runnerSink: (@MainActor (SessionApplyResult) -> Void)?
+    /// Called after every apply; the runner uses it to keep the wait reminders in step with the roster.
+    @ObservationIgnored var onApplied: (@MainActor () -> Void)?
     /// Saving sessions across relaunches (C2). Off until AppDelegate calls `startPersisting`, so tests never write.
     @ObservationIgnored var persistence = SessionPersistenceState()
     private var gitRefreshTask: Task<Void, Never>?
@@ -235,6 +237,7 @@ final class SessionStore {
     private func deliver(_ result: SessionApplyResult, runEffects: Bool) -> SessionApplyResult {
         scheduleSaveIfChanged()
         if runEffects { runnerSink?(result) }
+        onApplied?()
         return result
     }
 

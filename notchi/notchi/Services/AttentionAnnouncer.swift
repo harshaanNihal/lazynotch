@@ -64,10 +64,6 @@ final class AttentionAnnouncer {
         )
     }
 
-    nonisolated static func shouldNotifyWaiting(wasWaiting: Bool, nowWaiting: Bool) -> Bool {
-        !wasWaiting && nowWaiting
-    }
-
     nonisolated static func announcements(events: [AttentionEvent]) -> [String] {
         var lastAnnouncedAt: [ProviderSessionKey: Date] = [:]
         return announcements(events: events, lastAnnouncedAt: &lastAnnouncedAt)

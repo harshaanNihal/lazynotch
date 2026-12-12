@@ -69,11 +69,4 @@ final class AttentionAnnouncerTests: XCTestCase {
             "repo-b needs approval",
         ])
     }
-
-    func testShouldNotifyWaitingSkipsSessionsAlreadyWaiting() {
-        XCTAssertFalse(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: true, nowWaiting: true))
-        XCTAssertFalse(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: true, nowWaiting: false))
-        XCTAssertFalse(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: false, nowWaiting: false))
-        XCTAssertTrue(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: false, nowWaiting: true))
-    }
 }

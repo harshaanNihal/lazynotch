@@ -18,7 +18,7 @@ enum SessionEffect: Equatable {
     case usage(UsageTrigger)                    // .sessionStarted, .promptSubmitted, .turnEnded
     // The user
     case attention(AttentionMoment)
-    case needsYouResolved                       // left .waiting or ended: the ears drop the readout. A4 emits it.
+    case needsYouResolved                       // left .waiting or ended: the ears drop the readout
 }
 
 enum SessionReducer {
@@ -115,7 +115,15 @@ enum SessionReducer {
         }
 
         if rearm { effects.append(.armSleepTimer) }
+        let gone: Bool = switch observation.kind { case .ended, .dismissed: true; default: false }
+        if state.task == .waiting, next.task != .waiting || gone { effects.append(.needsYouResolved) }
         return (next, effects)
+    }
+
+    /// A turn that hit an error and then carried on (a later reply) is not a failure.
+    static func endedOnError(lastFinished: SessionEvent?, lastReplyAt: Date?, since: Date) -> Bool {
+        guard let lastFinished, lastFinished.status == .error, lastFinished.timestamp >= since else { return false }
+        return lastReplyAt.map { $0 <= lastFinished.timestamp } ?? true
     }
 
     // MARK: Relaunch
@@ -348,16 +356,15 @@ enum SessionReducer {
             next.pruneStaleHelpers(now: now, staleAfter: SessionLifecycle.staleHelperInterval)
             if next.task != .idle { effects.append(.refreshDiff) }
             rearm = next.updateTask(.idle, now: now) || rearm
-            if fromHook {
-                let failed = EarSessionSnapshot.endedOnError(
+            effects.append(.attention(.finished(
+                failed: endedOnError(
                     lastFinished: next.recentEvents.last { $0.status != .running },
                     lastReplyAt: next.recentAssistantMessages.last?.timestamp,
                     since: next.promptSubmitTime ?? .distantPast
-                )
-                effects.append(.attention(.finished(
-                    failed: failed,
-                    wasBusy: previousTask == .working || previousTask == .compacting
-                )))
+                ),
+                wasBusy: previousTask == .working || previousTask == .compacting
+            )))
+            if fromHook {
                 effects.append(.stopWatchingTranscript)
                 if let transcriptPath {
                     effects.append(.syncTranscript(path: transcriptPath))
@@ -386,7 +393,7 @@ enum SessionReducer {
            next.pendingQuestionResponseContext?.requestId != previousRequestId {
             effects.append(.abandonInteraction(requestId: previousRequestId))
         }
-        if fromHook, previousTask != .waiting, next.task == .waiting {
+        if previousTask != .waiting, next.task == .waiting {
             effects.append(.attention(.needsYou(ask: next.pendingQuestions.first?.question)))
         }
     }

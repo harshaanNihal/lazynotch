@@ -61,6 +61,10 @@ final class NotchiStateMachine {
         sessionStore.runnerSink = { [weak self] result in
             self?.run(result.effects, session: result.session)
         }
+        sessionStore.onApplied = { [weak self] in
+            guard let self else { return }
+            WaitReminder.shared.sync(waiting: sessionStore.sortedSessions)
+        }
     }
 
     /// Brings back the sessions saved by the last run, then starts the monitors that only `handleEvent` starts otherwise.
@@ -142,17 +146,12 @@ final class NotchiStateMachine {
             case .usage(let trigger):
                 handleUsage(trigger, provider: sessionKey.provider)
             case .attention(let moment):
-                if let session { handleAttention(moment, session: session) }
+                if let session { AttentionDelivery.deliver(moment, session: session, store: sessionStore) }
             case .needsYouResolved:
-                break  // A4: the ears drop the readout
+                if let session { EarReadoutController.shared.resolveNeedsYou(sessionId: session.id) }
             default:
                 break  // lookups on the store's own sessions never reach the runner
             }
-        }
-        // A permission prompt plays its sound whatever else it does; A4 folds this into the policy.
-        if case .permissionRequested = observation?.kind, let session, observation?.context != nil,
-           sessionKey.provider.capabilities.supportsPermissionPrompts {
-            SoundService.shared.playNotificationSound(sessionKey: sessionKey, isInteractive: session.isInteractive)
         }
     }
 
@@ -168,26 +167,6 @@ final class NotchiStateMachine {
             }
         case .lastSessionEnded:
             break
-        }
-    }
-
-    private func handleAttention(_ moment: AttentionMoment, session: SessionData) {
-        switch moment {
-        case .needsYou:
-            AttentionAnnouncer.shared.recordWaiting(session: session)
-            EdgeGlowController.shared.trigger(.needsYou, session: session)
-        case .finished(let failed, let wasBusy):
-            if wasBusy {
-                EdgeGlowController.shared.trigger(failed ? .failed : .done, session: session)
-            }
-            if !(session.isInteractive && QuietFocus.shared.holdIfFocusing(
-                sessionKey: session.sessionKey,
-                name: sessionStore.shortLabel(for: session)
-            )) {
-                SoundService.shared.playNotificationSound(sessionKey: session.sessionKey, isInteractive: session.isInteractive)
-            }
-        case .reminder, .focusReleased:
-            break  // A4
         }
     }
 

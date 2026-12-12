@@ -96,7 +96,7 @@ final class QuietFocus {
             Task { @MainActor in
                 guard let self else { return }
                 if Self.shouldRelease(phase: self.timer.phase), let last = self.held.last, self.release() {
-                    SoundService.shared.playNotificationSound(sessionKey: last.sessionKey, isInteractive: true)
+                    AttentionDelivery.focusReleased(sessionKey: last.sessionKey)
                 }
                 self.track()
             }

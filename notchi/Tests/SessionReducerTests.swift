@@ -288,13 +288,13 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertFalse(effects.contains { if case .attention = $0 { true } else { false } })
     }
 
-    func testTranscriptParsedPermissionRequestWaitsWithoutAttention() {
+    func testTranscriptParsedPermissionRequestWaitsAndAsksForAttention() {
         let (next, effects) = reduce(fresh(), bare(.permissionRequested(call("Bash"), suggestions: nil, requestId: nil), key: codexKey))
 
         XCTAssertEqual(next.task, .waiting)
         XCTAssertEqual(next.pendingQuestions.count, 1)
         XCTAssertNil(next.pendingQuestionResponseContext)
-        XCTAssertFalse(effects.contains { if case .attention = $0 { true } else { false } })
+        XCTAssertTrue(effects.contains(.attention(.needsYou(ask: next.pendingQuestions.first?.question))))
     }
 
     // MARK: Stop
@@ -461,7 +461,7 @@ final class SessionReducerTests: XCTestCase {
         let (next, effects) = reduce(waiting(requestId: "open"), bare(.dismissed))
 
         XCTAssertFalse(next.isProcessing)
-        XCTAssertEqual(effects, [.abandonInteraction(requestId: "open"), .stopTracking(keepTranscriptPosition: true)])
+        XCTAssertEqual(effects, [.abandonInteraction(requestId: "open"), .stopTracking(keepTranscriptPosition: true), .needsYouResolved])
     }
 
     // MARK: Sleep
@@ -670,7 +670,7 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertEqual(next.recentAnswers.map(\.text), ["You allowed Bash"])
         XCTAssertTrue(next.pendingQuestions.isEmpty)
         XCTAssertEqual(next.task, .working)
-        XCTAssertEqual(effects, [.armSleepTimer])
+        XCTAssertEqual(effects, [.armSleepTimer, .needsYouResolved])
     }
 
     func testAnUndeliveredAnswerDropsTheCardToIdleAndRecordsNothing() {
@@ -679,7 +679,7 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertTrue(next.recentAnswers.isEmpty)
         XCTAssertTrue(next.pendingQuestions.isEmpty)
         XCTAssertEqual(next.task, .idle)
-        XCTAssertEqual(effects, [.armSleepTimer])
+        XCTAssertEqual(effects, [.armSleepTimer, .needsYouResolved])
     }
 
     func testADeliveredCancelWithNoAnswerStillResumesWorking() {
@@ -839,12 +839,35 @@ final class SessionReducerTests: XCTestCase {
 
     // MARK: Needs-you attention
 
-    func testEnteringWaitingAsksForANeedsYouMomentOnlyFromAHook() {
+    func testEnteringWaitingAsksForANeedsYouMomentFromAnySource() {
         let (_, fromHook) = reduce(working(), hook(.permissionRequested(call(), suggestions: nil, requestId: "p")))
         XCTAssertTrue(fromHook.contains { if case .attention(.needsYou) = $0 { true } else { false } })
 
+        // A Codex approval found in the transcript is just as blocking (approved change 1).
         let (_, transcript) = reduce(working(), bare(.permissionRequested(call(), suggestions: nil, requestId: nil), key: codexKey))
-        XCTAssertFalse(transcript.contains { if case .attention = $0 { true } else { false } })
+        XCTAssertTrue(transcript.contains { if case .attention(.needsYou) = $0 { true } else { false } })
+    }
+
+    func testInterruptingYourOwnAgentAsksForNoMoment() {
+        // Approved change 3: no "done" ear after an interrupt. Only a Stop hook says "finished".
+        let (next, effects) = reduce(working(), bare(sync(interrupted: true)))
+
+        XCTAssertEqual(next.task, .idle)
+        XCTAssertFalse(effects.contains { if case .attention = $0 { true } else { false } })
+    }
+
+    func testLeavingWaitingOrEndingAWaitingSessionResolvesNeedsYou() {
+        let (answered, a) = reduce(waiting(), bare(.answered(answer(), delivered: true)))
+        XCTAssertNotEqual(answered.task, .waiting)
+        XCTAssertTrue(a.contains(.needsYouResolved))
+
+        let (_, ended) = reduce(waiting(), bare(.ended))
+        XCTAssertTrue(ended.contains(.needsYouResolved))
+
+        let (_, stillWaiting) = reduce(waiting(), bare(.interactionExpired(requestId: "other")))
+        XCTAssertFalse(stillWaiting.contains(.needsYouResolved))
+        let (_, notWaiting) = reduce(working(), bare(.ended))
+        XCTAssertFalse(notWaiting.contains(.needsYouResolved))
     }
 
     func testAnAlreadyWaitingSessionDoesNotAskAgain() {
