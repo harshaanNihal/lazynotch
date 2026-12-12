@@ -629,7 +629,7 @@ final class DailyCostReportTests: XCTestCase {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
         let report = DailyCostReport.combined(
-            [(key: CostProvider.claude.rawValue, buckets: claude), (key: CostProvider.codex.rawValue, buckets: codex)],
+            [(key: AgentProvider.claude.rawValue, buckets: claude), (key: AgentProvider.codex.rawValue, buckets: codex)],
             provider: .claude,
             windowStart: day("2026-06-22"), today: day("2026-06-24"), calendar: cal)
 
@@ -657,8 +657,8 @@ final class DailyCostReportTests: XCTestCase {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
         let report = DailyCostReport.combined(
-            [(key: CostProvider.claude.rawValue, buckets: claude), (key: CostProvider.codex.rawValue, buckets: codex),
-             (key: CostProvider.devin.rawValue, buckets: devin)],
+            [(key: AgentProvider.claude.rawValue, buckets: claude), (key: AgentProvider.codex.rawValue, buckets: codex),
+             (key: AgentProvider.devin.rawValue, buckets: devin)],
             provider: .claude,
             windowStart: day(dayKey), today: day(dayKey), calendar: cal)
 

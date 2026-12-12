@@ -96,7 +96,7 @@ final class ChartPaletteTests: XCTestCase {
     }
 
     func testEveryCostProviderHasAChartSeries() {
-        XCTAssertEqual(Set(CostSeries.providers.map(\.key)), Set(CostProvider.allCases.map(\.rawValue)))
+        XCTAssertEqual(Set(CostSeries.providers.map(\.key)), Set(AgentProvider.allCases.map(\.rawValue)))
     }
 
     func testLightPacksKeepEveryChartShadeAtThreeToOne() {

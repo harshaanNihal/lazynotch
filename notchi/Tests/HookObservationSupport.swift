@@ -60,11 +60,7 @@ func hookObservation(
         agentId: agentId,
         agentType: agentType
     )
-    let adapter: any ProviderIntegration = switch provider {
-    case .claude: ClaudeIntegration()
-    case .codex: CodexIntegration()
-    case .devin: DevinIntegration()
-    }
+    let adapter = provider.integration
     let observation = adapter.normalize(envelope) ?? fallbackObservation(
         envelope,
         event: event,
@@ -97,10 +93,11 @@ private func fallbackObservation(
     transcriptPath: String?,
     interactive: Bool?
 ) -> AgentObservation {
-    let processId = switch envelope.provider {
+    let processId: Int? = switch envelope.provider {
     case .claude: envelope.claudeProcessId
     case .codex: envelope.codexProcessId
     case .devin: envelope.devinProcessId
+    case .antigravity: nil
     }
     return .fromHook(
         envelope,

@@ -3,7 +3,7 @@ import XCTest
 
 final class UsageWindowTests: XCTestCase {
     private func window(
-        _ source: UsageWindow.Source, _ title: String, _ percent: Double, stale: Bool = false
+        _ source: AgentProvider, _ title: String, _ percent: Double, stale: Bool = false
     ) -> UsageWindow {
         UsageWindow(
             source: source, title: title, isWeekly: title == "Weekly",
@@ -12,21 +12,21 @@ final class UsageWindowTests: XCTestCase {
 
     func testWeeklyWindowBeatsSessionWindowWhenFuller() {
         let picked = UsageWindow.tightest(
-            [window(.provider(.claude), "Session", 10), window(.provider(.claude), "Weekly", 95)], preferring: .claude)
+            [window(.claude, "Session", 10), window(.claude, "Weekly", 95)], preferring: .claude)
         XCTAssertEqual(picked?.title, "Weekly")
     }
 
     func testStaleWindowIsIgnored() {
         let picked = UsageWindow.tightest(
-            [window(.provider(.codex), "Weekly", 99, stale: true), window(.provider(.claude), "Session", 20)],
+            [window(.codex, "Weekly", 99, stale: true), window(.claude, "Session", 20)],
             preferring: .codex)
-        XCTAssertEqual(picked?.source, .provider(.claude))
+        XCTAssertEqual(picked?.source, .claude)
     }
 
     func testTiePrefersCurrentProvider() {
-        let windows = [window(.provider(.claude), "Weekly", 50), window(.provider(.codex), "Weekly", 50)]
-        XCTAssertEqual(UsageWindow.tightest(windows, preferring: .codex)?.source, .provider(.codex))
-        XCTAssertEqual(UsageWindow.tightest(windows, preferring: .claude)?.source, .provider(.claude))
+        let windows = [window(.claude, "Weekly", 50), window(.codex, "Weekly", 50)]
+        XCTAssertEqual(UsageWindow.tightest(windows, preferring: .codex)?.source, .codex)
+        XCTAssertEqual(UsageWindow.tightest(windows, preferring: .claude)?.source, .claude)
     }
 
     func testNoWindowsOrOnlyStaleGivesNil() {
@@ -35,7 +35,7 @@ final class UsageWindowTests: XCTestCase {
     }
 
     func testTooltipNamesWindowPercentAndAbsolutePlusRelativeReset() {
-        let tip = window(.provider(.claude), "Weekly", 95).tooltip()
+        let tip = window(.claude, "Weekly", 95).tooltip()
         XCTAssertTrue(tip.hasPrefix("Claude weekly · 95% · resets "), tip)
         XCTAssertTrue(tip.contains(" · in "), tip)
     }

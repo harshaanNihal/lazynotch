@@ -303,7 +303,7 @@ final class UsageDetailViewTests: XCTestCase {
         let view = await workAndPersonalWithSpend(initialAccountId: nil)
 
         let today = try XCTUnwrap(view.allTabCostReport(splittingClaudeAccounts: false)?.entries.last)
-        XCTAssertEqual(today.segments.map(\.models), [[CostProvider.claude.rawValue]])
+        XCTAssertEqual(today.segments.map(\.models), [[AgentProvider.claude.rawValue]])
     }
 
     func testAllTabChartStacksOneSegmentPerClaudeAccountWhileExpanded() async throws {

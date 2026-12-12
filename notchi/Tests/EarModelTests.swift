@@ -138,7 +138,7 @@ final class EarModelTests: XCTestCase {
     // MARK: Ring model
 
     private func window(_ percent: Double) -> UsageWindow {
-        UsageWindow(source: .provider(.claude), title: "Session", isWeekly: false, period: QuotaPeriod(utilization: percent, resetsAt: nil), isStale: false)
+        UsageWindow(source: .claude, title: "Session", isWeekly: false, period: QuotaPeriod(utilization: percent, resetsAt: nil), isStale: false)
     }
 
     private func ring(_ left: NotchSlotContent, _ right: NotchSlotContent, window: UsageWindow? = nil, fallback: NotchContentView.CollapsedRingContent? = nil, readout: Bool = false, stale: Bool = false) -> EarRingModel {
