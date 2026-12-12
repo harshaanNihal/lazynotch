@@ -352,7 +352,7 @@ struct ExpandedPanelView: View {
                                     pendingConfirmation: $pendingLiveQuotaConfirmation,
                                     onOpenDetail: {
                                         withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
-                                            nav.openUsage(.init(provider: nav.stickyUsageProvider))
+                                            nav.openUsage(.init())
                                         }
                                     }
                                 )

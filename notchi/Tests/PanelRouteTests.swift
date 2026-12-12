@@ -225,7 +225,7 @@ final class PanelRouteTests: XCTestCase {
 
     func testFooterUsageFromSessionThenBackReturnsToTheFeed() {
         var n = onSession
-        n.openUsage(PanelRoute.UsageRequest(provider: n.stickyUsageProvider))
+        n.openUsage(PanelRoute.UsageRequest())
         XCTAssertTrue(n.route.isUsage)
         n.back()
         XCTAssertEqual(n.route, .session)
@@ -241,23 +241,16 @@ final class PanelRouteTests: XCTestCase {
         XCTAssertEqual(n.route, .fleet)
     }
 
-    func testStickyUsageProviderOutlivesUsageUntilItIsForgotten() {
-        var n = nav { $0.openUsage(ring) }
-        n.openSettings(keepingSession: true)   // gear
-        n.back()
-        XCTAssertEqual(n.stickyUsageProvider, .codex)
-        n.openUsage(PanelRoute.UsageRequest(provider: n.stickyUsageProvider))   // footer
-        XCTAssertEqual(n.route.usageRequest?.provider, .codex)
-        n.back()                                                               // leaving usage forgets it
-        XCTAssertNil(n.stickyUsageProvider)
-
-        var m = nav { $0.openUsage(ring) }
-        m.collapse(); XCTAssertNil(m.stickyUsageProvider)
-        var a = nav { $0.openUsage(ring) }
-        a.openAux(.ask); XCTAssertNil(a.stickyUsageProvider)
-        var s = nav { $0.openUsage(ring) }
-        s.showSession(forgetsUsageProvider: false); XCTAssertEqual(s.stickyUsageProvider, .codex)
-        s.showSession(forgetsUsageProvider: true); XCTAssertNil(s.stickyUsageProvider)
+    func testFooterUsageFollowsTheSessionNotTheRingsOldProvider() {
+        for leave in [{ (n: inout PanelNavigation) in n.openSettings(keepingSession: true); n.back() },   // gear
+                      { (n: inout PanelNavigation) in n.openAux(.ask) }] {                                // tab
+            var n = nav { $0.openUsage(ring) }
+            XCTAssertEqual(n.route.usageRequest?.provider, .codex)
+            leave(&n)
+            n.showSession(forgetsUsageProvider: false)   // pick a session of another provider
+            n.openUsage(PanelRoute.UsageRequest())       // footer: no provider, so the context session decides
+            XCTAssertNil(n.route.usageRequest?.provider)
+        }
     }
 
     // MARK: derived values
