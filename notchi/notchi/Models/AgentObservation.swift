@@ -6,6 +6,9 @@ struct AgentObservation {
     /// Where the agent runs, as a hook reports it. Nil for non-hook sources (transcript parsing, timers, the user).
     var context: ObservedContext?
     let kind: Kind
+    /// Read from a transcript's first, cursorless pass: old history replayed, not something that just happened.
+    /// The reducer records it but raises no alert for it.
+    var isCatchUp = false
 
     enum Kind {
         // Agent activity (hooks and transcript parsing)

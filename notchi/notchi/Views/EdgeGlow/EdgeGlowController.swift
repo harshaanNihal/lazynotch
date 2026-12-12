@@ -30,25 +30,23 @@ final class EdgeGlowController {
         }
     }
 
-    func trigger(_ status: EarReadout.Status, session: SessionData? = nil, now: Date = Date()) {
+    /// `AttentionPolicy` has decided this glow is wanted. What stays here is mechanics: a display asleep shows nothing,
+    /// the agent's own pane being focused turns it into a quiet dip, and the rate limiter spaces bursts.
+    func fire(_ status: EarReadout.Status, session: SessionData? = nil, now: Date = Date()) {
+        guard !AnimationVisibility.shared.isDisplayAsleep else { return }
         let settings = EdgeGlowSettings.load()
-        let isMuted = AppSettings.isMuted || AppSettings.notificationSoundSelection == .system(.none)
-        let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
-        guard settings.shouldFire(status, isMuted: isMuted, holdFinishes: holdFinishes),
-              !AnimationVisibility.shared.isDisplayAsleep,
-              status == .needsYou || !NotchPanelManager.shared.isHiddenForFullscreen else { return }
         // Decide before touching the limiter: a quiet pane never spends a slot. With nothing to check, fire right now.
-        guard AppSettings.stayQuietInPane(), session != nil else { return fire(status, settings: settings, now: now) }
+        guard AppSettings.stayQuietInPane(), session != nil else { return emit(status, settings: settings, now: now) }
         Task { @MainActor [weak self] in
             if await FocusedPane.shouldStayQuiet(session: session) {
                 QuietDip.shared.fire()
             } else {
-                self?.fire(status, settings: settings, now: now)
+                self?.emit(status, settings: settings, now: now)
             }
         }
     }
 
-    private func fire(_ status: EarReadout.Status, settings: EdgeGlowSettings, now: Date) {
+    private func emit(_ status: EarReadout.Status, settings: EdgeGlowSettings, now: Date) {
         guard limiter.admit(status, now: now, burstLength: EdgeGlowTiming(settings.duration, still: Self.isStill).total) else { return }
         burst(status, settings: settings)
     }

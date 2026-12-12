@@ -19,6 +19,20 @@ final class AttentionAnnouncerTests: XCTestCase {
         ])
     }
 
+    func testAFreshWaitIsAnnouncedEvenInsideTheCooldownButRepeatsAreNot() {
+        let key = ProviderSessionKey(provider: .claude, rawSessionId: "s1")
+        let base = Date(timeIntervalSince1970: 3_000)
+        var lastAnnounced: [ProviderSessionKey: Date] = [:]
+
+        let first = AttentionEvent(sessionKey: key, agentTitle: "repo-a", toolSummary: "Bash", timestamp: base, isNewWait: true)
+        let again = AttentionEvent(sessionKey: key, agentTitle: "repo-a", toolSummary: "Edit", timestamp: base.addingTimeInterval(4), isNewWait: true)
+        let reminder = AttentionEvent(sessionKey: key, agentTitle: "repo-a", toolSummary: "Edit", timestamp: base.addingTimeInterval(6))
+
+        XCTAssertEqual(AttentionAnnouncer.announcements(events: [first], lastAnnouncedAt: &lastAnnounced).count, 1)
+        XCTAssertEqual(AttentionAnnouncer.announcements(events: [again], lastAnnouncedAt: &lastAnnounced), ["repo-a needs approval: Edit"])
+        XCTAssertTrue(AttentionAnnouncer.announcements(events: [reminder], lastAnnouncedAt: &lastAnnounced).isEmpty)
+    }
+
     func testAnnouncementsGroupThreeOrMoreSessionsWithinTwoSeconds() {
         let base = Date(timeIntervalSince1970: 2_000)
         let events = [
@@ -68,12 +82,5 @@ final class AttentionAnnouncerTests: XCTestCase {
             "repo-a needs approval: Bash",
             "repo-b needs approval",
         ])
-    }
-
-    func testShouldNotifyWaitingSkipsSessionsAlreadyWaiting() {
-        XCTAssertFalse(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: true, nowWaiting: true))
-        XCTAssertFalse(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: true, nowWaiting: false))
-        XCTAssertFalse(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: false, nowWaiting: false))
-        XCTAssertTrue(AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: false, nowWaiting: true))
     }
 }

@@ -76,12 +76,10 @@ final class PulseAlertsTests: XCTestCase {
         XCTAssertEqual(book.reconcile(waiting: ["a"]).arm, ["a"])
     }
 
-    func testReminderDelayAndFocusHold() {
+    func testReminderDelay() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         XCTAssertEqual(WaitReminderBook.delay(since: now.addingTimeInterval(-60), minutes: 3, now: now), 120)
         XCTAssertEqual(WaitReminderBook.delay(since: now.addingTimeInterval(-900), minutes: 3, now: now), 0)
-        XCTAssertFalse(WaitReminderBook.shouldFire(focusPhase: .running(kind: .focus, endsAt: now.addingTimeInterval(600))))
-        XCTAssertTrue(WaitReminderBook.shouldFire(focusPhase: .idle))
     }
 
     func testSettingsDefaults() {

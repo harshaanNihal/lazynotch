@@ -11,6 +11,8 @@ nonisolated struct ParseResult: Sendable {
     let contextTokens: Int?
     /// Largest context among this chunk's main-thread replies, so a compact doesn't hide a bigger window.
     let peakContextTokens: Int?
+    /// This was the session's first read, with no cursor: it replays history rather than reporting live activity.
+    let isCatchUp: Bool
 
     init(
         messages: [AssistantMessage],
@@ -18,8 +20,10 @@ nonisolated struct ParseResult: Sendable {
         events: [AgentObservation.Kind] = [],
         isFastMode: Bool? = nil,
         contextTokens: Int? = nil,
-        peakContextTokens: Int? = nil
+        peakContextTokens: Int? = nil,
+        isCatchUp: Bool = false
     ) {
+        self.isCatchUp = isCatchUp
         self.messages = messages
         self.interrupted = interrupted
         self.events = events
@@ -122,6 +126,7 @@ actor ConversationParser {
             return Self.emptyResult
         }
 
+        let isCatchUp = cursors[stateKey] == nil
         var cursor = cursors[stateKey] ?? TranscriptCursor()
 
         if fileSize < cursor.offset {
@@ -219,7 +224,8 @@ actor ConversationParser {
             events: events,
             isFastMode: usageFold.isFastMode,
             contextTokens: usageFold.contextTokens,
-            peakContextTokens: usageFold.peakContextTokens
+            peakContextTokens: usageFold.peakContextTokens,
+            isCatchUp: isCatchUp
         )
     }
 

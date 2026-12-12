@@ -8,10 +8,6 @@ final class EarReadoutTests: XCTestCase {
         EarReadout(sessionId: id, name: id, status: status, now: time ?? now)
     }
 
-    private func snap(_ id: String, _ task: NotchiTask, failed: Bool = false) -> EarSessionSnapshot {
-        EarSessionSnapshot(id: id, name: id, task: task, failed: failed)
-    }
-
     func testNeedsYouPreemptsDoneAndTheDoneWaitsItsTurn() {
         let queue = EarQueue()
             .offering(readout("a", .done), holdFinishes: false, now: now)
@@ -58,18 +54,6 @@ final class EarReadoutTests: XCTestCase {
         XCTAssertNil(held.current)
         let shown = held.offering(readout("c", .needsYou), holdFinishes: true, now: now)
         XCTAssertEqual(shown.current?.sessionId, "c")
-    }
-
-    func testTransitionsFindNewlyWaitingAndFinishedTurnsOnly() {
-        let before = ["a": snap("a", .working), "b": snap("b", .idle), "c": snap("c", .working), "d": snap("d", .working)]
-        let after = [snap("a", .waiting), snap("b", .idle), snap("c", .idle), snap("d", .idle, failed: true), snap("e", .waiting)]
-        let found = EarTransitions.readouts(previous: before, current: after, now: now)
-        XCTAssertEqual(found.map { "\($0.sessionId):\($0.status)" }, ["a:needsYou", "c:done", "d:failed", "e:needsYou"])
-    }
-
-    func testAlreadyWaitingSessionDoesNotAnnounceAgain() {
-        let found = EarTransitions.readouts(previous: ["a": snap("a", .waiting)], current: [snap("a", .waiting)], now: now)
-        XCTAssertTrue(found.isEmpty)
     }
 
     @MainActor
@@ -137,8 +121,8 @@ final class EarReadoutTests: XCTestCase {
         XCTAssertNotNil(controller.current)
         controller.freeze()
         XCTAssertTrue(controller.isFrozen)
-        controller.ingest([])
-        controller.ingest([], now: Date().addingTimeInterval(60))
+        controller.resolveNeedsYou(sessionId: "nobody")
+        controller.resolveNeedsYou(sessionId: "nobody", now: Date().addingTimeInterval(60))
         XCTAssertNotNil(controller.current)
         controller.cancel()
         XCTAssertNil(controller.current)
@@ -162,24 +146,18 @@ final class EarReadoutTests: XCTestCase {
         XCTAssertEqual(EarLayout.statusLine(done, showingAsk: true), "done")
     }
 
-    func testTransitionCopiesTheAskIntoTheReadout() {
-        let waiting = EarSessionSnapshot(id: "a", name: "a", task: .waiting, failed: false, ask: "Edit NotchShape.swift?")
-        let found = EarTransitions.readouts(previous: ["a": snap("a", .working)], current: [waiting], now: now)
-        XCTAssertEqual(found.first?.ask, "Edit NotchShape.swift?")
-    }
-
     func testFailedOnlyWhenTheTurnEndedOnTheError() {
         let since = now
         func event(_ status: ToolStatus, after seconds: Double) -> SessionEvent {
             SessionEvent(timestamp: now.addingTimeInterval(seconds), type: "PostToolUse", tool: "Bash", status: status, toolUseId: nil, description: nil)
         }
         let failedTool = event(.error, after: 5)
-        XCTAssertTrue(EarSessionSnapshot.endedOnError(lastFinished: failedTool, lastReplyAt: nil, since: since))
-        XCTAssertTrue(EarSessionSnapshot.endedOnError(lastFinished: failedTool, lastReplyAt: now.addingTimeInterval(2), since: since))
-        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: failedTool, lastReplyAt: now.addingTimeInterval(9), since: since))
-        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: event(.success, after: 5), lastReplyAt: nil, since: since))
-        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: event(.error, after: -5), lastReplyAt: nil, since: since))
-        XCTAssertFalse(EarSessionSnapshot.endedOnError(lastFinished: nil, lastReplyAt: nil, since: since))
+        XCTAssertTrue(SessionReducer.endedOnError(lastFinished: failedTool, lastReplyAt: nil, since: since))
+        XCTAssertTrue(SessionReducer.endedOnError(lastFinished: failedTool, lastReplyAt: now.addingTimeInterval(2), since: since))
+        XCTAssertFalse(SessionReducer.endedOnError(lastFinished: failedTool, lastReplyAt: now.addingTimeInterval(9), since: since))
+        XCTAssertFalse(SessionReducer.endedOnError(lastFinished: event(.success, after: 5), lastReplyAt: nil, since: since))
+        XCTAssertFalse(SessionReducer.endedOnError(lastFinished: event(.error, after: -5), lastReplyAt: nil, since: since))
+        XCTAssertFalse(SessionReducer.endedOnError(lastFinished: nil, lastReplyAt: nil, since: since))
     }
 
     func testBlockedArcClosesInTenSecondStepsOverFiveMinutes() {
@@ -213,5 +191,35 @@ final class EarReadoutTests: XCTestCase {
         XCTAssertNil(NotchContentView.fleetSummary([]))
         XCTAssertEqual(NotchContentView.fleetSummary([.working]), "1 other agent: 1 busy")
         XCTAssertEqual(NotchContentView.fleetSummary([.working, .idle, .idle, .needsYou]), "4 other agents: 1 needs you, 1 busy, 2 resting")
+    }
+}
+
+@MainActor
+final class EarAnnouncementTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_000_000)
+
+    func testNeedsYouIsSpokenByTheAnnouncerNotTheEarsButDoneFailedAndReminderStayWithTheEars() {
+        XCTAssertNil(EarReadoutController.announcement(for: EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "Allow Bash?", now: now)))
+        XCTAssertEqual(EarReadoutController.announcement(for: EarReadout(sessionId: "a", name: "a", status: .done, now: now)), "a, done")
+        XCTAssertEqual(EarReadoutController.announcement(for: EarReadout(sessionId: "a", name: "a", status: .failed, now: now)), "a, failed")
+        let reminder = EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "waiting 5m", isReminder: true, now: now)
+        XCTAssertEqual(EarReadoutController.announcement(for: reminder), "a, waiting 5m")
+    }
+
+    func testOfferedReadoutsShowAndResolveNeedsYouDropsOnlyThatSession() {
+        let controller = EarReadoutController(
+            panelManager: NotchPanelManager(
+                userDefaults: UserDefaults(suiteName: "EarReadoutTests.\(UUID().uuidString)")!,
+                startEventMonitors: false, observeExternalState: false
+            ),
+            anyoneWaiting: { true }
+        )
+        controller.offer(EarReadout(sessionId: "a", name: "a", status: .needsYou, now: Date()))
+        XCTAssertEqual(controller.current?.sessionId, "a")
+        XCTAssertTrue(controller.drawsAsLabels(controller.current!))
+        controller.resolveNeedsYou(sessionId: "b")
+        XCTAssertEqual(controller.current?.sessionId, "a")
+        controller.resolveNeedsYou(sessionId: "a")
+        XCTAssertNil(controller.current)
     }
 }

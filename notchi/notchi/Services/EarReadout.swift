@@ -101,58 +101,6 @@ nonisolated struct EarQueue: Equatable, Sendable {
     }
 }
 
-nonisolated struct EarSessionSnapshot: Equatable, Sendable {
-    let id: String
-    let name: String
-    let task: NotchiTask
-    /// The turn ended on a failed tool call.
-    let failed: Bool
-    /// The first pending question's text, when the session is waiting on one.
-    var ask: String? = nil
-    var waitingSince: Date? = nil
-
-    /// A turn that hit an error and then carried on (a later reply) is not a failure.
-    static func endedOnError(lastFinished: SessionEvent?, lastReplyAt: Date?, since: Date) -> Bool {
-        guard let lastFinished, lastFinished.status == .error, lastFinished.timestamp >= since else { return false }
-        return lastReplyAt.map { $0 <= lastFinished.timestamp } ?? true
-    }
-}
-
-nonisolated enum EarTransitions {
-    /// Newly needs you, or a turn that just ended. A session first seen mid-turn counts as new.
-    static func readouts(previous: [String: EarSessionSnapshot], current: [EarSessionSnapshot], now: Date) -> [EarReadout] {
-        current.compactMap { session in
-            let before = previous[session.id]?.task
-            if session.task == .waiting, before != .waiting {
-                return EarReadout(sessionId: session.id, name: session.name, status: .needsYou, ask: session.ask, now: now)
-            }
-            if session.task == .idle, before == .working || before == .compacting {
-                return EarReadout(sessionId: session.id, name: session.name, status: session.failed ? .failed : .done, now: now)
-            }
-            return nil
-        }
-    }
-}
-
-extension EarSessionSnapshot {
-    init(session: SessionData) {
-        let since = session.promptSubmitTime ?? .distantPast
-        let lastFinished = session.recentEvents.last { $0.status != .running }
-        self.init(
-            id: session.id,
-            name: SessionStore.shared.shortLabel(for: session),
-            task: session.task,
-            failed: Self.endedOnError(
-                lastFinished: lastFinished,
-                lastReplyAt: session.recentAssistantMessages.last?.timestamp,
-                since: since
-            ),
-            ask: session.pendingQuestions.first.map { $0.question.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 },
-            waitingSince: session.waitingSince
-        )
-    }
-}
-
 nonisolated enum EarLayout {
     /// The pack's face at the ear's size, heavy so the measure never undershoots the drawn bold needs-you text.
     @MainActor
@@ -190,7 +138,7 @@ nonisolated enum EarLayout {
     }
 }
 
-/// Watches sessions from the view layer and decides what the closed notch announces.
+/// Shows what `AttentionPolicy` offers in the closed notch's ears.
 @MainActor
 @Observable
 final class EarReadoutController {
@@ -203,40 +151,31 @@ final class EarReadoutController {
     private(set) var isFrozen = false
 
     @ObservationIgnored private var queue = EarQueue()
-    @ObservationIgnored private var previous: [String: EarSessionSnapshot]?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     @ObservationIgnored private var askTask: Task<Void, Never>?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private let panelManager: NotchPanelManager
+    @ObservationIgnored private let anyoneWaiting: () -> Bool
 
-    init(panelManager: NotchPanelManager = .shared) {
+    init(
+        panelManager: NotchPanelManager = .shared,
+        anyoneWaiting: @escaping () -> Bool = { SessionStore.shared.sortedSessions.contains { $0.task == .waiting } }
+    ) {
         self.panelManager = panelManager
+        self.anyoneWaiting = anyoneWaiting
     }
 
-    /// Feed the latest sessions. The first call only takes a baseline, so launching never announces old state.
-    func ingest(_ sessions: [EarSessionSnapshot], now: Date = Date()) {
-        let before = previous
-        previous = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
-        guard let before else { return }
-
-        for old in before.values where previous?[old.id]?.task != .waiting {
-            queue = queue.resolvingNeedsYou(sessionId: old.id, now: tickTime(now))
-        }
-        if AppSettings.liveEars, !isSuppressed {
-            let holdFinishes = QuietFocus.shouldHold(phase: FocusTimer.shared.phase, settingOn: AppSettings.holdSoundsDuringFocus)
-            for readout in EarTransitions.readouts(previous: before, current: sessions, now: now) {
-                queue = queue.offering(readout, holdFinishes: holdFinishes, now: now)
-            }
-        }
-        WaitReminder.shared.sync(waiting: sessions, now: now)
+    /// The policy chose this readout (live ears already checked). The closed notch alone shows it: an open or hovered panel,
+    /// or a screen hidden for fullscreen, stays quiet.
+    func offer(_ readout: EarReadout, now: Date = Date()) {
+        guard !isSuppressed else { return }
+        queue = queue.offering(readout, holdFinishes: false, now: now)
         apply(now: now)
     }
 
-    /// The one reminder for an agent still waiting: the right ear reads "waiting 5m" in place of its ask.
-    func remind(sessionId: String, name: String, minutes: Int, now: Date = Date()) {
-        guard AppSettings.liveEars, !isSuppressed else { return }
-        let readout = EarReadout(sessionId: sessionId, name: name, status: .needsYou, ask: String(localized: "waiting \(minutes)m"), isReminder: true, now: now)
-        queue = queue.offering(readout, holdFinishes: false, now: now)
+    /// The session stopped needing you, or is gone: its needs-you readout has nothing left to say.
+    func resolveNeedsYou(sessionId: String, now: Date = Date()) {
+        queue = queue.resolvingNeedsYou(sessionId: sessionId, now: tickTime(now))
         apply(now: now)
     }
 
@@ -315,9 +254,15 @@ final class EarReadoutController {
 
     /// The ears are visual only, so VoiceOver hears each new readout once, when it takes the notch.
     private func announce(_ readout: EarReadout?) {
-        guard let readout, AppSettings.liveEars else { return }
+        guard let readout, AppSettings.liveEars, let text = Self.announcement(for: readout) else { return }
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    /// Done, failed and the reminder are spoken from here. A plain needs-you is spoken once, by `AttentionAnnouncer`.
+    static func announcement(for readout: EarReadout) -> String? {
+        if readout.status == .needsYou, !readout.isReminder { return nil }
         let status = readout.isReminder ? readout.ask ?? EarLayout.statusWord(readout.status) : EarLayout.statusWord(readout.status)
-        AccessibilityNotification.Announcement("\(readout.name), \(status)").post()
+        return "\(readout.name), \(status)"
     }
 
     private func scheduleAsk(for readout: EarReadout?) {
@@ -335,7 +280,7 @@ final class EarReadoutController {
     /// The settings preview's made-up readout has no waiting agent behind it, so it keeps the text, and the wait reminder
     /// is the text.
     func drawsAsLabels(_ readout: EarReadout) -> Bool {
-        readout.status == .needsYou && !readout.isReminder && previous?.values.contains { $0.task == .waiting } == true
+        readout.status == .needsYou && !readout.isReminder && anyoneWaiting()
     }
 }
 

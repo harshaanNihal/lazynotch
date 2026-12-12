@@ -17,19 +17,9 @@ final class SoundService {
 
     private init() {}
 
-    func playNotificationSound(sessionKey: ProviderSessionKey, isInteractive: Bool) {
-        guard isInteractive else {
-            return
-        }
-
+    /// Whether to play is `AttentionPolicy`'s call; this keeps only the per-session repeat cooldown.
+    func playNotificationSound(sessionKey: ProviderSessionKey) {
         let selection = AppSettings.notificationSoundSelection
-        guard selection != .system(.none) else {
-            return
-        }
-
-        if TerminalFocusDetector.isTerminalFocused() {
-            return
-        }
 
         let now = Date()
         if let lastPlayed = lastSoundTimes[sessionKey],
