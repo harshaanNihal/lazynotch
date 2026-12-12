@@ -10,6 +10,8 @@ nonisolated enum AgentHookInstallStatus: Equatable, Sendable {
 
 /// What a provider can do and which provider-specific handling it opts into. Defaults are "no".
 nonisolated struct ProviderCapabilities: Sendable, Equatable {
+    /// Agents report through installed hooks. False for Antigravity, which has no hooks to install.
+    var hooks = true
     /// Permission requests can be answered from the notch (Claude: the hook waits for the answer).
     var permissionPrompts = false
     var usageResumeTriggers = false          // Claude
@@ -41,7 +43,7 @@ nonisolated protocol ProviderIntegration: Sendable {
     nonisolated func isProviderAvailable() -> Bool
     nonisolated func isInstalled() -> Bool
     /// The script this provider's hook config runs; its executable bit is part of hook health.
-    nonisolated var hookScriptURL: URL { get }
+    nonisolated var hookScriptURL: URL? { get }
     nonisolated func configureForLaunch()
     nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation?
     /// The agent process whose exit ends the session, when notchi knows it.

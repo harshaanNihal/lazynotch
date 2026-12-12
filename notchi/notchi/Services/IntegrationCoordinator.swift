@@ -25,7 +25,7 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
 
     init(
         eventSource: any AgentHookEventSource = SocketServer.shared,
-        adapters: [any ProviderIntegration] = AgentProvider.allCases.map(\.integration),
+        adapters: [any ProviderIntegration] = AgentProvider.hooked.map(\.integration),
         hooksEnabledPreference: @escaping @Sendable (AgentProvider) -> Bool = { AppSettings.areHooksEnabled(for: $0) },
         setHooksEnabledPreference: @escaping @Sendable (Bool, AgentProvider) -> Void = { AppSettings.setHooksEnabled($0, for: $1) }
     ) {
@@ -36,13 +36,13 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
     }
 
     func prepareForLaunch() {
-        for provider in AgentProvider.allCases {
+        for provider in AgentProvider.hooked {
             adaptersByProvider[provider]?.configureForLaunch()
         }
     }
 
     func installHooksIfNeeded() {
-        for provider in AgentProvider.allCases where hooksEnabledPreference(provider) {
+        for provider in AgentProvider.hooked where hooksEnabledPreference(provider) {
             _ = adaptersByProvider[provider]?.installIfNeededStatus()
         }
     }
@@ -92,7 +92,7 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
     }
 
     func hasAnyInstalledHooks() -> Bool {
-        AgentProvider.allCases.contains { isInstalled(for: $0) }
+        AgentProvider.hooked.contains { isInstalled(for: $0) }
     }
 
     func start(onEvent: @escaping @MainActor (AgentObservation) -> Void) {

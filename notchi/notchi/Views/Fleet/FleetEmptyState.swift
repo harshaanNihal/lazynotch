@@ -84,7 +84,7 @@ struct FleetEmptyState: View {
         hooksCheckTask?.cancel()
         hooksCheckTask = Task {
             let installed = await Task.detached(priority: .utility) {
-                AgentProvider.allCases.filter { IntegrationCoordinator.shared.isInstalled(for: $0) }
+                AgentProvider.hooked.filter { IntegrationCoordinator.shared.isInstalled(for: $0) }
             }.value
             guard !Task.isCancelled else { return }
             hooksInstalled = !installed.isEmpty

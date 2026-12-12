@@ -31,7 +31,7 @@ struct ClaudeIntegration: ProviderIntegration {
         HookInstaller.isClaudeAvailable()
     }
 
-    nonisolated var hookScriptURL: URL { HookInstaller.sharedHookScriptURL() }
+    nonisolated var hookScriptURL: URL? { HookInstaller.sharedHookScriptURL() }
 
     nonisolated func isInstalled() -> Bool {
         HookInstaller.isInstalled()

@@ -18,7 +18,7 @@ final class CostHistoryStore {
 
     let windowDays: Int
     let calendar: Calendar
-    private let provider: CostProvider
+    private let provider: AgentProvider
     private let scanProvider: @Sendable (Date) async -> DayModelBuckets
     private var timer: Timer?
     private let refreshInterval: TimeInterval = 90
@@ -35,7 +35,7 @@ final class CostHistoryStore {
 
     init(windowDays: Int = CostHistoryStore.defaultScanWindowDays,
          calendar: Calendar = .autoupdatingCurrent,
-         provider: CostProvider = .claude,
+         provider: AgentProvider = .claude,
          ledgerURL: URL? = nil,
          legacyLedgerURL: URL? = nil,
          scanProvider: @escaping @Sendable (Date) async -> DayModelBuckets) {
@@ -55,7 +55,7 @@ final class CostHistoryStore {
 
     convenience init(windowDays: Int = CostHistoryStore.defaultScanWindowDays,
                      calendar: Calendar = .autoupdatingCurrent,
-                     provider: CostProvider = .claude,
+                     provider: AgentProvider = .claude,
                      pricing: PricingCatalog,
                      pricingClock: PricingRefreshClock = PricingRefreshClock(),
                      projectsRoots: [URL],
@@ -89,7 +89,7 @@ final class CostHistoryStore {
         }
     }
 
-    private static func makeScan(provider: CostProvider, projectsRoots: [URL], pricing: PricingCatalog,
+    private static func makeScan(provider: AgentProvider, projectsRoots: [URL], pricing: PricingCatalog,
                                  windowDays: Int, calendar: Calendar) -> @Sendable (CostUsageCache, Date) -> CostUsageCache {
         switch provider {
         case .claude:
@@ -113,7 +113,7 @@ final class CostHistoryStore {
     }
 
     init(windowDays: Int = CostHistoryStore.defaultScanWindowDays,
-         calendar: Calendar, provider: CostProvider, pricingCatalog: PricingCatalog,
+         calendar: Calendar, provider: AgentProvider, pricingCatalog: PricingCatalog,
          pricingClock: PricingRefreshClock = PricingRefreshClock(),
          ledgerURL: URL? = nil,
          legacyLedgerURL: URL? = nil,
@@ -277,7 +277,7 @@ extension CostHistoryStore {
         PricingCatalog(config: config, fallbackBundle: .main, snapshotURL: PricingCatalog.defaultSnapshotURL(for: config))
     }
 
-    private static func makeStore(provider: CostProvider, pricing: PricingCatalog,
+    private static func makeStore(provider: AgentProvider, pricing: PricingCatalog,
                                   pricingClock: PricingRefreshClock = PricingRefreshClock(),
                                   projectsRoots: [URL], cacheFile: String) -> CostHistoryStore {
         let resolvedCacheURL = cacheURL(cacheFile)

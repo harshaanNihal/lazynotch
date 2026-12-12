@@ -249,6 +249,7 @@ struct EarRingModel: Equatable {
         case .claude: ringClaude.isUsageStale
         case .codex: codex.isUsageStale
         case .devin: devin.isUsageStale
+        case .antigravity: false
         }
         return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, override: debug)
     }

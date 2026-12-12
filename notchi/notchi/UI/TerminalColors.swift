@@ -51,6 +51,18 @@ extension AgentProvider {
             ThemeStore.shared.resolved.palette.codexTone
         case .devin:
             ThemeStore.shared.resolved.palette.devinTone
+        case .antigravity:
+            TerminalColors.antigravityAccent
         }
+    }
+}
+
+extension AgentProvider {
+    /// The provider's dot in usage strips and the ring, darkened on light palettes so it keeps its contrast.
+    @MainActor
+    var dotColor: Color {
+        let palette = ThemeStore.shared.resolved.palette
+        guard ChartPalette.isLight(palette) else { return accentColor }
+        return ThemePalette.darkened(accentColor, against: palette.ground, targetContrast: ChartPalette.minimumMarkContrast)
     }
 }

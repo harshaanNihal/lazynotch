@@ -23,6 +23,7 @@ nonisolated enum SetupHookTest {
         switch provider {
         case .claude: HookInstaller.sharedHookScriptURL()
         case .devin: DevinHookInstaller.hookScriptURL
+        case .antigravity: nil
         case .codex: nil
         }
     }

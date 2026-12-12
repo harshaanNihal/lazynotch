@@ -224,7 +224,7 @@ extension ExpandedPanelView {
     static func tightestWindowNote(for state: SharedUsageBarState?, tightest: UsageWindow?) -> String? {
         guard let state, state.isProviderSpecific, state.statusMessage == nil, let usage = state.usage,
               let tightest, tightest.percentage >= 80,
-              tightest.source != .provider(state.provider) || tightest.percentage != usage.usagePercentage
+              tightest.source != state.provider || tightest.percentage != usage.usagePercentage
         else { return nil }
         let percent = (Double(tightest.percentage) / 100).formatted(.percent)
         return String(localized: "\(tightest.name) at \(percent)", comment: "Usage footer note naming the fullest quota window; the arguments are the window, for example Claude weekly, and a percentage.")
@@ -279,6 +279,7 @@ extension ExpandedPanelView {
         case .claude: appUsageEnabled
         case .codex: codexUsageEnabled
         case .devin: true
+        case .antigravity: AntigravityUsageStore.shared.isShown
         }
     }
 

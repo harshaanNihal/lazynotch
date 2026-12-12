@@ -28,7 +28,7 @@ final class ProviderIntegrationTests: XCTestCase {
         nonisolated func uninstall() { onUninstall() }
         nonisolated func isProviderAvailable() -> Bool { available }
         nonisolated func isInstalled() -> Bool { installed }
-        nonisolated var hookScriptURL: URL { URL(fileURLWithPath: "/dev/null") }
+        nonisolated var hookScriptURL: URL? { URL(fileURLWithPath: "/dev/null") }
         nonisolated func configureForLaunch() {}
         nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation? { nil }
         nonisolated var capabilities: ProviderCapabilities { ProviderCapabilities() }
@@ -77,8 +77,9 @@ final class ProviderIntegrationTests: XCTestCase {
     }
 
     func testDisplayNamesSpinnerVerbsAndTranscriptFormats() {
-        XCTAssertEqual(AgentProvider.allCases.map(\.displayName), ["Claude", "Codex", "Devin"])
-        XCTAssertEqual(AgentProvider.allCases.map { $0.integration.spinnerVerb }, ["Clauding", "Codexing", "Devining"])
+        XCTAssertEqual(AgentProvider.hooked.map(\.displayName), ["Claude", "Codex", "Devin"])
+        XCTAssertEqual(AgentProvider.hooked.map { $0.integration.spinnerVerb }, ["Clauding", "Codexing", "Devining"])
+        XCTAssertEqual(AgentProvider.antigravity.displayName, "Antigravity")
         XCTAssertEqual(ClaudeIntegration().transcriptFormat, .claudeJSONL)
         XCTAssertEqual(CodexIntegration().transcriptFormat, .codexRollout)
         XCTAssertNil(DevinIntegration().transcriptFormat)

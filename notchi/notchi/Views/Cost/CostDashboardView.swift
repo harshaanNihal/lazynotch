@@ -237,7 +237,7 @@ struct CostDashboardView: View {
     }
 
     private struct ValueSetsKey: Hashable {
-        let provider: CostProvider
+        let provider: AgentProvider
         let range: CostRange
         let todayStart: Date
         let calendarID: Calendar.Identifier
@@ -362,7 +362,7 @@ struct CostDashboardView: View {
         }
     }
 
-    private func shade(rank: Int, provider: CostProvider) -> Color {
+    private func shade(rank: Int, provider: AgentProvider) -> Color {
         let series = ChartSeries(rawValue: provider.rawValue) ?? .claude
         let shades = ChartPalette.current.shades(for: series)
         return shades[min(rank, shades.count - 1)]
@@ -373,7 +373,7 @@ struct CostDashboardView: View {
         return series.first { $0.key == key }
     }
 
-    private func segmentColor(_ s: DailyCostReport.Segment, reportProvider: CostProvider) -> Color {
+    private func segmentColor(_ s: DailyCostReport.Segment, reportProvider: AgentProvider) -> Color {
         segmentSeries(s)?.color ?? shade(rank: s.rank, provider: reportProvider)
     }
 
@@ -492,7 +492,7 @@ struct CostDashboardView: View {
     }
 
     /// A segment's tokens, led by its dollars unless the provider has no cost.
-    static func segmentDetail(_ s: DailyCostReport.Segment, provider: CostProvider) -> String {
+    static func segmentDetail(_ s: DailyCostReport.Segment, provider: AgentProvider) -> String {
         let tokens = String(localized: "\(CostStatFormatter.tokens(s.tokens)) tokens")
         return provider.isTokenBased ? tokens : "\(CostStatFormatter.usd(s.costUSD)) · \(tokens)"
     }
@@ -735,10 +735,10 @@ struct CostSeries: Equatable {
 
     static var providers: [CostSeries] {
         [
-            CostSeries(key: CostProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: ChartPalette.current.tone(for: .claude)),
-            CostSeries(key: CostProvider.codex.rawValue, name: AgentProvider.codex.displayName, color: ChartPalette.current.tone(for: .codex)),
-            CostSeries(key: CostProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: ChartPalette.current.tone(for: .devin)),
-            CostSeries(key: CostProvider.antigravity.rawValue, name: ChartSeries.antigravity.title, color: ChartPalette.current.tone(for: .antigravity)),
+            CostSeries(key: AgentProvider.claude.rawValue, name: AgentProvider.claude.displayName, color: ChartPalette.current.tone(for: .claude)),
+            CostSeries(key: AgentProvider.codex.rawValue, name: AgentProvider.codex.displayName, color: ChartPalette.current.tone(for: .codex)),
+            CostSeries(key: AgentProvider.devin.rawValue, name: AgentProvider.devin.displayName, color: ChartPalette.current.tone(for: .devin)),
+            CostSeries(key: AgentProvider.antigravity.rawValue, name: ChartSeries.antigravity.title, color: ChartPalette.current.tone(for: .antigravity)),
         ]
     }
 }

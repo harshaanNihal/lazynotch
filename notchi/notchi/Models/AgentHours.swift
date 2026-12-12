@@ -3,7 +3,7 @@ import Foundation
 /// One continuous period of agent activity for a single session.
 nonisolated struct AgentActivityInterval: Equatable, Sendable {
     let sessionId: String
-    let provider: CostProvider
+    let provider: AgentProvider
     let start: Date
     let end: Date
 }
@@ -62,7 +62,7 @@ nonisolated struct AgentHoursReport: Equatable, Sendable {
     static func intervals(
         fromTimestamps timestamps: [Date],
         sessionId: String,
-        provider: CostProvider,
+        provider: AgentProvider,
         maxGap: TimeInterval = 5 * 60,
         minimumTurnDuration: TimeInterval = 60
     ) -> [AgentActivityInterval] {
@@ -238,7 +238,7 @@ nonisolated struct AgentHoursReport: Equatable, Sendable {
     }
 
     private struct SessionKey: Hashable {
-        let provider: CostProvider
+        let provider: AgentProvider
         let sessionId: String
     }
 
@@ -508,7 +508,7 @@ nonisolated enum AgentHoursScanner {
 
         func scanLogs(
             in roots: [URL],
-            provider: CostProvider,
+            provider: AgentProvider,
             prefilter: (UnsafeRawBufferPointer) -> Bool,
             validate: ([String: Any]) -> Date?
         ) {
@@ -612,11 +612,7 @@ nonisolated enum AgentHoursScanner {
                 noteTimestamp(record.time)
                 guard record.time >= sevenDayStart && record.time < windowEnd else { continue }
                 guard !sessionsWithTranscripts.contains(record.sessionId) else { continue }
-                let costProvider: CostProvider = switch record.provider {
-                case .claude: .claude
-                case .codex: .codex
-                case .devin: .devin
-                }
+                let costProvider = record.provider
                 bySession[SessionPair(provider: costProvider, sessionId: record.sessionId), default: []].append(record.time)
             }
             for (pair, times) in bySession {
@@ -657,7 +653,7 @@ nonisolated enum AgentHoursScanner {
     }
 
     private struct SessionPair: Hashable {
-        let provider: CostProvider
+        let provider: AgentProvider
         let sessionId: String
     }
 

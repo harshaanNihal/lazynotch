@@ -301,6 +301,9 @@ struct UsageDetailView: View {
                 UsageMetrics.periodDisplay(title: String(localized: "Daily"), usage: devinUsage.currentUsage, isStale: devinUsage.isUsageStale, length: UsageMetrics.dayLength),
                 UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: devinUsage.currentWeeklyUsage, isStale: devinUsage.isUsageStale, length: UsageMetrics.weekLength),
             ].compactMap { $0 }
+        case .antigravity:
+            // Antigravity has its own tab and never resolves as the provider here.
+            return []
         }
     }
 
@@ -331,13 +334,13 @@ struct UsageDetailView: View {
 
     private func buildAllTabCostReport(splittingClaudeAccounts: Bool) -> DailyCostReport? {
         let otherProviders: [(key: String, buckets: DayModelBuckets)] = [
-            (CostProvider.codex.rawValue, codexCostStore.buckets),
-            (CostProvider.devin.rawValue, devinCostStore.buckets),
-            (CostProvider.antigravity.rawValue, antigravity?.costStore.buckets ?? [:]),
+            (AgentProvider.codex.rawValue, codexCostStore.buckets),
+            (AgentProvider.devin.rawValue, devinCostStore.buckets),
+            (AgentProvider.antigravity.rawValue, antigravity?.costStore.buckets ?? [:]),
         ]
         let claude: [(key: String, buckets: DayModelBuckets)] = splittingClaudeAccounts
             ? claudeAccountsWithSpend.compactMap { account in account.cost.map { (account.id, $0.buckets) } }
-            : [(CostProvider.claude.rawValue, claudeCostBuckets)]
+            : [(AgentProvider.claude.rawValue, claudeCostBuckets)]
         return DailyCostReport.combined(
             claude + otherProviders, provider: .claude,
             range: selectedRange, now: Date(), calendar: costStore.calendar)
@@ -346,7 +349,7 @@ struct UsageDetailView: View {
     private var allTabSeries: [CostSeries] {
         guard isSplittingClaudeAccounts else { return CostSeries.providers }
         let accounts = claudeAccountsWithSpend.map { CostSeries(key: $0.id, name: $0.name, color: $0.color) }
-        return accounts + CostSeries.providers.filter { $0.key != CostProvider.claude.rawValue }
+        return accounts + CostSeries.providers.filter { $0.key != AgentProvider.claude.rawValue }
     }
 
     private static let chartHeight: CGFloat = 120
@@ -623,7 +626,7 @@ struct UsageDetailView: View {
         let windows = UsageWindow.all(
             claude: claudeAccounts.isEmpty ? [claudeUsage] : claudeAccounts.map(\.usage),
             codex: codexUsage, devin: devinUsage, antigravity: antigravity)
-        let sources = windows.reduce(into: [UsageWindow.Source]()) { if !$0.contains($1.source) { $0.append($1.source) } }
+        let sources = windows.reduce(into: [AgentProvider]()) { if !$0.contains($1.source) { $0.append($1.source) } }
         return sources.compactMap { source in
             UsageWindow.tightest(windows.filter { $0.source == source }, preferring: defaultProvider)
         }
@@ -633,9 +636,9 @@ struct UsageDetailView: View {
     private var elsewhereEntries: [UsageWindow] {
         let entries = limitsStripEntries
         guard Self.focalPeriod(focalDisplays) != nil else { return entries.count > 1 ? entries : [] }
-        let own: UsageWindow.Source? = switch resolvedTab {
+        let own: AgentProvider? = switch resolvedTab {
         case .provider(.claude) where isShowingAllClaudeAccounts: nil
-        case .provider(let provider): .provider(provider)
+        case .provider(let provider): provider
         case .antigravity: .antigravity
         case .all: nil
         }
@@ -651,10 +654,7 @@ struct UsageDetailView: View {
                         if index > 0 {
                             Text("·").foregroundColor(TerminalColors.secondaryText).accessibilityHidden(true)
                         }
-                        let tab: UsageTab = switch entry.source {
-                        case .provider(let provider): .provider(provider)
-                        case .antigravity: .antigravity
-                        }
+                        let tab: UsageTab = entry.source == .antigravity ? .antigravity : .provider(entry.source)
                         LimitsStripButton(entry: entry, panelScale: panelScale) { selectedTab = tab }
                     }
                 }
@@ -804,6 +804,7 @@ struct UsageDetailView: View {
         case .claude: claudeCostReport
         case .codex: storeReport(codexCostStore)
         case .devin: storeReport(devinCostStore)
+        case .antigravity: antigravityReport
         }
     }
 

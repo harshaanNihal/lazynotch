@@ -52,7 +52,7 @@ final class HerdrService {
     private(set) var unhookedAgents: [HerdrAgent] = []
 
     /// Agent kinds Notchfly tracks via hooks; shown from Herdr only when matched by a non-excluded scan session.
-    nonisolated static let hookedKinds = Set(AgentProvider.allCases.map(\.rawValue))
+    nonisolated static let hookedKinds = Set(AgentProvider.hooked.map(\.rawValue))
 
     nonisolated static let executablePath: String? = {
         let home = FileManager.default.homeDirectoryForCurrentUser.path

@@ -4,6 +4,8 @@ nonisolated enum AgentProvider: String, Codable, CaseIterable, Hashable, Sendabl
     case claude
     case codex
     case devin
+    /// No hooks: usage and token counts come from the statusline relay's samples.
+    case antigravity
 
     /// The one switch from a provider to its behaviour. Adding a provider is one case, one arm and one file.
     var integration: any ProviderIntegration {
@@ -11,8 +13,15 @@ nonisolated enum AgentProvider: String, Codable, CaseIterable, Hashable, Sendabl
         case .claude: ClaudeIntegration()
         case .codex: CodexIntegration()
         case .devin: DevinIntegration()
+        case .antigravity: AntigravityIntegration()
         }
     }
+
+    /// Providers whose agents report through hooks. Setup, hook health and the hook install loops use this, never `allCases`.
+    static let hooked = allCases.filter { $0.capabilities.hooks }
+
+    /// Antigravity has no dollar cost, only plan quota, so its charts and stats count tokens.
+    var isTokenBased: Bool { self == .antigravity }
 
     var displayName: String { integration.displayName }
     var capabilities: ProviderCapabilities { integration.capabilities }

@@ -20,7 +20,7 @@ nonisolated struct CostLedger: Codable, Equatable, Sendable {
         self.staleDays = staleDays
     }
 
-    static func requiredRevision(for provider: CostProvider) -> Int? {
+    static func requiredRevision(for provider: AgentProvider) -> Int? {
         provider == .codex ? codexRevision : nil
     }
 

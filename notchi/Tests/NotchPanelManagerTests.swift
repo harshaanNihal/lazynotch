@@ -124,7 +124,7 @@ final class NotchPanelManagerTests: XCTestCase {
             UsageWindow.all(claude: [ClaudeUsageService()], codex: codex, devin: nil, antigravity: nil),
             preferring: .claude
         )
-        XCTAssertEqual(window?.source, .provider(.codex))
+        XCTAssertEqual(window?.source, .codex)
         XCTAssertEqual(window?.percentage, 40)
 
         let defaults = makeDefaults()

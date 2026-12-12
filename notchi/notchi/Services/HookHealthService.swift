@@ -117,7 +117,7 @@ final class HookHealthService {
         }
 
         let coordinator = IntegrationCoordinator.shared
-        for provider in [AgentProvider.codex, .devin] where coordinator.isProviderAvailable(for: provider) {
+        for provider in AgentProvider.hooked where provider != .claude && coordinator.isProviderAvailable(for: provider) {
             let scriptExecutable = coordinator.hookScriptURL(for: provider)
                 .map { fileManager.isExecutableFile(atPath: $0.path) } ?? false
             let state = Self.status(
@@ -165,6 +165,8 @@ final class HookHealthService {
             _ = ClaudeAccountStore.shared.setNotchiEnabled(true, for: account)
         case .codex, .devin:
             _ = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: item.provider)
+        case .antigravity:
+            break // no hooks, so never a health row
         }
         refresh()
     }

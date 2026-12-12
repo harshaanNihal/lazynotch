@@ -45,8 +45,8 @@ nonisolated enum UsageMetrics {
             weekLength
         } else {
             switch window.source {
-            case .provider(.devin): dayLength
-            case .provider: sessionLength
+            case .devin: dayLength
+            case .claude, .codex: sessionLength
             case .antigravity: nil
             }
         }
