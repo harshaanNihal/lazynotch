@@ -18,15 +18,6 @@ except:
 
 hook_event = input_data.get('hook_event_name', '')
 
-status_map = {
-    'UserPromptSubmit': 'processing',
-    'SessionStart': 'waiting_for_input',
-    'SessionEnd': 'ended',
-    'PreToolUse': 'running_tool',
-    'PostToolUse': 'processing',
-    'Stop': 'waiting_for_input'
-}
-
 cwd = os.environ.get('DEVIN_PROJECT_DIR') or input_data.get('cwd') or os.getcwd()
 
 output = {
@@ -34,7 +25,6 @@ output = {
     'session_id': input_data.get('session_id', ''),
     'cwd': cwd,
     'event': hook_event,
-    'status': status_map.get(hook_event, 'unknown'),
 }
 
 # Only these events read the process table; every other event skips ps and the subprocess import.

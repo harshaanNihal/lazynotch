@@ -24,28 +24,12 @@ if os.environ.get('DEVIN_PROJECT_DIR') and not input_data.get('transcript_path')
 
 hook_event = input_data.get('hook_event_name', '')
 
-status_map = {
-    'UserPromptSubmit': 'processing',
-    'PreCompact': 'compacting',
-    'SessionStart': 'waiting_for_input',
-    'SessionEnd': 'ended',
-    'PreToolUse': 'running_tool',
-    'PostToolUse': 'processing',
-    # Claude Code normally asks custom questions through PreToolUse; keep
-    # PermissionRequest for compatibility with observed/beta event shapes.
-    'PermissionRequest': 'waiting_for_input',
-    'Stop': 'waiting_for_input',
-    'SubagentStart': 'processing',
-    'SubagentStop': 'waiting_for_input'
-}
-
 output = {
     'provider': 'claude',
     'session_id': input_data.get('session_id', ''),
     'transcript_path': input_data.get('transcript_path', ''),
     'cwd': input_data.get('cwd', ''),
     'event': hook_event,
-    'status': input_data.get('status', status_map.get(hook_event, 'unknown')),
     'pid': None,
     'tty': None,
     'permission_mode': input_data.get('permission_mode', 'default')
