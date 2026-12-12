@@ -7,6 +7,7 @@ struct DevinIntegration: ProviderIntegration {
     nonisolated var displayName: String { "Devin" }
     nonisolated var spinnerVerb: String { "Devining" }
     nonisolated var transcriptFormat: TranscriptFormat? { nil }
+    @MainActor var usage: (any ProviderUsage)? { DevinUsageService.shared }
     nonisolated var capabilities: ProviderCapabilities {
         ProviderCapabilities(
             refreshesUsageOnTurnEnd: true

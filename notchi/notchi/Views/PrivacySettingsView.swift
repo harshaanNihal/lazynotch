@@ -1,22 +1,8 @@
 import AppKit
 import SwiftUI
 
-enum LiveQuotaProvider: Equatable {
-    case claude
-    case codex
-
-    var message: LocalizedStringKey {
-        switch self {
-        case .claude:
-            "Live quota reads your Claude Code login from the Keychain and asks Anthropic's usage endpoint. Anthropic restricts third-party use of subscription logins; use at your own risk. Cost and token totals from local logs work without this."
-        case .codex:
-            "Live Codex quota reads your Codex login (~/.codex/auth.json) and asks ChatGPT's usage endpoint (chatgpt.com). Use at your own risk. Cost and token totals from local logs work without this."
-        }
-    }
-}
-
 struct LiveQuotaConfirmationCard: View {
-    let provider: LiveQuotaProvider
+    let provider: AgentProvider
     let onConfirm: () -> Void
     let onCancel: () -> Void
 
@@ -25,7 +11,7 @@ struct LiveQuotaConfirmationCard: View {
             confirm: PanelTextAction(title: "Turn on live quota", role: .alive, action: onConfirm),
             cancel: PanelTextAction(title: "Not now", role: .quiet, action: onCancel)
         ) {
-            ConfirmationMessage(provider.message)
+            if let disclosure = provider.integration.liveQuotaDisclosure { ConfirmationMessage(disclosure) }
         }
     }
 }
@@ -46,8 +32,8 @@ struct HookRemovalConfirmationCard: View {
 }
 
 private struct ConfirmationMessage: View {
-    let text: LocalizedStringKey
-    init(_ text: LocalizedStringKey) { self.text = text }
+    let text: LocalizedStringResource
+    init(_ text: LocalizedStringResource) { self.text = text }
 
     var body: some View {
         Text(text)
@@ -61,7 +47,7 @@ struct PrivacySettingsView: View {
     @State private var installedHookPaths: [String] = []
     @State private var isClaudeUsageEnabled = AppSettings.isUsageEnabled
     @State private var isCodexUsageEnabled = AppSettings.isCodexUsageEnabled
-    @State private var pendingQuotaConfirmation: LiveQuotaProvider?
+    @State private var pendingQuotaConfirmation: AgentProvider?
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true

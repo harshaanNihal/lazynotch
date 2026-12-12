@@ -1517,3 +1517,15 @@ final class ClaudeUsageService {
         }
     }
 }
+
+extension ClaudeUsageService: ProviderUsage {
+    var isEnabled: Bool { isUsageEnabled }
+    var headline: QuotaPeriod? { currentUsage }
+    var windows: [UsageWindow] {
+        UsageWindow.windows(.claude, [
+            (String(localized: "Session"), false, currentUsage, isUsageStale),
+            (String(localized: "Weekly"), true, currentWeeklyUsage, isWeeklyUsageHeldOver),
+            (currentModelUsageName ?? String(localized: "Model"), true, currentModelUsage, isWeeklyUsageHeldOver),
+        ])
+    }
+}

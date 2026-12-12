@@ -155,20 +155,13 @@ final class UsageOptInTests: XCTestCase {
     }
 
     func testSharedUsageBarRespectsCodexUsageSetting() {
-        XCTAssertFalse(
-            ExpandedPanelView.sharedUsageBarIsEnabled(
-                provider: .codex,
-                appUsageEnabled: true,
-                codexUsageEnabled: false
-            )
-        )
-        XCTAssertTrue(
-            ExpandedPanelView.sharedUsageBarIsEnabled(
-                provider: .codex,
-                appUsageEnabled: false,
-                codexUsageEnabled: true
-            )
-        )
+        func codex(enabled: Bool) -> CodexUsageService {
+            CodexUsageService(dependencies: CodexUsageServiceDependencies(
+                loadAuth: { .signedOut }, fetchAPIUsage: { _ in nil }, now: { Date() }, isUsageEnabled: { enabled }
+            ))
+        }
+        XCTAssertFalse(codex(enabled: false).isEnabled)
+        XCTAssertTrue(codex(enabled: true).isEnabled)
     }
 
     func testExcludedDefaultAccountNeverReadsCredentialsEvenOnConnect() async {

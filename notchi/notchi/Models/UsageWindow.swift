@@ -37,7 +37,13 @@ struct UsageWindow: Equatable {
         return tied.first { $0.source == preferring } ?? tied.first
     }
 
-    /// Every window the services hold. A disabled or empty service contributes nothing.
+    /// Every window the providers hold. A disabled or empty provider contributes nothing.
+    @MainActor
+    static func all(_ usages: [any ProviderUsage]) -> [UsageWindow] {
+        usages.flatMap(\.windows)
+    }
+
+    /// The same for the services a view holds: every Claude account passed, then Codex, Devin and Antigravity.
     @MainActor
     static func all(
         claude: [ClaudeUsageService],
@@ -45,31 +51,20 @@ struct UsageWindow: Equatable {
         devin: DevinUsageService?,
         antigravity: AntigravityUsageStore?
     ) -> [UsageWindow] {
-        var windows: [UsageWindow] = []
-        func add(_ source: AgentProvider, _ title: String, weekly: Bool, _ period: QuotaPeriod?, stale: Bool) {
-            guard let period else { return }
-            windows.append(UsageWindow(source: source, title: title, isWeekly: weekly, period: period, isStale: stale))
+        var usages: [any ProviderUsage] = claude
+        if let codex { usages.append(codex) }
+        if let devin { usages.append(devin) }
+        if let antigravity { usages.append(antigravity) }
+        return all(usages)
+    }
+
+    /// The windows a provider reports, skipping the periods it doesn't have.
+    static func windows(
+        _ source: AgentProvider, _ entries: [(title: String, weekly: Bool, period: QuotaPeriod?, stale: Bool)]
+    ) -> [UsageWindow] {
+        entries.compactMap { entry in
+            entry.period.map { UsageWindow(source: source, title: entry.title, isWeekly: entry.weekly, period: $0, isStale: entry.stale) }
         }
-        for service in claude {
-            add(.claude, String(localized: "Session"), weekly: false, service.currentUsage, stale: service.isUsageStale)
-            add(.claude, String(localized: "Weekly"), weekly: true, service.currentWeeklyUsage, stale: service.isWeeklyUsageHeldOver)
-            add(.claude, service.currentModelUsageName ?? String(localized: "Model"), weekly: true,
-                service.currentModelUsage, stale: service.isWeeklyUsageHeldOver)
-        }
-        if let codex, codex.isUsageEnabled {
-            add(.codex, String(localized: "Session"), weekly: false, codex.currentUsage, stale: codex.isUsageStale)
-            add(.codex, String(localized: "Weekly"), weekly: true, codex.currentWeeklyUsage, stale: codex.isUsageStale)
-        }
-        if let devin {
-            add(.devin, String(localized: "Daily"), weekly: false, devin.currentUsage, stale: devin.isUsageStale)
-            add(.devin, String(localized: "Weekly"), weekly: true, devin.currentWeeklyUsage, stale: devin.isUsageStale)
-        }
-        for window in antigravity?.status?.quotas ?? [] {
-            let expired = window.period.resetDate.map { $0 <= Date() } ?? false
-            add(.antigravity, window.title, weekly: window.name.contains("weekly") || window.name.contains("7d"),
-                window.period, stale: expired)
-        }
-        return windows
     }
 
     /// The fullest fresh window across every provider and enabled Claude account. `defaultClaude` stands in for the default account.
@@ -80,14 +75,10 @@ struct UsageWindow: Equatable {
         devin: DevinUsageService?,
         preferring: AgentProvider
     ) -> UsageWindow? {
-        let accounts = ClaudeAccountStore.shared
-        let claude = accounts.accounts.filter(\.isNotchiEnabled).map { account -> ClaudeUsageService in
-            let usageAccount = accounts.usageAccount(for: account)
-            return usageAccount == .default ? defaultClaude : ClaudeUsageServices.shared.service(for: usageAccount)
-        }
+        let claude = ClaudeUsageServices.shared.enabledServices(replacingDefaultWith: defaultClaude)
         return tightest(
             all(
-                claude: claude.isEmpty ? [defaultClaude] : claude,
+                claude: claude,
                 codex: codex,
                 devin: devin,
                 antigravity: AntigravityUsageStore.shared
@@ -119,14 +110,7 @@ enum CollapsedRing {
         let ringClaude = ClaudeUsageServices.shared.service(forSession: session)
         return NotchContentView.collapsedRingContent(
             isUsageEnabled: true,
-            provider: provider,
-            claudeUsage: ringClaude.currentUsage,
-            codexSessionUsage: codex.currentUsage,
-            codexWeeklyUsage: codex.currentWeeklyUsage,
-            codexHasUnlimitedCredits: codex.hasUnlimitedCredits,
-            devinDailyUsage: devin.currentUsage,
-            devinWeeklyUsage: devin.currentWeeklyUsage,
-            devinHasNoQuota: devin.hasNoQuota
+            usage: ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
         )
     }
 }

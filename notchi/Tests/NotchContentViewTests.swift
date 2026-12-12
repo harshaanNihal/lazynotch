@@ -97,12 +97,63 @@ final class NotchContentViewTests: XCTestCase {
         )
     }
 
+    // The ring reads the provider's `ProviderUsage`; these build the services from plain values (no live state).
+    private func ringServices(
+        claudeUsage: QuotaPeriod?, codexSessionUsage: QuotaPeriod?, codexWeeklyUsage: QuotaPeriod?,
+        codexHasUnlimitedCredits: Bool, devinDailyUsage: QuotaPeriod?, devinWeeklyUsage: QuotaPeriod?, devinHasNoQuota: Bool
+    ) -> [AgentProvider: any ProviderUsage] {
+        let claude = ClaudeUsageService(), codex = CodexUsageService(dependencies: CodexUsageServiceDependencies(
+            loadAuth: { .signedOut }, fetchAPIUsage: { _ in nil }, now: { Date() }
+        )), devin = DevinUsageService(readUsage: { _ in nil }, isDesktopRunning: { false })
+        claude.currentUsage = claudeUsage
+        codex.currentUsage = codexSessionUsage; codex.currentWeeklyUsage = codexWeeklyUsage
+        codex.hasUnlimitedCredits = codexHasUnlimitedCredits
+        devin.currentUsage = devinDailyUsage; devin.currentWeeklyUsage = devinWeeklyUsage; devin.hasNoQuota = devinHasNoQuota
+        return ProviderUsages.make(claude: claude, codex: codex, devin: devin)
+    }
+
+    private func ringUsage(
+        provider: AgentProvider, claudeUsage: QuotaPeriod?, codexSessionUsage: QuotaPeriod?, codexWeeklyUsage: QuotaPeriod?,
+        devinDailyUsage: QuotaPeriod? = nil, devinWeeklyUsage: QuotaPeriod? = nil
+    ) -> QuotaPeriod? {
+        ringServices(
+            claudeUsage: claudeUsage, codexSessionUsage: codexSessionUsage, codexWeeklyUsage: codexWeeklyUsage,
+            codexHasUnlimitedCredits: false, devinDailyUsage: devinDailyUsage, devinWeeklyUsage: devinWeeklyUsage, devinHasNoQuota: false
+        )[provider]?.headline
+    }
+
+    private func ringPercentage(
+        isUsageEnabled: Bool, provider: AgentProvider, claudeUsage: QuotaPeriod?, codexSessionUsage: QuotaPeriod?,
+        codexWeeklyUsage: QuotaPeriod?
+    ) -> Int? {
+        guard isUsageEnabled else { return nil }
+        return ringUsage(
+            provider: provider, claudeUsage: claudeUsage, codexSessionUsage: codexSessionUsage, codexWeeklyUsage: codexWeeklyUsage
+        )?.usagePercentage
+    }
+
+    private func ringContent(
+        isUsageEnabled: Bool, provider: AgentProvider, claudeUsage: QuotaPeriod?, codexSessionUsage: QuotaPeriod?,
+        codexWeeklyUsage: QuotaPeriod?, codexHasUnlimitedCredits: Bool,
+        devinDailyUsage: QuotaPeriod? = nil, devinWeeklyUsage: QuotaPeriod? = nil, devinHasNoQuota: Bool = false
+    ) -> NotchContentView.CollapsedRingContent? {
+        NotchContentView.collapsedRingContent(
+            isUsageEnabled: isUsageEnabled,
+            usage: ringServices(
+                claudeUsage: claudeUsage, codexSessionUsage: codexSessionUsage, codexWeeklyUsage: codexWeeklyUsage,
+                codexHasUnlimitedCredits: codexHasUnlimitedCredits, devinDailyUsage: devinDailyUsage,
+                devinWeeklyUsage: devinWeeklyUsage, devinHasNoQuota: devinHasNoQuota
+            )[provider]
+        )
+    }
+
+
     func testDevinRingShowsDailyUsageAndFallsBackToWeekly() {
         let daily = QuotaPeriod(utilization: 7, resetDate: nil)
         let weekly = QuotaPeriod(utilization: 40, resetDate: nil)
 
         XCTAssertEqual(
-            NotchContentView.collapsedRingUsage(
+            ringUsage(
                 provider: .devin,
                 claudeUsage: nil,
                 codexSessionUsage: nil,
@@ -113,7 +164,7 @@ final class NotchContentViewTests: XCTestCase {
             daily
         )
         XCTAssertEqual(
-            NotchContentView.collapsedRingUsage(
+            ringUsage(
                 provider: .devin,
                 claudeUsage: nil,
                 codexSessionUsage: nil,
@@ -140,7 +191,7 @@ final class NotchContentViewTests: XCTestCase {
         let weekly = QuotaPeriod(utilization: 40, resetsAt: nil)
 
         XCTAssertEqual(
-            NotchContentView.collapsedRingUsage(
+            ringUsage(
                 provider: .codex,
                 claudeUsage: nil,
                 codexSessionUsage: nil,
@@ -155,7 +206,7 @@ final class NotchContentViewTests: XCTestCase {
         let weekly = QuotaPeriod(utilization: 40, resetsAt: nil)
 
         XCTAssertEqual(
-            NotchContentView.collapsedRingUsage(
+            ringUsage(
                 provider: .codex,
                 claudeUsage: nil,
                 codexSessionUsage: session,
@@ -170,7 +221,7 @@ final class NotchContentViewTests: XCTestCase {
         let codexWeekly = QuotaPeriod(utilization: 40, resetsAt: nil)
 
         XCTAssertEqual(
-            NotchContentView.collapsedRingUsage(
+            ringUsage(
                 provider: .claude,
                 claudeUsage: claude,
                 codexSessionUsage: nil,
@@ -180,7 +231,7 @@ final class NotchContentViewTests: XCTestCase {
         )
 
         XCTAssertNil(
-            NotchContentView.collapsedRingUsage(
+            ringUsage(
                 provider: .claude,
                 claudeUsage: nil,
                 codexSessionUsage: nil,
@@ -191,7 +242,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingPercentageReturnsNonzeroUsage() {
         XCTAssertEqual(
-            NotchContentView.collapsedRingPercentage(
+            ringPercentage(
                 isUsageEnabled: true,
                 provider: .claude,
                 claudeUsage: QuotaPeriod(utilization: 42, resetsAt: nil),
@@ -204,7 +255,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingPercentageShowsZeroUsage() {
         XCTAssertEqual(
-            NotchContentView.collapsedRingPercentage(
+            ringPercentage(
                 isUsageEnabled: true,
                 provider: .claude,
                 claudeUsage: QuotaPeriod(utilization: 0, resetsAt: nil),
@@ -217,7 +268,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingPercentageHidesMissingUsage() {
         XCTAssertNil(
-            NotchContentView.collapsedRingPercentage(
+            ringPercentage(
                 isUsageEnabled: true,
                 provider: .claude,
                 claudeUsage: nil,
@@ -229,7 +280,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingPercentageHidesUsageWhenDisabled() {
         XCTAssertNil(
-            NotchContentView.collapsedRingPercentage(
+            ringPercentage(
                 isUsageEnabled: false,
                 provider: .claude,
                 claudeUsage: QuotaPeriod(utilization: 42, resetsAt: nil),
@@ -241,7 +292,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingContentShowsUnlimitedForCodexWithoutQuota() {
         XCTAssertEqual(
-            NotchContentView.collapsedRingContent(
+            ringContent(
                 isUsageEnabled: true,
                 provider: .codex,
                 claudeUsage: nil,
@@ -255,7 +306,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingContentShowsUnlimitedForDevinPlanWithoutQuota() {
         XCTAssertEqual(
-            NotchContentView.collapsedRingContent(
+            ringContent(
                 isUsageEnabled: true,
                 provider: .devin,
                 claudeUsage: nil,
@@ -270,7 +321,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingContentShowsDevinQuotaWhenPlanHasOne() {
         XCTAssertEqual(
-            NotchContentView.collapsedRingContent(
+            ringContent(
                 isUsageEnabled: true,
                 provider: .devin,
                 claudeUsage: nil,
@@ -285,7 +336,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingContentPrefersQuotaOverUnlimitedCredits() {
         XCTAssertEqual(
-            NotchContentView.collapsedRingContent(
+            ringContent(
                 isUsageEnabled: true,
                 provider: .codex,
                 claudeUsage: nil,
@@ -299,7 +350,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingContentShowsZeroClaudeUsage() {
         XCTAssertEqual(
-            NotchContentView.collapsedRingContent(
+            ringContent(
                 isUsageEnabled: true,
                 provider: .claude,
                 claudeUsage: QuotaPeriod(utilization: 0, resetsAt: nil),
@@ -313,7 +364,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingContentIgnoresCodexUnlimitedCreditsForClaudeProvider() {
         XCTAssertNil(
-            NotchContentView.collapsedRingContent(
+            ringContent(
                 isUsageEnabled: true,
                 provider: .claude,
                 claudeUsage: nil,
@@ -326,7 +377,7 @@ final class NotchContentViewTests: XCTestCase {
 
     func testCollapsedRingContentHidesUnlimitedWhenUsageDisabled() {
         XCTAssertNil(
-            NotchContentView.collapsedRingContent(
+            ringContent(
                 isUsageEnabled: false,
                 provider: .codex,
                 claudeUsage: nil,

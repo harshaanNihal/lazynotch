@@ -30,6 +30,19 @@ final class ClaudeUsageServices {
         self.makeService = makeService
     }
 
+    /// The default account's service, or every account with notchi on. `defaultOverride` stands in for the default.
+    func enabledServices(
+        replacingDefaultWith defaultOverride: ClaudeUsageService? = nil,
+        accounts: ClaudeAccountStore = .shared
+    ) -> [ClaudeUsageService] {
+        let fallback = defaultOverride ?? defaultService
+        let enabled = accounts.accounts.filter(\.isNotchiEnabled).map { account -> ClaudeUsageService in
+            let usageAccount = accounts.usageAccount(for: account)
+            return usageAccount == .default ? fallback : service(for: usageAccount)
+        }
+        return enabled.isEmpty ? [fallback] : enabled
+    }
+
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
@@ -118,4 +131,11 @@ final class ClaudeUsageServices {
         defaultService.handleClaudeResumeTrigger(trigger)
         services.values.forEach { $0.handleClaudeResumeTrigger(trigger) }
     }
+}
+
+extension ClaudeUsageServices: ProviderUsage {
+    var isEnabled: Bool { isUsageEnabled() }
+    var windows: [UsageWindow] { enabledServices().flatMap(\.windows) }
+    /// The ring reads the account of its own session through `service(forSession:)`; with none it follows the default.
+    var headline: QuotaPeriod? { defaultService.currentUsage }
 }

@@ -9,75 +9,15 @@ extension NotchContentView {
         (spriteSession ?? effectiveSession)?.provider ?? lastUsedProvider
     }
 
-    static func collapsedRingUsage(
-        provider: AgentProvider,
-        claudeUsage: QuotaPeriod?,
-        codexSessionUsage: QuotaPeriod?,
-        codexWeeklyUsage: QuotaPeriod?,
-        devinDailyUsage: QuotaPeriod? = nil,
-        devinWeeklyUsage: QuotaPeriod? = nil
-    ) -> QuotaPeriod? {
-        switch provider {
-        case .claude: claudeUsage
-        case .codex: codexSessionUsage ?? codexWeeklyUsage
-        case .devin: devinDailyUsage ?? devinWeeklyUsage
-        case .antigravity: nil
-        }
-    }
-
-    static func collapsedRingPercentage(
-        isUsageEnabled: Bool,
-        provider: AgentProvider,
-        claudeUsage: QuotaPeriod?,
-        codexSessionUsage: QuotaPeriod?,
-        codexWeeklyUsage: QuotaPeriod?,
-        devinDailyUsage: QuotaPeriod? = nil,
-        devinWeeklyUsage: QuotaPeriod? = nil
-    ) -> Int? {
-        guard isUsageEnabled else { return nil }
-        return collapsedRingUsage(
-            provider: provider,
-            claudeUsage: claudeUsage,
-            codexSessionUsage: codexSessionUsage,
-            codexWeeklyUsage: codexWeeklyUsage,
-            devinDailyUsage: devinDailyUsage,
-            devinWeeklyUsage: devinWeeklyUsage
-        )?.usagePercentage
-    }
-
     enum CollapsedRingContent: Equatable {
         case percentage(Int)
         case unlimited
     }
 
-    static func collapsedRingContent(
-        isUsageEnabled: Bool,
-        provider: AgentProvider,
-        claudeUsage: QuotaPeriod?,
-        codexSessionUsage: QuotaPeriod?,
-        codexWeeklyUsage: QuotaPeriod?,
-        codexHasUnlimitedCredits: Bool,
-        devinDailyUsage: QuotaPeriod? = nil,
-        devinWeeklyUsage: QuotaPeriod? = nil,
-        devinHasNoQuota: Bool = false
-    ) -> CollapsedRingContent? {
-        guard isUsageEnabled else { return nil }
-        if let percentage = collapsedRingPercentage(
-            isUsageEnabled: isUsageEnabled,
-            provider: provider,
-            claudeUsage: claudeUsage,
-            codexSessionUsage: codexSessionUsage,
-            codexWeeklyUsage: codexWeeklyUsage,
-            devinDailyUsage: devinDailyUsage,
-            devinWeeklyUsage: devinWeeklyUsage
-        ) {
-            return .percentage(percentage)
-        }
-        let hasCodexQuota = codexSessionUsage != nil || codexWeeklyUsage != nil
-        switch provider {
-        case .codex: return codexHasUnlimitedCredits && !hasCodexQuota ? .unlimited : nil
-        case .devin: return devinHasNoQuota ? .unlimited : nil
-        case .claude, .antigravity: return nil
-        }
+    /// What the ring shows for its provider: the headline window, else "unlimited" when the provider has no cap.
+    static func collapsedRingContent(isUsageEnabled: Bool, usage: (any ProviderUsage)?) -> CollapsedRingContent? {
+        guard isUsageEnabled, let usage else { return nil }
+        if let headline = usage.headline { return .percentage(headline.usagePercentage) }
+        return usage.isUnlimited ? .unlimited : nil
     }
 }

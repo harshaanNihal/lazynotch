@@ -236,14 +236,7 @@ struct EarRingModel: Equatable {
         let ringClaude = claudeServices.service(forSession: ringSession)
         let fallback = NotchContentView.collapsedRingContent(
             isUsageEnabled: true,
-            provider: provider,
-            claudeUsage: ringClaude.currentUsage,
-            codexSessionUsage: codex.currentUsage,
-            codexWeeklyUsage: codex.currentWeeklyUsage,
-            codexHasUnlimitedCredits: codex.hasUnlimitedCredits,
-            devinDailyUsage: devin.currentUsage,
-            devinWeeklyUsage: devin.currentWeeklyUsage,
-            devinHasNoQuota: devin.hasNoQuota
+            usage: ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
         )
         let stale: Bool = switch provider {
         case .claude: ringClaude.isUsageStale
