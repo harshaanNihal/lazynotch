@@ -2,8 +2,14 @@ import Foundation
 
 /// Where an agent runs, merged from each hook's context and "kept once known", as the old per-field setters did.
 struct SessionRuntime: Equatable {
+    /// Two start times this close are the same process.
+    static let processStartTolerance: TimeInterval = 1
+
     /// The agent's own pid (Claude, Codex or Devin: the session's provider says which). B1 forgets the three-field history.
     var processId: Int?
+    /// When that process started (seconds since epoch), read by the store the first time it sees the pid. A different
+    /// value later means the pid was reused. Nil when unreadable: the check fails open.
+    var processStartedAt: TimeInterval?
     var codexOrigin: CodexOrigin?
     var herdrPaneId: String?
     var terminal: [String: String]?

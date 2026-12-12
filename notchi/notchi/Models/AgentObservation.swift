@@ -28,6 +28,8 @@ struct AgentObservation {
         case answered(SessionAnswer?, delivered: Bool)  // answer, approve, deny, cancel paths in SessionStore+Approvals
         case interactionExpired(requestId: String)      // the hook stopped waiting
         case dismissed                                  // user dismissal or sleep retirement; keeps the transcript position
+        // Relaunch
+        case restored(PersistedSession)                 // a saved session whose process is still there (C2)
 
         /// The id the permission broker waits on, for the kinds a hook can hold open.
         nonisolated var interactionRequestId: String? {
@@ -44,7 +46,7 @@ struct AgentObservation {
         /// The kinds that used to go through `SessionStore.process`: they record the provider as last used.
         var isActivity: Bool {
             switch self {
-            case .transcriptSynced, .compactionSignal, .idleTimeout, .answered, .interactionExpired, .dismissed: false
+            case .transcriptSynced, .compactionSignal, .idleTimeout, .answered, .interactionExpired, .dismissed, .restored: false
             default: true
             }
         }
@@ -58,7 +60,7 @@ struct AgentObservation {
                 true
             case .sessionStarted, .permissionRequested, .turnEnded, .helperStopped, .ended:
                 false
-            case .helperActive, .transcriptSynced, .compactionSignal, .idleTimeout, .answered, .interactionExpired, .dismissed:
+            case .helperActive, .transcriptSynced, .compactionSignal, .idleTimeout, .answered, .interactionExpired, .dismissed, .restored:
                 false
             }
         }
