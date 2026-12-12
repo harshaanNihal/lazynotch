@@ -1,7 +1,8 @@
 import Foundation
 
 nonisolated enum HookInteractionRequest {
-    static let responseWaitTimeout: TimeInterval = 300
+    // Must stay below the read timeout in notchi-hook.sh, so the card expires before the hook gives up.
+    static let responseWaitTimeout: TimeInterval = 285
 
     // PermissionRequest events lack a tool_use_id, so this method may generate
     // a fresh fallback id. Store the result on HookEvent instead of

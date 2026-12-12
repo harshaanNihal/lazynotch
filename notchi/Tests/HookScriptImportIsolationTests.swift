@@ -535,6 +535,26 @@ final class HookScriptImportIsolationTests: XCTestCase {
         }
     }
 
+    func testBundledHooksSendNoStatus() throws {
+        for name in Self.bundledHookNames {
+            let script = try String(contentsOf: bundledScriptURL(named: name), encoding: .utf8)
+            XCTAssertFalse(script.contains("'status'"), "\(name).sh must not send status; the app derives it")
+            XCTAssertFalse(script.contains("status_map"), "\(name).sh must not compute status")
+        }
+    }
+
+    func testAppWaitForAPermissionAnswerEndsBeforeTheClaudeHookReadTimesOut() throws {
+        let script = try String(contentsOf: bundledScriptURL(named: "notchi-hook"), encoding: .utf8)
+        let pattern = #"sock\.shutdown\(socket\.SHUT_WR\)\s*\n\s*sock\.settimeout\(([0-9.]+)\)"#
+        let match = try XCTUnwrap(
+            script.range(of: pattern, options: .regularExpression),
+            "notchi-hook.sh must set a read timeout after shutting down its write side"
+        )
+        let readTimeoutText = String(script[match]).components(separatedBy: "(").last?.filter { $0.isNumber || $0 == "." }
+        let readTimeout = try XCTUnwrap(readTimeoutText.flatMap(Double.init))
+        XCTAssertLessThan(HookInteractionRequest.responseWaitTimeout, readTimeout)
+    }
+
     func testBundledHooksRunPythonInIsolatedMode() throws {
         for name in Self.bundledHookNames {
             let script = try String(contentsOf: bundledScriptURL(named: name), encoding: .utf8)
