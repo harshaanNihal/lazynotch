@@ -192,3 +192,19 @@ final class AntigravityUsageStore {
         }
     }
 }
+
+extension AntigravityUsageStore: ProviderUsage {
+    var isEnabled: Bool { isShown }
+    var windows: [UsageWindow] { Self.windows(of: status) }
+
+    /// A window whose reset has passed is stale; the CLI hasn't reported on it since.
+    static func windows(of status: AntigravityStatus?, now: Date = Date()) -> [UsageWindow] {
+        (status?.quotas ?? []).map { window in
+            UsageWindow(
+                source: .antigravity, title: window.title,
+                isWeekly: window.name.contains("weekly") || window.name.contains("7d"),
+                period: window.period, isStale: window.period.resetDate.map { $0 <= now } ?? false
+            )
+        }
+    }
+}

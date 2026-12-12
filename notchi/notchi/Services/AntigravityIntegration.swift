@@ -9,6 +9,7 @@ struct AntigravityIntegration: ProviderIntegration {
     nonisolated var displayName: String { "Antigravity" }
     nonisolated var spinnerVerb: String { "Thinking" }
     nonisolated var transcriptFormat: TranscriptFormat? { nil }
+    @MainActor var usage: (any ProviderUsage)? { AntigravityUsageStore.shared }
     nonisolated var capabilities: ProviderCapabilities { ProviderCapabilities(hooks: false) }
 
     nonisolated func installIfNeeded() -> Bool { false }

@@ -225,7 +225,7 @@ final class ExpandedPanelViewTests: XCTestCase {
             contextSession: claudeSession,
             claude: claudeDisabled,
             codex: codex,
-            claudeUsageEnabled: false
+            usages: Self.usages(claudeEnabled: false)
         )
 
         XCTAssertEqual(state?.provider, .claude)
@@ -243,7 +243,7 @@ final class ExpandedPanelViewTests: XCTestCase {
             contextSession: claudeSession,
             claude: claudeUpdating,
             codex: codex,
-            claudeUsageEnabled: true
+            usages: Self.usages(claudeEnabled: true)
         )
 
         XCTAssertEqual(state?.provider, .claude)
@@ -261,7 +261,7 @@ final class ExpandedPanelViewTests: XCTestCase {
             contextSession: claudeSession,
             claude: claudeNeedsReconnect,
             codex: codex,
-            claudeUsageEnabled: true
+            usages: Self.usages(claudeEnabled: true)
         )
 
         XCTAssertEqual(state?.provider, .claude)
@@ -277,7 +277,7 @@ final class ExpandedPanelViewTests: XCTestCase {
             claude: claudeDisabled,
             codex: codex,
             lastUsedProvider: .claude,
-            claudeUsageEnabled: false
+            usages: Self.usages(claudeEnabled: false)
         )
 
         XCTAssertEqual(state?.provider, .claude)
@@ -554,10 +554,24 @@ final class ExpandedPanelViewTests: XCTestCase {
     }
 
     func testCodexUsageBarIgnoresClaudeUsageSetting() {
-        XCTAssertTrue(ExpandedPanelView.sharedUsageBarIsEnabled(provider: .codex, appUsageEnabled: false))
-        XCTAssertFalse(ExpandedPanelView.sharedUsageBarIsEnabled(provider: .claude, appUsageEnabled: false))
-        XCTAssertTrue(ExpandedPanelView.sharedUsageBarIsEnabled(provider: .claude, appUsageEnabled: true))
-        XCTAssertTrue(ExpandedPanelView.sharedUsageBarIsEnabled(provider: .devin, appUsageEnabled: false))
+        let off = Self.usages(claudeEnabled: false), on = Self.usages(claudeEnabled: true)
+        XCTAssertEqual(off[.codex]?.isEnabled, true)
+        XCTAssertEqual(off[.claude]?.isEnabled, false)
+        XCTAssertEqual(on[.claude]?.isEnabled, true)
+        XCTAssertEqual(off[.devin]?.isEnabled, true)
+    }
+
+    /// Claude's switch is the only one the tests flip; Codex and Devin are on, as in a default install.
+    private static func usages(claudeEnabled: Bool) -> [AgentProvider: any ProviderUsage] {
+        var claude = ClaudeUsageServiceDependencies.live
+        claude.isUsageEnabled = { claudeEnabled }
+        return ProviderUsages.make(
+            claude: ClaudeUsageService(dependencies: claude),
+            codex: CodexUsageService(dependencies: CodexUsageServiceDependencies(
+                loadAuth: { .signedOut }, fetchAPIUsage: { _ in nil }, now: { Date() }
+            )),
+            devin: DevinUsageService(readUsage: { _ in nil }, isDesktopRunning: { false })
+        )
     }
 
     private func makeUsageState(

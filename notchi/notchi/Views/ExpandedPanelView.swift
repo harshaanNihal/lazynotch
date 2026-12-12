@@ -15,7 +15,7 @@ struct ExpandedPanelView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
-    @State private var pendingLiveQuotaConfirmation: LiveQuotaProvider?
+    @State private var pendingLiveQuotaConfirmation: AgentProvider?
     /// Night's glows start covered when the panel opens and come up once the strip appears.
     @State private var flockGlowRevealed = false
     /// The card's chosen option and the feed row it becomes share this.
@@ -332,6 +332,8 @@ struct ExpandedPanelView: View {
                                             ClaudeUsageServices.shared.connectAndStartPolling()
                                         case .codex:
                                             CodexUsageService.shared.connectAndStartPolling()
+                                        case .devin, .antigravity:
+                                            break
                                         }
                                     },
                                     onCancel: {

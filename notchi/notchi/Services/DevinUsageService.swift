@@ -75,3 +75,15 @@ final class DevinUsageService {
         isUsageStale = hasUsageData && !isDesktopRunning()
     }
 }
+
+extension DevinUsageService: ProviderUsage {
+    var isEnabled: Bool { true }
+    var headline: QuotaPeriod? { currentUsage ?? currentWeeklyUsage }
+    var isUnlimited: Bool { hasNoQuota }
+    var windows: [UsageWindow] {
+        UsageWindow.windows(.devin, [
+            (String(localized: "Daily"), false, currentUsage, isUsageStale),
+            (String(localized: "Weekly"), true, currentWeeklyUsage, isUsageStale),
+        ])
+    }
+}

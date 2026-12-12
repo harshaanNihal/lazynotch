@@ -10,7 +10,7 @@ struct PanelUsageFooter: View {
     let contextSession: SessionData?
     let claudeAccounts: [UsageDetailView.ClaudeAccountUsage]
     let tightestWindow: UsageWindow?
-    @Binding var pendingConfirmation: LiveQuotaProvider?
+    @Binding var pendingConfirmation: AgentProvider?
     let onOpenDetail: () -> Void
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var mainUsageBarPeriodRaw = MainUsageBarPeriod.session.rawValue
 
@@ -34,12 +34,8 @@ struct PanelUsageFooter: View {
             || AntigravityUsageStore.shared.isShown
     }
 
-    private func hasUnlimitedUsage(provider: AgentProvider) -> Bool {
-        switch provider {
-        case .codex: codexUsageService.hasUnlimitedCredits
-        case .devin: devinUsageService.hasNoQuota
-        case .claude, .antigravity: false
-        }
+    private var usages: [AgentProvider: any ProviderUsage] {
+        ProviderUsages.make(claude: claudeUsageService, codex: codexUsageService, devin: devinUsageService)
     }
 
     var body: some View {
@@ -58,7 +54,7 @@ struct PanelUsageFooter: View {
         if let state {
             UsageBarView(
                 usage: state.usage,
-                hasUnlimitedCredits: state.isProviderSpecific && hasUnlimitedUsage(provider: state.provider),
+                hasUnlimitedCredits: state.isProviderSpecific && usages[state.provider]?.isUnlimited == true,
                 unlimitedLabel: state.provider == .devin ? devinUsageService.noQuotaLabel : String(localized: "No spending cap"),
                 isUsingExtraUsage: state.isUsingExtraUsage,
                 isFastMode: state.isFastMode,
@@ -75,13 +71,7 @@ struct PanelUsageFooter: View {
                 ),
                 paceKey: state.provider == .claude ? UsagePaceStore.claudeKey(for: claudeUsageService) : state.provider.rawValue,
                 compact: false,
-                isEnabled: state.isProviderSpecific
-                    ? ExpandedPanelView.sharedUsageBarIsEnabled(
-                        provider: state.provider,
-                        appUsageEnabled: claudeUsageService.isUsageEnabled,
-                        codexUsageEnabled: codexUsageService.isUsageEnabled
-                    )
-                    : true,
+                isEnabled: state.isProviderSpecific ? usages[state.provider]?.isEnabled ?? false : true,
                 connectPrompt: state.provider == .codex ? "Click to show Codex usage" : "Click to show Claude usage",
                 onConnect: connectHandler(for: state),
                 onRetry: state.provider == .claude && state.isProviderSpecific ? { claudeUsageService.retryNow() } : nil,

@@ -7,6 +7,10 @@ struct CodexIntegration: ProviderIntegration {
     nonisolated var displayName: String { "Codex" }
     nonisolated var spinnerVerb: String { "Codexing" }
     nonisolated var transcriptFormat: TranscriptFormat? { .codexRollout }
+    @MainActor var usage: (any ProviderUsage)? { CodexUsageService.shared }
+    nonisolated var liveQuotaDisclosure: LocalizedStringResource? {
+        "Live Codex quota reads your Codex login (~/.codex/auth.json) and asks ChatGPT's usage endpoint (chatgpt.com). Use at your own risk. Cost and token totals from local logs work without this."
+    }
     nonisolated var capabilities: ProviderCapabilities {
         ProviderCapabilities(
             permissionModeFromTranscript: true,

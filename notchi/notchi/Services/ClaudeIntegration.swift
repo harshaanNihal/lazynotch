@@ -7,6 +7,10 @@ struct ClaudeIntegration: ProviderIntegration {
     nonisolated var displayName: String { "Claude" }
     nonisolated var spinnerVerb: String { "Clauding" }
     nonisolated var transcriptFormat: TranscriptFormat? { .claudeJSONL }
+    @MainActor var usage: (any ProviderUsage)? { ClaudeUsageServices.shared }
+    nonisolated var liveQuotaDisclosure: LocalizedStringResource? {
+        "Live quota reads your Claude Code login from the Keychain and asks Anthropic's usage endpoint. Anthropic restricts third-party use of subscription logins; use at your own risk. Cost and token totals from local logs work without this."
+    }
     nonisolated var capabilities: ProviderCapabilities {
         ProviderCapabilities(
             permissionPrompts: true,

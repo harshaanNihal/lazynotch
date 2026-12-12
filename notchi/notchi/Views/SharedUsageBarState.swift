@@ -164,8 +164,7 @@ extension SharedUsageBarState {
             codex: codex,
             devin: devin,
             lastUsedProvider: AppSettings.lastUsedAgentProvider,
-            claudeUsageEnabled: claudeService.isUsageEnabled,
-            codexUsageEnabled: codexService.isUsageEnabled
+            usages: ProviderUsages.make(claude: claudeService, codex: codexService, devin: devinService)
         )
         guard let note = Panel.tightestWindowNote(for: state, tightest: tightestWindow) else { return state }
         return state?.withStatusMessage(note)
@@ -270,27 +269,13 @@ extension ExpandedPanelView {
         }
     }
 
-    static func sharedUsageBarIsEnabled(
-        provider: AgentProvider,
-        appUsageEnabled: Bool = AppSettings.isUsageEnabled,
-        codexUsageEnabled: Bool = true
-    ) -> Bool {
-        switch provider {
-        case .claude: appUsageEnabled
-        case .codex: codexUsageEnabled
-        case .devin: true
-        case .antigravity: AntigravityUsageStore.shared.isShown
-        }
-    }
-
     static func sharedUsageBarState(
         contextSession: SessionData?,
         claude: SharedUsageBarState?,
         codex: SharedUsageBarState?,
         devin: SharedUsageBarState? = nil,
         lastUsedProvider: AgentProvider = .claude,
-        claudeUsageEnabled: Bool = AppSettings.isUsageEnabled,
-        codexUsageEnabled: Bool = true
+        usages: [AgentProvider: any ProviderUsage] = ProviderUsages.live
     ) -> SharedUsageBarState? {
         let candidates = [claude, codex, devin].compactMap { $0 }
         guard candidates.count > 1 else {
@@ -305,12 +290,7 @@ extension ExpandedPanelView {
         let preferred = candidates.first { $0.provider == lastUsedProvider } ?? candidates[0]
         let fallback = candidates.first { $0.provider != preferred.provider && $0.usage != nil }
         guard let fallback else { return preferred }
-        return preferredOrFallback(
-            preferred,
-            fallback,
-            claudeUsageEnabled: claudeUsageEnabled,
-            codexUsageEnabled: codexUsageEnabled
-        )
+        return preferredOrFallback(preferred, fallback, usages: usages)
     }
 
     // Only a bar with nothing at all to show swaps to the provider that has data. Loading, error,
@@ -318,14 +298,9 @@ extension ExpandedPanelView {
     private static func preferredOrFallback(
         _ preferred: SharedUsageBarState,
         _ fallback: SharedUsageBarState,
-        claudeUsageEnabled: Bool,
-        codexUsageEnabled: Bool
+        usages: [AgentProvider: any ProviderUsage]
     ) -> SharedUsageBarState {
-        let preferredIsEnabled = sharedUsageBarIsEnabled(
-            provider: preferred.provider,
-            appUsageEnabled: claudeUsageEnabled,
-            codexUsageEnabled: codexUsageEnabled
-        )
+        let preferredIsEnabled = usages[preferred.provider]?.isEnabled ?? false
         let preferredIsSilentlyEmpty = preferred.usage == nil
             && !preferred.isLoading
             && preferred.error == nil

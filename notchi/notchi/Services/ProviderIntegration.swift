@@ -50,6 +50,10 @@ nonisolated protocol ProviderIntegration: Sendable {
     nonisolated func monitoredProcessId(_ lifecycle: SessionLifecycle, hostBundleId: String?) -> Int?
     /// The provider's own app deep link to a session, when it has one.
     nonisolated func appURL(rawSessionId: String, _ lifecycle: SessionLifecycle) -> URL?
+    /// The provider's usage, shared by the ring, the bar and the usage page; nil when it has none.
+    @MainActor var usage: (any ProviderUsage)? { get }
+    /// What to tell the user before turning on live quota, for providers whose quota needs a login read.
+    nonisolated var liveQuotaDisclosure: LocalizedStringResource? { get }
 }
 
 nonisolated extension ProviderIntegration {
@@ -58,6 +62,9 @@ nonisolated extension ProviderIntegration {
     }
 
     func appURL(rawSessionId: String, _ lifecycle: SessionLifecycle) -> URL? { nil }
+
+    @MainActor var usage: (any ProviderUsage)? { nil }
+    var liveQuotaDisclosure: LocalizedStringResource? { nil }
 
     func installStatus() -> AgentHookInstallStatus {
         guard isProviderAvailable() else {

@@ -302,3 +302,16 @@ final class CodexUsageService {
         return nil
     }
 }
+
+extension CodexUsageService: ProviderUsage {
+    var isEnabled: Bool { isUsageEnabled }
+    var headline: QuotaPeriod? { currentUsage ?? currentWeeklyUsage }
+    var isUnlimited: Bool { hasUnlimitedCredits }
+    var windows: [UsageWindow] {
+        guard isUsageEnabled else { return [] }
+        return UsageWindow.windows(.codex, [
+            (String(localized: "Session"), false, currentUsage, isUsageStale),
+            (String(localized: "Weekly"), true, currentWeeklyUsage, isUsageStale),
+        ])
+    }
+}
