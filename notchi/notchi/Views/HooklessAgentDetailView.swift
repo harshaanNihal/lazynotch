@@ -7,8 +7,8 @@ enum HooklessAgentTarget: Equatable {
 
     var memberId: String {
         switch self {
-        case .process(let pid, _, _, _, _): FlockMemberID.process(pid: pid).raw
-        case .herdr(let paneId, _, _, _, _): FlockMemberID.herdr(paneId: paneId).raw
+        case .process(let pid, _, _, _, _): AgentID.process(pid).raw
+        case .herdr(let paneId, _, _, _, _): AgentID.herdrPane(paneId).raw
         }
     }
 

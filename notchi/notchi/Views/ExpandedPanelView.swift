@@ -455,21 +455,27 @@ struct ExpandedPanelView: View {
     }
 
     private var selectedHooklessTarget: HooklessAgentTarget? {
-        nav.route.hooklessMemberId.flatMap { roster.hooklessTarget(for: FlockMemberID($0)) }
+        nav.route.hooklessMemberId.flatMap { roster.hooklessTarget(forMemberId: $0) }
     }
 
     private func selectFlockMember(_ rawId: String) {
-        let id = FlockMemberID(rawId)
-        if case .session(let sessionId) = id {
-            selectFlockSession(sessionId)
-        } else if roster.hooklessTarget(for: id) != nil {
-            nav.showHookless(rawId)
-        } else {
-            nav.hooklessGone()
-            switch id {
-            case .herdr(let paneId): HerdrService.shared.focus(paneId: paneId)
-            case .process(let pid): TerminalJumpService.shared.jump(toProcess: pid)
-            case .session: break
+        guard let entry = sessionStore.agents.first(where: { $0.id.raw == rawId }) else { return }
+        switch entry.id {
+        case .session:
+            selectFlockSession(rawId)
+        case .herdrPane(let paneId):
+            if roster.hooklessTarget(forMemberId: rawId) != nil {
+                nav.showHookless(rawId)
+            } else {
+                nav.hooklessGone()
+                HerdrService.shared.focus(paneId: paneId)
+            }
+        case .process(let pid):
+            if roster.hooklessTarget(forMemberId: rawId) != nil {
+                nav.showHookless(rawId)
+            } else {
+                nav.hooklessGone()
+                TerminalJumpService.shared.jump(toProcess: pid)
             }
         }
     }

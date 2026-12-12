@@ -70,6 +70,10 @@ struct PrivacySettingsView: View {
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
     @AppStorage(AppSettings.controlTerminalTabsKey) private var controlTerminalTabs = true
     @AppStorage(AppSettings.showClaudeAccountKey) private var showClaudeAccount = false
+    /// Agents found by the process scan that no hook or Herdr pane already covers.
+    private var hooklessFoundCount: Int {
+        SessionStore.shared.agents.filter { if case .process = $0.id { true } else { false } }.count
+    }
     @State private var showingUninstallConfirmation = false
     @State private var showingRemoveHooksConfirmation = false
     @State private var uninstallReport: UninstallReport?
@@ -127,7 +131,7 @@ struct PrivacySettingsView: View {
             calendarRow
             readReceipt(showDay, String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
             processDiscoveryRow
-            readReceipt(showHooklessAgents, String(localized: "\(ProcessDiscoveryService.shared.agents.count) found"))
+            readReceipt(showHooklessAgents, String(localized: "\(hooklessFoundCount) found"))
             hooklessAgentActivityRow
             agentToolsRow
             terminalTabsRow

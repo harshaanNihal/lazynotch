@@ -4,17 +4,18 @@ import SwiftUI
 enum ScreenHandoff {
     /// Where a dropped path goes, or nil when this creature can't take one. Only a known terminal can be typed into,
     /// and never while the agent waits on a question, which the keystrokes would answer.
-    static func target(memberId: String, mood: PetMood, sessionTarget: TerminalTarget?) -> TerminalTarget? {
+    static func target(id: AgentID, mood: PetMood, sessionTarget: TerminalTarget?) -> TerminalTarget? {
         guard mood != .needsYou else { return nil }
-        if case .herdr(let paneId) = FlockMemberID(memberId) { return .herdr(paneId: paneId) }
+        if case .herdrPane(let paneId) = id { return .herdr(paneId: paneId) }
         return sessionTarget
     }
 
     static func target(for member: FlockMember) -> TerminalTarget? {
         let sessions = SessionStore.shared.sortedSessions
+        guard let id = SessionStore.shared.agents.first(where: { $0.id.raw == member.id })?.id else { return nil }
         let session = sessions.first { $0.id == member.id }
         return target(
-            memberId: member.id,
+            id: id,
             mood: member.mood,
             sessionTarget: TerminalBackends.replyTarget(for: session, among: sessions)
         )
