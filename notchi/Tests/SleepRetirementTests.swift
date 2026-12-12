@@ -118,7 +118,6 @@ final class SleepRetirementTests: XCTestCase {
             transcriptPath: nil,
             cwd: "/tmp",
             event: .stop,
-            status: "waiting_for_input",
             tool: nil,
             toolInput: nil,
             toolUseId: nil,

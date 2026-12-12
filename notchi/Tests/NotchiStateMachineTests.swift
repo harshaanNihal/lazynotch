@@ -46,7 +46,7 @@ final class NotchiStateMachineTests: XCTestCase {
         let sessionId = "stop-\(UUID().uuidString)"
         let session = makeInteractiveSession(sessionId: sessionId)
 
-        _ = SessionStore.shared.process(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
+        _ = SessionStore.shared.process(makeEvent(sessionId: sessionId, event: .stop))
         XCTAssertEqual(session.task, .idle)
         XCTAssertFalse(session.isProcessing)
 
@@ -65,8 +65,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
         _ = SessionStore.shared.process(makeEvent(
             sessionId: sessionId,
-            event: .permissionRequest,
-            status: "waiting_for_input"
+            event: .permissionRequest
         ))
 
         XCTAssertEqual(session.task, .waiting)
@@ -89,14 +88,12 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .devin,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "run ls"
         ))
         NotchiStateMachine.shared.handleEvent(makeEvent(
             sessionId: sessionId,
             provider: .devin,
             event: .stop,
-            status: "waiting_for_input",
             lastAssistantMessage: reply
         ))
 
@@ -111,14 +108,12 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .devin,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "run ls"
         ))
         NotchiStateMachine.shared.handleEvent(makeEvent(
             sessionId: sessionId,
             provider: .devin,
             event: .stop,
-            status: "waiting_for_input",
             lastAssistantMessage: "  \n "
         ))
 
@@ -135,8 +130,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
         stateMachine.handleEvent(makeEvent(
             sessionId: "session-start-\(UUID().uuidString)",
-            event: .sessionStarted,
-            status: "processing"
+            event: .sessionStarted
         ))
 
         XCTAssertEqual(receivedTriggers, [.sessionStart])
@@ -152,7 +146,6 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: "prompt-submit-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -169,7 +162,6 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: "local-prompt-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "/help"
         ))
 
@@ -186,7 +178,6 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: "noninteractive-prompt-\(UUID().uuidString)",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello",
             interactive: false
         ))
@@ -220,7 +211,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: "codex-prompt-\(UUID().uuidString)",
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -236,8 +226,7 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
             provider: .codex,
-            event: .sessionStarted,
-            status: "processing"
+            event: .sessionStarted
         ))
 
         let sessionKey = ProviderSessionKey(provider: .codex, rawSessionId: sessionId)
@@ -253,8 +242,7 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
             provider: .codex,
-            event: .sessionStarted,
-            status: "processing"
+            event: .sessionStarted
         ))
 
         try await Task.sleep(nanoseconds: 200_000_000)
@@ -263,7 +251,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -281,8 +268,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
-            event: .sessionStarted,
-            status: "processing"
+            event: .sessionStarted
         ))
 
         let sessionKey = ProviderSessionKey(provider: .claude, rawSessionId: sessionId)
@@ -297,8 +283,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
-            event: .sessionStarted,
-            status: "processing"
+            event: .sessionStarted
         ))
 
         try await Task.sleep(nanoseconds: 200_000_000)
@@ -306,7 +291,6 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -329,8 +313,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
         stateMachine.handleEvent(makeEvent(
             sessionId: "claude-event-\(UUID().uuidString)",
-            event: .sessionStarted,
-            status: "processing"
+            event: .sessionStarted
         ))
 
         XCTAssertNil(stateMachine.pendingSessionStartTimeForTesting(sessionKey: staleKey))
@@ -342,7 +325,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: "codex-events-\(UUID().uuidString)",
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -350,7 +332,7 @@ final class NotchiStateMachineTests: XCTestCase {
             ParsedSessionEvent(
                 id: "tool-start",
                 event: .preToolUse,
-                status: "running_tool",
+                toolSucceeded: true,
                 tool: "Bash",
                 toolInput: ["command": AnyCodable("pwd")],
                 toolUseId: "call-123"
@@ -358,7 +340,7 @@ final class NotchiStateMachineTests: XCTestCase {
             ParsedSessionEvent(
                 id: "tool-end",
                 event: .postToolUse,
-                status: "processing",
+                toolSucceeded: true,
                 tool: "Bash",
                 toolInput: nil,
                 toolUseId: "call-123"
@@ -371,6 +353,23 @@ final class NotchiStateMachineTests: XCTestCase {
         XCTAssertEqual(session.recentEvents.first?.status, .success)
     }
 
+    func testApplyingFailedParsedCodexToolRecordsError() {
+        let stateMachine = NotchiStateMachine.shared
+        let session = SessionStore.shared.process(makeEvent(
+            sessionId: "codex-fail-\(UUID().uuidString)",
+            provider: .codex,
+            event: .userPromptSubmitted,
+            userPrompt: "hello"
+        ))
+
+        stateMachine.applyParsedSessionEvents([
+            ParsedSessionEvent(id: "s", event: .preToolUse, toolSucceeded: true, tool: "Bash", toolInput: nil, toolUseId: "c1"),
+            ParsedSessionEvent(id: "e", event: .postToolUse, toolSucceeded: false, tool: "Bash", toolInput: nil, toolUseId: "c1"),
+        ], for: session.sessionKey)
+
+        XCTAssertEqual(session.recentEvents.first?.status, .error)
+    }
+
     func testCodexCLISessionEndsAfterProcessMisses() {
         let stateMachine = NotchiStateMachine.shared
         stateMachine.dependencies.isProcessAlive = { _ in false }
@@ -381,7 +380,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello",
             codexProcessId: 12345,
             codexOrigin: .cli
@@ -407,7 +405,6 @@ final class NotchiStateMachineTests: XCTestCase {
             transcriptPath: nil,
             cwd: "/tmp",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello",
             interactive: true,
             claudeProcessId: 12345
@@ -432,7 +429,6 @@ final class NotchiStateMachineTests: XCTestCase {
             transcriptPath: nil,
             cwd: "/tmp",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello",
             interactive: true,
             devinProcessId: 12345
@@ -454,7 +450,6 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         stateMachine.reconcileProcessLivenessForTesting()
@@ -473,7 +468,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello",
             codexProcessId: 12345,
             codexOrigin: .desktop
@@ -497,7 +491,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello",
             codexProcessId: 12345,
             codexOrigin: .desktop
@@ -526,7 +519,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: "/tmp/archived-rollout.jsonl",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -553,7 +545,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: "/tmp/deleted-rollout.jsonl",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         stateMachine.reconcileCodexThreadMetadataForTesting()
@@ -581,7 +572,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -619,7 +609,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -632,8 +621,7 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             transcriptPath: transcriptPath,
-            event: .sessionEnded,
-            status: "ended"
+            event: .sessionEnded
         ))
 
         XCTAssertEqual(endedHookCalls, 1)
@@ -650,7 +638,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: "dismiss-\(UUID().uuidString)",
             transcriptPath: transcriptURL.path,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         )
         stateMachine.handleEvent(event)
@@ -672,7 +659,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: "dismiss-rewatch-\(UUID().uuidString)",
             transcriptPath: transcriptURL.path,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         )
         stateMachine.handleEvent(prompt)
@@ -683,8 +669,7 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: prompt.sessionKey.rawSessionId,
             transcriptPath: transcriptURL.path,
-            event: .postToolUse,
-            status: "processing"
+            event: .postToolUse
         ))
 
         XCTAssertTrue(stateMachine.hasFileWatcherForTesting(sessionKey: prompt.sessionKey))
@@ -703,7 +688,6 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: "dismiss-revive-\(UUID().uuidString)",
             transcriptPath: transcriptURL.path,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         )
         stateMachine.handleEvent(prompt)
@@ -720,8 +704,7 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: prompt.sessionKey.rawSessionId,
             transcriptPath: transcriptURL.path,
-            event: .postToolUse,
-            status: "processing"
+            event: .postToolUse
         ))
         let revived = try XCTUnwrap(SessionStore.shared.session(for: prompt.sessionKey))
         _ = await waitUntil(timeout: 2) { !revived.recentAssistantMessages.isEmpty }
@@ -738,10 +721,9 @@ final class NotchiStateMachineTests: XCTestCase {
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
-        stateMachine.handleEvent(makeEvent(sessionId: sessionId, event: .stop, status: "waiting_for_input"))
+        stateMachine.handleEvent(makeEvent(sessionId: sessionId, event: .stop))
 
         XCTAssertEqual(endedHookCalls, 0)
     }
@@ -786,7 +768,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: "/tmp/write-burst-rollout.jsonl",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -812,7 +793,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: "/tmp/second-cycle-rollout.jsonl",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
 
@@ -839,15 +819,13 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         stateMachine.handleEvent(makeEvent(
             sessionId: sessionId,
             provider: .codex,
             transcriptPath: transcriptPath,
-            event: .stop,
-            status: "waiting_for_input"
+            event: .stop
         ))
 
         XCTAssertEqual(stateMachine.codexThreadMetadataMonitorIntervalForTesting, expectedIdleInterval)
@@ -864,7 +842,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         )
 
@@ -873,8 +850,7 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             transcriptPath: transcriptPath,
-            event: .stop,
-            status: "waiting_for_input"
+            event: .stop
         ))
         stateMachine.handleEvent(prompt)
 
@@ -896,7 +872,6 @@ final class NotchiStateMachineTests: XCTestCase {
             provider: .codex,
             transcriptPath: transcriptPath,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
         let resolvedFirstTitle = await waitUntil(timeout: 2) {
@@ -911,8 +886,7 @@ final class NotchiStateMachineTests: XCTestCase {
             sessionId: sessionId,
             provider: .codex,
             transcriptPath: transcriptPath,
-            event: .stop,
-            status: "waiting_for_input"
+            event: .stop
         ))
         _ = await waitUntil(timeout: 2) {
             SessionStore.shared.session(for: sessionKey)?.codexTitle == expectedTitle
@@ -934,7 +908,6 @@ final class NotchiStateMachineTests: XCTestCase {
         SessionStore.shared.process(makeEvent(
             sessionId: sessionId,
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello"
         ))
     }
@@ -948,7 +921,6 @@ final class NotchiStateMachineTests: XCTestCase {
         provider: AgentProvider = .claude,
         transcriptPath: String? = nil,
         event: NormalizedAgentEvent,
-        status: String,
         userPrompt: String? = nil,
         interactive: Bool = true,
         codexProcessId: Int? = nil,
@@ -961,7 +933,6 @@ final class NotchiStateMachineTests: XCTestCase {
             transcriptPath: transcriptPath,
             cwd: "/tmp",
             event: event,
-            status: status,
             tool: nil,
             toolInput: nil,
             toolUseId: nil,
@@ -997,7 +968,6 @@ final class NotchiStateMachineTests: XCTestCase {
             transcriptPath: nil,
             cwd: "/tmp",
             event: .userPromptSubmitted,
-            status: "processing",
             userPrompt: "hello",
             interactive: true,
             claudeProcessId: pid

@@ -289,7 +289,6 @@ final class MergeGuardTests: XCTestCase {
             transcriptPath: nil,
             cwd: tempRoot.path,
             event: .preToolUse,
-            status: "running_tool",
             tool: "Edit",
             toolInput: ["file_path": AnyCodable("Sources/A.swift")],
             toolUseId: "t1"
@@ -300,7 +299,6 @@ final class MergeGuardTests: XCTestCase {
             transcriptPath: nil,
             cwd: tempRoot.path,
             event: .preToolUse,
-            status: "running_tool",
             tool: "Write",
             toolInput: ["path": AnyCodable("Sources/B.swift")],
             toolUseId: "t2"

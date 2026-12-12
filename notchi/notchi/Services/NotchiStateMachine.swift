@@ -74,7 +74,6 @@ final class NotchiStateMachine {
             cwd: event.cwd,
             transcriptPath: event.transcriptPath
         )
-        let isDone = event.status == "waiting_for_input"
 
         // WHY: SessionStart fires before there is any user-visible content for a
         // brand new chat. Track it immediately, but don't surface a blank session
@@ -131,11 +130,6 @@ final class NotchiStateMachine {
                 dependencies.handleClaudeUsageResumeTrigger(.userPromptSubmit)
             }
 
-        case .preToolUse:
-            if isDone {
-                SoundService.shared.playNotificationSound(sessionKey: event.sessionKey, isInteractive: session.isInteractive)
-            }
-
         case .permissionRequest:
             if event.provider.capabilities.supportsPermissionPrompts {
                 SoundService.shared.playNotificationSound(sessionKey: event.sessionKey, isInteractive: session.isInteractive)
@@ -183,10 +177,8 @@ final class NotchiStateMachine {
             stopTrackingSession(event.sessionKey)
             return
 
-        default:
-            if isDone && session.task != .idle {
-                SoundService.shared.playNotificationSound(sessionKey: event.sessionKey, isInteractive: session.isInteractive)
-            }
+        case .preToolUse, .preCompact:
+            break
         }
 
         session.resetSleepTimer()
@@ -291,7 +283,7 @@ final class NotchiStateMachine {
                     transcriptPath: nil,
                     cwd: session.cwd,
                     event: event.event,
-                    status: event.status,
+                    toolSucceeded: event.toolSucceeded,
                     tool: event.tool,
                     toolInput: event.toolInput,
                     toolUseId: event.toolUseId,

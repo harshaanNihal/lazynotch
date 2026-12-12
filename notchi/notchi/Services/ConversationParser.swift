@@ -32,7 +32,7 @@ nonisolated struct ParseResult: Sendable {
 nonisolated struct ParsedSessionEvent: Sendable {
     let id: String
     let event: NormalizedAgentEvent
-    let status: String
+    let toolSucceeded: Bool
     let tool: String?
     let toolInput: [String: AnyCodable]?
     let toolUseId: String?
@@ -428,7 +428,7 @@ actor ConversationParser {
                 ParsedSessionEvent(
                     id: "tool-start-\(callID)",
                     event: .preToolUse,
-                    status: "running_tool",
+                    toolSucceeded: true,
                     tool: toolCall.tool,
                     toolInput: toolCall.input,
                     toolUseId: callID
@@ -438,7 +438,7 @@ actor ConversationParser {
                 events.append(ParsedSessionEvent(
                     id: "permission-request-\(callID)",
                     event: .permissionRequest,
-                    status: "waiting_for_input",
+                    toolSucceeded: true,
                     tool: toolCall.tool,
                     toolInput: toolCall.input,
                     toolUseId: callID
@@ -456,7 +456,7 @@ actor ConversationParser {
             return [ParsedSessionEvent(
                 id: "tool-end-\(callID)",
                 event: .postToolUse,
-                status: isSuccessfulCodexToolOutput(output) ? "processing" : "error",
+                toolSucceeded: isSuccessfulCodexToolOutput(output),
                 tool: toolCall.tool,
                 toolInput: nil,
                 toolUseId: callID

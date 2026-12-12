@@ -54,7 +54,6 @@ struct DevinProviderAdapter: AgentProviderAdapter {
             transcriptPath: nil,
             cwd: envelope.cwd,
             event: event,
-            status: envelope.status,
             tool: envelope.tool.map { Self.notchiToolNamesByDevinToolName[$0] ?? $0 },
             toolInput: envelope.toolInput,
             toolUseId: envelope.toolUseId,

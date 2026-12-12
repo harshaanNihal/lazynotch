@@ -186,7 +186,7 @@ final class ConversationParserTests: XCTestCase {
         XCTAssertEqual(result.events.first?.toolUseId, "call-123")
         XCTAssertEqual(result.events.first?.toolInput?["command"]?.value as? String, "pwd")
         XCTAssertEqual(result.events.last?.event, .postToolUse)
-        XCTAssertEqual(result.events.last?.status, "processing")
+        XCTAssertEqual(result.events.last?.toolSucceeded, true)
         XCTAssertEqual(result.events.last?.toolUseId, "call-123")
     }
 
@@ -210,12 +210,12 @@ final class ConversationParserTests: XCTestCase {
         XCTAssertEqual(result.events[0].event, .preToolUse)
         XCTAssertEqual(result.events[0].toolInput?["command"]?.value as? String, "rm /tmp/notchi-permission-test.txt")
         XCTAssertEqual(result.events[1].event, .permissionRequest)
-        XCTAssertEqual(result.events[1].status, "waiting_for_input")
+        XCTAssertTrue(result.events[1].toolSucceeded)
         XCTAssertEqual(result.events[1].tool, "Bash")
         XCTAssertEqual(result.events[1].toolUseId, "call-approval")
         XCTAssertEqual(result.events[1].toolInput?["justification"]?.value as? String, "Do you want to allow deleting the temporary Notchi permission test file?")
         XCTAssertEqual(result.events[2].event, .postToolUse)
-        XCTAssertEqual(result.events[2].status, "error")
+        XCTAssertFalse(result.events[2].toolSucceeded)
         XCTAssertEqual(result.events[2].toolUseId, "call-approval")
     }
 

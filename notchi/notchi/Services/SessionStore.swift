@@ -150,7 +150,7 @@ final class SessionStore {
             session.insertRunningHelper(helperId)
             return session
         }
-        let isProcessing = Self.isProcessingStatus(event.status)
+        let isProcessing = event.event.marksBusy
         // A helper finishing must not flip a still-working parent's processing state to idle.
         if event.event != .subagentStop {
             session.updateProcessingState(isProcessing: isProcessing)
@@ -244,9 +244,7 @@ final class SessionStore {
             session.updateTask(.compacting)
 
         case .sessionStarted:
-            if isProcessing {
-                session.updateTask(.working)
-            }
+            break
 
         case .preToolUse:
             let toolInput = event.toolInput?.mapValues { $0.value }
@@ -284,7 +282,7 @@ final class SessionStore {
             }
 
         case .postToolUse:
-            let success = event.status != "error"
+            let success = event.toolSucceeded
             session.recordPostToolUse(tool: event.tool, toolUseId: event.toolUseId, success: success)
             session.clearPendingQuestions()
             session.updateTask(.working)
@@ -796,10 +794,6 @@ final class SessionStore {
             return toolUseId
         }
         return nil
-    }
-
-    private static func isProcessingStatus(_ status: String) -> Bool {
-        status != "waiting_for_input" && status != "ended"
     }
 }
 

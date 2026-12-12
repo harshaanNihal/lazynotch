@@ -21,8 +21,7 @@ final class ApprovalLogTests: XCTestCase {
                     rawSessionId: key.rawSessionId,
                     transcriptPath: nil,
                     cwd: "/tmp/project",
-                    event: .sessionEnded,
-                    status: "ended"
+                    event: .sessionEnded
                 ))
             }
             createdSessionKeys.removeAll()
@@ -253,7 +252,6 @@ final class ApprovalLogTests: XCTestCase {
             transcriptPath: configDir.appendingPathComponent("projects/p/\(sessionId).jsonl").path,
             cwd: cwd,
             event: .permissionRequest,
-            status: "waiting_for_input",
             tool: tool,
             toolInput: toolInput,
             permissionSuggestions: permissionSuggestions,
