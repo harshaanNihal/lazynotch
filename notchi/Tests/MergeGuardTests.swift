@@ -283,7 +283,7 @@ final class MergeGuardTests: XCTestCase {
             SessionStore.shared.resetTestingHooks()
         }
 
-        let claudeEvent = HookEvent(
+        let claudeEvent = hookObservation(
             provider: .claude,
             rawSessionId: "mg-claude-\(UUID().uuidString)",
             transcriptPath: nil,
@@ -293,7 +293,7 @@ final class MergeGuardTests: XCTestCase {
             toolInput: ["file_path": AnyCodable("Sources/A.swift")],
             toolUseId: "t1"
         )
-        let devinEvent = HookEvent(
+        let devinEvent = hookObservation(
             provider: .devin,
             rawSessionId: "mg-devin-\(UUID().uuidString)",
             transcriptPath: nil,

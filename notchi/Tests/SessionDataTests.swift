@@ -12,34 +12,6 @@ final class SessionDataTests: XCTestCase {
         XCTAssertEqual(session.currentModeDisplay, "Auto")
     }
 
-    func testRecordUserPromptUnwrapsPastedContentTags() {
-        let session = SessionData(sessionId: "pasted-session", provider: .claude, cwd: "/tmp/project")
-
-        let prompt = "look at this <pasted_content id=\"c32b\">\nfix the bubble\n</pasted_content id=\"c32b\"> please"
-        session.seed { $0.recordUserPrompt(PromptRecord(text: prompt), provider: .claude, now: Date()) }
-
-        XCTAssertEqual(session.lastUserPrompt, "look at this fix the bubble please")
-    }
-
-    func testRecordUserPromptKeepsPromptsWithoutPastedContentTagsUnchanged() {
-        let session = SessionData(sessionId: "plain-session", provider: .claude, cwd: "/tmp/project")
-
-        session.seed {
-            $0.recordUserPrompt(PromptRecord(text: "what does <pasted_content> mean in <b>this</b> file?"), provider: .claude, now: Date())
-        }
-
-        XCTAssertEqual(session.lastUserPrompt, "what does <pasted_content> mean in <b>this</b> file?")
-    }
-
-    func testRecordUserPromptLeavesCodexPromptsVerbatim() {
-        let session = SessionData(sessionId: "codex-session", provider: .codex, cwd: "/tmp/project")
-        let prompt = "why does <pasted_content id=\"x\">text</pasted_content id=\"x\"> show up?"
-
-        session.seed { $0.recordUserPrompt(PromptRecord(text: prompt), provider: .codex, now: Date()) }
-
-        XCTAssertEqual(session.lastUserPrompt, prompt)
-    }
-
     func testDefaultPermissionModeShowsNoBadge() {
         let session = SessionData(sessionId: "default-session", provider: .claude, cwd: "/tmp/project")
 

@@ -111,8 +111,8 @@ final class SleepRetirementTests: XCTestCase {
         return session
     }
 
-    private func makeEvent(rawSessionId: String) -> HookEvent {
-        HookEvent(
+    private func makeEvent(rawSessionId: String) -> AgentObservation {
+        hookObservation(
             provider: .claude,
             rawSessionId: rawSessionId,
             transcriptPath: nil,

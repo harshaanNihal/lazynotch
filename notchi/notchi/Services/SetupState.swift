@@ -31,8 +31,8 @@ final class SetupState {
     }
 
     func listenForEvents() {
-        NotchiStateMachine.shared.onEventArrived = { [weak self] event in
-            self?.noteArrival(rawSessionId: event.sessionKey.rawSessionId, provider: event.provider)
+        NotchiStateMachine.shared.onObservation = { [weak self] observation in
+            self?.noteArrival(rawSessionId: observation.sessionKey.rawSessionId, provider: observation.sessionKey.provider)
         }
     }
 
@@ -48,7 +48,7 @@ final class SetupState {
 
     /// Setup finished or restarted: forget progress and stop listening.
     func resetProgress() {
-        NotchiStateMachine.shared.onEventArrived = nil
+        NotchiStateMachine.shared.onObservation = nil
         didConnect = false
         connectedCodex = false
         connectedProviders = []

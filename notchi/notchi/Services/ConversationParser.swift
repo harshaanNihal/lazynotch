@@ -4,7 +4,7 @@ import Foundation
 nonisolated struct ParseResult: Sendable {
     let messages: [AssistantMessage]
     let interrupted: Bool
-    let events: [ParsedSessionEvent]
+    let events: [AgentObservation.Kind]
     /// Speed of the newest Claude reply in this chunk; nil when no reply reported one.
     let isFastMode: Bool?
     /// Context the newest main-thread Claude reply was sent with; nil when no reply reported usage.
@@ -15,7 +15,7 @@ nonisolated struct ParseResult: Sendable {
     init(
         messages: [AssistantMessage],
         interrupted: Bool,
-        events: [ParsedSessionEvent] = [],
+        events: [AgentObservation.Kind] = [],
         isFastMode: Bool? = nil,
         contextTokens: Int? = nil,
         peakContextTokens: Int? = nil
@@ -27,15 +27,6 @@ nonisolated struct ParseResult: Sendable {
         self.contextTokens = contextTokens
         self.peakContextTokens = peakContextTokens
     }
-}
-
-nonisolated struct ParsedSessionEvent: Sendable {
-    let id: String
-    let event: NormalizedAgentEvent
-    let toolSucceeded: Bool
-    let tool: String?
-    let toolInput: [String: AnyCodable]?
-    let toolUseId: String?
 }
 
 nonisolated private struct CodexToolCall: Sendable {
@@ -169,7 +160,7 @@ actor ConversationParser {
         }
 
         var messages: [AssistantMessage] = []
-        var events: [ParsedSessionEvent] = []
+        var events: [AgentObservation.Kind] = []
         var interrupted = false
         var usageFold = UsageAccumulator()
         let lines = newContent.components(separatedBy: "\n")
@@ -209,9 +200,9 @@ actor ConversationParser {
                 }
 
                 let parsedEvents = Self.parseCodexSessionEvents(from: json, toolCallsById: &cursor.codexToolCalls)
-                for event in parsedEvents where !cursor.seenEvents.contains(event.id) {
-                    cursor.seenEvents.insert(event.id)
-                    events.append(event)
+                for (id, kind) in parsedEvents where !cursor.seenEvents.contains(id) {
+                    cursor.seenEvents.insert(id)
+                    events.append(kind)
                 }
 
             case .devin:
@@ -408,7 +399,7 @@ actor ConversationParser {
     private static func parseCodexSessionEvents(
         from json: [String: Any],
         toolCallsById: inout [String: CodexToolCall]
-    ) -> [ParsedSessionEvent] {
+    ) -> [(id: String, kind: AgentObservation.Kind)] {
         guard let type = json["type"] as? String,
               type == "response_item",
               let payload = json["payload"] as? [String: Any],
@@ -424,25 +415,10 @@ actor ConversationParser {
             }
 
             toolCallsById[callID] = toolCall
-            var events = [
-                ParsedSessionEvent(
-                    id: "tool-start-\(callID)",
-                    event: .preToolUse,
-                    toolSucceeded: true,
-                    tool: toolCall.tool,
-                    toolInput: toolCall.input,
-                    toolUseId: callID
-                ),
-            ]
+            let call = ToolCall(id: callID, name: toolCall.tool, input: toolCall.input)
+            var events: [(id: String, kind: AgentObservation.Kind)] = [("tool-start-\(callID)", .toolStarted(call, requestId: nil))]
             if toolCall.requiresApproval {
-                events.append(ParsedSessionEvent(
-                    id: "permission-request-\(callID)",
-                    event: .permissionRequest,
-                    toolSucceeded: true,
-                    tool: toolCall.tool,
-                    toolInput: toolCall.input,
-                    toolUseId: callID
-                ))
+                events.append(("permission-request-\(callID)", .permissionRequested(call, suggestions: nil, requestId: nil)))
             }
             return events
 
@@ -453,14 +429,10 @@ actor ConversationParser {
             }
 
             let output = payload["output"] as? String ?? ""
-            return [ParsedSessionEvent(
-                id: "tool-end-\(callID)",
-                event: .postToolUse,
-                toolSucceeded: isSuccessfulCodexToolOutput(output),
-                tool: toolCall.tool,
-                toolInput: nil,
-                toolUseId: callID
-            )]
+            return [("tool-end-\(callID)", .toolFinished(
+                ToolCall(id: callID, name: toolCall.tool, input: nil),
+                succeeded: isSuccessfulCodexToolOutput(output)
+            ))]
 
         default:
             return []

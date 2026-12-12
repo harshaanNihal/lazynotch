@@ -16,7 +16,7 @@ final class ApprovalLogTests: XCTestCase {
             let store = SessionStore.shared
             store.setApprovalLogForTesting(.shared)
             for key in createdSessionKeys {
-                _ = store.process(HookEvent(
+                _ = store.process(hookObservation(
                     provider: key.provider,
                     rawSessionId: key.rawSessionId,
                     transcriptPath: nil,
@@ -246,7 +246,7 @@ final class ApprovalLogTests: XCTestCase {
             hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
             toolUseId: "tool-\(UUID().uuidString)"
         )
-        let event = HookEvent(
+        let event = hookObservation(
             provider: .claude,
             rawSessionId: sessionId,
             transcriptPath: configDir.appendingPathComponent("projects/p/\(sessionId).jsonl").path,

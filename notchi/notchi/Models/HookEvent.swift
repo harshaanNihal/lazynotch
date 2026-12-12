@@ -115,6 +115,56 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case agentType = "agent_type"
     }
 
+    nonisolated init(
+        provider: AgentProvider = .claude,
+        sessionId: String,
+        transcriptPath: String? = nil,
+        cwd: String,
+        event: String,
+        tool: String? = nil,
+        toolInput: [String: AnyCodable]? = nil,
+        toolUseId: String? = nil,
+        userPrompt: String? = nil,
+        permissionMode: String? = nil,
+        permissionSuggestions: [AnyCodable]? = nil,
+        interactive: Bool? = nil,
+        claudeProcessId: Int? = nil,
+        claudeConfigDir: String? = nil,
+        herdrPaneId: String? = nil,
+        terminal: [String: String]? = nil,
+        codexProcessId: Int? = nil,
+        codexOrigin: CodexOrigin? = nil,
+        devinProcessId: Int? = nil,
+        hasAttachments: Bool? = nil,
+        lastAssistantMessage: String? = nil,
+        agentId: String? = nil,
+        agentType: String? = nil
+    ) {
+        self.provider = provider
+        self.sessionId = sessionId
+        self.transcriptPath = transcriptPath
+        self.cwd = cwd
+        self.event = event
+        self.tool = tool
+        self.toolInput = toolInput
+        self.toolUseId = toolUseId
+        self.userPrompt = userPrompt
+        self.permissionMode = permissionMode
+        self.permissionSuggestions = permissionSuggestions
+        self.interactive = interactive
+        self.claudeProcessId = claudeProcessId
+        self.claudeConfigDir = claudeConfigDir
+        self.herdrPaneId = herdrPaneId
+        self.terminal = terminal
+        self.codexProcessId = codexProcessId
+        self.codexOrigin = codexOrigin
+        self.devinProcessId = devinProcessId
+        self.hasAttachments = hasAttachments
+        self.lastAssistantMessage = lastAssistantMessage
+        self.agentId = agentId
+        self.agentType = agentType
+    }
+
     nonisolated init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
@@ -141,120 +191,6 @@ struct AgentHookEnvelope: Decodable, Sendable {
         lastAssistantMessage = (try? container.decodeIfPresent(String.self, forKey: .lastAssistantMessage)) ?? nil
         agentId = (try? container.decodeIfPresent(String.self, forKey: .agentId)) ?? nil
         agentType = (try? container.decodeIfPresent(String.self, forKey: .agentType)) ?? nil
-    }
-}
-
-extension HookEvent {
-    /// The `.sessionEnded` event raised when a tracked session's process or thread is gone.
-    static func syntheticEnd(for session: SessionData) -> HookEvent {
-        HookEvent(
-            provider: session.provider,
-            rawSessionId: session.rawSessionId,
-            transcriptPath: nil,
-            cwd: session.cwd,
-            event: .sessionEnded,
-            interactive: session.isInteractive,
-            codexProcessId: session.codexProcessId,
-            codexOrigin: session.codexOrigin
-        )
-    }
-}
-
-struct HookEvent: Sendable {
-    let provider: AgentProvider
-    let sessionKey: ProviderSessionKey
-    let transcriptPath: String?
-    let cwd: String
-    let event: NormalizedAgentEvent
-    /// False only for a failed PostToolUse (Codex transcripts); every other event is a success.
-    let toolSucceeded: Bool
-    let tool: String?
-    let toolInput: [String: AnyCodable]?
-    let toolUseId: String?
-    let userPrompt: String?
-    let userPromptHasAttachments: Bool
-    let userPromptImageAttachments: [UserPromptImageAttachment]
-    let userPromptHasOtherAttachments: Bool
-    let permissionMode: String?
-    let permissionSuggestions: [AnyCodable]?
-    let interactive: Bool?
-    let claudeProcessId: Int?
-    /// Raw `CLAUDE_CONFIG_DIR` the Claude session ran with; nil for the default account.
-    let claudeConfigDir: String?
-    let herdrPaneId: String?
-    let terminal: [String: String]?
-    let codexProcessId: Int?
-    let codexOrigin: CodexOrigin?
-    let devinProcessId: Int?
-    let lastAssistantMessage: String?
-    let agentId: String?
-    let agentType: String?
-    let interactionRequestId: String?
-
-    nonisolated var sessionId: String {
-        sessionKey.stableId
-    }
-
-    nonisolated var rawSessionId: String {
-        sessionKey.rawSessionId
-    }
-
-    nonisolated init(
-        provider: AgentProvider = .claude,
-        rawSessionId: String,
-        transcriptPath: String?,
-        cwd: String,
-        event: NormalizedAgentEvent,
-        toolSucceeded: Bool = true,
-        tool: String? = nil,
-        toolInput: [String: AnyCodable]? = nil,
-        toolUseId: String? = nil,
-        userPrompt: String? = nil,
-        userPromptHasAttachments: Bool = false,
-        userPromptImageAttachments: [UserPromptImageAttachment] = [],
-        userPromptHasOtherAttachments: Bool = false,
-        permissionMode: String? = nil,
-        permissionSuggestions: [AnyCodable]? = nil,
-        interactive: Bool? = nil,
-        claudeProcessId: Int? = nil,
-        claudeConfigDir: String? = nil,
-        herdrPaneId: String? = nil,
-        terminal: [String: String]? = nil,
-        codexProcessId: Int? = nil,
-        codexOrigin: CodexOrigin? = nil,
-        devinProcessId: Int? = nil,
-        lastAssistantMessage: String? = nil,
-        agentId: String? = nil,
-        agentType: String? = nil,
-        interactionRequestId: String? = nil
-    ) {
-        self.provider = provider
-        self.sessionKey = ProviderSessionKey(provider: provider, rawSessionId: rawSessionId)
-        self.transcriptPath = transcriptPath
-        self.cwd = cwd
-        self.event = event
-        self.toolSucceeded = toolSucceeded
-        self.tool = tool
-        self.toolInput = toolInput
-        self.toolUseId = toolUseId
-        self.userPrompt = userPrompt
-        self.userPromptHasAttachments = userPromptHasAttachments
-        self.userPromptImageAttachments = userPromptImageAttachments
-        self.userPromptHasOtherAttachments = userPromptHasOtherAttachments
-        self.permissionMode = permissionMode
-        self.permissionSuggestions = permissionSuggestions
-        self.interactive = interactive
-        self.claudeProcessId = claudeProcessId
-        self.claudeConfigDir = claudeConfigDir
-        self.herdrPaneId = herdrPaneId
-        self.terminal = terminal
-        self.codexProcessId = codexProcessId
-        self.codexOrigin = codexOrigin
-        self.devinProcessId = devinProcessId
-        self.lastAssistantMessage = lastAssistantMessage
-        self.agentId = agentId
-        self.agentType = agentType
-        self.interactionRequestId = interactionRequestId
     }
 }
 

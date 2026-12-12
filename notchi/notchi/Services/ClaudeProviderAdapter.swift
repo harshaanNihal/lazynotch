@@ -28,38 +28,36 @@ struct ClaudeProviderAdapter: AgentProviderAdapter {
         ConversationParser.configureClaudeProjectsRootPath(using: claudeConfig)
     }
 
-    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> HookEvent? {
+    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation? {
         guard let event = NormalizedAgentEvent.claudeEvent(named: envelope.event) else {
             return nil
         }
-        let prompt = UserPromptContentParser.parse(
+        var prompt = PromptRecord(UserPromptContentParser.parse(
             envelope.userPrompt,
             reportedHasAttachments: envelope.hasAttachments == true
-        )
+        ))
+        // Claude Code wraps pasted text in <pasted_content id="…"> tags.
+        prompt.text = prompt.text.map(SessionData.strippingPastedContentTags)
 
-        return HookEvent(
-            provider: provider,
-            rawSessionId: envelope.sessionId,
-            transcriptPath: envelope.transcriptPath,
-            cwd: envelope.cwd,
+        return .fromHook(
+            envelope,
             event: event,
+            context: ObservedContext(
+                cwd: envelope.cwd,
+                transcriptPath: envelope.transcriptPath,
+                reportedTranscriptPath: envelope.transcriptPath,
+                isInteractive: envelope.interactive,
+                processId: envelope.claudeProcessId,
+                claudeConfigDir: envelope.claudeConfigDir,
+                herdrPaneId: envelope.herdrPaneId,
+                terminal: envelope.terminal,
+                permissionMode: envelope.permissionMode
+            ),
             tool: envelope.tool,
-            toolInput: envelope.toolInput,
-            toolUseId: envelope.toolUseId,
-            userPrompt: prompt.text,
-            userPromptHasAttachments: prompt.hasAttachments,
-            userPromptImageAttachments: prompt.imageAttachments,
-            userPromptHasOtherAttachments: prompt.hasOtherAttachments,
-            permissionMode: envelope.permissionMode,
+            prompt: prompt,
             permissionSuggestions: envelope.permissionSuggestions,
-            interactive: envelope.interactive,
-            claudeProcessId: envelope.claudeProcessId,
-            claudeConfigDir: envelope.claudeConfigDir,
-            herdrPaneId: envelope.herdrPaneId,
-            terminal: envelope.terminal,
-            agentId: envelope.agentId,
-            agentType: envelope.agentType,
-            interactionRequestId: HookInteractionRequest.id(for: envelope)
+            requestId: HookInteractionRequest.id(for: envelope),
+            helperAgentId: envelope.agentId
         )
     }
 }

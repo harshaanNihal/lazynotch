@@ -5,7 +5,7 @@ nonisolated enum HookInteractionRequest {
     static let responseWaitTimeout: TimeInterval = 285
 
     // PermissionRequest events lack a tool_use_id, so this method may generate
-    // a fresh fallback id. Store the result on HookEvent instead of
+    // a fresh fallback id. Store the result on the observation instead of
     // recomputing it later.
     static func id(for envelope: AgentHookEnvelope) -> String? {
         guard envelope.provider == .claude,

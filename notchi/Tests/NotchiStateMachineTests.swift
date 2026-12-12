@@ -334,8 +334,14 @@ final class NotchiStateMachineTests: XCTestCase {
         XCTAssertNil(stateMachine.pendingSessionStartTimeForTesting(sessionKey: staleKey))
     }
 
+    /// What a transcript sync does with the events the parser found.
+    private func applyParsed(_ kinds: [AgentObservation.Kind], for sessionKey: ProviderSessionKey) {
+        for kind in kinds {
+            SessionStore.shared.apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: kind))
+        }
+    }
+
     func testApplyingParsedCodexSessionEventsRecordsBashActivity() {
-        let stateMachine = NotchiStateMachine.shared
         let session = SessionStore.shared.process(makeEvent(
             sessionId: "codex-events-\(UUID().uuidString)",
             provider: .codex,
@@ -343,23 +349,9 @@ final class NotchiStateMachineTests: XCTestCase {
             userPrompt: "hello"
         ))
 
-        stateMachine.applyParsedSessionEvents([
-            ParsedSessionEvent(
-                id: "tool-start",
-                event: .preToolUse,
-                toolSucceeded: true,
-                tool: "Bash",
-                toolInput: ["command": AnyCodable("pwd")],
-                toolUseId: "call-123"
-            ),
-            ParsedSessionEvent(
-                id: "tool-end",
-                event: .postToolUse,
-                toolSucceeded: true,
-                tool: "Bash",
-                toolInput: nil,
-                toolUseId: "call-123"
-            ),
+        applyParsed([
+            .toolStarted(ToolCall(id: "call-123", name: "Bash", input: ["command": AnyCodable("pwd")]), requestId: nil),
+            .toolFinished(ToolCall(id: "call-123", name: "Bash", input: nil), succeeded: true),
         ], for: session.sessionKey)
 
         XCTAssertEqual(session.recentEvents.count, 1)
@@ -369,7 +361,6 @@ final class NotchiStateMachineTests: XCTestCase {
     }
 
     func testApplyingFailedParsedCodexToolRecordsError() {
-        let stateMachine = NotchiStateMachine.shared
         let session = SessionStore.shared.process(makeEvent(
             sessionId: "codex-fail-\(UUID().uuidString)",
             provider: .codex,
@@ -377,9 +368,9 @@ final class NotchiStateMachineTests: XCTestCase {
             userPrompt: "hello"
         ))
 
-        stateMachine.applyParsedSessionEvents([
-            ParsedSessionEvent(id: "s", event: .preToolUse, toolSucceeded: true, tool: "Bash", toolInput: nil, toolUseId: "c1"),
-            ParsedSessionEvent(id: "e", event: .postToolUse, toolSucceeded: false, tool: "Bash", toolInput: nil, toolUseId: "c1"),
+        applyParsed([
+            .toolStarted(ToolCall(id: "c1", name: "Bash", input: nil), requestId: nil),
+            .toolFinished(ToolCall(id: "c1", name: "Bash", input: nil), succeeded: false),
         ], for: session.sessionKey)
 
         XCTAssertEqual(session.recentEvents.first?.status, .error)
@@ -415,7 +406,7 @@ final class NotchiStateMachineTests: XCTestCase {
         let sessionId = "claude-exit-\(UUID().uuidString)"
         let sessionKey = ProviderSessionKey(provider: .claude, rawSessionId: sessionId)
 
-        stateMachine.handleEvent(HookEvent(
+        stateMachine.handleEvent(hookObservation(
             rawSessionId: sessionId,
             transcriptPath: nil,
             cwd: "/tmp",
@@ -438,7 +429,7 @@ final class NotchiStateMachineTests: XCTestCase {
         let sessionId = "devin-exit-\(UUID().uuidString)"
         let sessionKey = ProviderSessionKey(provider: .devin, rawSessionId: sessionId)
 
-        stateMachine.handleEvent(HookEvent(
+        stateMachine.handleEvent(hookObservation(
             provider: .devin,
             rawSessionId: sessionId,
             transcriptPath: nil,
@@ -941,8 +932,8 @@ final class NotchiStateMachineTests: XCTestCase {
         codexProcessId: Int? = nil,
         codexOrigin: CodexOrigin? = nil,
         lastAssistantMessage: String? = nil
-    ) -> HookEvent {
-        HookEvent(
+    ) -> AgentObservation {
+        hookObservation(
             provider: provider,
             rawSessionId: sessionId,
             transcriptPath: transcriptPath,
@@ -978,7 +969,7 @@ final class NotchiStateMachineTests: XCTestCase {
 
     private func startClaudeSession(pid: Int) -> ProviderSessionKey {
         let sessionId = "pid-reuse-\(UUID().uuidString)"
-        NotchiStateMachine.shared.handleEvent(HookEvent(
+        NotchiStateMachine.shared.handleEvent(hookObservation(
             rawSessionId: sessionId,
             transcriptPath: nil,
             cwd: "/tmp",
