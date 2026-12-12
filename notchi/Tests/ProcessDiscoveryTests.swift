@@ -143,6 +143,58 @@ final class ProcessDiscoveryTests: XCTestCase {
         XCTAssertEqual(entries[2].comm, "/Applications/Visual Studio Code.app/Contents/MacOS/Electron")
     }
 
+    func testTtylessClaudeIsAcceptedOnlyUnderOrcaLauncher() {
+        // Real shape: Orca runs its chat `claude` (37207) under orca-provider-exec (37205), with no tty.
+        let psOutput = """
+          37205     1 ??       /Applications/Orca.app/Contents/MacOS/orca-provider-exec
+          37207 37205 ??       /Users/you/.local/bin/claude
+          40001     1 ??       /usr/local/bin/node
+          40002 40001 ??       /Users/you/.local/bin/claude
+          40003 37205 ??       /opt/homebrew/bin/codex
+          40004     1 ??       /Users/you/.local/bin/claude
+          40005     1 ttys002  /Users/you/.local/bin/claude
+        """
+        let entries = ProcessDiscoveryService.parseProcessList(psOutput)
+        let commByPid = Dictionary(uniqueKeysWithValues: entries.map { ($0.pid, $0.comm) })
+        func accepted(_ pid: pid_t) -> Bool {
+            let entry = entries.first { $0.pid == pid }!
+            return ProcessDiscoveryService.hasAgentTty(entry, parentComm: commByPid[entry.ppid])
+        }
+
+        XCTAssertTrue(accepted(37207), "Orca-hosted tty-less claude is discovered")
+        XCTAssertFalse(accepted(40002), "tty-less claude under node stays ignored")
+        XCTAssertFalse(accepted(40003), "tty-less codex under Orca stays ignored")
+        XCTAssertFalse(accepted(40004), "tty-less claude under launchd stays ignored")
+        XCTAssertTrue(accepted(40005), "claude with a tty is unchanged")
+    }
+
+    func testOrcaHostedClaudeIsClaimedByHookedSessionNotDuplicated() {
+        let orcaClaude = DiscoveredAgent(
+            pid: 37207,
+            name: "claude",
+            cwd: "/Users/you/workspace/repo",
+            mood: .idle,
+            ancestors: [37205]
+        )
+        func processes(hooked: [AgentRoster.HookedClaim]) -> [pid_t] {
+            AgentRoster.claim(
+                hooked: hooked,
+                herdr: [],
+                herdrActivity: { _ in nil },
+                discovered: [orcaClaude],
+                hookedKinds: HerdrService.hookedKinds,
+                livePids: [37205, 37207]
+            ).processes.map(\.pid)
+        }
+        let cwd = "/Users/you/workspace/repo"
+
+        XCTAssertEqual(processes(hooked: []), [37207], "no hooked session: the Orca chat is shown")
+        XCTAssertEqual(processes(hooked: [.init(provider: .claude, cwd: cwd, pid: 37207, herdrPaneId: nil)]), [],
+                       "hooked session with the same pid claims it")
+        XCTAssertEqual(processes(hooked: [.init(provider: .claude, cwd: cwd, pid: nil, herdrPaneId: nil)]), [],
+                       "hooked session without a pid claims it by folder")
+    }
+
     private func makeSyntheticProcArgs2(execPath: String, args: [String], env: [String]) -> Data {
         var data = Data()
         var argc = Int32(args.count).littleEndian
