@@ -202,7 +202,7 @@ enum SessionReducer {
         switch kind {
         case .promptSubmitted(let record):
             if record.text != nil || record.hasAttachments {
-                next.recordUserPrompt(record, provider: provider, now: now)
+                next.recordUserPrompt(record, now: now)
             }
             next.clearRecentEvents()
             next.clearAssistantMessages()

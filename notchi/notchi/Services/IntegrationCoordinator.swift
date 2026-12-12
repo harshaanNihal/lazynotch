@@ -17,7 +17,7 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
         label: "com.ruban.notchi.integration.delivery",
         qos: .userInitiated
     )
-    private var eventContinuation: AsyncStream<HookEvent>.Continuation?
+    private var eventContinuation: AsyncStream<AgentObservation>.Continuation?
     private var eventDeliveryTask: Task<Void, Never>?
 
     private let hooksEnabledPreference: @Sendable (AgentProvider) -> Bool
@@ -95,25 +95,25 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
         AgentProvider.allCases.contains { isInstalled(for: $0) }
     }
 
-    func start(onEvent: @escaping @MainActor (HookEvent) -> Void) {
+    func start(onEvent: @escaping @MainActor (AgentObservation) -> Void) {
         startEventDeliveryIfNeeded(onEvent: onEvent)
 
         eventSource.start { [weak self] envelope, releaseTurn in
             guard let self else { return nil }
-            guard let event = self.normalize(envelope) else {
+            guard let observation = self.normalize(envelope) else {
                 integrationLogger.warning(
                     "Dropped unsupported \(envelope.provider.rawValue, privacy: .public) hook event: \(envelope.event, privacy: .public)"
                 )
                 return nil
             }
 
-            if let requestId = event.interactionRequestId {
+            if let requestId = observation.kind.interactionRequestId {
                 HookInteractionResponseBroker.shared.registerRequest(requestId)
             }
-            self.enqueue(event)
+            self.enqueue(observation)
             // Queued in accept order; later events must not wait out this one's permission prompt.
             releaseTurn()
-            guard let requestId = event.interactionRequestId else { return nil }
+            guard let requestId = observation.kind.interactionRequestId else { return nil }
             let response = HookInteractionResponseBroker.shared.waitForResponse(
                 requestId: requestId,
                 timeout: HookInteractionRequest.responseWaitTimeout
@@ -131,33 +131,33 @@ nonisolated final class IntegrationCoordinator: @unchecked Sendable {
         stopEventDelivery()
     }
 
-    private func normalize(_ envelope: AgentHookEnvelope) -> HookEvent? {
+    private func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation? {
         adaptersByProvider[envelope.provider]?.normalize(envelope)
     }
 
-    private func startEventDeliveryIfNeeded(onEvent: @escaping @MainActor (HookEvent) -> Void) {
+    private func startEventDeliveryIfNeeded(onEvent: @escaping @MainActor (AgentObservation) -> Void) {
         eventDeliveryQueue.sync {
             precondition(
                 eventDeliveryTask == nil,
                 "IntegrationCoordinator.start() called twice without stop()"
             )
 
-            let eventStreamComponents = AsyncStream.makeStream(of: HookEvent.self)
+            let eventStreamComponents = AsyncStream.makeStream(of: AgentObservation.self)
             let eventStream = eventStreamComponents.stream
             eventContinuation = eventStreamComponents.continuation
             eventDeliveryTask = Task { [eventStream] in
-                for await event in eventStream {
+                for await observation in eventStream {
                     await MainActor.run {
-                        onEvent(event)
+                        onEvent(observation)
                     }
                 }
             }
         }
     }
 
-    private func enqueue(_ event: HookEvent) {
+    private func enqueue(_ observation: AgentObservation) {
         eventDeliveryQueue.async {
-            self.eventContinuation?.yield(event)
+            self.eventContinuation?.yield(observation)
         }
     }
 

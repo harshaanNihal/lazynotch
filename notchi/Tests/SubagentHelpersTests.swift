@@ -276,9 +276,34 @@ final class SubagentHelpersTests: XCTestCase {
 
         let event = ClaudeProviderAdapter().normalize(envelope)
 
-        XCTAssertEqual(event?.event, .subagentStarted)
-        XCTAssertEqual(event?.agentId, "a123")
-        XCTAssertEqual(event?.agentType, "Explore")
+        XCTAssertEqual(event?.hookEvent, .subagentStarted)
+        guard case .helperStarted(let id)? = event?.kind else { return XCTFail("expected helperStarted, got \(String(describing: event?.kind))") }
+        XCTAssertEqual(id, "a123")
+    }
+
+    func testClaudeToolEventsWithAnAgentIdBecomeHelperActivity() throws {
+        for event in [NormalizedAgentEvent.preToolUse, .postToolUse] {
+            let observation = hookObservation(
+                rawSessionId: "helper-tools", transcriptPath: nil, cwd: "/tmp",
+                event: event, tool: "Read", agentId: "a123"
+            )
+            guard case .helperActive(let id) = observation.kind else { return XCTFail("\(event) should be helper activity") }
+            XCTAssertEqual(id, "a123")
+        }
+    }
+
+    func testClaudeStopPromptAndStartWithAnAgentIdKeepTheirMeaning() {
+        let stop = hookObservation(rawSessionId: "helper-keep", transcriptPath: nil, cwd: "/tmp", event: .stop, agentId: "a123")
+        let prompt = hookObservation(
+            rawSessionId: "helper-keep", transcriptPath: nil, cwd: "/tmp",
+            event: .userPromptSubmitted, userPrompt: "hi", agentId: "a123"
+        )
+        let start = hookObservation(rawSessionId: "helper-keep", transcriptPath: nil, cwd: "/tmp", event: .sessionStarted, agentId: "a123")
+
+        XCTAssertEqual(stop.hookEvent, .stop)
+        XCTAssertEqual(prompt.hookEvent, .userPromptSubmitted)
+        XCTAssertEqual(prompt.userPrompt, "hi")
+        XCTAssertEqual(start.hookEvent, .sessionStarted)
     }
 
     func testMalformedAgentIdAndTypeStillDecodeEnvelope() throws {
@@ -342,8 +367,8 @@ final class SubagentHelpersTests: XCTestCase {
         toolInput: [String: AnyCodable]? = nil,
         agentId: String? = nil,
         agentType: String? = nil
-    ) -> HookEvent {
-        HookEvent(
+    ) -> AgentObservation {
+        hookObservation(
             provider: .claude,
             rawSessionId: sessionId,
             transcriptPath: nil,

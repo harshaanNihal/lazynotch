@@ -38,33 +38,30 @@ struct DevinProviderAdapter: AgentProviderAdapter {
 
     nonisolated func configureForLaunch() {}
 
-    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> HookEvent? {
+    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation? {
         guard let event = NormalizedAgentEvent.devinEvent(named: envelope.event) else {
             return nil
         }
 
-        let prompt = UserPromptContentParser.parse(
+        let prompt = PromptRecord(UserPromptContentParser.parse(
             envelope.userPrompt,
             reportedHasAttachments: envelope.hasAttachments == true
-        )
+        ))
 
-        return HookEvent(
-            provider: provider,
-            rawSessionId: envelope.sessionId,
-            transcriptPath: nil,
-            cwd: envelope.cwd,
+        return .fromHook(
+            envelope,
             event: event,
+            context: ObservedContext(
+                cwd: envelope.cwd,
+                transcriptPath: nil,
+                reportedTranscriptPath: nil,
+                isInteractive: envelope.interactive,
+                processId: envelope.devinProcessId,
+                herdrPaneId: envelope.herdrPaneId,
+                terminal: envelope.terminal
+            ),
             tool: envelope.tool.map { Self.notchiToolNamesByDevinToolName[$0] ?? $0 },
-            toolInput: envelope.toolInput,
-            toolUseId: envelope.toolUseId,
-            userPrompt: prompt.text,
-            userPromptHasAttachments: prompt.hasAttachments,
-            userPromptImageAttachments: prompt.imageAttachments,
-            userPromptHasOtherAttachments: prompt.hasOtherAttachments,
-            interactive: envelope.interactive,
-            herdrPaneId: envelope.herdrPaneId,
-            terminal: envelope.terminal,
-            devinProcessId: envelope.devinProcessId,
+            prompt: prompt,
             lastAssistantMessage: envelope.lastAssistantMessage
         )
     }

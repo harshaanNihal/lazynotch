@@ -31,7 +31,7 @@ struct CodexProviderAdapter: AgentProviderAdapter {
 
     nonisolated func configureForLaunch() {}
 
-    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> HookEvent? {
+    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation? {
         guard let event = NormalizedAgentEvent.codexEvent(named: envelope.event) else {
             return nil
         }
@@ -40,31 +40,28 @@ struct CodexProviderAdapter: AgentProviderAdapter {
             return nil
         }
 
-        let prompt = UserPromptContentParser.parse(
+        let prompt = PromptRecord(UserPromptContentParser.parse(
             envelope.userPrompt,
             reportedHasAttachments: envelope.hasAttachments == true,
             supportsFilesPreamble: true
-        )
+        ))
 
-        return HookEvent(
-            provider: provider,
-            rawSessionId: envelope.sessionId,
-            transcriptPath: envelope.transcriptPath,
-            cwd: envelope.cwd,
+        return .fromHook(
+            envelope,
             event: event,
+            context: ObservedContext(
+                cwd: envelope.cwd,
+                transcriptPath: envelope.transcriptPath,
+                reportedTranscriptPath: envelope.transcriptPath,
+                isInteractive: envelope.interactive ?? true,
+                processId: envelope.codexProcessId,
+                codexOrigin: envelope.codexOrigin,
+                herdrPaneId: envelope.herdrPaneId,
+                terminal: envelope.terminal,
+                permissionMode: envelope.permissionMode
+            ),
             tool: envelope.tool,
-            toolInput: envelope.toolInput,
-            toolUseId: envelope.toolUseId,
-            userPrompt: prompt.text,
-            userPromptHasAttachments: prompt.hasAttachments,
-            userPromptImageAttachments: prompt.imageAttachments,
-            userPromptHasOtherAttachments: prompt.hasOtherAttachments,
-            permissionMode: envelope.permissionMode,
-            interactive: envelope.interactive ?? true,
-            herdrPaneId: envelope.herdrPaneId,
-            terminal: envelope.terminal,
-            codexProcessId: envelope.codexProcessId,
-            codexOrigin: envelope.codexOrigin
+            prompt: prompt
         )
     }
 

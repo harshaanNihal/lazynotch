@@ -30,7 +30,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         nonisolated func isInstalled() -> Bool { installed }
         nonisolated var hookScriptURL: URL { URL(fileURLWithPath: "/dev/null") }
         nonisolated func configureForLaunch() {}
-        nonisolated func normalize(_ envelope: AgentHookEnvelope) -> HookEvent? { nil }
+        nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation? { nil }
     }
 
     private nonisolated final class HooksPreferenceRecorder: @unchecked Sendable {
@@ -84,7 +84,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         XCTAssertEqual(deliveredPrompts, ["one", "two", "three"])
     }
 
-    func testClaudeAdapterNormalizesEnvelopeIntoHookEvent() throws {
+    func testClaudeAdapterNormalizesEnvelopeIntoObservation() throws {
         let data = try JSONSerialization.data(withJSONObject: [
             "session_id": "claude-session",
             "cwd": "/tmp",
@@ -97,9 +97,37 @@ final class AgentProviderAdapterTests: XCTestCase {
         let event = ClaudeProviderAdapter().normalize(envelope)
 
         XCTAssertEqual(event?.provider, .claude)
-        XCTAssertEqual(event?.event, .sessionStarted)
+        XCTAssertEqual(event?.hookEvent, .sessionStarted)
         XCTAssertEqual(event?.sessionId, "claude:claude-session")
-        XCTAssertEqual(event?.claudeProcessId, 12345)
+        XCTAssertEqual(event?.processId, 12345)
+    }
+
+    func testClaudeAdapterUnwrapsPastedContentTags() {
+        let envelope = AgentHookEnvelope(
+            sessionId: "claude-pasted", cwd: "/tmp", event: "UserPromptSubmit",
+            userPrompt: "look at this <pasted_content id=\"c32b\">\nfix the bubble\n</pasted_content id=\"c32b\"> please"
+        )
+
+        XCTAssertEqual(ClaudeProviderAdapter().normalize(envelope)?.userPrompt, "look at this fix the bubble please")
+    }
+
+    func testClaudeAdapterKeepsAPromptThatOnlyMentionsTheTagName() {
+        let prompt = "what does <pasted_content> mean in <b>this</b> file?"
+        let envelope = AgentHookEnvelope(sessionId: "claude-plain", cwd: "/tmp", event: "UserPromptSubmit", userPrompt: prompt)
+
+        XCTAssertEqual(ClaudeProviderAdapter().normalize(envelope)?.userPrompt, prompt)
+    }
+
+    func testCodexAdapterLeavesPastedContentTagsVerbatim() {
+        CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests()
+        defer { CodexProviderAdapter.resetTranscriptBackedSessionTrackingForTests() }
+        let prompt = "why does <pasted_content id=\"x\">text</pasted_content id=\"x\"> show up?"
+        let envelope = AgentHookEnvelope(
+            provider: .codex, sessionId: "codex-pasted", transcriptPath: "/tmp/rollout.jsonl", cwd: "/tmp",
+            event: "UserPromptSubmit", userPrompt: prompt
+        )
+
+        XCTAssertEqual(CodexProviderAdapter().normalize(envelope)?.userPrompt, prompt)
     }
 
     func testClaudeAdapterLeavesCodexStylePreambleIntact() throws {
@@ -123,7 +151,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         XCTAssertEqual(event?.userPromptHasAttachments, false)
     }
 
-    func testCodexAdapterNormalizesSupportedEnvelopeIntoHookEvent() throws {
+    func testCodexAdapterNormalizesSupportedEnvelopeIntoObservation() throws {
         let data = try JSONSerialization.data(withJSONObject: [
             "provider": "codex",
             "session_id": "codex-session",
@@ -140,10 +168,10 @@ final class AgentProviderAdapterTests: XCTestCase {
         let event = CodexProviderAdapter().normalize(envelope)
 
         XCTAssertEqual(event?.provider, .codex)
-        XCTAssertEqual(event?.event, .userPromptSubmitted)
+        XCTAssertEqual(event?.hookEvent, .userPromptSubmitted)
         XCTAssertEqual(event?.userPrompt, "hello")
         XCTAssertEqual(event?.sessionId, "codex:codex-session")
-        XCTAssertEqual(event?.codexProcessId, 12345)
+        XCTAssertEqual(event?.processId, 12345)
         XCTAssertEqual(event?.codexOrigin, .cli)
     }
 
@@ -322,7 +350,7 @@ final class AgentProviderAdapterTests: XCTestCase {
             "user_prompt": "hello",
         ])
         let promptEnvelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: promptData)
-        XCTAssertEqual(adapter.normalize(promptEnvelope)?.event, .userPromptSubmitted)
+        XCTAssertEqual(adapter.normalize(promptEnvelope)?.hookEvent, .userPromptSubmitted)
 
         let stopData = try JSONSerialization.data(withJSONObject: [
             "provider": "codex",
@@ -333,7 +361,7 @@ final class AgentProviderAdapterTests: XCTestCase {
             "transcript_path": NSNull(),
         ])
         let stopEnvelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: stopData)
-        XCTAssertEqual(adapter.normalize(stopEnvelope)?.event, .stop)
+        XCTAssertEqual(adapter.normalize(stopEnvelope)?.hookEvent, .stop)
     }
 
     func testCodexAdapterClearsTrackingOnStopWithTranscriptPath() throws {
@@ -353,7 +381,7 @@ final class AgentProviderAdapterTests: XCTestCase {
             "user_prompt": "hello",
         ])
         let promptEnvelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: promptData)
-        XCTAssertEqual(adapter.normalize(promptEnvelope)?.event, .userPromptSubmitted)
+        XCTAssertEqual(adapter.normalize(promptEnvelope)?.hookEvent, .userPromptSubmitted)
 
         let stopData = try JSONSerialization.data(withJSONObject: [
             "provider": "codex",
@@ -364,7 +392,7 @@ final class AgentProviderAdapterTests: XCTestCase {
             "transcript_path": "/tmp/codex-rollout.jsonl",
         ])
         let stopEnvelope = try JSONDecoder().decode(AgentHookEnvelope.self, from: stopData)
-        XCTAssertEqual(adapter.normalize(stopEnvelope)?.event, .stop)
+        XCTAssertEqual(adapter.normalize(stopEnvelope)?.hookEvent, .stop)
 
         let strayData = try JSONSerialization.data(withJSONObject: [
             "provider": "codex",
@@ -499,7 +527,7 @@ final class AgentProviderAdapterTests: XCTestCase {
         wait(for: [uninstallExpectation], timeout: 1)
     }
 
-    func testDevinAdapterNormalizesPromptEnvelopeIntoHookEvent() throws {
+    func testDevinAdapterNormalizesPromptEnvelopeIntoObservation() throws {
         let envelope = try devinEnvelope([
             "event": "UserPromptSubmit",
             "status": "processing",
@@ -510,11 +538,11 @@ final class AgentProviderAdapterTests: XCTestCase {
         let event = DevinProviderAdapter().normalize(envelope)
 
         XCTAssertEqual(event?.provider, .devin)
-        XCTAssertEqual(event?.event, .userPromptSubmitted)
+        XCTAssertEqual(event?.hookEvent, .userPromptSubmitted)
         XCTAssertEqual(event?.sessionId, "devin:opposite-beechnut")
         XCTAssertEqual(event?.cwd, "/Users/me/devin-project")
         XCTAssertEqual(event?.userPrompt, "hey my friend!")
-        XCTAssertEqual(event?.devinProcessId, 4321)
+        XCTAssertEqual(event?.processId, 4321)
         XCTAssertNil(event?.transcriptPath)
     }
 
@@ -554,7 +582,7 @@ final class AgentProviderAdapterTests: XCTestCase {
 
         let event = DevinProviderAdapter().normalize(envelope)
 
-        XCTAssertEqual(event?.event, .stop)
+        XCTAssertEqual(event?.hookEvent, .stop)
         XCTAssertEqual(event?.lastAssistantMessage, reply)
     }
 

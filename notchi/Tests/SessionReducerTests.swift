@@ -117,12 +117,6 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertFalse(effects.contains { if case .watchTranscript = $0 { true } else { false } })
     }
 
-    func testClaudePromptHasPastedContentTagsStripped() {
-        let (next, _) = reduce(fresh(), hook(.promptSubmitted(PromptRecord(text: #"see <pasted_content id="1">abc</pasted_content id="1"> ok"#))))
-
-        XCTAssertEqual(next.lastUserPrompt, "see abc ok")
-    }
-
     func testLocalSlashCommandIdlesTheTaskButLeavesTheTurnProcessing() {
         // Quirk kept: the busy table marks the prompt busy, then the slash command only idles the task.
         let (next, effects) = reduce(working(), hook(.promptSubmitted(PromptRecord(text: "/clear"))))

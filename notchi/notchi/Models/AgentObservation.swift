@@ -29,6 +29,14 @@ struct AgentObservation {
         case interactionExpired(requestId: String)      // the hook stopped waiting
         case dismissed                                  // user dismissal or sleep retirement; keeps the transcript position
 
+        /// The id the permission broker waits on, for the kinds a hook can hold open.
+        nonisolated var interactionRequestId: String? {
+            switch self {
+            case .permissionRequested(_, _, let requestId), .toolStarted(_, let requestId): requestId
+            default: nil
+            }
+        }
+
         var isEnded: Bool {
             if case .ended = self { true } else { false }
         }
@@ -91,6 +99,84 @@ struct PromptRecord {
     var hasAttachments = false
     var imageAttachments: [UserPromptImageAttachment] = []
     var hasOtherAttachments = false
+
+    nonisolated init(
+        text: String? = nil,
+        hasAttachments: Bool = false,
+        imageAttachments: [UserPromptImageAttachment] = [],
+        hasOtherAttachments: Bool = false
+    ) {
+        self.text = text
+        self.hasAttachments = hasAttachments
+        self.imageAttachments = imageAttachments
+        self.hasOtherAttachments = hasOtherAttachments
+    }
+
+    nonisolated init(_ content: UserPromptContent) {
+        self.init(
+            text: content.text,
+            hasAttachments: content.hasAttachments,
+            imageAttachments: content.imageAttachments,
+            hasOtherAttachments: content.hasOtherAttachments
+        )
+    }
 }
 
 enum UsageTrigger: Equatable { case sessionStarted, promptSubmitted, turnEnded, lastSessionEnded }
+
+extension AgentObservation {
+    /// What the three hook adapters share: the hook's event name and fields become one observation.
+    /// Ids and timestamps are made here, at the boundary, so the reducer stays pure.
+    /// `helperAgentId` is the envelope's `agent_id` where the provider has helpers (Claude), else nil.
+    nonisolated static func fromHook(
+        _ envelope: AgentHookEnvelope,
+        event: NormalizedAgentEvent,
+        context: ObservedContext,
+        tool: String?,
+        prompt: PromptRecord,
+        permissionSuggestions: [AnyCodable]? = nil,
+        requestId: String? = nil,
+        helperAgentId: String? = nil,
+        lastAssistantMessage: String? = nil,
+        now: Date = Date()
+    ) -> AgentObservation {
+        let sessionKey = ProviderSessionKey(provider: envelope.provider, rawSessionId: envelope.sessionId)
+        let helperId = [helperAgentId, envelope.toolUseId].lazy.compactMap { $0 }.first { !$0.isEmpty }
+        let call = ToolCall(id: envelope.toolUseId, name: tool, input: envelope.toolInput)
+
+        // Helper tool calls carry the parent's session id; they only prove the helper is alive.
+        // Other events with an agent_id (Stop, a prompt, SessionStart) keep their normal meaning.
+        if let helperAgentId, !helperAgentId.isEmpty, event == .preToolUse || event == .postToolUse {
+            return AgentObservation(sessionKey: sessionKey, context: context, kind: .helperActive(id: helperAgentId))
+        }
+
+        let kind: Kind = switch event {
+        case .userPromptSubmitted:
+            .promptSubmitted(prompt)
+        case .sessionStarted:
+            .sessionStarted
+        case .preToolUse:
+            .toolStarted(call, requestId: nil)
+        case .postToolUse:
+            .toolFinished(call, succeeded: true)
+        case .permissionRequest:
+            .permissionRequested(call, suggestions: permissionSuggestions, requestId: requestId)
+        case .preCompact:
+            .compacting
+        case .stop:
+            .turnEnded(reply: reply(lastAssistantMessage, now: now))
+        case .subagentStarted:
+            .helperStarted(id: helperId ?? "\(SessionLifecycle.anonymousHelperPrefix)\(UUID().uuidString)")
+        case .subagentStop:
+            .helperStopped(id: helperId)
+        case .sessionEnded:
+            .ended
+        }
+        return AgentObservation(sessionKey: sessionKey, context: context, kind: kind)
+    }
+
+    private nonisolated static func reply(_ text: String?, now: Date) -> AssistantMessage? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return AssistantMessage(id: UUID().uuidString, text: text, timestamp: now)
+    }
+}

@@ -216,10 +216,10 @@ final class SessionStore {
         return result
     }
 
-    /// The hook-event entry the existing store tests use: no runner, and a first SessionStart creates the session.
+    /// The entry the store tests use: no runner, and a first SessionStart creates the session.
     @discardableResult
-    func process(_ event: HookEvent) -> SessionData {
-        let result = apply(event.observation(), startsPending: false, runEffects: false)
+    func process(_ observation: AgentObservation) -> SessionData {
+        let result = apply(observation, startsPending: false, runEffects: false)
         guard let session = result.session else { preconditionFailure("process always creates the session") }
         return session
     }
@@ -411,7 +411,7 @@ final class SessionStore {
             guard let prompt = ClaudeLastPromptReader.lastPrompt(transcriptPath: transcriptPath) else { return }
             await MainActor.run {
                 guard self.sessions[sessionKey] === session else { return }
-                self.updateLifecycle(of: session) { $0.backfillUserPrompt(prompt, provider: session.provider) }
+                self.updateLifecycle(of: session) { $0.backfillUserPrompt(prompt) }
             }
         }
     }

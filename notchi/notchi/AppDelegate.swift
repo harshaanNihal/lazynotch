@@ -143,9 +143,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await MainActor.run {
                 NotificationCenter.default.post(name: .notchiLaunchHookInstallDidFinish, object: nil)
             }
-            integrationCoordinator.start { event in
-                HookHealthService.shared.noteEvent(from: event.provider)
-                NotchiStateMachine.shared.handleEvent(event)
+            integrationCoordinator.start { observation in
+                HookHealthService.shared.noteEvent(from: observation.sessionKey.provider)
+                NotchiStateMachine.shared.handleEvent(observation)
             }
             await ClaudeUsageService.shared.startPolling()
             // Builds the account list after the hooks install, which also starts each other account's usage.

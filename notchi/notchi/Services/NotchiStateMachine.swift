@@ -48,7 +48,7 @@ final class NotchiStateMachine {
 
     var dependencies = Dependencies.live
     /// Read-only: Setup's "Send a test" watches for its own event here. It never alters the event.
-    @ObservationIgnored var onEventArrived: ((HookEvent) -> Void)?
+    @ObservationIgnored var onObservation: ((AgentObservation) -> Void)?
 
     private static let syncDebounce: Duration = .milliseconds(100)
     private static let processMonitorInterval: Duration = .seconds(2)
@@ -67,11 +67,10 @@ final class NotchiStateMachine {
         }
     }
 
-    func handleEvent(_ event: HookEvent) {
-        onEventArrived?(event)
+    func handleEvent(_ observation: AgentObservation) {
+        onObservation?(observation)
         startSleepRetirementTimerIfNeeded()
 
-        let observation = event.observation()
         let sessionKey = observation.sessionKey
         let result = sessionStore.apply(observation, runEffects: false)
         guard let session = result.session else {
@@ -95,12 +94,6 @@ final class NotchiStateMachine {
 
         run(result.effects, session: session, observation: observation)
 
-        // Quirk kept until A3: helper events only prove the helper is alive, but the runner has always still synced
-        // the transcript after a helper's tool call.
-        if case .helperActive = observation.kind, event.event == .postToolUse,
-           let transcriptPath = observation.context?.transcriptPath {
-            scheduleFileSync(sessionKey: sessionKey, transcriptPath: transcriptPath)
-        }
         if !ended { armSleepTimer(sessionKey) }
     }
 
@@ -207,7 +200,9 @@ final class NotchiStateMachine {
                 transcriptPath: transcriptPath
             )
 
-            applyParsedSessionEvents(result.events, for: sessionKey)
+            for kind in result.events {
+                sessionStore.apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: kind))
+            }
             applyReplyUsage(result, for: sessionKey)
 
             reconcileFileSyncResult(
@@ -244,14 +239,6 @@ final class NotchiStateMachine {
                 transcriptPath: transcriptPath
             )
             applyReplyUsage(marked, for: sessionKey)
-        }
-    }
-
-    func applyParsedSessionEvents(_ events: [ParsedSessionEvent], for sessionKey: ProviderSessionKey) {
-        for event in events {
-            if let observation = event.observation(for: sessionKey) {
-                sessionStore.apply(observation)
-            }
         }
     }
 

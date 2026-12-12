@@ -38,7 +38,7 @@ final class SessionStoreTests: XCTestCase {
             .write(to: transcript, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: transcript) }
         let sessionId = "backfill-revive-\(UUID().uuidString)"
-        func tool() -> HookEvent {
+        func tool() -> AgentObservation {
             makeEvent(sessionId: sessionId, transcriptPath: transcript.path, event: .preToolUse, tool: "Read")
         }
 
@@ -913,7 +913,7 @@ final class SessionStoreTests: XCTestCase {
         )
     }
 
-    private func permissionEvent(sessionId: String, requestId: String? = nil) -> HookEvent {
+    private func permissionEvent(sessionId: String, requestId: String? = nil) -> AgentObservation {
         makeEvent(
             sessionId: sessionId,
             event: .permissionRequest,
@@ -939,7 +939,7 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertFalse(waiting.pendingQuestions.isEmpty)
 
         let afterWait = store.apply(
-            makeEvent(sessionId: waitingId, event: .postToolUse, tool: "Bash", toolUseId: "tool-bash").observation(),
+            makeEvent(sessionId: waitingId, event: .postToolUse, tool: "Bash", toolUseId: "tool-bash"),
             runEffects: false
         )
         XCTAssertEqual(waiting.task, .working)
@@ -2515,8 +2515,8 @@ final class SessionStoreTests: XCTestCase {
         claudeProcessId: Int? = nil,
         claudeConfigDir: String? = nil,
         codexProcessId: Int? = nil
-    ) -> HookEvent {
-        HookEvent(
+    ) -> AgentObservation {
+        hookObservation(
             provider: provider,
             rawSessionId: sessionId,
             transcriptPath: transcriptPath,

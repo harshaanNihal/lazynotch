@@ -181,13 +181,13 @@ final class ConversationParserTests: XCTestCase {
         await parser.resetState(for: sessionKey)
 
         XCTAssertEqual(result.events.count, 2)
-        XCTAssertEqual(result.events.first?.event, .preToolUse)
-        XCTAssertEqual(result.events.first?.tool, "Bash")
-        XCTAssertEqual(result.events.first?.toolUseId, "call-123")
-        XCTAssertEqual(result.events.first?.toolInput?["command"]?.value as? String, "pwd")
-        XCTAssertEqual(result.events.last?.event, .postToolUse)
+        XCTAssertEqual(result.events.first?.hookEvent, .preToolUse)
+        XCTAssertEqual(result.events.first?.toolCall?.name, "Bash")
+        XCTAssertEqual(result.events.first?.toolCall?.id, "call-123")
+        XCTAssertEqual(result.events.first?.toolCall?.input?["command"]?.value as? String, "pwd")
+        XCTAssertEqual(result.events.last?.hookEvent, .postToolUse)
         XCTAssertEqual(result.events.last?.toolSucceeded, true)
-        XCTAssertEqual(result.events.last?.toolUseId, "call-123")
+        XCTAssertEqual(result.events.last?.toolCall?.id, "call-123")
     }
 
     func testParseIncrementalEmitsPermissionRequestForApprovalGatedCodexCommand() async throws {
@@ -207,16 +207,15 @@ final class ConversationParserTests: XCTestCase {
         await parser.resetState(for: sessionKey)
 
         XCTAssertEqual(result.events.count, 3)
-        XCTAssertEqual(result.events[0].event, .preToolUse)
-        XCTAssertEqual(result.events[0].toolInput?["command"]?.value as? String, "rm /tmp/notchi-permission-test.txt")
-        XCTAssertEqual(result.events[1].event, .permissionRequest)
-        XCTAssertTrue(result.events[1].toolSucceeded)
-        XCTAssertEqual(result.events[1].tool, "Bash")
-        XCTAssertEqual(result.events[1].toolUseId, "call-approval")
-        XCTAssertEqual(result.events[1].toolInput?["justification"]?.value as? String, "Do you want to allow deleting the temporary Notchi permission test file?")
-        XCTAssertEqual(result.events[2].event, .postToolUse)
-        XCTAssertFalse(result.events[2].toolSucceeded)
-        XCTAssertEqual(result.events[2].toolUseId, "call-approval")
+        XCTAssertEqual(result.events[0].hookEvent, .preToolUse)
+        XCTAssertEqual(result.events[0].toolCall?.input?["command"]?.value as? String, "rm /tmp/notchi-permission-test.txt")
+        XCTAssertEqual(result.events[1].hookEvent, .permissionRequest)
+        XCTAssertEqual(result.events[1].toolCall?.name, "Bash")
+        XCTAssertEqual(result.events[1].toolCall?.id, "call-approval")
+        XCTAssertEqual(result.events[1].toolCall?.input?["justification"]?.value as? String, "Do you want to allow deleting the temporary Notchi permission test file?")
+        XCTAssertEqual(result.events[2].hookEvent, .postToolUse)
+        XCTAssertEqual(result.events[2].toolSucceeded, false)
+        XCTAssertEqual(result.events[2].toolCall?.id, "call-approval")
     }
 
     func testParseIncrementalMarksCodexTurnAbortedAsInterrupted() async throws {

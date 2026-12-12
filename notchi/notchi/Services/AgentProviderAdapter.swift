@@ -23,7 +23,7 @@ nonisolated protocol AgentProviderAdapter: Sendable {
     /// The script this provider's hook config runs; its executable bit is part of hook health.
     nonisolated var hookScriptURL: URL { get }
     nonisolated func configureForLaunch()
-    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> HookEvent?
+    nonisolated func normalize(_ envelope: AgentHookEnvelope) -> AgentObservation?
 }
 
 nonisolated extension AgentProviderAdapter {

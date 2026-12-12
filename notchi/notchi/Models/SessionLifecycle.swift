@@ -113,21 +113,19 @@ struct SessionLifecycle {
     // MARK: Prompt
 
     /// Fills the label from the transcript for a session first seen mid-flight; never overrides a live prompt.
-    mutating func backfillUserPrompt(_ prompt: String, provider: AgentProvider) {
+    mutating func backfillUserPrompt(_ prompt: String) {
         guard lastUserPrompt == nil else { return }
-        let normalized = provider == .claude ? SessionData.strippingPastedContentTags(prompt) : prompt
-        lastUserPrompt = String(normalized.trimmingCharacters(in: .whitespacesAndNewlines).prefix(SessionData.storedPromptMaxLength))
+        lastUserPrompt = String(prompt.trimmingCharacters(in: .whitespacesAndNewlines).prefix(SessionData.storedPromptMaxLength))
     }
 
-    mutating func recordUserPrompt(_ record: PromptRecord, provider: AgentProvider, now: Date) {
+    mutating func recordUserPrompt(_ record: PromptRecord, now: Date) {
         if SessionData.isHarnessInjectedPrompt(record.text) {
             promptSubmitTime = now
             lastActivity = now
             compactionSignal = nil
             return
         }
-        let normalizedPrompt = provider == .claude ? record.text.map(SessionData.strippingPastedContentTags) : record.text
-        if let trimmedPrompt = normalizedPrompt?.trimmingCharacters(in: .whitespacesAndNewlines),
+        if let trimmedPrompt = record.text?.trimmingCharacters(in: .whitespacesAndNewlines),
            !trimmedPrompt.isEmpty {
             lastUserPrompt = String(trimmedPrompt.prefix(SessionData.storedPromptMaxLength))
         } else {
