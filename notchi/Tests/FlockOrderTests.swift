@@ -44,7 +44,7 @@ final class FlockOrderTests: XCTestCase {
         let a = SessionData(sessionId: "a", provider: .claude, cwd: "/tmp/a")
         let b = SessionData(sessionId: "b", provider: .claude, cwd: "/tmp/b")
         let c = SessionData(sessionId: "c", provider: .claude, cwd: "/tmp/c")
-        c.updateTask(.waiting)
+        c.seed { $0.updateTask(.waiting, now: Date()) }
 
         XCTAssertEqual(SessionStore.needsYouFirst([a, b, c]).map(\.rawSessionId), ["c", "a", "b"])
     }

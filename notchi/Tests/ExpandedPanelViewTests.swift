@@ -595,7 +595,7 @@ final class ExpandedPanelViewTests: XCTestCase {
 
     private func claudeSession(_ id: String, configDir: String?) -> SessionData {
         let session = SessionData(sessionId: id, provider: .claude, cwd: "/tmp/project")
-        session.updateClaudeAccount(configDir: configDir, transcriptPath: nil)
+        session.seedClaudeAccount(configDir: configDir)
         return session
     }
 

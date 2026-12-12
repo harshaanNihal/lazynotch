@@ -234,8 +234,8 @@ final class TerminalBackendsTests: XCTestCase {
     @MainActor
     func testSessionDataKeepsLastNonEmptyTerminalAndReplyTargetRespectsSharedPanes() {
         let first = SessionData(sessionId: "a", provider: .claude, cwd: "/tmp")
-        first.updateTerminal(["WEZTERM_PANE": "11"])
-        first.updateTerminal(nil)
+        first.seed { $0.runtime.terminal = ["WEZTERM_PANE": "11"] }
+        first.seed { $0.mergeRuntime(ObservedContext(cwd: "/tmp", terminal: nil), provider: .claude) }
         XCTAssertEqual(first.terminal, ["WEZTERM_PANE": "11"])
 
         XCTAssertEqual(
@@ -244,7 +244,7 @@ final class TerminalBackendsTests: XCTestCase {
         )
 
         let subagent = SessionData(sessionId: "b", provider: .claude, cwd: "/tmp")
-        subagent.updateTerminal(["WEZTERM_PANE": "11"])
+        subagent.seed { $0.runtime.terminal = ["WEZTERM_PANE": "11"] }
         XCTAssertNil(TerminalBackends.replyTarget(for: first, among: [first, subagent]))
     }
 
@@ -436,7 +436,7 @@ final class TerminalBackendsTests: XCTestCase {
     @MainActor
     func testTerminalJumpServiceDispatchesNonAppOnlyTargetsAndActivatesClientAncestry() {
         let session = SessionData(sessionId: "wez-jump", provider: .claude, cwd: "/tmp")
-        session.updateTerminal(["WEZTERM_PANE": "55"])
+        session.seed { $0.runtime.terminal = ["WEZTERM_PANE": "55"] }
         var focusedTargets: [TerminalTarget] = []
         var activatedPids: [pid_t] = []
 
@@ -463,7 +463,7 @@ final class TerminalBackendsTests: XCTestCase {
         XCTAssertEqual(activatedPids, [100])
 
         let itermSession = SessionData(sessionId: "iterm-jump", provider: .claude, cwd: "/tmp")
-        itermSession.updateTerminal(["ITERM_SESSION_ID": "w0t0p0:12345678-1234-1234-1234-1234567890AB"])
+        itermSession.seed { $0.runtime.terminal = ["ITERM_SESSION_ID": "w0t0p0:12345678-1234-1234-1234-1234567890AB"] }
         XCTAssertTrue(service.jump(to: itermSession))
         XCTAssertEqual(focusedTargets.last, .iterm(sessionId: "12345678-1234-1234-1234-1234567890AB"))
     }

@@ -29,8 +29,8 @@ final class NotchiStateMachineTests: XCTestCase {
         for initialTask in [NotchiTask.idle, .sleeping] {
             let sessionId = "wake-\(initialTask.rawValue)-\(UUID().uuidString)"
             let session = makeInteractiveSession(sessionId: sessionId)
-            session.updateTask(initialTask)
-            session.updateProcessingState(isProcessing: false)
+            session.seed { $0.updateTask(initialTask, now: Date()) }
+            session.seed { $0.updateProcessingState(isProcessing: false, now: Date()) }
 
             stateMachine.reconcileFileSyncResult(result, for: session.sessionKey, hasActiveWatcher: true)
 
@@ -51,11 +51,26 @@ final class NotchiStateMachineTests: XCTestCase {
         XCTAssertFalse(session.isProcessing)
 
         let result = ParseResult(messages: [makeAssistantMessage()], interrupted: false)
-        SessionStore.shared.recordAssistantMessages(result.messages, for: session.sessionKey)
         stateMachine.reconcileFileSyncResult(result, for: session.sessionKey, hasActiveWatcher: false)
 
         XCTAssertEqual(session.task, .idle)
         XCTAssertFalse(session.isProcessing)
+    }
+
+    func testSleepTimerPutsAQuietSessionToSleepButNeverOneWaitingOnYou() async {
+        let stateMachine = NotchiStateMachine.shared
+        stateMachine.dependencies.sleepDelay = .milliseconds(50)
+        let quietId = "timer-quiet-\(UUID().uuidString)"
+        let waitingId = "timer-waiting-\(UUID().uuidString)"
+
+        stateMachine.handleEvent(makeEvent(sessionId: quietId, event: .userPromptSubmitted, userPrompt: "hi"))
+        stateMachine.handleEvent(makeEvent(sessionId: waitingId, event: .permissionRequest))
+        let quiet = SessionStore.shared.session(for: ProviderSessionKey(provider: .claude, rawSessionId: quietId))
+        let waiting = SessionStore.shared.session(for: ProviderSessionKey(provider: .claude, rawSessionId: waitingId))
+
+        let slept = await waitUntil(timeout: 2) { quiet?.task == .sleeping }
+        XCTAssertTrue(slept, "the timer comes back as an idle observation")
+        XCTAssertEqual(waiting?.task, .waiting)
     }
 
     func testPendingPermissionRequestSurvivesFileSyncReconcile() async throws {

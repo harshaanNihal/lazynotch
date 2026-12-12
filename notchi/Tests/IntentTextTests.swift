@@ -128,19 +128,19 @@ final class IntentTextTests: XCTestCase {
         let excludedKeys: Set<String> = [ClaudeAccountStore.key(for: workDir)]
 
         let excludedWaiting = SessionData(sessionId: "excluded", provider: .claude, cwd: "/tmp/work-repo")
-        excludedWaiting.updateClaudeAccount(configDir: workDir.path, transcriptPath: nil)
-        excludedWaiting.updateTask(.waiting)
+        excludedWaiting.seedClaudeAccount(configDir: workDir.path)
+        excludedWaiting.seed { $0.updateTask(.waiting, now: Date()) }
 
         let allowedWaiting = SessionData(sessionId: "allowed", provider: .claude, cwd: "/tmp/notchi")
-        allowedWaiting.updateClaudeAccount(configDir: personalDir.path, transcriptPath: nil)
-        allowedWaiting.updateTask(.waiting)
+        allowedWaiting.seedClaudeAccount(configDir: personalDir.path)
+        allowedWaiting.seed { $0.updateTask(.waiting, now: Date()) }
 
         let working = SessionData(sessionId: "working", provider: .claude, cwd: "/tmp/busy")
-        working.updateClaudeAccount(configDir: personalDir.path, transcriptPath: nil)
-        working.updateTask(.working)
+        working.seedClaudeAccount(configDir: personalDir.path)
+        working.seed { $0.updateTask(.working, now: Date()) }
 
         let codexWaiting = SessionData(sessionId: "codex", provider: .codex, cwd: "/tmp/api")
-        codexWaiting.updateTask(.waiting)
+        codexWaiting.seed { $0.updateTask(.waiting, now: Date()) }
 
         let titles = IntentText.waitingAgentTitles(
             from: [excludedWaiting, allowedWaiting, working, codexWaiting],

@@ -107,7 +107,7 @@ final class SleepRetirementTests: XCTestCase {
 
     private func makeSession(task: NotchiTask) -> SessionData {
         let session = SessionStore.shared.process(makeEvent(rawSessionId: "retire-\(UUID().uuidString)"))
-        session.updateTask(task)
+        session.seed { $0.updateTask(task, now: Date()) }
         return session
     }
 

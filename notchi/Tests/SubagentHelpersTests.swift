@@ -52,8 +52,10 @@ final class SubagentHelpersTests: XCTestCase {
         let store = SessionStore.shared
         let sessionId = "helpers-stale-\(UUID().uuidString)"
         let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted))
-        session.insertRunningHelper("old", at: Date().addingTimeInterval(-SessionStore.staleHelperInterval - 60))
-        session.insertRunningHelper("fresh")
+        session.seed {
+            $0.insertRunningHelper("old", now: Date(), seenAt: Date().addingTimeInterval(-SessionLifecycle.staleHelperInterval - 60))
+            $0.insertRunningHelper("fresh", now: Date())
+        }
 
         _ = store.process(makeEvent(sessionId: sessionId, event: .stop))
 
@@ -126,7 +128,7 @@ final class SubagentHelpersTests: XCTestCase {
         let store = SessionStore.shared
         let sessionId = "helpers-parent-task-\(UUID().uuidString)"
         let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted))
-        session.updateTask(.waiting)
+        session.seed { $0.updateTask(.waiting, now: Date()) }
 
         _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, agentId: "agent-1"))
 

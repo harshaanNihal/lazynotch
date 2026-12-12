@@ -45,15 +45,15 @@ final class MascotTests: XCTestCase {
     func testSessionTracksCleanTurns() {
         let session = SessionData(sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "s"), cwd: "/tmp")
         for _ in 0..<3 {
-            session.updateProcessingState(isProcessing: true)
-            session.updateProcessingState(isProcessing: false)
+            session.seed { $0.updateProcessingState(isProcessing: true, now: Date()) }
+            session.seed { $0.updateProcessingState(isProcessing: false, now: Date()) }
         }
         XCTAssertEqual(session.cleanTurnStreak, 3)
         XCTAssertEqual(session.mascotEmotion, .elated)
-        session.updateProcessingState(isProcessing: true)
-        session.recordPreToolUse(tool: "Bash", toolInput: nil, toolUseId: "t1")
-        session.recordPostToolUse(tool: "Bash", toolUseId: "t1", success: false)
-        session.updateProcessingState(isProcessing: false)
+        session.seed { $0.updateProcessingState(isProcessing: true, now: Date()) }
+        session.seed { $0.recordPreToolUse(tool: "Bash", toolInput: nil, toolUseId: "t1", now: Date()) }
+        session.seed { $0.recordPostToolUse(tool: "Bash", toolUseId: "t1", success: false, now: Date()) }
+        session.seed { $0.updateProcessingState(isProcessing: false, now: Date()) }
         XCTAssertEqual(session.cleanTurnStreak, 0)
         XCTAssertEqual(session.mascotEmotion, .sad)
     }

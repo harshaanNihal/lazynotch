@@ -16,9 +16,12 @@ final class SessionStore {
     private var displaySessionNumbersById: [String: Int] = [:]
     private(set) var dependencies = SessionStoreDependencies.live
     private var refreshGenerations: [RefreshKey: Int] = [:]
-    private var promptBackfillAttempted: Set<ProviderSessionKey> = []
-    private var armedPullRequestInvalidations: [ProviderSessionKey: Set<String>] = [:]
-    private static let anyToolUseArm = ""
+    /// A session's SessionStart arrives before it has any visible content. The start time is kept for its first real event.
+    private(set) var pendingSessionStartTimes: [ProviderSessionKey: Date] = [:]
+    private static let pendingSessionStartMaxAge: TimeInterval = 10 * 60
+    /// Set by NotchiStateMachine: runs the effects only a runner can (watchers, timers, sounds) for writers that have no
+    /// runner of their own, such as the approval card and the sleep timer.
+    @ObservationIgnored var runnerSink: (@MainActor (SessionApplyResult) -> Void)?
     private var gitRefreshTask: Task<Void, Never>?
     private static let gitRefreshActivityWindow: TimeInterval = 900
 
@@ -134,188 +137,142 @@ final class SessionStore {
         selectedAt = nil
     }
 
-    func process(_ event: HookEvent, sessionStartTimeOverride: Date? = nil) -> SessionData {
-        let isInteractive = event.interactive ?? true
-        // Remember the active provider so idle usage defaults to the most recently used one.
-        dependencies.recordLastUsedProvider(event.provider)
-        let session = getOrCreateSession(
-            sessionKey: event.sessionKey,
-            cwd: event.cwd,
-            isInteractive: isInteractive,
-            sessionStartTime: sessionStartTimeOverride
-        )
-        // Helper events carry the parent's session id; they only prove the helper is alive.
-        if let helperId = event.agentId, !helperId.isEmpty,
-           ![.subagentStarted, .subagentStop, .permissionRequest, .sessionEnded].contains(event.event) {
-            session.insertRunningHelper(helperId)
-            return session
-        }
-        let isProcessing = event.event.marksBusy
-        // A helper finishing must not flip a still-working parent's processing state to idle.
-        if event.event != .subagentStop {
-            session.updateProcessingState(isProcessing: isProcessing)
-        }
-        backfillPromptIfNeeded(for: session, event: event)
-
-        if event.provider == .codex {
-            refreshCodexPermissionMode(
-                for: session,
-                sessionKey: event.sessionKey,
-                transcriptPath: event.transcriptPath ?? session.codexTranscriptPath
+    /// The single entry point: every change to a session's lifecycle is an observation reduced here.
+    /// The store runs the effects that are lookups on its own sessions and returns the rest for the runner. With `runEffects`
+    /// they also go to `runnerSink`; NotchiStateMachine passes false and runs them itself, in order, with its own context.
+    @discardableResult
+    func apply(
+        _ observation: AgentObservation,
+        now: Date = Date(),
+        startsPending: Bool = true,
+        runEffects: Bool = true
+    ) -> SessionApplyResult {
+        trimPendingSessionStartTimes(now: now)
+        let sessionKey = observation.sessionKey
+        var observation = observation
+        if var context = observation.context {
+            context.transcriptPath = ConversationParser.resolvedTranscriptPath(
+                for: sessionKey.provider,
+                sessionId: sessionKey.rawSessionId,
+                cwd: context.cwd,
+                transcriptPath: context.reportedTranscriptPath
             )
-        } else if event.event != .subagentStarted, let mode = event.permissionMode {
-            session.updatePermissionMode(mode)
+            observation.context = context
         }
-        let eventCommandChangesPullRequests = (event.toolInput?["command"]?.value as? String)
-            .map(Self.commandLikelyChangedPullRequests) ?? false
-        switch event.event {
-        case .preToolUse where eventCommandChangesPullRequests:
-            armedPullRequestInvalidations[event.sessionKey, default: []]
-                .insert(event.toolUseId ?? Self.anyToolUseArm)
-        case .postToolUse:
-            var consumedArm = false
-            if var armed = armedPullRequestInvalidations[event.sessionKey] {
-                consumedArm = armed.remove(event.toolUseId ?? Self.anyToolUseArm) != nil
-                armedPullRequestInvalidations[event.sessionKey] = armed.isEmpty ? nil : armed
-            }
-            if consumedArm || eventCommandChangesPullRequests {
-                dependencies.invalidateGitPullRequestCache(event.cwd)
-            }
+        let existing = sessions[sessionKey]
+
+        // WHY: SessionStart fires before there is any user-visible content for a brand new chat. Track it immediately,
+        // but don't surface a blank session until later events give us real prompt/reply/tool content.
+        if case .sessionStarted = observation.kind, existing == nil, startsPending, let context = observation.context {
+            pendingSessionStartTimes[sessionKey] = now
+            let fresh = SessionLifecycle(cwd: context.cwd, isInteractive: context.isInteractive ?? true, lastActivity: now)
+            let (_, effects) = SessionReducer.reduce(fresh, observation, now: now)
+            return deliver(SessionApplyResult(session: nil, effects: effects.filter(\.isPendingStartEffect)), runEffects: runEffects)
+        }
+
+        if observation.kind.isActivity {
+            // Remember the active provider so idle usage defaults to the most recently used one.
+            dependencies.recordLastUsedProvider(sessionKey.provider)
+        }
+        let isNewSession = existing == nil
+        let session: SessionData
+        if let existing {
+            session = existing
+        } else if let context = observation.context {
+            session = createSession(
+                sessionKey: sessionKey,
+                cwd: context.cwd,
+                isInteractive: context.isInteractive ?? true,
+                sessionStartTime: pendingSessionStartTimes.removeValue(forKey: sessionKey)
+            )
+        } else {
+            // Only a hook can introduce a session. A timer, the transcript or the user acting on a gone session does nothing.
+            return deliver(SessionApplyResult(session: nil, effects: []), runEffects: runEffects)
+        }
+
+        let (next, reduced) = SessionReducer.reduce(session.lifecycle, observation, now: now)
+        session.apply(next)
+
+        var effects = reduced.filter { !perform($0, for: session, observation: observation) }
+        switch observation.kind {
+        case .ended, .dismissed:
+            removeSession(sessionKey)
         default:
             break
         }
-        refreshGitBranch(for: session, sessionKey: event.sessionKey, cwd: event.cwd)
-        ensureGitRefreshLoop()
-
-        let previousHostProcessId = session.hostProcessId
-        session.updateClaudeRuntime(processId: event.claudeProcessId)
-        session.updateClaudeAccount(configDir: event.claudeConfigDir, transcriptPath: event.transcriptPath)
-        session.updateHerdrPane(event.herdrPaneId)
-        session.updateTerminal(event.terminal)
-        if event.provider == .claude {
-            dependencies.noteClaudeAccountSession(session.claudeConfigDirectory, session.claudeConfigDir)
+        // A session that first appears mid-turn (revived after a dismissal, or seen after launch)
+        // has no prompt event to start its transcript watcher.
+        if isNewSession, next.isInteractive, let transcriptPath = observation.context?.transcriptPath {
+            switch observation.kind {
+            case .promptSubmitted, .turnEnded, .ended: break
+            default: effects.insert(.watchTranscript(path: transcriptPath), at: 0)
+            }
         }
-        session.updateCodexRuntime(processId: event.codexProcessId, origin: event.codexOrigin)
-        session.updateDevinRuntime(processId: event.devinProcessId)
-        if event.claudeProcessId != nil, let processId = session.claudeProcessId {
-            refreshClaudeSessionName(for: session, sessionKey: event.sessionKey, processId: processId)
-        } else if event.event == .stop, let processId = session.claudeProcessId {
+        return deliver(SessionApplyResult(session: session, effects: effects), runEffects: runEffects)
+    }
+
+    private func deliver(_ result: SessionApplyResult, runEffects: Bool) -> SessionApplyResult {
+        if runEffects { runnerSink?(result) }
+        return result
+    }
+
+    /// The hook-event entry the existing store tests use: no runner, and a first SessionStart creates the session.
+    @discardableResult
+    func process(_ event: HookEvent) -> SessionData {
+        let result = apply(event.observation(), startsPending: false, runEffects: false)
+        guard let session = result.session else { preconditionFailure("process always creates the session") }
+        return session
+    }
+
+    private func trimPendingSessionStartTimes(now: Date) {
+        let cutoff = now.addingTimeInterval(-Self.pendingSessionStartMaxAge)
+        pendingSessionStartTimes = pendingSessionStartTimes.filter { _, startTime in startTime >= cutoff }
+    }
+
+    /// Runs the effects that are lookups on the store's own sessions. Returns false for the ones a runner owns.
+    private func perform(_ effect: SessionEffect, for session: SessionData, observation: AgentObservation) -> Bool {
+        let sessionKey = session.sessionKey
+        switch effect {
+        case .refreshGitBranch(let cwd):
+            refreshGitBranch(for: session, sessionKey: sessionKey, cwd: cwd)
+            ensureGitRefreshLoop()
+        case .invalidatePullRequests(let cwd):
+            dependencies.invalidateGitPullRequestCache(cwd)
+        case .refreshDiff:
+            MergeGuard.refreshDiffIfNeeded(for: session)
+        case .advanceSpinnerVerb:
+            session.advanceSpinnerVerbForReply()
+        case .resolveHostBundle(let processId):
+            if let processId = pid_t(exactly: processId) {
+                session.updateHostBundleIdentifier(dependencies.resolveHostBundleIdentifier(processId))
+            }
+        case .backfillPrompt(let transcriptPath):
+            backfillPrompt(for: session, transcriptPath: transcriptPath)
+        case .refreshSessionName(let processId, let recheck):
             refreshClaudeSessionName(
                 for: session,
-                sessionKey: event.sessionKey,
+                sessionKey: sessionKey,
                 processId: processId,
-                after: dependencies.claudeSessionNameRecheckDelay
+                after: recheck ? dependencies.claudeSessionNameRecheckDelay : .zero
             )
+        case .refreshPermissionMode(let transcriptPath):
+            refreshCodexPermissionMode(for: session, sessionKey: sessionKey, transcriptPath: transcriptPath)
+        case .noteClaudeAccount:
+            dependencies.noteClaudeAccountSession(session.claudeConfigDirectory, session.claudeConfigDir)
+        case .abandonInteraction(let requestId):
+            // Once its card is cleared or replaced, nothing can answer that request, so free its waiting hook.
+            HookInteractionResponseBroker.shared.abandonWait(requestId: requestId)
+        default:
+            return false
         }
-        if let hostProcessId = session.hostProcessId,
-           hostProcessId != previousHostProcessId,
-           let processId = pid_t(exactly: hostProcessId) {
-            session.updateHostBundleIdentifier(dependencies.resolveHostBundleIdentifier(processId))
-        }
-        if event.provider == .codex, let transcriptPath = event.transcriptPath {
-            session.updateCodexThreadMetadata(
-                transcriptPath: transcriptPath,
-                metadata: nil
-            )
-        }
+        return true
+    }
 
-        let previousRequestId = session.pendingQuestionResponseContext?.requestId
-        switch event.event {
-        case .userPromptSubmitted:
-            if event.userPrompt != nil || event.userPromptHasAttachments {
-                session.recordUserPrompt(
-                    event.userPrompt,
-                    hasAttachments: event.userPromptHasAttachments,
-                    imageAttachments: event.userPromptImageAttachments,
-                    hasOtherAttachments: event.userPromptHasOtherAttachments
-                )
-            }
-            session.clearRecentEvents()
-            session.clearAssistantMessages()
-            session.clearPendingQuestions()
-            if Self.isLocalSlashCommand(event.userPrompt) {
-                session.updateTask(.idle)
-            } else {
-                session.advanceSpinnerVerbForReply()
-                session.updateTask(.working)
-            }
-
-        case .preCompact:
-            session.updateTask(.compacting)
-
-        case .sessionStarted:
-            break
-
-        case .preToolUse:
-            let toolInput = event.toolInput?.mapValues { $0.value }
-            session.recordPreToolUse(tool: event.tool, toolInput: toolInput, toolUseId: event.toolUseId)
-            if let path = MergeGuard.touchedFilePath(tool: event.tool, toolInput: toolInput, cwd: session.cwd) { session.noteTouchedFile(path) }
-            if event.tool == "AskUserQuestion" {
-                session.updateTask(.waiting)
-                session.setPendingQuestions(
-                    Self.parseQuestions(from: event.toolInput),
-                    responseContext: Self.buildQuestionResponseContext(for: event, kind: .askUserQuestion)
-                )
-            } else {
-                session.clearPendingQuestions()
-                session.updateTask(.working)
-            }
-
-        case .permissionRequest:
-            session.updateTask(.waiting)
-            if event.tool == "AskUserQuestion" {
-                session.setPendingQuestions(
-                    Self.parseQuestions(from: event.toolInput),
-                    responseContext: Self.buildQuestionResponseContext(for: event, kind: .askUserQuestion)
-                )
-            } else {
-                let question = Self.buildPermissionQuestion(
-                    provider: event.provider,
-                    tool: event.tool,
-                    toolInput: event.toolInput,
-                    permissionSuggestions: event.permissionSuggestions
-                )
-                session.setPendingQuestions(
-                    [question],
-                    responseContext: Self.buildQuestionResponseContext(for: event, kind: .permissionRequest)
-                )
-            }
-
-        case .postToolUse:
-            let success = event.toolSucceeded
-            session.recordPostToolUse(tool: event.tool, toolUseId: event.toolUseId, success: success)
-            session.clearPendingQuestions()
-            session.updateTask(.working)
-
-        case .stop:
-            session.clearPendingQuestions()
-            session.pruneStaleHelpers(staleAfter: Self.staleHelperInterval)
-            if session.task != .idle { MergeGuard.refreshDiffIfNeeded(for: session) }
-            session.updateTask(.idle)
-
-        case .subagentStarted:
-            let helperId = Self.helperIdentifier(for: event) ?? "\(Self.anonymousHelperPrefix)\(UUID().uuidString)"
-            session.insertRunningHelper(helperId)
-
-        case .subagentStop:
-            if let helperId = Self.helperIdentifier(for: event) {
-                session.removeRunningHelper(helperId)
-            } else if let anonymousId = session.runningHelpers.first(where: { $0.hasPrefix(Self.anonymousHelperPrefix) }) {
-                session.removeRunningHelper(anonymousId)
-            }
-
-        case .sessionEnded:
-            session.endSession()
-            removeSession(event.sessionKey)
-        }
-
-        // Once its card is cleared or replaced, nothing can answer that request, so free its waiting hook.
-        if let previousRequestId,
-           event.event == .sessionEnded || session.pendingQuestionResponseContext?.requestId != previousRequestId {
-            HookInteractionResponseBroker.shared.abandonWait(requestId: previousRequestId)
-        }
-
-        return session
+    /// Lookups land back on the lifecycle through the store, which is the only writer.
+    private func updateLifecycle(of session: SessionData, _ body: (inout SessionLifecycle) -> Void) {
+        var next = session.lifecycle
+        body(&next)
+        session.apply(next)
     }
 
     func displaySessionNumber(for session: SessionData) -> Int {
@@ -343,16 +300,12 @@ final class SessionStore {
         return label
     }
 
-    private func getOrCreateSession(
+    private func createSession(
         sessionKey: ProviderSessionKey,
         cwd: String,
         isInteractive: Bool,
         sessionStartTime: Date?
     ) -> SessionData {
-        if let existing = sessions[sessionKey] {
-            return existing
-        }
-
         let session = SessionData(
             sessionKey: sessionKey,
             cwd: cwd,
@@ -452,18 +405,13 @@ final class SessionStore {
         }
     }
 
-    private func backfillPromptIfNeeded(for session: SessionData, event: HookEvent) {
-        guard event.provider == .claude,
-              event.event != .userPromptSubmitted,
-              session.lastUserPrompt == nil,
-              let transcriptPath = event.transcriptPath, !transcriptPath.isEmpty,
-              promptBackfillAttempted.insert(event.sessionKey).inserted else { return }
-        let sessionKey = event.sessionKey
+    private func backfillPrompt(for session: SessionData, transcriptPath: String) {
+        let sessionKey = session.sessionKey
         Task.detached(priority: .utility) {
             guard let prompt = ClaudeLastPromptReader.lastPrompt(transcriptPath: transcriptPath) else { return }
             await MainActor.run {
                 guard self.sessions[sessionKey] === session else { return }
-                session.backfillUserPrompt(prompt)
+                self.updateLifecycle(of: session) { $0.backfillUserPrompt(prompt, provider: session.provider) }
             }
         }
     }
@@ -498,7 +446,7 @@ final class SessionStore {
         refreshLatest(.permissionMode, session: session, sessionKey: sessionKey) {
             resolve(transcriptPath)
         } apply: { mode in
-            if let mode { session.updatePermissionMode(mode) }
+            if let mode { self.updateLifecycle(of: session) { $0.permissionMode = mode } }
         }
     }
 
@@ -507,8 +455,7 @@ final class SessionStore {
         for kind in [RefreshKind.gitBranch, .sessionName, .permissionMode] {
             refreshGenerations.removeValue(forKey: RefreshKey(session: sessionKey, kind: kind))
         }
-        promptBackfillAttempted.remove(sessionKey)
-        armedPullRequestInvalidations.removeValue(forKey: sessionKey)
+        pendingSessionStartTimes.removeValue(forKey: sessionKey)
         recomputeDisplaySessionNumbers()
         postActiveSessionCountChange()
 
@@ -524,11 +471,7 @@ final class SessionStore {
     }
 
     func dismissSession(_ sessionKey: ProviderSessionKey) {
-        if let requestId = sessions[sessionKey]?.pendingQuestionResponseContext?.requestId {
-            HookInteractionResponseBroker.shared.abandonWait(requestId: requestId)
-        }
-        sessions[sessionKey]?.endSession()
-        removeSession(sessionKey)
+        apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: .dismissed))
     }
 
     func codexThreadMetadataRequests() -> [CodexThreadMetadataRequest] {
@@ -611,10 +554,7 @@ final class SessionStore {
                 && session.hasResolvedCodexThread
                 && !update.transcriptExists
 
-            session.updateCodexThreadMetadata(
-                transcriptPath: update.transcriptPath,
-                metadata: update.metadata
-            )
+            session.updateCodexThreadMetadata(update.metadata)
 
             if session.codexArchived || isDeleted {
                 closedSessions.append(session)
@@ -626,13 +566,8 @@ final class SessionStore {
 
     func applyCodexCompactionSignals(_ updates: [CodexCompactionSignalUpdate]) {
         for update in updates {
-            sessions[update.sessionKey]?.updateCodexCompactionSignal(update.signal)
+            apply(AgentObservation(sessionKey: update.sessionKey, context: nil, kind: .compactionSignal(update.signal)))
         }
-    }
-
-    func recordAssistantMessages(_ messages: [AssistantMessage], for sessionKey: ProviderSessionKey) {
-        guard let session = sessions[sessionKey] else { return }
-        session.recordAssistantMessages(messages)
     }
 
     func updateContextTokens(_ tokens: Int, peak: Int?, for sessionKey: ProviderSessionKey) {
@@ -739,11 +674,15 @@ final class SessionStore {
         gitRefreshTask = nil
     }
 
+    func setPendingSessionStartTimeForTesting(_ startTime: Date, sessionKey: ProviderSessionKey) {
+        pendingSessionStartTimes[sessionKey] = startTime
+    }
+
     func resetTestingHooks() {
         dependencies = .live
         gitRefreshTask?.cancel()
         gitRefreshTask = nil
-        promptBackfillAttempted.removeAll()
+        pendingSessionStartTimes.removeAll()
     }
 #endif
 
@@ -781,19 +720,23 @@ final class SessionStore {
 
         displaySessionNumbersById = displayNumbers
     }
+}
 
-    private static let anonymousHelperPrefix = "anon:"
-    /// A helper silent this long is assumed gone when the parent stops; any later event re-adds it.
-    static let staleHelperInterval: TimeInterval = 10 * 60
+struct SessionApplyResult {
+    /// The session the observation landed on; nil when it had none (a pending SessionStart, or a stray timer).
+    /// An ended or dismissed session is returned after it has left the store.
+    let session: SessionData?
+    /// What a runner still has to do. The store has already run its own lookups.
+    let effects: [SessionEffect]
+}
 
-    private static func helperIdentifier(for event: HookEvent) -> String? {
-        if let agentId = event.agentId, !agentId.isEmpty {
-            return agentId
+extension SessionEffect {
+    /// A pending SessionStart only tracks the transcript and counts the start; everything else waits for real content.
+    fileprivate var isPendingStartEffect: Bool {
+        switch self {
+        case .markTranscriptPosition, .watchTranscript, .usage: true
+        default: false
         }
-        if let toolUseId = event.toolUseId, !toolUseId.isEmpty {
-            return toolUseId
-        }
-        return nil
     }
 }
 
@@ -849,20 +792,18 @@ extension SessionStore {
         for demo in demos {
             let cwd = "\(home)/demo/\(demo.name)"
             let key = ProviderSessionKey(provider: .claude, rawSessionId: "demo-\(demo.name)")
-            let session = getOrCreateSession(sessionKey: key, cwd: cwd, isInteractive: true, sessionStartTime: nil)
-            session.updateClaudeAccount(configDir: "\(home)/.claude-demo", transcriptPath: nil)
-            session.updateTask(.waiting)
-            session.setPendingQuestions(
-                [Self.buildPermissionQuestion(provider: .claude, tool: demo.tool, toolInput: demo.input, permissionSuggestions: nil)],
-                responseContext: PendingQuestionResponseContext(
-                    requestId: "demo-req-\(demo.name)",
-                    hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
-                    tool: demo.tool,
-                    toolInput: demo.input,
-                    permissionSuggestions: nil,
-                    cwd: cwd,
-                    kind: .permissionRequest
-                )
+            // No hook is behind these, so the demo context is built here instead of arriving from an event.
+            apply(
+                AgentObservation(
+                    sessionKey: key,
+                    context: ObservedContext(cwd: cwd, isInteractive: true, claudeConfigDir: "\(home)/.claude-demo"),
+                    kind: .permissionRequested(
+                        ToolCall(id: nil, name: demo.tool, input: demo.input),
+                        suggestions: nil,
+                        requestId: "demo-req-\(demo.name)"
+                    )
+                ),
+                runEffects: false
             )
         }
     }

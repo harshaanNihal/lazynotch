@@ -20,7 +20,7 @@ final class FleetPolishTests: XCTestCase {
 
     func testActivityPreviewNamesLastToolAndEllipsisCutsProse() {
         let session = SessionData(sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "preview"), cwd: "/tmp/x")
-        session.recordAssistantMessages([AssistantMessage(id: "1", text: String(repeating: "a", count: 60), timestamp: Date())])
+        session.seed { $0.recordAssistantMessages([AssistantMessage(id: "1", text: String(repeating: "a", count: 60), timestamp: Date())], now: Date()) }
         XCTAssertEqual(session.activityPreview, String(repeating: "a", count: 50) + "…")
         XCTAssertTrue(session.activityPreviewIsProse)
     }
