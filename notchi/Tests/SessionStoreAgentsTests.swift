@@ -38,10 +38,10 @@ final class SessionStoreAgentsTests: XCTestCase {
     }
 
     @discardableResult
-    private func hook(_ cwd: String, pid: Int? = nil, pane: String? = nil, _ provider: AgentProvider = .claude) -> SessionData {
+    private func hook(_ cwd: String, pid: Int? = nil, pane: String? = nil, session: String = "agents-\(UUID().uuidString)", _ provider: AgentProvider = .claude) -> SessionData {
         SessionStore.shared.process(hookObservation(
             provider: provider,
-            rawSessionId: "agents-\(UUID().uuidString)",
+            rawSessionId: session,
             transcriptPath: nil,
             cwd: cwd,
             event: .sessionStarted,
@@ -71,6 +71,13 @@ final class SessionStoreAgentsTests: XCTestCase {
                         HerdrAgent(paneId: "p2", kind: "agy", status: "idle", cwd: repo)]
         hook(repo, pane: "p1")
         XCTAssertEqual(panes, ["p2"])
+    }
+
+    func testHookedSessionIdDropsHerdrAgentWithoutPaneId() {
+        inputs.herdr = [HerdrAgent(paneId: "p1", kind: "claude", status: "idle", cwd: repo, sessionId: "s1")]
+        inputs.activities = ["s1": activity("s1")]
+        hook(repo, session: "s1")
+        XCTAssertEqual(panes, [])
     }
 
     func testHookedKindHerdrAgentNeedsActivity() {

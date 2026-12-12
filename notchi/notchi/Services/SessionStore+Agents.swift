@@ -40,7 +40,8 @@ extension SessionStore {
                     provider: $0.provider,
                     cwd: $0.cwd,
                     pid: $0.hostProcessId.flatMap { pid_t(exactly: $0) },
-                    herdrPaneId: $0.herdrPaneId
+                    herdrPaneId: $0.herdrPaneId,
+                    sessionId: $0.rawSessionId
                 )
             }),
             inputs: found.herdr,
