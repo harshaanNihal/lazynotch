@@ -6,6 +6,8 @@ struct AttentionEvent: Equatable, Sendable {
     let agentTitle: String
     let toolSummary: String?
     let timestamp: Date
+    /// A fresh transition into waiting is never swallowed by the cooldown; reminders and repeats are.
+    var isNewWait = false
 }
 
 @MainActor
@@ -22,13 +24,13 @@ final class AttentionAnnouncer {
 
     private init() {}
 
-    func recordWaiting(session: SessionData, now: Date = Date()) {
-        guard session.isInteractive else { return }
+    func recordWaiting(session: SessionData, isNewWait: Bool = false, now: Date = Date()) {
         let event = AttentionEvent(
             sessionKey: session.sessionKey,
             agentTitle: session.projectName,
             toolSummary: Self.toolSummary(for: session),
-            timestamp: now
+            timestamp: now,
+            isNewWait: isNewWait
         )
         pendingEvents.append(event)
         scheduleFlushIfNeeded()
@@ -77,7 +79,7 @@ final class AttentionAnnouncer {
         var eligible: [AttentionEvent] = []
 
         for event in sorted {
-            if let last = lastAnnouncedAt[event.sessionKey],
+            if !event.isNewWait, let last = lastAnnouncedAt[event.sessionKey],
                event.timestamp.timeIntervalSince(last) < sessionCooldown {
                 continue
             }

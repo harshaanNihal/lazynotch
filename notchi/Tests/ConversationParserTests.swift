@@ -77,6 +77,9 @@ final class ConversationParserTests: XCTestCase {
 
         XCTAssertEqual(beforeFlush.messages.map(\.text), ["First reply"])
         XCTAssertEqual(afterFlush.messages.map(\.text), ["Second reply"])
+        // Only the first, cursorless read replays history; later reads are live.
+        XCTAssertTrue(beforeFlush.isCatchUp)
+        XCTAssertFalse(afterFlush.isCatchUp)
     }
 
     func testParseIncrementalReadsAssistantMessagesFromExplicitTranscriptPath() async throws {

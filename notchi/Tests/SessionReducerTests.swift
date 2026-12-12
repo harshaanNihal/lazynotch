@@ -870,10 +870,36 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertFalse(notWaiting.contains(.needsYouResolved))
     }
 
-    func testAnAlreadyWaitingSessionDoesNotAskAgain() {
+    func testASecondPermissionRequestWhileWaitingAsksForTheSoundOnly() {
         let (_, effects) = reduce(waiting(), hook(.permissionRequested(call(), suggestions: nil, requestId: "p2")))
 
+        XCTAssertTrue(effects.contains(.attention(.anotherRequest)))
+        XCTAssertFalse(effects.contains { if case .attention(.needsYou) = $0 { true } else { false } })
+    }
+
+    func testARepeatOfTheSameRequestOrOneWithoutAnIdStaysSilent() {
+        let (_, same) = reduce(waiting(), hook(.permissionRequested(call(), suggestions: nil, requestId: "req-1")))
+        XCTAssertFalse(same.contains { if case .attention = $0 { true } else { false } })
+
+        let (_, noId) = reduce(waiting(), bare(.permissionRequested(call(), suggestions: nil, requestId: nil), key: codexKey))
+        XCTAssertFalse(noId.contains { if case .attention = $0 { true } else { false } })
+    }
+
+    func testAnApprovalReplayedByAFirstTranscriptReadRaisesNoAlert() {
+        var catchUp = bare(.permissionRequested(call(), suggestions: nil, requestId: nil), key: codexKey)
+        catchUp.isCatchUp = true
+        let (next, effects) = reduce(working(), catchUp)
+
+        XCTAssertEqual(next.task, .waiting)
         XCTAssertFalse(effects.contains { if case .attention = $0 { true } else { false } })
+    }
+
+    func testAnApprovalFoundAfterTheCursorExistsStillAlerts() {
+        let live = bare(.permissionRequested(call(), suggestions: nil, requestId: nil), key: codexKey)
+        XCTAssertFalse(live.isCatchUp)
+        let (_, effects) = reduce(working(), live)
+
+        XCTAssertTrue(effects.contains { if case .attention(.needsYou) = $0 { true } else { false } })
     }
 
     // MARK: Busy table

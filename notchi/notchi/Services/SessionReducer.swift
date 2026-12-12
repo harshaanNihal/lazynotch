@@ -393,8 +393,14 @@ enum SessionReducer {
            next.pendingQuestionResponseContext?.requestId != previousRequestId {
             effects.append(.abandonInteraction(requestId: previousRequestId))
         }
-        if previousTask != .waiting, next.task == .waiting {
-            effects.append(.attention(.needsYou(ask: next.pendingQuestions.first?.question)))
+        if !observation.isCatchUp, next.task == .waiting {
+            if previousTask != .waiting {
+                effects.append(.attention(.needsYou(ask: next.pendingQuestions.first?.question)))
+            } else if case .permissionRequested(_, _, let requestId?) = kind,
+                      requestId != previous.pendingQuestionResponseContext?.requestId {
+                // A second request replaced the card (parallel subagents): chime, but don't glow, show or announce again.
+                effects.append(.attention(.anotherRequest))
+            }
         }
     }
 

@@ -198,7 +198,7 @@ final class NotchiStateMachine {
             )
 
             for kind in result.events {
-                sessionStore.apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: kind))
+                sessionStore.apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: kind, isCatchUp: result.isCatchUp))
             }
             applyReplyUsage(result, for: sessionKey)
 

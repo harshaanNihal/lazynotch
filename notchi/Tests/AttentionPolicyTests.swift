@@ -36,10 +36,13 @@ final class AttentionPolicyTests: XCTestCase {
 
     func testNonInteractiveSessionsGetNoSoundOrAnnouncementButStillGlowAndEars() {
         for moment in [needsYou, done, reminder] {
-            let decision = decide(moment) { $0.isInteractive = false }
-            XCTAssertFalse(decision.sound, "\(moment)")
-            XCTAssertFalse(decision.announce, "\(moment)")
+            XCTAssertFalse(decide(moment) { $0.isInteractive = false }.sound, "\(moment)")
         }
+        for moment in [done, reminder] {
+            XCTAssertFalse(decide(moment) { $0.isInteractive = false }.announce, "\(moment)")
+        }
+        // A fresh wait is announced once even for a headless session; the ear used to speak for it.
+        XCTAssertTrue(decide(needsYou) { $0.isInteractive = false }.announce)
         XCTAssertEqual(decide(needsYou) { $0.isInteractive = false }.glow, .needsYou)
         XCTAssertEqual(decide(needsYou) { $0.isInteractive = false }.ear, .needsYou)
         XCTAssertEqual(decide(done) { $0.isInteractive = false }.glow, .done)
@@ -192,6 +195,12 @@ final class AttentionPolicyTests: XCTestCase {
     func testChange2_AskUserQuestionPlaysTheNeedsYouSound() {
         // AskUserQuestion via PreToolUse is a needs-you moment like any other, so it chimes.
         XCTAssertTrue(decide(.needsYou(ask: "Which path?")).sound)
+    }
+
+    func testASecondRequestWhileWaitingChimesAndNothingElse() {
+        XCTAssertEqual(decide(.anotherRequest), AttentionDecision(sound: true))
+        XCTAssertEqual(decide(.anotherRequest) { $0.terminalFocused = true }, AttentionDecision())
+        XCTAssertEqual(decide(.anotherRequest) { $0.soundSelected = false }, AttentionDecision())
     }
 
     func testChange4_VoiceOverHearsNeedsYouOnceFromTheAnnouncer() {

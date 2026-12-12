@@ -4,6 +4,7 @@ import Foundation
 enum AttentionMoment: Equatable {
     case needsYou(ask: String?)                // entered .waiting
     case finished(failed: Bool, wasBusy: Bool) // .turnEnded
+    case anotherRequest                        // a new permission request replaced the card while already waiting
     case reminder(minutes: Int)                // still waiting after the reminder delay
     case focusReleased                         // Focus ended with finishes held
 }
@@ -44,7 +45,10 @@ enum AttentionPolicy {
             decision.sound = audible
             decision.glow = glow(.needsYou)
             decision.ear = context.liveEars ? .needsYou : nil
-            decision.announce = context.isInteractive
+            decision.announce = true            // a fresh wait is always announced once, interactive or not
+
+        case .anotherRequest:
+            decision.sound = audible
 
         case .finished(let failed, let wasBusy):
             if context.isInteractive && context.focusHoldsFinishes {
@@ -101,7 +105,11 @@ enum AttentionDelivery {
         if let status = decision.glow { EdgeGlowController.shared.fire(status, session: session) }
         if decision.holdFinish { _ = QuietFocus.shared.holdIfFocusing(sessionKey: session.sessionKey, name: name, settingOn: true) }
         if decision.sound { SoundService.shared.playNotificationSound(sessionKey: session.sessionKey) }
-        if decision.announce { AttentionAnnouncer.shared.recordWaiting(session: session) }
+        if decision.announce {
+            var isNewWait = false
+            if case .needsYou = moment { isNewWait = true }
+            AttentionAnnouncer.shared.recordWaiting(session: session, isNewWait: isNewWait)
+        }
         if let status = decision.ear {
             let readout: EarReadout
             switch moment {
