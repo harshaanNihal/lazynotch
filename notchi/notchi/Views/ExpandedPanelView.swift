@@ -6,18 +6,8 @@ struct ExpandedPanelView: View {
     let usageService: ClaudeUsageService
     let codexUsageService: CodexUsageService
     let devinUsageService: DevinUsageService
-    let usageDetailProvider: AgentProvider?
-    /// The Claude account whose ring opened the usage page, which can differ from the session in view.
-    let usageDetailClaudeAccountId: String?
-    /// The tab the ring's tightest window belongs to when no provider tab owns it.
-    let usageDetailTab: UsageDetailView.UsageTab?
-    @Binding var showingSettings: Bool
-    @Binding var settingsPath: [SettingsScreen]
-    @Binding var showingSessionActivity: Bool
-    @Binding var showingUsageDetail: Bool
-    @Binding var auxPage: AuxPage?
+    @Binding var nav: PanelNavigation
     @Binding var hoveredSessionId: String?
-    @Binding var selectedHooklessMemberId: String?
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = true
@@ -50,31 +40,15 @@ struct ExpandedPanelView: View {
         usageService: ClaudeUsageService,
         codexUsageService: CodexUsageService,
         devinUsageService: DevinUsageService,
-        usageDetailProvider: AgentProvider?,
-        usageDetailClaudeAccountId: String? = nil,
-        usageDetailTab: UsageDetailView.UsageTab? = nil,
-        showingSettings: Binding<Bool>,
-        settingsPath: Binding<[SettingsScreen]>,
-        showingSessionActivity: Binding<Bool>,
-        showingUsageDetail: Binding<Bool>,
-        auxPage: Binding<AuxPage?>,
-        hoveredSessionId: Binding<String?>,
-        selectedHooklessMemberId: Binding<String?> = .constant(nil)
+        nav: Binding<PanelNavigation>,
+        hoveredSessionId: Binding<String?>
     ) {
         self.sessionStore = sessionStore
         self.usageService = usageService
         self.codexUsageService = codexUsageService
         self.devinUsageService = devinUsageService
-        self.usageDetailProvider = usageDetailProvider
-        self.usageDetailClaudeAccountId = usageDetailClaudeAccountId
-        self.usageDetailTab = usageDetailTab
-        _showingSettings = showingSettings
-        _settingsPath = settingsPath
-        _showingSessionActivity = showingSessionActivity
-        _showingUsageDetail = showingUsageDetail
-        _auxPage = auxPage
+        _nav = nav
         _hoveredSessionId = hoveredSessionId
-        _selectedHooklessMemberId = selectedHooklessMemberId
     }
 
     private var effectiveSession: SessionData? {
@@ -106,7 +80,7 @@ struct ExpandedPanelView: View {
 
     private var usageDetailDefaultProvider: AgentProvider {
         Self.usageDetailDefaultProvider(
-            requestedProvider: usageDetailProvider,
+            requestedProvider: nav.route.usageRequest?.provider,
             contextSession: usageContextSession,
             lastUsedProvider: AppSettings.lastUsedAgentProvider
         )
@@ -128,13 +102,10 @@ struct ExpandedPanelView: View {
     }
 
     private var isShowingUsageDetail: Bool {
-        showingUsageDetail
+        nav.route.isUsage
     }
 
-    /// The tabs sit over the sessions feed and the aux pages; usage detail has no room for them.
-    private var showsPageTabs: Bool {
-        auxPage != nil || !isShowingUsageDetail
-    }
+    private var auxPage: AuxPage? { nav.route.auxPage }
 
     private var hasActivity: Bool {
         #if DEBUG
@@ -163,7 +134,7 @@ struct ExpandedPanelView: View {
     }
 
     private var shouldShowSessionPicker: Bool {
-        sessionStore.activeSessionCount >= 2 && !showingSessionActivity
+        sessionStore.activeSessionCount >= 2 && !nav.route.showsSessionActivity
     }
 
     /// The same window the closed-notch ring shows.
@@ -238,13 +209,13 @@ struct ExpandedPanelView: View {
         let fleetHeadline = members.isEmpty ? nil : FleetHeadline(moods: members.map(\.mood))
         return GeometryReader { geometry in
             ZStack {
-                if !showingSettings && SetupState.shared.isSetupShowing {
+                if !nav.route.isSettings && SetupState.shared.isSetupShowing {
                     SetupView(sessionStore: sessionStore)
                         .frame(width: geometry.size.width)
                         .transition(primaryContentTransition)
-                } else if !showingSettings {
+                } else if !nav.route.isSettings {
                     VStack(alignment: .leading, spacing: 0) {
-                        if showsPageTabs {
+                        if nav.route.showsPageTabs {
                             pageTabsHeader(
                                 members: members,
                                 roster: roster,
@@ -381,7 +352,7 @@ struct ExpandedPanelView: View {
                                     pendingConfirmation: $pendingLiveQuotaConfirmation,
                                     onOpenDetail: {
                                         withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
-                                            showingUsageDetail = true
+                                            nav.openUsage(.init(provider: nav.stickyUsageProvider))
                                         }
                                     }
                                 )
@@ -398,51 +369,35 @@ struct ExpandedPanelView: View {
                     .animation(jarAnimation, value: members.isEmpty)
                 }
 
-                if showingSettings {
-                    PanelSettingsView(path: $settingsPath)
+                if nav.route.isSettings {
+                    PanelSettingsView(path: Binding(
+                        get: { nav.route.settingsPath },
+                        set: { nav.setSettingsPath($0) }
+                    ))
                         .frame(width: geometry.size.width)
                         .transition(settingsContentTransition)
                 }
             }
         }
-        .animation(layoutEase, value: showingSettings)
+        .animation(layoutEase, value: nav.route.isSettings)
         .animation(layoutEase, value: SetupState.shared.isSetupShowing)
-        .animation(layoutEase, value: showingUsageDetail)
-        .animation(DispatchStore.shared.flightActive ? jarAnimation : Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: auxPage)
+        .animation(layoutEase, value: nav.route.isUsage)
+        .animation(DispatchStore.shared.flightActive ? jarAnimation : Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: nav.route.auxPage)
         .environment(\.hatchNamespace, morphs ? hatchNamespace : nil)
         .animation(layoutEase, value: shouldShowSessionPicker)
         .animation(layoutEase, value: selectedHooklessTarget?.memberId)
-        .animation(layoutEase, value: showsPageTabs)
-        .onChange(of: showingSettings) { _, isShowing in
-            if !isShowing {
-                settingsPath = []
-            }
-            if isShowing {
-                showingUsageDetail = false
-                auxPage = nil
-                pendingLiveQuotaConfirmation = nil
-                selectedHooklessMemberId = nil
-            }
-        }
-        .onChange(of: auxPage) { _, page in
-            if page != nil { selectedHooklessMemberId = nil }
-        }
-        .onChange(of: showingUsageDetail) { _, showing in
-            if showing { selectedHooklessMemberId = nil }
-        }
-        .onChange(of: showingSessionActivity) { _, showing in
-            if showing { selectedHooklessMemberId = nil }
+        .animation(layoutEase, value: nav.route.showsPageTabs)
+        .onChange(of: nav.route.isSettings) { _, isShowing in
+            if isShowing { pendingLiveQuotaConfirmation = nil }
         }
         .onChange(of: readHooklessAgentActivity) { _, enabled in
-            if !enabled { selectedHooklessMemberId = nil }
+            if !enabled { nav.hooklessGone() }
         }
         .onChange(of: showHooklessAgents) { _, shown in
-            if !shown { selectedHooklessMemberId = nil }
+            if !shown { nav.hooklessGone() }
         }
         .onChange(of: selectedHooklessTarget) { _, target in
-            if target == nil, selectedHooklessMemberId != nil {
-                selectedHooklessMemberId = nil
-            }
+            if target == nil { nav.hooklessGone() }
         }
         .task(id: sessionStore.sortedSessions.map(\.cwd)) {
             let missing = Set(sessionStore.sortedSessions.map(\.cwd).filter { !$0.isEmpty && cachedRootsByCwd[$0] == nil })
@@ -496,25 +451,21 @@ struct ExpandedPanelView: View {
         if let selectedHooklessTarget {
             return selectedHooklessTarget.memberId
         }
-        return showingSessionActivity ? sessionStore.selectedSessionId : nil
+        return nav.route.showsSessionActivity ? sessionStore.selectedSessionId : nil
     }
 
     private var selectedHooklessTarget: HooklessAgentTarget? {
-        selectedHooklessMemberId.flatMap { roster.hooklessTarget(for: FlockMemberID($0)) }
+        nav.route.hooklessMemberId.flatMap { roster.hooklessTarget(for: FlockMemberID($0)) }
     }
 
     private func selectFlockMember(_ rawId: String) {
         let id = FlockMemberID(rawId)
         if case .session(let sessionId) = id {
-            selectedHooklessMemberId = nil
             selectFlockSession(sessionId)
         } else if roster.hooklessTarget(for: id) != nil {
-            auxPage = nil
-            showingUsageDetail = false
-            showingSessionActivity = false
-            selectedHooklessMemberId = rawId
+            nav.showHookless(rawId)
         } else {
-            selectedHooklessMemberId = nil
+            nav.hooklessGone()
             switch id {
             case .herdr(let paneId): HerdrService.shared.focus(paneId: paneId)
             case .process(let pid): TerminalJumpService.shared.jump(toProcess: pid)
@@ -524,22 +475,15 @@ struct ExpandedPanelView: View {
     }
 
     private func selectFlockSession(_ sessionId: String) {
-        auxPage = nil
-        showingUsageDetail = false
         QuietFocus.shared.clear(sessionId: sessionId)
         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
             TerminalJumpService.shared.jump(to: session)
         }
-        showingSessionActivity = true
+        nav.showSession(forgetsUsageProvider: false)
     }
 
     private func selectPage(_ page: AuxPage?) {
-        guard page != auxPage else { return }
-        HapticService.shared.playNavigationTap()
-        if page != nil {
-            showingSessionActivity = false
-        }
-        auxPage = page
+        if nav.selectTab(page) { HapticService.shared.playNavigationTap() }
     }
 
     @ViewBuilder
@@ -557,7 +501,7 @@ struct ExpandedPanelView: View {
                         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
                             TerminalJumpService.shared.jump(to: session)
                         }
-                        showingSessionActivity = true
+                        nav.showSession(forgetsUsageProvider: false)
                     },
                     onDeleteSession: { sessionId in
                         NotchiStateMachine.shared.dismissSession(matchingStableId: sessionId)
@@ -585,9 +529,9 @@ struct ExpandedPanelView: View {
                 defaultProvider: usageDetailDefaultProvider,
                 claudeAccounts: claudeAccountUsages,
                 // Opens on the account whose ring or usage bar led here.
-                initialClaudeAccountId: usageDetailClaudeAccountId
+                initialClaudeAccountId: nav.route.usageRequest?.claudeAccountId
                     ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id,
-                initialTab: usageDetailTab
+                initialTab: nav.route.usageRequest?.tab
             )
             .padding(.horizontal, 6 * panelScale)
             .padding(.horizontal, 12)
@@ -623,7 +567,7 @@ struct ExpandedPanelView: View {
                         hasMembers: hasMembers,
                         readHooklessAgentActivity: readHooklessAgentActivity,
                         jarNamespace: morphs ? jarNamespace : nil,
-                        onOpenSettings: { showingSettings = true }
+                        onOpenSettings: { nav.openSettings(keepingSession: true) }
                     )
                 }
 
