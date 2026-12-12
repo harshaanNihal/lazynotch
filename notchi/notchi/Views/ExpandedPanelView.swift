@@ -479,7 +479,7 @@ struct ExpandedPanelView: View {
         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
             TerminalJumpService.shared.jump(to: session)
         }
-        nav.showSession(forgetsUsageProvider: false)
+        nav.showSession()
     }
 
     private func selectPage(_ page: AuxPage?) {
@@ -501,7 +501,7 @@ struct ExpandedPanelView: View {
                         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
                             TerminalJumpService.shared.jump(to: session)
                         }
-                        nav.showSession(forgetsUsageProvider: false)
+                        nav.showSession()
                     },
                     onDeleteSession: { sessionId in
                         NotchiStateMachine.shared.dismissSession(matchingStableId: sessionId)

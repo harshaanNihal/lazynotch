@@ -27,7 +27,7 @@ struct ClosedNotchPreview: View {
         let sideOffset = NotchConstants.earIconOffset(sideWidth: sideWidth)
         let radii = NotchConstants.closedCornerRadii
         let percent = EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars)
-        // Each ear grows for its own ring percentage, as the real notch does (`NotchContentView.earLabelGrowth(side:)`).
+        // Each ear grows for its own ring percentage, as the real notch does (`NotchContentView.earLabelGrowth(side:ring:)`).
         let labelGrowth = { (slot: NotchSlotContent) -> CGFloat in
             guard usageOn, slot == .ring || slot == .agenda else { return 0 }
             return EarLayout.labelGrowth(

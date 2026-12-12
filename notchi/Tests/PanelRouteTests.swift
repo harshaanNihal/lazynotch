@@ -8,7 +8,7 @@ final class PanelRouteTests: XCTestCase {
         return n
     }
 
-    private var onSession: PanelNavigation { nav { $0.showSession(forgetsUsageProvider: false) } }
+    private var onSession: PanelNavigation { nav { $0.showSession() } }
     private var onAux: PanelNavigation { nav { $0.openAux(.planner) } }
     private var onHookless: PanelNavigation { nav { $0.showHookless("h1") } }
     private let ring = PanelRoute.UsageRequest(provider: .codex, claudeAccountId: "acct", tab: .antigravity)
@@ -97,14 +97,14 @@ final class PanelRouteTests: XCTestCase {
 
     func testShowSessionFromEveryState() {
         for var n in [nav(), onSession, onAux, onHookless, nav { $0.openUsage(ring) }] {
-            n.showSession(forgetsUsageProvider: true)
+            n.showSession()
             XCTAssertEqual(n.route, .session)
         }
     }
 
     func testShowSessionKeepsSettingsOnTopOfTheSession() {
         var n = nav { $0.openSettings(keepingSession: true); $0.setSettingsPath([.alerts]) }
-        n.showSession(forgetsUsageProvider: true)
+        n.showSession()
         XCTAssertEqual(n.route, .settings([.alerts], over: .session))
         n.back(); n.back()
         XCTAssertEqual(n.route, .session)
@@ -123,7 +123,7 @@ final class PanelRouteTests: XCTestCase {
     func testShowHooklessThenMoveSelectionGoesToSession() {
         var n = onHookless
         XCTAssertTrue(n.route.canMoveSelection)
-        n.showSession(forgetsUsageProvider: true)
+        n.showSession()
         XCTAssertEqual(n.route, .session)
     }
 
@@ -247,7 +247,7 @@ final class PanelRouteTests: XCTestCase {
             var n = nav { $0.openUsage(ring) }
             XCTAssertEqual(n.route.usageRequest?.provider, .codex)
             leave(&n)
-            n.showSession(forgetsUsageProvider: false)   // pick a session of another provider
+            n.showSession()   // pick a session of another provider
             n.openUsage(PanelRoute.UsageRequest())       // footer: no provider, so the context session decides
             XCTAssertNil(n.route.usageRequest?.provider)
         }

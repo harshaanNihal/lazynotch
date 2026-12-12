@@ -228,7 +228,7 @@ struct EarRingModel: Equatable {
         claudeServices: ClaudeUsageServices = .shared
     ) -> EarRingModel {
         let debug = DebugEarHooks.ringContent
-        guard ears.defaults.usageEnabled else {
+        guard AppSettings.isUsageEnabled else {
             return make(left: left, right: right, window: nil, fallback: nil, providerIsStale: false, readoutShowsText: readoutShowsText, override: debug)
         }
         let provider = ears.ringProvider
