@@ -152,9 +152,13 @@ struct SessionFeedView: View {
                 let questions = session.pendingQuestions
                 if !questions.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
-                        questionCard(questions)
+                        ScrollsWhenTall {
+                            questionCard(questions)
+                        }
                         waitingFooter
                     }
+                    // The card gets the height first; the feed above yields.
+                    .layoutPriority(1)
                     // Nearer than the strip's pop, so the card and its answer row move on select.
                     .animation(answerAnimation, value: sentAnswers)
                 }
@@ -246,6 +250,21 @@ struct SessionFeedView: View {
                 proxy.scrollTo(id, anchor: anchor)
             }
         }
+    }
+}
+
+/// Content at its natural height when it fits; a scroll view in the space left when it doesn't.
+struct ScrollsWhenTall<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var contentHeight: CGFloat?
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: contentHeight)
     }
 }
 
