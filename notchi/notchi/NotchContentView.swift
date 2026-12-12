@@ -80,24 +80,16 @@ struct NotchContentView: View {
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.ring.rawValue
-    @State private var showingPanelSettings = false
+    @State private var nav = PanelNavigation()
     @State private var showsWakeGlow = false
     @State private var wakeGlowOpacity = 0.0
     @MainActor private static var hasPlayedWakeGlow = false
     @State private var leakOpacity = 0.0
     @State private var leakGeneration = 0
     @State private var leakSide = NotchEarSide.both
-    @State private var settingsPath: [SettingsScreen] = []
-    @State private var showingUsageDetail = false
-    @State private var usageDetailProvider: AgentProvider?
-    @State private var usageDetailClaudeAccountId: String?
-    @State private var usageDetailTab: UsageDetailView.UsageTab?
-    @State private var showingSessionActivity = false
-    @State private var auxPage: AuxPage?
     // Sound pickers also write this key, so read it live rather than caching it at launch.
     @AppStorage(AppSettings.isMutedKey) private var isMuted = false
     @State private var hoveredSessionId: String?
-    @State private var selectedHooklessMemberId: String?
     @State private var headerSettleGeneration = 0
     // Set once the expanded panel has finished fading out the collapsed header sprites.
     @State private var hasExpandedPanelSettled = false
@@ -379,10 +371,7 @@ struct NotchContentView: View {
     }
 
     private var shouldShowBackButton: Bool {
-        showingPanelSettings ||
-        showingUsageDetail ||
-        selectedHooklessMemberId != nil ||
-        (sessionStore.activeSessionCount >= 2 && showingSessionActivity)
+        nav.route.showsBackButton(sessionCount: sessionStore.activeSessionCount)
     }
 
     static let expandedHeaderTopPadding: CGFloat = 4
@@ -626,7 +615,7 @@ struct NotchContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
             // Esc steps out of a Settings sub-screen or usage detail first; otherwise it closes only.
             // A pending request is denied by its own control or Cmd-Delete.
-            if (showingPanelSettings && !settingsPath.isEmpty) || showingUsageDetail {
+            if nav.route.escapeStepsBack {
                 goBack()
             } else {
                 panelManager.collapse()
@@ -646,7 +635,7 @@ struct NotchContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
             guard let direction = note.object as? Int else { return }
             // Up/Down only switch sessions from Fleet, not under Settings, usage detail or an aux page.
-            guard !showingPanelSettings, auxPage == nil, !showingUsageDetail,
+            guard nav.route.canMoveSelection,
                   !SetupState.shared.isSetupShowing else { return }
             let sessions = sessionStore.needsYouFirstSessions
             guard !sessions.isEmpty else { return }
@@ -657,34 +646,25 @@ struct NotchContentView: View {
             } else {
                 nextIndex = direction >= 0 ? 0 : sessions.count - 1
             }
-            auxPage = nil
-            showingUsageDetail = false
-            usageDetailProvider = nil
             sessionStore.selectSession(sessions[nextIndex].sessionKey)
-            showingSessionActivity = true
+            nav.showSession(forgetsUsageProvider: true)
             haptics.playSessionSelection()
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckOpenPage)) { note in
             let route = note.object as? String ?? ""
             switch route {
             case "rewrite": showAskPage()
-            case "day": showAskPage(); auxPage = Self.auxPage(forRoute: route)
-            case "media": showAskPage(); auxPage = Self.auxPage(forRoute: route)
+            case "day", "media":
+                showAskPage()
+                if let page = Self.auxPage(forRoute: route) { nav.openAux(page) }
             case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
-            case "settings":
-                auxPage = nil
-                showingUsageDetail = false
-                showingSessionActivity = false
-                settingsPath = []
-                showingPanelSettings = true
+            case "settings": nav.openSettings(keepingSession: false)
             case "back": goBack()
             default:
                 #if DEBUG
                 if openDebugRoute(route) { break }
                 #endif
-                auxPage = nil
-                showingUsageDetail = false
-                showingPanelSettings = false
+                nav.dropOverlay()
             }
         }
         .onChange(of: isExpanded) { _, expanded in
@@ -692,26 +672,13 @@ struct NotchContentView: View {
             updateKeyboardFocus(for: expanded)
             if expanded { earReadouts.cancel() }
             if !expanded {
-                showingPanelSettings = false
-                settingsPath = []
-                showingSessionActivity = false
-                showingUsageDetail = false
-                auxPage = nil
-                usageDetailProvider = nil
+                nav.collapse()
                 hoveredSessionId = nil
-                selectedHooklessMemberId = nil
-            }
-        }
-        // However usage closes (Back, Settings, collapsing), the ring's account only applies to the next ring click.
-        .onChange(of: showingUsageDetail) { _, showing in
-            if !showing {
-                usageDetailClaudeAccountId = nil
-                usageDetailTab = nil
             }
         }
         .onChange(of: sessionStore.activeSessionCount) { _, count in
             if count < 2 {
-                showingSessionActivity = false
+                nav.sessionsBelowTwo()
             }
         }
         .onChange(of: isCollapsedRingVisible) { _, _ in
@@ -803,16 +770,8 @@ struct NotchContentView: View {
                         usageService: usageService,
                         codexUsageService: CodexUsageService.shared,
                         devinUsageService: DevinUsageService.shared,
-                        usageDetailProvider: usageDetailProvider,
-                        usageDetailClaudeAccountId: usageDetailClaudeAccountId,
-                        usageDetailTab: usageDetailTab,
-                        showingSettings: $showingPanelSettings,
-                        settingsPath: $settingsPath,
-                        showingSessionActivity: $showingSessionActivity,
-                        showingUsageDetail: $showingUsageDetail,
-                        auxPage: $auxPage,
-                        hoveredSessionId: $hoveredSessionId,
-                        selectedHooklessMemberId: $selectedHooklessMemberId
+                        nav: $nav,
+                        hoveredSessionId: $hoveredSessionId
                     )
                     .environment(\.panelScale, panelScale)
                     .frame(
@@ -868,28 +827,22 @@ struct NotchContentView: View {
     private func openDebugRoute(_ route: String) -> Bool {
         switch route {
         case "usage":
-            auxPage = nil
-            usageDetailProvider = .claude
-            showingUsageDetail = true
+            nav.openUsage(.init(provider: .claude))
         case "settings":
-            auxPage = nil
-            showingPanelSettings = true
+            nav.openSettings(keepingSession: true)
         case "settings-general", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
-            auxPage = nil
-            showingPanelSettings = true
-            settingsPath = [Self.debugSettingsScreen(route)]
+            nav.openSettings(keepingSession: true)
+            nav.setSettingsPath([Self.debugSettingsScreen(route)])
         case "settings-themes":
-            auxPage = nil
-            showingPanelSettings = true
-            settingsPath = [.appearance, .themes]
+            nav.openSettings(keepingSession: true)
+            nav.setSettingsPath([.appearance, .themes])
         case "session":
             // With NOTCHDECK_DEMO_SELECT: the selected session's feed, where its request card lives.
-            auxPage = nil
-            showingSessionActivity = true
-        case "clips": showAskPage(); auxPage = .clips
+            nav.showSession(forgetsUsageProvider: false)
+        case "clips": showAskPage(); nav.openAux(.clips)
         case "day-today", "day-focus", "day-notes":
             UserDefaults.standard.set(String(route.dropFirst(4)), forKey: PlannerSection.storageKey)
-            showAskPage(); auxPage = .planner
+            showAskPage(); nav.openAux(.planner)
         default: return false
         }
         return true
@@ -913,15 +866,13 @@ struct NotchContentView: View {
 
     private var headerButtons: some View {
         HStack(spacing: 8 * panelScale) {
-            if !showingPanelSettings {
+            if !nav.route.isSettings {
                 PanelHeaderButton(
                     sfSymbol: "gearshape",
                     label: String(localized: "Settings"),
                     action: {
                         haptics.playNavigationTap()
-                        settingsPath = []
-                        auxPage = nil
-                        showingPanelSettings = true
+                        nav.openSettings(keepingSession: true)
                     }
                 )
             } else {
@@ -934,22 +885,7 @@ struct NotchContentView: View {
     }
 
     private func goBack() {
-        if showingPanelSettings {
-            switch SettingsScreen.backAction(for: settingsPath) {
-            case .popScreen:
-                settingsPath.removeLast()
-            case .exitSettings:
-                showingPanelSettings = false
-            }
-        } else if showingUsageDetail {
-            showingUsageDetail = false
-            usageDetailProvider = nil
-        } else if selectedHooklessMemberId != nil {
-            selectedHooklessMemberId = nil
-        } else if showingSessionActivity {
-            showingSessionActivity = false
-            sessionStore.clearSelectedSession()
-        }
+        if nav.back() { sessionStore.clearSelectedSession() }
     }
 
     static func auxPage(forRoute route: String) -> AuxPage? {
@@ -963,11 +899,7 @@ struct NotchContentView: View {
     }
 
     private func showAskPage() {
-        showingPanelSettings = false
-        showingUsageDetail = false
-        usageDetailProvider = nil
-        showingSessionActivity = false
-        auxPage = .ask
+        nav.openAux(.ask)
         // The panel may already be open, in which case isExpanded doesn't change to make it key.
         updateKeyboardFocus(for: true)
     }
@@ -975,12 +907,9 @@ struct NotchContentView: View {
     /// The hatched creature's click: Fleet with that session selected even when it is the only one, no terminal jump.
     private func showInFleet(_ sessionId: String) {
         DispatchStore.shared.flightActive = true
-        auxPage = nil
-        showingUsageDetail = false
-        usageDetailProvider = nil
         haptics.playSessionSelection()
         sessionStore.selectSession(matchingStableId: sessionId)
-        showingSessionActivity = true
+        nav.showSession(forgetsUsageProvider: true)
         AccessibilityNotification.Announcement(String(localized: "Showing the new agent in Fleet")).post()
         Task {
             try? await Task.sleep(for: .seconds(1))
@@ -989,10 +918,8 @@ struct NotchContentView: View {
     }
 
     private func openSession(_ sessionId: String) {
-        auxPage = nil
-        showingUsageDetail = false
-        usageDetailProvider = nil
         guard sessionStore.activeSessionCount >= 2 else {
+            nav.leaveAuxAndUsage()
             if let sessionKey = ProviderSessionKey(stableId: sessionId),
                let session = sessionStore.session(for: sessionKey) {
                 TerminalJumpService.shared.jump(to: session)
@@ -1000,7 +927,7 @@ struct NotchContentView: View {
             return
         }
 
-        let shouldPlayHaptic = sessionStore.selectedSessionId != sessionId || !showingSessionActivity
+        let shouldPlayHaptic = sessionStore.selectedSessionId != sessionId || !nav.route.showsSessionActivity
         if shouldPlayHaptic {
             haptics.playSessionSelection()
         }
@@ -1008,7 +935,7 @@ struct NotchContentView: View {
         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
             TerminalJumpService.shared.jump(to: session)
         }
-        showingSessionActivity = true
+        nav.showSession(forgetsUsageProvider: true)
     }
 
     @ViewBuilder
@@ -1110,23 +1037,23 @@ struct NotchContentView: View {
         let excluded = (side == .left ? rightContent : leftContent).spriteProvider
         guard let session = sessionForSprite(content, excluding: excluded) else { return }
         sessionStore.selectSession(matchingStableId: session.id)
-        showingSessionActivity = true
+        nav.showSession(forgetsUsageProvider: false)
         panelManager.expand()
     }
 
     private func openUsageFromRing() {
         guard !isExpanded else { return }
-        usageDetailTab = nil
+        var request = PanelRoute.UsageRequest()
         if let window = tightestWindow, case .provider(let provider) = window.source {
-            usageDetailProvider = provider
+            request.provider = provider
         } else if tightestWindow?.source == .antigravity {
-            usageDetailProvider = ringProvider
-            usageDetailTab = .antigravity
+            request.provider = ringProvider
+            request.tab = .antigravity
         } else {
-            usageDetailProvider = ringProvider
+            request.provider = ringProvider
         }
-        usageDetailClaudeAccountId = ClaudeUsageServices.shared.account(forSession: collapsedSpriteSession ?? activeSession)?.id
-        showingUsageDetail = true
+        request.claudeAccountId = ClaudeUsageServices.shared.account(forSession: collapsedSpriteSession ?? activeSession)?.id
+        nav.openUsage(request)
         panelManager.expand()
     }
 
