@@ -20,6 +20,7 @@ nonisolated enum AgentRoster {
         let cwd: String
         let pid: pid_t?
         let herdrPaneId: String?
+        let sessionId: String
     }
 
     private struct CwdKind: Hashable {
@@ -27,7 +28,7 @@ nonisolated enum AgentRoster {
         let kind: String
     }
 
-    /// - Herdr agents: drops hooked panes; a pane whose kind has hooks shows only with activity.
+    /// - Herdr agents: drops panes of a hooked pane id or session id; a pane whose kind has hooks shows only with activity.
     /// - Processes: drops a hooked pid or hooked ancestor, an unhooked Herdr agent's cwd+kind or session id, then lets each
     ///   hooked session with no pid claim one agent of its provider, first in the same folder, then in a parent or child folder.
     ///   One-to-one, so a second hookless agent in the same repo still shows.
@@ -86,7 +87,8 @@ nonisolated enum AgentRoster {
 
     private static func unhookedHerdr(hooked: [HookedClaim], herdr: [HerdrAgent]) -> [HerdrAgent] {
         let panes = Set(hooked.compactMap(\.herdrPaneId))
-        return herdr.filter { !panes.contains($0.paneId) }
+        let sessions = Set(hooked.map(\.sessionId))
+        return herdr.filter { !panes.contains($0.paneId) && $0.sessionId.map(sessions.contains) != true }
     }
 
     private static func herdrCwdKinds(hooked: [HookedClaim], herdr: [HerdrAgent], hookedKinds: Set<String>) -> Set<CwdKind> {
