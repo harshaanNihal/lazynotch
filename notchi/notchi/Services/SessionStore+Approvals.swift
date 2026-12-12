@@ -291,26 +291,6 @@ extension SessionStore {
         return regularOptions + [(label: PendingQuestion.freeTextOptionLabel, description: nil)]
     }
 
-    static func buildQuestionResponseContext(
-        for event: HookEvent,
-        kind: PendingQuestionResponseContext.Kind
-    ) -> PendingQuestionResponseContext? {
-        guard event.provider == .claude,
-              let requestId = event.interactionRequestId else {
-            return nil
-        }
-
-        return PendingQuestionResponseContext(
-            requestId: requestId,
-            hookEventName: event.event.rawValue,
-            tool: event.tool,
-            toolInput: event.toolInput,
-            permissionSuggestions: event.permissionSuggestions,
-            cwd: event.cwd,
-            kind: kind
-        )
-    }
-
     private static let localSlashCommands: Set<String> = [
         "/clear", "/help", "/cost", "/status",
         "/vim", "/fast", "/model", "/login", "/logout",

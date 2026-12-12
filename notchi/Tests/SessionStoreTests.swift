@@ -913,12 +913,6 @@ final class SessionStoreTests: XCTestCase {
         )
     }
 
-    private func shortenSleepDelay() {
-        let original = SessionData.sleepDelay
-        SessionData.sleepDelay = .milliseconds(50)
-        addTeardownBlock { @MainActor in SessionData.sleepDelay = original }
-    }
-
     private func permissionEvent(sessionId: String, requestId: String? = nil) -> HookEvent {
         makeEvent(
             sessionId: sessionId,
@@ -930,25 +924,29 @@ final class SessionStoreTests: XCTestCase {
         )
     }
 
-    func testSessionWaitingOnAPermissionDoesNotSleepAndSleepsAfterTheWaitEnds() async {
-        shortenSleepDelay()
+    func testSessionWaitingOnAPermissionDoesNotSleepAndSleepsAfterTheWaitEnds() {
         let store = SessionStore.shared
         let waitingId = "sleep-waiting-\(UUID().uuidString)"
         let controlId = "sleep-control-\(UUID().uuidString)"
         let waiting = store.process(permissionEvent(sessionId: waitingId))
         let control = store.process(makeEvent(sessionId: controlId, event: .userPromptSubmitted, userPrompt: "hi"))
-        waiting.resetSleepTimer()
-        control.resetSleepTimer()
 
-        let controlSlept = await waitUntil(timeout: 2) { control.task == .sleeping }
-        XCTAssertTrue(controlSlept, "precondition: the sleep timer fires")
+        store.apply(AgentObservation(sessionKey: waiting.sessionKey, context: nil, kind: .idleTimeout))
+        store.apply(AgentObservation(sessionKey: control.sessionKey, context: nil, kind: .idleTimeout))
+
+        XCTAssertEqual(control.task, .sleeping, "precondition: the sleep timer fires")
         XCTAssertEqual(waiting.task, .waiting)
         XCTAssertFalse(waiting.pendingQuestions.isEmpty)
 
-        _ = store.process(makeEvent(sessionId: waitingId, event: .postToolUse, tool: "Bash", toolUseId: "tool-bash"))
+        let afterWait = store.apply(
+            makeEvent(sessionId: waitingId, event: .postToolUse, tool: "Bash", toolUseId: "tool-bash").observation(),
+            runEffects: false
+        )
         XCTAssertEqual(waiting.task, .working)
-        let sleptAfterWait = await waitUntil(timeout: 2) { waiting.task == .sleeping }
-        XCTAssertTrue(sleptAfterWait)
+        XCTAssertTrue(afterWait.effects.contains(.armSleepTimer), "the wait ending re-arms the timer")
+
+        store.apply(AgentObservation(sessionKey: waiting.sessionKey, context: nil, kind: .idleTimeout))
+        XCTAssertEqual(waiting.task, .sleeping)
     }
 
     func testExpiredHookWaitClearsThePendingPermissionCard() {
@@ -971,11 +969,13 @@ final class SessionStoreTests: XCTestCase {
     }
 
     func testFileWatcherRevivalStillSleepsWhenNoHookFollows() async {
-        shortenSleepDelay()
+        NotchiStateMachine.shared.dependencies.sleepDelay = .milliseconds(50)
+        addTeardownBlock { @MainActor in NotchiStateMachine.shared.resetTestingHooks() }
         let session = SessionStore.shared.process(
             makeEvent(sessionId: "revive-sleep-\(UUID().uuidString)", event: .userPromptSubmitted, userPrompt: "hi")
         )
-        session.updateTask(.sleeping)
+        SessionStore.shared.apply(AgentObservation(sessionKey: session.sessionKey, context: nil, kind: .idleTimeout))
+        XCTAssertEqual(session.task, .sleeping)
         let result = ParseResult(
             messages: [AssistantMessage(id: UUID().uuidString, text: "more", timestamp: Date())],
             interrupted: false

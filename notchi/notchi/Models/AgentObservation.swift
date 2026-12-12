@@ -29,6 +29,18 @@ struct AgentObservation {
         case interactionExpired(requestId: String)      // the hook stopped waiting
         case dismissed                                  // user dismissal or sleep retirement; keeps the transcript position
 
+        var isEnded: Bool {
+            if case .ended = self { true } else { false }
+        }
+
+        /// The kinds that used to go through `SessionStore.process`: they record the provider as last used.
+        var isActivity: Bool {
+            switch self {
+            case .transcriptSynced, .compactionSignal, .idleTimeout, .answered, .interactionExpired, .dismissed: false
+            default: true
+            }
+        }
+
         /// Whether this leaves the agent working. The one place the old hook `status` strings are encoded, per kind
         /// (`NormalizedAgentEvent.marksBusy` is the same table keyed by hook name; a test pins that they agree).
         /// `.helperStopped` reads "not busy" but the reducer never applies it, so a helper stopping cannot idle the parent.

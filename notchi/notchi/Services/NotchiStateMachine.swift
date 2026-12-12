@@ -15,7 +15,7 @@ final class NotchiStateMachine {
     private var pendingSyncTasks: [ProviderSessionKey: Task<Void, Never>] = [:]
     private var pendingSyncTokens: [ProviderSessionKey: UUID] = [:]
     private var pendingPositionMarks: [ProviderSessionKey: Task<Void, Never>] = [:]
-    private var pendingSessionStartTimes: [ProviderSessionKey: Date] = [:]
+    private var sleepTimers: [ProviderSessionKey: Task<Void, Never>] = [:]
     private var processMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorTask: Task<Void, Never>?
     private var codexThreadMetadataMonitorInterval: Duration?
@@ -33,6 +33,8 @@ final class NotchiStateMachine {
         var handleClaudeUsageResumeTrigger: (ClaudeUsageResumeTrigger) -> Void = { trigger in
             ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
         }
+        /// How long a session sits quiet before it falls asleep.
+        var sleepDelay: Duration = .seconds(300)
         var isProcessAlive: (Int) -> Bool = NotchiStateMachine.defaultProcessAlive
         /// Process start time (seconds since epoch), or nil when it can't be read.
         var processStartTime: (Int) -> TimeInterval? = NotchiStateMachine.defaultProcessStartTime
@@ -49,7 +51,6 @@ final class NotchiStateMachine {
     @ObservationIgnored var onEventArrived: ((HookEvent) -> Void)?
 
     private static let syncDebounce: Duration = .milliseconds(100)
-    private static let waitingClearGuard: TimeInterval = 2.0
     private static let processMonitorInterval: Duration = .seconds(2)
     private static let codexThreadMetadataActiveMonitorInterval: Duration = .seconds(5)
     // Each poll spawns sqlite3; archive, delete and title changes on idle threads can wait longer.
@@ -59,129 +60,136 @@ final class NotchiStateMachine {
     private static let processMissLimit = 2
     private static let processStartTolerance: TimeInterval = 1
     private static let sleepRetirementCheckInterval: Duration = .seconds(60)
-    private static let pendingSessionStartMaxAge: TimeInterval = 10 * 60
 
-    private init() {}
+    private init() {
+        sessionStore.runnerSink = { [weak self] result in
+            self?.run(result.effects, session: result.session)
+        }
+    }
 
     func handleEvent(_ event: HookEvent) {
         onEventArrived?(event)
-        trimPendingSessionStartTimes()
         startSleepRetirementTimerIfNeeded()
 
-        let transcriptPath = ConversationParser.resolvedTranscriptPath(
-            for: event.provider,
-            sessionId: event.rawSessionId,
-            cwd: event.cwd,
-            transcriptPath: event.transcriptPath
-        )
-
-        // WHY: SessionStart fires before there is any user-visible content for a
-        // brand new chat. Track it immediately, but don't surface a blank session
-        // until later events give us real prompt/reply/tool content.
-        if event.event == .sessionStarted,
-           sessionStore.session(for: event.sessionKey) == nil {
-            pendingSessionStartTimes[event.sessionKey] = Date()
-            handleSessionStart(event, transcriptPath: transcriptPath, isInteractive: event.interactive ?? true)
+        let observation = event.observation()
+        let sessionKey = observation.sessionKey
+        let result = sessionStore.apply(observation, runEffects: false)
+        guard let session = result.session else {
+            // A SessionStart for a session with nothing to show yet: its transcript and usage effects still run.
+            run(result.effects, session: nil, observation: observation)
             return
         }
+        let ended = observation.kind.isEnded
 
-        let sessionStartTimeOverride = pendingSessionStartTimeOverride(for: event)
-        let isNewSession = sessionStore.session(for: event.sessionKey) == nil
-        let previousTask = sessionStore.session(for: event.sessionKey)?.task
-        let session = sessionStore.process(event, sessionStartTimeOverride: sessionStartTimeOverride)
-        if AttentionAnnouncer.shouldNotifyWaiting(wasWaiting: previousTask == .waiting, nowWaiting: session.task == .waiting) {
-            AttentionAnnouncer.shared.recordWaiting(session: session)
-            EdgeGlowController.shared.trigger(.needsYou, session: session)
-        }
-        // A session that first appears mid-turn (revived after a dismissal, or seen after launch)
-        // has no prompt event to start its transcript watcher.
-        if isNewSession, session.isInteractive, let transcriptPath,
-           ![.userPromptSubmitted, .stop, .sessionEnded].contains(event.event) {
-            startFileWatcher(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
-        }
         // Record the start time now, while the pid is surely the agent's, so later reuse is detectable.
-        if let processId = session.monitoredProcessId {
+        if !ended, let processId = session.monitoredProcessId {
             _ = isProcessReused(for: session, processId: processId)
         }
         refreshProcessMonitoring()
         refreshCodexThreadMetadataMonitoring()
-        scheduleInitialCodexThreadMetadataRefreshIfNeeded(for: event)
 
-        if event.event != .sessionEnded, session.codexArchived {
+        if !ended, session.codexArchived {
             endClosedCodexSessions([session])
             return
         }
 
-        switch event.event {
-        case .userPromptSubmitted:
-            if let transcriptPath {
-                markTranscriptPosition(event.sessionKey, transcriptPath)
-            } else {
-                pendingPositionMarks.removeValue(forKey: event.sessionKey)?.cancel()
-            }
+        run(result.effects, session: session, observation: observation)
 
-            if session.isInteractive, let transcriptPath {
-                startFileWatcher(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
-            }
+        // Quirk kept until A3: helper events only prove the helper is alive, but the runner has always still synced
+        // the transcript after a helper's tool call.
+        if case .helperActive = observation.kind, event.event == .postToolUse,
+           let transcriptPath = observation.context?.transcriptPath {
+            scheduleFileSync(sessionKey: sessionKey, transcriptPath: transcriptPath)
+        }
+        if !ended { armSleepTimer(sessionKey) }
+    }
 
-            if session.isInteractive,
-               event.provider.capabilities.supportsUsageResumeTriggers,
-               !SessionStore.isLocalSlashCommand(event.userPrompt) {
-                dependencies.handleClaudeUsageResumeTrigger(.userPromptSubmit)
+    /// Executes the effects the store left for the runner. `observation` is the hook's, when there is one.
+    private func run(_ effects: [SessionEffect], session: SessionData?, observation: AgentObservation? = nil) {
+        guard let sessionKey = session?.sessionKey ?? observation?.sessionKey else {
+            // Effects with no session or observation to name them can only be a stray arm, which has nothing to arm.
+            return
+        }
+        for effect in effects {
+            switch effect {
+            case .markTranscriptPosition(let path):
+                markTranscriptPosition(sessionKey, path)
+            case .cancelPositionMark:
+                pendingPositionMarks.removeValue(forKey: sessionKey)?.cancel()
+            case .watchTranscript(let path):
+                startFileWatcher(sessionKey: sessionKey, transcriptPath: path)
+            case .stopWatchingTranscript:
+                stopFileWatcher(sessionKey: sessionKey)
+            case .syncTranscript(let path):
+                scheduleFileSync(sessionKey: sessionKey, transcriptPath: path)
+            case .stopTracking(let keepTranscriptPosition):
+                stopTrackingSession(sessionKey, keepingTranscriptPosition: keepTranscriptPosition)
+            case .armSleepTimer:
+                armSleepTimer(sessionKey)
+            case .refreshThreadMetadata:
+                scheduleInitialCodexThreadMetadataRefreshIfNeeded(for: sessionKey)
+            case .usage(let trigger):
+                handleUsage(trigger, provider: sessionKey.provider)
+            case .attention(let moment):
+                if let session { handleAttention(moment, session: session) }
+            case .needsYouResolved:
+                break  // A4: the ears drop the readout
+            default:
+                break  // lookups on the store's own sessions never reach the runner
             }
+        }
+        // A permission prompt plays its sound whatever else it does; A4 folds this into the policy.
+        if case .permissionRequested = observation?.kind, let session, observation?.context != nil,
+           sessionKey.provider.capabilities.supportsPermissionPrompts {
+            SoundService.shared.playNotificationSound(sessionKey: sessionKey, isInteractive: session.isInteractive)
+        }
+    }
 
-        case .permissionRequest:
-            if event.provider.capabilities.supportsPermissionPrompts {
-                SoundService.shared.playNotificationSound(sessionKey: event.sessionKey, isInteractive: session.isInteractive)
-            }
-
-        case .postToolUse:
-            if let transcriptPath {
-                scheduleFileSync(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
-            }
-
+    private func handleUsage(_ trigger: UsageTrigger, provider: AgentProvider) {
+        switch trigger {
         case .sessionStarted:
-            // WHY: Existing Codex sessions can emit SessionStart on resume,
-            // and we still want to refresh the parser baseline/watcher even
-            // though the visible session already exists.
-            handleSessionStart(event, transcriptPath: transcriptPath, isInteractive: session.isInteractive)
-
-        case .stop:
-            if previousTask == .working || previousTask == .compacting {
-                EdgeGlowController.shared.trigger(EarSessionSnapshot(session: session).failed ? .failed : .done, session: session)
-            }
-            if !(session.isInteractive && QuietFocus.shared.holdIfFocusing(
-                sessionKey: event.sessionKey,
-                name: sessionStore.shortLabel(for: session)
-            )) {
-                SoundService.shared.playNotificationSound(sessionKey: event.sessionKey, isInteractive: session.isInteractive)
-            }
-            stopFileWatcher(sessionKey: event.sessionKey)
-            if let transcriptPath {
-                scheduleFileSync(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
-            } else if let reply = event.lastAssistantMessage?.trimmingCharacters(in: .whitespacesAndNewlines),
-                      !reply.isEmpty {
-                sessionStore.recordAssistantMessages(
-                    [AssistantMessage(id: UUID().uuidString, text: reply, timestamp: Date())],
-                    for: event.sessionKey
-                )
-            }
-            if event.provider == .devin {
+            dependencies.handleClaudeUsageResumeTrigger(.sessionStart)
+        case .promptSubmitted:
+            dependencies.handleClaudeUsageResumeTrigger(.userPromptSubmit)
+        case .turnEnded:
+            if provider == .devin {
                 Task { await DevinUsageService.shared.refresh() }
             }
-
-        case .subagentStarted, .subagentStop:
-            break
-
-        case .sessionEnded:
-            stopTrackingSession(event.sessionKey)
-            return
-
-        case .preToolUse, .preCompact:
+        case .lastSessionEnded:
             break
         }
+    }
 
-        session.resetSleepTimer()
+    private func handleAttention(_ moment: AttentionMoment, session: SessionData) {
+        switch moment {
+        case .needsYou:
+            AttentionAnnouncer.shared.recordWaiting(session: session)
+            EdgeGlowController.shared.trigger(.needsYou, session: session)
+        case .finished(let failed, let wasBusy):
+            if wasBusy {
+                EdgeGlowController.shared.trigger(failed ? .failed : .done, session: session)
+            }
+            if !(session.isInteractive && QuietFocus.shared.holdIfFocusing(
+                sessionKey: session.sessionKey,
+                name: sessionStore.shortLabel(for: session)
+            )) {
+                SoundService.shared.playNotificationSound(sessionKey: session.sessionKey, isInteractive: session.isInteractive)
+            }
+        case .reminder, .focusReleased:
+            break  // A4
+        }
+    }
+
+    /// The sleep timer's only job is to say "nothing happened for a while"; the reducer decides what that means.
+    private func armSleepTimer(_ sessionKey: ProviderSessionKey) {
+        sleepTimers[sessionKey]?.cancel()
+        let delay = dependencies.sleepDelay
+        sleepTimers[sessionKey] = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self else { return }
+            sleepTimers.removeValue(forKey: sessionKey)
+            sessionStore.apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: .idleTimeout))
+        }
     }
 
     private func scheduleFileSync(sessionKey: ProviderSessionKey, transcriptPath: String) {
@@ -200,11 +208,6 @@ final class NotchiStateMachine {
             )
 
             applyParsedSessionEvents(result.events, for: sessionKey)
-
-            if !result.messages.isEmpty {
-                sessionStore.recordAssistantMessages(result.messages, for: sessionKey)
-            }
-
             applyReplyUsage(result, for: sessionKey)
 
             reconcileFileSyncResult(
@@ -244,78 +247,25 @@ final class NotchiStateMachine {
         }
     }
 
-    private func handleSessionStart(_ event: HookEvent, transcriptPath: String?, isInteractive: Bool) {
-        if event.provider == .codex, let transcriptPath {
-            markTranscriptPosition(event.sessionKey, transcriptPath)
-            if isInteractive {
-                startFileWatcher(sessionKey: event.sessionKey, transcriptPath: transcriptPath)
+    func applyParsedSessionEvents(_ events: [ParsedSessionEvent], for sessionKey: ProviderSessionKey) {
+        for event in events {
+            if let observation = event.observation(for: sessionKey) {
+                sessionStore.apply(observation)
             }
         }
-        if event.provider.capabilities.supportsUsageResumeTriggers {
-            dependencies.handleClaudeUsageResumeTrigger(.sessionStart)
-        }
     }
 
-    private func pendingSessionStartTimeOverride(for event: HookEvent) -> Date? {
-        guard sessionStore.session(for: event.sessionKey) == nil else {
-            return nil
-        }
-
-        return pendingSessionStartTimes.removeValue(forKey: event.sessionKey)
-    }
-
-    private func trimPendingSessionStartTimes(now: Date = Date()) {
-        let cutoff = now.addingTimeInterval(-Self.pendingSessionStartMaxAge)
-        pendingSessionStartTimes = pendingSessionStartTimes.filter { _, startTime in
-            startTime >= cutoff
-        }
-    }
-
-    func applyParsedSessionEvents(_ events: [ParsedSessionEvent], for sessionKey: ProviderSessionKey) {
-        guard !events.isEmpty,
-              let session = sessionStore.session(for: sessionKey) else { return }
-
-        for event in events {
-            _ = sessionStore.process(
-                HookEvent(
-                    provider: session.provider,
-                    rawSessionId: session.rawSessionId,
-                    transcriptPath: nil,
-                    cwd: session.cwd,
-                    event: event.event,
-                    toolSucceeded: event.toolSucceeded,
-                    tool: event.tool,
-                    toolInput: event.toolInput,
-                    toolUseId: event.toolUseId,
-                    userPrompt: nil,
-                    permissionMode: nil,
-                    interactive: session.isInteractive
-                )
-            )
-        }
-    }
-
+    /// Folds one transcript sync into the session: new replies revive it, an interrupt idles it, a stale wait clears.
     func reconcileFileSyncResult(_ result: ParseResult, for sessionKey: ProviderSessionKey, hasActiveWatcher: Bool) {
-        guard let session = sessionStore.session(for: sessionKey) else { return }
-
-        if !result.messages.isEmpty,
-           session.isInteractive,
-           hasActiveWatcher,
-           session.task == .idle || session.task == .sleeping {
-            session.updateTask(.working)
-            session.updateProcessingState(isProcessing: true)
-            session.resetSleepTimer()
-        }
-
-        if result.interrupted && session.task == .working {
-            session.clearRunningHelpers()
-            session.updateTask(.idle)
-            session.updateProcessingState(isProcessing: false)
-        } else if session.task == .waiting,
-                  session.pendingQuestions.isEmpty,
-                  Date().timeIntervalSince(session.lastActivity) > Self.waitingClearGuard {
-            session.updateTask(.working)
-        }
+        sessionStore.apply(AgentObservation(
+            sessionKey: sessionKey,
+            context: nil,
+            kind: .transcriptSynced(TranscriptSync(
+                messages: result.messages,
+                interrupted: result.interrupted,
+                watcherActive: hasActiveWatcher
+            ))
+        ))
     }
 
     private func reconcileProcessLiveness() {
@@ -344,7 +294,7 @@ final class NotchiStateMachine {
 
         for session in endedSessions {
             processMissCounts.removeValue(forKey: session.sessionKey)
-            handleEvent(.syntheticEnd(for: session))
+            endSession(session)
         }
 
         refreshProcessMonitoring()
@@ -369,20 +319,24 @@ final class NotchiStateMachine {
         for session in sessions {
             // WHY: Route archive/delete removal through the normal SessionEnd path so
             // watcher/parser/sound cleanup stays identical to a real end event.
-            handleEvent(.syntheticEnd(for: session))
+            endSession(session)
         }
+    }
+
+    /// The process is gone, or the Codex thread was archived or deleted: the same as a SessionEnd hook.
+    private func endSession(_ session: SessionData) {
+        sessionStore.apply(AgentObservation(sessionKey: session.sessionKey, context: nil, kind: .ended))
     }
 
     func dismissSession(matchingStableId stableId: String) {
         guard let sessionKey = ProviderSessionKey(stableId: stableId) else { return }
-        sessionStore.dismissSession(sessionKey)
         // A dismissed agent may still be working; its next event revives the card, which should
-        // continue from here rather than replay the transcript.
-        stopTrackingSession(sessionKey, keepingTranscriptPosition: true)
+        // continue from here rather than replay the transcript. The store's sink runs the stop-tracking effect.
+        sessionStore.dismissSession(sessionKey)
     }
 
     private func stopTrackingSession(_ sessionKey: ProviderSessionKey, keepingTranscriptPosition: Bool = false) {
-        pendingSessionStartTimes.removeValue(forKey: sessionKey)
+        sleepTimers.removeValue(forKey: sessionKey)?.cancel()
         codexThreadMetadataImmediateRefreshKeys.remove(sessionKey)
         stopFileWatcher(sessionKey: sessionKey)
         pendingSyncTokens.removeValue(forKey: sessionKey)
@@ -516,15 +470,13 @@ final class NotchiStateMachine {
         }
     }
 
-    private func scheduleInitialCodexThreadMetadataRefreshIfNeeded(for event: HookEvent) {
+    private func scheduleInitialCodexThreadMetadataRefreshIfNeeded(for sessionKey: ProviderSessionKey) {
         guard codexThreadMetadataAutoRefreshEnabled,
-              event.provider == .codex,
-              event.transcriptPath != nil,
-              !codexThreadMetadataImmediateRefreshKeys.contains(event.sessionKey) else {
+              !codexThreadMetadataImmediateRefreshKeys.contains(sessionKey) else {
             return
         }
 
-        codexThreadMetadataImmediateRefreshKeys.insert(event.sessionKey)
+        codexThreadMetadataImmediateRefreshKeys.insert(sessionKey)
         scheduleCodexThreadMetadataRefresh()
     }
 
@@ -667,7 +619,8 @@ final class NotchiStateMachine {
         pendingSyncTasks.values.forEach { $0.cancel() }
         pendingSyncTasks.removeAll()
         pendingSyncTokens.removeAll()
-        pendingSessionStartTimes.removeAll()
+        sleepTimers.values.forEach { $0.cancel() }
+        sleepTimers.removeAll()
     }
 
     func scheduleFileSyncForTesting(sessionKey: ProviderSessionKey, transcriptPath: String) -> UUID? {
@@ -703,11 +656,11 @@ final class NotchiStateMachine {
     }
 
     func setPendingSessionStartTimeForTesting(_ startTime: Date, sessionKey: ProviderSessionKey) {
-        pendingSessionStartTimes[sessionKey] = startTime
+        sessionStore.setPendingSessionStartTimeForTesting(startTime, sessionKey: sessionKey)
     }
 
     func pendingSessionStartTimeForTesting(sessionKey: ProviderSessionKey) -> Date? {
-        pendingSessionStartTimes[sessionKey]
+        sessionStore.pendingSessionStartTimes[sessionKey]
     }
 
     func hasFileWatcherForTesting(sessionKey: ProviderSessionKey) -> Bool {

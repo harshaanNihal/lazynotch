@@ -52,7 +52,7 @@ final class SubagentHelpersTests: XCTestCase {
         let store = SessionStore.shared
         let sessionId = "helpers-stale-\(UUID().uuidString)"
         let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted))
-        session.insertRunningHelper("old", at: Date().addingTimeInterval(-SessionStore.staleHelperInterval - 60))
+        session.insertRunningHelper("old", at: Date().addingTimeInterval(-SessionLifecycle.staleHelperInterval - 60))
         session.insertRunningHelper("fresh")
 
         _ = store.process(makeEvent(sessionId: sessionId, event: .stop))
