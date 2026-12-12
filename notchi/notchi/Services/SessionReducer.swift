@@ -1,0 +1,367 @@
+import Foundation
+
+/// What a transition asks the world to do. The reducer returns these; the store and the runner execute them.
+enum SessionEffect: Equatable {
+    // Transcript tracking: the runner owns watchers and the parser
+    case markTranscriptPosition(path: String), cancelPositionMark
+    case watchTranscript(path: String), stopWatchingTranscript, syncTranscript(path: String)
+    case stopTracking(keepTranscriptPosition: Bool)
+    case armSleepTimer                          // the runner's timer comes back as .idleTimeout
+    case abandonInteraction(requestId: String)  // computed by comparing before/after responseContext.requestId
+    // Lookups whose results land on SessionData's enrichment setters, not as observations
+    case refreshGitBranch(cwd: String), invalidatePullRequests(cwd: String), refreshDiff, advanceSpinnerVerb
+    case resolveHostBundle(processId: Int)
+    case backfillPrompt(transcriptPath: String)
+    /// `recheck` is the re-read after a reply (T3 Code names a thread about a second after its first reply); the store owns the delay.
+    case refreshSessionName(processId: Int, recheck: Bool)
+    case refreshPermissionMode(transcriptPath: String), noteClaudeAccount, refreshThreadMetadata
+    case usage(UsageTrigger)                    // .sessionStarted, .promptSubmitted, .turnEnded
+    // The user
+    case attention(AttentionMoment)
+    case needsYouResolved                       // left .waiting or ended: the ears drop the readout. A4 emits it.
+}
+
+enum SessionReducer {
+    /// A Waiting card that nothing answers is cleared by the next transcript sync once it is older than this.
+    static let waitingClearGuard: TimeInterval = 2.0
+
+    /// The whole transition table. No singletons, no Date(), no randomness: the clock and the ids come in.
+    static func reduce(
+        _ state: SessionLifecycle,
+        _ observation: AgentObservation,
+        now: Date
+    ) -> (SessionLifecycle, [SessionEffect]) {
+        var next = state
+        var effects: [SessionEffect] = []
+        let provider = observation.sessionKey.provider
+        var rearm = false
+
+        switch observation.kind {
+        case .helperActive(let id):
+            next.insertRunningHelper(id, now: now)
+            return (next, [])
+
+        case .transcriptSynced(let sync):
+            next.recordAssistantMessagesIfAny(sync.messages, now: now)
+            if !sync.messages.isEmpty, next.isInteractive, sync.watcherActive,
+               next.task == .idle || next.task == .sleeping {
+                next.updateTask(.working, now: now)
+                next.updateProcessingState(isProcessing: true, now: now)
+                rearm = true
+            }
+            if sync.interrupted && next.task == .working {
+                next.clearRunningHelpers()
+                next.updateTask(.idle, now: now)
+                next.updateProcessingState(isProcessing: false, now: now)
+            } else if next.task == .waiting,
+                      next.pendingQuestions.isEmpty,
+                      now.timeIntervalSince(next.lastActivity) > waitingClearGuard {
+                rearm = next.updateTask(.working, now: now) || rearm
+            }
+
+        case .compactionSignal(let signal):
+            guard provider == .codex else { break }
+            guard let signal else {
+                next.compactionSignal = nil
+                break
+            }
+            // WHY: the latest sqlite row can belong to the previous turn until Codex
+            // writes this turn's usage row, so don't let it re-enter compacting.
+            if let promptSubmitTime = next.promptSubmitTime, signal.observedAt < promptSubmitTime { break }
+            next.compactionSignal = signal
+            guard next.isProcessing else { break }
+            if signal.tokenLimitReached {
+                rearm = next.updateTask(.compacting, now: now)
+            } else if next.task == .compacting {
+                rearm = next.updateTask(.working, now: now)
+            }
+
+        case .idleTimeout:
+            // Waiting on the user is not idleness. The timer is re-armed when the wait ends.
+            if !next.isWaitingOnUser { next.updateTask(.sleeping, now: now) }
+
+        case .answered(let answer, let delivered):
+            if delivered, let answer { next.recordAnswer(answer) }
+            rearm = next.clearPendingQuestions()
+            rearm = next.updateTask(delivered ? .working : .idle, now: now) || rearm
+
+        case .interactionExpired(let requestId):
+            // The hook stopped waiting, so nothing can answer the card. The agent is still blocked on the user: keep `.waiting`.
+            if next.pendingQuestionResponseContext?.requestId == requestId {
+                rearm = next.clearPendingQuestions()
+            }
+
+        case .dismissed:
+            if let requestId = state.pendingQuestionResponseContext?.requestId {
+                effects.append(.abandonInteraction(requestId: requestId))
+            }
+            next.end()
+            effects.append(.stopTracking(keepTranscriptPosition: true))
+
+        case .ended:
+            if let requestId = state.pendingQuestionResponseContext?.requestId {
+                effects.append(.abandonInteraction(requestId: requestId))
+            }
+            next.updateProcessingState(isProcessing: false, now: now)
+            next.end()
+            effects.append(.stopTracking(keepTranscriptPosition: false))
+
+        case .sessionStarted, .promptSubmitted, .toolStarted, .toolFinished, .permissionRequested,
+             .compacting, .turnEnded, .helperStarted, .helperStopped:
+            activity(&next, &effects, &rearm, observation: observation, previous: state, now: now)
+        }
+
+        if rearm { effects.append(.armSleepTimer) }
+        return (next, effects)
+    }
+
+    // MARK: Hook and transcript activity
+
+    /// The kinds that used to go through `SessionStore.process`, in the order `process` did them.
+    private static func activity(
+        _ next: inout SessionLifecycle,
+        _ effects: inout [SessionEffect],
+        _ rearm: inout Bool,
+        observation: AgentObservation,
+        previous: SessionLifecycle,
+        now: Date
+    ) {
+        let provider = observation.sessionKey.provider
+        let capabilities = provider.capabilities
+        let context = observation.context
+        let fromHook = context != nil
+        let kind = observation.kind
+        let cwd = context?.cwd ?? previous.cwd
+        let transcriptPath = context?.transcriptPath
+
+        var tool: ToolCall?
+        switch kind {
+        case .toolStarted(let call, _), .toolFinished(let call, _), .permissionRequested(let call, _, _): tool = call
+        default: break
+        }
+        let rawInput = tool?.input?.mapValues { $0.value }
+        var isPrompt = false
+        if case .promptSubmitted = kind { isPrompt = true }
+
+        // A helper finishing must not flip a still-working parent's processing state to idle.
+        if case .helperStopped = kind {} else {
+            next.updateProcessingState(isProcessing: kind.marksBusy, now: now)
+        }
+
+        if provider == .claude, !isPrompt, next.lastUserPrompt == nil,
+           let reported = context?.reportedTranscriptPath, !reported.isEmpty,
+           !next.promptBackfillAttempted {
+            next.promptBackfillAttempted = true
+            effects.append(.backfillPrompt(transcriptPath: reported))
+        }
+
+        if provider == .codex {
+            if let path = context?.reportedTranscriptPath ?? previous.runtime.transcriptPath, !path.isEmpty {
+                effects.append(.refreshPermissionMode(transcriptPath: path))
+            }
+        } else if case .helperStarted = kind {
+        } else if let mode = context?.permissionMode {
+            next.permissionMode = mode
+        }
+
+        let commandChangesPullRequests = (rawInput?["command"] as? String)
+            .map(SessionStore.commandLikelyChangedPullRequests) ?? false
+        switch kind {
+        case .toolStarted where commandChangesPullRequests:
+            next.armedPullRequestTools.insert(tool?.id ?? "")
+        case .toolFinished:
+            let consumedArm = next.armedPullRequestTools.remove(tool?.id ?? "") != nil
+            if consumedArm || commandChangesPullRequests {
+                effects.append(.invalidatePullRequests(cwd: cwd))
+            }
+        default:
+            break
+        }
+        effects.append(.refreshGitBranch(cwd: cwd))
+
+        let previousHostProcessId = next.runtime.processId
+        if let context { next.mergeRuntime(context, provider: provider) }
+        if provider == .claude { effects.append(.noteClaudeAccount) }
+        if provider == .claude, let processId = next.runtime.processId {
+            if context?.processId != nil {
+                effects.append(.refreshSessionName(processId: processId, recheck: false))
+            } else if case .turnEnded = kind {
+                effects.append(.refreshSessionName(processId: processId, recheck: true))
+            }
+        }
+        if let hostProcessId = next.runtime.processId,
+           hostProcessId != previousHostProcessId,
+           pid_t(exactly: hostProcessId) != nil {
+            effects.append(.resolveHostBundle(processId: hostProcessId))
+        }
+        if fromHook, provider == .codex, context?.reportedTranscriptPath != nil {
+            effects.append(.refreshThreadMetadata)
+        }
+
+        let previousTask = previous.task
+        switch kind {
+        case .promptSubmitted(let record):
+            if record.text != nil || record.hasAttachments {
+                next.recordUserPrompt(record, provider: provider, now: now)
+            }
+            next.clearRecentEvents()
+            next.clearAssistantMessages()
+            rearm = next.clearPendingQuestions() || rearm
+            let isSlashCommand = SessionStore.isLocalSlashCommand(record.text)
+            if isSlashCommand {
+                rearm = next.updateTask(.idle, now: now) || rearm
+            } else {
+                effects.append(.advanceSpinnerVerb)
+                rearm = next.updateTask(.working, now: now) || rearm
+            }
+            if fromHook {
+                if let transcriptPath {
+                    effects.append(.markTranscriptPosition(path: transcriptPath))
+                } else {
+                    effects.append(.cancelPositionMark)
+                }
+                if next.isInteractive, let transcriptPath {
+                    effects.append(.watchTranscript(path: transcriptPath))
+                }
+                if next.isInteractive, capabilities.supportsUsageResumeTriggers, !isSlashCommand {
+                    effects.append(.usage(.promptSubmitted))
+                }
+            }
+
+        case .compacting:
+            rearm = next.updateTask(.compacting, now: now) || rearm
+
+        case .sessionStarted:
+            if fromHook {
+                if provider == .codex, let transcriptPath {
+                    effects.append(.markTranscriptPosition(path: transcriptPath))
+                    if next.isInteractive { effects.append(.watchTranscript(path: transcriptPath)) }
+                }
+                if capabilities.supportsUsageResumeTriggers { effects.append(.usage(.sessionStarted)) }
+            }
+
+        case .toolStarted(let call, let requestId):
+            next.recordPreToolUse(tool: call.name, toolInput: rawInput, toolUseId: call.id, now: now)
+            if let path = MergeGuard.touchedFilePath(tool: call.name, toolInput: rawInput, cwd: next.cwd) {
+                next.noteTouchedFile(path, at: now)
+            }
+            if call.name == "AskUserQuestion" {
+                rearm = next.updateTask(.waiting, now: now) || rearm
+                next.setPendingQuestions(
+                    SessionStore.parseQuestions(from: call.input),
+                    responseContext: responseContext(
+                        provider: provider, requestId: requestId, event: .preToolUse, call: call,
+                        suggestions: nil, cwd: cwd, kind: .askUserQuestion
+                    ),
+                    now: now
+                )
+            } else {
+                rearm = next.clearPendingQuestions() || rearm
+                rearm = next.updateTask(.working, now: now) || rearm
+            }
+
+        case .permissionRequested(let call, let suggestions, let requestId):
+            rearm = next.updateTask(.waiting, now: now) || rearm
+            if call.name == "AskUserQuestion" {
+                next.setPendingQuestions(
+                    SessionStore.parseQuestions(from: call.input),
+                    responseContext: responseContext(
+                        provider: provider, requestId: requestId, event: .permissionRequest, call: call,
+                        suggestions: suggestions, cwd: cwd, kind: .askUserQuestion
+                    ),
+                    now: now
+                )
+            } else {
+                next.setPendingQuestions(
+                    [SessionStore.buildPermissionQuestion(
+                        provider: provider, tool: call.name, toolInput: call.input, permissionSuggestions: suggestions
+                    )],
+                    responseContext: responseContext(
+                        provider: provider, requestId: requestId, event: .permissionRequest, call: call,
+                        suggestions: suggestions, cwd: cwd, kind: .permissionRequest
+                    ),
+                    now: now
+                )
+            }
+
+        case .toolFinished(let call, let succeeded):
+            next.recordPostToolUse(tool: call.name, toolUseId: call.id, success: succeeded, now: now)
+            rearm = next.clearPendingQuestions() || rearm
+            rearm = next.updateTask(.working, now: now) || rearm
+            if fromHook, let transcriptPath { effects.append(.syncTranscript(path: transcriptPath)) }
+
+        case .turnEnded(let reply):
+            rearm = next.clearPendingQuestions() || rearm
+            next.pruneStaleHelpers(now: now, staleAfter: SessionLifecycle.staleHelperInterval)
+            if next.task != .idle { effects.append(.refreshDiff) }
+            rearm = next.updateTask(.idle, now: now) || rearm
+            if fromHook {
+                let failed = EarSessionSnapshot.endedOnError(
+                    lastFinished: next.recentEvents.last { $0.status != .running },
+                    lastReplyAt: next.recentAssistantMessages.last?.timestamp,
+                    since: next.promptSubmitTime ?? .distantPast
+                )
+                effects.append(.attention(.finished(
+                    failed: failed,
+                    wasBusy: previousTask == .working || previousTask == .compacting
+                )))
+                effects.append(.stopWatchingTranscript)
+                if let transcriptPath {
+                    effects.append(.syncTranscript(path: transcriptPath))
+                } else if let reply {
+                    next.recordAssistantMessages([reply], now: now)
+                }
+                effects.append(.usage(.turnEnded))
+            }
+
+        case .helperStarted(let id):
+            next.insertRunningHelper(id, now: now)
+
+        case .helperStopped(let id):
+            if let id {
+                next.removeRunningHelper(id, now: now)
+            } else if let anonymousId = next.runningHelpers.first(where: { $0.hasPrefix(SessionLifecycle.anonymousHelperPrefix) }) {
+                next.removeRunningHelper(anonymousId, now: now)
+            }
+
+        default:
+            break
+        }
+
+        // Once its card is cleared or replaced, nothing can answer that request, so free its waiting hook.
+        if let previousRequestId = previous.pendingQuestionResponseContext?.requestId,
+           next.pendingQuestionResponseContext?.requestId != previousRequestId {
+            effects.append(.abandonInteraction(requestId: previousRequestId))
+        }
+        if fromHook, previousTask != .waiting, next.task == .waiting {
+            effects.append(.attention(.needsYou(ask: next.pendingQuestions.first?.question)))
+        }
+    }
+
+    private static func responseContext(
+        provider: AgentProvider,
+        requestId: String?,
+        event: NormalizedAgentEvent,
+        call: ToolCall,
+        suggestions: [AnyCodable]?,
+        cwd: String,
+        kind: PendingQuestionResponseContext.Kind
+    ) -> PendingQuestionResponseContext? {
+        guard provider == .claude, let requestId else { return nil }
+        return PendingQuestionResponseContext(
+            requestId: requestId,
+            hookEventName: event.rawValue,
+            tool: call.name,
+            toolInput: call.input,
+            permissionSuggestions: suggestions,
+            cwd: cwd,
+            kind: kind
+        )
+    }
+}
+
+private extension SessionLifecycle {
+    mutating func recordAssistantMessagesIfAny(_ messages: [AssistantMessage], now: Date) {
+        if !messages.isEmpty { recordAssistantMessages(messages, now: now) }
+    }
+}
