@@ -35,8 +35,10 @@ final class EarModelTests: XCTestCase {
         let sessions = [claudeLatest, codex, claudeWaiting]
         XCTAssertEqual(model(sessions, .claude, .nothing).left?.sessionId, claudeWaiting.id)
         XCTAssertEqual(model(sessions, .codex, .nothing).left?.sessionId, codex.id)
-        XCTAssertNil(model(sessions, .devin, .nothing).left)
-        XCTAssertNil(model(sessions, .ring, .nothing).left)
+        // With no creature slot at all, the waiting agent borrows the left slot (D1).
+        XCTAssertEqual(model(sessions, .devin, .nothing).left?.sessionId, claudeWaiting.id)
+        XCTAssertEqual(model(sessions, .ring, .nothing).left?.sessionId, claudeWaiting.id)
+        XCTAssertNil(model([claudeLatest, codex], .devin, .nothing).left)
     }
 
     func testLatestSlotSkipsTheOtherSlotsProvider() {
@@ -73,7 +75,7 @@ final class EarModelTests: XCTestCase {
         XCTAssertEqual(both.needsYouCount, 2)
         XCTAssertEqual(both.countSide, .left)
         XCTAssertEqual(model([a, b], .ring, .latest).countSide, .right)
-        XCTAssertNil(model([a, b], .ring, .ring).countSide)
+        XCTAssertEqual(model([a, b], .ring, .ring).countSide, .left)  // D1: the borrowed left creature carries it
         XCTAssertEqual(both.leakSide, .both)
         XCTAssertEqual(model([a, session("x2", .codex)], .claude, .codex).leakSide, .left)
     }

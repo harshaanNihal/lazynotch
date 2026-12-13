@@ -101,9 +101,10 @@ struct EarModel: Equatable {
         let needsYouCount = sessions.filter { $0.state.task == .waiting }.count
         // D1: with no creature in either slot a waiting agent would leave no trace, so the left slot lends itself until it is answered.
         var leftIsTemporary = false
-    /// The agent behind a current done or failed readout: the music and Focus islands show its creature in place of their art
-    /// until the readout's dwell ends. A needs-you readout never sets it; that case steps the island aside instead.
-    var islandAgent: Sprite?
+        // D2: agent attention leads the island. Done and failed swap the art for the creature; needs-you steps the island aside.
+        let islandAgent = readout.flatMap { r in
+            r.status == .needsYou ? nil : sessions.first(where: { $0.id == r.sessionId }).flatMap(sprite(of:))
+        }
         if needsYouCount > 0, left == nil, right == nil, let waiting = sessions.first(where: { $0.state.task == .waiting }) {
             left = sprite(of: waiting)
             leftIsTemporary = left != nil
