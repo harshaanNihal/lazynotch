@@ -14,6 +14,9 @@ struct ExpandedPanelView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
+    /// ⌘R found no terminal to reply into; the hint fades after a few seconds.
+    @State private var showsReplyUnavailableHint = false
+    @State private var replyHintDismissTask: Task<Void, Never>?
     @State private var mutedRepoRoots: Set<String> = MergeGuard.mutedRepoRoots()
     @State private var pendingLiveQuotaConfirmation: AgentProvider?
     /// Night's glows start covered when the panel opens and come up once the strip appears.
@@ -605,11 +608,33 @@ struct ExpandedPanelView: View {
                 if let target = TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) {
                     AgentReplyField(target: target)
                         .padding(.top, 6)
+                } else if showsReplyUnavailableHint {
+                    Text("Reply works in Herdr, tmux and WezTerm")
+                        .panelFont(size: 10, weight: .medium)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .padding(.top, 6)
+                        .transition(.opacity)
                 }
             }
             .panelContentInset()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
+            // A reply field answers ⌘R itself; this is for the sessions that have none.
+            guard TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) == nil else { return }
+            showReplyUnavailableHint()
+        }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func showReplyUnavailableHint() {
+        AccessibilityNotification.Announcement(String(localized: "Reply works in Herdr, tmux and WezTerm")).post()
+        withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { showsReplyUnavailableHint = true }
+        replyHintDismissTask?.cancel()
+        replyHintDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.cancelled else { return }
+            withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { showsReplyUnavailableHint = false }
+        }
     }
 
     static func questionResponseHint(for session: SessionData?) -> String? {
