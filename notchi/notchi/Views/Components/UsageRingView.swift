@@ -115,7 +115,7 @@ struct UsageRingView: View {
         // Stale is also said in words: the faded stroke alone does not tell a sighted user the number is old.
         if isStale && !isUnlimited { return String(localized: "\(base) (out of date)") }
         guard !isUnlimited, UsageMetrics.isAheadOfPace(percentUsed: clampedPercentage, paceFraction: paceFraction) else { return base }
-        return String(localized: "\(base) · ahead of pace")
+        return String(localized: "\(base) · on pace to run out early")
     }
 }
 
