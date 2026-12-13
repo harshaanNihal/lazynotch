@@ -511,8 +511,15 @@ struct UsageDetailView: View {
             .panelScrollFade(scale: panelScale)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(.horizontal, Self.insetTopUp(panelScale: panelScale))
         .onAppear { antigravity?.startPolling() }
         .onDisappear { antigravity?.stopPolling() }
+    }
+
+    /// The shell already pads this page by `6 * panelScale + 12`; this is what remains to reach the shared content inset,
+    /// so the page's left edge lines up with the tab labels, Fleet and Music.
+    static func insetTopUp(panelScale: CGFloat) -> CGFloat {
+        max(0, PanelMetrics.contentInset(panelScale: panelScale) - (6 * panelScale + 12))
     }
 
     private static let accountDotSize: CGFloat = 8
