@@ -19,6 +19,7 @@ final class MenuBarController: NSObject {
             let image = NSImage(systemSymbolName: "bolt.horizontal", accessibilityDescription: String(localized: "Notchfly"))
             image?.isTemplate = true
             button.image = image
+            button.toolTip = String(localized: "Notchfly")
         }
         item.menu = makeMenu()
         statusItem = item

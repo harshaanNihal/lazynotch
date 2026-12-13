@@ -13,16 +13,17 @@ struct ShortcutRecorderView: View {
         return .record
     }
 
+    /// Hotkeys are off by default, so reset means "Not set": the arrow shows whenever a shortcut is set.
+    static func showsReset(_ shortcut: GlobalShortcut?) -> Bool { shortcut != nil }
+
     private static let recordingPrompt = String(localized: "Press keys")
 
     let title: LocalizedStringKey
     /// Nil until the user records one; the button then reads "Not set" and still records on press.
     let shortcut: GlobalShortcut?
-    var defaultShortcut: GlobalShortcut = .defaultTogglePanel
     var onBeginRecording: () -> Void = {}
     var onCancelRecording: () -> Void = {}
-    var onReset: () -> Void
-    /// A bare Delete while recording: back to "Not set".
+    /// A bare Delete while recording, or the reset arrow: back to "Not set".
     var onClear: () -> Void = {}
     var onShortcutChange: (GlobalShortcut) -> Void
 
@@ -34,7 +35,7 @@ struct ShortcutRecorderView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if let shortcut, shortcut != defaultShortcut {
+            if Self.showsReset(shortcut) {
                 Button(action: resetShortcut) {
                     Image(systemName: "arrow.counterclockwise")
                         .panelIcon(size: 10, weight: .semibold)
@@ -134,7 +135,8 @@ struct ShortcutRecorderView: View {
     }
 
     private func resetShortcut() {
-        onReset()
+        AccessibilityNotification.Announcement(String(localized: "Shortcut cleared")).post()
+        onClear()
     }
 
     private func rejectShortcut() {

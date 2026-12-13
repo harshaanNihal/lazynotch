@@ -674,13 +674,13 @@ struct UsageDetailView: View {
                     let name = Self.tabTitle(resolvedTab)
                     let secondary = focal.isStale
                         ? String(localized: "stale data")
-                        : focal.resetText.map { focal.isAheadOfPace ? String(localized: "\($0) · ahead of pace") : $0 }
+                        : focal.resetText.map { UsageMetrics.resetCaption($0, isAheadOfPace: focal.isAheadOfPace) }
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
                         Text(verbatim: "\(name) · \(focal.title)")
                             .panelKicker()
                             .lineLimit(1)
                         HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
-                            Text("\(focal.percentUsed)%")
+                            Text(UsageMetrics.percentUsedText(focal.percentUsed))
                                 .panelFigure()
                                 .foregroundColor(focal.percentUsed >= ThemePalette.usageCriticalPercent && !focal.isStale
                                     ? TerminalColors.usageColor(forPercentUsed: focal.percentUsed)
@@ -698,7 +698,7 @@ struct UsageDetailView: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(name), \(focal.title)")
-                    .accessibilityValue([String(localized: "\(focal.percentUsed)%"), secondary].compactMap { $0 }.joined(separator: ", "))
+                    .accessibilityValue([UsageMetrics.percentUsedText(focal.percentUsed), secondary].compactMap { $0 }.joined(separator: ", "))
                     .accessibilityAddTraits(.isHeader)
                 }
                 limitsStrip

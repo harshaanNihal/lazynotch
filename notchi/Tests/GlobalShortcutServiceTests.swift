@@ -163,3 +163,22 @@ final class GlobalShortcutServiceTests: XCTestCase {
         XCTAssertNil(GlobalShortcutService.Hotkey.ask.shortcut(in: defaults))
     }
 }
+
+@MainActor
+final class ShortcutResetTests: XCTestCase {
+    /// Reset restores "Not set", so the arrow shows for any set shortcut, defaults included, and never for an empty one.
+    func testResetArrowShowsForAnySetShortcut() {
+        XCTAssertFalse(ShortcutRecorderView.showsReset(nil))
+        XCTAssertTrue(ShortcutRecorderView.showsReset(.defaultTogglePanel))
+        XCTAssertTrue(ShortcutRecorderView.showsReset(.defaultAsk))
+    }
+}
+
+@MainActor
+final class SetupActionsTests: XCTestCase {
+    /// No agent CLI found: "Continue" is the only button; with agents, Skip/Close stays beside Connect.
+    func testNoAgentShowsOnlyContinue() {
+        XCTAssertFalse(SetupView.showsSecondaryAction(hasAnyAgent: false))
+        XCTAssertTrue(SetupView.showsSecondaryAction(hasAnyAgent: true))
+    }
+}

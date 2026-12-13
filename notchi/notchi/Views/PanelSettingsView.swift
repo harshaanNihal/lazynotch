@@ -47,7 +47,6 @@ struct PanelSettingsView: View {
     @State private var isCheckingCodex = false
     @State private var codexCheckRevision = 0
     @State private var codexCheckTask: Task<CodexHookSetup, Never>?
-    @State private var showingUsageConfirmation = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
     private func hookStatus(_ provider: AgentProvider) -> AgentHookInstallStatus {
@@ -244,32 +243,19 @@ struct PanelSettingsView: View {
             }
             .buttonStyle(PressableButtonStyle())
 
-            if AppSettings.isUsageEnabled {
-                // Already on: nothing to press, so the row is status only.
+            // A navigation row in every state: the switch (and its confirmation) lives on "What Notchfly touches".
+            Button { path.append(.privacy) } label: {
                 SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Live Claude quota") {
-                    usageStatus()
-                }
-            } else {
-                Button(action: connectUsage) {
-                    SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Live Claude quota") {
+                    HStack(spacing: 6) {
                         usageStatus()
+                        Image(systemName: "chevron.right")
+                            .panelIcon(size: 10, weight: .semibold)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .accessibilityHidden(true)
                     }
                 }
-                .buttonStyle(PressableButtonStyle())
             }
-
-            if showingUsageConfirmation {
-                LiveQuotaConfirmationCard(
-                    provider: .claude,
-                    onConfirm: {
-                        showingUsageConfirmation = false
-                        ClaudeUsageServices.shared.connectAndStartPolling()
-                    },
-                    onCancel: {
-                        showingUsageConfirmation = false
-                    }
-                )
-            }
+            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -482,10 +468,6 @@ struct PanelSettingsView: View {
             }
             .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)
         }
-    }
-
-    private func connectUsage() {
-        showingUsageConfirmation.toggle()
     }
 
     private func hooksSummaryStatus() -> SettingsStatusBadge {

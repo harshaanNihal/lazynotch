@@ -49,6 +49,7 @@ struct AskView: View {
             if showRewrite {
                 store.isPageVisible = true
                 store.reloadUserChips()
+                store.loadClipboardIfEmpty()
                 SectionServices.rewriteChanged()
             }
             focusInstruction()
