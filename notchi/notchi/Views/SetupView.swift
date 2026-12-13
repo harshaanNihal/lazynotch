@@ -432,6 +432,12 @@ struct SetupView: View {
             )
             .keyboardShortcut(isDone ? KeyboardShortcut.defaultAction : nil)
             .padding(.leading, 26 * panelScale)
+
+            Text("Click the notch any time, or open Notchfly again from Spotlight.")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 26 * panelScale)
         }
     }
 
