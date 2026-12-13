@@ -23,6 +23,8 @@ struct NotesTextView: NSViewRepresentable {
     let textColor: NSColor
     let linkColor: NSColor
     var isLightAppearance: Bool = false
+    /// False when the notes file couldn't be read, so typing would be thrown away.
+    var isEditable: Bool = true
     let accessibilityLabel: String
     var onCommandReturn: (_ caret: Int) -> NotesCommandReturn
     var onSendLine: (_ caret: Int) -> NotesCommandReturn = { _ in .ignored }
@@ -45,6 +47,7 @@ struct NotesTextView: NSViewRepresentable {
         let textView = CommandReturnTextView(usingTextLayoutManager: false)
         textView.isRichText = false
         textView.allowsUndo = true
+        textView.isEditable = isEditable
         textView.drawsBackground = false
         textView.minSize = .zero
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
@@ -84,6 +87,7 @@ struct NotesTextView: NSViewRepresentable {
         coordinator.parent = self
         scrollView.appearance = NSAppearance(named: isLightAppearance ? .aqua : .darkAqua)
         guard let textView = coordinator.textView else { return }
+        textView.isEditable = isEditable
         if textView.string != text {
             let selection = textView.selectedRange()
             textView.string = text

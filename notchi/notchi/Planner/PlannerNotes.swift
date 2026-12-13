@@ -28,7 +28,7 @@ final class PlannerNotes {
     private let fileURL: URL
     private var hasUnsavedChanges = false
     /// Set when a file exists but can't be read. Saving then would replace it with what is in memory, so saves are skipped.
-    private var notesUnreadable = false
+    private(set) var notesUnreadable = false
     private var linksUnreadable = false
     private var saveTask: Task<Void, Never>?
     private var terminationObserver: NSObjectProtocol?
@@ -68,6 +68,9 @@ final class PlannerNotes {
     private static func linksURL(for fileURL: URL) -> URL {
         fileURL.deletingPathExtension().appendingPathExtension("links.json")
     }
+
+    /// False when the notes file exists but couldn't be read: typing would be discarded, so the editor is read-only.
+    var isEditable: Bool { !notesUnreadable }
 
     /// Whitespace-separated words, for the Notes kicker.
     nonisolated static func wordCount(in text: String) -> Int {

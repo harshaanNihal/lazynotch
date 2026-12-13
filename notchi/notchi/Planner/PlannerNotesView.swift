@@ -42,6 +42,7 @@ struct PlannerNotesView: View {
                 textColor: NSColor(TerminalColors.primaryText),
                 linkColor: NSColor(TerminalColors.secondaryText),
                 isLightAppearance: ChartPalette.isLight(resolved.palette),
+                isEditable: notes.isEditable,
                 accessibilityLabel: String(localized: "Notes"),
                 onCommandReturn: convertLineToTask,
                 onSendLine: sendLineToAgent,
@@ -51,7 +52,7 @@ struct PlannerNotesView: View {
                 .padding(.horizontal, notesTextInset)
                 .padding(.vertical, 6 * panelScale)
                 .overlay(alignment: .topLeading) {
-                    if notes.text.isEmpty {
+                    if notes.text.isEmpty && notes.isEditable {
                         Text("Jot something down.")
                             .panelFont(size: 13)
                             .foregroundColor(TerminalColors.dimmedText)
@@ -71,7 +72,9 @@ struct PlannerNotesView: View {
 
     @ViewBuilder
     private var footer: some View {
-        if sentFromNotes, let progress = dispatch.progress, dispatch.isSending || dispatch.statusIsError {
+        if !notes.isEditable {
+            notesUnreadableNotice
+        } else if sentFromNotes, let progress = dispatch.progress, dispatch.isSending || dispatch.statusIsError {
             LaunchLine(progress: progress)
         } else if sentFromNotes, dispatch.statusIsError, let status = dispatch.status {
             notesErrorHint(status)
@@ -91,6 +94,20 @@ struct PlannerNotesView: View {
         if store.remindersAccess == .granted { parts.append(String(localized: "⌘↩ makes a task")) }
         if canSend { parts.append(String(localized: "⇧⌘↩ sends to an agent")) }
         return parts.joined(separator: " · ")
+    }
+
+    /// Quiet on purpose: the notes file is untouched, so nothing is lost; it just can't be edited here.
+    private var notesUnreadableNotice: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4 * panelScale) {
+            Image(systemName: "exclamationmark.triangle")
+                .panelIcon(size: 9, weight: .semibold)
+                .accessibilityHidden(true)
+            Text("Couldn't open your notes file. Changes aren't being saved.")
+                .panelFont(size: 10)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundColor(TerminalColors.secondaryText)
+        .accessibilityElement(children: .combine)
     }
 
     private func notesErrorHint(_ text: String) -> some View {
@@ -135,6 +152,7 @@ struct PlannerNotesView: View {
 
     /// ⌘⇧↩: the line becomes a new Claude task, marked "⇢" as one undoable edit. The store announces how the launch ends.
     private func sendLineToAgent(caret offset: Int) -> NotesCommandReturn {
+        guard notes.isEditable else { return .ignored }
         let text = notes.text
         let caret = String.Index(utf16Offset: min(offset, text.utf16.count), in: text)
         guard let extraction = PlannerNotes.extractTaskFromLine(in: text, at: caret, marker: "⇢ ") else { return .ignored }
@@ -148,6 +166,7 @@ struct PlannerNotesView: View {
     }
 
     private func convertLineToTask(caret offset: Int) -> NotesCommandReturn {
+        guard notes.isEditable else { return .ignored }
         let text = notes.text
         let caret = String.Index(utf16Offset: min(offset, text.utf16.count), in: text)
         guard let extraction = PlannerNotes.extractTaskFromLine(in: text, at: caret) else {
