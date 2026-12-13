@@ -612,7 +612,7 @@ struct ExpandedPanelView: View {
 
                 // Subagents inherit their parent's pane, so a shared pane can't tell who a reply is for.
                 if let target = TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) {
-                    AgentReplyField(target: target)
+                    AgentReplyField(target: target, isBlocked: !(effectiveSession?.pendingQuestions.isEmpty ?? true))
                         .padding(.top, 6)
                 } else if showsReplyUnavailableHint {
                     Text("Reply works in Herdr, tmux and WezTerm")
