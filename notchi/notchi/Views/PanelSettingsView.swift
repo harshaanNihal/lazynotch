@@ -437,7 +437,7 @@ struct PanelSettingsView: View {
                             .panelIcon(size: 10, weight: .semibold)
                             .foregroundColor(TerminalColors.dimmedText)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .contentShape(Rectangle())
+                            .widenHitArea(h: 6 * panelScale)
                     }
                     .buttonStyle(PressableButtonStyle())
                     .help(String(localized: "Account settings"))
