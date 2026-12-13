@@ -3,6 +3,7 @@ import SwiftUI
 enum PanelUsageBadgeState: Equatable {
     case connected
     case setup
+    case notConnected
 
     var text: String {
         switch self {
@@ -10,6 +11,8 @@ enum PanelUsageBadgeState: Equatable {
             String(localized: "Connected")
         case .setup:
             String(localized: "Set up")
+        case .notConnected:
+            String(localized: "Not connected")
         }
     }
 
@@ -17,35 +20,16 @@ enum PanelUsageBadgeState: Equatable {
         switch self {
         case .connected:
             NightPalette.glowInk
-        case .setup:
+        case .setup, .notConnected:
             TerminalColors.secondaryText
         }
     }
 
-    static func resolve(
-        isClaudeUsageConnected: Bool,
-        hasActiveClaudeSession: Bool,
-        hasActiveCodexSession: Bool,
-        codexHooksInstalled: Bool,
-        hasActiveDevinSessionWithUsage: Bool = false
-    ) -> PanelUsageBadgeState {
-        if isClaudeUsageConnected {
-            return .connected
-        }
-
-        if hasActiveClaudeSession {
-            return .setup
-        }
-
-        if hasActiveCodexSession, codexHooksInstalled {
-            return .connected
-        }
-
-        if hasActiveDevinSessionWithUsage {
-            return .connected
-        }
-
-        return .setup
+    /// The row is about Claude's live quota only: other providers' sessions don't make it connected.
+    static func resolve(isUsageEnabled: Bool, isClaudeUsageConnected: Bool) -> PanelUsageBadgeState {
+        if isClaudeUsageConnected { return .connected }
+        // Off: the row is the button that turns it on. On but signed out: say so.
+        return isUsageEnabled ? .notConnected : .setup
     }
 }
 
@@ -623,15 +607,7 @@ struct PanelSettingsView: View {
     }
 
     private func usageStatus() -> SettingsStatusBadge {
-        let sessions = sessionStore.sortedSessions
-        let state = PanelUsageBadgeState.resolve(
-            isClaudeUsageConnected: usageConnected,
-            hasActiveClaudeSession: sessions.contains { $0.provider == .claude },
-            hasActiveCodexSession: sessions.contains { $0.provider == .codex },
-            codexHooksInstalled: hookStatus(.codex) == .installed,
-            hasActiveDevinSessionWithUsage: sessions.contains { $0.provider == .devin }
-                && DevinUsageService.shared.hasUsageData
-        )
+        let state = PanelUsageBadgeState.resolve(isUsageEnabled: AppSettings.isUsageEnabled, isClaudeUsageConnected: usageConnected)
         return SettingsStatusBadge(text: state.text, color: state.color)
     }
 
