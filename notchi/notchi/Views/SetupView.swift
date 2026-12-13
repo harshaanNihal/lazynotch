@@ -17,6 +17,8 @@ struct SetupView: View {
     @State private var claudeSelections: [String: Bool] = [:]
     @State private var codexEnabled = true
     @State private var devinEnabled = true
+    /// Setup was already complete when the wizard appeared: it is a re-run from Settings, not first run.
+    @State private var isRerun = false
     @State private var expandedPreviews: Set<String> = []
 
     @State private var isClaudeAvailable = false
@@ -54,16 +56,20 @@ struct SetupView: View {
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: didConnect)
         .onAppear {
             let coordinator = IntegrationCoordinator.shared
+            let rerun = UserDefaults.standard.bool(forKey: AppSettings.setupCompletedKey)
+            isRerun = rerun
             isClaudeAvailable = coordinator.isProviderAvailable(for: .claude)
             isCodexAvailable = coordinator.isProviderAvailable(for: .codex)
             isDevinAvailable = coordinator.isProviderAvailable(for: .devin)
-            seedSelections()
+            seedSelections(isRerun: rerun)
+            codexEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .codex))
+            devinEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .devin))
         }
         .onChange(of: setup.testOutcome) { _, outcome in
             if let outcome { AccessibilityNotification.Announcement(SetupHookTest.message(for: outcome)).post() }
         }
         .onChange(of: accountStore.accounts) { _, _ in
-            seedSelections()
+            seedSelections(isRerun: isRerun)
         }
         .onChange(of: showRewriteSection) {
             SectionServices.rewriteChanged()
@@ -341,9 +347,9 @@ struct SetupView: View {
                 }
 
                 PanelTextAction(
-                    title: "Skip for now",
+                    title: isRerun ? "Close" : "Skip for now",
                     role: .quiet,
-                    accessibilityLabel: String(localized: "Skip setup for now"),
+                    accessibilityLabel: isRerun ? String(localized: "Close setup") : String(localized: "Skip setup for now"),
                     action: skipSetup
                 )
 
@@ -486,12 +492,17 @@ struct SetupView: View {
         }
     }
 
-    private func seedSelections() {
+    private func seedSelections(isRerun: Bool) {
         for account in accountStore.accounts where !accountStore.isExcluded(account) {
             if claudeSelections[account.key] == nil {
-                claudeSelections[account.key] = account.isDefault
+                claudeSelections[account.key] = Self.initialSelection(isRerun: isRerun, firstRun: account.isDefault, current: account.isNotchiEnabled)
             }
         }
+    }
+
+    /// A re-run starts from what is connected now; first run starts from the defaults.
+    static func initialSelection(isRerun: Bool, firstRun: Bool, current: Bool) -> Bool {
+        isRerun ? current : firstRun
     }
 
     private func applyConnect() {
@@ -534,11 +545,21 @@ struct SetupView: View {
     }
 
     private func skipSetup() {
-        for provider in AgentProvider.hooked {
-            AppSettings.setHooksEnabled(false, for: provider)
-        }
-        SetupState.completeSetup()
+        Self.quietExit(isRerun: isRerun, defaults: .standard)
         SetupState.shared.isSetupShowing = false
+    }
+
+    /// First run: skipping turns every hook off and completes setup. A re-run's quiet exit only closes the wizard.
+    static func quietExit(
+        isRerun: Bool,
+        defaults: UserDefaults,
+        complete: (UserDefaults) -> Void = { SetupState.completeSetup(in: $0) }
+    ) {
+        guard !isRerun else { return }
+        for provider in AgentProvider.hooked {
+            AppSettings.setHooksEnabled(false, for: provider, in: defaults)
+        }
+        complete(defaults)
     }
 
     private func finishSetup() {
