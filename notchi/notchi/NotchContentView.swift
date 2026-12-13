@@ -84,6 +84,12 @@ struct NotchContentView: View {
             : 0
     }
 
+    /// A line along the closed band's bottom edge (music, Focus or usage) needs black below the hardware notch to be seen.
+    private var bandRim: CGFloat {
+        guard !isExpanded, !isIsland, showsUsageLine || shownIsland != nil else { return 0 }
+        return IslandProgressLine.rim(scale: ScreenSelector.shared.selectedScreen?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
+    }
+
     private var collapsedHoverBottomInset: CGFloat {
         !isExpanded && panelManager.isCollapsedHovered
             ? NotchPanelManager.collapsedHoverBottomInset
@@ -332,7 +338,9 @@ struct NotchContentView: View {
         return EarLayout.labelGrowth(
             count: side == ears.countSide ? ears.needsYouCount : nil,
             percent: slot == .ring || slot == .agenda ? ring.percent : nil,
-            dotsReach: side == ears.rollCallSide ? RollCallDots.reach(others: ears.rollCallShown) : 0,
+            dotsReach: side == ears.rollCallSide
+                ? RollCallDots.reach(others: ears.rollCallShown, extraOffset: MascotSettings.shared.earSpread(provider: (side == .left ? ears.left : ears.right)?.provider, size: 15))
+                : 0,
             sideWidth: sideWidth, closedTop: cornerRadiusInsets.closed.top, closedBottom: cornerRadiusInsets.closed.bottom,
             spriteOffset: 15, ringOffset: sideWidth / 4 + cornerRadiusInsets.closed.top,
             ringHalf: ring.content.map { UsageRingView.outerRadius(for: $0, percentLabelOutside: true) } ?? 9
@@ -392,7 +400,8 @@ struct NotchContentView: View {
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowthRight
         )
-        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : collapsedHoverBottomInset))
+        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : max(collapsedHoverBottomInset, bandRim)))
+        .onChange(of: bandRim, initial: true) { _, rim in panelManager.setClosedRim(rim) }
         .background {
             ZStack(alignment: .top) {
                 ThemeStore.shared.resolved.palette.bandBlack

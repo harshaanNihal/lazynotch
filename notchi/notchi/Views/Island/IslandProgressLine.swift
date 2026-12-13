@@ -24,6 +24,14 @@ struct IslandProgressLine: View {
 
     static let lineWidth: CGFloat = 1.5
 
+    /// How far the closed band reaches below the hardware notch while a line runs along its bottom edge. The notch hides
+    /// every pixel inside its cutout, and the band is exactly as deep as the notch, so a line on the bottom edge would only
+    /// show at the ears. The rim holds the stroke (twice the visible width, centred on the edge) plus a point to spare,
+    /// snapped up to whole device pixels so the black stays crisp.
+    static func rim(scale: CGFloat) -> CGFloat {
+        NSScreen.snappedUp(lineWidth * 2 + 1, scale: scale)
+    }
+
     @Environment(\.isAnimationPaused) private var isAnimationPaused
 
     /// Nothing moves while music is paused or Focus is not running, so the line stops ticking.

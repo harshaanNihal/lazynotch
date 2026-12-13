@@ -69,6 +69,8 @@ final class NotchPanelManager {
     private var islandWatchTask: Task<Void, Never>?
     private(set) var isPinned = false
     private(set) var isCollapsedHovered = false
+    /// How far the closed band reaches below the hardware notch so a line along its bottom edge stays visible; zero when none is drawn.
+    private(set) var closedRim: CGFloat = 0
     private var isPointerInHoverExpandZone = false
     private(set) var collapsedMode: CollapsedMode = .normalCollapsed
     private(set) var notchSize: CGSize = .zero
@@ -145,7 +147,14 @@ final class NotchPanelManager {
     var visibleCollapsedRect: CGRect {
         let rect = activeCollapsedRect
         guard rect != .zero else { return rect }
-        return CGRect(x: rect.minX - earGrowthLeft, y: rect.minY, width: rect.width + earGrowthLeft + earGrowthRight, height: rect.height)
+        // Hovering already drops the band by its own inset; the rim only adds what that leaves short.
+        let rim = max(0, closedRim - (isCollapsedHovered ? Self.collapsedHoverBottomInset : 0))
+        return CGRect(x: rect.minX - earGrowthLeft, y: rect.minY - rim, width: rect.width + earGrowthLeft + earGrowthRight, height: rect.height + rim)
+    }
+
+    func setClosedRim(_ rim: CGFloat) {
+        guard closedRim != rim else { return }
+        closedRim = rim
     }
 
     func setEarGrowth(_ growth: CGFloat, nameOnly: Bool = false) {

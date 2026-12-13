@@ -40,6 +40,9 @@ struct AgendaEar<Fallback: View>: View {
     var labelOffset: CGFloat = 0
     /// The widest label the ear holds in the black without growing; wider ones widen the closed notch instead of being cut.
     var fitWidth: CGFloat = .infinity
+    /// True while the panel is open: the focus or meeting label fades out like the ring and creature, so it never draws under the header buttons.
+    var isHidden = false
+    var fadeAnimation: Animation?
 
     @MainActor
     static func growth(labelWidth: CGFloat, fitWidth: CGFloat) -> CGFloat {
@@ -95,8 +98,8 @@ struct AgendaEar<Fallback: View>: View {
             let palette = ThemeStore.shared.resolved.palette
             let meetingText: (Int) -> String = { Duration.seconds($0 * 60).formatted(.units(allowed: [.minutes], width: .narrow)) }
             let widest: CGFloat = switch content {
-            case .focus(let remaining): Self.width(of: Self.timeString(remaining), withGlyph: false)
-            case .focusPaused(let remaining): Self.width(of: Self.timeString(remaining), withGlyph: true)
+            case .focus(let remaining): Self.width(of: IslandLayout.time(remaining), withGlyph: false)
+            case .focusPaused(let remaining): Self.width(of: IslandLayout.time(remaining), withGlyph: true)
             case .meeting(let minutes): Self.width(of: meetingText(minutes), withGlyph: true)
             case .focusDone, nil: 0
             }
@@ -104,11 +107,11 @@ struct AgendaEar<Fallback: View>: View {
             Group {
             switch content {
             case .focus(let remaining):
-                let time = Self.timeString(remaining)
+                let time = IslandLayout.time(remaining)
                 label(time, color: palette.bandAlive)
                     .accessibilityLabel(String(localized: "Focus, \(time) left"))
             case .focusPaused(let remaining):
-                let time = Self.timeString(remaining)
+                let time = IslandLayout.time(remaining)
                 HStack(spacing: 2) {
                     Image(systemName: "pause.fill")
                         .panelIcon(size: 8, weight: .bold)
@@ -140,14 +143,13 @@ struct AgendaEar<Fallback: View>: View {
                 fallback
             }
             }
+            // The ring fallback fades itself; fading it here too would squash its fade.
+            .opacity(content != nil && isHidden ? 0 : 1)
+            .animation(fadeAnimation, value: isHidden)
             .onAppear { NotchPanelManager.shared.setAgendaGrowth(growth) }
             .onChange(of: growth) { _, new in NotchPanelManager.shared.setAgendaGrowth(new) }
             .onDisappear { NotchPanelManager.shared.setAgendaGrowth(0) }
         }
-    }
-
-    private static func timeString(_ remaining: TimeInterval) -> String {
-        String(format: "%d:%02d", Int(remaining) / 60, Int(remaining) % 60)
     }
 
     private func label(_ text: String, color: Color) -> some View {

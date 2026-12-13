@@ -152,7 +152,9 @@ struct CollapsedEarsRow: View {
             AgendaEar(
                 fallback: ringSlot(side: side),
                 labelOffset: spriteOffsetX(side: side) + (side == .left ? -2 : 2),
-                fitWidth: agendaFitWidth
+                fitWidth: agendaFitWidth,
+                isHidden: layout.isExpanded,
+                fadeAnimation: spriteVisibilityAnimation
             )
                 .frame(width: sideWidth)
         case .latest, .claude, .codex, .devin:
@@ -252,7 +254,8 @@ struct CollapsedEarsRow: View {
                     RollCallDots(
                         moods: ears.rollCallMoods,
                         isShown: ears.rollCallShown > 0,
-                        direction: side == .right ? 1 : -1
+                        direction: side == .right ? 1 : -1,
+                        extraOffset: MascotSettings.shared.earSpread(provider: content.provider, size: 15)
                     )
                 }
             }

@@ -26,6 +26,18 @@ struct ScreenIdentifier: Codable, Equatable, Hashable {
         }
         return localizedName == screen.localizedName
     }
+
+    /// The index of the screen this identifier names: the saved display ID first, and the name only when no screen
+    /// has that ID. Two identical monitors share a name, so a name match must never beat an ID match.
+    func matchIndex(in screens: [(id: CGDirectDisplayID?, name: String)]) -> Int? {
+        if let displayID, let exact = screens.firstIndex(where: { $0.id == displayID }) { return exact }
+        return screens.firstIndex { $0.name == localizedName }
+    }
+
+    func match(in screens: [NSScreen]) -> NSScreen? {
+        let entries = screens.map { (id: $0.deviceDescription[Self.screenNumberKey] as? CGDirectDisplayID, name: $0.localizedName) }
+        return matchIndex(in: entries).map { screens[$0] }
+    }
 }
 
 @MainActor
@@ -161,7 +173,7 @@ final class ScreenSelector: ObservableObject {
 
         case .specificScreen:
             if let identifier = savedIdentifier,
-               let match = availableScreens.first(where: { identifier.matches($0) }) {
+               let match = identifier.match(in: availableScreens) {
                 return match
             }
             return builtInOrMainProvider()

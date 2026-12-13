@@ -27,6 +27,14 @@ final class ClosedNotchModeTests: XCTestCase {
         }
     }
 
+    func testClockRoundsUpLikeTheFocusPage() {
+        XCTAssertEqual(IslandLayout.time(24 * 60 + 59.4), "25:00")
+        XCTAssertEqual(IslandLayout.time(61), "1:01")
+        XCTAssertEqual(IslandLayout.time(0.4), "0:01")
+        XCTAssertEqual(IslandLayout.time(0), "0:00")
+        XCTAssertEqual(IslandLayout.time(-3), "0:00")
+    }
+
     func testSettingsDefaultOn() {
         let defaults = UserDefaults(suiteName: "ClosedNotchModeTests")!
         defaults.removePersistentDomain(forName: "ClosedNotchModeTests")

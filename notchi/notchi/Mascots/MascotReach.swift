@@ -1,0 +1,37 @@
+import SwiftUI
+
+extension MascotView {
+    /// How far the art spreads past each side of its `size` square, the horizontal sibling of `overhang`.
+    /// It is the widest the kind ever draws, in any mood, so the roll call and the ear's growth stay put as the mood changes.
+    /// Measured on the shipped sheets: the Claude, Codex and Devin art fills nearly the whole 64pt frame (29 to 32 half-width),
+    /// which the frame maps to 12pt at size 15. Bot and Owl are drawn 20 units across, exactly the square.
+    static func spread(kind: MascotKind, size: CGFloat) -> CGFloat {
+        let keys: [String]
+        switch kind {
+        case .claude, .codex, .devin:
+            // The upstream art is scaled by the idle body, so one frame is `width * size / bodyHeight` wide.
+            guard let family = kind.upstreamFamily,
+                  let reference = MascotSheets.sheet(forKey: "\(family)_idle_neutral") else { return 0 }
+            return max(0, CGFloat(reference.width) / 2 * size / CGFloat(reference.bodyHeight) - size / 2)
+        case .gopherPixel: keys = ["g_typing", "g_victorious", "g_at-peace", "g_sleeping"]
+        case .gopher2bit: keys = ["g2_run", "g2_jump", "g2_idle", "g2_blink"]
+        case .ferris:
+            // Ferris is drawn at its own aspect, capped at 1.6 times the square.
+            let widest = ["ferris_happy", "ferris_gesture", "ferris_plain"].compactMap { MascotSheets.all[$0] }
+                .map { min(size * CGFloat($0.width) / CGFloat($0.height), size * 1.6) }.max() ?? size
+            return max(0, (widest - size) / 2)
+        case .bot, .owl: return 0
+        }
+        let widest = keys.compactMap { MascotSheets.all[$0] }
+            .map { CGFloat($0.width) * size / CGFloat($0.bodyHeight) }.max() ?? size
+        return max(0, (widest - size) / 2)
+    }
+}
+
+extension MascotSettings {
+    /// The spread of the creature an ear shows for `provider`, zero for the theme's own creature.
+    func earSpread(provider: AgentProvider?, size: CGFloat) -> CGFloat {
+        guard case .mascot(let kind) = choice(for: provider.map(MascotSlot.init), inNotch: true) else { return 0 }
+        return MascotView.spread(kind: kind, size: size)
+    }
+}
