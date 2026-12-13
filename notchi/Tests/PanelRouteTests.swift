@@ -340,4 +340,11 @@ final class PanelDecisionsTests: XCTestCase {
         }
         return s
     }
+
+    func testLeadRowIsReturnedOnlyWhenItIsWaiting() {
+        let calm = [Self.session("a"), Self.session("b")]
+        XCTAssertNil(ExpandedPanelView.leadSessionNeedingYou(calm))
+        let waiting = Self.session("c", pending: true)
+        XCTAssertEqual(ExpandedPanelView.leadSessionNeedingYou(calm + [waiting])?.rawSessionId, "c")
+    }
 }

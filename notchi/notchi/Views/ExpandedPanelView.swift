@@ -504,6 +504,11 @@ struct ExpandedPanelView: View {
         nav.showSession()
     }
 
+    /// The list's lead row when it is waiting on the user; ⌘↩ there opens its card.
+    static func leadSessionNeedingYou(_ sessions: [SessionData]) -> SessionData? {
+        SessionStore.needsYouFirst(sessions).first { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) == .needsYou }
+    }
+
     /// A session with a pending request is answered in the panel, so its terminal must not take key focus from the card's ⌘↩/⌘⌫.
     static func raiseTerminalUnlessAnswering(_ session: SessionData, raise: (SessionData) -> Void) {
         guard session.pendingQuestions.isEmpty else { return }
@@ -630,6 +635,12 @@ struct ExpandedPanelView: View {
                 }
             }
             .panelContentInset()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
+            // The list mounts no card, so ⌘↩ opens the waiting lead's card; the next ⌘↩ answers it.
+            guard shouldShowSessionPicker, nav.route == .fleet,
+                  let lead = Self.leadSessionNeedingYou(sessionStore.sortedSessions) else { return }
+            selectFlockSession(lead.id)
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             // A reply field answers ⌘R itself; this is for the sessions that have none.
