@@ -498,17 +498,23 @@ private struct AskThread: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .panelIcon(size: 10, weight: .semibold)
                                 .accessibilityHidden(true)
-                            Text("Claude couldn't finish this. Try again, or check Claude Code in a terminal.")
+                            if store.isClaudeFailure {
+                                Text("Claude couldn't finish this. Try again, or check Claude Code in a terminal.")
+                            } else {
+                                Text(verbatim: message)
+                            }
                         }
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(verbatim: message)
-                            .panelMachineText()
-                            .foregroundColor(TerminalColors.secondaryText)
-                            .lineLimit(3)
-                            .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if store.isClaudeFailure {
+                            Text(verbatim: message)
+                                .panelMachineText()
+                                .foregroundColor(TerminalColors.secondaryText)
+                                .lineLimit(3)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                         if store.failedRequestText != nil {
                             PanelTextAction(title: "Try again", action: store.retry)
                         }
