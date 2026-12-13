@@ -51,6 +51,8 @@ final class ClaudeUsageService {
     var statusMessage: String?
     var isConnected = false
     var isUsageStale = false
+    /// When the figures last came from Claude; nil before the first read.
+    private(set) var lastUpdated: Date?
 
     // Headers refreshes only carry session usage, so in either headers mode (backoff-driven or
     // enterprise preferred) weekly data is held over from the last OAuth success.
@@ -702,6 +704,7 @@ final class ClaudeUsageService {
             }
             preferHeadersFallback = false
             clearTransientState()
+            lastUpdated = Date()
             currentUsage = usageResponse.fiveHour
             if let fiveHour = usageResponse.fiveHour {
                 UsagePaceStore.shared.record(key: UsagePaceStore.claudeKey(for: self), percent: Double(fiveHour.usagePercentage), at: Date())
@@ -831,6 +834,7 @@ final class ClaudeUsageService {
             let resetDate = parseHeaderResetDate(from: httpResponse)
             let usage = QuotaPeriod(utilization: (utilization * 100).rounded(), resetDate: resetDate)
             isConnected = true
+            lastUpdated = Date()
             currentUsage = usage
             UsagePaceStore.shared.record(key: UsagePaceStore.claudeKey(for: self), percent: Double(usage.usagePercentage), at: Date())
             reconcileExtraUsageStateForHeaders(using: usage)

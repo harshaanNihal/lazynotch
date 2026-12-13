@@ -362,6 +362,83 @@ struct UsageDetailView: View {
         return selectedRange.showsToday ? Self.pairedChartHeight : Self.chartHeight
     }
 
+    /// When the tab's cost history was last scanned; the Combined tab reads the oldest of the stores it draws on.
+    private func costScan(for tab: UsageTab) -> Date? {
+        switch tab {
+        case .provider(.claude) where isShowingAllClaudeAccounts:
+            return claudeAccounts.compactMap { $0.cost?.lastScan }.min()
+        case .provider(.claude):
+            return (selectedClaudeAccount?.cost ?? costStore).lastScan
+        case .provider(.codex): return codexCostStore.lastScan
+        case .provider(.devin): return devinCostStore.lastScan
+        case .provider(.antigravity), .antigravity: return antigravity?.costStore.lastScan
+        case .all: return allStoreScans.compactMap { $0 }.min()
+        }
+    }
+
+    // MARK: Status line
+
+    static func statusLine(_ service: ClaudeUsageService) -> UsageStatusLine? {
+        .make(error: service.error, statusMessage: service.statusMessage, recovery: service.recoveryAction, updatedAt: service.lastUpdated)
+    }
+
+    static func statusLine(_ service: CodexUsageService) -> UsageStatusLine? {
+        .make(error: service.error, statusMessage: service.statusMessage, recovery: service.recoveryAction, updatedAt: service.lastUpdated)
+    }
+
+    static func statusLine(_ service: DevinUsageService) -> UsageStatusLine? {
+        .make(error: service.error, statusMessage: service.statusMessage, recovery: service.recoveryAction, updatedAt: service.lastUpdated)
+    }
+
+    /// Nil on the pages that draw several providers (Combined, all Claude accounts) and on Antigravity, which has its own caption.
+    private var statusLine: UsageStatusLine? {
+        switch resolvedTab {
+        case .provider(.claude) where isShowingAllClaudeAccounts: nil
+        case .provider(.claude): Self.statusLine(selectedClaudeUsage)
+        case .provider(.codex): Self.statusLine(codexUsage)
+        case .provider(.devin): Self.statusLine(devinUsage)
+        case .provider(.antigravity), .antigravity, .all: nil
+        }
+    }
+
+    private func retryProvider() {
+        switch resolvedTab {
+        case .provider(.claude): selectedClaudeUsage.retryNow()
+        case .provider(.codex): codexUsage.retryNow()
+        case .provider(.devin): devinUsage.retryNow()
+        case .provider(.antigravity), .antigravity, .all: break
+        }
+    }
+
+    private func reconnectProvider() {
+        switch resolvedTab {
+        case .provider(.claude): selectedClaudeUsage.connectAndStartPolling()
+        case .provider(.codex): codexUsage.connectAndStartPolling()
+        case .provider(.devin), .provider(.antigravity), .antigravity, .all: break
+        }
+    }
+
+    @ViewBuilder private func statusLineView(_ line: UsageStatusLine) -> some View {
+        HStack(alignment: .center, spacing: 6 * panelScale) {
+            // The age moves on with the clock, so the line does not read as a snapshot.
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                Text([line.message, line.updatedAt.map { UsageStatusLine.updatedText($0, now: context.date) }]
+                    .compactMap { $0 }.joined(separator: " · "))
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if line.showsRecovery {
+                UsageRecoveryButton(action: line.recovery, isStale: line.message == nil) {
+                    line.recovery == .retry ? retryProvider() : reconnectProvider()
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
     @ViewBuilder private var costDashboard: some View {
         switch resolvedTab {
         case .provider(let provider):
@@ -373,7 +450,8 @@ struct UsageDetailView: View {
                 chartHeight: activeChartHeight,
                 range: selectedRange,
                 calendar: costStore.calendar,
-                onRangeChange: selectRange)
+                onRangeChange: selectRange,
+                lastScan: costScan(for: resolvedTab))
         case .antigravity:
             CostDashboardView(
                 report: antigravityReport,
@@ -381,7 +459,8 @@ struct UsageDetailView: View {
                 chartHeight: activeChartHeight,
                 range: selectedRange,
                 calendar: costStore.calendar,
-                onRangeChange: selectRange)
+                onRangeChange: selectRange,
+                lastScan: costScan(for: resolvedTab))
         case .all:
             CostDashboardView(
                 report: showsAllTab ? allTabCostReport(splittingClaudeAccounts: isSplittingClaudeAccounts) : nil,
@@ -390,7 +469,8 @@ struct UsageDetailView: View {
                 chartHeight: activeChartHeight,
                 range: selectedRange,
                 calendar: costStore.calendar,
-                onRangeChange: selectRange)
+                onRangeChange: selectRange,
+                lastScan: costScan(for: resolvedTab))
         }
     }
 
@@ -475,6 +555,10 @@ struct UsageDetailView: View {
                 VStack(alignment: .leading, spacing: Self.sectionSpacing * panelScale) {
                     masthead
                         .padding(.top, 8 * panelScale)
+
+                    if let statusLine {
+                        statusLineView(statusLine)
+                    }
 
                     costDashboard
                         .padding(.bottom, 2)

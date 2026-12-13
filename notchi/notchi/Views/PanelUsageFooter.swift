@@ -74,10 +74,20 @@ struct PanelUsageFooter: View {
                 isEnabled: state.isProviderSpecific ? usages[state.provider]?.isEnabled ?? false : true,
                 connectPrompt: state.provider == .codex ? "Click to show Codex usage" : "Click to show Claude usage",
                 onConnect: connectHandler(for: state),
-                onRetry: state.provider == .claude && state.isProviderSpecific ? { claudeUsageService.retryNow() } : nil,
+                onRetry: retryHandler(for: state),
                 onOpenDetail: hasUsageDetailData ? onOpenDetail : nil,
                 periodLength: state.period.length(for: state.provider)
             )
+        }
+    }
+
+    private func retryHandler(for state: SharedUsageBarState) -> (() -> Void)? {
+        guard state.isProviderSpecific else { return nil }
+        switch state.provider {
+        case .claude: return { claudeUsageService.retryNow() }
+        case .codex: return { codexUsageService.retryNow() }
+        case .devin: return { devinUsageService.retryNow() }
+        case .antigravity: return nil
         }
     }
 

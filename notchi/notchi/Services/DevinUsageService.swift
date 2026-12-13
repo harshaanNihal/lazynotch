@@ -13,6 +13,10 @@ final class DevinUsageService {
     var planName: String?
     var hasNoQuota = false
     var isUsageStale = false
+    /// The usage database is there but could not be read. Not set when Devin simply isn't installed.
+    private(set) var isUnreadable = false
+    /// When the figures were last read; nil before the first read.
+    private(set) var lastUpdated: Date?
 
     var hasUsageData: Bool {
         currentUsage != nil || currentWeeklyUsage != nil || hasNoQuota
@@ -29,6 +33,7 @@ final class DevinUsageService {
     private static let refreshInterval: TimeInterval = 60
     private let readUsage: @Sendable (Date) -> DevinUsage?
     private let now: @Sendable () -> Date
+    private let hasDatabase: @Sendable () -> Bool
     private let isDesktopRunning: @MainActor () -> Bool
     private var pollTimer: Timer?
     private var isRefreshing = false
@@ -36,12 +41,16 @@ final class DevinUsageService {
     init(
         readUsage: @escaping @Sendable (Date) -> DevinUsage? = { DevinUsageReader.readUsage(now: $0) },
         now: @escaping @Sendable () -> Date = { Date() },
+        hasDatabase: @escaping @Sendable () -> Bool = {
+            FileManager.default.fileExists(atPath: DevinUsageReader.stateDatabaseURL.path)
+        },
         isDesktopRunning: @escaping @MainActor () -> Bool = {
             !NSRunningApplication.runningApplications(withBundleIdentifier: DevinUsageService.desktopBundleIdentifier).isEmpty
         }
     ) {
         self.readUsage = readUsage
         self.now = now
+        self.hasDatabase = hasDatabase
         self.isDesktopRunning = isDesktopRunning
     }
 
@@ -65,7 +74,8 @@ final class DevinUsageService {
 
         let observedAt = now()
         let readUsage = readUsage
-        let usage = await Task.detached(priority: .utility) { readUsage(observedAt) }.value
+        let hasDatabase = hasDatabase
+        let (usage, databaseExists) = await Task.detached(priority: .utility) { (readUsage(observedAt), hasDatabase()) }.value
 
         currentUsage = usage?.daily
         if let daily = currentUsage { UsagePaceStore.shared.record(key: AgentProvider.devin.rawValue, percent: Double(daily.usagePercentage), at: observedAt) }
@@ -73,6 +83,29 @@ final class DevinUsageService {
         planName = usage?.planName
         hasNoQuota = usage?.hasNoQuota ?? false
         isUsageStale = hasUsageData && !isDesktopRunning()
+        isUnreadable = usage == nil && databaseExists
+        if usage != nil { lastUpdated = observedAt }
+    }
+
+    /// Reads again now, for the Retry button.
+    func retryNow() {
+        Task { await refresh() }
+    }
+}
+
+extension DevinUsageService {
+    /// The usage the bar shows nothing for: the database is there, but nothing could be read from it.
+    var error: String? {
+        isUnreadable && !hasUsageData ? String(localized: "Couldn't read Devin usage") : nil
+    }
+
+    /// Held figures from before Devin closed: they only refresh while the desktop app runs.
+    var statusMessage: String? {
+        isUsageStale ? String(localized: "Open Devin to refresh usage") : nil
+    }
+
+    var recoveryAction: ClaudeUsageRecoveryAction {
+        error == nil ? .none : .retry
     }
 }
 

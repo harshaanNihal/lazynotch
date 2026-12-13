@@ -125,6 +125,18 @@ final class CodexUsageService {
     var isUsageStale = false
     /// The last fetch was rejected or the token has expired, so only signing in to Codex again will help.
     var needsSignIn = false
+    /// Why the last read gave nothing, so the footer and the usage page can name it. Nil while healthy.
+    private(set) var failure: Failure?
+    /// When the figures last came from Codex; nil before the first read.
+    private(set) var lastUpdated: Date?
+
+    enum Failure: Equatable {
+        case signedOut
+        case needsSignIn
+        case rateLimited
+        case unreachable
+    }
+
     var hasUsageData: Bool {
         hasUnlimitedCredits || UsageMetrics.codexHasData(usage: currentUsage, weeklyUsage: currentWeeklyUsage)
     }
@@ -186,6 +198,7 @@ final class CodexUsageService {
             auth = value
         case .signedOut:
             clear()
+            failure = .signedOut
             return
         case .unavailable:
             discardExpiredUsage()
@@ -229,6 +242,7 @@ final class CodexUsageService {
             }
         case .signedOut:
             clear()
+            failure = .signedOut
             return
         case .unavailable:
             break
@@ -241,6 +255,7 @@ final class CodexUsageService {
         consecutiveFailures = 0
         retryNotBefore = nil
         needsSignIn = false
+        failure = nil
 
         let observedAt = dependencies.now()
         currentUsage = unexpiredOnly(fetched.session, now: observedAt)
@@ -250,6 +265,14 @@ final class CodexUsageService {
         hasUnlimitedCredits = fetched.hasUnlimitedCredits
         currentExtraCreditsUSD = fetched.creditsBalance.map { $0 * CodexUsageAPI.creditUSDRate }
         isUsageStale = false
+        lastUpdated = observedAt
+    }
+
+    /// Asks again now, past any back-off, for the Retry button.
+    func retryNow() {
+        retryNotBefore = nil
+        lastAPIUsageFetchAt = nil
+        Task { await refreshFromAPI() }
     }
 
     func clear() {
@@ -265,6 +288,8 @@ final class CodexUsageService {
         retryNotBefore = nil
         consecutiveFailures = 0
         needsSignIn = false
+        failure = nil
+        lastUpdated = nil
         isUsageStale = false
     }
 
@@ -274,10 +299,13 @@ final class CodexUsageService {
         switch result {
         case .unauthorized:
             needsSignIn = true
+            failure = .needsSignIn
         case let .rateLimited(retryAfter):
+            failure = .rateLimited
             retryNotBefore = now.addingTimeInterval(min(max(retryAfter ?? backoffDelay(), Self.apiUsageRefreshInterval), Self.maxBackoff))
             consecutiveFailures += 1
         case .failed, .success:
+            failure = .unreachable
             retryNotBefore = now.addingTimeInterval(backoffDelay())
             consecutiveFailures += 1
         }
@@ -300,6 +328,31 @@ final class CodexUsageService {
     private func unexpiredOnly(_ usage: QuotaPeriod?, now: Date) -> QuotaPeriod? {
         guard let resetDate = usage?.resetDate, resetDate <= now else { return usage }
         return nil
+    }
+}
+
+extension CodexUsageService {
+    private var failureText: String? {
+        switch failure {
+        case .signedOut: String(localized: "Sign in to Codex to see usage")
+        case .needsSignIn: String(localized: "Codex needs you to sign in again")
+        case .rateLimited: String(localized: "Codex is limiting usage checks, retrying shortly")
+        case .unreachable: String(localized: "Couldn't reach Codex")
+        case nil: nil
+        }
+    }
+
+    /// The failure as the bar's error: only while there is nothing else to show.
+    var error: String? { hasUsageData ? nil : failureText }
+    /// The failure beside figures already held, which are then stale.
+    var statusMessage: String? { hasUsageData ? failureText : nil }
+
+    var recoveryAction: ClaudeUsageRecoveryAction {
+        switch failure {
+        case .signedOut, .needsSignIn: .reconnect
+        case .rateLimited, .unreachable: .retry
+        case nil: .none
+        }
     }
 }
 
