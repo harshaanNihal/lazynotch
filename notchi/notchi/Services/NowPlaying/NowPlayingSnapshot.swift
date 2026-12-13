@@ -46,4 +46,10 @@ protocol NowPlayingBackend: AnyObject {
     func start(onUpdate: @escaping @MainActor (NowPlayingSnapshot?) -> Void)
     func stop()
     func send(_ command: NowPlayingCommand)
+    /// True while the backend found a player it is not allowed to read (macOS Automation denied).
+    var needsPermission: Bool { get }
+}
+
+extension NowPlayingBackend {
+    var needsPermission: Bool { false }
 }

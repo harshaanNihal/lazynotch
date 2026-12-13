@@ -13,6 +13,9 @@ final class NowPlayingService {
     private(set) var sources: [NowPlayingSource] = []
     /// Backend `current` came from.
     private(set) var currentSource: NowPlayingSource?
+    /// Nothing is playing because a player refused Automation (-1743), not because it is stopped.
+    /// Music shows the permission action instead of "Nothing playing".
+    private(set) var needsAutomationPermission = false
     /// The source the user asked for with `prefer(_:)`. It is tried first; if it has nothing playing, the usual order applies.
     private(set) var preferred: NowPlayingSource?
 
@@ -50,6 +53,7 @@ final class NowPlayingService {
         for i in started { entries[i].backend.stop() }
         started = []; reported = []; latest = [:]
         current = nil; currentSource = nil
+        needsAutomationPermission = false
     }
 
     /// Tries `source` first (nil restores the normal priority order).
@@ -88,6 +92,9 @@ final class NowPlayingService {
         }
         // While a preferred backend is still answering, keep showing what was playing instead of flashing empty.
         if winner == nil && !(waiting && current != nil) { current = nil; currentSource = nil }
+        // Only a started backend that still has no track can say "permission": a playing one wins above it.
+        let denied = current == nil && started.contains { entries[$0].backend.needsPermission }
+        if denied != needsAutomationPermission { needsAutomationPermission = denied }
         refreshSources()
     }
 
