@@ -108,7 +108,7 @@ struct SetupView: View {
                 // Asleep after Connect until the test's event actually arrives through the socket.
                 GlowPet(mood: didConnect ? (testCompleted ? .working : .asleep) : .idle, size: 18 * panelScale, label: "A")
                     .accessibilityHidden(true)
-                PanelHeadline("Watch your agents from the notch")
+                PanelHeadline(String(localized: "Watch your agents from the notch"))
                 Spacer(minLength: 0)
             }
             Text("Notchfly sits in your notch, shows what your coding agents are doing, and tells you when one needs you.")
@@ -288,7 +288,7 @@ struct SetupView: View {
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             SettingsKicker("Sections")
-            Text("Choose what the panel shows. Change it later in Settings › General.")
+            Text("Choose what the panel shows. Change it later in Settings › Sections.")
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
