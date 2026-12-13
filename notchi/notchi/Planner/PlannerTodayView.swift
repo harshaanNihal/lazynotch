@@ -144,6 +144,10 @@ struct PlannerTodayView: View {
         }
     }
 
+    private var toggleFailureHint: String? {
+        store.toggleFailed ? String(localized: "Couldn't update that task. Check Reminders and try again.") : nil
+    }
+
     private func todaySection(timeline: TodayTimeline, now: Date) -> some View {
         let highlightedId = Self.highlightedEventID(events: store.events, now: now)
         return VStack(alignment: .leading, spacing: 2 * panelScale) {
@@ -177,10 +181,10 @@ struct PlannerTodayView: View {
                     PlannerEmptyLabel(text: "Nothing due")
                 }
                 addTaskField
-                if let hint = addFailure ?? parsedDueHint ?? addedConfirmation {
+                if let hint = toggleFailureHint ?? addFailure ?? parsedDueHint ?? addedConfirmation {
                     Text(hint)
                         .panelFont(size: 10, tabular: true)
-                        .foregroundColor(addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
+                        .foregroundColor(toggleFailureHint != nil || addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
                         .padding(.leading, DayInset.value(panelScale: panelScale) + (PlannerTaskRow.checkboxWidth + 8) * panelScale)
                         .padding(.trailing, DayInset.value(panelScale: panelScale))
                 }
@@ -332,8 +336,18 @@ struct PlannerTodayView: View {
     }
 
     private func wrapUp() {
-        let count = store.rollUnfinishedToTomorrow()
-        guard count > 0 else { return }
+        let count: Int
+        switch store.rollUnfinishedToTomorrow() {
+        case .moved(let moved):
+            count = moved
+        case .nothingToMove:
+            return
+        case .failed:
+            let message = String(localized: "Couldn't move your tasks to tomorrow. Try again.")
+            addFailure = message
+            AccessibilityNotification.Announcement(message).post()
+            return
+        }
         rolledCount = count
         AccessibilityNotification.Announcement(String(localized: "Moved \(count) to tomorrow")).post()
         undoDismissTask?.cancel()
