@@ -156,4 +156,19 @@ final class PlannerStoreTests: XCTestCase {
         XCTAssertTrue(tasks[0].isCompleted)
         XCTAssertNotNil(completed["a"])
     }
+
+    func testRollCandidatesSkipRecurringCompletedAndUndatedTasks() {
+        let due = Date(timeIntervalSince1970: 1_000_000)
+        func task(_ id: String, due: Date?, done: Bool = false, repeats: Bool = false) -> PlannerTask {
+            PlannerTask(id: id, title: id, due: due, dueHasTime: true, isCompleted: done, isRecurring: repeats)
+        }
+        let tasks = [
+            task("open", due: due),
+            task("repeats", due: due, repeats: true),
+            task("done", due: due, done: true),
+            task("undated", due: nil),
+        ]
+        XCTAssertEqual(PlannerStore.rollCandidates(tasks).map(\.id), ["open"])
+        XCTAssertTrue(PlannerStore.rollCandidates([task("repeats", due: due, repeats: true)]).isEmpty)
+    }
 }

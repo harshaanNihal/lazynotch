@@ -286,7 +286,7 @@ struct PlannerTodayView: View {
                 store.undoRoll()
             }
             .padding(.vertical, 4 * panelScale)
-        } else if store.tasks.contains(where: { !$0.isCompleted && $0.due != nil }) {
+        } else if !PlannerStore.rollCandidates(store.tasks).isEmpty {
             PanelTextAction(
                 title: "Move unfinished to tomorrow",
                 icon: "arrow.turn.down.right",
