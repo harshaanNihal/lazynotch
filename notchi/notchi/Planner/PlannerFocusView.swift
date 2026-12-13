@@ -16,7 +16,11 @@ struct PlannerFocusView: View {
         let timelineInterval: TimeInterval = motionOff ? 1.0 : 0.1
 
         VStack(spacing: 4 * panelScale) {
-            DayMasthead { PanelHeadline(String(localized: "Focus")) }
+            DayMasthead {
+                PanelHeadline(FocusMasthead.headline(
+                    phase: timer.phase, selectedKind: timer.selectedKind, focusMinutes: timer.focusMinutes
+                ))
+            }
 
             HStack(spacing: 14 * panelScale) {
                 kindPicker
@@ -52,9 +56,6 @@ struct PlannerFocusView: View {
                     resetUndoVisible = false
                     timer.undoReset()
                 }
-            } else if let statusLabel {
-                Text(statusLabel)
-                    .panelKicker()
             }
 
             controls
@@ -364,15 +365,6 @@ struct PlannerFocusView: View {
         .fixedSize()
     }
 
-    /// Nothing while idle: the Start button already says it.
-    private var statusLabel: LocalizedStringKey? {
-        switch timer.phase {
-        case .idle: nil
-        case .running(let kind, _): kind == .focus ? "Focusing" : "On a break"
-        case .paused: "Paused"
-        }
-    }
-
     @ViewBuilder
     private var controls: some View {
         HStack(spacing: 10 * panelScale) {
@@ -443,5 +435,36 @@ struct PlannerFocusView: View {
     private static func clockString(_ remaining: TimeInterval) -> String {
         let totalSeconds = Int(remaining.rounded(.up))
         return String(format: "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+}
+
+/// Focus's masthead strings: the headline states the run, the kicker states today's tally.
+@MainActor enum FocusMasthead {
+    static func headline(
+        phase: FocusPhase, selectedKind: FocusKind, focusMinutes: Int,
+        locale: Locale = .autoupdatingCurrent, timeZone: TimeZone = .autoupdatingCurrent
+    ) -> String {
+        func clock(_ date: Date) -> String {
+            date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone))
+        }
+        switch phase {
+        case .idle:
+            return selectedKind == .focus
+                ? String(localized: "\(focusMinutes) minutes, ready")
+                : String(localized: "\(FocusTimer.restMinutes) minute break, ready")
+        case .running(let kind, let endsAt):
+            return kind == .focus
+                ? String(localized: "Focusing until \(clock(endsAt))")
+                : String(localized: "On a break until \(clock(endsAt))")
+        case .paused(_, let remaining):
+            let total = Int(remaining.rounded(.up))
+            return String(localized: "Paused with \(String(format: "%02d:%02d", total / 60, total % 60)) left")
+        }
+    }
+
+    static func kicker(sessionsToday count: Int) -> String {
+        count == 0
+            ? String(localized: "No sessions yet today")
+            : String(AttributedString(localized: "^[\(count) session](inflect: true) today").characters)
     }
 }

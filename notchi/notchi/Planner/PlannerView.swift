@@ -39,7 +39,7 @@ struct PlannerView: View {
                     .panelKicker()
             }
         case .focus:
-            Text("Session").panelKicker()
+            Text(FocusMasthead.kicker(sessionsToday: FocusTimer.shared.completedFocusSessionsToday)).panelKicker()
         case .notes:
             let count = PlannerNotes.wordCount(in: PlannerNotes.shared.text)
             Text(String(localized: "\(count) words", comment: "Notes kicker: live word count, pluralised by count"))
