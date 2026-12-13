@@ -134,6 +134,15 @@ struct PlannerTodayView: View {
         .dayInset()
     }
 
+    /// The headline already says "Nothing scheduled" or "Nothing more today", so the list doesn't repeat it.
+    private func headlineAlreadySaysEmpty(now: Date) -> Bool {
+        guard store.calendarAccess == .granted else { return false }
+        switch DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now) {
+        case .clear, .finished: return true
+        case .now, .upNext, .later: return false
+        }
+    }
+
     private func todaySection(timeline: TodayTimeline, now: Date) -> some View {
         let highlightedId = Self.highlightedEventID(events: store.events, now: now)
         return VStack(alignment: .leading, spacing: 2 * panelScale) {
@@ -163,7 +172,7 @@ struct PlannerTodayView: View {
 
             switch store.remindersAccess {
             case .granted:
-                if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty {
+                if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty && !headlineAlreadySaysEmpty(now: now) {
                     PlannerEmptyLabel(text: "Nothing due")
                 }
                 addTaskField
