@@ -253,6 +253,7 @@ struct MusicView: View {
                 action: { service.send(.togglePlayPause) }
             )
             .frame(minHeight: 24 * panelScale)
+            .keyboardShortcut(.space, modifiers: [])
 
             PanelTextAction(
                 title: "Next",

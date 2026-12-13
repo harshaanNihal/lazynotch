@@ -308,6 +308,7 @@ private struct KeyboardShortcutsList: View {
         ("← →", "Move along the page tabs while they have focus"),
         ("⇧⌘C", "Copy the latest Rewrite reply"),
         ("⌘↩", "In Notes, turn the current line into a task"),
+        ("space", "Play or pause on Music; start or pause on Focus"),
         ("⌘[", "Go back one screen"),
         ("⌘,", "Open Settings"),
         ("⌘W", "Close the panel"),
