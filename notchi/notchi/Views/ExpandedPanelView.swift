@@ -233,7 +233,8 @@ struct ExpandedPanelView: View {
                             FleetMasthead(
                                 headline: fleetHeadline.text,
                                 isNeedsYou: fleetHeadline.isNeedsYou,
-                                sessionStore: sessionStore
+                                sessionStore: sessionStore,
+                                onOpenProviders: openProviders
                             )
                             .panelContentInset()
                             .padding(.top, 8)
@@ -442,6 +443,12 @@ struct ExpandedPanelView: View {
         }
     }
 
+    /// Hook problems live in Settings › Providers; the Fleet banner and the empty state both land there, not on the Settings root.
+    private func openProviders() {
+        nav.openSettings(keepingSession: true)
+        nav.setSettingsPath([.providers])
+    }
+
     private func showCollidingSessions(_ sessionIds: [String]) {
         let byId = Dictionary(uniqueKeysWithValues: sessionStore.sortedSessions.map { ($0.id, $0) })
         let targets = sessionIds.compactMap { byId[$0] }
@@ -588,10 +595,7 @@ struct ExpandedPanelView: View {
                         readHooklessAgentActivity: readHooklessAgentActivity,
                         jarNamespace: morphs ? jarNamespace : nil,
                         // Both empty-state actions are about hooks: land on Providers, not the Settings root.
-                        onOpenSettings: {
-                            nav.openSettings(keepingSession: true)
-                            nav.setSettingsPath([.providers])
-                        }
+                        onOpenSettings: openProviders
                     )
                 }
 
