@@ -11,11 +11,14 @@ protocol ProviderUsage: AnyObject {
     var headline: QuotaPeriod? { get }
     /// No cap to count against: Codex credits without quota, Devin without quota.
     var isUnlimited: Bool { get }
+    /// When the figures last came from the provider; nil before the first read.
+    var lastUpdated: Date? { get }
 }
 
 extension ProviderUsage {
     var headline: QuotaPeriod? { nil }
     var isUnlimited: Bool { false }
+    var lastUpdated: Date? { nil }
 }
 
 enum ProviderUsages {

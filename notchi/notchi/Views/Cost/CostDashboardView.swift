@@ -13,6 +13,8 @@ struct CostDashboardView: View {
     var calendar: Calendar = .autoupdatingCurrent
     var now: Date = Date()
     var onRangeChange: ((CostRange) -> Void)? = nil
+    /// When the cost history was last scanned; shown as "Costs updated X ago" under the chart.
+    var lastScan: Date? = nil
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -79,6 +81,14 @@ struct CostDashboardView: View {
                             .foregroundStyle(TerminalColors.secondaryText)
                             .padding(.bottom, -6 * panelScale)
                     }
+                    if let lastScan {
+                        // The age moves on with the clock, so the caption does not read as a snapshot.
+                        TimelineView(.periodic(from: .now, by: 30)) { context in
+                            Text(UsageStatusLine.costsUpdatedText(lastScan, now: context.date))
+                                .panelFont(size: 10)
+                                .foregroundStyle(TerminalColors.dimmedText)
+                        }
+                    }
                 }
             } else {
                 Text("Scanning usage…")
@@ -118,15 +128,16 @@ struct CostDashboardView: View {
     @ViewBuilder
     private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
-            QuietTabs(
-                items: Self.shownRangeKinds.map { QuietTabItem(id: $0, title: Self.rangeKindTitle($0)) },
+            SegmentedChoice(
+                options: Self.shownRangeKinds,
                 selection: Binding(
                     get: { range.kind },
                     set: { kind in
                         if range.kind != kind { onRangeChange(CostRange.fromKind(kind)) }
                     }
                 ),
-                size: .compact
+                name: Self.rangeKindTitle,
+                compact: true
             )
             if range.showsStepper {
                 stepperRow(onRangeChange: onRangeChange)

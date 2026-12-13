@@ -121,13 +121,15 @@ extension SharedUsageBarState {
             period: claudePeriod
         ) : nil
 
-        // Codex and Devin report the same way: no loading, error or recovery, only a staleness flag.
+        // Codex and Devin report the same way: never loading, but with the service's own error, status and recovery.
         func quota(
             _ provider: AgentProvider,
             session: QuotaPeriod?,
             weekly: QuotaPeriod?,
             isStale: Bool,
-            statusMessage: String?
+            error: String?,
+            statusMessage: String?,
+            recoveryAction: ClaudeUsageRecoveryAction
         ) -> SharedUsageBarState {
             let effective = Panel.effectiveMainUsagePeriod(for: period, sessionUsage: session, weeklyUsage: weekly)
             return SharedUsageBarState(
@@ -135,10 +137,10 @@ extension SharedUsageBarState {
                 usage: Panel.mainUsage(for: effective, sessionUsage: session, weeklyUsage: weekly),
                 isUsingExtraUsage: false,
                 isLoading: false,
-                error: nil,
+                error: error,
                 statusMessage: statusMessage,
                 isStale: isStale,
-                recoveryAction: .none,
+                recoveryAction: recoveryAction,
                 period: effective
             )
         }
@@ -147,15 +149,20 @@ extension SharedUsageBarState {
             session: codexService.currentUsage,
             weekly: codexService.currentWeeklyUsage,
             isStale: codexService.isUsageStale,
-            statusMessage: codexService.hasUnlimitedCredits && codexService.displayUsage == nil
-                ? String(localized: "No spending cap") : nil
+            error: codexService.error,
+            statusMessage: codexService.statusMessage
+                ?? (codexService.hasUnlimitedCredits && codexService.displayUsage == nil ? String(localized: "No spending cap") : nil),
+            recoveryAction: codexService.recoveryAction
         ) : nil
         let devin = Panel.includesDevinUsage(activeSessions: activeSessions) ? quota(
             .devin,
             session: devinService.currentUsage,
             weekly: devinService.currentWeeklyUsage,
             isStale: devinService.isUsageStale,
-            statusMessage: nil
+            error: devinService.error,
+            // Held figures from a closed Devin already read as stale; the detail page names why.
+            statusMessage: nil,
+            recoveryAction: devinService.recoveryAction
         ) : nil
 
         let state = Panel.sharedUsageBarState(
@@ -307,5 +314,43 @@ extension ExpandedPanelView {
             && preferred.statusMessage == nil
             && preferred.recoveryAction == .none
         return preferredIsEnabled && preferredIsSilentlyEmpty && fallback.usage != nil ? fallback : preferred
+    }
+}
+
+/// The quiet line on the usage page under the masthead: what is wrong (if anything), how old the figures are,
+/// and the footer's Retry or Reconnect when that would help.
+nonisolated struct UsageStatusLine: Equatable {
+    let message: String?
+    let updatedAt: Date?
+    let recovery: ClaudeUsageRecoveryAction
+
+    var showsRecovery: Bool { recovery == .retry || recovery == .reconnect }
+
+    /// Nil when there is nothing to say: no failure, no recovery and no known update time.
+    static func make(
+        error: String?,
+        statusMessage: String?,
+        recovery: ClaudeUsageRecoveryAction,
+        updatedAt: Date?
+    ) -> UsageStatusLine? {
+        let line = UsageStatusLine(message: error ?? statusMessage, updatedAt: updatedAt, recovery: recovery)
+        return line.message == nil && line.updatedAt == nil && !line.showsRecovery ? nil : line
+    }
+
+    /// How long ago, such as "14 min. ago"; under a minute is "just now".
+    static func relativeAge(_ date: Date, now: Date = Date()) -> String {
+        if now.timeIntervalSince(date) < 60 { return String(localized: "just now") }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.dateTimeStyle = .numeric
+        return formatter.localizedString(for: date, relativeTo: now)
+    }
+
+    static func updatedText(_ date: Date, now: Date = Date()) -> String {
+        String(localized: "Updated \(relativeAge(date, now: now))", comment: "Usage page: when the figures were last read; the argument is a relative time such as 14 min. ago, or just now.")
+    }
+
+    static func costsUpdatedText(_ date: Date, now: Date = Date()) -> String {
+        String(localized: "Costs updated \(relativeAge(date, now: now))", comment: "Cost chart caption: when the history was last scanned; the argument is a relative time such as 14 min. ago, or just now.")
     }
 }

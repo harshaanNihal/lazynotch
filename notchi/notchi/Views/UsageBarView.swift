@@ -25,8 +25,6 @@ struct UsageBarView: View {
     var periodLength: TimeInterval?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isAnimationPaused) private var isAnimationPaused
-    @State private var isPulsing = false
 
     init(
         usage: QuotaPeriod?,
@@ -90,16 +88,7 @@ struct UsageBarView: View {
     }
 
     var recoveryActionLabel: String {
-        switch recoveryAction {
-        case .retry:
-            return String(localized: "Retry")
-        case .reconnect:
-            return String(localized: "Reconnect")
-        case .waitForClaudeCode:
-            return String(localized: "Open Claude Code")
-        case .none:
-            return ""
-        }
+        UsageRecoveryButton.label(for: recoveryAction)
     }
 
     func performRecoveryAction() {
@@ -230,17 +219,20 @@ struct UsageBarView: View {
                         .lineLimit(1)
                 } else if let usage, let resetTime = usage.formattedResetTime {
                     HStack(alignment: .center, spacing: 4) {
+                        // The urgent note leads, in semibold, so the fullest window is read first.
+                        if let statusMessage {
+                            Text("\(statusMessage) ·")
+                                .panelFont(size: 11, weight: .semibold)
+                                .foregroundColor(TerminalColors.dimmedText)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .layoutPriority(1)
+                        }
                         Text(resetLabelText(for: resetTime))
                             .panelFont(size: 11, weight: .medium, tabular: true)
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
-                        if let statusMessage {
-                            Text("· \(statusMessage)")
-                                .panelFont(size: 11, weight: .medium)
-                                .foregroundColor(TerminalColors.dimmedText)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        } else if let minutesLeft = minutesLeftAtPace {
+                        if statusMessage == nil, let minutesLeft = minutesLeftAtPace {
                             Text("· \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
                                 .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.secondaryText)
@@ -253,7 +245,7 @@ struct UsageBarView: View {
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                 } else {
-                    Text(hasNoUsageYet ? String(localized: "\(label) shows after its first reply") : label)
+                    Text(hasNoUsageYet ? String(localized: "\(label) appears after the first reply") : label)
                         .panelFont(size: 11, weight: .medium)
                         .foregroundColor(TerminalColors.secondaryText)
                 }
@@ -312,25 +304,8 @@ struct UsageBarView: View {
         }
     }
 
-    private var shouldPulse: Bool {
-        !Motion.holds(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion, isAnimationPaused: isAnimationPaused)
-    }
-
     private var recoveryButton: some View {
-        Button(action: performRecoveryAction) {
-            Image(systemName: "arrow.clockwise")
-                .panelIcon(size: 11, weight: .semibold)
-                .foregroundColor(isStale ? TerminalColors.secondaryText : TerminalColors.red)
-                .opacity(isPulsing ? 0.8 : 1.0)
-                .frame(minWidth: 24 * panelScale, minHeight: 24 * panelScale)
-                .contentShape(Rectangle())
-                .animation(isPulsing ? .easeInOut(duration: 1.4).repeatForever(autoreverses: true) : nil, value: isPulsing)
-        }
-        .buttonStyle(PressableButtonStyle())
-        .help(recoveryActionLabel)
-        .accessibilityLabel(recoveryActionLabel)
-        .onAppear { isPulsing = shouldPulse }
-        .onChange(of: shouldPulse) { _, active in isPulsing = active }
+        UsageRecoveryButton(action: recoveryAction, isStale: isStale, perform: performRecoveryAction)
     }
 
     private var progressBar: some View {
@@ -384,5 +359,51 @@ private struct PaceHatch: Shape {
             x += 2.5
         }
         return path
+    }
+}
+
+/// The footer's recovery button (Retry, Reconnect), shared with the usage page.
+struct UsageRecoveryButton: View {
+    @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @State private var isPulsing = false
+
+    let action: ClaudeUsageRecoveryAction
+    let isStale: Bool
+    let perform: () -> Void
+
+    static func label(for action: ClaudeUsageRecoveryAction) -> String {
+        switch action {
+        case .retry:
+            return String(localized: "Retry")
+        case .reconnect:
+            return String(localized: "Reconnect")
+        case .waitForClaudeCode:
+            return String(localized: "Open Claude Code")
+        case .none:
+            return ""
+        }
+    }
+
+    private var shouldPulse: Bool {
+        !Motion.holds(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion, isAnimationPaused: isAnimationPaused)
+    }
+
+    var body: some View {
+        Button(action: perform) {
+            Image(systemName: "arrow.clockwise")
+                .panelIcon(size: 11, weight: .semibold)
+                .foregroundColor(isStale ? TerminalColors.secondaryText : TerminalColors.red)
+                .opacity(isPulsing ? 0.8 : 1.0)
+                .frame(minWidth: 24 * panelScale, minHeight: 24 * panelScale)
+                .contentShape(Rectangle())
+                .animation(isPulsing ? .easeInOut(duration: 1.4).repeatForever(autoreverses: true) : nil, value: isPulsing)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .help(Self.label(for: action))
+        .accessibilityLabel(Self.label(for: action))
+        .onAppear { isPulsing = shouldPulse }
+        .onChange(of: shouldPulse) { _, active in isPulsing = active }
     }
 }
