@@ -46,6 +46,7 @@ struct PressableButtonStyle: ButtonStyle {
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.onBand) private var onBand
         @Environment(\.buttonFocusRing) private var showsFocusRing
+        @Environment(\.focusRingIsCircular) private var circularRing
         @State private var isHovered = false
 
         var body: some View {
@@ -58,8 +59,12 @@ struct PressableButtonStyle: ButtonStyle {
                 .overlay {
                     // A ring, not a bar, so circular buttons and cards read as focused too.
                     if isFocused && showsFocusRing {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(onBand ? ThemeStore.shared.resolved.palette.bandInk : TerminalColors.primaryText, lineWidth: 2)
+                        let ink = onBand ? ThemeStore.shared.resolved.palette.bandInk : TerminalColors.primaryText
+                        if circularRing {
+                            Circle().strokeBorder(ink, lineWidth: 2)
+                        } else {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(ink, lineWidth: 2)
+                        }
                     }
                 }
                 .animation(animation, value: configuration.isPressed)
@@ -72,4 +77,6 @@ extension EnvironmentValues {
     @Entry var onBand = false
     /// Off inside a focusable group (the page tabs): `isFocused` is the group's focus, so every button would ring at once.
     @Entry var buttonFocusRing = true
+    /// Round buttons (the panel header) draw their focus ring as a circle, not a rounded square.
+    @Entry var focusRingIsCircular = false
 }

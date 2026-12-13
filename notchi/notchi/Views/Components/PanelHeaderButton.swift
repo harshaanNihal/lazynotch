@@ -25,6 +25,7 @@ struct PanelHeaderButton: View {
                 .clipShape(Circle())
         }
         .buttonStyle(PressableButtonStyle())
+        .environment(\.focusRingIsCircular, true)
         .accessibilityLabel(label)
         .help(help ?? label)
         .onHover { hovering in
