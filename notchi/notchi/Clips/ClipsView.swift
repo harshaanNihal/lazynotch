@@ -186,6 +186,9 @@ struct ClipsView: View {
         }
     }
 
+    /// Privacy & Security › Files & Folders, the same deep link Music and Day use.
+    static let filesAndFoldersSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")
+
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             if let problem = store.folderProblem, let folder = store.watchedFolder {
@@ -197,6 +200,9 @@ struct ClipsView: View {
                     ? String(localized: "Pick another folder in the Screenshot app's Options, or create this one.")
                     : String(localized: "Allow access in System Settings › Privacy & Security › Files & Folders."))
                     .foregroundColor(TerminalColors.secondaryText)
+                if problem == .unreadable, let url = Self.filesAndFoldersSettingsURL {
+                    PanelTextAction(title: "Open System Settings") { NSWorkspace.shared.open(url) }
+                }
             } else {
                 Text("Take one with ⇧⌘4 and it shows up here.")
                     .foregroundColor(TerminalColors.primaryText)
