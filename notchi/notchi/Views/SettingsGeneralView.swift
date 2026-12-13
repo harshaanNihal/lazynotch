@@ -33,7 +33,6 @@ struct SettingsGeneralView: View {
                     shortcut: panelToggleShortcut,
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
-                    onReset: resetPanelToggleShortcut,
                     onClear: clearPanelToggleShortcut,
                     onShortcutChange: updatePanelToggleShortcut
                 )
@@ -43,10 +42,8 @@ struct SettingsGeneralView: View {
                 ShortcutRecorderView(
                     title: "Rewrite",
                     shortcut: askShortcut,
-                    defaultShortcut: .defaultAsk,
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
-                    onReset: { updateAskShortcut(.defaultAsk) },
                     onClear: clearAskShortcut,
                     onShortcutChange: updateAskShortcut
                 )
@@ -56,10 +53,8 @@ struct SettingsGeneralView: View {
                 ShortcutRecorderView(
                     title: "Next agent waiting",
                     shortcut: nextBlockedShortcut,
-                    defaultShortcut: .defaultNextBlocked,
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
-                    onReset: { updateNextBlockedShortcut(.defaultNextBlocked) },
                     onClear: clearNextBlockedShortcut,
                     onShortcutChange: updateNextBlockedShortcut
                 )
@@ -206,10 +201,6 @@ struct SettingsGeneralView: View {
         panelToggleShortcut = shortcut
         AppSettings.panelToggleShortcut = shortcut
         GlobalShortcutService.shared.reloadShortcut()
-    }
-
-    private func resetPanelToggleShortcut() {
-        updatePanelToggleShortcut(.defaultTogglePanel)
     }
 
     private func clearPanelToggleShortcut() {
