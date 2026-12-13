@@ -680,14 +680,20 @@ struct UsageDetailView: View {
                             .panelKicker()
                             .lineLimit(1)
                         HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
-                            Text(UsageMetrics.percentUsedText(focal.percentUsed))
-                                .panelFigure()
-                                .foregroundColor(focal.percentUsed >= ThemePalette.usageCriticalPercent && !focal.isStale
-                                    ? TerminalColors.usageColor(forPercentUsed: focal.percentUsed)
-                                    : NightPalette.ink)
-                                .lineLimit(1)
-                                .contentTransition(.numericText())
-                                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
+                            HStack(alignment: .firstTextBaseline, spacing: 4 * panelScale) {
+                                Text(UsageMetrics.percentFigureText(focal.percentUsed))
+                                    .panelFigure()
+                                    .foregroundColor(focal.percentUsed >= ThemePalette.usageCriticalPercent && !focal.isStale
+                                        ? TerminalColors.usageColor(forPercentUsed: focal.percentUsed)
+                                        : NightPalette.ink)
+                                    .lineLimit(1)
+                                    .contentTransition(.numericText())
+                                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
+                                Text("used")
+                                    .panelFont(size: 11)
+                                    .foregroundColor(TerminalColors.secondaryText)
+                                    .lineLimit(1)
+                            }
                             if let secondary {
                                 Text(secondary)
                                     .panelFont(size: 11) { $0.monospacedDigit() }

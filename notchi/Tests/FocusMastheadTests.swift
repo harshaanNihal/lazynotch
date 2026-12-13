@@ -30,7 +30,7 @@ final class FocusMastheadTests: XCTestCase {
 
     func testKickerShowsTodaysTally() {
         XCTAssertEqual(FocusMasthead.kicker(sessionsToday: 0), "No sessions yet today")
-        XCTAssertEqual(FocusMasthead.kicker(sessionsToday: 1), "1 session today")
-        XCTAssertEqual(FocusMasthead.kicker(sessionsToday: 2), "2 sessions today")
+        XCTAssertEqual(FocusMasthead.kicker(sessionsToday: 1), "1 focus session today")
+        XCTAssertEqual(FocusMasthead.kicker(sessionsToday: 2), "2 focus sessions today")
     }
 }

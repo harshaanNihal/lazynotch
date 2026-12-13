@@ -465,6 +465,6 @@ struct PlannerFocusView: View {
     static func kicker(sessionsToday count: Int) -> String {
         count == 0
             ? String(localized: "No sessions yet today")
-            : String(AttributedString(localized: "^[\(count) session](inflect: true) today").characters)
+            : String(AttributedString(localized: "^[\(count) focus session](inflect: true) today").characters)
     }
 }
