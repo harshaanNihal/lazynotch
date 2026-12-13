@@ -316,7 +316,7 @@ struct NotchContentView: View {
     private var islandEarsOverlay: some View {
         if let mode = shownIsland {
             // The tap lives here, not in IslandEars: Settings' closed-notch preview reuses that view.
-            IslandEars(mode: mode, growth: islandGrowth, height: notchSize.height)
+            IslandEars(mode: mode, growth: islandGrowth, height: notchSize.height, agent: islandAgent, onOpenAgent: openFromReadout)
                 .opensNotchOnTap(hint: mode == .music ? String(localized: "Opens the player") : String(localized: "Opens Notchfly"))
         }
     }
@@ -325,6 +325,12 @@ struct NotchContentView: View {
     private var islandLineOverlay: some View {
         // Outside the band's edge on a notched screen: the band is exactly the notch's depth and the cutout hides the rest.
         if let mode = shownIsland { IslandProgressLine(mode: mode, shape: notchClipShape, outside: linesOutside) }
+    }
+
+    /// D2: a current done or failed readout leads the island as its agent's creature, so it is never lost behind the music or Focus.
+    private var islandAgent: IslandAgent? {
+        guard let readout = earReadouts.current, let sprite = ears.islandAgent, sprite.sessionId == readout.sessionId else { return nil }
+        return IslandAgent(sprite: sprite, sessionId: readout.sessionId, label: "\(readout.name), \(EarLayout.statusWord(readout.status))")
     }
 
     private var islandGrowth: CGFloat {

@@ -158,6 +158,36 @@ final class EarModelTests: XCTestCase {
         XCTAssertFalse(model([waiting], .ring, .latest).leftIsTemporary)
     }
 
+    // MARK: Agent attention leads the island (D2)
+
+    func testDoneAndFailedReadoutsPutTheirAgentInTheIslandArt() {
+        let a = session("a"), b = session("b")
+        for status in [EarReadout.Status.done, .failed] {
+            let r = EarReadout(sessionId: b.id, name: "b", status: status, now: Date())
+            let m = model([a, b], .ring, .agenda, readout: r)
+            XCTAssertEqual(m.islandAgent?.sessionId, b.id)
+        }
+    }
+
+    func testTheArtReturnsWhenTheReadoutEndsAndNeedsYouStepsTheIslandAside() {
+        let a = session("a", task: .waiting)
+        XCTAssertNil(model([a], .ring, .agenda).islandAgent)
+        let needs = EarReadout(sessionId: a.id, name: "a", status: .needsYou, now: Date())
+        XCTAssertNil(model([a], .ring, .agenda, readout: needs).islandAgent)
+        let gone = EarReadout(sessionId: "missing", name: "x", status: .done, now: Date())
+        XCTAssertNil(model([a], .ring, .agenda, readout: gone).islandAgent)
+    }
+
+    func testTheReadoutQueueRanksNeedsYouOverFailedOverDoneForTheSwap() {
+        let now = Date()
+        var queue = EarQueue()
+        for (id, status) in [("d", EarReadout.Status.done), ("f", .failed), ("n", .needsYou)] {
+            queue = queue.offering(EarReadout(sessionId: id, name: id, status: status, now: now), holdFinishes: false, now: now)
+        }
+        XCTAssertEqual(queue.current?.sessionId, "n")
+        XCTAssertEqual(queue.resolvingNeedsYou(sessionId: "n", now: now).current?.sessionId, "f")
+    }
+
     // MARK: Ring model
 
     private func window(_ percent: Double) -> UsageWindow {
