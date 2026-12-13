@@ -7,7 +7,7 @@
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Notchfly shows today's events in Day. It never changes your calendar.</string>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Notchfly shows recent screenshots from your screenshot folder in Clips.</string>
+	<string>Notchfly shows recent screenshots from your screenshot folder in Screens.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Notchfly shows, adds and completes your Reminders in Day.</string>
 </dict>

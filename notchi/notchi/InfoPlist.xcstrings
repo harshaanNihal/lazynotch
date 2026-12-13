@@ -1,0 +1,166 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly asks iTerm2 and Terminal to select the tab an agent runs in, and asks Music and Spotify which track is playing so it can show and control it. It never reads or types into your terminal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly は、エージェントが動作しているタブを選択するために iTerm2 とターミナルに、再生中の曲を表示・操作するために Music と Spotify に問い合わせます。ターミナルの内容を読み取ったり、入力したりすることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly는 에이전트가 실행 중인 탭을 선택하기 위해 iTerm2와 터미널에 요청하고, 재생 중인 곡을 표시하고 제어하기 위해 음악과 Spotify에 어떤 곡이 재생 중인지 묻습니다. 터미널의 내용을 읽거나 입력하지 않습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly nhờ iTerm2 và Terminal chọn tab mà tác tử đang chạy, và hỏi Nhạc và Spotify bài nào đang phát để hiển thị và điều khiển. Notchfly không bao giờ đọc hay nhập nội dung vào terminal của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 会请求 iTerm2 和“终端”选中智能体所在的标签页，并询问“音乐”和 Spotify 当前播放的曲目，以便显示和控制播放。它绝不会读取或向你的终端输入内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 會請求 iTerm2 和「終端機」選取代理所在的分頁，並詢問「音樂」和 Spotify 目前播放的曲目，以便顯示和控制播放。它絕不會讀取或向你的終端機輸入內容。"
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly shows today's events in Day. It never changes your calendar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly は「日」に今日の予定を表示します。カレンダーを変更することはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly는 일에 오늘의 일정을 표시합니다. 캘린더를 변경하지 않습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly hiển thị các sự kiện hôm nay trong Ngày. Notchfly không bao giờ thay đổi lịch của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 在“日”中显示今天的日程。它绝不会更改你的日历。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 在「日」中顯示今天的行程。它絕不會變更你的行事曆。"
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly shows recent screenshots from your screenshot folder in Screens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly はスクリーンショットフォルダ内の最近のスクリーンショットを「画面」に表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly는 스크린샷 폴더의 최근 스크린샷을 화면에 표시합니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly hiển thị các ảnh chụp màn hình gần đây từ thư mục ảnh chụp màn hình của bạn trong Màn hình."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 在“屏幕”中显示你截图文件夹里的最近截图。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 在「螢幕」中顯示你截圖檔案夾裡的最近截圖。"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly shows, adds and completes your Reminders in Day."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly は「日」でリマインダーの表示、追加、完了を行います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly는 일에서 미리 알림을 표시하고, 추가하고, 완료합니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly hiển thị, thêm và hoàn thành Lời nhắc của bạn trong Ngày."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 在“日”中显示、添加并完成你的提醒事项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly 在「日」中顯示、新增並完成你的提醒事項。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}
