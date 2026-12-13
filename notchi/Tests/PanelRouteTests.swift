@@ -259,6 +259,37 @@ final class PanelRouteTests: XCTestCase {
         }
     }
 
+    // MARK: jumpToPage (Control-1...5)
+
+    func testJumpToPageLeavesSettingsAndUsage() {
+        var settings = nav { $0.openSettings(keepingSession: true); $0.setSettingsPath([.general]) }
+        XCTAssertTrue(settings.jumpToPage(.planner))
+        XCTAssertEqual(settings.route, .aux(.planner))
+
+        var usage = nav { $0.openUsage(ring) }
+        XCTAssertTrue(usage.jumpToPage(.media))
+        XCTAssertEqual(usage.route, .aux(.media))
+    }
+
+    func testJumpToFleetFromSettingsOrUsageReturnsToTheLayerUnderIt() {
+        var settings = nav { $0.showSession(); $0.openSettings(keepingSession: true) }
+        XCTAssertTrue(settings.jumpToPage(nil))
+        XCTAssertEqual(settings.route, .session)
+
+        var usage = nav { $0.openUsage(ring) }
+        XCTAssertTrue(usage.jumpToPage(nil))
+        XCTAssertEqual(usage.route, .fleet)
+    }
+
+    func testJumpToPageOnAnOrdinaryPageActsLikeATabClick() {
+        var n = onAux
+        XCTAssertFalse(n.jumpToPage(.planner))
+        XCTAssertTrue(n.jumpToPage(.media))
+        XCTAssertEqual(n.route, .aux(.media))
+        XCTAssertTrue(n.jumpToPage(nil))
+        XCTAssertEqual(n.route, .fleet)
+    }
+
     // MARK: derived values
 
     func testBackButtonDerivation() {

@@ -274,21 +274,21 @@ struct ExpandedPanelView: View {
                                 },
                                 onHover: { tetherHop += 1 }
                             )
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .padding(.bottom, 4)
                                 .transition(.opacity)
                         }
 
                         if auxPage == nil && !isShowingUsageDetail && !SignalStore.shared.signals.isEmpty {
                             SignalPills(signals: SignalStore.shared.signals)
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .padding(.bottom, 4)
                                 .transition(.opacity)
                         }
 
                         if auxPage == nil && !isShowingUsageDetail && showMusicSection {
                             FleetMusicStrip(onOpenMusic: { selectPage(.media) })
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .transition(.opacity)
                         }
 
@@ -343,7 +343,7 @@ struct ExpandedPanelView: View {
                                         pendingLiveQuotaConfirmation = nil
                                     }
                                 )
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .padding(.bottom, 6)
                             } else {
                                 PanelUsageFooter(
@@ -361,7 +361,7 @@ struct ExpandedPanelView: View {
                                         }
                                     }
                                 )
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                     .padding(.bottom, 5)
                             }
                         }
@@ -392,6 +392,8 @@ struct ExpandedPanelView: View {
         .animation(layoutEase, value: shouldShowSessionPicker)
         .animation(layoutEase, value: selectedHooklessTarget?.memberId)
         .animation(layoutEase, value: nav.route.showsPageTabs)
+        // Control-1...5 work on every page, Usage and Settings included, so they live outside the tab row.
+        .background { PanelPageShortcuts(onJump: jumpToPage) }
         .onChange(of: nav.route.isSettings) { _, isShowing in
             if isShowing { pendingLiveQuotaConfirmation = nil }
         }
@@ -493,6 +495,10 @@ struct ExpandedPanelView: View {
             TerminalJumpService.shared.jump(to: session)
         }
         nav.showSession()
+    }
+
+    private func jumpToPage(_ page: AuxPage?) {
+        if nav.jumpToPage(page) { HapticService.shared.playNavigationTap() }
     }
 
     private func selectPage(_ page: AuxPage?) {
@@ -620,10 +626,18 @@ struct ExpandedPanelView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             // A reply field answers ⌘R itself; this is for the sessions that have none.
-            guard TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) == nil else { return }
+            guard Self.shouldShowReplyHint(
+                hasSession: effectiveSession != nil,
+                hasReplyTarget: TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) != nil
+            ) else { return }
             showReplyUnavailableHint()
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// The hint only explains a missing reply target for a selected session; with no session there is nothing to reply to.
+    static func shouldShowReplyHint(hasSession: Bool, hasReplyTarget: Bool) -> Bool {
+        hasSession && !hasReplyTarget
     }
 
     private func showReplyUnavailableHint() {

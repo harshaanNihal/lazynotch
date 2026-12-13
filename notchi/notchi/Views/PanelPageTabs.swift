@@ -137,8 +137,6 @@ struct PanelPageTabs: View {
             .focused($tabRowFocused)
             .onKeyPress(.leftArrow) { moveSelection(by: -1) }
             .onKeyPress(.rightArrow) { moveSelection(by: 1) }
-            // Control-1...5 from anywhere on the page; Command-1...9 stay with Rewrite and Day.
-            .background { shortcutButtons }
             Spacer(minLength: layout.trailingMinGap)
             trailingSlot(summary: visibleSummary, selectAnimation: selectAnimation)
         }
@@ -159,19 +157,6 @@ struct PanelPageTabs: View {
         return .handled
     }
 
-    private var shortcutButtons: some View {
-        ForEach(Array(Self.shortcutPages.indices), id: \.self) { index in
-            Button("") {
-                if let target = Self.shortcutTarget(number: index + 1, visiblePages: tabs.map(\.page)) {
-                    onSelect(target)
-                }
-            }
-            .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .control)
-            .opacity(0)
-            .accessibilityHidden(true)
-        }
-    }
-
     @ViewBuilder
     private func trailingSlot(summary: String?, selectAnimation: Animation?) -> some View {
         if let summary {
@@ -189,6 +174,38 @@ struct PanelPageTabs: View {
             .contentTransition(.numericText())
             .animation(selectAnimation, value: summary)
             .transition(.opacity)
+        }
+    }
+}
+
+/// The Control-1...5 page shortcuts. Mounted once in the panel, outside the tab row, so they also work
+/// on Usage (which has no tab row) and in Settings. Command-1...9 stay with Rewrite and Day.
+struct PanelPageShortcuts: View {
+    let onJump: (AuxPage?) -> Void
+
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
+    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+
+    private var visiblePages: [AuxPage?] {
+        PanelPageTabs.visibleTabs(
+            showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil
+        ).map(\.page)
+    }
+
+    var body: some View {
+        ForEach(Array(PanelPageTabs.shortcutPages.indices), id: \.self) { index in
+            Button("") {
+                if let target = PanelPageTabs.shortcutTarget(number: index + 1, visiblePages: visiblePages) {
+                    onJump(target)
+                }
+            }
+            .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .control)
+            .opacity(0)
+            .accessibilityHidden(true)
         }
     }
 }

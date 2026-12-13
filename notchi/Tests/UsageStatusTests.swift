@@ -98,8 +98,18 @@ final class UsageStatusTests: XCTestCase {
     func testUnreadableDevinDatabaseIsAnError() async {
         let service = DevinUsageService(readUsage: { _ in nil }, hasDatabase: { true })
         await service.refresh()
+        await service.refresh()
         XCTAssertNotNil(service.error)
         XCTAssertEqual(service.recoveryAction, .retry)
+    }
+
+    func testASingleBusyDevinReadShowsNoErrorButTwoInARowDo() async {
+        let service = DevinUsageService(readUsage: { _ in nil }, hasDatabase: { true })
+        await service.refresh()
+        XCTAssertNil(service.error)
+        XCTAssertEqual(service.recoveryAction, .none)
+        await service.refresh()
+        XCTAssertNotNil(service.error)
     }
 
     func testDevinThatIsNotInstalledIsNotAnError() async {

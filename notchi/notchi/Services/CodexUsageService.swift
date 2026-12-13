@@ -200,6 +200,9 @@ final class CodexUsageService {
             clear()
             failure = .signedOut
             return
+        case .apiKey:
+            clear()
+            return
         case .unavailable:
             discardExpiredUsage()
             isUsageStale = hasUsageData
@@ -243,6 +246,9 @@ final class CodexUsageService {
         case .signedOut:
             clear()
             failure = .signedOut
+            return
+        case .apiKey:
+            clear()
             return
         case .unavailable:
             break

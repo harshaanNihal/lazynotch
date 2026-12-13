@@ -110,6 +110,11 @@ final class NotchPanelManager {
     /// The exact notch shape from the system bezel path, or nil if unavailable
     private(set) var systemNotchPath: CGPath?
 
+    /// A fullscreen window is up and the setting is on, whether or not a needs-you session has put the notch back.
+    private var isInFullscreen: Bool {
+        AppSettings.hideInFullscreen(in: userDefaults) && hasFullscreenWindowOnScreen && !frontmostAppIsSelf
+    }
+
     var isHiddenForFullscreen: Bool {
         _ = hideInFullscreenEnabled
         // Cheap checks first: this runs on every hit test and mouse move, and the needs-you provider walks the sessions.
@@ -514,17 +519,17 @@ final class NotchPanelManager {
         refreshIdleMode()
     }
 
-    /// Called when the notch comes back from fullscreen hiding (`AttentionDelivery` replays held finishes).
+    /// Called when fullscreen ends, even if a needs-you session had already brought the notch back (`AttentionDelivery` replays held finishes).
     var onFullscreenCleared: (() -> Void)?
 
     func refreshFullscreenState() {
-        let wasHidden = isHiddenForFullscreen
+        let wasInFullscreen = isInFullscreen
         frontmostAppIsSelf = frontmostIsSelfProvider()
         hasFullscreenWindowOnScreen = fullscreenWindowDetector(currentScreen)
         if isHiddenForFullscreen && isCollapsedHovered {
             setCollapsedHovered(false)
         }
-        if wasHidden && !isHiddenForFullscreen { onFullscreenCleared?() }
+        if wasInFullscreen && !isInFullscreen { onFullscreenCleared?() }
     }
 
     private func refreshHideInFullscreenIfPreferenceChanged() {

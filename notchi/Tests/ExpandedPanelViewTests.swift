@@ -38,6 +38,12 @@ final class ExpandedPanelViewTests: XCTestCase {
         )
     }
 
+    func testReplyHintShowsOnlyForASelectedSessionWithoutAReplyTarget() {
+        XCTAssertTrue(ExpandedPanelView.shouldShowReplyHint(hasSession: true, hasReplyTarget: false))
+        XCTAssertFalse(ExpandedPanelView.shouldShowReplyHint(hasSession: true, hasReplyTarget: true))
+        XCTAssertFalse(ExpandedPanelView.shouldShowReplyHint(hasSession: false, hasReplyTarget: false))
+    }
+
     func testNoActiveSessionsUseNeutralUsageState() {
         let state = SharedUsageBarState.noActiveSession
 
@@ -182,6 +188,36 @@ final class ExpandedPanelViewTests: XCTestCase {
 
         XCTAssertEqual(state?.provider, .claude)
         XCTAssertEqual(state?.usage?.usagePercentage, 42)
+    }
+
+    func testCodexWithAnErrorAndNoFiguresFallsBackToClaude() {
+        let claude = makeUsageState(provider: .claude, usage: 42)
+        let codexErrored = makeUsageState(provider: .codex, usage: nil, error: "Couldn't reach Codex", recoveryAction: .retry)
+
+        let state = ExpandedPanelView.sharedUsageBarState(
+            contextSession: nil, claude: claude, codex: codexErrored,
+            lastUsedProvider: .codex, usages: Self.usages(claudeEnabled: true, codexEnabled: true)
+        )
+
+        XCTAssertEqual(state?.provider, .claude)
+    }
+
+    func testApiKeyCodexShowsNoErrorAndFallsBackToClaude() async {
+        let codexService = CodexUsageService(dependencies: CodexUsageServiceDependencies(
+            loadAuth: { .apiKey }, fetchAPIUsage: { _ in nil }, now: { Date() }, isUsageEnabled: { true }
+        ))
+        await codexService.refreshFromAPI()
+        XCTAssertNil(codexService.error)
+        XCTAssertEqual(codexService.recoveryAction, .none)
+
+        let codex = makeUsageState(
+            provider: .codex, usage: nil, error: codexService.error, recoveryAction: codexService.recoveryAction
+        )
+        let state = ExpandedPanelView.sharedUsageBarState(
+            contextSession: nil, claude: makeUsageState(provider: .claude, usage: 42), codex: codex,
+            lastUsedProvider: .codex, usages: Self.usages(claudeEnabled: true, codexEnabled: true)
+        )
+        XCTAssertEqual(state?.provider, .claude)
     }
 
     func testFallbackDoesNotOverrideAPreferredProviderThatIsStillLoading() {
@@ -562,13 +598,14 @@ final class ExpandedPanelViewTests: XCTestCase {
     }
 
     /// Claude's switch is the only one the tests flip; Codex and Devin are on, as in a default install.
-    private static func usages(claudeEnabled: Bool) -> [AgentProvider: any ProviderUsage] {
+    private static func usages(claudeEnabled: Bool, codexEnabled: Bool? = nil) -> [AgentProvider: any ProviderUsage] {
         var claude = ClaudeUsageServiceDependencies.live
         claude.isUsageEnabled = { claudeEnabled }
         return ProviderUsages.make(
             claude: ClaudeUsageService(dependencies: claude),
             codex: CodexUsageService(dependencies: CodexUsageServiceDependencies(
-                loadAuth: { .signedOut }, fetchAPIUsage: { _ in nil }, now: { Date() }
+                loadAuth: { .signedOut }, fetchAPIUsage: { _ in nil }, now: { Date() },
+                isUsageEnabled: { codexEnabled ?? true }
             )),
             devin: DevinUsageService(readUsage: { _ in nil }, isDesktopRunning: { false })
         )

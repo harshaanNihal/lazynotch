@@ -15,6 +15,9 @@ final class DevinUsageService {
     var isUsageStale = false
     /// The usage database is there but could not be read. Not set when Devin simply isn't installed.
     private(set) var isUnreadable = false
+    /// Reads in a row that failed with the database present; a single busy sqlite read is not an error.
+    private var unreadablePolls = 0
+    private static let unreadablePollsBeforeError = 2
     /// When the figures were last read; nil before the first read.
     private(set) var lastUpdated: Date?
 
@@ -84,6 +87,7 @@ final class DevinUsageService {
         hasNoQuota = usage?.hasNoQuota ?? false
         isUsageStale = hasUsageData && !isDesktopRunning()
         isUnreadable = usage == nil && databaseExists
+        unreadablePolls = isUnreadable ? unreadablePolls + 1 : 0
         if usage != nil { lastUpdated = observedAt }
     }
 
@@ -96,7 +100,7 @@ final class DevinUsageService {
 extension DevinUsageService {
     /// The usage the bar shows nothing for: the database is there, but nothing could be read from it.
     var error: String? {
-        isUnreadable && !hasUsageData ? String(localized: "Couldn't read Devin usage") : nil
+        isUnreadable && unreadablePolls >= Self.unreadablePollsBeforeError && !hasUsageData ? String(localized: "Couldn't read Devin usage") : nil
     }
 
     /// Held figures from before Devin closed: they only refresh while the desktop app runs.

@@ -183,6 +183,9 @@ final class EdgeGlowController {
         panels = []
     }
 
+    /// Only the screen the open panel is on keeps the light on its edge; every other screen still shows a closed notch.
+    nonisolated static func keepsOnEdge(panelIsOpen: Bool, isPanelScreen: Bool) -> Bool { panelIsOpen && isPanelScreen }
+
     private func makePanel(on screen: NSScreen, look: EdgeGlowLook, elapsed: TimeInterval) -> NSPanel? {
         let frame = screen.frame
         let bounds = CGRect(origin: .zero, size: frame.size)
@@ -194,7 +197,9 @@ final class EdgeGlowController {
         let areas = look.settings.areas.resolved(hasNotch: screen.hasNotch && realOutline != nil)
         // The hardware notch hides every pixel inside its cutout, so the light is traced just outside it. The open panel
         // already draws below the notch, with its whole outline visible, and stays on its edge.
-        let outset = NotchPanelManager.shared.presentation == .full ? 0 : EdgeGlowGeometry.outset(thickness: look.settings.thickness.scale)
+        let panelScreen = ScreenSelector.shared.selectedScreen ?? NSScreen.main
+        let outset = Self.keepsOnEdge(panelIsOpen: NotchPanelManager.shared.presentation == .full, isPanelScreen: screen == panelScreen)
+            ? 0 : EdgeGlowGeometry.outset(thickness: look.settings.thickness.scale)
         let runs = EdgeGlowArea.ordered.filter(areas.contains).compactMap { area in
             EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: visible?.rect, closedShape: visible?.shape ?? Self.closedShape, outset: outset).map { (area, $0) }
         }
