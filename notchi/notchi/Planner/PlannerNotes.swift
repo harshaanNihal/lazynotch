@@ -69,6 +69,11 @@ final class PlannerNotes {
         fileURL.deletingPathExtension().appendingPathExtension("links.json")
     }
 
+    /// Whitespace-separated words, for the Notes kicker.
+    nonisolated static func wordCount(in text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace).count
+    }
+
     func link(line: String, toReminder id: String) {
         taskLinks[line] = id
         saveLinks()

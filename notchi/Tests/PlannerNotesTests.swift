@@ -58,6 +58,13 @@ final class PlannerNotesTests: XCTestCase {
         XCTAssertEqual(PlannerNotes(fileURL: url).taskLinks, [:])
     }
 
+    func testWordCountSplitsOnAnyWhitespace() {
+        XCTAssertEqual(PlannerNotes.wordCount(in: ""), 0)
+        XCTAssertEqual(PlannerNotes.wordCount(in: "  \n\t "), 0)
+        XCTAssertEqual(PlannerNotes.wordCount(in: "one"), 1)
+        XCTAssertEqual(PlannerNotes.wordCount(in: "buy milk\n\n  call   Sam\tnow "), 5)
+    }
+
     @MainActor
     func testUnreadableNotesAreNeverOverwritten() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("notes-\(UUID().uuidString)", isDirectory: true)

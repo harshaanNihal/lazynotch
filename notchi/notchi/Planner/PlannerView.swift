@@ -42,7 +42,10 @@ struct PlannerView: View {
         case .focus:
             Text("Session").panelKicker()
         case .notes:
-            EmptyView()
+            let count = PlannerNotes.wordCount(in: PlannerNotes.shared.text)
+            Text(String(localized: "\(count) words", comment: "Notes kicker: live word count, pluralised by count"))
+                .panelKicker()
+                .monospacedDigit()
         }
     }
 }
