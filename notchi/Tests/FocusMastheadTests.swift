@@ -6,7 +6,7 @@ final class FocusMastheadTests: XCTestCase {
     private let gb = Locale(identifier: "en_GB")
     private let us = Locale(identifier: "en_US")
     private let utc = TimeZone(identifier: "UTC")!
-    private let end = Date(timeIntervalSince1970: 1_700_000_000 + 12 * 3600) // 22:13 UTC
+    private let end = Date(timeIntervalSince1970: 1_700_000_000) // 22:13 UTC
 
     private func headline(_ phase: FocusPhase, kind: FocusKind = .focus, locale: Locale? = nil) -> String {
         FocusMasthead.headline(phase: phase, selectedKind: kind, focusMinutes: 25, locale: locale ?? gb, timeZone: utc)
