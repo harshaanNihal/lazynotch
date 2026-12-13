@@ -59,6 +59,7 @@ struct AskView: View {
         .onChange(of: store.focusRequest, focusInstruction)
         .onChange(of: store.instruction) {
             store.commandNote = nil
+            store.clearCommandFailure()
             if showRewrite, !isAgentLine { store.absorbPastedSource() }
             if canDispatch { store.switchToAgentModeIfPrefixed() }
         }

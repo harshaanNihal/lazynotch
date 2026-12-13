@@ -88,6 +88,11 @@ final class AskStore {
     /// Opens a URL for `> open` and says whether it opened. Swapped out in tests.
     @ObservationIgnored var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
 
+    /// Editing the instruction dismisses a failed `>` command (it has no request to retry); a failed Claude run stays.
+    func clearCommandFailure() {
+        if case .failed = phase, lastRequest == nil { phase = .idle }
+    }
+
     func retry() {
         guard case .failed = phase, let lastRequest else { return }
         start(lastRequest.request, asking: lastRequest.asking, typed: lastRequest.typed)

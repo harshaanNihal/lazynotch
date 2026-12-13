@@ -155,6 +155,24 @@ final class AskCommandFailureTests: XCTestCase {
         XCTAssertNil(store.commandNote)
     }
 
+    func testEditingTheInstructionClearsACommandFailureButNotAClaudeFailure() async {
+        let store = AskStore(runner: { _ in "" })
+        store.openURL = { _ in false }
+        store.instruction = "> open https://example.com"
+        store.runCustom()
+        store.clearCommandFailure()
+        XCTAssertEqual(store.phase, .idle)
+
+        struct Boom: Error {}
+        let failing = AskStore(runner: { _ in throw Boom() })
+        failing.setSource("text")
+        failing.instruction = "do it"
+        failing.runCustom()
+        for _ in 0..<100 where failing.phase == .running || failing.phase == .idle { try? await Task.sleep(for: .milliseconds(10)) }
+        failing.clearCommandFailure()
+        guard case .failed = failing.phase else { return XCTFail("a Claude failure must stay") }
+    }
+
     func testASuccessfulOpenConfirmsAndLeavesNoFailure() {
         let store = AskStore(runner: { _ in "" })
         var opened: URL?
