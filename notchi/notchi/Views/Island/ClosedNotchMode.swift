@@ -54,8 +54,10 @@ nonisolated enum IslandLayout {
         }
     }
 
+    /// Rounds up, as the Focus page's clock does, so the notch and the page show the same second.
     static func time(_ remaining: TimeInterval) -> String {
-        String(format: "%d:%02d", Int(remaining) / 60, Int(remaining) % 60)
+        let seconds = Int(max(0, remaining).rounded(.up))
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
     /// The widest the countdown gets, as "88:88" in the ear's face.
