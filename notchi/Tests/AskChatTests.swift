@@ -100,6 +100,26 @@ final class AskChatTests: XCTestCase {
         XCTAssertNil(store.failedRequestText)
     }
 
+    func testSetupFailuresShowTheirOwnSentenceAndNoAccountCannotRetry() async {
+        for (error, canRetry) in [(ClaudeAskError.noAccount, false), (ClaudeAskError.cliNotFound, true)] {
+            let store = AskStore(runner: { _ in throw error })
+            store.setSource("text")
+            store.instruction = "do it"
+            store.runCustom()
+            await waitForIdle(store)
+            XCTAssertEqual(store.setupFailure, error)
+            XCTAssertEqual(store.canRetry, canRetry)
+        }
+        struct Boom: Error {}
+        let store = AskStore(runner: { _ in throw Boom() })
+        store.setSource("text")
+        store.instruction = "do it"
+        store.runCustom()
+        await waitForIdle(store)
+        XCTAssertNil(store.setupFailure)
+        XCTAssertTrue(store.canRetry)
+    }
+
     func testMalformedCommandIsNotSentToClaude() async {
         let runner = FakeRunner()
         let store = AskStore(runner: { runner.run($0) })

@@ -79,6 +79,12 @@ final class AskStore {
     /// nothing to do with Claude, so the page shows that command's own message without Claude's headline.
     var isClaudeFailure: Bool { failedRequestText != nil }
 
+    /// The failed run couldn't start because Claude isn't set up (no profile, or no `claude` command). Its own sentence is the whole message.
+    private(set) var setupFailure: ClaudeAskError?
+
+    /// Trying again can't help while no Claude account is set up; a missing CLI can be installed and retried.
+    var canRetry: Bool { failedRequestText != nil && setupFailure != .noAccount }
+
     /// Opens a URL for `> open` and says whether it opened. Swapped out in tests.
     @ObservationIgnored var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
 
@@ -335,6 +341,7 @@ final class AskStore {
         pendingRequest = asking
         lastRequest = (request, asking, typed)
         phase = .running
+        setupFailure = nil
         isShowingCopied = false
         let runner = runner
         runTask = Task { [weak self] in
@@ -360,6 +367,9 @@ final class AskStore {
                 self.phase = .done
             case .failure(let error):
                 AccessibilityNotification.Announcement(error.localizedDescription).post()
+                if let askError = error as? ClaudeAskError, askError == .noAccount || askError == .cliNotFound {
+                    self.setupFailure = askError
+                }
                 self.phase = .failed(error.localizedDescription)
             }
             self.pendingRequest = nil
