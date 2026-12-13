@@ -44,8 +44,8 @@ struct ShortcutRecorderView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableButtonStyle())
-                .help("Reset shortcut")
-                .accessibilityLabel(Text("Reset shortcut"))
+                .help("Clear shortcut")
+                .accessibilityLabel(Text("Clear shortcut"))
             }
 
             Button(action: beginRecording) {

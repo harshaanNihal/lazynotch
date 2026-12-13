@@ -6,22 +6,6 @@ nonisolated struct GlobalShortcut: Equatable, Sendable {
     let keyCode: UInt32
     let modifiers: UInt32
 
-    static let defaultTogglePanel = GlobalShortcut(
-        keyCode: UInt32(kVK_ANSI_N),
-        modifiers: UInt32(cmdKey | optionKey)
-    )
-
-    /// Opt-Cmd-J: jump to the next agent waiting on you.
-    static let defaultNextBlocked = GlobalShortcut(
-        keyCode: UInt32(kVK_ANSI_J),
-        modifiers: UInt32(cmdKey | optionKey)
-    )
-
-    static let defaultAsk = GlobalShortcut(
-        keyCode: UInt32(kVK_ANSI_R),
-        modifiers: UInt32(cmdKey | optionKey)
-    )
-
     init(keyCode: UInt32, modifiers: UInt32) {
         self.keyCode = keyCode
         self.modifiers = modifiers
