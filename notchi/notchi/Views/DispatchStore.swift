@@ -116,7 +116,6 @@ final class DispatchStore {
     private(set) var hatch: (directory: String, since: Date)?
     private(set) var isSending = false
     private(set) var accounts: [ClaudeAccount] = []
-    /// Folders agents already run in, then ones dispatched to before.
     /// The folder chip's name: the last component, or `parent/name` when another listed folder shares it.
     nonisolated static func chipName(for directory: URL, among directories: [URL]) -> String {
         let name = directory.lastPathComponent
@@ -125,6 +124,7 @@ final class DispatchStore {
         return "\(directory.deletingLastPathComponent().lastPathComponent)/\(name)"
     }
 
+    /// Folders agents already run in, then ones dispatched to before.
     private(set) var directories: [URL] = []
 
     /// The session the last dispatch became, once its first hook event has put it in the flock.

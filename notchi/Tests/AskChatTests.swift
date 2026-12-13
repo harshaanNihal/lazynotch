@@ -169,6 +169,7 @@ final class AskCommandFailureTests: XCTestCase {
         failing.instruction = "do it"
         failing.runCustom()
         for _ in 0..<100 where failing.phase == .running || failing.phase == .idle { try? await Task.sleep(for: .milliseconds(10)) }
+        guard case .failed = failing.phase else { return XCTFail("expected the run to fail first") }
         failing.clearCommandFailure()
         guard case .failed = failing.phase else { return XCTFail("a Claude failure must stay") }
     }
