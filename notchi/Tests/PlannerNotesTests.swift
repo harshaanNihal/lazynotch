@@ -58,6 +58,28 @@ final class PlannerNotesTests: XCTestCase {
         XCTAssertEqual(PlannerNotes(fileURL: url).taskLinks, [:])
     }
 
+    func testWordCountSplitsOnAnyWhitespace() {
+        XCTAssertEqual(PlannerNotes.wordCount(in: ""), 0)
+        XCTAssertEqual(PlannerNotes.wordCount(in: "  \n\t "), 0)
+        XCTAssertEqual(PlannerNotes.wordCount(in: "one"), 1)
+        XCTAssertEqual(PlannerNotes.wordCount(in: "buy milk\n\n  call   Sam\tnow "), 5)
+    }
+
+    @MainActor
+    func testUnreadableNotesAreReportedAndNotEditable() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("notes-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("planner-notes.md")
+
+        XCTAssertTrue(PlannerNotes(fileURL: url).isEditable, "a missing file is a fresh start")
+
+        try Data([0x66, 0x6F, 0xFF, 0xFE, 0x6F]).write(to: url)
+        let notes = PlannerNotes(fileURL: url)
+        XCTAssertTrue(notes.notesUnreadable)
+        XCTAssertFalse(notes.isEditable)
+    }
+
     @MainActor
     func testUnreadableNotesAreNeverOverwritten() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("notes-\(UUID().uuidString)", isDirectory: true)

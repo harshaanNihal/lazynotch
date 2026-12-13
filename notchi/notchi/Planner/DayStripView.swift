@@ -46,7 +46,7 @@ struct DayStripView: View {
             }
             .frame(height: 30 * panelScale)
         }
-        .padding(.horizontal, 6)
+        .dayInset()
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: scrubFraction == nil)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(baseLayout.accessibilitySummary)

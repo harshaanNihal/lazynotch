@@ -129,6 +129,25 @@ final class FocusTimerTests: XCTestCase {
         XCTAssertEqual(relaunched.currentKind, .focus)
     }
 
+    func testFocusSessionThatEndedWhileQuitIsRecordedAsCompleted() {
+        let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        var clock = start
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+        timer.start(.focus)
+        clock = start.addingTimeInterval(25 * 60 + 600)
+
+        let relaunched = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+
+        XCTAssertEqual(relaunched.phase, .idle)
+        XCTAssertEqual(relaunched.selectedKind, .rest)
+        XCTAssertEqual(relaunched.sessionsToday.count, 1)
+        XCTAssertEqual(relaunched.sessionsToday.first?.kind, .focus)
+        XCTAssertEqual(relaunched.sessionsToday.first?.duration, 25 * 60)
+        XCTAssertEqual(relaunched.completedFocusSessionsToday, 1)
+        let again = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })
+        XCTAssertEqual(again.sessionsToday.count, 1, "the recovered session is recorded once")
+    }
+
     func testPausedSessionRestoresAfterRelaunch() {
         var clock = makeDate(hour: 10, minute: 0)
         let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: workspaceCenter, now: { clock })

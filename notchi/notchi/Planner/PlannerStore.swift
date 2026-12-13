@@ -79,6 +79,10 @@ final class PlannerStore {
     private(set) var linkedCompletion: [String: Bool] = [:]
     private var linkedIds: Set<String> = []
 
+    /// Set for a few seconds after a checkbox change couldn't be saved, so Today can say why the box snapped back.
+    private(set) var toggleFailed = false
+    @ObservationIgnored private var toggleFailureTask: Task<Void, Never>?
+
     private struct RolledReminderSnapshot {
         let id: String
         let dueDateComponents: DateComponents?
@@ -212,58 +216,76 @@ final class PlannerStore {
         openReminders()
     }
 
-    func rollUnfinishedToTomorrow() -> Int {
-        guard remindersAccess == .granted else { return 0 }
+    /// What "Move unfinished to tomorrow" did. A save failure is not the same as having nothing to move.
+    enum RollResult: Equatable {
+        case moved(Int)
+        case nothingToMove
+        case failed
+    }
+
+    /// Runs a roll and sorts its outcome: a count above zero moved something, zero moved nothing, a throw failed.
+    static func rollResult(_ perform: () throws -> Int) -> RollResult {
+        do {
+            let moved = try perform()
+            return moved > 0 ? .moved(moved) : .nothingToMove
+        } catch {
+            logger.error("Failed to roll reminders to tomorrow: \(error.localizedDescription, privacy: .public)")
+            return .failed
+        }
+    }
+
+    func rollUnfinishedToTomorrow() -> RollResult {
+        guard remindersAccess == .granted else { return .nothingToMove }
+        let result = Self.rollResult(rollCandidatesToTomorrow)
+        if result == .failed { eventStore.reset() }
+        return result
+    }
+
+    private func rollCandidatesToTomorrow() throws -> Int {
         let now = Date()
         let calendar = Calendar.current
         let candidates = tasks.filter { !$0.isCompleted && $0.due != nil }
         guard !candidates.isEmpty else { return 0 }
 
         var snapshots: [RolledReminderSnapshot] = []
-        do {
-            for task in candidates {
-                guard let reminder = eventStore.calendarItem(withIdentifier: task.id) as? EKReminder else { continue }
-                guard reminder.recurrenceRules?.isEmpty ?? true else { continue }
+        for task in candidates {
+            guard let reminder = eventStore.calendarItem(withIdentifier: task.id) as? EKReminder else { continue }
+            guard reminder.recurrenceRules?.isEmpty ?? true else { continue }
 
-                let oldComponents = reminder.dueDateComponents
-                let alarmDates = (reminder.alarms ?? []).map(\.absoluteDate)
-                snapshots.append(RolledReminderSnapshot(
-                    id: task.id,
-                    dueDateComponents: oldComponents,
-                    alarmDates: alarmDates
-                ))
+            let oldComponents = reminder.dueDateComponents
+            let alarmDates = (reminder.alarms ?? []).map(\.absoluteDate)
+            snapshots.append(RolledReminderSnapshot(
+                id: task.id,
+                dueDateComponents: oldComponents,
+                alarmDates: alarmDates
+            ))
 
-                let newComponents = Self.rolledToTomorrow(oldComponents, now: now, calendar: calendar)
-                reminder.dueDateComponents = newComponents
+            let newComponents = Self.rolledToTomorrow(oldComponents, now: now, calendar: calendar)
+            reminder.dueDateComponents = newComponents
 
-                if let oldDate = oldComponents.flatMap({ calendar.date(from: $0) }),
-                   let newDate = calendar.date(from: newComponents) {
-                    let oldDay = calendar.startOfDay(for: oldDate)
-                    let newDay = calendar.startOfDay(for: newDate)
-                    let dayDelta = calendar.dateComponents([.day], from: oldDay, to: newDay).day ?? 0
-                    if dayDelta != 0 {
-                        for alarm in reminder.alarms ?? [] {
-                            if let absDate = alarm.absoluteDate,
-                               let shifted = calendar.date(byAdding: .day, value: dayDelta, to: absDate) {
-                                alarm.absoluteDate = shifted
-                            }
+            if let oldDate = oldComponents.flatMap({ calendar.date(from: $0) }),
+               let newDate = calendar.date(from: newComponents) {
+                let oldDay = calendar.startOfDay(for: oldDate)
+                let newDay = calendar.startOfDay(for: newDate)
+                let dayDelta = calendar.dateComponents([.day], from: oldDay, to: newDay).day ?? 0
+                if dayDelta != 0 {
+                    for alarm in reminder.alarms ?? [] {
+                        if let absDate = alarm.absoluteDate,
+                           let shifted = calendar.date(byAdding: .day, value: dayDelta, to: absDate) {
+                            alarm.absoluteDate = shifted
                         }
                     }
                 }
-
-                try eventStore.save(reminder, commit: false)
             }
 
-            guard !snapshots.isEmpty else { return 0 }
-            try eventStore.commit()
-            lastRollSnapshot = snapshots
-            scheduleReload()
-            return snapshots.count
-        } catch {
-            logger.error("Failed to roll reminders to tomorrow: \(error.localizedDescription, privacy: .public)")
-            eventStore.reset()
-            return 0
+            try eventStore.save(reminder, commit: false)
         }
+
+        guard !snapshots.isEmpty else { return 0 }
+        try eventStore.commit()
+        lastRollSnapshot = snapshots
+        scheduleReload()
+        return snapshots.count
     }
 
     func undoRoll() {
@@ -287,9 +309,33 @@ final class PlannerStore {
         }
     }
 
+    /// Puts a task back the way it was when its checkbox change couldn't be saved. Returns whether it was saved.
+    nonisolated static func settleToggle(
+        saved: Bool,
+        id: String,
+        completing: Bool,
+        tasks: inout [PlannerTask],
+        completedTasks: inout [String: PlannerTask]
+    ) -> Bool {
+        guard !saved, let index = tasks.firstIndex(where: { $0.id == id }) else { return saved }
+        tasks[index].isCompleted = !completing
+        completedTasks[id] = completing ? nil : tasks[index]
+        return false
+    }
+
+    private func reportToggleFailure() {
+        toggleFailed = true
+        toggleFailureTask?.cancel()
+        toggleFailureTask = Task {
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { toggleFailed = false }
+        }
+    }
+
     func toggleTask(id: String) {
         guard let index = tasks.firstIndex(where: { $0.id == id }) else { return }
         let completing = !tasks[index].isCompleted
+        toggleFailed = false
         tasks[index].isCompleted = completing
         completedTasks[id] = completing ? tasks[index] : nil
         #if DEBUG
@@ -298,11 +344,10 @@ final class PlannerStore {
         let store = eventStore
         Task {
             let saved = await Task.detached { Self.setCompleted(completing, id: id, in: store) }.value
-            if saved {
+            if Self.settleToggle(saved: saved, id: id, completing: completing, tasks: &tasks, completedTasks: &completedTasks) {
                 resolveLinkedReminders()
-            } else if let index = tasks.firstIndex(where: { $0.id == id }) {
-                tasks[index].isCompleted = !completing
-                completedTasks[id] = completing ? nil : tasks[index]
+            } else {
+                reportToggleFailure()
             }
         }
     }

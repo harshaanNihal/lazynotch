@@ -262,7 +262,7 @@ final class FocusTimer {
         }
     }
 
-    /// Puts back a session the app was in when it quit. One that ended meanwhile is dropped.
+    /// Puts back a session the app was in when it quit. One that ended meanwhile is recorded as completed.
     private func restoreRun() {
         guard let data = defaults.data(forKey: Self.activeRunKey),
               let saved = try? JSONDecoder().decode(SavedFocusRun.self, from: data) else { return }
@@ -275,8 +275,27 @@ final class FocusTimer {
             activeRunStartedAt = nil
             pausedSegmentStart = saved.pausedSegmentStart
             phase = saved.phase
-        case .running, .idle:
+        case .running(let kind, let endsAt):
             defaults.removeObject(forKey: Self.activeRunKey)
+            recordRunFinishedWhileQuit(kind: kind, endsAt: endsAt, saved: saved)
+        case .idle:
+            defaults.removeObject(forKey: Self.activeRunKey)
+        }
+    }
+
+    /// The run's end time passed while the app was closed: the user did the time, so it goes into history at its planned length.
+    private func recordRunFinishedWhileQuit(kind: FocusKind, endsAt: Date, saved: SavedFocusRun) {
+        let planned = saved.customDuration ?? duration(for: kind)
+        let start = saved.activeRunStartedAt ?? endsAt.addingTimeInterval(-planned)
+        recordSession(start: start, end: endsAt, kind: kind)
+        switch kind {
+        case .focus:
+            let key = Self.countKey(for: endsAt)
+            defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
+            refreshCompletedCount()
+            selectedKind = .rest
+        case .rest:
+            selectedKind = .focus
         }
     }
 

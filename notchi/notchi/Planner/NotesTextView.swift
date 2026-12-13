@@ -23,11 +23,16 @@ struct NotesTextView: NSViewRepresentable {
     let textColor: NSColor
     let linkColor: NSColor
     var isLightAppearance: Bool = false
+    /// False when the notes file couldn't be read, so typing would be thrown away.
+    var isEditable: Bool = true
     let accessibilityLabel: String
     var onCommandReturn: (_ caret: Int) -> NotesCommandReturn
     var onSendLine: (_ caret: Int) -> NotesCommandReturn = { _ in .ignored }
     var onOpenReminder: (String) -> Void
     var onTicks: ([NotesTaskTick]) -> Void
+
+    /// The text's own indent inside the view, which Day's inset accounts for.
+    static let lineFragmentPadding: CGFloat = 5
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -42,6 +47,7 @@ struct NotesTextView: NSViewRepresentable {
         let textView = CommandReturnTextView(usingTextLayoutManager: false)
         textView.isRichText = false
         textView.allowsUndo = true
+        textView.isEditable = isEditable
         textView.drawsBackground = false
         textView.minSize = .zero
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
@@ -50,6 +56,7 @@ struct NotesTextView: NSViewRepresentable {
         textView.autoresizingMask = [.width]
         textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
         textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.lineFragmentPadding = Self.lineFragmentPadding
         textView.delegate = context.coordinator
         textView.onCommandReturn = { [weak coordinator = context.coordinator] in coordinator?.commandReturn() ?? false }
         textView.onSendLine = { [weak coordinator = context.coordinator] in coordinator?.commandReturn(sendsLine: true) ?? false }
@@ -80,6 +87,7 @@ struct NotesTextView: NSViewRepresentable {
         coordinator.parent = self
         scrollView.appearance = NSAppearance(named: isLightAppearance ? .aqua : .darkAqua)
         guard let textView = coordinator.textView else { return }
+        textView.isEditable = isEditable
         if textView.string != text {
             let selection = textView.selectedRange()
             textView.string = text

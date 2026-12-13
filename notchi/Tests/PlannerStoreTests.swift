@@ -126,4 +126,34 @@ final class PlannerStoreTests: XCTestCase {
         XCTAssertEqual(merged.first?.color, .blue)
         XCTAssertEqual(merged.first?.joinURL, join)
     }
+
+    func testRollResultSeparatesNothingToMoveFromAFailedSave() {
+        struct SaveError: Error {}
+        XCTAssertEqual(PlannerStore.rollResult { 3 }, .moved(3))
+        XCTAssertEqual(PlannerStore.rollResult { 0 }, .nothingToMove)
+        XCTAssertEqual(PlannerStore.rollResult { throw SaveError() }, .failed)
+    }
+
+    func testFailedToggleRestoresTheTaskAndReportsFailure() {
+        let open = PlannerTask(id: "a", title: "Call Sam", due: nil, dueHasTime: false, isCompleted: false)
+        var tasks = [PlannerTask(id: "a", title: "Call Sam", due: nil, dueHasTime: false, isCompleted: true)]
+        var completed = ["a": tasks[0]]
+
+        let saved = PlannerStore.settleToggle(saved: false, id: "a", completing: true, tasks: &tasks, completedTasks: &completed)
+
+        XCTAssertFalse(saved)
+        XCTAssertEqual(tasks, [open])
+        XCTAssertNil(completed["a"])
+    }
+
+    func testSavedToggleLeavesTheTaskCompleted() {
+        var tasks = [PlannerTask(id: "a", title: "Call Sam", due: nil, dueHasTime: false, isCompleted: true)]
+        var completed = ["a": tasks[0]]
+
+        let saved = PlannerStore.settleToggle(saved: true, id: "a", completing: true, tasks: &tasks, completedTasks: &completed)
+
+        XCTAssertTrue(saved)
+        XCTAssertTrue(tasks[0].isCompleted)
+        XCTAssertNotNil(completed["a"])
+    }
 }

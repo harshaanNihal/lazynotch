@@ -73,14 +73,14 @@ struct PlannerTodayView: View {
                     Task { await store.requestCalendarAccess() }
                 }
                 .padding(.top, 4 * panelScale)
-                .padding(.horizontal, 6)
+                .dayInset()
             case .denied:
                 PlannerAccessDeniedView(
                     message: "Turn on Calendar access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Calendars"
                 )
                 .padding(.top, 2 * panelScale)
-                .padding(.horizontal, 6)
+                .dayInset()
             }
         }
     }
@@ -106,6 +106,7 @@ struct PlannerTodayView: View {
         }
         .buttonStyle(PressableButtonStyle())
         .padding(.vertical, -7 * panelScale)
+        .help(String(localized: "Open Reminders"))
         .accessibilityLabel(String(localized: "Open Reminders"))
     }
 
@@ -131,7 +132,20 @@ struct PlannerTodayView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(.horizontal, 6)
+        .dayInset()
+    }
+
+    /// The headline already says "Nothing scheduled" or "Nothing more today", so the list doesn't repeat it.
+    private func headlineAlreadySaysEmpty(now: Date) -> Bool {
+        guard store.calendarAccess == .granted else { return false }
+        switch DayHeadline.resolve(events: store.events, tomorrowEvents: store.tomorrowEvents, now: now) {
+        case .clear, .finished: return true
+        case .now, .upNext, .later: return false
+        }
+    }
+
+    private var toggleFailureHint: String? {
+        store.toggleFailed ? String(localized: "Couldn't update that task. Check Reminders and try again.") : nil
     }
 
     private func todaySection(timeline: TodayTimeline, now: Date) -> some View {
@@ -151,7 +165,7 @@ struct PlannerTodayView: View {
                 Text("Anytime")
                     .panelKicker()
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, 6)
+                    .dayInset()
                     .padding(.top, timeline.timedItems.isEmpty ? 2 * panelScale : 6 * panelScale)
                     .padding(.bottom, 2 * panelScale)
                 ForEach(timeline.anytimeTasks) { task in
@@ -163,16 +177,16 @@ struct PlannerTodayView: View {
 
             switch store.remindersAccess {
             case .granted:
-                if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty {
+                if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty && !headlineAlreadySaysEmpty(now: now) {
                     PlannerEmptyLabel(text: "Nothing due")
                 }
                 addTaskField
-                if let hint = addFailure ?? parsedDueHint ?? addedConfirmation {
+                if let hint = toggleFailureHint ?? addFailure ?? parsedDueHint ?? addedConfirmation {
                     Text(hint)
                         .panelFont(size: 10, tabular: true)
-                        .foregroundColor(addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
-                        .padding(.leading, 6 + (PlannerTaskRow.checkboxWidth + 8) * panelScale)
-                        .padding(.trailing, 6)
+                        .foregroundColor(toggleFailureHint != nil || addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
+                        .padding(.leading, DayInset.value(panelScale: panelScale) + (PlannerTaskRow.checkboxWidth + 8) * panelScale)
+                        .padding(.trailing, DayInset.value(panelScale: panelScale))
                 }
                 wrapUpRow
             case .notDetermined:
@@ -184,13 +198,13 @@ struct PlannerTodayView: View {
                         Task { await store.requestRemindersAccess() }
                     }
                 }
-                .padding(.horizontal, 6)
+                .dayInset()
             case .denied:
                 PlannerAccessDeniedView(
                     message: "Turn on Reminders access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Reminders"
                 )
-                .padding(.horizontal, 6)
+                .dayInset()
             }
 
             if store.calendarAccess == .granted {
@@ -206,7 +220,7 @@ struct PlannerTodayView: View {
             Text(verbatim: "\(String(localized: "Tomorrow")) · \(start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))")
                 .panelKicker()
                 .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 6)
+                .dayInset()
                 .padding(.top, 8 * panelScale)
                 .padding(.bottom, 2 * panelScale)
             if !agenda.allDay.isEmpty {
@@ -268,7 +282,7 @@ struct PlannerTodayView: View {
                     parsedDueHint = Self.duePreview(for: updated)
                 }
         }
-        .padding(.horizontal, 6)
+        .dayInset()
         .padding(.vertical, 4 * panelScale)
     }
 
@@ -280,7 +294,7 @@ struct PlannerTodayView: View {
                 rolledCount = nil
                 store.undoRoll()
             }
-            .padding(.horizontal, 6)
+            .dayInset()
             .padding(.vertical, 4 * panelScale)
         } else if store.tasks.contains(where: { !$0.isCompleted && $0.due != nil }) {
             PanelTextAction(
@@ -290,7 +304,7 @@ struct PlannerTodayView: View {
                 size: .small,
                 action: wrapUp
             )
-            .padding(.horizontal, 6)
+            .dayInset()
             .padding(.vertical, 4 * panelScale)
         }
     }
@@ -322,8 +336,18 @@ struct PlannerTodayView: View {
     }
 
     private func wrapUp() {
-        let count = store.rollUnfinishedToTomorrow()
-        guard count > 0 else { return }
+        let count: Int
+        switch store.rollUnfinishedToTomorrow() {
+        case .moved(let moved):
+            count = moved
+        case .nothingToMove:
+            return
+        case .failed:
+            let message = String(localized: "Couldn't move your tasks to tomorrow. Try again.")
+            addFailure = message
+            AccessibilityNotification.Announcement(message).post()
+            return
+        }
         rolledCount = count
         AccessibilityNotification.Announcement(String(localized: "Moved \(count) to tomorrow")).post()
         undoDismissTask?.cancel()
@@ -395,7 +419,7 @@ private struct NowDividerRow: View {
                 .frame(height: 1)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, 6)
+        .dayInset()
         .padding(.vertical, 4 * panelScale)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "now"))
@@ -469,7 +493,7 @@ private struct PlannerEventRow: View {
                     Spacer(minLength: 0)
                 }
                 .frame(minHeight: 24 * panelScale)
-                .padding(.horizontal, 6)
+                .dayInset()
                 .padding(.vertical, 2 * panelScale)
                 .background(
                     RoundedRectangle(cornerRadius: themedRadius(6))
@@ -554,7 +578,7 @@ private struct PlannerTaskRow: View {
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, 6)
+        .dayInset()
         .padding(.vertical, 2 * panelScale)
         .animation(motion, value: task.isCompleted)
     }
