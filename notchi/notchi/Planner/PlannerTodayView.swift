@@ -106,6 +106,7 @@ struct PlannerTodayView: View {
         }
         .buttonStyle(PressableButtonStyle())
         .padding(.vertical, -7 * panelScale)
+        .help(String(localized: "Open Reminders"))
         .accessibilityLabel(String(localized: "Open Reminders"))
     }
 
