@@ -31,9 +31,6 @@ struct QuestionPromptView: View {
     @State private var holdTask: Task<Void, Never>?
     @State private var holdStartedAt: Date?
     @State private var didAbortHold = false
-    @State private var keyUpMonitor: Any?
-    /// The key holding the sweep, or nil when the pointer is.
-    @State private var heldKeyCode: UInt16?
     /// Two-step confirm: the row whose first click is waiting for a second.
     @State private var armedIndex: Int?
     @State private var armTask: Task<Void, Never>?
@@ -145,18 +142,6 @@ struct QuestionPromptView: View {
             // The panel posts every key repeat; a key still held after its card answered must not answer the next one.
             let event = NSApp.currentEvent
             if let event, event.type == .keyDown, event.isARepeat { return }
-            // Same rule as ⌘↩: a danger-classified permission can't be allowed with a single keystroke.
-            // Holding its number key fills the sweep instead.
-            if current.options.indices.contains(optionNumber - 1),
-               isGuardedAllow(current.decision(at: optionNumber - 1)) {
-                guard let event, event.type == .keyDown else { return }
-                if confirmsTwice {
-                    confirmTwice(optionNumber - 1)
-                } else {
-                    holdKey(optionNumber - 1, keyCode: event.keyCode)
-                }
-                return
-            }
             selectOption(index: optionNumber - 1)
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
@@ -574,35 +559,16 @@ struct QuestionPromptView: View {
         }
     }
 
-    /// Reads the hardware, not the events, so a hold completes only while the key or button is really down.
+    /// Reads the hardware, not the events, so a hold completes only while the button is really down.
     private var isStillHeld: Bool {
-        if let heldKeyCode {
-            return CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(heldKeyCode))
-        }
-        return NSEvent.pressedMouseButtons & 1 != 0
+        NSEvent.pressedMouseButtons & 1 != 0
     }
 
     /// Drains whatever the sweep had filled; a completed hold has already answered.
     private func endHold() {
         holdTask?.cancel()
         holdTask = nil
-        if let keyUpMonitor { NSEvent.removeMonitor(keyUpMonitor) }
-        keyUpMonitor = nil
-        heldKeyCode = nil
         withAnimation(motionOff ? nil : .easeOut(duration: 0.25)) { holdProgress = 0 }
-    }
-
-    /// The panel only forwards key-downs, so the matching key-up is watched for just as long as the hold.
-    private func holdKey(_ index: Int, keyCode: UInt16) {
-        if let keyUpMonitor { NSEvent.removeMonitor(keyUpMonitor) }
-        keyUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyUp) { event in
-            if event.keyCode == keyCode, pressedOptionIndex == index {
-                pressedOptionIndex = nil
-            }
-            return event
-        }
-        heldKeyCode = keyCode
-        pressedOptionIndex = index
     }
 
     private func confirmTwice(_ index: Int) {
