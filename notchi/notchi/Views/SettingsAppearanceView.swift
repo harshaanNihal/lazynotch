@@ -95,9 +95,6 @@ private struct NotchLayoutSettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             sideRow(.left, icon: "rectangle.lefthalf.filled", title: "Notch left", isExpanded: $isLeftExpanded)
             sideRow(.right, icon: "rectangle.righthalf.filled", title: "Notch right", isExpanded: $isRightExpanded)
-            if !NotchSlotContent.showsAgent(left: left, right: right) {
-                SettingsHint("Neither side shows an agent, so the closed notch can't show when one needs you.")
-            }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isLeftExpanded)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: isRightExpanded)

@@ -207,11 +207,4 @@ final class EarModelTests: XCTestCase {
         XCTAssertFalse(ring(.latest, .ring, window: window(92)).isDimmed)
         XCTAssertEqual(EarRingModel.dimmedOpacity, 0.4)
     }
-
-    func testShowsAgentNeedsAtLeastOneCreatureSlot() {
-        XCTAssertTrue(NotchSlotContent.showsAgent(left: .latest, right: .codex))
-        XCTAssertTrue(NotchSlotContent.showsAgent(left: .ring, right: .claude))
-        XCTAssertFalse(NotchSlotContent.showsAgent(left: .ring, right: .agenda))
-        XCTAssertFalse(NotchSlotContent.showsAgent(left: .nothing, right: .line))
-    }
 }

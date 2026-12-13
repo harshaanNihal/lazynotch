@@ -41,11 +41,6 @@ enum NotchSlotContent: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Whether the closed notch has any creature to show that an agent needs you.
-    static func showsAgent(left: NotchSlotContent, right: NotchSlotContent) -> Bool {
-        left.isSprite || right.isSprite
-    }
-
     static func conflict(_ a: NotchSlotContent, _ b: NotchSlotContent) -> Bool {
         guard a != .nothing, b != .nothing else { return false }
         return a == b || (a.isSprite && b.isSprite && (a == .latest || b == .latest))
