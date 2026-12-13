@@ -544,6 +544,27 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertTrue(manager.isExpanded)
     }
 
+    func testHoverFollowsTheGrownEarsSoAReadoutCanBeReachedFor() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(1), defaults: defaults)
+        configureGeometry(for: manager)
+
+        let restingLeft = manager.collapsedTrackingRect.minX
+        manager.setLabelGrowth(left: 30, right: 0)
+        XCTAssertEqual(manager.collapsedTrackingRect.minX, restingLeft - 30)
+
+        manager.handleMouseLocationChanged(CGPoint(x: manager.notchRect.midX, y: manager.notchRect.midY))
+        XCTAssertTrue(manager.isCollapsedHovered)
+
+        manager.handleMouseLocationChanged(CGPoint(x: restingLeft - 10, y: manager.notchRect.midY))
+        XCTAssertTrue(manager.isCollapsedHovered)
+
+        manager.handleMouseLocationChanged(CGPoint(x: restingLeft - 60, y: manager.notchRect.midY))
+        try? await Task.sleep(for: .milliseconds(40))
+        XCTAssertFalse(manager.isCollapsedHovered)
+    }
+
     func testHoveringAnEarDoesNotExpandButMovingToTheMiddleDoes() async {
         let defaults = makeDefaults()
         defaults.set(true, forKey: AppSettings.expandOnHoverKey)
