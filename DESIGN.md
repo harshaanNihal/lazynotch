@@ -202,7 +202,7 @@ The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a ro
 
 The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a capsule that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no cards, wells or card grids. The one allowed card grid is the theme gallery in Settings, because each card is a live preview of its pack. Every hit target is at least 24pt (`24 * panelScale`) in its short side; small glyphs widen their hit area to reach it. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
 
-**Known gap:** the pages do not yet share one left content edge. each page sets its own leading inset, and there is no shared constant for it. Unifying it is open work, and no value is recorded here.
+**Shared left edge.** Fleet, Music and the page tab labels start at one content inset: 22pt, `PanelMetrics.contentInset`, scaled by the panel scale (`.panelContentInset()` applies it to any view). The tab labels already sat there (12pt shell padding plus 10pt top-tab padding), so the tab row did not move. The flock strip, banners and usage footer keep their own 12pt padding; the other pages adopt the inset in their own passes.
 
 ## Elevation & Depth
 

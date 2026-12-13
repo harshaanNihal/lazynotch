@@ -58,7 +58,6 @@ struct MusicView: View {
 
             sourcesLine(snapshot)
         }
-        .padding(.horizontal, 6 * panelScale)
         .padding(.top, 8 * panelScale)
         .padding(.bottom, 4 * panelScale)
         .frame(maxHeight: .infinity, alignment: .top)

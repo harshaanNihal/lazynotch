@@ -60,6 +60,14 @@ enum PanelTypography {
     }
 }
 
+/// Shared panel measurements. Pages use these so their content lines up with the tab labels.
+enum PanelMetrics {
+    /// Where page content and the page tab labels start from the panel's side edge, before scaling.
+    static let contentInset: CGFloat = 22
+
+    static func contentInset(panelScale: CGFloat) -> CGFloat { contentInset * panelScale }
+}
+
 private struct PanelScaleKey: EnvironmentKey {
     static let defaultValue: CGFloat = 1
 }
@@ -72,6 +80,11 @@ extension EnvironmentValues {
 }
 
 extension View {
+    /// Pads the given edges with the shared content inset, scaled by the panel scale.
+    func panelContentInset(_ edges: Edge.Set = .horizontal) -> some View {
+        modifier(PanelContentInsetModifier(edges: edges))
+    }
+
     func panelIcon(size: CGFloat, weight: Font.Weight = .regular) -> some View {
         modifier(PanelIconModifier(size: size, weight: weight))
     }
@@ -103,6 +116,15 @@ extension View {
     func widenHitArea(h: CGFloat = 0, v: CGFloat = 0) -> some View {
         padding(.horizontal, h).padding(.vertical, v).contentShape(Rectangle())
             .padding(.horizontal, -h).padding(.vertical, -v)
+    }
+}
+
+struct PanelContentInsetModifier: ViewModifier {
+    @Environment(\.panelScale) private var panelScale
+    let edges: Edge.Set
+
+    func body(content: Content) -> some View {
+        content.padding(edges, PanelMetrics.contentInset(panelScale: panelScale))
     }
 }
 
