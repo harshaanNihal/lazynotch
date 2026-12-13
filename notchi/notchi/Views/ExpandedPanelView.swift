@@ -392,6 +392,8 @@ struct ExpandedPanelView: View {
         .animation(layoutEase, value: shouldShowSessionPicker)
         .animation(layoutEase, value: selectedHooklessTarget?.memberId)
         .animation(layoutEase, value: nav.route.showsPageTabs)
+        // Control-1...5 work on every page, Usage and Settings included, so they live outside the tab row.
+        .background { PanelPageShortcuts(onJump: jumpToPage) }
         .onChange(of: nav.route.isSettings) { _, isShowing in
             if isShowing { pendingLiveQuotaConfirmation = nil }
         }
@@ -493,6 +495,10 @@ struct ExpandedPanelView: View {
             TerminalJumpService.shared.jump(to: session)
         }
         nav.showSession()
+    }
+
+    private func jumpToPage(_ page: AuxPage?) {
+        if nav.jumpToPage(page) { HapticService.shared.playNavigationTap() }
     }
 
     private func selectPage(_ page: AuxPage?) {
