@@ -273,7 +273,7 @@ struct NotchContentView: View {
     /// Once per launch: the notch wakes with a short lime glow. Skipped with Reduce Motion.
     private func playWakeGlow() async {
         let resolved = ThemeStore.shared.resolved
-        guard !Self.hasPlayedWakeGlow, !accessibilityReduceMotion, resolved.glow != .off, resolved.motion != .still else { return }
+        guard !Self.hasPlayedWakeGlow, ears.needsYouCount == 0, !accessibilityReduceMotion, resolved.glow != .off, resolved.motion != .still else { return }
         Self.hasPlayedWakeGlow = true
         showsWakeGlow = true
         try? await Task.sleep(for: .milliseconds(200))
@@ -351,6 +351,8 @@ struct NotchContentView: View {
 
     /// Once per new needs-you. Reduce Motion and Still hold the same beat as one still frame, then clear; no edge lingers.
     private func leakNeedsYouChanged(from old: Int, to new: Int) {
+        // Lime means "all good": a new needs-you ends a wake glow rather than sharing the edge with the amber.
+        if new > old { wakeGlowOpacity = 0; showsWakeGlow = false }
         let theme = ThemeStore.shared.resolved
         guard NotchNeedsYouLeak.isEnabled(theme) else { return }
         guard NotchNeedsYouLeak.shouldFire(previous: old, current: new, expanded: isExpanded) else { return }
