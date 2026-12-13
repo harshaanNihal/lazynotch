@@ -64,4 +64,29 @@ final class ClosedNotchModeTests: XCTestCase {
         XCTAssertLessThanOrEqual(IslandLayout.growth(for: .focus, timeWidth: IslandLayout.focusTimeWidth), EarLayout.maxGrowth)
         XCTAssertEqual(IslandLayout.growth(for: .slots, timeWidth: 30), 0)
     }
+
+    // D2: a done or failed readout steps the island aside for its dwell; needs-you still wins; an open player stays.
+    func testAReadoutStepsTheIslandAsideThenItReturns() {
+        let phases: [FocusPhase] = [.idle, .running(kind: .focus, endsAt: .distantFuture)]
+        for phase in phases {
+            for np in [nil, track(playing: true)] {
+                let settings = ClosedNotchMode.Settings(showNowPlaying: true, showFocus: true)
+                let during = ClosedNotchMode.resolve(needsYou: false, readoutShowing: true, focusPhase: phase, nowPlaying: np, settings: settings)
+                XCTAssertEqual(during, .slots)
+                let after = ClosedNotchMode.resolve(needsYou: false, readoutShowing: false, focusPhase: phase, nowPlaying: np, settings: settings)
+                XCTAssertEqual(after, phase == .idle ? (np == nil ? .slots : .music) : .focus)
+            }
+        }
+    }
+
+    func testNeedsYouStillWinsOverAReadout() {
+        let mode = ClosedNotchMode.resolve(needsYou: true, readoutShowing: true, focusPhase: .idle, nowPlaying: track(playing: true), settings: .init())
+        XCTAssertEqual(mode, .needsYou)
+    }
+
+    func testAReadoutDoesNotFoldAnOpenPlayer() {
+        let mode = ClosedNotchMode.resolve(needsYou: false, readoutShowing: true, focusPhase: .idle, nowPlaying: track(playing: true), settings: .init())
+        XCTAssertEqual(PanelPresentation.island.afterNeedsYou(mode == .needsYou), .island)
+        XCTAssertEqual(PanelPresentation.island.afterNeedsYou(true), .closed)
+    }
 }

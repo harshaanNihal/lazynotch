@@ -17,8 +17,11 @@ nonisolated enum ClosedNotchMode: Equatable {
         }
     }
 
-    static func resolve(needsYou: Bool, focusPhase: FocusPhase, nowPlaying: NowPlayingSnapshot?, settings: Settings) -> ClosedNotchMode {
+    /// - Parameter readoutShowing: a done or failed readout is on screen. The island steps aside for its dwell so the
+    ///   full ears can show the agent's name and status (D2); unlike `.needsYou` this does not fold an open player.
+    static func resolve(needsYou: Bool, readoutShowing: Bool = false, focusPhase: FocusPhase, nowPlaying: NowPlayingSnapshot?, settings: Settings) -> ClosedNotchMode {
         if needsYou { return .needsYou }
+        if readoutShowing { return .slots }
         if settings.showFocus, focusPhase != .idle { return .focus }
         if settings.showNowPlaying, nowPlaying?.isPlaying == true { return .music }
         return .slots
