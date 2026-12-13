@@ -72,4 +72,10 @@ final class NotchCutoutTests: XCTestCase {
             XCTAssertEqual((rim * scale).rounded(), rim * scale, accuracy: 0.0001)
         }
     }
+
+    func testOnlyThePanelScreenKeepsTheGlowOnItsEdgeWhileOpen() {
+        XCTAssertTrue(EdgeGlowController.keepsOnEdge(panelIsOpen: true, isPanelScreen: true))
+        XCTAssertFalse(EdgeGlowController.keepsOnEdge(panelIsOpen: true, isPanelScreen: false))
+        XCTAssertFalse(EdgeGlowController.keepsOnEdge(panelIsOpen: false, isPanelScreen: true))
+    }
 }
