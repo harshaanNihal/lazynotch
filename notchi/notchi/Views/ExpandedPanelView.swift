@@ -632,7 +632,7 @@ struct ExpandedPanelView: View {
         replyHintDismissTask?.cancel()
         replyHintDismissTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(4))
-            guard !Task.cancelled else { return }
+            guard !Task.isCancelled else { return }
             withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { showsReplyUnavailableHint = false }
         }
     }
