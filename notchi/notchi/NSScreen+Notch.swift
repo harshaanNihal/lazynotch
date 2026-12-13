@@ -1,9 +1,10 @@
 import AppKit
 
 extension NSScreen {
-    /// Returns the built-in MacBook display, falling back to the main screen
-    static var builtInOrMain: NSScreen {
-        screens.first { $0.isBuiltIn } ?? main!
+    /// Returns the built-in MacBook display, falling back to the main screen; nil when no display is attached
+    /// (clamshell mode or an unplugged display during reconfiguration).
+    static var builtInOrMain: NSScreen? {
+        screens.first { $0.isBuiltIn } ?? main ?? screens.first
     }
 
     /// Whether this screen is the built-in display (MacBook's internal screen)
