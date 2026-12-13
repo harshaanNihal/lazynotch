@@ -86,8 +86,24 @@ struct NotchContentView: View {
 
     /// A line along the closed band's bottom edge (music, Focus or usage) needs black below the hardware notch to be seen.
     private var bandRim: CGFloat {
-        guard !isExpanded, !isIsland, showsUsageLine || shownIsland != nil else { return 0 }
+        // Gated on the line being chosen and having a ring to draw, not on the wake glow or needs-you leak
+        // that hide it for a moment: the band would otherwise jump each time they toggle.
+        guard Self.bandRimNeeded(
+            isExpanded: isExpanded, isIsland: isIsland, isPill: panelManager.isPillMode,
+            hasNotch: panelManager.screenHasNotch, usageLineChosen: isUsageLineChosen,
+            hasRingContent: ring.content != nil, showsIsland: shownIsland != nil
+        ) else { return 0 }
         return IslandProgressLine.rim(scale: ScreenSelector.shared.selectedScreen?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
+    }
+
+    /// The closed band reserves a rim only where a line can really be drawn: on a notched screen, not in pill
+    /// presentation, and only with a line to show (a chosen usage line with a ring behind it, or a music or Focus island).
+    static func bandRimNeeded(
+        isExpanded: Bool, isIsland: Bool, isPill: Bool, hasNotch: Bool,
+        usageLineChosen: Bool, hasRingContent: Bool, showsIsland: Bool
+    ) -> Bool {
+        guard !isExpanded, !isIsland, !isPill, hasNotch else { return false }
+        return (usageLineChosen && hasRingContent) || showsIsland
     }
 
     private var collapsedHoverBottomInset: CGFloat {
