@@ -438,7 +438,7 @@ struct ExpandedPanelView: View {
             )
                 // The top tabs pad their labels inward, so the labels land on the shared content inset.
                 .padding(.leading, PanelMetrics.contentInset(panelScale: panelScale) - QuietTabsSize.top.horizontalPadding * panelScale)
-                .padding(.trailing, 12)
+                .padding(.trailing, PanelMetrics.contentInset(panelScale: panelScale))
                 .padding(.top, 4)
         }
     }
