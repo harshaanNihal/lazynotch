@@ -639,7 +639,7 @@ struct ExpandedPanelView: View {
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
             // The list mounts no card, so ⌘↩ opens the waiting lead's card; the next ⌘↩ answers it.
             guard shouldShowSessionPicker, nav.route == .fleet,
-                  let lead = Self.leadSessionNeedingYou(sessionStore.sortedSessions) else { return }
+                  let lead = Self.leadSessionNeedingYou(sessionStore.stableSessions) else { return }
             selectFlockSession(lead.id)
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
