@@ -503,6 +503,8 @@ struct UsageDetailView: View {
                     )
                     .padding(.top, 2)
                 }
+                // Clears the bottom fade, so the last line (the cost disclaimer on a short page) is never dissolved.
+                .padding(.bottom, 16 * panelScale)
             }
             .scrollBounceBehavior(.basedOnSize)
             // Fades at both edges: rows scrolled under the pinned tabs, and the last row at the panel's foot, dissolve instead of being sliced flat.
