@@ -402,26 +402,50 @@ nonisolated enum TerminalBackends {
     }
 
     private final class ScriptResult: @unchecked Sendable {
+        var outcome = AppleScriptOutcome(value: nil, errorNumber: nil)
+    }
+
+    /// What an AppleScript run produced: the text on success, else the error number when the script itself failed.
+    /// Both are nil for a timeout.
+    nonisolated struct AppleScriptOutcome: Equatable, Sendable {
         var value: String?
+        var errorNumber: Int?
+
+        /// -1743: the user has not allowed (or has turned off) Automation of the target app.
+        static let automationDeniedError = -1743
+
+        var isAutomationDenied: Bool { errorNumber == Self.automationDeniedError }
     }
 
     /// Runs off the calling thread and gives up after `timeout`; nil on any error or denied permission.
     nonisolated static func runAppleScript(_ source: String, timeout: TimeInterval = 3) -> String? {
+        runAppleScriptOutcome(source, timeout: timeout).value
+    }
+
+    /// Like `runAppleScript`, but keeps the AppleScript error number so callers can tell a denied permission from a failure.
+    nonisolated static func runAppleScriptOutcome(_ source: String, timeout: TimeInterval = 3) -> AppleScriptOutcome {
         let box = ScriptResult()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
             var error: NSDictionary?
             let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
-            box.value = error == nil ? result?.stringValue : nil
+            box.outcome = Self.outcome(value: result?.stringValue, error: error)
             done.signal()
         }
-        guard done.wait(timeout: .now() + timeout) == .success else { return nil }
-        return box.value
+        guard done.wait(timeout: .now() + timeout) == .success else { return AppleScriptOutcome(value: nil, errorNumber: nil) }
+        return box.outcome
+    }
+
+    nonisolated static func outcome(value: String?, error: NSDictionary?) -> AppleScriptOutcome {
+        guard let error else { return AppleScriptOutcome(value: value, errorNumber: nil) }
+        return AppleScriptOutcome(value: nil, errorNumber: (error[NSAppleScript.errorNumber] as? NSNumber)?.intValue)
     }
 
     private static func runTabScript(_ source: String, bundleId: String) {
         Task.detached(priority: .userInitiated) {
-            if runAppleScript(source) != "ok" {
+            let outcome = runAppleScriptOutcome(source)
+            await MainActor.run { TerminalAutomationDenials.shared.record(outcome, forApp: bundleId) }
+            if outcome.value != "ok" {
                 // Denied, timed out or tab not found: same as before, bring the app forward.
                 await MainActor.run {
                     _ = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first?.activate()
@@ -698,5 +722,23 @@ final class TmuxService {
         ), result.status == 0 else {
             throw TmuxDispatchError.windowNotCreated
         }
+    }
+}
+
+/// Which terminal apps refused Automation (-1743) the last time a jump tried them, keyed by bundle id.
+/// A later successful jump clears the app. Settings reads this to point at Privacy › Automation.
+@MainActor @Observable
+final class TerminalAutomationDenials {
+    static let shared = TerminalAutomationDenials()
+
+    private(set) var denied: Set<String> = []
+
+    func record(_ outcome: TerminalBackends.AppleScriptOutcome, forApp bundleId: String) {
+        if outcome.isAutomationDenied {
+            denied.insert(bundleId)
+        } else if outcome.value != nil {
+            denied.remove(bundleId)
+        }
+        // A timeout or another error says nothing about permission, so the last known answer stands.
     }
 }

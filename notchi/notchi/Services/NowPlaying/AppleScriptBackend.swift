@@ -56,6 +56,12 @@ nonisolated enum NowPlayingAppleScript {
         )
     }
 
+    /// True when a running player refused Automation (-1743) and no player gave a track: the empty state is a
+    /// missing permission, not silence. A timeout or any other error is not a permission problem.
+    static func needsPermission(outcomes: [TerminalBackends.AppleScriptOutcome], parsed: [Parsed]) -> Bool {
+        parsed.isEmpty && outcomes.contains(where: \.isAutomationDenied)
+    }
+
     /// Picks the playing app, else the first paused one.
     static func best(_ candidates: [NowPlayingSnapshot]) -> NowPlayingSnapshot? {
         candidates.first(where: \.isPlaying) ?? candidates.first
@@ -105,6 +111,7 @@ final class AppleScriptBackend: NowPlayingBackend {
     private var artwork: (key: String, data: Data?)?
     private var artworkTask: Task<Void, Never>?
     private let interval: Duration
+    private(set) var needsPermission = false
 
     init(interval: Duration = .seconds(1)) { self.interval = interval }
 
@@ -123,6 +130,7 @@ final class AppleScriptBackend: NowPlayingBackend {
 
     func stop() {
         task?.cancel(); task = nil
+        needsPermission = false
         artworkTask?.cancel(); artworkTask = nil
         onUpdate = nil
         current = nil
@@ -141,14 +149,15 @@ final class AppleScriptBackend: NowPlayingBackend {
         let running = NowPlayingAppleScript.bundleIDs.filter {
             !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
         }
-        let results: [NowPlayingAppleScript.Parsed] = await Task.detached(priority: .utility) {
-            running.compactMap { id in
-                NowPlayingAppleScript.parse(
-                    output: TerminalBackends.runAppleScript(NowPlayingAppleScript.infoScript(bundleID: id), timeout: 2),
-                    bundleID: id)
+        let polled: [(outcome: TerminalBackends.AppleScriptOutcome, parsed: NowPlayingAppleScript.Parsed?)] = await Task.detached(priority: .utility) {
+            running.map { id in
+                let outcome = TerminalBackends.runAppleScriptOutcome(NowPlayingAppleScript.infoScript(bundleID: id), timeout: 2)
+                return (outcome, NowPlayingAppleScript.parse(output: outcome.value, bundleID: id))
             }
         }.value
+        let results = polled.compactMap(\.parsed)
         guard !Task.isCancelled, onUpdate != nil else { return }
+        needsPermission = NowPlayingAppleScript.needsPermission(outcomes: polled.map(\.outcome), parsed: results)
         guard var best = NowPlayingAppleScript.best(results.map(\.snapshot)) else {
             current = nil; onUpdate?(nil); return
         }

@@ -11,6 +11,7 @@ private final class FakeBackend: NowPlayingBackend {
     func start(onUpdate: @escaping @MainActor (NowPlayingSnapshot?) -> Void) { startCount += 1; push = onUpdate }
     func stop() { stopCount += 1; push = nil }
     func send(_ command: NowPlayingCommand) { sent.append(command) }
+    var needsPermission = false
 }
 
 private func snap(_ title: String, playing: Bool = true, elapsed: TimeInterval? = 10, at t: Date = Date(timeIntervalSince1970: 1000)) -> NowPlayingSnapshot {
@@ -175,5 +176,59 @@ final class NowPlayingTests: XCTestCase {
 
         service.prefer(nil)
         XCTAssertNil(service.preferred)
+    }
+
+    // MARK: - Automation denied
+
+    private let denied = TerminalBackends.AppleScriptOutcome(value: nil, errorNumber: -1743)
+    private let failed = TerminalBackends.AppleScriptOutcome(value: nil, errorNumber: -600)
+    private let timedOut = TerminalBackends.AppleScriptOutcome(value: nil, errorNumber: nil)
+
+    func testOutcomeKeepsTheAppleScriptErrorNumber() {
+        let error = [NSAppleScript.errorNumber: NSNumber(value: -1743)] as NSDictionary
+        let outcome = TerminalBackends.outcome(value: "ignored", error: error)
+        XCTAssertEqual(outcome.errorNumber, -1743)
+        XCTAssertNil(outcome.value)
+        XCTAssertTrue(outcome.isAutomationDenied)
+        XCTAssertEqual(TerminalBackends.outcome(value: "ok", error: nil), .init(value: "ok", errorNumber: nil))
+    }
+
+    func testOnlyErrorMinus1743MeansPermissionIsNeeded() {
+        XCTAssertTrue(NowPlayingAppleScript.needsPermission(outcomes: [denied], parsed: []))
+        XCTAssertFalse(NowPlayingAppleScript.needsPermission(outcomes: [failed], parsed: []), "other errors stay 'nothing playing'")
+        XCTAssertFalse(NowPlayingAppleScript.needsPermission(outcomes: [timedOut], parsed: []))
+        XCTAssertFalse(NowPlayingAppleScript.needsPermission(outcomes: [], parsed: []), "no player running is just silence")
+        let stopped = TerminalBackends.AppleScriptOutcome(value: "stopped", errorNumber: nil)
+        XCTAssertFalse(NowPlayingAppleScript.needsPermission(outcomes: [stopped], parsed: []))
+    }
+
+    func testPermissionIsAStateSeparateFromNothingPlaying() {
+        let mr = FakeBackend(), script = FakeBackend()
+        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)])
+        service.retain()
+        mr.push?(nil)
+        XCTAssertFalse(service.needsAutomationPermission, "stopped is not a permission problem")
+        script.needsPermission = true
+        script.push?(nil)
+        XCTAssertTrue(service.needsAutomationPermission)
+        XCTAssertNil(service.current)
+        script.needsPermission = false
+        script.push?(nil)
+        XCTAssertFalse(service.needsAutomationPermission)
+        script.needsPermission = true
+        script.push?(snap("song"))
+        XCTAssertFalse(service.needsAutomationPermission, "a track on screen outranks the flag")
+        service.release()
+        XCTAssertFalse(service.needsAutomationPermission)
+    }
+
+    func testJumpDenialIsRecordedPerAppAndClearedByASuccess() {
+        let store = TerminalAutomationDenials()
+        store.record(denied, forApp: "com.googlecode.iterm2")
+        XCTAssertEqual(store.denied, ["com.googlecode.iterm2"])
+        store.record(timedOut, forApp: "com.googlecode.iterm2")
+        XCTAssertEqual(store.denied, ["com.googlecode.iterm2"], "a timeout does not clear it")
+        store.record(.init(value: "ok", errorNumber: nil), forApp: "com.googlecode.iterm2")
+        XCTAssertTrue(store.denied.isEmpty)
     }
 }

@@ -9,6 +9,12 @@ struct TerminalJumpService {
 
     static let shared = TerminalJumpService()
 
+    /// Bundle ids of terminal apps whose last jump hit "Automation denied" (-1743); observable, empty when none.
+    static var automationDenied: Set<String> { TerminalAutomationDenials.shared.denied }
+
+    /// Whether the last jump into `bundleId` was refused Automation.
+    static func isAutomationDenied(_ bundleId: String) -> Bool { automationDenied.contains(bundleId) }
+
     private let openURL: (URL) -> Bool
     private let processSnapshot: @MainActor (pid_t) -> ProcessSnapshot?
     private let bundleIdentifierForProcess: @MainActor (pid_t) -> String?

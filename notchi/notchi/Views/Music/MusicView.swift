@@ -302,15 +302,33 @@ struct MusicView: View {
                     .foregroundColor(NightPalette.slate)
                     .accessibilityHidden(true)
 
-                PanelHeadline(String(localized: "Nothing playing"))
-                    .padding(.top, 10 * panelScale)
+                if service.needsAutomationPermission {
+                    PanelHeadline(String(localized: "Music needs permission"))
+                        .padding(.top, 10 * panelScale)
 
-                Text("Start audio in Music, Spotify, or a browser to control it here.")
-                    .panelFont(size: 12)
-                    .foregroundColor(TerminalColors.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 6 * panelScale)
+                    Text("Allow Notchfly to control Music and Spotify under Privacy & Security › Automation, then play something.")
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6 * panelScale)
+
+                    PanelTextAction(title: "Open System Settings") {
+                        guard let url = Self.automationSettingsURL else { return }
+                        NSWorkspace.shared.open(url)
+                    }
+                    .padding(.top, 8 * panelScale)
+                } else {
+                    PanelHeadline(String(localized: "Nothing playing"))
+                        .padding(.top, 10 * panelScale)
+
+                    Text("Start audio in Music, Spotify, or a browser to control it here.")
+                        .panelFont(size: 12)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6 * panelScale)
+                }
             }
             .padding(.horizontal, 12 * panelScale)
             Spacer(minLength: 0)
@@ -319,6 +337,9 @@ struct MusicView: View {
     }
 
     // MARK: - Pure helpers
+
+    /// Privacy & Security › Automation, the same deep link Day uses for Calendars and Reminders.
+    static let automationSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
 
     nonisolated static func seekTarget(elapsed: TimeInterval, delta: TimeInterval, duration: TimeInterval) -> TimeInterval {
         min(duration, max(0, elapsed + delta))

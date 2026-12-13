@@ -7,6 +7,8 @@ struct QuietTabItem<ID: Hashable>: Identifiable {
     var showsDot = false
     /// A dragged file dwelling on the tab opens it, as a Dock folder does.
     var springsOpen = false
+    /// Spoken after the title and shown as the tooltip, for example the tab's shortcut.
+    var hint: String? = nil
 }
 
 enum QuietTabsSize {
@@ -95,6 +97,8 @@ private struct QuietTab<ID: Hashable>: View {
         .onHover { isHovered = $0 }
         .dropDestination(for: URL.self) { _, _ in false } isTargeted: { springOpen(isOver: $0) }
         .accessibilityLabel(item.title)
+        .accessibilityHint(item.hint ?? "")
+        .help(item.hint ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(item.showsDot ? String(localized: "new") : "")
     }
