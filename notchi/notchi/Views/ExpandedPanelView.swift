@@ -626,10 +626,18 @@ struct ExpandedPanelView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             // A reply field answers ⌘R itself; this is for the sessions that have none.
-            guard TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) == nil else { return }
+            guard Self.shouldShowReplyHint(
+                hasSession: effectiveSession != nil,
+                hasReplyTarget: TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) != nil
+            ) else { return }
             showReplyUnavailableHint()
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// The hint only explains a missing reply target for a selected session; with no session there is nothing to reply to.
+    static func shouldShowReplyHint(hasSession: Bool, hasReplyTarget: Bool) -> Bool {
+        hasSession && !hasReplyTarget
     }
 
     private func showReplyUnavailableHint() {

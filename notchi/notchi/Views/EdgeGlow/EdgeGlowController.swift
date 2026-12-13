@@ -184,7 +184,7 @@ final class EdgeGlowController {
     }
 
     /// Only the screen the open panel is on keeps the light on its edge; every other screen still shows a closed notch.
-    static func keepsOnEdge(panelIsOpen: Bool, isPanelScreen: Bool) -> Bool { panelIsOpen && isPanelScreen }
+    nonisolated static func keepsOnEdge(panelIsOpen: Bool, isPanelScreen: Bool) -> Bool { panelIsOpen && isPanelScreen }
 
     private func makePanel(on screen: NSScreen, look: EdgeGlowLook, elapsed: TimeInterval) -> NSPanel? {
         let frame = screen.frame

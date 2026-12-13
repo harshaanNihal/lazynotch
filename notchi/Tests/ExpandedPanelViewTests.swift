@@ -38,6 +38,12 @@ final class ExpandedPanelViewTests: XCTestCase {
         )
     }
 
+    func testReplyHintShowsOnlyForASelectedSessionWithoutAReplyTarget() {
+        XCTAssertTrue(ExpandedPanelView.shouldShowReplyHint(hasSession: true, hasReplyTarget: false))
+        XCTAssertFalse(ExpandedPanelView.shouldShowReplyHint(hasSession: true, hasReplyTarget: true))
+        XCTAssertFalse(ExpandedPanelView.shouldShowReplyHint(hasSession: false, hasReplyTarget: false))
+    }
+
     func testNoActiveSessionsUseNeutralUsageState() {
         let state = SharedUsageBarState.noActiveSession
 
