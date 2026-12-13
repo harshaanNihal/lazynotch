@@ -876,6 +876,35 @@ final class NotchPanelManagerTests: XCTestCase {
         CGPoint(x: manager.notchRect.maxX + 20, y: manager.notchRect.maxY + 20)
     }
 
+    func testLeavingFullscreenReplaysEvenWhenNeedsYouHadAlreadyShownTheNotch() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.hideInFullscreenKey)
+        final class Flag: @unchecked Sendable { var fullscreen = true }
+        let flag = Flag()
+        let manager = NotchPanelManager(
+            notificationCenter: NotificationCenter(),
+            userDefaults: defaults,
+            anyNeedsYouProvider: { true },
+            frontmostIsSelfProvider: { false },
+            fullscreenWindowDetector: { _ in flag.fullscreen },
+            startEventMonitors: false,
+            observeExternalState: false
+        )
+        var cleared = 0
+        manager.onFullscreenCleared = { cleared += 1 }
+
+        // Another session needs you, so the notch is already back while fullscreen is still up.
+        XCTAssertFalse(manager.isHiddenForFullscreen)
+        manager.refreshFullscreenState()
+        XCTAssertEqual(cleared, 0)
+
+        flag.fullscreen = false
+        manager.refreshFullscreenState()
+        XCTAssertEqual(cleared, 1)
+        manager.refreshFullscreenState()
+        XCTAssertEqual(cleared, 1)
+    }
+
     private func makeManager(
         sessionCount: SessionCountBox,
         defaults: UserDefaults,

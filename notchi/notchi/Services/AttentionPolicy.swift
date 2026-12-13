@@ -37,11 +37,13 @@ struct FullscreenHeldFinish: Equatable {
     var sessionKey: ProviderSessionKey
     var failed: Bool
     var turnEndedAt: Date?
+    /// When it was put on hold, so an old one can be dropped.
+    var heldAt = Date()
 }
 
 /// What `AttentionPolicy.replays` needs to know about a held finish's session right now.
 struct HeldSessionState: Equatable {
-    var isFinished: Bool                // not working, compacting or waiting
+    var isFinished: Bool                // idle or asleep after the turn: not working, compacting or waiting
     var turnEndedAt: Date?
 }
 
@@ -109,10 +111,18 @@ enum AttentionPolicy {
 
     /// The held finishes worth replaying once fullscreen ends: the session is still finished (or failed) from the same
     /// turn. A session that started another turn, is waiting, or is gone has moved on.
-    static func replays(_ held: [FullscreenHeldFinish], state: (ProviderSessionKey) -> HeldSessionState?) -> [FullscreenHeldFinish] {
+    /// Anything held longer than `maxHeldAge` is dropped, since a glow for a long-gone finish is just noise.
+    static let maxHeldAge: TimeInterval = 600
+
+    static func replays(
+        _ held: [FullscreenHeldFinish],
+        now: Date = Date(),
+        state: (ProviderSessionKey) -> HeldSessionState?
+    ) -> [FullscreenHeldFinish] {
         held.filter { finish in
-            guard let now = state(finish.sessionKey) else { return false }
-            return now.isFinished && now.turnEndedAt == finish.turnEndedAt
+            guard now.timeIntervalSince(finish.heldAt) <= maxHeldAge,
+                  let current = state(finish.sessionKey) else { return false }
+            return current.isFinished && current.turnEndedAt != nil && current.turnEndedAt == finish.turnEndedAt
         }
     }
 }
@@ -144,7 +154,7 @@ enum AttentionDelivery {
     static func fullscreenCleared(store: SessionStore = .shared) {
         let pending = AttentionPolicy.replays(held) { key in
             store.session(for: key).map {
-                HeldSessionState(isFinished: !$0.isProcessing && $0.state.task != .waiting, turnEndedAt: $0.lastTurnEndedAt)
+                HeldSessionState(isFinished: !$0.isProcessing && ($0.state.task == .idle || $0.state.task == .sleeping), turnEndedAt: $0.lastTurnEndedAt)
             }
         }
         held = []
@@ -171,7 +181,7 @@ enum AttentionDelivery {
         let name = store.shortLabel(for: session)
 
         if decision.holdForFullscreen, case .finished(let failed, _) = moment {
-            held = AttentionPolicy.holding(held, adding: FullscreenHeldFinish(sessionKey: session.sessionKey, failed: failed, turnEndedAt: session.lastTurnEndedAt))
+            held = AttentionPolicy.holding(held, adding: FullscreenHeldFinish(sessionKey: session.sessionKey, failed: failed, turnEndedAt: session.lastTurnEndedAt, heldAt: Date()))
             watchFullscreen()
         }
         if let status = decision.glow { EdgeGlowController.shared.fire(status, session: session) }
