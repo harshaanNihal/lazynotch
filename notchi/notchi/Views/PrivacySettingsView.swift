@@ -264,8 +264,17 @@ struct PrivacySettingsView: View {
         })
     }
 
+    @ViewBuilder
     private var terminalTabsRow: some View {
         SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
+        if !TerminalJumpService.automationDenied.isEmpty {
+            SettingsHint("macOS refused Automation for your terminal, so Notchfly can't pick the exact tab. Allow it under Privacy & Security › Automation.")
+            PanelTextAction(title: "Open System Settings") {
+                guard let url = MusicView.automationSettingsURL else { return }
+                NSWorkspace.shared.open(url)
+            }
+            .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
+        }
     }
 
     private var agentToolsRow: some View {
