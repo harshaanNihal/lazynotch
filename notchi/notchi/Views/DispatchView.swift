@@ -20,6 +20,7 @@ struct DispatchControls: View {
 
                 // The page's main action is text in the alive ink; disabled drops to Dusk Slate Text, still readable.
                 PanelTextAction(title: store.isSending ? "Starting…" : "Start agent", role: .alive, action: store.send)
+                .fixedSize()
                 .disabled(!store.canSend)
                 .help(store.canSend ? String(localized: "Return starts it") : store.startDisabledReason)
             }
@@ -188,8 +189,8 @@ private struct DispatchChipLabel: View {
                 .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(maxWidth: 120 * panelScale, alignment: .leading)
-                .fixedSize(horizontal: true, vertical: false)
+                // Hugs the name, and is the first thing to give way so the row fits the panel's inset.
+                .layoutPriority(-1)
             Image(systemName: "chevron.down")
                 .panelIcon(size: 8, weight: .semibold)
                 .foregroundColor(TerminalColors.dimmedText)
@@ -218,7 +219,6 @@ private struct FolderChip: View {
             )
         }
         .buttonStyle(PressableButtonStyle())
-        .fixedSize()
         .onHover { isHovered = $0 }
         .accessibilityLabel(Text(verbatim: "\(String(localized: "Folder")), \(store.directory?.lastPathComponent ?? String(localized: "Choose folder…"))"))
         .popover(isPresented: $isOpen, arrowEdge: .bottom) { list }
