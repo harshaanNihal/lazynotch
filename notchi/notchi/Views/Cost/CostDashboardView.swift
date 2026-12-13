@@ -118,15 +118,16 @@ struct CostDashboardView: View {
     @ViewBuilder
     private func rangeHeader(onRangeChange: @escaping (CostRange) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
-            QuietTabs(
-                items: Self.shownRangeKinds.map { QuietTabItem(id: $0, title: Self.rangeKindTitle($0)) },
+            SegmentedChoice(
+                options: Self.shownRangeKinds,
                 selection: Binding(
                     get: { range.kind },
                     set: { kind in
                         if range.kind != kind { onRangeChange(CostRange.fromKind(kind)) }
                     }
                 ),
-                size: .compact
+                name: Self.rangeKindTitle,
+                compact: true
             )
             if range.showsStepper {
                 stepperRow(onRangeChange: onRangeChange)
