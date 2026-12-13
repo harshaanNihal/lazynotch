@@ -45,6 +45,12 @@ struct EarModel: Equatable {
 
     var left: Sprite?
     var right: Sprite?
+    /// True when `left` is a waiting agent's creature standing in for a slot that shows none (D1): the row draws it
+    /// instead of the chosen content until the request is answered.
+    var leftIsTemporary = false
+    /// The agent behind a current done or failed readout: the music and Focus islands show its creature in place of their art
+    /// until the readout's dwell ends. A needs-you readout never sets it; that case steps the island aside instead.
+    var islandAgent: Sprite?
     var needsYouCount: Int
     /// The ear whose creature carries the count; nil below two waiting agents or when no ear shows a waiting creature.
     var countSide: Side?
@@ -77,8 +83,11 @@ struct EarModel: Equatable {
         let numbers = MonogramLabel.numbers(for: labels)
 
         func sprite(_ content: NotchSlotContent, excluding excluded: AgentProvider?) -> Sprite? {
-            guard let session = picker.session(for: content, excluding: excluded, readout: readout),
-                  let index = sessions.firstIndex(where: { $0 === session }) else { return nil }
+            picker.session(for: content, excluding: excluded, readout: readout).flatMap(sprite(of:))
+        }
+
+        func sprite(of session: SessionData) -> Sprite? {
+            guard let index = sessions.firstIndex(where: { $0 === session }) else { return nil }
             return Sprite(
                 state: session.state, isProcessing: session.isProcessing,
                 label: labels[index], labelNumber: numbers[index],
@@ -87,9 +96,19 @@ struct EarModel: Equatable {
             )
         }
 
-        let left = sprite(settings.left, excluding: settings.right.spriteProvider)
+        var left = sprite(settings.left, excluding: settings.right.spriteProvider)
         let right = sprite(settings.right, excluding: settings.left.spriteProvider)
         let needsYouCount = sessions.filter { $0.state.task == .waiting }.count
+        // D1: with no creature in either slot a waiting agent would leave no trace, so the left slot lends itself until it is answered.
+        var leftIsTemporary = false
+        // D2: agent attention leads the island. Done and failed swap the art for the creature; needs-you steps the island aside.
+        let islandAgent = readout.flatMap { r in
+            r.status == .needsYou ? nil : sessions.first(where: { $0.id == r.sessionId }).flatMap(sprite(of:))
+        }
+        if needsYouCount > 0, left == nil, right == nil, let waiting = sessions.first(where: { $0.state.task == .waiting }) {
+            left = sprite(of: waiting)
+            leftIsTemporary = left != nil
+        }
         let leftWaits = left?.state.task == .waiting
         let rightWaits = right?.state.task == .waiting
 
@@ -107,6 +126,8 @@ struct EarModel: Equatable {
             ?? picker.effective
         return EarModel(
             left: left, right: right,
+            leftIsTemporary: leftIsTemporary,
+            islandAgent: islandAgent,
             needsYouCount: needsYouCount,
             countSide: countSide,
             rollCallSide: rollCallSide,
@@ -186,6 +207,10 @@ struct EarRingModel: Equatable {
     var paceFraction: Double?
     var isStale: Bool
     var isVisible: Bool
+    /// D4: a done or failed readout is showing beside the ring, so the ring fades back and the word is the focus.
+    var isDimmed = false
+
+    static let dimmedOpacity = 0.4
 
     /// The pure shaping: `window` is the tightest fresh window, `fallback` the ring provider's own usage
     /// when no window qualifies, `providerIsStale` that provider's flag.
@@ -196,6 +221,7 @@ struct EarRingModel: Equatable {
         fallback: NotchContentView.CollapsedRingContent?,
         providerIsStale: Bool,
         readoutShowsText: Bool,
+        readoutStatus: EarReadout.Status? = nil,
         override: NotchContentView.CollapsedRingContent? = nil
     ) -> EarRingModel {
         let content: NotchContentView.CollapsedRingContent? = override ?? window.map { .percentage($0.percentage) } ?? fallback
@@ -210,7 +236,8 @@ struct EarRingModel: Equatable {
             windowTooltip: window?.tooltip(),
             paceFraction: window.flatMap { UsageMetrics.paceFraction(for: $0) },
             isStale: window == nil && providerIsStale,
-            isVisible: (left == .ring || right == .ring || lineChosen) && content != nil
+            isVisible: (left == .ring || right == .ring || lineChosen) && content != nil,
+            isDimmed: readoutStatus == .done || readoutStatus == .failed
         )
     }
 
@@ -222,6 +249,7 @@ struct EarRingModel: Equatable {
         left: NotchSlotContent,
         right: NotchSlotContent,
         readoutShowsText: Bool,
+        readoutStatus: EarReadout.Status? = nil,
         claude: ClaudeUsageService = .shared,
         codex: CodexUsageService = .shared,
         devin: DevinUsageService = .shared,
@@ -229,7 +257,7 @@ struct EarRingModel: Equatable {
     ) -> EarRingModel {
         let debug = DebugEarHooks.ringContent
         guard AppSettings.isUsageEnabled else {
-            return make(left: left, right: right, window: nil, fallback: nil, providerIsStale: false, readoutShowsText: readoutShowsText, override: debug)
+            return make(left: left, right: right, window: nil, fallback: nil, providerIsStale: false, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, override: debug)
         }
         let provider = ears.ringProvider
         let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider)
@@ -244,6 +272,6 @@ struct EarRingModel: Equatable {
         case .devin: devin.isUsageStale
         case .antigravity: false
         }
-        return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, override: debug)
+        return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, override: debug)
     }
 }

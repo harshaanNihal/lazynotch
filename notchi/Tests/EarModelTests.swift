@@ -35,8 +35,10 @@ final class EarModelTests: XCTestCase {
         let sessions = [claudeLatest, codex, claudeWaiting]
         XCTAssertEqual(model(sessions, .claude, .nothing).left?.sessionId, claudeWaiting.id)
         XCTAssertEqual(model(sessions, .codex, .nothing).left?.sessionId, codex.id)
-        XCTAssertNil(model(sessions, .devin, .nothing).left)
-        XCTAssertNil(model(sessions, .ring, .nothing).left)
+        // With no creature slot at all, the waiting agent borrows the left slot (D1).
+        XCTAssertEqual(model(sessions, .devin, .nothing).left?.sessionId, claudeWaiting.id)
+        XCTAssertEqual(model(sessions, .ring, .nothing).left?.sessionId, claudeWaiting.id)
+        XCTAssertNil(model([claudeLatest, codex], .devin, .nothing).left)
     }
 
     func testLatestSlotSkipsTheOtherSlotsProvider() {
@@ -73,7 +75,7 @@ final class EarModelTests: XCTestCase {
         XCTAssertEqual(both.needsYouCount, 2)
         XCTAssertEqual(both.countSide, .left)
         XCTAssertEqual(model([a, b], .ring, .latest).countSide, .right)
-        XCTAssertNil(model([a, b], .ring, .ring).countSide)
+        XCTAssertEqual(model([a, b], .ring, .ring).countSide, .left)  // D1: the borrowed left creature carries it
         XCTAssertEqual(both.leakSide, .both)
         XCTAssertEqual(model([a, session("x2", .codex)], .claude, .codex).leakSide, .left)
     }
@@ -135,14 +137,67 @@ final class EarModelTests: XCTestCase {
         XCTAssertNotEqual(model([a, b], .latest, .codex), before)
     }
 
+    // MARK: Waiting agent with no creature slot (D1)
+
+    func testAWaitingAgentBorrowsTheLeftSlotWhenNeitherSlotShowsACreature() {
+        let working = session("a"), waiting = session("b", task: .waiting)
+        let m = model([working, waiting], .ring, .agenda)
+        XCTAssertEqual(m.left?.sessionId, waiting.id)
+        XCTAssertTrue(m.leftIsTemporary)
+        XCTAssertEqual(m.leakSide, .left)
+    }
+
+    func testTheBorrowedSlotClearsOnceTheRequestIsAnswered() {
+        let answered = session("a", task: .working), other = session("b")
+        let m = model([answered, other], .ring, .agenda)
+        XCTAssertNil(m.left)
+        XCTAssertFalse(m.leftIsTemporary)
+    }
+
+    func testNoBorrowingWhenASlotAlreadyShowsACreature() {
+        let waiting = session("b", task: .waiting)
+        XCTAssertFalse(model([waiting], .latest, .ring).leftIsTemporary)
+        XCTAssertFalse(model([waiting], .ring, .latest).leftIsTemporary)
+    }
+
+    // MARK: Agent attention leads the island (D2)
+
+    func testDoneAndFailedReadoutsPutTheirAgentInTheIslandArt() {
+        let a = session("a"), b = session("b")
+        for status in [EarReadout.Status.done, .failed] {
+            let r = EarReadout(sessionId: b.id, name: "b", status: status, now: Date())
+            let m = model([a, b], .ring, .agenda, readout: r)
+            XCTAssertEqual(m.islandAgent?.sessionId, b.id)
+        }
+    }
+
+    func testTheArtReturnsWhenTheReadoutEndsAndNeedsYouStepsTheIslandAside() {
+        let a = session("a", task: .waiting)
+        XCTAssertNil(model([a], .ring, .agenda).islandAgent)
+        let needs = EarReadout(sessionId: a.id, name: "a", status: .needsYou, now: Date())
+        XCTAssertNil(model([a], .ring, .agenda, readout: needs).islandAgent)
+        let gone = EarReadout(sessionId: "missing", name: "x", status: .done, now: Date())
+        XCTAssertNil(model([a], .ring, .agenda, readout: gone).islandAgent)
+    }
+
+    func testTheReadoutQueueRanksNeedsYouOverFailedOverDoneForTheSwap() {
+        let now = Date()
+        var queue = EarQueue()
+        for (id, status) in [("d", EarReadout.Status.done), ("f", .failed), ("n", .needsYou)] {
+            queue = queue.offering(EarReadout(sessionId: id, name: id, status: status, now: now), holdFinishes: false, now: now)
+        }
+        XCTAssertEqual(queue.current?.sessionId, "n")
+        XCTAssertEqual(queue.resolvingNeedsYou(sessionId: "n", now: now).current?.sessionId, "f")
+    }
+
     // MARK: Ring model
 
     private func window(_ percent: Double) -> UsageWindow {
         UsageWindow(source: .claude, title: "Session", isWeekly: false, period: QuotaPeriod(utilization: percent, resetsAt: nil), isStale: false)
     }
 
-    private func ring(_ left: NotchSlotContent, _ right: NotchSlotContent, window: UsageWindow? = nil, fallback: NotchContentView.CollapsedRingContent? = nil, readout: Bool = false, stale: Bool = false) -> EarRingModel {
-        EarRingModel.make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readout)
+    private func ring(_ left: NotchSlotContent, _ right: NotchSlotContent, window: UsageWindow? = nil, fallback: NotchContentView.CollapsedRingContent? = nil, readout: Bool = false, stale: Bool = false, status: EarReadout.Status? = nil) -> EarRingModel {
+        EarRingModel.make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readout, readoutStatus: status)
     }
 
     func testPercentShowsOnlyForRingOrAgendaSlotsAndAReadoutHidesIt() {
@@ -161,6 +216,14 @@ final class EarModelTests: XCTestCase {
         XCTAssertFalse(ring(.latest, .ring).isVisible)
         XCTAssertTrue(ring(.latest, .ring, fallback: .percentage(5), stale: true).isStale)
         XCTAssertFalse(ring(.latest, .ring, window: window(10), stale: true).isStale)
+    }
+
+    func testRingDimsOnlyBesideADoneOrFailedReadout() {
+        XCTAssertTrue(ring(.latest, .ring, window: window(92), readout: true, status: .done).isDimmed)
+        XCTAssertTrue(ring(.latest, .ring, window: window(92), readout: true, status: .failed).isDimmed)
+        XCTAssertFalse(ring(.latest, .ring, window: window(92), status: .needsYou).isDimmed)
+        XCTAssertFalse(ring(.latest, .ring, window: window(92)).isDimmed)
+        XCTAssertEqual(EarRingModel.dimmedOpacity, 0.4)
     }
 
     func testShowsAgentNeedsAtLeastOneCreatureSlot() {

@@ -6,12 +6,15 @@ struct IslandEars: View {
     let mode: ClosedNotchMode
     let growth: CGFloat
     let height: CGFloat
+    /// A done or failed agent that leads the island: its creature replaces the art slot for the readout's dwell.
+    var agent: IslandAgent?
+    var onOpenAgent: (String) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 0) {
             switch mode {
-            case .music: MusicEars(growth: growth)
-            case .focus: FocusEars(growth: growth)
+            case .music: MusicEars(growth: growth, agent: agent, onOpenAgent: onOpenAgent)
+            case .focus: FocusEars(growth: growth, agent: agent, onOpenAgent: onOpenAgent)
             case .needsYou, .slots: EmptyView()
             }
         }
@@ -22,20 +25,58 @@ struct IslandEars: View {
     }
 }
 
+/// The creature that takes an island's art slot while an agent's done or failed readout runs.
+struct IslandAgent: Equatable {
+    let sprite: NotchContentView.HeaderSpriteContent
+    let sessionId: String
+    /// VoiceOver: "my-app, done".
+    let label: String
+}
+
+/// The creature tile: same 16pt slot as the art, so the island keeps its size. A click opens that agent, not the player.
+private struct IslandAgentTile: View {
+    let agent: IslandAgent
+    let onOpen: (String) -> Void
+
+    var body: some View {
+        let sprite = agent.sprite
+        GlowPet(
+            mood: PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing),
+            size: 15, glowSpread: 0.22, onBand: true,
+            label: sprite.label, labelNumber: sprite.labelNumber, waitingSince: sprite.waitingSince,
+            mascotSlot: sprite.provider.map(MascotSlot.init), emotion: sprite.emotion,
+            compacting: sprite.state.task == .compacting
+        )
+        .frame(width: 16, height: 16)
+        .contentShape(Rectangle())
+        .onTapGesture { onOpen(agent.sessionId) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(agent.label)
+        .accessibilityHint(String(localized: "Opens the session"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onOpen(agent.sessionId) }
+    }
+}
+
 private struct MusicEars: View {
     let growth: CGFloat
+    var agent: IslandAgent?
+    var onOpenAgent: (String) -> Void
 
     var body: some View {
         let snapshot = NowPlayingService.shared.current
         let tint = IslandTint.color(for: snapshot)
         Group {
-            art(snapshot).frame(width: growth)
+            Group {
+                if let agent { IslandAgentTile(agent: agent, onOpen: onOpenAgent).transition(.opacity) } else { art(snapshot).transition(.opacity) }
+            }
+            .frame(width: growth)
             Spacer(minLength: 0)
             SynthVisualizer(barCount: 5, tint: tint, isPlaying: snapshot?.isPlaying ?? false, seed: SynthVisualizer.seed(for: snapshot?.trackKey ?? ""), spacing: 1.5, framesPerSecond: 8)
                 .frame(width: 13, height: 11)
                 .frame(width: growth)
         }
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(snapshot.map { IslandLayout.nowPlayingLabel(title: $0.title, artist: $0.artist) } ?? "")
     }
 
@@ -52,6 +93,8 @@ private struct MusicEars: View {
 
 private struct FocusEars: View {
     let growth: CGFloat
+    var agent: IslandAgent?
+    var onOpenAgent: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
 
@@ -66,10 +109,17 @@ private struct FocusEars: View {
             let level = FocusCreature.glowLevel(elapsed: timer.currentDuration - remaining, duration: timer.currentDuration, stepped: stepped)
             let mood: PetMood = running ? FocusCreature.mood(phase: timer.phase, remaining: remaining) : .asleep
             HStack(spacing: 0) {
-                GlowPet(mood: mood, size: 15, glowSpread: 0.22, onBand: true, theme: timer.currentKind == .focus ? Self.dozingTheme : nil, revealRank: 0)
-                    .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
-                    .environment(\.isAnimationPaused, isAnimationPaused || !running)
-                    .frame(width: growth)
+                Group {
+                    if let agent {
+                        IslandAgentTile(agent: agent, onOpen: onOpenAgent).transition(.opacity)
+                    } else {
+                        GlowPet(mood: mood, size: 15, glowSpread: 0.22, onBand: true, theme: timer.currentKind == .focus ? Self.dozingTheme : nil, revealRank: 0)
+                            .environment(\.glowReveal, FocusCreature.revealProgress(forGlow: level))
+                            .environment(\.isAnimationPaused, isAnimationPaused || !running)
+                            .transition(.opacity)
+                    }
+                }
+                .frame(width: growth)
                 Spacer(minLength: 0)
                 Text(IslandLayout.time(remaining))
                     .panelFont(size: EarLayout.textSize, weight: .semibold) { $0.monospacedDigit() }

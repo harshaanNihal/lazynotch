@@ -8,6 +8,13 @@ final class EarReadoutTests: XCTestCase {
         EarReadout(sessionId: id, name: id, status: status, now: time ?? now)
     }
 
+    func testOnlyAWaitingAgentsNameTakesTheNeedsYouColour() {
+        let now = Date()
+        for (status, amber) in [(EarReadout.Status.needsYou, true), (.done, false), (.failed, false)] {
+            XCTAssertEqual(EarReadout(sessionId: "a", name: "app", status: status, now: now).nameUsesNeedsYou, amber)
+        }
+    }
+
     func testNeedsYouPreemptsDoneAndTheDoneWaitsItsTurn() {
         let queue = EarQueue()
             .offering(readout("a", .done), holdFinishes: false, now: now)
