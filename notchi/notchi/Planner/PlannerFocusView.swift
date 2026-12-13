@@ -289,13 +289,14 @@ struct PlannerFocusView: View {
 
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
+                    // Pins the stack to the track's width, so each label's guide below lands its centre at fraction f of the track.
+                    Color.clear.frame(width: geometry.size.width, height: 0)
                     ForEach(layout.axisLabels, id: \.fraction) { label in
                         let f = label.fraction
                         Text(label.text)
                             .panelAxisLabel()
                             .fixedSize()
-                            .alignmentGuide(.leading) { $0.width * f }
-                            .offset(x: geometry.size.width * f)
+                            .alignmentGuide(.leading) { ($0.width - geometry.size.width) * f }
                     }
                 }
             }
