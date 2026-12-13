@@ -14,7 +14,16 @@ struct PlannerTodayView: View {
 
     var body: some View {
         TimelineView(.periodic(from: Self.minuteTimelineStart(), by: 60)) { context in
-            let now = context.date
+            VStack(alignment: .leading, spacing: 4 * panelScale) {
+                scrollingBody(now: context.date)
+                // Pinned under the list so a long day never scrolls it out of view.
+                if store.remindersAccess == .granted { pinnedAddRow }
+            }
+        }
+    }
+
+    private func scrollingBody(now: Date) -> some View {
+        Group {
             let timeline = TodayTimeline.build(
                 events: store.calendarAccess == .granted ? store.events : [],
                 tasks: store.remindersAccess == .granted ? store.tasks : [],
@@ -40,6 +49,17 @@ struct PlannerTodayView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .panelScrollFade(scale: panelScale)
+        }
+    }
+
+    @ViewBuilder
+    private var pinnedAddRow: some View {
+        addTaskField
+        if let hint = toggleFailureHint ?? addFailure ?? parsedDueHint ?? addedConfirmation {
+            Text(hint)
+                .panelFont(size: 10, tabular: true)
+                .foregroundColor(toggleFailureHint != nil || addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
+                .padding(.leading, (PlannerTaskRow.checkboxWidth + 8) * panelScale)
         }
     }
 
@@ -175,13 +195,6 @@ struct PlannerTodayView: View {
             case .granted:
                 if timeline.timedItems.isEmpty && timeline.anytimeTasks.isEmpty && !headlineAlreadySaysEmpty(now: now) {
                     PlannerEmptyLabel(text: "Nothing due")
-                }
-                addTaskField
-                if let hint = toggleFailureHint ?? addFailure ?? parsedDueHint ?? addedConfirmation {
-                    Text(hint)
-                        .panelFont(size: 10, tabular: true)
-                        .foregroundColor(toggleFailureHint != nil || addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
-                        .padding(.leading, (PlannerTaskRow.checkboxWidth + 8) * panelScale)
                 }
                 wrapUpRow
             case .notDetermined:
