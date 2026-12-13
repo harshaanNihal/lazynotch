@@ -40,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.setActivationPolicy(.accessory)
         setupNotchWindow()
         globalShortcutService.start()
+        MenuBarController.shared.sync()
         installMinimizeShortcutGuard()
         observeScreenChanges()
         observePanelExpansionChanges()
@@ -62,6 +63,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         previewGlowFromLaunchEnvironment()
         DebugEarHooks.holdEarFromLaunchEnvironment()
+    }
+
+    /// Opening the app again from Finder, Spotlight or the Dock opens the panel; there is no window to bring forward.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !isRunningTests else { return false }
+        NotchPanelManager.shared.expand(reason: .user)
+        return false
     }
 
     private func previewGlowFromLaunchEnvironment() {

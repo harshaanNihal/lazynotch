@@ -15,6 +15,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
     @AppStorage(AppSettings.advanceToNextWaitingKey) private var advanceToNextWaiting = true
     @AppStorage(AppSettings.showKeysOnRequestCardsKey) private var showKeysOnRequestCards = true
+    @AppStorage(AppSettings.showMenuBarItemKey) private var showMenuBarItem = false
     @AppStorage(AppSettings.doubleTapOpenEnabledKey) private var doubleTapOpen = false
     @AppStorage(AppSettings.keyboardFocusKey) private var keyboardFocus = KeyboardFocusMode.whenIOpenIt.rawValue
     @AppStorage(AppSettings.doubleTapModifierKey) private var doubleTapModifier = DoubleTapModifier.control.rawValue
@@ -114,6 +115,11 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "power", title: "Launch at login", isOn: launchAtLogin, action: toggleLaunchAtLogin)
             if let launchAtLoginError { SettingsHint(LocalizedStringKey(launchAtLoginError)) }
+
+            SettingsToggleRow(icon: "menubar.rectangle", title: "Show in the menu bar", isOn: showMenuBarItem, action: {
+                showMenuBarItem.toggle()
+                MenuBarController.shared.sync()
+            })
 
             SettingsToggleRow(icon: "cup.and.saucer", title: "Keep Mac awake while agents work", isOn: keepAwakeWhileAgentsWork, action: {
                 keepAwakeWhileAgentsWork.toggle()

@@ -505,12 +505,17 @@ final class NotchPanelManager {
         refreshIdleMode()
     }
 
+    /// Called when the notch comes back from fullscreen hiding (`AttentionDelivery` replays held finishes).
+    var onFullscreenCleared: (() -> Void)?
+
     func refreshFullscreenState() {
+        let wasHidden = isHiddenForFullscreen
         frontmostAppIsSelf = frontmostIsSelfProvider()
         hasFullscreenWindowOnScreen = fullscreenWindowDetector(currentScreen)
         if isHiddenForFullscreen && isCollapsedHovered {
             setCollapsedHovered(false)
         }
+        if wasHidden && !isHiddenForFullscreen { onFullscreenCleared?() }
     }
 
     private func refreshHideInFullscreenIfPreferenceChanged() {
