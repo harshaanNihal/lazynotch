@@ -188,10 +188,21 @@ struct ClipsView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
-            Text("Take one with ⇧⌘4 and it shows up here.")
-                .foregroundColor(TerminalColors.primaryText)
-            Text("Then drag it onto an agent on the Fleet tab, or into a terminal, to hand it over.")
-                .foregroundColor(TerminalColors.secondaryText)
+            if let problem = store.folderProblem, let folder = store.watchedFolder {
+                Text(problem == .missing
+                    ? String(localized: "The screenshot folder \(folder.lastPathComponent) doesn't exist.")
+                    : String(localized: "Notchfly can't read the screenshot folder \(folder.lastPathComponent)."))
+                    .foregroundColor(TerminalColors.primaryText)
+                Text(problem == .missing
+                    ? String(localized: "Pick another folder in the Screenshot app's Options, or create this one.")
+                    : String(localized: "Allow access in System Settings › Privacy & Security › Files & Folders."))
+                    .foregroundColor(TerminalColors.secondaryText)
+            } else {
+                Text("Take one with ⇧⌘4 and it shows up here.")
+                    .foregroundColor(TerminalColors.primaryText)
+                Text("Then drag it onto an agent on the Fleet tab, or into a terminal, to hand it over.")
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
         }
         .panelFont(size: 12)
         .fixedSize(horizontal: false, vertical: true)
@@ -469,9 +480,17 @@ private struct ClipRow: View {
     }
 
     private func copyFile() {
+        // The capture can be moved or deleted while its row is still on the page.
+        guard FileManager.default.fileExists(atPath: clip.url.path) else {
+            showCopiedFeedback(String(localized: "File not found"))
+            return
+        }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.writeObjects([clip.url as NSURL])
+        guard pasteboard.writeObjects([clip.url as NSURL]) else {
+            showCopiedFeedback(String(localized: "Couldn't copy"))
+            return
+        }
         hasUsedClips = true
         showCopiedFeedback()
     }
@@ -484,11 +503,12 @@ private struct ClipRow: View {
     }
 
     private func send(to member: FlockMember) {
-        let message = ScreenHandoff.give(clip.url, to: member)
-            ? String(localized: "Sent to \(member.title)")
-            : String(localized: "Couldn't send")
-        AccessibilityNotification.Announcement(message).post()
-        showCopiedFeedback(message)
+        Task { @MainActor in
+            let sent = await ScreenHandoff.give(clip.url, to: member)
+            let message = sent ? String(localized: "Sent to \(member.title)") : String(localized: "Couldn't send")
+            AccessibilityNotification.Announcement(message).post()
+            showCopiedFeedback(message)
+        }
     }
 
     private func showCopiedFeedback(_ message: String = String(localized: "Copied")) {
