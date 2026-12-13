@@ -18,7 +18,7 @@ struct SectionDeckPreview: View {
         PanelPageTabs.visibleTabs(
             showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
             showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil
-        ).map { String(localized: String.LocalizationValue($0.title)) }
+        ).map(\.title)
     }
 
     var body: some View {
