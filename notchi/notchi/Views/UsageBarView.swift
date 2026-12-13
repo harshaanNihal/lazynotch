@@ -256,7 +256,7 @@ struct UsageBarView: View {
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                 } else {
-                    Text(hasNoUsageYet ? String(localized: "\(label) shows after its first reply") : label)
+                    Text(hasNoUsageYet ? String(localized: "\(label) appears after the first reply") : label)
                         .panelFont(size: 11, weight: .medium)
                         .foregroundColor(TerminalColors.secondaryText)
                 }
