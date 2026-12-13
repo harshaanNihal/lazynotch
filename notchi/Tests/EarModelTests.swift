@@ -162,4 +162,11 @@ final class EarModelTests: XCTestCase {
         XCTAssertTrue(ring(.latest, .ring, fallback: .percentage(5), stale: true).isStale)
         XCTAssertFalse(ring(.latest, .ring, window: window(10), stale: true).isStale)
     }
+
+    func testShowsAgentNeedsAtLeastOneCreatureSlot() {
+        XCTAssertTrue(NotchSlotContent.showsAgent(left: .latest, right: .codex))
+        XCTAssertTrue(NotchSlotContent.showsAgent(left: .ring, right: .claude))
+        XCTAssertFalse(NotchSlotContent.showsAgent(left: .ring, right: .agenda))
+        XCTAssertFalse(NotchSlotContent.showsAgent(left: .nothing, right: .line))
+    }
 }
