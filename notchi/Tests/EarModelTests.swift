@@ -141,8 +141,8 @@ final class EarModelTests: XCTestCase {
         UsageWindow(source: .claude, title: "Session", isWeekly: false, period: QuotaPeriod(utilization: percent, resetsAt: nil), isStale: false)
     }
 
-    private func ring(_ left: NotchSlotContent, _ right: NotchSlotContent, window: UsageWindow? = nil, fallback: NotchContentView.CollapsedRingContent? = nil, readout: Bool = false, stale: Bool = false) -> EarRingModel {
-        EarRingModel.make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readout)
+    private func ring(_ left: NotchSlotContent, _ right: NotchSlotContent, window: UsageWindow? = nil, fallback: NotchContentView.CollapsedRingContent? = nil, readout: Bool = false, stale: Bool = false, status: EarReadout.Status? = nil) -> EarRingModel {
+        EarRingModel.make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readout, readoutStatus: status)
     }
 
     func testPercentShowsOnlyForRingOrAgendaSlotsAndAReadoutHidesIt() {
@@ -161,6 +161,14 @@ final class EarModelTests: XCTestCase {
         XCTAssertFalse(ring(.latest, .ring).isVisible)
         XCTAssertTrue(ring(.latest, .ring, fallback: .percentage(5), stale: true).isStale)
         XCTAssertFalse(ring(.latest, .ring, window: window(10), stale: true).isStale)
+    }
+
+    func testRingDimsOnlyBesideADoneOrFailedReadout() {
+        XCTAssertTrue(ring(.latest, .ring, window: window(92), readout: true, status: .done).isDimmed)
+        XCTAssertTrue(ring(.latest, .ring, window: window(92), readout: true, status: .failed).isDimmed)
+        XCTAssertFalse(ring(.latest, .ring, window: window(92), status: .needsYou).isDimmed)
+        XCTAssertFalse(ring(.latest, .ring, window: window(92)).isDimmed)
+        XCTAssertEqual(EarRingModel.dimmedOpacity, 0.4)
     }
 
     func testShowsAgentNeedsAtLeastOneCreatureSlot() {

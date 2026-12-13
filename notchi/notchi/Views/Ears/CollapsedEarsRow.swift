@@ -200,8 +200,9 @@ struct CollapsedEarsRow: View {
         if let content = ring.content {
             UsageRingView(content: content, isStale: ring.isStale, windowLabel: ring.windowTooltip, paceFraction: ring.paceFraction, percentLabelOutside: true)
                 .overlay { ringPercentLabel(side: side) }
-                .opacity(layout.isExpanded ? 0 : 1)
+                .opacity(layout.isExpanded ? 0 : (ring.isDimmed ? EarRingModel.dimmedOpacity : 1))
                 .animation(spriteVisibilityAnimation, value: layout.isExpanded)
+                .animation(spriteVisibilityAnimation, value: ring.isDimmed)
                 .frame(width: sideWidth)
                 .contentShape(Rectangle())
                 .simultaneousGesture(

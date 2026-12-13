@@ -181,7 +181,8 @@ struct NotchContentView: View {
     private var ring: EarRingModel {
         EarRingModel.make(
             ears: ears, ringSession: ringSession, left: leftContent, right: rightContent,
-            readoutShowsText: earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false
+            readoutShowsText: earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false,
+            readoutStatus: earReadouts.current?.status
         )
     }
 
