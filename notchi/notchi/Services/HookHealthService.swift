@@ -27,6 +27,8 @@ struct HookHealthItem: Identifiable, Equatable {
     let state: HookHealthState
     let lastEventAt: Date?
     let isReconnectable: Bool
+    /// The python3 probe failed, so Reconnect can't repair this alone: the Command Line Tools are missing.
+    let isPythonMissing: Bool
 
     init(
         id: String,
@@ -35,7 +37,8 @@ struct HookHealthItem: Identifiable, Equatable {
         accountKey: String? = nil,
         state: HookHealthState,
         lastEventAt: Date? = nil,
-        isReconnectable: Bool = false
+        isReconnectable: Bool = false,
+        isPythonMissing: Bool = false
     ) {
         self.id = id
         self.provider = provider
@@ -44,6 +47,7 @@ struct HookHealthItem: Identifiable, Equatable {
         self.state = state
         self.lastEventAt = lastEventAt
         self.isReconnectable = isReconnectable
+        self.isPythonMissing = isPythonMissing
     }
 }
 
@@ -57,24 +61,33 @@ final class HookHealthService {
 
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var pythonProbeTask: Task<Void, Never>?
+    @ObservationIgnored private var pythonCheckedAt: Date?
 
     var hasBrokenProvider: Bool {
         statuses.contains { $0.state.isBroken }
+    }
+
+    /// The providers whose hooks are installed but not reporting, with the reason.
+    var brokenItems: [HookHealthItem] {
+        statuses.filter { $0.state.isBroken }
+    }
+
+    /// How long a python3 result is trusted. A failure is retried sooner, so installing the
+    /// Command Line Tools clears the warning within about a refresh.
+    nonisolated static let pythonOKTTL: TimeInterval = 600
+    nonisolated static let pythonFailedTTL: TimeInterval = 20
+
+    nonisolated static func shouldProbePython(ok: Bool?, checkedAt: Date?, now: Date, force: Bool = false) -> Bool {
+        guard let ok, let checkedAt else { return true }
+        if force { return true }
+        let ttl = ok ? pythonOKTTL : pythonFailedTTL
+        return now.timeIntervalSince(checkedAt) >= ttl
     }
 
     nonisolated deinit {}
 
     func start() {
         refresh()
-        if pythonProbeTask == nil && pythonOK == nil {
-            pythonProbeTask = Task.detached(priority: .utility) { [weak self] in
-                let ok = Self.probePython()
-                await MainActor.run {
-                    self?.pythonOK = ok
-                    self?.refresh()
-                }
-            }
-        }
         guard refreshTask == nil else { return }
         refreshTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -85,7 +98,30 @@ final class HookHealthService {
         }
     }
 
-    func refresh() {
+    /// Runs the python3 probe off the main thread when the last result is old enough (or `force`).
+    /// Cheap to call often: it does nothing while a probe is running or the cached result is fresh.
+    func recheckPythonIfNeeded(
+        force: Bool = false,
+        now: Date = Date(),
+        refreshAfter: Bool = true,
+        probe: @escaping @Sendable () -> Bool = { HookHealthService.probePython() }
+    ) {
+        guard pythonProbeTask == nil,
+              Self.shouldProbePython(ok: pythonOK, checkedAt: pythonCheckedAt, now: now, force: force) else { return }
+        pythonProbeTask = Task.detached(priority: .utility) { [weak self] in
+            let ok = probe()
+            await MainActor.run {
+                guard let self else { return }
+                self.pythonOK = ok
+                self.pythonCheckedAt = Date()
+                self.pythonProbeTask = nil
+                if refreshAfter { self.refresh(probingPython: false) }
+            }
+        }
+    }
+
+    func refresh(probingPython: Bool = true) {
+        if probingPython { recheckPythonIfNeeded() }
         let fileManager = FileManager.default
         let excludedKeys = ClaudeAccountStore.excludedKeys()
         let savedClaudeKeys = Set(ClaudeAccountStore.accountDirectoriesWithNotchi().map(ClaudeAccountStore.key(for:)))
@@ -112,7 +148,8 @@ final class HookHealthService {
                 accountKey: account.key,
                 state: state,
                 lastEventAt: lastEventAtByProvider[.claude],
-                isReconnectable: state.isBroken && !isExcluded
+                isReconnectable: state.isBroken && !isExcluded,
+                isPythonMissing: state.isBroken && pythonOK == false
             ))
         }
 
@@ -132,7 +169,8 @@ final class HookHealthService {
                 provider: provider,
                 state: state,
                 lastEventAt: lastEventAtByProvider[provider],
-                isReconnectable: state.isBroken
+                isReconnectable: state.isBroken,
+                isPythonMissing: state.isBroken && pythonOK == false
             ))
         }
 
@@ -168,7 +206,9 @@ final class HookHealthService {
         case .antigravity:
             break // no hooks, so never a health row
         }
-        refresh()
+        // Reinstalling hooks can't fix a missing python3, so look again, since the user may just have installed it.
+        recheckPythonIfNeeded(force: true)
+        refresh(probingPython: false)
     }
 
     func diagnosticsReport() -> String {
