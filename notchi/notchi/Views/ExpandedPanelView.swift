@@ -232,7 +232,7 @@ struct ExpandedPanelView: View {
                                 isNeedsYou: fleetHeadline.isNeedsYou,
                                 sessionStore: sessionStore
                             )
-                            .padding(.horizontal, 12)
+                            .panelContentInset()
                             .padding(.top, 8)
                             .transition(.opacity)
                         }
@@ -294,7 +294,7 @@ struct ExpandedPanelView: View {
                                 auxPageContent { PlannerView() }
                                     .transition(primaryContentTransition)
                             } else if auxPage == .media {
-                                auxPageContent { MusicView() }
+                                auxPageContent(horizontalInset: PanelMetrics.contentInset(panelScale: panelScale)) { MusicView() }
                                     .transition(primaryContentTransition)
                             } else if auxPage == .clips {
                                 auxPageContent { ClipsView() }
@@ -308,7 +308,7 @@ struct ExpandedPanelView: View {
                             } else if let hooklessTarget = selectedHooklessTarget {
                                 HooklessAgentDetailView(target: hooklessTarget)
                                 .id(hooklessTarget.memberId)
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .transition(primaryContentTransition)
                             } else if shouldShowSessionPicker {
                                 sessionPickerContent
@@ -430,7 +430,9 @@ struct ExpandedPanelView: View {
                 needsYouCount: members.filter { $0.mood == .needsYou }.count,
                 onSelect: selectPage
             )
-                .padding(.horizontal, 12)
+                // The top tabs pad their labels inward, so the labels land on the shared content inset.
+                .padding(.leading, PanelMetrics.contentInset(panelScale: panelScale) - QuietTabsSize.top.horizontalPadding * panelScale)
+                .padding(.trailing, 12)
                 .padding(.top, 4)
         }
     }
@@ -518,7 +520,7 @@ struct ExpandedPanelView: View {
 
                 Spacer()
             }
-            .padding(.horizontal, 12)
+            .panelContentInset()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -551,9 +553,12 @@ struct ExpandedPanelView: View {
     }
 
     /// Aux pages only show beside the tabs, which already clear the header.
-    private func auxPageContent<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private func auxPageContent<Content: View>(
+        horizontalInset: CGFloat = 12,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
         content()
-            .padding(.horizontal, 12)
+            .padding(.horizontal, horizontalInset)
             .padding(.top, 8)
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -600,7 +605,7 @@ struct ExpandedPanelView: View {
                         .padding(.top, 6)
                 }
             }
-            .padding(.horizontal, 12)
+            .panelContentInset()
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
