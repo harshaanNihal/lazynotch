@@ -7,7 +7,8 @@ struct PanelHeaderButton: View {
     let label: String
     /// The tooltip; falls back to `label`.
     var help: String? = nil
-    var showsIndicator: Bool = false
+    /// A toggle that is on (pinned, muted): full ink on the full well, so it reads at a glance.
+    var isOn: Bool = false
     let action: () -> Void
     @Environment(\.panelScale) private var panelScale
     @State private var isHovered = false
@@ -18,18 +19,10 @@ struct PanelHeaderButton: View {
         Button(action: action) {
             Image(systemName: sfSymbol)
                 .panelIcon(size: 16 * buttonScale / max(panelScale, 0.001), weight: .medium)
-                .foregroundColor(palette.bandInk.opacity(0.7))
+                .foregroundColor(palette.bandInk.opacity(isOn ? 1 : 0.7))
                 .frame(width: Self.baseSize * buttonScale, height: Self.baseSize * buttonScale)
-                .background(isHovered ? palette.bandWell : palette.bandWell.opacity(0.5))
+                .background(isHovered || isOn ? palette.bandWell : palette.bandWell.opacity(0.5))
                 .clipShape(Circle())
-                .overlay(alignment: .topTrailing) {
-                    if showsIndicator {
-                        Circle()
-                            .fill(palette.bandFault)
-                            .frame(width: 6 * buttonScale, height: 6 * buttonScale)
-                            .offset(x: -6 * buttonScale, y: 6 * buttonScale)
-                    }
-                }
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(label)

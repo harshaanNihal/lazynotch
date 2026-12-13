@@ -28,6 +28,7 @@ struct PanelHeaderBar: View {
                         sfSymbol: isMuted ? "bell.slash" : "bell",
                         label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
                         help: isMuted ? String(localized: "Unmute sounds") : String(localized: "Mute sounds"),
+                        isOn: isMuted,
                         action: onMute
                     )
                     .padding(.leading, 12 * panelScale)
@@ -37,6 +38,7 @@ struct PanelHeaderBar: View {
                     sfSymbol: isPinned ? "pin.fill" : "pin",
                     label: pinButtonLabel,
                     help: isPinned ? String(localized: "Let the panel close") : String(localized: "Keep the panel open"),
+                    isOn: isPinned,
                     action: onPin
                 )
             }
