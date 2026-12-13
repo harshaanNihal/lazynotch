@@ -45,4 +45,13 @@ final class NotchPanelTests: XCTestCase {
             keyCode: UInt16(keyCode)
         ))
     }
+
+    func testAHeldCommandReturnOrDeleteAnswersOnlyOnce() {
+        XCTAssertEqual(NotchPanel.answerNotification(keyCode: UInt16(kVK_Return), isRepeat: false), .notchDeckApprovePermission)
+        XCTAssertEqual(NotchPanel.answerNotification(keyCode: UInt16(kVK_ANSI_KeypadEnter), isRepeat: false), .notchDeckApprovePermission)
+        XCTAssertEqual(NotchPanel.answerNotification(keyCode: UInt16(kVK_Delete), isRepeat: false), .notchDeckDenyPermission)
+        for key in [kVK_Return, kVK_ANSI_KeypadEnter, kVK_Delete] {
+            XCTAssertNil(NotchPanel.answerNotification(keyCode: UInt16(key), isRepeat: true))
+        }
+    }
 }
