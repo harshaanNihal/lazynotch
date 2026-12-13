@@ -14,6 +14,18 @@ struct FleetEmptyState: View {
     @State private var hooksCheckTask: Task<Void, Never>?
     /// The agents whose hooks are installed, named the way the rest of the app names them.
     @State private var installedAgents = ""
+    /// Read in `body`, so the view redraws when a provider's health changes.
+    private var brokenItems: [HookHealthItem] { HookHealthService.shared.brokenItems }
+
+    /// What is wrong, naming the provider: the first broken one, plus a count of the rest.
+    static func brokenSubtitle(for items: [HookHealthItem]) -> String? {
+        guard let first = items.first, let reason = first.state.reason else { return nil }
+        let name = first.provider.displayName
+        let line = String(localized: "\(name): \(reason)")
+        guard items.count > 1 else { return line }
+        let more = items.count - 1
+        return String(localized: "\(line) (+\(more) more)")
+    }
 
     var body: some View {
         VStack(spacing: 8 * panelScale) {
@@ -32,17 +44,19 @@ struct FleetEmptyState: View {
             }
             // onAppear runs before the first frame, so this is set by the time anything draws.
             if let hooksInstalled {
+                let broken = brokenItems
+                let brokenSubtitle = Self.brokenSubtitle(for: broken)
                 let presenceOnly = hooksInstalled && hasMembers
                 let title = presenceOnly
                     ? String(localized: "No activity from these agents yet")
                     : String(localized: "No agents yet")
-                let subtitle = presenceOnly
+                let subtitle = brokenSubtitle ?? (presenceOnly
                     ? (readHooklessAgentActivity
                         ? String(localized: "Click an agent without hooks to see what it’s doing.")
                         : String(localized: "Notchfly can see these agents running, but not what they are doing. Click one to jump to its terminal."))
                     : hooksInstalled
                     ? String(localized: "Start one in a terminal and it shows up here.")
-                    : String(localized: "Notchfly needs its hooks to see your agents.")
+                    : String(localized: "Notchfly needs its hooks to see your agents."))
 
                 PanelHeadline(title)
                     .multilineTextAlignment(.center)
@@ -53,12 +67,15 @@ struct FleetEmptyState: View {
                     alignment: .center,
                     lineLimit: 3
                 )
-                if hooksInstalled && !presenceOnly {
+                if hooksInstalled && !presenceOnly && broken.isEmpty {
                     Text(verbatim: installedAgents)
                         .panelMachineText()
                         .padding(.top, 2 * panelScale)
                 }
-                if !hooksInstalled {
+                if !broken.isEmpty {
+                    PanelTextAction(title: "Reconnect", action: onOpenSettings)
+                        .padding(.top, 4 * panelScale)
+                } else if !hooksInstalled {
                     PanelTextAction(title: "Set up hooks", action: onOpenSettings)
                         .padding(.top, 4 * panelScale)
                 }
@@ -81,6 +98,7 @@ struct FleetEmptyState: View {
     }
 
     private func refreshHooksInstalled() {
+        HookHealthService.shared.refresh()
         hooksCheckTask?.cancel()
         hooksCheckTask = Task {
             let installed = await Task.detached(priority: .utility) {
