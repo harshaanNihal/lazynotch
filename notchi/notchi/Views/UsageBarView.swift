@@ -230,17 +230,20 @@ struct UsageBarView: View {
                         .lineLimit(1)
                 } else if let usage, let resetTime = usage.formattedResetTime {
                     HStack(alignment: .center, spacing: 4) {
+                        // The urgent note leads, in semibold, so the fullest window is read first.
+                        if let statusMessage {
+                            Text("\(statusMessage) ·")
+                                .panelFont(size: 11, weight: .semibold)
+                                .foregroundColor(TerminalColors.dimmedText)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .layoutPriority(1)
+                        }
                         Text(resetLabelText(for: resetTime))
                             .panelFont(size: 11, weight: .medium, tabular: true)
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
-                        if let statusMessage {
-                            Text("· \(statusMessage)")
-                                .panelFont(size: 11, weight: .medium)
-                                .foregroundColor(TerminalColors.dimmedText)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        } else if let minutesLeft = minutesLeftAtPace {
+                        if statusMessage == nil, let minutesLeft = minutesLeftAtPace {
                             Text("· \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
                                 .panelFont(size: 11, weight: .medium)
                                 .foregroundColor(TerminalColors.secondaryText)
