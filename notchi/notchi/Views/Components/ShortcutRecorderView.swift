@@ -3,6 +3,16 @@ import Carbon.HIToolbox
 import SwiftUI
 
 struct ShortcutRecorderView: View {
+    enum KeyAction: Equatable { case cancel, clear, record }
+
+    /// What a key pressed while recording means: Escape cancels, a bare Delete clears, anything else is a candidate shortcut.
+    static func action(for keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> KeyAction {
+        if keyCode == UInt16(kVK_Escape) { return .cancel }
+        let isDelete = keyCode == UInt16(kVK_Delete) || keyCode == UInt16(kVK_ForwardDelete)
+        if isDelete, modifiers.intersection([.command, .option, .control, .shift]).isEmpty { return .clear }
+        return .record
+    }
+
     private static let recordingPrompt = String(localized: "Press keys")
 
     let title: LocalizedStringKey
@@ -12,6 +22,8 @@ struct ShortcutRecorderView: View {
     var onBeginRecording: () -> Void = {}
     var onCancelRecording: () -> Void = {}
     var onReset: () -> Void
+    /// A bare Delete while recording: back to "Not set".
+    var onClear: () -> Void = {}
     var onShortcutChange: (GlobalShortcut) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,7 +60,7 @@ struct ShortcutRecorderView: View {
             .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(Text(title))
             .accessibilityValue(buttonText)
-            .accessibilityHint(Text("Press to record a new shortcut"))
+            .accessibilityHint(Text("Press to record a new shortcut. Delete clears it."))
             .modifier(HorizontalShake(animatableData: didRejectLastKey ? 1 : 0))
         }
         .background {
@@ -56,6 +68,7 @@ struct ShortcutRecorderView: View {
                 ShortcutCaptureView(
                     onCapture: captureShortcut,
                     onCancel: cancelRecording,
+                    onClear: clearShortcut,
                     onPreview: updateRecordingPreview,
                     onReject: rejectShortcut
                 )
@@ -102,6 +115,14 @@ struct ShortcutRecorderView: View {
         onShortcutChange(newShortcut)
     }
 
+    private func clearShortcut() {
+        isRecording = false
+        didRejectLastKey = false
+        recordingPreview = Self.recordingPrompt
+        AccessibilityNotification.Announcement(String(localized: "Shortcut cleared")).post()
+        onClear()
+    }
+
     private func cancelRecording() {
         // Losing focus also cancels, after a capture or Escape has already ended the recording.
         guard isRecording else { return }
@@ -136,6 +157,7 @@ struct ShortcutRecorderView: View {
 private struct ShortcutCaptureView: NSViewRepresentable {
     var onCapture: (GlobalShortcut) -> Void
     var onCancel: () -> Void
+    var onClear: () -> Void
     var onPreview: (String?) -> Void
     var onReject: () -> Void
 
@@ -143,6 +165,7 @@ private struct ShortcutCaptureView: NSViewRepresentable {
         let view = CaptureView()
         view.onCapture = onCapture
         view.onCancel = onCancel
+        view.onClear = onClear
         view.onPreview = onPreview
         view.onReject = onReject
         return view
@@ -151,6 +174,7 @@ private struct ShortcutCaptureView: NSViewRepresentable {
     func updateNSView(_ nsView: CaptureView, context: Context) {
         nsView.onCapture = onCapture
         nsView.onCancel = onCancel
+        nsView.onClear = onClear
         nsView.onPreview = onPreview
         nsView.onReject = onReject
 
@@ -163,6 +187,7 @@ private struct ShortcutCaptureView: NSViewRepresentable {
     final class CaptureView: NSView {
         var onCapture: (GlobalShortcut) -> Void = { _ in }
         var onCancel: () -> Void = {}
+        var onClear: () -> Void = {}
         var onPreview: (String?) -> Void = { _ in }
         var onReject: () -> Void = {}
 
@@ -174,9 +199,15 @@ private struct ShortcutCaptureView: NSViewRepresentable {
         }
 
         override func keyDown(with event: NSEvent) {
-            if event.keyCode == UInt16(kVK_Escape) {
+            switch ShortcutRecorderView.action(for: event.keyCode, modifiers: event.modifierFlags) {
+            case .cancel:
                 onCancel()
                 return
+            case .clear:
+                onClear()
+                return
+            case .record:
+                break
             }
 
             guard let shortcut = GlobalShortcut(event: event) else {

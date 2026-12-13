@@ -34,6 +34,7 @@ struct SettingsGeneralView: View {
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
                     onReset: resetPanelToggleShortcut,
+                    onClear: clearPanelToggleShortcut,
                     onShortcutChange: updatePanelToggleShortcut
                 )
             }
@@ -46,6 +47,7 @@ struct SettingsGeneralView: View {
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
                     onReset: { updateAskShortcut(.defaultAsk) },
+                    onClear: clearAskShortcut,
                     onShortcutChange: updateAskShortcut
                 )
             }
@@ -58,6 +60,7 @@ struct SettingsGeneralView: View {
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
                     onReset: { updateNextBlockedShortcut(.defaultNextBlocked) },
+                    onClear: clearNextBlockedShortcut,
                     onShortcutChange: updateNextBlockedShortcut
                 )
             }
@@ -207,6 +210,27 @@ struct SettingsGeneralView: View {
 
     private func resetPanelToggleShortcut() {
         updatePanelToggleShortcut(.defaultTogglePanel)
+    }
+
+    private func clearPanelToggleShortcut() {
+        panelToggleShortcut = nil
+        AppSettings.panelToggleShortcut = nil
+        shortcutConflict = nil
+        GlobalShortcutService.shared.reloadShortcut()
+    }
+
+    private func clearAskShortcut() {
+        askShortcut = nil
+        AppSettings.askShortcut = nil
+        shortcutConflict = nil
+        GlobalShortcutService.shared.reloadShortcut()
+    }
+
+    private func clearNextBlockedShortcut() {
+        nextBlockedShortcut = nil
+        AppSettings.nextBlockedShortcut = nil
+        shortcutConflict = nil
+        GlobalShortcutService.shared.reloadShortcut()
     }
 
     private func updateAskShortcut(_ shortcut: GlobalShortcut) {
