@@ -6,7 +6,6 @@ struct ClosedNotchPreview: View {
     @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
-    @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
     @AppStorage(AppSettings.isUsageEnabledKey) private var usageOn = false
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
@@ -14,19 +13,50 @@ struct ClosedNotchPreview: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let scale: CGFloat = 0.8
-    private static let sample = EarReadout(sessionId: "preview", name: "my-app", status: .done, now: Date())
     private static let samplePercent = 42
 
     private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .latest }
     private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .ring }
 
     var body: some View {
+        VStack(spacing: 0) {
+            notch
+            if let caption = islandCaption {
+                Text(caption)
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 4)
+            }
+        }
+    }
+
+    /// Mirrors the real notch: a running Focus or playing music replaces the slots (no needs-you here, this is sample data).
+    private var island: ClosedNotchMode {
+        ClosedNotchMode.resolve(
+            needsYou: false, focusPhase: FocusTimer.shared.phase, nowPlaying: NowPlayingService.shared.current,
+            settings: .init(showNowPlaying: showNowPlaying, showFocus: showFocus)
+        )
+    }
+
+    private var islandCaption: LocalizedStringKey? {
+        switch island {
+        case .music: "Music is playing, so the notch shows it. These slots return when it stops."
+        case .focus: "A Focus session is running, so the notch shows it. These slots return when it ends."
+        case .needsYou, .slots: nil
+        }
+    }
+
+    @ViewBuilder
+    private var notch: some View {
+        let island = self.island
         let manager = NotchPanelManager.shared
         let notch = manager.notchSize
         let sideWidth = NotchConstants.sideWidth(notchHeight: notch.height)
         let sideOffset = NotchConstants.earIconOffset(sideWidth: sideWidth)
         let radii = NotchConstants.closedCornerRadii
-        let percent = EarLayout.visiblePercent(Self.samplePercent, readoutShowing: liveEars)
+        let percent = EarLayout.visiblePercent(Self.samplePercent, readoutShowing: false)
         // Each ear grows for its own ring percentage, as the real notch does (`NotchContentView.earLabelGrowth(side:ring:)`).
         let labelGrowth = { (slot: NotchSlotContent) -> CGFloat in
             guard usageOn, slot == .ring || slot == .agenda else { return 0 }
@@ -35,15 +65,10 @@ struct ClosedNotchPreview: View {
                 spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true)
             )
         }
-        // Mirrors the real notch: a running Focus or playing music replaces the slots (no needs-you here, this is sample data).
-        let island = ClosedNotchMode.resolve(
-            needsYou: false, focusPhase: FocusTimer.shared.phase, nowPlaying: NowPlayingService.shared.current,
-            settings: .init(showNowPlaying: showNowPlaying, showFocus: showFocus)
-        )
         let islandGrowth = IslandLayout.growth(for: island, timeWidth: IslandLayout.focusTimeWidth)
-        let readoutGrowth = liveEars ? EarLayout.growth(for: Self.sample) : 0
-        let leftGrowth = island.isIsland ? islandGrowth : readoutGrowth + labelGrowth(left)
-        let rightGrowth = island.isIsland ? islandGrowth : readoutGrowth + labelGrowth(right)
+        // Live Ears' readout lines are a moment, not a state: the preview shows the resting notch (Alerts › Preview plays one).
+        let leftGrowth = island.isIsland ? islandGrowth : labelGrowth(left)
+        let rightGrowth = island.isIsland ? islandGrowth : labelGrowth(right)
         // The drawn black: the slots' row plus the closed shape's bottom radius each side, as in NotchContentView.
         let width = notch.width - radii.top + sideWidth + radii.bottom * 2 + leftGrowth + rightGrowth
         let isPill = DisplayPolicy.usesPill(hasNotch: manager.screenHasNotch, setting: usePill)
@@ -54,12 +79,11 @@ struct ClosedNotchPreview: View {
             } else {
                 HStack(spacing: 0) {
                     slot(left, side: -1, sideWidth: sideWidth, height: notch.height)
-                    Color.clear.frame(width: notch.width - 6 - sideWidth)
+                    Color.clear.frame(width: notch.width - radii.top - sideWidth)
                     slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
                 }
                 .offset(x: (leftGrowth - rightGrowth) / 2)
             }
-            if liveEars, !island.isIsland { earLines(left: leftGrowth, right: rightGrowth, height: notch.height) }
         }
         .frame(width: width, height: notch.height)
         .background(ThemeStore.shared.resolved.palette.bandBlack)
@@ -82,7 +106,6 @@ struct ClosedNotchPreview: View {
         .animation(animation, value: leftRaw)
         .animation(animation, value: rightRaw)
         .animation(animation, value: usePill)
-        .animation(animation, value: liveEars)
         .animation(animation, value: usageOn)
         .animation(animation, value: showSpriteWhenIdle)
         .accessibilityElement(children: .ignore)
@@ -116,11 +139,9 @@ struct ClosedNotchPreview: View {
                 if usageOn {
                     UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: true)
                         .overlay {
-                            if !liveEars {
-                                let text = EarLayout.percentText(Self.samplePercent)
-                                EarPercentLabel(percentage: Self.samplePercent)
-                                    .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
-                            }
+                            let text = EarLayout.percentText(Self.samplePercent)
+                            EarPercentLabel(percentage: Self.samplePercent)
+                                .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
                         }
                         .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth))
                 }
@@ -135,27 +156,5 @@ struct ClosedNotchPreview: View {
         .frame(width: sideWidth, height: height)
         .id(content)
         .transition(.opacity)
-    }
-
-    private func earLines(left: CGFloat, right: CGFloat, height: CGFloat) -> some View {
-        let palette = ThemeStore.shared.resolved.palette
-        return HStack(spacing: 0) {
-            earLine(Self.sample.name, color: palette.bandInkSecondary, width: left, isStatus: false)
-            Spacer(minLength: 0)
-            earLine(EarLayout.statusWord(.done), color: palette.bandInkSecondary, width: right, isStatus: true)
-        }
-        .frame(height: height)
-        .transition(.opacity)
-    }
-
-    /// The name hugs the creature and the status the ring, as in the real ears.
-    private func earLine(_ text: String, color: Color, width: CGFloat, isStatus: Bool) -> some View {
-        Text(verbatim: text)
-            .earText(isStatus: isStatus)
-            .foregroundColor(color)
-            .lineLimit(1)
-            .padding(.leading, isStatus ? EarLayout.innerInset : EarLayout.outerInset)
-            .padding(.trailing, isStatus ? EarLayout.outerInset : EarLayout.innerInset)
-            .frame(width: width, alignment: isStatus ? .leading : .trailing)
     }
 }
