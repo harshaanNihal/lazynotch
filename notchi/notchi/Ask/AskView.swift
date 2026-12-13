@@ -71,18 +71,18 @@ struct AskView: View {
             if isAgentLine {
                 DispatchControls()
                     .padding(.top, 4 * panelScale)
-                    .padding(.horizontal, 10 * panelScale)
+                    .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
             } else if let note = store.commandNote {
                 Text(note)
                     .panelFont(size: 10)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 10 * panelScale)
+                    .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
             } else {
                 CommandHint(text: RewriteCommand.hint(canDispatch: canDispatch))
                     .help(RewriteCommand.usage(canDispatch: canDispatch))
-                    .padding(.horizontal, 10 * panelScale)
+                    .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
             }
         }
     }
@@ -108,7 +108,7 @@ struct AskView: View {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
     }
 
     /// Keeps a typed request as a chip. The flight is skipped when Reduce Motion or Still is on.
@@ -254,7 +254,7 @@ private struct AskSourceCard: View {
                 Spacer(minLength: 0)
                 editChips
             }
-            .padding(.horizontal, 10 * panelScale)
+            .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
         } else {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
                 HStack(spacing: 12 * panelScale) {
@@ -277,7 +277,7 @@ private struct AskSourceCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: store.phase == .idle)
             }
-            .padding(.horizontal, 10 * panelScale)
+            .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
             .padding(.bottom, 4 * panelScale)
         }
     }
@@ -311,12 +311,12 @@ private struct AskActionChips: View {
             }
             .disabled(!isEnabled)
         }
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
         if store.userChipsUnreadable {
             Text("rewrite-actions.json couldn't be read")
                 .panelFont(size: 12, design: .monospaced)
                 .foregroundColor(TerminalColors.red)
-                .padding(.horizontal, 10 * panelScale)
+                .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
         }
     }
 }
@@ -376,7 +376,7 @@ private struct AskClipboardHistoryList: View {
         if !history.entries.isEmpty {
             VStack(alignment: .leading, spacing: 4 * panelScale) {
                 PanelKickerLine(head: String(localized: "Recent clipboard"), detail: history.entries.count == 1 ? " · ⌘1" : " · ⌘1–\(min(history.entries.count, 9))")
-                    .padding(.horizontal, 10 * panelScale)
+                    .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
                         ForEach(Array(history.entries.enumerated()), id: \.offset) { index, entry in
@@ -409,7 +409,7 @@ private struct AskHistoryRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10 * panelScale)
+            .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
             .padding(.vertical, 5 * panelScale)
             .background(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous).fill(isHovered ? NightPalette.well : .clear))
             .contentShape(Rectangle())
@@ -522,7 +522,7 @@ private struct AskThread: View {
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
                 .padding(.vertical, 2 * panelScale)
-                .padding(.horizontal, 10 * panelScale)
+                .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
                 .animation(motion, value: store.turns.count)
                 .animation(motion, value: store.pendingRequest)
             }
