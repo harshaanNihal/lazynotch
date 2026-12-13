@@ -31,6 +31,7 @@ struct AppSettings {
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
     static let hideInFullscreenKey = "hideInFullscreen"
+    static let showMenuBarItemKey = "showMenuBarItem"
     static let showNowPlayingInNotchKey = "showNowPlayingInNotch"
     static let showFocusInNotchKey = "showFocusInNotch"
     static let expandedPanelScaleKey = "expandedPanelScale"
@@ -256,6 +257,7 @@ struct AppSettings {
             readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,
+            showMenuBarItemKey: false,
             showNowPlayingInNotchKey: true,
             showFocusInNotchKey: true,
             holdSoundsDuringFocusKey: true,
@@ -282,6 +284,10 @@ struct AppSettings {
     static var usePillOnNotchlessScreens: Bool {
         get { usePillOnNotchlessScreens(in: .standard) }
         set { UserDefaults.standard.set(newValue, forKey: usePillOnNotchlessScreensKey) }
+    }
+
+    static func showMenuBarItem(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: showMenuBarItemKey)
     }
 
     static func hideInFullscreen(in defaults: UserDefaults) -> Bool {

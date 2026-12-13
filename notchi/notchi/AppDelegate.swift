@@ -40,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.setActivationPolicy(.accessory)
         setupNotchWindow()
         globalShortcutService.start()
+        MenuBarController.shared.sync()
         installMinimizeShortcutGuard()
         observeScreenChanges()
         observePanelExpansionChanges()
