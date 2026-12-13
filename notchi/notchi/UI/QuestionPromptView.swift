@@ -140,7 +140,8 @@ struct QuestionPromptView: View {
         }
         .onDisappear { endHold(); disarm() }
         .onReceive(NotificationCenter.default.publisher(for: .notchiQuestionOptionShortcut)) { notification in
-            guard let optionNumber = notification.object as? Int else { return }
+            guard let optionNumber = notification.object as? Int,
+                  Self.answersNumberKeys(isPermissionRequest: isPermissionRequest) else { return }
             // The panel posts every key repeat; a key still held after its card answered must not answer the next one.
             let event = NSApp.currentEvent
             if let event, event.type == .keyDown, event.isARepeat { return }
@@ -179,6 +180,9 @@ struct QuestionPromptView: View {
             selectOption(index: index)
         }
     }
+
+    /// Bare digits answer multi-option questions, where the numbers show. A permission request shows none, so a stray digit must not allow it.
+    static func answersNumberKeys(isPermissionRequest: Bool) -> Bool { !isPermissionRequest }
 
     /// Real permission requests only; a danger request keeps just its "Hold to allow".
     private var showsKeyHints: Bool {

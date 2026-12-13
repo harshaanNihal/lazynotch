@@ -309,3 +309,13 @@ final class PanelRouteTests: XCTestCase {
         }
     }
 }
+
+final class PanelDecisionsTests: XCTestCase {
+    func testDigitKeysDoNotAnswerPermissionRequests() {
+        XCTAssertFalse(QuestionPromptView.answersNumberKeys(isPermissionRequest: true))
+    }
+
+    func testDigitKeysStillAnswerMultiOptionQuestions() {
+        XCTAssertTrue(QuestionPromptView.answersNumberKeys(isPermissionRequest: false))
+    }
+}
