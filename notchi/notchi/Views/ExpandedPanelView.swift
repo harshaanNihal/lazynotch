@@ -287,7 +287,7 @@ struct ExpandedPanelView: View {
                                 .transition(.opacity)
                         }
 
-                        if auxPage == nil && !isShowingUsageDetail && showMusicSection && nav.route.showsMusicStrip {
+                        if auxPage == nil && !isShowingUsageDetail && showMusicSection && nav.route.showsMusicStrip(sessionCount: sessionStore.activeSessionCount) {
                             FleetMusicStrip(onOpenMusic: { selectPage(.media) })
                                 .panelContentInset()
                                 .transition(.opacity)

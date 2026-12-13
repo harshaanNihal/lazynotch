@@ -380,8 +380,10 @@ final class PanelDecisionsTests: XCTestCase {
     }
 
     func testMusicLineShowsOnOverviewOnly() {
-        XCTAssertTrue(PanelRoute.fleet.showsMusicStrip)
-        XCTAssertFalse(PanelRoute.session.showsMusicStrip)
-        XCTAssertFalse(PanelRoute.hookless(memberId: "h").showsMusicStrip)
+        XCTAssertTrue(PanelRoute.fleet.showsMusicStrip(sessionCount: 3))
+        XCTAssertTrue(PanelRoute.fleet.showsMusicStrip(sessionCount: 0))
+        XCTAssertFalse(PanelRoute.fleet.showsMusicStrip(sessionCount: 1))  // a lone session's detail shows on .fleet
+        XCTAssertFalse(PanelRoute.session.showsMusicStrip(sessionCount: 3))
+        XCTAssertFalse(PanelRoute.hookless(memberId: "h").showsMusicStrip(sessionCount: 3))
     }
 }

@@ -84,9 +84,11 @@ extension PanelRoute {
     }
 
     /// The music line stays on the overview; on a selected creature's detail it splits the creature from its card.
-    var showsMusicStrip: Bool {
+    /// A lone session sits on `.fleet` yet shows its detail there, so one session hides the line too.
+    func showsMusicStrip(sessionCount: Int) -> Bool {
         switch self {
         case .session, .hookless: false
+        case .fleet: sessionCount != 1
         default: true
         }
     }
