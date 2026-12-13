@@ -50,6 +50,40 @@ final class RewriteUpgradesTests: XCTestCase {
         XCTAssertEqual(store.sourceText, "a draft to fix")
     }
 
+    private func scratchPasteboard(_ text: String, concealed: Bool = false) -> NSPasteboard {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("notchi-test-\(UUID().uuidString)"))
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        if concealed { pasteboard.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")) }
+        return pasteboard
+    }
+
+    func testOpeningTabLoadsClipboardOnlyWhenNothingIsLoaded() {
+        let empty = AskStore(runner: { _ in "" })
+        let board = scratchPasteboard("fresh text")
+        defer { board.releaseGlobally() }
+        empty.loadClipboardIfEmpty(from: board)
+        XCTAssertEqual(empty.sourceText, "fresh text")
+
+        let loaded = AskStore(runner: { _ in "" })
+        loaded.setSource("already here")
+        loaded.loadClipboardIfEmpty(from: board)
+        XCTAssertEqual(loaded.sourceText, "already here")
+
+        let typing = AskStore(runner: { _ in "" })
+        typing.instruction = "make it shorter"
+        typing.loadClipboardIfEmpty(from: board)
+        XCTAssertEqual(typing.sourceText, "")
+    }
+
+    func testOpeningTabRespectsPasswordGuard() {
+        let board = scratchPasteboard("hunter2", concealed: true)
+        defer { board.releaseGlobally() }
+        let store = AskStore(runner: { _ in "" })
+        store.loadClipboardIfEmpty(from: board)
+        XCTAssertEqual(store.sourceText, "")
+    }
+
     func testClipboardHistoryKeepsNineDistinctNewestFirst() {
         let history = ClipboardHistory()
         for number in 1...10 { history.record("\(number)", types: []) }

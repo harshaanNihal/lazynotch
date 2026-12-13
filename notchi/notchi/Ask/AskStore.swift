@@ -106,14 +106,21 @@ final class AskStore {
         loadClipboard(from: .general)
     }
 
-    func loadClipboard(from pasteboard: NSPasteboard) {
+    /// Opening the Rewrite tab: the same load as the shortcut, but only when nothing is loaded or in progress,
+    /// and quiet about a clipboard with no text (the tab opens often). The password guard still applies.
+    func loadClipboardIfEmpty(from pasteboard: NSPasteboard = .general) {
+        guard sourceText.isEmpty, turns.isEmpty, !isRunning, instruction.isEmpty else { return }
+        loadClipboard(from: pasteboard, announcesMissingText: false)
+    }
+
+    func loadClipboard(from pasteboard: NSPasteboard, announcesMissingText: Bool = true) {
         // Checked before the text is read, so a password manager's secret never reaches the source.
         guard !ClipboardHistory.isConcealed(types: (pasteboard.types ?? []).map(\.rawValue)) else {
             announceClipboardNote(String(localized: "The clipboard holds a password or other secret, so it wasn't used."))
             return
         }
         guard let text = pasteboard.string(forType: .string) else {
-            announceClipboardNote(String(localized: "The clipboard has no text."))
+            if announcesMissingText { announceClipboardNote(String(localized: "The clipboard has no text.")) }
             return
         }
         setSource(text)
