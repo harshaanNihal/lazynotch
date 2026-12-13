@@ -51,7 +51,7 @@ struct ClipsView: View {
                     Text("Click to copy · drag onto an agent or into a terminal")
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
-                        .padding(.horizontal, 10 * panelScale)
+                        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
                 }
                 ScrollView(showsIndicators: false) {
                     Group {
@@ -61,12 +61,13 @@ struct ClipsView: View {
                                 alignment: .leading,
                                 spacing: 12 * panelScale
                             ) { clipRows }
-                            .padding(.horizontal, 10 * panelScale)
+                            .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
                         } else {
                             LazyVStack(alignment: .leading, spacing: 0) { clipRows }
                         }
                     }
-                    .padding(.bottom, 4 * panelScale)
+                    // Clears the fade below, so the last row can be scrolled out of it.
+                    .padding(.bottom, 16 * panelScale)
                 }
                 // The last row dissolves at the scroll edge instead of being sliced flat.
                 .mask(
@@ -108,11 +109,12 @@ struct ClipsView: View {
                 clipTiles(group.clips)
             } header: {
                 if !Calendar.current.isDateInToday(group.day) {
-                    PanelKickerLine(
-                        head: group.day.formatted(.dateTime.weekday(.wide)),
-                        detail: " · " + group.day.formatted(.dateTime.day().month(.abbreviated))
-                    )
-                    .padding(.horizontal, 10 * panelScale)
+                    // The grid already insets its content, so only the list's header carries the edge itself.
+                    Text(verbatim: group.day.formatted(.dateTime.weekday(.wide)) + " · " + group.day.formatted(.dateTime.day().month(.abbreviated)))
+                        .panelKicker()
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .lineLimit(1)
+                        .padding(.horizontal, layout == .list ? PanelMetrics.auxPageEdge(panelScale: panelScale) : 0)
                     .padding(.top, 4 * panelScale)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -181,7 +183,7 @@ struct ClipsView: View {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
     }
 
     private var emptyState: some View {
@@ -193,7 +195,7 @@ struct ClipsView: View {
         }
         .panelFont(size: 12)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
     }
 }
 
@@ -349,7 +351,7 @@ private struct ClipRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 8 * panelScale)
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
     }
 
     /// Three to a row: the picture and its time; the actions take the time's line while the tile is active.
@@ -547,5 +549,13 @@ private struct ClipFrameAnchor: NSViewRepresentable {
                 controller?.registerFrameView(self, for: registeredURL)
             }
         }
+    }
+}
+
+extension PanelMetrics {
+    /// The 12pt `auxPageContent` inset already sits outside a page, so a page that pads itself by this much
+    /// lines its left edge up with the tab labels at the shared `contentInset`.
+    static func auxPageEdge(panelScale: CGFloat) -> CGFloat {
+        contentInset(panelScale: panelScale) - 12
     }
 }
