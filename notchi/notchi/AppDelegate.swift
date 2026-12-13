@@ -64,6 +64,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DebugEarHooks.holdEarFromLaunchEnvironment()
     }
 
+    /// Opening the app again from Finder, Spotlight or the Dock opens the panel; there is no window to bring forward.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !isRunningTests else { return false }
+        NotchPanelManager.shared.expand(reason: .user)
+        return false
+    }
+
     private func previewGlowFromLaunchEnvironment() {
         #if DEBUG
         // `NOTCHDECK_GLOW=needsYou|done|failed` replays that glow from 3 s after launch, every 3 s for ~20 s, so a capture can catch it.
