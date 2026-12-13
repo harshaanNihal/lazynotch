@@ -172,6 +172,28 @@ final class DisplayPolicyTests: XCTestCase {
         }
     }
 
+    /// Measured on a 14-inch MacBook Pro: the fullscreen window sits below the notch and the app owns the top strip.
+    func testFullscreenBelowTheNotchCountsButAZoomedWindowDoesNot() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        func window(_ layer: Int, _ rect: CGRect, pid: pid_t = 200) -> [String: Any] {
+            [kCGWindowOwnerPID as String: NSNumber(value: pid), kCGWindowLayer as String: NSNumber(value: layer),
+             kCGWindowBounds as String: CGRectCreateDictionaryRepresentation(rect) as NSDictionary]
+        }
+        let content = window(0, CGRect(x: 0, y: 33, width: 1512, height: 949))
+        let strip = window(26, CGRect(x: 0, y: 0, width: 1512, height: 33))
+        func fullscreen(_ windows: [[String: Any]]) -> Bool {
+            DisplayPolicy.containsFullscreenWindow(in: windows, screenBounds: screen, frontmostPID: 200, selfPID: 100)
+        }
+        XCTAssertTrue(fullscreen([strip, content]))
+        // Zoomed: the same content area, but the strip above is the system menu bar, not the app's.
+        XCTAssertFalse(fullscreen([window(25, CGRect(x: 0, y: 0, width: 1512, height: 32), pid: 1), content]))
+        XCTAssertFalse(fullscreen([content]))
+        // A strip that stops short of the content leaves the menu bar showing.
+        XCTAssertFalse(fullscreen([window(26, CGRect(x: 0, y: 0, width: 1512, height: 20)), content]))
+        // A window that doesn't reach the bottom (the Dock is showing) isn't fullscreen.
+        XCTAssertFalse(fullscreen([strip, window(0, CGRect(x: 0, y: 33, width: 1512, height: 900))]))
+    }
+
     func testContainsFullscreenWindowMatchesOnlyLayerZeroOfFrontmostNonSelfApp() {
         let screenBounds = CGRect(x: 0, y: 0, width: 1512, height: 982)
         let fullBoundsDict = CGRectCreateDictionaryRepresentation(screenBounds) as NSDictionary

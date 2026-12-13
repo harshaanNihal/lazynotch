@@ -59,19 +59,29 @@ nonisolated enum DisplayPolicy {
     ) -> Bool {
         guard frontmostPID != selfPID else { return false }
 
-        for window in windows {
+        let owned: [(layer: Int, bounds: CGRect)] = windows.compactMap { window in
             guard let ownerPID = (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                   ownerPID == frontmostPID,
                   let layer = (window[kCGWindowLayer as String] as? NSNumber)?.intValue,
-                  layer == 0,
                   let boundsDict = window[kCGWindowBounds as String] as? NSDictionary,
-                  let bounds = CGRect(dictionaryRepresentation: boundsDict),
-                  bounds == screenBounds else {
-                continue
-            }
-            return true
+                  let bounds = CGRect(dictionaryRepresentation: boundsDict) else { return nil }
+            return (layer, bounds)
         }
-        return false
+        func spansWidth(_ r: CGRect) -> Bool {
+            abs(r.minX - screenBounds.minX) < 1 && abs(r.width - screenBounds.width) < 1
+        }
+        // On a notched screen a fullscreen window starts below the camera housing (1512 × 949 at y 33 on a 14-inch),
+        // and the same app owns the black strip across the top. A zoomed window also starts near there, but the menu
+        // bar above it belongs to the system, so the top strip is what tells them apart.
+        return owned.contains { content in
+            guard content.layer == 0, spansWidth(content.bounds),
+                  abs(content.bounds.maxY - screenBounds.maxY) < 1 else { return false }
+            if abs(content.bounds.minY - screenBounds.minY) < 1 { return true }
+            return owned.contains { strip in
+                spansWidth(strip.bounds) && abs(strip.bounds.minY - screenBounds.minY) < 1
+                    && abs(strip.bounds.maxY - content.bounds.minY) < 1
+            }
+        }
     }
 
     static func hasFullscreenWindow(
