@@ -106,10 +106,11 @@ final class AskStore {
         loadClipboard(from: .general)
     }
 
-    /// Opening the Rewrite tab: the same load as the shortcut, but only when nothing is loaded or in progress,
-    /// and quiet about a clipboard with no text (the tab opens often). The password guard still applies.
+    /// Choosing the Rewrite tab: the same load as the shortcut, but only when nothing is loaded or in progress,
+    /// never in agent mode (a load would flip Dispatch back to Rewrite), and quiet about a clipboard with no text.
+    /// The password guard still applies. Callers: an explicit tab switch only, never an open that restores the tab.
     func loadClipboardIfEmpty(from pasteboard: NSPasteboard = .general) {
-        guard sourceText.isEmpty, turns.isEmpty, !isRunning, instruction.isEmpty else { return }
+        guard !isAgentMode, sourceText.isEmpty, turns.isEmpty, !isRunning, instruction.isEmpty else { return }
         loadClipboard(from: pasteboard, announcesMissingText: false)
     }
 

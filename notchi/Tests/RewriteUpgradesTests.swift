@@ -76,6 +76,32 @@ final class RewriteUpgradesTests: XCTestCase {
         XCTAssertEqual(typing.sourceText, "")
     }
 
+    func testTabSwitchDoesNotLoadInAgentMode() {
+        let board = scratchPasteboard("fresh text")
+        defer { board.releaseGlobally() }
+        let store = AskStore(runner: { _ in "" })
+        store.isAgentMode = true
+        store.loadClipboardIfEmpty(from: board)
+        XCTAssertEqual(store.sourceText, "")
+        XCTAssertTrue(store.isAgentMode)
+    }
+
+    func testOnlyAnExplicitTabSwitchLoadsTheClipboard() {
+        // Restoring the Rewrite tab on open selects nothing: PanelRoute reports no change, so no caller reaches the load.
+        var nav = PanelNavigation()
+        nav.openAux(.ask)
+        nav.collapse()
+        XCTAssertFalse(nav.selectTab(.ask))
+        // Switching to it from another tab is a change, and the store then loads into an empty source.
+        nav.openAux(.media)
+        XCTAssertTrue(nav.selectTab(.ask))
+        let board = scratchPasteboard("fresh text")
+        defer { board.releaseGlobally() }
+        let store = AskStore(runner: { _ in "" })
+        store.loadClipboardIfEmpty(from: board)
+        XCTAssertEqual(store.sourceText, "fresh text")
+    }
+
     func testOpeningTabRespectsPasswordGuard() {
         let board = scratchPasteboard("hunter2", concealed: true)
         defer { board.releaseGlobally() }

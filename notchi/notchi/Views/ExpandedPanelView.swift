@@ -516,11 +516,18 @@ struct ExpandedPanelView: View {
     }
 
     private func jumpToPage(_ page: AuxPage?) {
-        if nav.jumpToPage(page) { HapticService.shared.playNavigationTap() }
+        if nav.jumpToPage(page) { pageChosen(page) }
     }
 
     private func selectPage(_ page: AuxPage?) {
-        if nav.selectTab(page) { HapticService.shared.playNavigationTap() }
+        if nav.selectTab(page) { pageChosen(page) }
+    }
+
+    /// The haptic, plus D13: choosing the Rewrite tab loads the clipboard when nothing is loaded. Only an explicit switch does;
+    /// a panel that opens already on that tab never reads the pasteboard.
+    private func pageChosen(_ page: AuxPage?) {
+        HapticService.shared.playNavigationTap()
+        if page == .ask { AskStore.shared.loadClipboardIfEmpty() }
     }
 
     @ViewBuilder
