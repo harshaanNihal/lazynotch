@@ -318,4 +318,26 @@ final class PanelDecisionsTests: XCTestCase {
     func testDigitKeysStillAnswerMultiOptionQuestions() {
         XCTAssertTrue(QuestionPromptView.answersNumberKeys(isPermissionRequest: false))
     }
+
+    func testClickingAnAgentWithAPendingRequestDoesNotRaiseItsTerminal() {
+        var raised: [String] = []
+        ExpandedPanelView.raiseTerminalUnlessAnswering(Self.session("a", pending: true)) { raised.append($0.rawSessionId) }
+        XCTAssertTrue(raised.isEmpty)
+        ExpandedPanelView.raiseTerminalUnlessAnswering(Self.session("b")) { raised.append($0.rawSessionId) }
+        XCTAssertEqual(raised, ["b"])
+    }
+
+    static func session(_ id: String, pending: Bool = false) -> SessionData {
+        let s = SessionData(sessionId: id, provider: .claude, cwd: "/tmp/\(id)")
+        if pending {
+            s.seed {
+                $0.updateTask(.waiting, now: Date())
+                $0.setPendingQuestions(
+                    [PendingQuestion(question: "Run it?", header: nil, options: [("Yes", nil)])],
+                    responseContext: nil, now: Date()
+                )
+            }
+        }
+        return s
+    }
 }

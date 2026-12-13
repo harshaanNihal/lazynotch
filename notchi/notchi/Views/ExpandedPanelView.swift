@@ -499,9 +499,15 @@ struct ExpandedPanelView: View {
     private func selectFlockSession(_ sessionId: String) {
         QuietFocus.shared.clear(sessionId: sessionId)
         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
-            TerminalJumpService.shared.jump(to: session)
+            Self.raiseTerminalUnlessAnswering(session) { TerminalJumpService.shared.jump(to: $0) }
         }
         nav.showSession()
+    }
+
+    /// A session with a pending request is answered in the panel, so its terminal must not take key focus from the card's ⌘↩/⌘⌫.
+    static func raiseTerminalUnlessAnswering(_ session: SessionData, raise: (SessionData) -> Void) {
+        guard session.pendingQuestions.isEmpty else { return }
+        raise(session)
     }
 
     private func jumpToPage(_ page: AuxPage?) {
@@ -524,10 +530,7 @@ struct ExpandedPanelView: View {
                     selectedSessionId: sessionStore.selectedSessionId,
                     hoveredSessionId: $hoveredSessionId,
                     onSelectSession: { sessionId in
-                        if let session = sessionStore.selectSession(matchingStableId: sessionId) {
-                            TerminalJumpService.shared.jump(to: session)
-                        }
-                        nav.showSession()
+                        selectFlockSession(sessionId)
                     },
                     onDeleteSession: { sessionId in
                         NotchiStateMachine.shared.dismissSession(matchingStableId: sessionId)
