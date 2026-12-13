@@ -26,7 +26,7 @@ struct PlannerFocusView: View {
                     .disabled(!(isIdle && timer.selectedKind == .focus))
                     .accessibilityHidden(!(isIdle && timer.selectedKind == .focus))
             }
-            .padding(.horizontal, 6)
+            .dayInset()
 
             TimelineView(.animation(minimumInterval: timelineInterval, paused: !isRunning || isAnimationPaused)) { context in
                 let remaining = timer.remaining(at: context.date)
@@ -327,7 +327,7 @@ struct PlannerFocusView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "Today's focus timeline: \(focusText), \(breakText), \(waitingText)"))
         }
-        .padding(.horizontal, 6)
+        .dayInset()
     }
 
     // MARK: - Pickers & Controls

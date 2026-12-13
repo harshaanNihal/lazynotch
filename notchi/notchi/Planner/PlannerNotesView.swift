@@ -12,6 +12,11 @@ struct PlannerNotesView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The text view already indents its text by `NotesTextView.lineFragmentPadding`; this makes up the rest of Day's inset.
+    private var notesTextInset: CGFloat {
+        max(0, DayInset.value(panelScale: panelScale) - NotesTextView.lineFragmentPadding)
+    }
+
     var body: some View {
         let linked = PlannerNotes.linkedLines(in: notes.text, links: notes.taskLinks)
         let resolved = ThemeStore.shared.resolved
@@ -43,14 +48,14 @@ struct PlannerNotesView: View {
                 onOpenReminder: store.openReminder,
                 onTicks: { ticks = $0 }
             )
-                .padding(.horizontal, 1)
+                .padding(.horizontal, notesTextInset)
                 .padding(.vertical, 6 * panelScale)
                 .overlay(alignment: .topLeading) {
                     if notes.text.isEmpty {
                         Text("Jot something down.")
                             .panelFont(size: 13)
                             .foregroundColor(TerminalColors.dimmedText)
-                            .padding(.horizontal, 6)
+                            .dayInset()
                             .padding(.vertical, 6 * panelScale)
                             .allowsHitTesting(false)
                     }
@@ -58,7 +63,7 @@ struct PlannerNotesView: View {
                 .overlay(alignment: .topLeading) { doneTicks }
             footer
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 6)
+                .dayInset()
                 .padding(.bottom, 6 * panelScale)
         }
             .background(RoundedRectangle(cornerRadius: themedRadius(6)).fill(TerminalColors.subtleBackground))
@@ -121,7 +126,7 @@ struct PlannerNotesView: View {
                     .accessibilityLabel(String(localized: "\(tick.title) is done in Reminders"))
             }
         }
-        .padding(.horizontal, 1)
+        .padding(.horizontal, notesTextInset)
         .padding(.vertical, 6 * panelScale)
         .clipped()
         .allowsHitTesting(false)

@@ -29,6 +29,9 @@ struct NotesTextView: NSViewRepresentable {
     var onOpenReminder: (String) -> Void
     var onTicks: ([NotesTaskTick]) -> Void
 
+    /// The text's own indent inside the view, which Day's inset accounts for.
+    static let lineFragmentPadding: CGFloat = 5
+
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -50,6 +53,7 @@ struct NotesTextView: NSViewRepresentable {
         textView.autoresizingMask = [.width]
         textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
         textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.lineFragmentPadding = Self.lineFragmentPadding
         textView.delegate = context.coordinator
         textView.onCommandReturn = { [weak coordinator = context.coordinator] in coordinator?.commandReturn() ?? false }
         textView.onSendLine = { [weak coordinator = context.coordinator] in coordinator?.commandReturn(sendsLine: true) ?? false }
