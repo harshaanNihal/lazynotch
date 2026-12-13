@@ -5,6 +5,8 @@ struct PanelHeaderButton: View {
 
     let sfSymbol: String
     let label: String
+    /// The tooltip; falls back to `label`.
+    var help: String? = nil
     var showsIndicator: Bool = false
     let action: () -> Void
     @Environment(\.panelScale) private var panelScale
@@ -31,6 +33,7 @@ struct PanelHeaderButton: View {
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(label)
+        .help(help ?? label)
         .onHover { hovering in
             isHovered = hovering
         }

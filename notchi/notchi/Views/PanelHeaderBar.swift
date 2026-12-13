@@ -21,12 +21,13 @@ struct PanelHeaderBar: View {
         HStack {
             HStack(spacing: 8 * panelScale) {
                 if showsBack {
-                    PanelHeaderButton(sfSymbol: "chevron.left", label: String(localized: "Back"), action: onBack)
+                    PanelHeaderButton(sfSymbol: "chevron.left", label: String(localized: "Back"), help: String(localized: "Back (⌘[)"), action: onBack)
                         .padding(.leading, 12 * panelScale)
                 } else {
                     PanelHeaderButton(
                         sfSymbol: isMuted ? "bell.slash" : "bell",
                         label: isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
+                        help: isMuted ? String(localized: "Unmute sounds") : String(localized: "Mute sounds"),
                         action: onMute
                     )
                     .padding(.leading, 12 * panelScale)
@@ -35,6 +36,7 @@ struct PanelHeaderBar: View {
                 PanelHeaderButton(
                     sfSymbol: isPinned ? "pin.fill" : "pin",
                     label: pinButtonLabel,
+                    help: isPinned ? String(localized: "Let the panel close") : String(localized: "Keep the panel open"),
                     action: onPin
                 )
             }
@@ -55,12 +57,12 @@ struct PanelHeaderBar: View {
     private var headerButtons: some View {
         HStack(spacing: 8 * panelScale) {
             if showsGear {
-                PanelHeaderButton(sfSymbol: "gearshape", label: String(localized: "Settings"), action: onGear)
+                PanelHeaderButton(sfSymbol: "gearshape", label: String(localized: "Settings"), help: String(localized: "Settings (⌘,)"), action: onGear)
             } else {
                 // The gear's slot stays reserved so Close doesn't move.
                 Color.clear.frame(width: PanelHeaderButton.baseSize * panelScale, height: PanelHeaderButton.baseSize * panelScale)
             }
-            PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), action: onClose)
+            PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), help: String(localized: "Close (Esc)"), action: onClose)
         }
         .padding(.trailing, 8)
     }
