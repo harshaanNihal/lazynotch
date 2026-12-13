@@ -45,6 +45,7 @@ struct PressableButtonStyle: ButtonStyle {
         @Environment(\.isFocused) private var isFocused
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.onBand) private var onBand
+        @Environment(\.buttonFocusRing) private var showsFocusRing
         @State private var isHovered = false
 
         var body: some View {
@@ -56,7 +57,7 @@ struct PressableButtonStyle: ButtonStyle {
                 .onHover { isHovered = $0 }
                 .overlay {
                     // A ring, not a bar, so circular buttons and cards read as focused too.
-                    if isFocused {
+                    if isFocused && showsFocusRing {
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .strokeBorder(onBand ? ThemeStore.shared.resolved.palette.bandInk : TerminalColors.primaryText, lineWidth: 2)
                     }
@@ -69,4 +70,6 @@ struct PressableButtonStyle: ButtonStyle {
 extension EnvironmentValues {
     /// True for controls drawn on the black band, where the panel's ink can be dark (Daylight).
     @Entry var onBand = false
+    /// Off inside a focusable group (the page tabs): `isFocused` is the group's focus, so every button would ring at once.
+    @Entry var buttonFocusRing = true
 }

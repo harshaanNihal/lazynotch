@@ -132,9 +132,10 @@ struct PanelPageTabs: View {
                 size: layout.tabSize
             )
             .fixedSize(horizontal: true, vertical: false)
+            // The underline already marks the page; a ring (system or button) would box the row or every tab.
+            .environment(\.buttonFocusRing, false)
             // Left/Right walk the row only while it has focus, so text fields keep their arrows.
             .focusable()
-            // The underline already marks the page; the system ring would box every tab.
             .focusEffectDisabled()
             .focused($tabRowFocused)
             .onKeyPress(.leftArrow) { moveSelection(by: -1) }
