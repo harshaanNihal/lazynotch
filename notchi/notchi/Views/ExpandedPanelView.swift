@@ -580,7 +580,11 @@ struct ExpandedPanelView: View {
                         hasMembers: hasMembers,
                         readHooklessAgentActivity: readHooklessAgentActivity,
                         jarNamespace: morphs ? jarNamespace : nil,
-                        onOpenSettings: { nav.openSettings(keepingSession: true) }
+                        // Both empty-state actions are about hooks: land on Providers, not the Settings root.
+                        onOpenSettings: {
+                            nav.openSettings(keepingSession: true)
+                            nav.setSettingsPath([.providers])
+                        }
                     )
                 }
 
