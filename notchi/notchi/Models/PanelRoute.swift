@@ -83,6 +83,14 @@ extension PanelRoute {
         }
     }
 
+    /// The music line stays on the overview; on a selected creature's detail it splits the creature from its card.
+    var showsMusicStrip: Bool {
+        switch self {
+        case .session, .hookless: false
+        default: true
+        }
+    }
+
     func showsBackButton(sessionCount: Int) -> Bool {
         switch self {
         case .settings, .usage, .hookless: true

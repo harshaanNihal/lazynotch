@@ -347,4 +347,10 @@ final class PanelDecisionsTests: XCTestCase {
         let waiting = Self.session("c", pending: true)
         XCTAssertEqual(ExpandedPanelView.leadSessionNeedingYou(calm + [waiting])?.rawSessionId, "c")
     }
+
+    func testMusicLineShowsOnOverviewOnly() {
+        XCTAssertTrue(PanelRoute.fleet.showsMusicStrip)
+        XCTAssertFalse(PanelRoute.session.showsMusicStrip)
+        XCTAssertFalse(PanelRoute.hookless(memberId: "h").showsMusicStrip)
+    }
 }
