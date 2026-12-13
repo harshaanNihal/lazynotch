@@ -323,6 +323,8 @@ struct SetupView: View {
             || (isDevinAvailable && devinEnabled)
     }
 
+    static func showsSecondaryAction(hasAnyAgent: Bool) -> Bool { hasAnyAgent }
+
     private var actionButtons: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             HStack(spacing: 12 * panelScale) {
@@ -346,12 +348,15 @@ struct SetupView: View {
                     .keyboardShortcut(.defaultAction)
                 }
 
-                PanelTextAction(
-                    title: isRerun ? "Close" : "Skip for now",
-                    role: .quiet,
-                    accessibilityLabel: isRerun ? String(localized: "Close setup") : String(localized: "Skip setup for now"),
-                    action: skipSetup
-                )
+                // With no agent found, "Continue" already does this, so a second button would be a duplicate.
+                if Self.showsSecondaryAction(hasAnyAgent: hasAnyAgent) {
+                    PanelTextAction(
+                        title: isRerun ? "Close" : "Skip for now",
+                        role: .quiet,
+                        accessibilityLabel: isRerun ? String(localized: "Close setup") : String(localized: "Skip setup for now"),
+                        action: skipSetup
+                    )
+                }
 
                 Spacer()
             }
