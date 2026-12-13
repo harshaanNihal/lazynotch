@@ -7,6 +7,8 @@ struct RollCallDots: View {
     let isShown: Bool
     /// +1 slides the dots right, -1 left: always outward, onto the black the ear grew, clear of the camera housing.
     let direction: CGFloat
+    /// How far the creature's art spreads past its square (`MascotView.spread`), so the dots clear a wide mascot.
+    var extraOffset: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -36,11 +38,11 @@ struct RollCallDots: View {
 
     /// How far the roll call's outer end sits from the creature's centre, so its ear can grow to hold it. Zero for nobody.
     @MainActor
-    static func reach(others: Int) -> CGFloat {
+    static func reach(others: Int, extraOffset: CGFloat = 0) -> CGFloat {
         guard others > 0 else { return 0 }
-        guard others > maxDots else { return firstOffset + pitch * CGFloat(others - 1) + dotSize / 2 }
+        guard others > maxDots else { return extraOffset + firstOffset + pitch * CGFloat(others - 1) + dotSize / 2 }
         let hidden = others - (maxDots - 1)
-        return overflowCentre(count: hidden) + overflowWidth(count: hidden) / 2
+        return extraOffset + overflowCentre(count: hidden) + overflowWidth(count: hidden) / 2
     }
 
     var body: some View {
@@ -52,7 +54,7 @@ struct RollCallDots: View {
             ForEach(Array(Self.ordered(moods).enumerated()), id: \.offset) { index, mood in
                 dot(mood, palette: palette)
                     .frame(width: Self.dotSize, height: Self.dotSize)
-                    .offset(x: slid(Self.firstOffset + Self.pitch * CGFloat(index), slides: slides))
+                    .offset(x: slid(extraOffset + Self.firstOffset + Self.pitch * CGFloat(index), slides: slides))
                     .opacity(isShown ? 1 : 0)
                     .animation(animation(slides: slides, index: index, motion: motion), value: isShown)
             }
@@ -62,7 +64,7 @@ struct RollCallDots: View {
                     .panelFont(size: Self.overflowSize, weight: .semibold) { $0.monospacedDigit() }
                     .foregroundStyle(palette.bandInkSecondary)
                     .fixedSize()
-                    .offset(x: slid(Self.overflowCentre(count: hidden), slides: slides))
+                    .offset(x: slid(extraOffset + Self.overflowCentre(count: hidden), slides: slides))
                     .opacity(isShown ? 1 : 0)
                     .animation(animation(slides: slides, index: Self.maxDots - 1, motion: motion), value: isShown)
             }

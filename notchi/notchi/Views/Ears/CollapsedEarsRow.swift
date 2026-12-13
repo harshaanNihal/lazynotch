@@ -254,7 +254,8 @@ struct CollapsedEarsRow: View {
                     RollCallDots(
                         moods: ears.rollCallMoods,
                         isShown: ears.rollCallShown > 0,
-                        direction: side == .right ? 1 : -1
+                        direction: side == .right ? 1 : -1,
+                        extraOffset: MascotSettings.shared.earSpread(provider: content.provider, size: 15)
                     )
                 }
             }

@@ -191,4 +191,15 @@ final class MascotTests: XCTestCase {
         settings.setEnabled(false)
         XCTAssertEqual(settings.choice(for: .claude), .theme)
     }
+
+    func testWideArtSpreadsPastItsSquareAndTheRollCallClearsIt() {
+        // Claude's art fills its 64pt frame: 12pt a side at size 15, so 4.5pt past the 7.5pt square.
+        XCTAssertEqual(MascotView.spread(kind: .claude, size: 15), 4.5, accuracy: 0.01)
+        XCTAssertEqual(MascotView.spread(kind: .bot, size: 15), 0)
+        XCTAssertGreaterThan(MascotView.spread(kind: .ferris, size: 15), 4)
+        for kind in MascotKind.allCases { XCTAssertGreaterThanOrEqual(MascotView.spread(kind: kind, size: 15), 0) }
+        let spread = MascotView.spread(kind: .claude, size: 15)
+        XCTAssertEqual(RollCallDots.reach(others: 2, extraOffset: spread), RollCallDots.reach(others: 2) + spread)
+        XCTAssertEqual(RollCallDots.reach(others: 0, extraOffset: spread), 0)
+    }
 }

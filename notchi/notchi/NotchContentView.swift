@@ -332,7 +332,9 @@ struct NotchContentView: View {
         return EarLayout.labelGrowth(
             count: side == ears.countSide ? ears.needsYouCount : nil,
             percent: slot == .ring || slot == .agenda ? ring.percent : nil,
-            dotsReach: side == ears.rollCallSide ? RollCallDots.reach(others: ears.rollCallShown) : 0,
+            dotsReach: side == ears.rollCallSide
+                ? RollCallDots.reach(others: ears.rollCallShown, extraOffset: MascotSettings.shared.earSpread(provider: (side == .left ? ears.left : ears.right)?.provider, size: 15))
+                : 0,
             sideWidth: sideWidth, closedTop: cornerRadiusInsets.closed.top, closedBottom: cornerRadiusInsets.closed.bottom,
             spriteOffset: 15, ringOffset: sideWidth / 4 + cornerRadiusInsets.closed.top,
             ringHalf: ring.content.map { UsageRingView.outerRadius(for: $0, percentLabelOutside: true) } ?? 9
