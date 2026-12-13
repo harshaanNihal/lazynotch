@@ -17,6 +17,8 @@ struct EdgeGlowSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
 
+    private var childInset: CGFloat { SettingsRowView<EmptyView>.titleInset(panelScale: panelScale) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             SettingsToggleRow(icon: "rays", title: "Edge glow", isOn: enabled, action: {
@@ -29,24 +31,32 @@ struct EdgeGlowSettingsView: View {
                     onNeedsYou.toggle()
                     if onNeedsYou { schedulePreview(.needsYou) }
                 })
+                .padding(.leading, childInset)
                 SettingsToggleRow(icon: "checkmark.circle", title: "When an agent finishes", isOn: onFinished, action: {
                     onFinished.toggle()
                     if onFinished { schedulePreview(.done) }
                 })
+                .padding(.leading, childInset)
                 SettingsToggleRow(icon: "exclamationmark.triangle", title: "When an agent fails", isOn: onFailed, action: {
                     onFailed.toggle()
                     if onFailed { schedulePreview(.failed) }
                 })
+                .padding(.leading, childInset)
                 SettingsToggleRow(icon: "speaker.slash", title: "Only when sounds are muted", isOn: onlyWhenMuted, action: { onlyWhenMuted.toggle() })
+                    .padding(.leading, childInset)
 
                 areaPicker
                 presetGrid
                 SettingsChoiceRow("Intensity", icon: "sun.max", $intensity, name: \.label)
+                    .padding(.leading, childInset)
                 SettingsChoiceRow("Thickness", icon: "lineweight", $thickness, name: \.label)
+                    .padding(.leading, childInset)
                 SettingsChoiceRow("Duration", icon: "timer", $duration, name: \.label)
+                    .padding(.leading, childInset)
                 SettingsChoiceRow(title: "Screens", icon: "display.2", selection: $allScreens, options: [false, true]) {
                     $0 ? String(localized: "All screens") : String(localized: "Notch screen")
                 }
+                .padding(.leading, childInset)
                 previewRow
             }
         }
