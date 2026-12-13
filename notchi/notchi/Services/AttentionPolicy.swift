@@ -33,7 +33,7 @@ struct AttentionDecision: Equatable {
 }
 
 /// A finish whose glow and ear were skipped while fullscreen hid the notch.
-struct HeldFinish: Equatable {
+struct FullscreenHeldFinish: Equatable {
     var sessionKey: ProviderSessionKey
     var failed: Bool
     var turnEndedAt: Date?
@@ -103,13 +103,13 @@ enum AttentionPolicy {
     }
 
     /// Adds a finish to the held list. Only the latest per session is kept.
-    static func holding(_ held: [HeldFinish], adding finish: HeldFinish) -> [HeldFinish] {
+    static func holding(_ held: [FullscreenHeldFinish], adding finish: FullscreenHeldFinish) -> [FullscreenHeldFinish] {
         held.filter { $0.sessionKey != finish.sessionKey } + [finish]
     }
 
     /// The held finishes worth replaying once fullscreen ends: the session is still finished (or failed) from the same
     /// turn. A session that started another turn, is waiting, or is gone has moved on.
-    static func replays(_ held: [HeldFinish], state: (ProviderSessionKey) -> HeldSessionState?) -> [HeldFinish] {
+    static func replays(_ held: [FullscreenHeldFinish], state: (ProviderSessionKey) -> HeldSessionState?) -> [FullscreenHeldFinish] {
         held.filter { finish in
             guard let now = state(finish.sessionKey) else { return false }
             return now.isFinished && now.turnEndedAt == finish.turnEndedAt
@@ -137,7 +137,7 @@ enum AttentionDelivery {
     }
 
     /// Finishes held while fullscreen hid the notch, newest per session.
-    private(set) static var held: [HeldFinish] = []
+    private(set) static var held: [FullscreenHeldFinish] = []
     private static var watching = false
 
     /// Fullscreen ended: replay what is still worth a glow and ear. Opening the panel counts as seeing them, so it drops the list.
@@ -171,7 +171,7 @@ enum AttentionDelivery {
         let name = store.shortLabel(for: session)
 
         if decision.holdForFullscreen, case .finished(let failed, _) = moment {
-            held = AttentionPolicy.holding(held, adding: HeldFinish(sessionKey: session.sessionKey, failed: failed, turnEndedAt: session.lastTurnEndedAt))
+            held = AttentionPolicy.holding(held, adding: FullscreenHeldFinish(sessionKey: session.sessionKey, failed: failed, turnEndedAt: session.lastTurnEndedAt))
             watchFullscreen()
         }
         if let status = decision.glow { EdgeGlowController.shared.fire(status, session: session) }
