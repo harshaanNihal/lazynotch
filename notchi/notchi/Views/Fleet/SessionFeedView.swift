@@ -279,7 +279,7 @@ private struct SessionFeedHeader: View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             kicker
             Text(sessionStore.displaySessionLabel(for: session))
-                .panelHeadline()
+                .panelSessionTitle()
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .accessibilityAddTraits(.isHeader)

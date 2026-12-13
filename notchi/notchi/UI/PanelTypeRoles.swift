@@ -3,11 +3,12 @@ import SwiftUI
 /// Direction B ("Masthead") type roles. Sizes are base sizes; `PanelTypography.fontScale` scales them.
 /// `design == nil` means "follow the theme pack" (its design or custom family), like `panelFont`.
 enum PanelTypeRole: CaseIterable {
-    case headline, kicker, machine, figureHero, figureStat
+    case headline, sessionTitle, kicker, machine, figureHero, figureStat
 
     var size: CGFloat {
         switch self {
         case .headline: 20
+        case .sessionTitle: 16
         case .kicker: 10
         case .machine: 12
         case .figureHero: 34
@@ -17,7 +18,7 @@ enum PanelTypeRole: CaseIterable {
 
     var weight: Font.Weight {
         switch self {
-        case .headline, .kicker, .figureHero, .figureStat: .semibold
+        case .headline, .sessionTitle, .kicker, .figureHero, .figureStat: .semibold
         case .machine: .regular
         }
     }
@@ -26,7 +27,7 @@ enum PanelTypeRole: CaseIterable {
     /// The one exception is a pack whose typography says its headlines follow it (Lab, Neo Mirai).
     var design: Font.Design? {
         switch self {
-        case .headline, .figureHero, .figureStat: .serif
+        case .headline, .sessionTitle, .figureHero, .figureStat: .serif
         case .kicker: nil
         case .machine: .monospaced
         }
@@ -39,6 +40,9 @@ enum PanelTypeRole: CaseIterable {
 extension View {
     /// New York semibold 20 (the pack's own face in Lab and Neo Mirai): page and section headlines only.
     func panelHeadline(isNeedsYou: Bool = false) -> some View { modifier(PanelTypeModifier(role: .headline, isNeedsYou: isNeedsYou)) }
+
+    /// New York semibold 16: the open session's name, a step under the page headline. Follows the pack like the headline.
+    func panelSessionTitle() -> some View { modifier(PanelTypeModifier(role: .sessionTitle, isNeedsYou: false)) }
 
     /// Rounded semibold 10, uppercase, tracked. Mist Ink, or needs-you amber when `isNeedsYou`.
     func panelKicker(isNeedsYou: Bool = false) -> some View {
@@ -70,12 +74,12 @@ struct PanelTypeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let size = role.size * PanelTypography.fontScale(panelScale: panelScale)
-        let followsPack = role == .headline && ThemeStore.shared.resolved.typography.headlineFollowsPack
+        let followsPack = (role == .headline || role == .sessionTitle) && ThemeStore.shared.resolved.typography.headlineFollowsPack
         let base = content
             .font(PanelTypography.font(size: size, weight: role.weight, design: followsPack ? nil : role.design))
             .tracking(role.tracking * size)
         switch role {
-        case .headline:
+        case .headline, .sessionTitle:
             return AnyView(
                 base.monospacedDigit()
                     .foregroundStyle(isNeedsYou ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.ink)
