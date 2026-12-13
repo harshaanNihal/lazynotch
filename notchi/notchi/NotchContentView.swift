@@ -84,6 +84,12 @@ struct NotchContentView: View {
             : 0
     }
 
+    /// A line along the closed band's bottom edge (music, Focus or usage) needs black below the hardware notch to be seen.
+    private var bandRim: CGFloat {
+        guard !isExpanded, !isIsland, showsUsageLine || shownIsland != nil else { return 0 }
+        return IslandProgressLine.rim(scale: ScreenSelector.shared.selectedScreen?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
+    }
+
     private var collapsedHoverBottomInset: CGFloat {
         !isExpanded && panelManager.isCollapsedHovered
             ? NotchPanelManager.collapsedHoverBottomInset
@@ -394,7 +400,8 @@ struct NotchContentView: View {
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowthRight
         )
-        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : collapsedHoverBottomInset))
+        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : max(collapsedHoverBottomInset, bandRim)))
+        .onChange(of: bandRim, initial: true) { _, rim in panelManager.setClosedRim(rim) }
         .background {
             ZStack(alignment: .top) {
                 ThemeStore.shared.resolved.palette.bandBlack
