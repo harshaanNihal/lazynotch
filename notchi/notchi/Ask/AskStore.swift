@@ -75,6 +75,13 @@ final class AskStore {
         return nil
     }
 
+    /// True only when a Claude run failed. A `>` command that fails (Reminders denied, a URL that won't open) has
+    /// nothing to do with Claude, so the page shows that command's own message without Claude's headline.
+    var isClaudeFailure: Bool { failedRequestText != nil }
+
+    /// Opens a URL for `> open` and says whether it opened. Swapped out in tests.
+    @ObservationIgnored var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+
     func retry() {
         guard case .failed = phase, let lastRequest else { return }
         start(lastRequest.request, asking: lastRequest.asking, typed: lastRequest.typed)
@@ -273,7 +280,10 @@ final class AskStore {
             FocusTimer.shared.start(.focus, duration: TimeInterval(minutes * 60))
             note = String(localized: "Focus started · \(Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow)))")
         case .open(let url):
-            NSWorkspace.shared.open(url)
+            guard openURL(url) else {
+                phase = .failed(String(localized: "Couldn't open \(url.host ?? url.absoluteString)."))
+                return
+            }
             note = String(localized: "Opening \(url.host ?? url.absoluteString)")
         }
         instruction = ""

@@ -121,3 +121,28 @@ final class AskChatTests: XCTestCase {
         XCTAssertNil(RewriteCommand("> open x-apple.systempreferences://foo"))
     }
 }
+
+@MainActor
+final class AskCommandFailureTests: XCTestCase {
+    func testAFailedOpenIsReportedAndIsNotAClaudeFailure() {
+        let store = AskStore(runner: { _ in "" })
+        store.openURL = { _ in false }
+        store.instruction = "> open https://example.com"
+        store.runCustom()
+        guard case .failed(let message) = store.phase else { return XCTFail("expected a failure, got \(store.phase)") }
+        XCTAssertTrue(message.contains("example.com"))
+        XCTAssertFalse(store.isClaudeFailure)
+        XCTAssertNil(store.commandNote)
+    }
+
+    func testASuccessfulOpenConfirmsAndLeavesNoFailure() {
+        let store = AskStore(runner: { _ in "" })
+        var opened: URL?
+        store.openURL = { opened = $0; return true }
+        store.instruction = "> open https://example.com"
+        store.runCustom()
+        XCTAssertEqual(opened?.host, "example.com")
+        XCTAssertEqual(store.phase, .idle)
+        XCTAssertNotNil(store.commandNote)
+    }
+}

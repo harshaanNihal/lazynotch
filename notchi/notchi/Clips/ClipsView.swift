@@ -51,7 +51,7 @@ struct ClipsView: View {
                     Text("Click to copy · drag onto an agent or into a terminal")
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.secondaryText)
-                        .padding(.horizontal, 10 * panelScale)
+                        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
                 }
                 ScrollView(showsIndicators: false) {
                     Group {
@@ -61,12 +61,13 @@ struct ClipsView: View {
                                 alignment: .leading,
                                 spacing: 12 * panelScale
                             ) { clipRows }
-                            .padding(.horizontal, 10 * panelScale)
+                            .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
                         } else {
                             LazyVStack(alignment: .leading, spacing: 0) { clipRows }
                         }
                     }
-                    .padding(.bottom, 4 * panelScale)
+                    // Clears the fade below, so the last row can be scrolled out of it.
+                    .padding(.bottom, 16 * panelScale)
                 }
                 // The last row dissolves at the scroll edge instead of being sliced flat.
                 .mask(
@@ -108,11 +109,12 @@ struct ClipsView: View {
                 clipTiles(group.clips)
             } header: {
                 if !Calendar.current.isDateInToday(group.day) {
-                    PanelKickerLine(
-                        head: group.day.formatted(.dateTime.weekday(.wide)),
-                        detail: " · " + group.day.formatted(.dateTime.day().month(.abbreviated))
-                    )
-                    .padding(.horizontal, 10 * panelScale)
+                    // The grid already insets its content, so only the list's header carries the edge itself.
+                    Text(verbatim: group.day.formatted(.dateTime.weekday(.wide)) + " · " + group.day.formatted(.dateTime.day().month(.abbreviated)))
+                        .panelKicker()
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .lineLimit(1)
+                        .padding(.horizontal, layout == .list ? PanelMetrics.auxPageEdge(panelScale: panelScale) : 0)
                     .padding(.top, 4 * panelScale)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -181,19 +183,30 @@ struct ClipsView: View {
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
     }
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
-            Text("Take one with ⇧⌘4 and it shows up here.")
-                .foregroundColor(TerminalColors.primaryText)
-            Text("Then drag it onto an agent on the Fleet tab, or into a terminal, to hand it over.")
-                .foregroundColor(TerminalColors.secondaryText)
+            if let problem = store.folderProblem, let folder = store.watchedFolder {
+                Text(problem == .missing
+                    ? String(localized: "The screenshot folder \(folder.lastPathComponent) doesn't exist.")
+                    : String(localized: "Notchfly can't read the screenshot folder \(folder.lastPathComponent)."))
+                    .foregroundColor(TerminalColors.primaryText)
+                Text(problem == .missing
+                    ? String(localized: "Pick another folder in the Screenshot app's Options, or create this one.")
+                    : String(localized: "Allow access in System Settings › Privacy & Security › Files & Folders."))
+                    .foregroundColor(TerminalColors.secondaryText)
+            } else {
+                Text("Take one with ⇧⌘4 and it shows up here.")
+                    .foregroundColor(TerminalColors.primaryText)
+                Text("Then drag it onto an agent on the Fleet tab, or into a terminal, to hand it over.")
+                    .foregroundColor(TerminalColors.secondaryText)
+            }
         }
         .panelFont(size: 12)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
     }
 }
 
@@ -349,7 +362,7 @@ private struct ClipRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 8 * panelScale)
-        .padding(.horizontal, 10 * panelScale)
+        .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
     }
 
     /// Three to a row: the picture and its time; the actions take the time's line while the tile is active.
@@ -467,9 +480,17 @@ private struct ClipRow: View {
     }
 
     private func copyFile() {
+        // The capture can be moved or deleted while its row is still on the page.
+        guard FileManager.default.fileExists(atPath: clip.url.path) else {
+            showCopiedFeedback(String(localized: "File not found"))
+            return
+        }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.writeObjects([clip.url as NSURL])
+        guard pasteboard.writeObjects([clip.url as NSURL]) else {
+            showCopiedFeedback(String(localized: "Couldn't copy"))
+            return
+        }
         hasUsedClips = true
         showCopiedFeedback()
     }
@@ -482,11 +503,12 @@ private struct ClipRow: View {
     }
 
     private func send(to member: FlockMember) {
-        let message = ScreenHandoff.give(clip.url, to: member)
-            ? String(localized: "Sent to \(member.title)")
-            : String(localized: "Couldn't send")
-        AccessibilityNotification.Announcement(message).post()
-        showCopiedFeedback(message)
+        Task { @MainActor in
+            let sent = await ScreenHandoff.give(clip.url, to: member)
+            let message = sent ? String(localized: "Sent to \(member.title)") : String(localized: "Couldn't send")
+            AccessibilityNotification.Announcement(message).post()
+            showCopiedFeedback(message)
+        }
     }
 
     private func showCopiedFeedback(_ message: String = String(localized: "Copied")) {
@@ -547,5 +569,13 @@ private struct ClipFrameAnchor: NSViewRepresentable {
                 controller?.registerFrameView(self, for: registeredURL)
             }
         }
+    }
+}
+
+extension PanelMetrics {
+    /// The 12pt `auxPageContent` inset already sits outside a page, so a page that pads itself by this much
+    /// lines its left edge up with the tab labels at the shared `contentInset`.
+    static func auxPageEdge(panelScale: CGFloat) -> CGFloat {
+        contentInset(panelScale: panelScale) - 12
     }
 }

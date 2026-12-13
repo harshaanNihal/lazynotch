@@ -53,3 +53,11 @@ final class DispatchTests: XCTestCase {
         XCTAssertNil(HerdrService.rootPaneId(fromTabCreate: Data("{}".utf8)))
     }
 }
+
+final class DispatchWorktreeFailureTests: XCTestCase {
+    func testAFailedLaunchNamesTheWorktreeItLeftBehind() {
+        let tree = URL(fileURLWithPath: "/tmp/repo-wt/fix-bug")
+        XCTAssertTrue(DispatchStore.failureMessage("tmux isn't running.", leftWorktree: tree).contains("/tmp/repo-wt/fix-bug"))
+        XCTAssertEqual(DispatchStore.failureMessage("tmux isn't running.", leftWorktree: nil), "tmux isn't running.")
+    }
+}

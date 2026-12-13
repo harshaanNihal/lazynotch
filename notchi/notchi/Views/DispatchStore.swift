@@ -223,6 +223,8 @@ final class DispatchStore {
         progress = LaunchProgress(usesWorktree: shouldCreateWorktree)
         let startedAt = Date()
         Task {
+            // Set once the worktree exists, so a launch that fails after it can name the folder left behind.
+            var createdWorktree: URL?
             do {
                 let targetDirectory = try await Task.detached { () -> URL in
                     if shouldCreateWorktree {
@@ -234,6 +236,7 @@ final class DispatchStore {
                     }
                     return directory
                 }.value
+                if shouldCreateWorktree { createdWorktree = targetDirectory }
                 progress?.advance(to: .tab)
                 try await Task.detached { [weak self] in
                     try await backend.launch(task: text, directory: targetDirectory, account: account) { step in
@@ -247,10 +250,17 @@ final class DispatchStore {
                 if clearsDraft, trimmedTask == text { task = "" }
                 finish(backend.startedNote, isError: false)
             } catch {
-                progress?.fail(error.localizedDescription)
-                finish(error.localizedDescription, isError: true)
+                let message = Self.failureMessage(error.localizedDescription, leftWorktree: createdWorktree)
+                progress?.fail(message)
+                finish(message, isError: true)
             }
         }
+    }
+
+    /// A failed launch leaves its worktree on disk; the message names it so the user can reuse or remove it. It isn't deleted for them.
+    nonisolated static func failureMessage(_ base: String, leftWorktree: URL?) -> String {
+        guard let leftWorktree else { return base }
+        return base + " " + String(localized: "The worktree was left at \(leftWorktree.path).")
     }
 
     private func finish(_ message: String, isError: Bool) {

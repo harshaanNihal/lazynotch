@@ -23,6 +23,26 @@ final class ClipStore {
 
     private(set) var clips: [Clip] = []
     private(set) var hasUnseen = false
+    /// The folder the page watches, set once `start()` has resolved it.
+    private(set) var watchedFolder: URL?
+    /// Why the watched folder can't be listed, so the empty page says so instead of telling the user to take a screenshot.
+    private(set) var folderProblem: FolderProblem?
+
+    enum FolderProblem: Equatable, Sendable {
+        case missing
+        case unreadable
+    }
+
+    /// Whether the folder can be listed. `list` stands in for the file system in tests; it throws when the folder can't be read.
+    nonisolated static func folderProblem(
+        for folder: URL,
+        exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) },
+        list: (String) throws -> Void = { _ = try FileManager.default.contentsOfDirectory(atPath: $0) }
+    ) -> FolderProblem? {
+        guard exists(folder.path) else { return .missing }
+        do { try list(folder.path) } catch { return .unreadable }
+        return nil
+    }
 
     @ObservationIgnored var isPageVisible = false
     @ObservationIgnored private var hidden: Set<URL> = []
@@ -90,6 +110,9 @@ final class ClipStore {
         }
         #endif
 
+        watchedFolder = folder
+        folderProblem = Self.folderProblem(for: folder)
+
         let metadataQuery = NSMetadataQuery()
         metadataQuery.predicate = NSPredicate(format: "kMDItemIsScreenCapture == 1")
         metadataQuery.sortDescriptors = [NSSortDescriptor(key: kMDItemFSCreationDate as String, ascending: false)]
@@ -131,6 +154,8 @@ final class ClipStore {
         }
         observerTokens.removeAll()
         clips = []
+        watchedFolder = nil
+        folderProblem = nil
         hidden.removeAll()
         knownURLs.removeAll()
         hasCompletedInitialGather = false

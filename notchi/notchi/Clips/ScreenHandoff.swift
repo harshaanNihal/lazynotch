@@ -33,10 +33,20 @@ enum ScreenHandoff {
         return roster.makeFlockMembers(collisions: roster.activeCollisions).filter { target(for: $0) != nil }
     }
 
-    static func give(_ url: URL, to member: FlockMember) -> Bool {
-        guard url.isFileURL, let target = target(for: member) else { return false }
-        TerminalBackends.reply(to: target, text: url.path)
-        return true
+    /// Types the path into the creature's prompt and says whether the terminal took it. "Sent" is only true after the send ran.
+    @MainActor
+    static func give(_ url: URL, to member: FlockMember) async -> Bool {
+        await give(url, via: target(for: member))
+    }
+
+    /// The send itself, with the sender passed in so a test can stand in for the terminal.
+    static func give(
+        _ url: URL,
+        via target: TerminalTarget?,
+        send: (TerminalTarget, String) async -> Bool = { await TerminalBackends.send(to: $0, text: $1) }
+    ) async -> Bool {
+        guard url.isFileURL, let target else { return false }
+        return await send(target, url.path)
     }
 }
 
@@ -53,9 +63,12 @@ struct ScreenDropTarget: ViewModifier {
         content
             .offset(y: isHopping ? -7 * panelScale : 0)
             .dropDestination(for: URL.self) { urls, _ in
-                guard let url = urls.first, ScreenHandoff.give(url, to: member) else { return false }
+                guard let url = urls.first, url.isFileURL, ScreenHandoff.target(for: member) != nil else { return false }
                 targetId = nil
-                hop()
+                // The creature only hops once the terminal has taken the path.
+                Task { @MainActor in
+                    if await ScreenHandoff.give(url, to: member) { hop() }
+                }
                 return true
             } isTargeted: { isOver in
                 if isOver, ScreenHandoff.target(for: member) != nil {
