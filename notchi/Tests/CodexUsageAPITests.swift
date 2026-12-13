@@ -411,7 +411,7 @@ final class CodexUsageAPITests: XCTestCase {
         XCTAssertEqual(CodexUsageAPI.authRead(from: Data(#"{"tokens":"#.utf8)), .unavailable)
         XCTAssertEqual(CodexUsageAPI.authRead(from: Data(#"{"tokens":{}}"#.utf8)), .unavailable)
         XCTAssertEqual(CodexUsageAPI.authRead(from: Data(#"{"tokens":null}"#.utf8)), .signedOut)
-        XCTAssertEqual(CodexUsageAPI.authRead(from: Data(#"{"auth_mode":"apikey"}"#.utf8)), .signedOut)
+        XCTAssertEqual(CodexUsageAPI.authRead(from: Data(#"{"auth_mode":"apikey"}"#.utf8)), .apiKey)
         XCTAssertEqual(CodexUsageAPI.authRead(from: Data(#"{"tokens":{"access_token":"new","account_id":"account"}}"#.utf8)),
                        .authenticated(CodexAPIAuth(accessToken: "new", accountId: "account")))
     }

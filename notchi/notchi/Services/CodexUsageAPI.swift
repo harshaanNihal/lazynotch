@@ -29,6 +29,8 @@ nonisolated struct CodexAPIAuth: Sendable, Equatable {
 nonisolated enum CodexAuthRead: Sendable, Equatable {
     case authenticated(CodexAPIAuth)
     case signedOut
+    /// API-key mode: there is no ChatGPT quota to show, and nothing to sign in to.
+    case apiKey
     case unavailable
 }
 
@@ -59,7 +61,7 @@ nonisolated enum CodexUsageAPI {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return .unavailable
         }
-        if root["auth_mode"] as? String == "apikey" { return .signedOut }
+        if root["auth_mode"] as? String == "apikey" { return .apiKey }
         if root["tokens"] is NSNull { return .signedOut }
         guard let auth = CodexAPIAuth.load(from: data),
               let accountId = auth.accountId, !accountId.isEmpty else { return .unavailable }

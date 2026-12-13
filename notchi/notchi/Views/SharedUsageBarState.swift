@@ -308,11 +308,12 @@ extension ExpandedPanelView {
         usages: [AgentProvider: any ProviderUsage]
     ) -> SharedUsageBarState {
         let preferredIsEnabled = usages[preferred.provider]?.isEnabled ?? false
-        let preferredIsSilentlyEmpty = preferred.usage == nil
-            && !preferred.isLoading
-            && preferred.error == nil
-            && preferred.statusMessage == nil
-            && preferred.recoveryAction == .none
+        let hasNoFigures = preferred.usage == nil && !preferred.isLoading
+        let isQuiet = preferred.error == nil && preferred.statusMessage == nil && preferred.recoveryAction == .none
+        // Codex and Devin errors with no figures behind them give way to a provider that has data;
+        // Claude's own error and recovery states stay put.
+        let hasOnlyAnError = preferred.provider != .claude && preferred.error != nil
+        let preferredIsSilentlyEmpty = hasNoFigures && (isQuiet || hasOnlyAnError)
         return preferredIsEnabled && preferredIsSilentlyEmpty && fallback.usage != nil ? fallback : preferred
     }
 }
