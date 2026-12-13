@@ -183,8 +183,6 @@ final class EdgeGlowController {
         panels = []
     }
 
-    /// Only the screen the open panel is on keeps the light on its edge; every other screen still shows a closed notch.
-    nonisolated static func keepsOnEdge(panelIsOpen: Bool, isPanelScreen: Bool) -> Bool { panelIsOpen && isPanelScreen }
 
     private func makePanel(on screen: NSScreen, look: EdgeGlowLook, elapsed: TimeInterval) -> NSPanel? {
         let frame = screen.frame
@@ -195,13 +193,10 @@ final class EdgeGlowController {
         let visible = Self.visibleNotch(on: screen, physical: physicalNotch)
         let notch = visible?.rect.size ?? physicalNotch
         let areas = look.settings.areas.resolved(hasNotch: screen.hasNotch && realOutline != nil)
-        // The hardware notch hides every pixel inside its cutout, so the light is traced just outside it. The open panel
-        // already draws below the notch, with its whole outline visible, and stays on its edge.
-        let panelScreen = ScreenSelector.shared.selectedScreen ?? NSScreen.main
-        let outset = Self.keepsOnEdge(panelIsOpen: NotchPanelManager.shared.presentation == .full, isPanelScreen: screen == panelScreen)
-            ? 0 : EdgeGlowGeometry.outset(thickness: look.settings.thickness.scale)
+        // The light runs on the notch's exact edge. Round the drawn band (closed, island or open), its inner half is masked
+        // off so it falls outward only; round the bare hardware notch, the cutout itself hides that half.
         let runs = EdgeGlowArea.ordered.filter(areas.contains).compactMap { area in
-            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: visible?.rect, closedShape: visible?.shape ?? Self.closedShape, outset: outset).map { (area, $0) }
+            EdgeGlowGeometry.halves(area, outline: outline, size: frame.size, barHeight: physicalNotch.height, closedNotch: visible?.rect, closedShape: visible?.shape ?? Self.closedShape).map { (area, $0) }
         }
         guard !runs.isEmpty else { return nil }
 
@@ -228,6 +223,13 @@ final class EdgeGlowController {
         let glow = CALayer()
         glow.frame = bounds
         glow.opacity = 0
+        if let visible {
+            let mask = CAShapeLayer()
+            mask.frame = bounds
+            mask.path = EdgeGlowGeometry.outsideBand(visible.rect, shape: visible.shape, bounds: bounds)
+            mask.fillRule = .evenOdd
+            glow.mask = mask
+        }
         // Layer time flows to every sublayer, mask and animation, so one offset resumes the whole burst part-way through.
         if elapsed > 0 { glow.timeOffset = elapsed }
         for (area, halves) in runs {
@@ -507,59 +509,36 @@ struct EdgeGlowPainter {
 }
 
 enum EdgeGlowGeometry {
+    /// `bounds` minus the band `shape` draws in `rect` (screen-local, y up); fill it even-odd to keep the light off the black.
+    static func outsideBand(_ rect: CGRect, shape: some Shape, bounds: CGRect) -> CGPath {
+        let local = shape.path(in: CGRect(origin: .zero, size: rect.size)).cgPath
+        let flip = CGAffineTransform(translationX: rect.minX, y: rect.maxY).scaledBy(x: 1, y: -1)
+        let path = CGMutablePath()
+        path.addRect(bounds)
+        path.addPath(local, transform: flip)
+        return path
+    }
+
     /// How far the notch's light runs along the top edge past the notch, before its mask fades it out.
     static let notchReach: CGFloat = 48
 
     /// The area as two runs that leave the notch (or the top centre) in opposite directions, in screen-local
     /// points with y up. Both start at the same point, so a pour and the travelling colour mirror each other.
-    /// How far the notch's light moves outward from the outline it traces: half the nominal stroke (7 pt for a Thin glow),
-    /// so the whole stroke lies outside the hardware cutout instead of half of it being hidden inside.
-    static func outset(thickness: CGFloat) -> CGFloat { 3.5 * thickness }
-
-    /// Where the outset fades back to nothing, measured down from the top edge: the notch's top corners flare into the
-    /// screen edge, so the light has to stay on the edge there instead of leaving it.
-    static let outsetTaper: CGFloat = 8
-
-    /// `run` pushed `distance` away from `centre` along its own normals, fading out within `outsetTaper` of `top`.
-    /// Long segments are split first so a straight edge moves as one piece.
-    static func outset(_ run: [CGPoint], by distance: CGFloat, about centre: CGPoint, top: CGFloat) -> [CGPoint] {
-        guard distance > 0, run.count > 1 else { return run }
-        var dense = [run[0]]
-        for (a, b) in zip(run, run.dropFirst()) {
-            let steps = max(1, Int((hypot(b.x - a.x, b.y - a.y) / 4).rounded(.up)))
-            for step in 1...steps {
-                let t = CGFloat(step) / CGFloat(steps)
-                dense.append(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
-            }
-        }
-        return dense.indices.map { index in
-            let p = dense[index]
-            let before = dense[max(0, index - 1)], after = dense[min(dense.count - 1, index + 1)]
-            let (tx, ty) = (after.x - before.x, after.y - before.y)
-            let length = hypot(tx, ty)
-            guard length > 0 else { return p }
-            var normal = CGPoint(x: -ty / length, y: tx / length)
-            if normal.x * (p.x - centre.x) + normal.y * (p.y - centre.y) < 0 { normal = CGPoint(x: -normal.x, y: -normal.y) }
-            let fade = min(1, max(0, (top - p.y) / outsetTaper))
-            return CGPoint(x: p.x + normal.x * distance * fade, y: p.y + normal.y * distance * fade)
-        }
-    }
-
-    static func halves(_ area: EdgeGlowArea, outline: NSBezierPath, size: CGSize, barHeight: CGFloat, closedNotch: CGRect? = nil, closedShape: AnyShape = AnyShape(NotchShape()), outset distance: CGFloat = 0) -> [[CGPoint]]? {
+    static func halves(_ area: EdgeGlowArea, outline: NSBezierPath, size: CGSize, barHeight: CGFloat, closedNotch: CGRect? = nil, closedShape: AnyShape = AnyShape(NotchShape())) -> [[CGPoint]]? {
         if area == .topBar {
             let y = size.height - barHeight
             let start = CGPoint(x: size.width / 2, y: y)
             return [[start, CGPoint(x: size.width, y: y)], [start, CGPoint(x: 0, y: y)]]
         }
-        if area == .notch, let closedNotch { return closedShapeHalves(closedNotch, shape: closedShape, outset: distance) }
+        if area == .notch, let closedNotch { return closedShapeHalves(closedNotch, shape: closedShape) }
         guard let ring = ringHalves(outline: outline, midX: size.width / 2) else { return nil }
         guard area == .notch else { return ring }
         let top = outline.bounds.maxY
         let centre = CGPoint(x: size.width / 2, y: top - barHeight / 2)
         return ring.map { half in
             guard let rise = half.firstIndex(where: { $0.y >= top - 0.5 }) else { return half }
-            // The notch's own outline moves out of the cutout; the run along the menu bar after it stays on the edge.
-            let around = outset(Array(half[...rise]), by: distance, about: centre, top: top)
+            // On the hardware outline: the cutout hides the inner half of the light, the outer half shows flush on its edge.
+            let around = Array(half[...rise])
             let end = around.last ?? half[rise]
             let direction: CGFloat = end.x >= centre.x ? 1 : -1
             return truncate(around + [CGPoint(x: end.x + direction * notchReach, y: end.y)], to: length(around) + notchReach)
@@ -568,7 +547,7 @@ enum EdgeGlowGeometry {
 
     /// The closed band's own outline (the shape it draws in `rect`) as two runs from the middle of its lower edge, round
     /// each bottom corner, up the side, then out along the top edge by `notchReach`.
-    static func closedShapeHalves(_ rect: CGRect, shape: some Shape, outset distance: CGFloat = 0) -> [[CGPoint]] {
+    static func closedShapeHalves(_ rect: CGRect, shape: some Shape) -> [[CGPoint]] {
         var outline: [CGPoint] = []
         var current = CGPoint.zero
         shape.path(in: CGRect(origin: .zero, size: rect.size)).cgPath.applyWithBlock { ptr in
@@ -606,8 +585,8 @@ enum EdgeGlowGeometry {
         let (a, b) = (points[split - 1], points[split])
         let t = b.x > a.x ? (rect.midX - a.x) / (b.x - a.x) : 0
         let start = CGPoint(x: rect.midX, y: a.y + t * (b.y - a.y))
-        // Out from the band's centre, so the stroke sits outside the black (and the cutout inside it).
-        let toTop = outset([start] + points[split...], by: distance, about: CGPoint(x: rect.midX, y: rect.midY), top: rect.maxY)
+        // On the band's exact edge; `EdgeGlowController` masks out the half that would fall on the black.
+        let toTop = [start] + Array(points[split...])
         let tip = toTop.last ?? end
         let run = truncate(toTop + [CGPoint(x: tip.x + notchReach, y: tip.y)], to: length(toTop) + notchReach)
         let mirrored = run.map { CGPoint(x: 2 * rect.midX - $0.x, y: $0.y) }

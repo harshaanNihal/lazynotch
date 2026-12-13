@@ -17,20 +17,13 @@ enum IslandTint {
 }
 
 /// A thin line along the closed band's outline: elapsed for music, remaining for Focus (it drains).
-/// Place it inside the band's clip shape, like `UsageLineView`. It updates once a second with no animation.
+/// Place it over the band after its clip, like `UsageLineView`. It updates once a second with no animation.
 struct IslandProgressLine: View {
     let mode: ClosedNotchMode
     let shape: AnyShape
+    var outside = true
 
     static let lineWidth: CGFloat = 1.5
-
-    /// How far the closed band reaches below the hardware notch while a line runs along its bottom edge. The notch hides
-    /// every pixel inside its cutout, and the band is exactly as deep as the notch, so a line on the bottom edge would only
-    /// show at the ears. The rim holds the stroke (twice the visible width, centred on the edge) plus a point to spare,
-    /// snapped up to whole device pixels so the black stays crisp.
-    static func rim(scale: CGFloat) -> CGFloat {
-        NSScreen.snappedUp(lineWidth * 2 + 1, scale: scale)
-    }
 
     @Environment(\.isAnimationPaused) private var isAnimationPaused
 
@@ -56,6 +49,7 @@ struct IslandProgressLine: View {
             }
             .transaction { $0.animation = nil }
         }
+        .modifier(EdgeSide(shape: shape, outside: outside))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

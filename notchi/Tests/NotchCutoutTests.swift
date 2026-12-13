@@ -2,80 +2,45 @@ import XCTest
 import SwiftUI
 @testable import notchi
 
-/// The hardware notch hides every pixel inside its cutout. These use a made-up cutout, never a real screen.
+/// The hardware notch hides every pixel inside its cutout, so the lines and the glow show on the outside of the band's
+/// edge, and the band never grows to make room. These use a made-up band, never a real screen.
 final class NotchCutoutTests: XCTestCase {
-    private let screen = CGSize(width: 1000, height: 800)
-    /// The cutout in screen-local points, y up.
-    private let cutout = CGRect(x: 400, y: 768, width: 200, height: 32)
+    private let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+    /// The closed band in screen-local points, y up.
+    private let band = CGRect(x: 340, y: 768, width: 320, height: 32)
     private let shape = NotchShape(topCornerRadius: 6, bottomCornerRadius: 14)
-    private let distance = EdgeGlowGeometry.outset(thickness: 1)
 
-    /// The cutout's own drawn shape in screen-local points, y up.
-    private var cutoutPath: CGPath {
-        let local = shape.path(in: CGRect(origin: .zero, size: cutout.size)).cgPath
-        var flip = CGAffineTransform(translationX: cutout.minX, y: cutout.maxY).scaledBy(x: 1, y: -1)
-        return local.copy(using: &flip) ?? local
+    func testGlowMaskKeepsTheLightOffTheBandAndOnItsOutside() {
+        let mask = EdgeGlowGeometry.outsideBand(band, shape: shape, bounds: screen)
+        XCTAssertFalse(mask.contains(CGPoint(x: band.midX, y: band.midY), using: .evenOdd), "inside the band")
+        XCTAssertFalse(mask.contains(CGPoint(x: band.midX, y: band.minY + 0.5), using: .evenOdd), "just inside the bottom edge")
+        XCTAssertTrue(mask.contains(CGPoint(x: band.midX, y: band.minY - 0.5), using: .evenOdd), "just below the bottom edge")
+        XCTAssertTrue(mask.contains(CGPoint(x: band.minX - 0.5, y: band.midY), using: .evenOdd), "just left of the band")
+        XCTAssertTrue(mask.contains(CGPoint(x: 20, y: 20), using: .evenOdd), "the screen edges keep their light")
     }
 
-    /// Whether any visible-stroke pixel lands inside the cutout, below the corner flare where the light meets the screen edge.
-    private func strokeEntersCutout(_ halves: [[CGPoint]], strokeWidth: CGFloat) -> Bool {
-        let stroked = EdgeGlowGeometry.path(halves).copy(strokingWithWidth: strokeWidth, lineCap: .butt, lineJoin: .round, miterLimit: 2)
-        let inside = cutoutPath
-        var y = cutout.minY
-        while y < cutout.maxY - EdgeGlowGeometry.outsetTaper {
-            var x = cutout.minX
-            while x <= cutout.maxX {
-                let point = CGPoint(x: x, y: y)
-                if inside.contains(point), stroked.contains(point) { return true }
-                x += 1
-            }
-            y += 1
-        }
-        return false
-    }
-
-    func testGlowAroundTheBareNotchSitsOutsideTheCutout() {
-        let halves = EdgeGlowGeometry.closedShapeHalves(cutout, shape: shape, outset: distance)
-        XCTAssertFalse(strokeEntersCutout(halves, strokeWidth: 2 * (distance - 0.75)))
-        // Without the outset the same stroke does enter it, so the check bites.
-        let flat = EdgeGlowGeometry.closedShapeHalves(cutout, shape: shape)
-        XCTAssertTrue(strokeEntersCutout(flat, strokeWidth: 2 * (distance - 0.75)))
-    }
-
-    func testGlowAroundTheBandWithEarsAndTheIslandSitsOutsideTheCutout() {
-        let rim = IslandProgressLine.rim(scale: 2)
-        let band = CGRect(x: 340, y: cutout.minY - rim, width: 320, height: cutout.height + rim)
-        let island = CGRect(x: 300, y: cutout.minY - 40, width: 400, height: cutout.height + 40)
-        for rect in [band, island] {
-            let halves = EdgeGlowGeometry.closedShapeHalves(rect, shape: shape, outset: distance)
-            XCTAssertFalse(strokeEntersCutout(halves, strokeWidth: 2 * (distance - 0.75)))
+    func testGlowRunsOnTheBandsExactEdge() {
+        let halves = EdgeGlowGeometry.closedShapeHalves(band, shape: shape)
+        XCTAssertEqual(halves.count, 2)
+        // Both runs leave from the middle of the band's lower edge, not a gap below it.
+        XCTAssertEqual(halves[0][0].y, band.minY, accuracy: 0.01)
+        XCTAssertEqual(halves[0][0].x, band.midX, accuracy: 0.01)
+        // Nothing strays below the bottom edge or out past the sides.
+        for point in halves.flatMap({ $0 }) {
+            XCTAssertGreaterThanOrEqual(point.y, band.minY - 0.01)
+            XCTAssertGreaterThanOrEqual(point.x, band.minX - EdgeGlowGeometry.notchReach - 0.01)
         }
     }
 
-    func testGlowAlongTheRealOutlineSitsOutsideTheCutout() throws {
-        let outline = NSBezierPath()
-        outline.move(to: .zero)
-        for point in [(1000, 0), (1000, 800), (600, 800), (600, 768), (400, 768), (400, 800), (0, 800)] {
-            outline.line(to: CGPoint(x: point.0, y: point.1))
-        }
-        outline.close()
-        let halves = try XCTUnwrap(EdgeGlowGeometry.halves(.notch, outline: outline, size: screen, barHeight: cutout.height, outset: distance))
-        XCTAssertFalse(strokeEntersCutout(halves, strokeWidth: 2 * (distance - 0.75)))
-    }
-
-    func testTheRimHoldsEveryLineBelowTheCutout() {
-        for scale in [1.0, 2.0, 3.0] as [CGFloat] {
-            let rim = IslandProgressLine.rim(scale: scale)
-            // The visible part of each line is its width up from the band's bottom edge.
-            XCTAssertGreaterThanOrEqual(rim, IslandProgressLine.lineWidth * 2)
-            XCTAssertGreaterThanOrEqual(rim, UsageLineView.lineWidth)
-            XCTAssertEqual((rim * scale).rounded(), rim * scale, accuracy: 0.0001)
-        }
-    }
-
-    func testOnlyThePanelScreenKeepsTheGlowOnItsEdgeWhileOpen() {
-        XCTAssertTrue(EdgeGlowController.keepsOnEdge(panelIsOpen: true, isPanelScreen: true))
-        XCTAssertFalse(EdgeGlowController.keepsOnEdge(panelIsOpen: true, isPanelScreen: false))
-        XCTAssertFalse(EdgeGlowController.keepsOnEdge(panelIsOpen: false, isPanelScreen: true))
+    func testLineKeepsOnlyTheHalfOutsideTheBand() {
+        // SwiftUI's own coordinates: y down, the band's bottom edge at maxY.
+        let rect = CGRect(x: 0, y: 0, width: 320, height: 32)
+        let outside = OutsideOf(shape: AnyShape(shape)).path(in: rect)
+        XCTAssertFalse(outside.contains(CGPoint(x: 160, y: 31.5), eoFill: true), "just inside the bottom edge")
+        XCTAssertTrue(outside.contains(CGPoint(x: 160, y: 33), eoFill: true), "the visible hairline below it")
+        XCTAssertTrue(outside.contains(CGPoint(x: -1, y: 16), eoFill: true), "outside the left ear")
+        let stroke = UsageLineOutline(shape: AnyShape(shape)).path(in: rect).boundingRect
+        // The outline runs on the edge, so half of a stroke centred on it lands in the kept area.
+        XCTAssertEqual(stroke.maxY, rect.maxY, accuracy: 0.001)
     }
 }

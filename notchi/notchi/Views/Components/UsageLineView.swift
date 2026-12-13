@@ -3,13 +3,14 @@ import SwiftUI
 /// The usage line: a stroke along the closed band's outline (down the left side, across the bottom, up the right side),
 /// a faint track under a coloured fill whose length is the percent used.
 ///
-/// Place it inside the band's clip shape. The stroke is centred on the edge at twice the visible width, so the clip
-/// leaves `lineWidth` just inside the edge and it can never bleed past the band or the panel.
+/// Place it over the band, after the band's clip. The stroke is centred on the edge at twice the visible width and
+/// `EdgeSide` keeps one half: outside the edge on a notched screen (the cutout hides everything inside it), inside a pill.
 struct UsageLineView: View {
     let content: NotchContentView.CollapsedRingContent
     let shape: AnyShape
     var isStale: Bool = false
     var windowLabel: String?
+    var outside = true
 
     static let lineWidth: CGFloat = 2
 
@@ -39,6 +40,7 @@ struct UsageLineView: View {
                     .stroke(lineColor, style: StrokeStyle(lineWidth: width, lineCap: .round))
             }
         }
+        .modifier(EdgeSide(shape: shape, outside: outside))
         .allowsHitTesting(false)
         .onAppear {
             withAnimation(Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) { drawProgress = 1 }
@@ -52,6 +54,32 @@ struct UsageLineView: View {
         let base = windowLabel
             ?? (content == .unlimited ? String(localized: "No spending cap") : String(localized: "\(percentage)% of usage limit used"))
         return isStale && content != .unlimited ? String(localized: "\(base) (out of date)") : base
+    }
+}
+
+/// Keeps one half of a stroke centred on `shape`'s edge: the half outside it, or the half inside.
+struct EdgeSide: ViewModifier {
+    let shape: AnyShape
+    let outside: Bool
+
+    func body(content: Content) -> some View {
+        if outside {
+            content.mask { OutsideOf(shape: shape).fill(style: FillStyle(eoFill: true)) }
+        } else {
+            content.clipShape(shape)
+        }
+    }
+}
+
+/// Everything around `shape` (out to `margin` past the rect) minus the shape itself; fill it even-odd.
+struct OutsideOf: Shape {
+    let shape: AnyShape
+    var margin: CGFloat = 8
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect.insetBy(dx: -margin, dy: -margin))
+        path.addPath(shape.path(in: rect))
+        return path
     }
 }
 

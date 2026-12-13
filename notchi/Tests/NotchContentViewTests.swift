@@ -46,26 +46,6 @@ final class NotchContentViewTests: XCTestCase {
         XCTAssertNil(NotchSlotContent.line.spriteProvider)
     }
 
-    func testBandRimNeedsALineThatCanBeDrawn() {
-        func rim(
-            expanded: Bool = false, island: Bool = false, pill: Bool = false, notch: Bool = true,
-            chosen: Bool = true, content: Bool = true, showsIsland: Bool = false
-        ) -> Bool {
-            NotchContentView.bandRimNeeded(
-                isExpanded: expanded, isIsland: island, isPill: pill, hasNotch: notch,
-                usageLineChosen: chosen, hasRingContent: content, showsIsland: showsIsland
-            )
-        }
-        XCTAssertTrue(rim())
-        XCTAssertFalse(rim(content: false), "line chosen but no ring to draw")
-        XCTAssertFalse(rim(chosen: false))
-        XCTAssertTrue(rim(chosen: false, content: false, showsIsland: true))
-        XCTAssertFalse(rim(pill: true))
-        XCTAssertFalse(rim(notch: false))
-        XCTAssertFalse(rim(expanded: true))
-        XCTAssertFalse(rim(island: true, showsIsland: true))
-    }
-
     func testUsageLineOutlineSkipsTheTopEdgeAndRunsLeftToRight() {
         let rect = CGRect(x: 0, y: 0, width: 200, height: 32)
         let path = UsageLineOutline(shape: AnyShape(NotchShape())).path(in: rect)

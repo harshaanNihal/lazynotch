@@ -51,7 +51,6 @@ struct ClosedNotchPreview: View {
         ZStack {
             if island.isIsland {
                 IslandEars(mode: island, growth: islandGrowth, height: notch.height)
-                IslandProgressLine(mode: island, shape: shape(isPill))
             } else {
                 HStack(spacing: 0) {
                     slot(left, side: -1, sideWidth: sideWidth, height: notch.height)
@@ -61,13 +60,18 @@ struct ClosedNotchPreview: View {
                 .offset(x: (leftGrowth - rightGrowth) / 2)
             }
             if liveEars, !island.isIsland { earLines(left: leftGrowth, right: rightGrowth, height: notch.height) }
-            if usageOn && !island.isIsland && (left == .line || right == .line) {
-                UsageLineView(content: .percentage(42), shape: shape(isPill))
-            }
         }
         .frame(width: width, height: notch.height)
         .background(ThemeStore.shared.resolved.palette.bandBlack)
         .clipShape(shape(isPill))
+        // The lines sit where the real notch draws them: outside the band's edge, or inside a pill.
+        .overlay {
+            if island.isIsland {
+                IslandProgressLine(mode: island, shape: shape(isPill), outside: !isPill)
+            } else if usageOn && (left == .line || right == .line) {
+                UsageLineView(content: .percentage(42), shape: shape(isPill), outside: !isPill)
+            }
+        }
         .scaleEffect(Self.scale)
         .frame(width: width * Self.scale, height: notch.height * Self.scale)
         .frame(maxWidth: .infinity)

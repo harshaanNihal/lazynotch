@@ -84,28 +84,6 @@ struct NotchContentView: View {
             : 0
     }
 
-    /// A line along the closed band's bottom edge (music, Focus or usage) needs black below the hardware notch to be seen.
-    private var bandRim: CGFloat {
-        // Gated on the line being chosen and having a ring to draw, not on the wake glow or needs-you leak
-        // that hide it for a moment: the band would otherwise jump each time they toggle.
-        guard Self.bandRimNeeded(
-            isExpanded: isExpanded, isIsland: isIsland, isPill: panelManager.isPillMode,
-            hasNotch: panelManager.screenHasNotch, usageLineChosen: isUsageLineChosen,
-            hasRingContent: ring.content != nil, showsIsland: shownIsland != nil
-        ) else { return 0 }
-        return IslandProgressLine.rim(scale: ScreenSelector.shared.selectedScreen?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
-    }
-
-    /// The closed band reserves a rim only where a line can really be drawn: on a notched screen, not in pill
-    /// presentation, and only with a line to show (a chosen usage line with a ring behind it, or a music or Focus island).
-    static func bandRimNeeded(
-        isExpanded: Bool, isIsland: Bool, isPill: Bool, hasNotch: Bool,
-        usageLineChosen: Bool, hasRingContent: Bool, showsIsland: Bool
-    ) -> Bool {
-        guard !isExpanded, !isIsland, !isPill, hasNotch else { return false }
-        return (usageLineChosen && hasRingContent) || showsIsland
-    }
-
     private var collapsedHoverBottomInset: CGFloat {
         !isExpanded && panelManager.isCollapsedHovered
             ? NotchPanelManager.collapsedHoverBottomInset
@@ -327,7 +305,6 @@ struct NotchContentView: View {
         ZStack(alignment: .top) {
             earReadoutOverlay
             islandEarsOverlay
-            islandLineOverlay.frame(maxHeight: .infinity)
         }
     }
 
@@ -340,7 +317,8 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private var islandLineOverlay: some View {
-        if let mode = shownIsland { IslandProgressLine(mode: mode, shape: notchClipShape) }
+        // Outside the band's edge on a notched screen: the band is exactly the notch's depth and the cutout hides the rest.
+        if let mode = shownIsland { IslandProgressLine(mode: mode, shape: notchClipShape, outside: !panelManager.isPillMode) }
     }
 
     private var islandGrowth: CGFloat {
@@ -416,8 +394,7 @@ struct NotchContentView: View {
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + earGrowthRight
         )
-        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : max(collapsedHoverBottomInset, bandRim)))
-        .onChange(of: bandRim, initial: true) { _, rim in panelManager.setClosedRim(rim) }
+        .padding(.bottom, isExpanded ? 12 : (isIsland ? 0 : collapsedHoverBottomInset))
         .background {
             ZStack(alignment: .top) {
                 ThemeStore.shared.resolved.palette.bandBlack
@@ -435,13 +412,17 @@ struct NotchContentView: View {
             }
         }
         .overlay(alignment: .top) { earOverlays }
-        .overlay {
-            if showsUsageLine, let content = ring.content {
-                UsageLineView(content: content, shape: notchClipShape, isStale: ring.isStale, windowLabel: ring.windowTooltip)
-            }
-        }
         .preferredColorScheme(ThemeStore.shared.resolved.colorScheme)
         .clipShape(notchClipShape)
+        .overlay { islandLineOverlay }
+        .overlay {
+            if showsUsageLine, let content = ring.content {
+                UsageLineView(
+                    content: content, shape: notchClipShape, isStale: ring.isStale, windowLabel: ring.windowTooltip,
+                    outside: !panelManager.isPillMode
+                )
+            }
+        }
         .overlay {
             if showsWakeGlow && !isExpanded {
                 NotchWakeGlow(shape: notchClipShape, opacity: wakeGlowOpacity)
