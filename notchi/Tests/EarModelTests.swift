@@ -34,7 +34,9 @@ final class EarModelTests: XCTestCase {
         let claudeLatest = session("c1"), codex = session("x1", .codex), claudeWaiting = session("c2", task: .waiting)
         let sessions = [claudeLatest, codex, claudeWaiting]
         XCTAssertEqual(model(sessions, .claude, .nothing).left?.sessionId, claudeWaiting.id)
-        XCTAssertEqual(model(sessions, .codex, .nothing).left?.sessionId, codex.id)
+        // A pinned slot whose own agent is calm does not hide another provider's waiting agent: the left slot borrows it (D1).
+        XCTAssertEqual(model(sessions, .codex, .nothing).left?.sessionId, claudeWaiting.id)
+        XCTAssertEqual(model([claudeLatest, codex], .codex, .nothing).left?.sessionId, codex.id)
         // With no creature slot at all, the waiting agent borrows the left slot (D1).
         XCTAssertEqual(model(sessions, .devin, .nothing).left?.sessionId, claudeWaiting.id)
         XCTAssertEqual(model(sessions, .ring, .nothing).left?.sessionId, claudeWaiting.id)

@@ -3,10 +3,10 @@ import Carbon.HIToolbox
 import XCTest
 @testable import notchi
 
+private func optCmd(_ key: Int) -> GlobalShortcut { GlobalShortcut(keyCode: UInt32(key), modifiers: UInt32(cmdKey | optionKey)) }
+
 @MainActor
 final class GlobalShortcutServiceTests: XCTestCase {
-    private func optCmd(_ key: Int) -> GlobalShortcut { GlobalShortcut(keyCode: UInt32(key), modifiers: UInt32(cmdKey | optionKey)) }
-
     func testShortcutDisplaysItsModifiersAndKey() {
         XCTAssertEqual(optCmd(kVK_ANSI_N).displayName, "⌥⌘N")
     }
