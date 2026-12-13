@@ -15,7 +15,6 @@ struct PlannerView: View {
                 Spacer(minLength: 0)
                 DaySectionSwitch()
             }
-            .dayInset()
             Group {
                 switch section {
                 case .today:
@@ -47,30 +46,6 @@ struct PlannerView: View {
                 .panelKicker()
                 .monospacedDigit()
         }
-    }
-}
-
-/// Day's inside edge padding. `ExpandedPanelView` already pads Day by `hostPadding`, so Day adds the rest of the shared 22pt inset.
-enum DayInset {
-    static let hostPadding: CGFloat = 12
-
-    static func value(panelScale: CGFloat) -> CGFloat {
-        max(0, PanelMetrics.contentInset(panelScale: panelScale) - hostPadding)
-    }
-}
-
-private struct DayInsetModifier: ViewModifier {
-    @Environment(\.panelScale) private var panelScale
-    let edges: Edge.Set
-
-    func body(content: Content) -> some View {
-        content.padding(edges, DayInset.value(panelScale: panelScale))
-    }
-}
-
-extension View {
-    func dayInset(_ edges: Edge.Set = .horizontal) -> some View {
-        modifier(DayInsetModifier(edges: edges))
     }
 }
 
@@ -113,7 +88,6 @@ struct DayMasthead<Content: View, Trailing: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
-        .dayInset()
     }
 }
 
@@ -136,7 +110,6 @@ struct PlannerSectionHeader<Trailing: View>: View {
             Spacer()
             trailing()
         }
-        .dayInset()
         .padding(.bottom, 4)
     }
 }
@@ -148,7 +121,6 @@ struct PlannerEmptyLabel: View {
         Text(text)
             .panelFont(size: 11)
             .foregroundColor(TerminalColors.dimmedText)
-            .dayInset()
             .padding(.vertical, 4)
     }
 }

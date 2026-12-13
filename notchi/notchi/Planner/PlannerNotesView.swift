@@ -12,9 +12,12 @@ struct PlannerNotesView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The text view already indents its text by `NotesTextView.lineFragmentPadding`; this makes up the rest of Day's inset.
+    /// The card bleeds this far past the page inset, so it keeps its wide footprint while its text stays on the page's left edge.
+    private var cardBleed: CGFloat { 10 * panelScale }
+
+    /// The text view already indents its text by `NotesTextView.lineFragmentPadding`; this makes up the rest of the card's inset.
     private var notesTextInset: CGFloat {
-        max(0, DayInset.value(panelScale: panelScale) - NotesTextView.lineFragmentPadding)
+        max(0, cardBleed - NotesTextView.lineFragmentPadding)
     }
 
     var body: some View {
@@ -56,7 +59,7 @@ struct PlannerNotesView: View {
                         Text("Jot something down.")
                             .panelFont(size: 13)
                             .foregroundColor(TerminalColors.dimmedText)
-                            .dayInset()
+                            .padding(.horizontal, cardBleed)
                             .padding(.vertical, 6 * panelScale)
                             .allowsHitTesting(false)
                     }
@@ -64,10 +67,11 @@ struct PlannerNotesView: View {
                 .overlay(alignment: .topLeading) { doneTicks }
             footer
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .dayInset()
+                .padding(.horizontal, cardBleed)
                 .padding(.bottom, 6 * panelScale)
         }
             .background(RoundedRectangle(cornerRadius: themedRadius(6)).fill(TerminalColors.subtleBackground))
+            .padding(.horizontal, -cardBleed)
     }
 
     @ViewBuilder

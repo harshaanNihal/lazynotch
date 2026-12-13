@@ -73,14 +73,12 @@ struct PlannerTodayView: View {
                     Task { await store.requestCalendarAccess() }
                 }
                 .padding(.top, 4 * panelScale)
-                .dayInset()
             case .denied:
                 PlannerAccessDeniedView(
                     message: "Turn on Calendar access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Calendars"
                 )
                 .padding(.top, 2 * panelScale)
-                .dayInset()
             }
         }
     }
@@ -132,7 +130,6 @@ struct PlannerTodayView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .dayInset()
     }
 
     /// The headline already says "Nothing scheduled" or "Nothing more today", so the list doesn't repeat it.
@@ -165,7 +162,6 @@ struct PlannerTodayView: View {
                 Text("Anytime")
                     .panelKicker()
                     .accessibilityAddTraits(.isHeader)
-                    .dayInset()
                     .padding(.top, timeline.timedItems.isEmpty ? 2 * panelScale : 6 * panelScale)
                     .padding(.bottom, 2 * panelScale)
                 ForEach(timeline.anytimeTasks) { task in
@@ -185,8 +181,7 @@ struct PlannerTodayView: View {
                     Text(hint)
                         .panelFont(size: 10, tabular: true)
                         .foregroundColor(toggleFailureHint != nil || addFailure != nil ? TerminalColors.red : TerminalColors.secondaryText)
-                        .padding(.leading, DayInset.value(panelScale: panelScale) + (PlannerTaskRow.checkboxWidth + 8) * panelScale)
-                        .padding(.trailing, DayInset.value(panelScale: panelScale))
+                        .padding(.leading, (PlannerTaskRow.checkboxWidth + 8) * panelScale)
                 }
                 wrapUpRow
             case .notDetermined:
@@ -198,13 +193,11 @@ struct PlannerTodayView: View {
                         Task { await store.requestRemindersAccess() }
                     }
                 }
-                .dayInset()
             case .denied:
                 PlannerAccessDeniedView(
                     message: "Turn on Reminders access in System Settings → Privacy & Security.",
                     privacyAnchor: "Privacy_Reminders"
                 )
-                .dayInset()
             }
 
             if store.calendarAccess == .granted {
@@ -220,7 +213,6 @@ struct PlannerTodayView: View {
             Text(verbatim: "\(String(localized: "Tomorrow")) · \(start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))")
                 .panelKicker()
                 .accessibilityAddTraits(.isHeader)
-                .dayInset()
                 .padding(.top, 8 * panelScale)
                 .padding(.bottom, 2 * panelScale)
             if !agenda.allDay.isEmpty {
@@ -282,7 +274,6 @@ struct PlannerTodayView: View {
                     parsedDueHint = Self.duePreview(for: updated)
                 }
         }
-        .dayInset()
         .padding(.vertical, 4 * panelScale)
     }
 
@@ -294,7 +285,6 @@ struct PlannerTodayView: View {
                 rolledCount = nil
                 store.undoRoll()
             }
-            .dayInset()
             .padding(.vertical, 4 * panelScale)
         } else if store.tasks.contains(where: { !$0.isCompleted && $0.due != nil }) {
             PanelTextAction(
@@ -304,7 +294,6 @@ struct PlannerTodayView: View {
                 size: .small,
                 action: wrapUp
             )
-            .dayInset()
             .padding(.vertical, 4 * panelScale)
         }
     }
@@ -419,7 +408,6 @@ private struct NowDividerRow: View {
                 .frame(height: 1)
                 .accessibilityHidden(true)
         }
-        .dayInset()
         .padding(.vertical, 4 * panelScale)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "now"))
@@ -493,12 +481,14 @@ private struct PlannerEventRow: View {
                     Spacer(minLength: 0)
                 }
                 .frame(minHeight: 24 * panelScale)
-                .dayInset()
+                .padding(.horizontal, 10 * panelScale)
                 .padding(.vertical, 2 * panelScale)
                 .background(
                     RoundedRectangle(cornerRadius: themedRadius(6))
                         .fill(isHovered ? TerminalColors.hoverBackground : .clear)
                 )
+                // The hover pill reaches past the page inset; the text stays on it.
+                .padding(.leading, -10 * panelScale)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
@@ -578,7 +568,6 @@ private struct PlannerTaskRow: View {
                     .lineLimit(1)
             }
         }
-        .dayInset()
         .padding(.vertical, 2 * panelScale)
         .animation(motion, value: task.isCompleted)
     }

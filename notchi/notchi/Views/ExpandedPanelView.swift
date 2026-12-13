@@ -294,7 +294,7 @@ struct ExpandedPanelView: View {
                                 auxPageContent { PlannerView() }
                                     .transition(primaryContentTransition)
                             } else if auxPage == .media {
-                                auxPageContent(horizontalInset: PanelMetrics.contentInset(panelScale: panelScale)) { MusicView() }
+                                auxPageContent { MusicView() }
                                     .transition(primaryContentTransition)
                             } else if auxPage == .clips {
                                 auxPageContent { ClipsView() }
@@ -543,8 +543,7 @@ struct ExpandedPanelView: View {
                     ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id,
                 initialTab: nav.route.usageRequest?.tab
             )
-            .padding(.horizontal, 6 * panelScale)
-            .padding(.horizontal, 12)
+            .panelContentInset()
             .padding(.top, 8)
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -554,11 +553,10 @@ struct ExpandedPanelView: View {
 
     /// Aux pages only show beside the tabs, which already clear the header.
     private func auxPageContent<Content: View>(
-        horizontalInset: CGFloat = 12,
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
-            .padding(.horizontal, horizontalInset)
+            .panelContentInset()
             .padding(.top, 8)
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
