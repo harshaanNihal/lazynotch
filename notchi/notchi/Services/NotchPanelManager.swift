@@ -427,6 +427,12 @@ final class NotchPanelManager {
         }
     }
 
+    /// A click that landed on a grown ear's own view. Does nothing if the mouse-down already opened the panel.
+    func openFromEarClick() {
+        guard presentation == .closed else { return }
+        openFromClick()
+    }
+
     /// An agent that needs you takes the island's place with the needs-you ears.
     func applyNeedsYou(_ needsYou: Bool) {
         if presentation.afterNeedsYou(needsYou) == .closed { collapse() }

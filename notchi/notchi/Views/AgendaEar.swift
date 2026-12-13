@@ -143,6 +143,7 @@ struct AgendaEar<Fallback: View>: View {
                 fallback
             }
             }
+            .opensNotchOnTap(hint: String(localized: "Opens Notchfly"), enabled: content != nil)
             // The ring fallback fades itself; fading it here too would squash its fade.
             .opacity(content != nil && isHidden ? 0 : 1)
             .animation(fadeAnimation, value: isHidden)
@@ -162,5 +163,22 @@ struct AgendaEar<Fallback: View>: View {
             .panelFont(size: EarLayout.textSize, weight: .semibold) { $0.monospacedDigit() }
             .foregroundColor(color)
             .lineLimit(1)
+    }
+}
+
+
+extension View {
+    /// A grown ear takes its own click (hit testing covers the grown width, `handleMouseDown` only the base band) and offers VoiceOver the same action.
+    @ViewBuilder
+    func opensNotchOnTap(hint: String, enabled: Bool = true) -> some View {
+        if enabled {
+            self.contentShape(Rectangle())
+                .onTapGesture { NotchPanelManager.shared.openFromEarClick() }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint(hint)
+                .accessibilityAction { NotchPanelManager.shared.openFromEarClick() }
+        } else {
+            self
+        }
     }
 }

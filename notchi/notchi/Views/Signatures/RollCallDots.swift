@@ -69,7 +69,6 @@ struct RollCallDots: View {
                     .animation(animation(slides: slides, index: Self.maxDots - 1, motion: motion), value: isShown)
             }
         }
-        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 

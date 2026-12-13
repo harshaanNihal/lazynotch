@@ -449,6 +449,30 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertFalse(manager.isExpanded)
     }
 
+    func testOpenFromEarClickOpensTheIslandInMusicModeAndIsIdempotent() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(0), defaults: defaults)
+        configureGeometry(for: manager)
+
+        manager.setClosedMode(.music)
+        manager.openFromEarClick()
+        let opened = manager.presentation
+        XCTAssertNotEqual(opened, .closed)
+
+        manager.openFromEarClick()
+        XCTAssertEqual(manager.presentation, opened)
+    }
+
+    func testOpenFromEarClickExpandsInSlotsMode() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(0), defaults: defaults)
+        configureGeometry(for: manager)
+        manager.openFromEarClick()
+        XCTAssertTrue(manager.isExpanded)
+    }
+
     func testCollapsedTrackingRectCoversHoverCompactAndHoveredRects() async {
         let defaults = makeDefaults()
         defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
