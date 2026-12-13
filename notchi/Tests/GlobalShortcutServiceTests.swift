@@ -173,3 +173,12 @@ final class ShortcutResetTests: XCTestCase {
         XCTAssertTrue(ShortcutRecorderView.showsReset(.defaultAsk))
     }
 }
+
+@MainActor
+final class SetupActionsTests: XCTestCase {
+    /// No agent CLI found: "Continue" is the only button; with agents, Skip/Close stays beside Connect.
+    func testNoAgentShowsOnlyContinue() {
+        XCTAssertFalse(SetupView.showsSecondaryAction(hasAnyAgent: false))
+        XCTAssertTrue(SetupView.showsSecondaryAction(hasAnyAgent: true))
+    }
+}
