@@ -135,6 +135,29 @@ final class EarModelTests: XCTestCase {
         XCTAssertNotEqual(model([a, b], .latest, .codex), before)
     }
 
+    // MARK: Waiting agent with no creature slot (D1)
+
+    func testAWaitingAgentBorrowsTheLeftSlotWhenNeitherSlotShowsACreature() {
+        let working = session("a"), waiting = session("b", task: .waiting)
+        let m = model([working, waiting], .ring, .agenda)
+        XCTAssertEqual(m.left?.sessionId, waiting.id)
+        XCTAssertTrue(m.leftIsTemporary)
+        XCTAssertEqual(m.leakSide, .left)
+    }
+
+    func testTheBorrowedSlotClearsOnceTheRequestIsAnswered() {
+        let answered = session("a", task: .working), other = session("b")
+        let m = model([answered, other], .ring, .agenda)
+        XCTAssertNil(m.left)
+        XCTAssertFalse(m.leftIsTemporary)
+    }
+
+    func testNoBorrowingWhenASlotAlreadyShowsACreature() {
+        let waiting = session("b", task: .waiting)
+        XCTAssertFalse(model([waiting], .latest, .ring).leftIsTemporary)
+        XCTAssertFalse(model([waiting], .ring, .latest).leftIsTemporary)
+    }
+
     // MARK: Ring model
 
     private func window(_ percent: Double) -> UsageWindow {

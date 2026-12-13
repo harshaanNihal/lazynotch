@@ -132,7 +132,10 @@ struct CollapsedEarsRow: View {
 
     @ViewBuilder
     private func slotView(_ content: NotchSlotContent, side: Side) -> some View {
-        if side == .left && ears.showsSetupPlaceholder {
+        if side == .left && ears.leftIsTemporary {
+            // D1: neither slot shows an agent, so the waiting one stands in on the left until it is answered.
+            creatureSlot(side: side)
+        } else if side == .left && ears.showsSetupPlaceholder {
             // Before setup finishes there are no agents yet: show a resting creature so the notch isn't empty.
             spriteSlot(content: NotchContentView.HeaderSpriteContent(state: .idle), side: side)
         } else {
@@ -158,15 +161,19 @@ struct CollapsedEarsRow: View {
             )
                 .frame(width: sideWidth)
         case .latest, .claude, .codex, .devin:
-            spriteSlot(content: sprite(side: side), side: side)
-                .simultaneousGesture(collapsedSpriteGesture(side: side))
-                .quietDip()
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spriteAccessibilityLabel(side: side))
-                .accessibilityHint(String(localized: "Opens Notchfly"))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { onOpenSprite(side) }
+            creatureSlot(side: side)
         }
+    }
+
+    private func creatureSlot(side: Side) -> some View {
+        spriteSlot(content: sprite(side: side), side: side)
+            .simultaneousGesture(collapsedSpriteGesture(side: side))
+            .quietDip()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spriteAccessibilityLabel(side: side))
+            .accessibilityHint(String(localized: "Opens Notchfly"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onOpenSprite(side) }
     }
 
     private func sprite(side: Side) -> NotchContentView.HeaderSpriteContent? { side == .left ? ears.left : ears.right }

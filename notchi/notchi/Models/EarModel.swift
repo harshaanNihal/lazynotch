@@ -45,6 +45,9 @@ struct EarModel: Equatable {
 
     var left: Sprite?
     var right: Sprite?
+    /// True when `left` is a waiting agent's creature standing in for a slot that shows none (D1): the row draws it
+    /// instead of the chosen content until the request is answered.
+    var leftIsTemporary = false
     var needsYouCount: Int
     /// The ear whose creature carries the count; nil below two waiting agents or when no ear shows a waiting creature.
     var countSide: Side?
@@ -77,8 +80,11 @@ struct EarModel: Equatable {
         let numbers = MonogramLabel.numbers(for: labels)
 
         func sprite(_ content: NotchSlotContent, excluding excluded: AgentProvider?) -> Sprite? {
-            guard let session = picker.session(for: content, excluding: excluded, readout: readout),
-                  let index = sessions.firstIndex(where: { $0 === session }) else { return nil }
+            picker.session(for: content, excluding: excluded, readout: readout).flatMap(sprite(of:))
+        }
+
+        func sprite(of session: SessionData) -> Sprite? {
+            guard let index = sessions.firstIndex(where: { $0 === session }) else { return nil }
             return Sprite(
                 state: session.state, isProcessing: session.isProcessing,
                 label: labels[index], labelNumber: numbers[index],
@@ -87,9 +93,15 @@ struct EarModel: Equatable {
             )
         }
 
-        let left = sprite(settings.left, excluding: settings.right.spriteProvider)
+        var left = sprite(settings.left, excluding: settings.right.spriteProvider)
         let right = sprite(settings.right, excluding: settings.left.spriteProvider)
         let needsYouCount = sessions.filter { $0.state.task == .waiting }.count
+        // D1: with no creature in either slot a waiting agent would leave no trace, so the left slot lends itself until it is answered.
+        var leftIsTemporary = false
+        if needsYouCount > 0, left == nil, right == nil, let waiting = sessions.first(where: { $0.state.task == .waiting }) {
+            left = sprite(of: waiting)
+            leftIsTemporary = left != nil
+        }
         let leftWaits = left?.state.task == .waiting
         let rightWaits = right?.state.task == .waiting
 
@@ -107,6 +119,7 @@ struct EarModel: Equatable {
             ?? picker.effective
         return EarModel(
             left: left, right: right,
+            leftIsTemporary: leftIsTemporary,
             needsYouCount: needsYouCount,
             countSide: countSide,
             rollCallSide: rollCallSide,
