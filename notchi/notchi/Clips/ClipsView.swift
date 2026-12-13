@@ -35,7 +35,12 @@ struct ClipsView: View {
     }
 
     /// "3 screens today", else what is true instead, so the page always says its state.
-    static func headline(total: Int, today: Int) -> String {
+    static func headline(total: Int, today: Int, problem: ClipStore.FolderProblem? = nil) -> String {
+        switch problem {
+        case .unreadable: return String(localized: "Can't read your screenshots")
+        case .missing: return String(localized: "Screenshot folder not found")
+        case nil: break
+        }
         // Inflection ("1 screen", "3 screens") only works through an AttributedString.
         if today > 0 { return String(AttributedString(localized: "^[\(today) screen](inflect: true) today").characters) }
         return total > 0 ? String(localized: "No screens today") : String(localized: "No screens yet")
@@ -156,7 +161,7 @@ struct ClipsView: View {
     private var masthead: some View {
         HStack(alignment: .lastTextBaseline) {
             TimelineView(.periodic(from: .now, by: 60)) { context in
-                PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date)))
+                PanelHeadline(Self.headline(total: store.clips.count, today: ClipStore.todayCount(store.clips, now: context.date), problem: store.folderProblem))
             }
             Spacer(minLength: 0)
             if let clip = lastHidden {
@@ -362,9 +367,11 @@ private struct ClipRow: View {
     private var gridTile: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             preview
-            ZStack(alignment: .leading) {
-                if isActive { actions } else { kicker }
-            }
+            // The caption keeps its line, so the tile never changes height; the actions sit over it.
+            let showsActions = isActive && !targets.isEmpty
+            kicker
+                .opacity(showsActions ? 0 : 1)
+                .overlay(alignment: .leading) { if showsActions { actions } }
         }
     }
 
