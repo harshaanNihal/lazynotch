@@ -72,4 +72,30 @@ final class PanelPageTabsTests: XCTestCase {
         XCTAssertNotNil(Motion.select(.lively, reduceMotion: false))
         XCTAssertNotNil(Motion.select(.calm, reduceMotion: false))
     }
+
+    func testControlNumbersMapToPagesInFixedOrder() {
+        let expected: [AuxPage?] = [nil, .planner, .media, .clips, .ask]
+        for (index, page) in expected.enumerated() {
+            let target = PanelPageTabs.shortcutTarget(number: index + 1, visiblePages: allPages)
+            XCTAssertEqual(target, .some(page), "Control-\(index + 1)")
+            XCTAssertEqual(PanelPageTabs.shortcutNumber(for: page), index + 1)
+        }
+        XCTAssertNil(PanelPageTabs.shortcutTarget(number: 0, visiblePages: allPages))
+        XCTAssertNil(PanelPageTabs.shortcutTarget(number: 6, visiblePages: allPages))
+    }
+
+    func testControlNumberIgnoresAHiddenTabAndKeepsOtherNumbers() {
+        let withoutDay: [AuxPage?] = [nil, .media, .clips, .ask]
+        XCTAssertNil(PanelPageTabs.shortcutTarget(number: 2, visiblePages: withoutDay))
+        XCTAssertEqual(PanelPageTabs.shortcutTarget(number: 3, visiblePages: withoutDay), .some(.media))
+    }
+
+    func testArrowsWalkTheVisibleRowAndStopAtTheEnds() {
+        let row: [AuxPage?] = [nil, .media, .ask]
+        XCTAssertEqual(PanelPageTabs.neighbour(of: nil, step: 1, in: row), .media)
+        XCTAssertEqual(PanelPageTabs.neighbour(of: .media, step: 1, in: row), .ask)
+        XCTAssertEqual(PanelPageTabs.neighbour(of: .ask, step: 1, in: row), .ask)
+        XCTAssertNil(PanelPageTabs.neighbour(of: nil, step: -1, in: row))
+        XCTAssertEqual(PanelPageTabs.neighbour(of: .ask, step: -1, in: row), .media)
+    }
 }

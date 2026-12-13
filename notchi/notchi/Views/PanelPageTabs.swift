@@ -53,6 +53,29 @@ struct PanelPageTabs: View {
         return showDispatch && canDispatch ? "Dispatch" : nil
     }
 
+    /// Control-1...5 jump to these pages in this fixed order, whichever tabs are showing, so a number keeps its meaning.
+    static let shortcutPages: [AuxPage?] = [nil, .planner, .media, .clips, .ask]
+
+    /// The page behind Control-`number` (1-based), or nil when the number has no page or its tab is hidden.
+    /// The inner optional is the page itself: `.some(nil)` is Fleet.
+    static func shortcutTarget(number: Int, visiblePages: [AuxPage?]) -> AuxPage?? {
+        guard shortcutPages.indices.contains(number - 1) else { return nil }
+        let page = shortcutPages[number - 1]
+        return visiblePages.contains(page) ? .some(page) : nil
+    }
+
+    /// The tab's Control-number hint, or nil for a page with no shortcut.
+    static func shortcutNumber(for page: AuxPage?) -> Int? {
+        shortcutPages.firstIndex(of: page).map { $0 + 1 }
+    }
+
+    /// Left/Right along the visible tabs, stopping at the ends. Fleet when the current page isn't in the row.
+    static func neighbour(of selection: AuxPage?, step: Int, in visiblePages: [AuxPage?]) -> AuxPage? {
+        guard let index = visiblePages.firstIndex(of: selection) else { return nil }
+        let target = min(max(index + step, 0), visiblePages.count - 1)
+        return visiblePages[target]
+    }
+
     /// The one source for which tabs show, shared with the Settings deck preview's VoiceOver label.
     static func visibleTabs(
         showDay: Bool, showMusic: Bool = true, showClips: Bool, showRewrite: Bool, showDispatch: Bool, canDispatch: Bool
@@ -74,6 +97,7 @@ struct PanelPageTabs: View {
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var tabRowFocused: Bool
 
     private var tabs: [(page: AuxPage?, title: String)] {
         Self.visibleTabs(
@@ -87,7 +111,8 @@ struct PanelPageTabs: View {
             QuietTabItem(
                 id: tab.page, title: String(localized: String.LocalizationValue(tab.title)),
                 showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
-                springsOpen: tab.page == nil && selection != nil
+                springsOpen: tab.page == nil && selection != nil,
+                hint: Self.shortcutNumber(for: tab.page).map { String(localized: "Control-\($0)") }
             )
         }
     }
@@ -107,6 +132,13 @@ struct PanelPageTabs: View {
                 size: layout.tabSize
             )
             .fixedSize(horizontal: true, vertical: false)
+            // Left/Right walk the row only while it has focus, so text fields keep their arrows.
+            .focusable()
+            .focused($tabRowFocused)
+            .onKeyPress(.leftArrow) { moveSelection(by: -1) }
+            .onKeyPress(.rightArrow) { moveSelection(by: 1) }
+            // Control-1...5 from anywhere on the page; Command-1...9 stay with Rewrite and Day.
+            .background { shortcutButtons }
             Spacer(minLength: layout.trailingMinGap)
             trailingSlot(summary: visibleSummary, selectAnimation: selectAnimation)
         }
@@ -115,6 +147,28 @@ struct PanelPageTabs: View {
         // A section switched off while it's open falls back to the fleet.
         .onChange(of: tabs.map(\.page)) { _, pages in
             if !pages.contains(selection) { onSelect(nil) }
+        }
+    }
+
+    private func moveSelection(by step: Int) -> KeyPress.Result {
+        guard tabRowFocused else { return .ignored }
+        let pages = tabs.map(\.page)
+        let target = Self.neighbour(of: selection, step: step, in: pages)
+        guard pages.contains(selection), target != selection else { return .handled }
+        onSelect(target)
+        return .handled
+    }
+
+    private var shortcutButtons: some View {
+        ForEach(Array(Self.shortcutPages.indices), id: \.self) { index in
+            Button("") {
+                if let target = Self.shortcutTarget(number: index + 1, visiblePages: tabs.map(\.page)) {
+                    onSelect(target)
+                }
+            }
+            .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .control)
+            .opacity(0)
+            .accessibilityHidden(true)
         }
     }
 
