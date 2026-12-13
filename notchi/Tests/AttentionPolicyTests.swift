@@ -173,7 +173,7 @@ final class AttentionPolicyTests: XCTestCase {
     func testThePolicyHasNoDeviceRepeatGatesAndNoAutoOpenOutput() {
         // Cooldown, rate limiter, queue, grouping and pane checks are the devices'. And an attention moment never opens the panel.
         let outputs = Mirror(reflecting: AttentionDecision()).children.compactMap(\.label)
-        XCTAssertEqual(outputs, ["sound", "glow", "ear", "announce", "holdFinish"])
+        XCTAssertEqual(outputs, ["sound", "glow", "ear", "announce", "holdFinish", "holdForFullscreen"])
     }
 
     func testTwoIdenticalMomentsDecideTheSameThing() {
