@@ -211,12 +211,12 @@ struct PanelSettingsView: View {
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
                     navigationRow(icon: "square.grid.2x2", title: "Sections", screen: .sections)
+                    SettingsKicker("Connections")
+                    integrationsSection
                     SettingsKicker("Agents & data")
                     navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approval history", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What Notchfly touches", screen: .privacy)
-                    SettingsKicker("Connections")
-                    integrationsSection
                 }
             }
             .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)

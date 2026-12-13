@@ -5,7 +5,8 @@ import SwiftUI
 enum SettingsLayout {
     static var scale: CGFloat = 1
 
-    static var panelHorizontalPadding: CGFloat { 12 * scale }
+    /// Settings pages start at the shared content inset, like Fleet, Music and the tab labels.
+    static var panelHorizontalPadding: CGFloat { PanelMetrics.contentInset(panelScale: scale) }
     static var topPadding: CGFloat { 4 * scale }
     static var sectionSpacing: CGFloat { 8 * scale }
     static var rowVerticalPadding: CGFloat { 5 * scale }

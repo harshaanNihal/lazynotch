@@ -16,7 +16,7 @@ struct MascotSettingsView: View {
             if settings.enabled {
                 SettingsToggleRow(
                     icon: "menubar.rectangle", title: "Use in the notch",
-                    hint: "Off: the closed notch's ear draws your theme's creature, whose mood reads at a glance.", isOn: settings.inNotch,
+                    hint: "Shows mascots in the closed notch too. Off keeps the theme's creature there, whose mood reads at a glance.", isOn: settings.inNotch,
                     action: { settings.setInNotch(!settings.inNotch) }
                 )
                 .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
