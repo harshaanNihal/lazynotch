@@ -132,8 +132,9 @@ struct PanelPageTabs: View {
                 size: layout.tabSize
             )
             .fixedSize(horizontal: true, vertical: false)
-            // The underline already marks the page; a ring (system or button) would box the row or every tab.
-            .environment(\.buttonFocusRing, false)
+            // The underline marks the page. While the row has focus every tab reads as focused, so the button rings show only
+            // for Full Keyboard Access users, as macOS does for buttons; otherwise they'd box every tab on each open.
+            .environment(\.buttonFocusRing, NSApplication.shared.isFullKeyboardAccessEnabled)
             // Left/Right walk the row only while it has focus, so text fields keep their arrows.
             .focusable()
             .focusEffectDisabled()

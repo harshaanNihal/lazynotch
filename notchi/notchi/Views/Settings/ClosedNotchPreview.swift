@@ -67,9 +67,9 @@ struct ClosedNotchPreview: View {
         // The lines sit where the real notch draws them: outside the band's edge, or inside a pill.
         .overlay {
             if island.isIsland {
-                IslandProgressLine(mode: island, shape: shape(isPill), outside: !isPill)
+                IslandProgressLine(mode: island, shape: shape(isPill), outside: !isPill && manager.screenHasNotch)
             } else if usageOn && (left == .line || right == .line) {
-                UsageLineView(content: .percentage(42), shape: shape(isPill), outside: !isPill)
+                UsageLineView(content: .percentage(42), shape: shape(isPill), outside: !isPill && manager.screenHasNotch)
             }
         }
         .scaleEffect(Self.scale)

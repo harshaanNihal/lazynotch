@@ -196,6 +196,9 @@ struct NotchContentView: View {
         )
     }
 
+    /// On a notched screen the lines sit outside the band (the cutout hides its inside); elsewhere they stay inside it.
+    private var linesOutside: Bool { panelManager.screenHasNotch && !panelManager.isPillMode }
+
     private var isUsageLineChosen: Bool { leftContent == .line || rightContent == .line }
 
     /// Hidden under the wake glow and the needs-you leak, which light the same edge.
@@ -318,7 +321,7 @@ struct NotchContentView: View {
     @ViewBuilder
     private var islandLineOverlay: some View {
         // Outside the band's edge on a notched screen: the band is exactly the notch's depth and the cutout hides the rest.
-        if let mode = shownIsland { IslandProgressLine(mode: mode, shape: notchClipShape, outside: !panelManager.isPillMode) }
+        if let mode = shownIsland { IslandProgressLine(mode: mode, shape: notchClipShape, outside: linesOutside) }
     }
 
     private var islandGrowth: CGFloat {
@@ -419,7 +422,7 @@ struct NotchContentView: View {
             if showsUsageLine, let content = ring.content {
                 UsageLineView(
                     content: content, shape: notchClipShape, isStale: ring.isStale, windowLabel: ring.windowTooltip,
-                    outside: !panelManager.isPillMode
+                    outside: linesOutside
                 )
             }
         }
