@@ -10,26 +10,37 @@ struct HookHealthRow: View {
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(lightColor)
-                .frame(width: Self.lightSize * panelScale, height: Self.lightSize * panelScale)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(lightColor)
+                    .frame(width: Self.lightSize * panelScale, height: Self.lightSize * panelScale)
+                    .accessibilityHidden(true)
 
-            // The relative time is minute-grained, so one tick a minute keeps "Last event 4 min. ago" honest.
-            TimelineView(.everyMinute) { context in
-                Text(reasonText(now: context.date))
-                    .panelFont(size: 10)
-                    .monospacedDigit()
-                    .foregroundColor(item.state.isBroken ? TerminalColors.red : TerminalColors.secondaryText)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                // The relative time is minute-grained, so one tick a minute keeps "Last event 4 min. ago" honest.
+                TimelineView(.everyMinute) { context in
+                    Text(reasonText(now: context.date))
+                        .panelFont(size: 10)
+                        .monospacedDigit()
+                        .foregroundColor(item.state.isBroken ? TerminalColors.red : TerminalColors.secondaryText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+
+                Spacer(minLength: 4)
+
+                if item.isReconnectable {
+                    PanelTextAction(title: "Reconnect", role: .destructive, size: .tiny, accessibilityLabel: String(localized: "Reconnect hooks"), action: onReconnect)
+                }
             }
 
-            Spacer(minLength: 4)
-
-            if item.isReconnectable {
-                PanelTextAction(title: "Reconnect", role: .destructive, size: .tiny, accessibilityLabel: String(localized: "Reconnect hooks"), action: onReconnect)
+            // The reason above is cut to one line, and reinstalling hooks can't fix this one.
+            if item.isPythonMissing {
+                Text("Run xcode-select --install in Terminal to install the Command Line Tools, then choose Reconnect.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, (Self.lightSize + 6) * panelScale)
             }
         }
         .padding(.leading, SettingsLayout.pickerOptionHorizontalPadding + 16 * panelScale)

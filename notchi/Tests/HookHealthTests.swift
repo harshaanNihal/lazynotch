@@ -156,4 +156,40 @@ final class HookHealthTests: XCTestCase {
         XCTAssertFalse(item.state.isBroken)
         XCTAssertFalse(item.isReconnectable)
     }
+
+    func testPythonRecheckPolicyRetriesFailuresSoonerThanSuccesses() {
+        let checked = Date(timeIntervalSince1970: 1_000)
+        func should(_ ok: Bool?, after seconds: TimeInterval, force: Bool = false) -> Bool {
+            HookHealthService.shouldProbePython(
+                ok: ok, checkedAt: ok == nil ? nil : checked, now: checked.addingTimeInterval(seconds), force: force
+            )
+        }
+        XCTAssertTrue(should(nil, after: 0))
+        // Failed: the Command Line Tools may have been installed since, so look again soon.
+        XCTAssertFalse(should(false, after: 5))
+        XCTAssertTrue(should(false, after: HookHealthService.pythonFailedTTL))
+        // Working: trusted for a long while, so frequent refreshes stay free.
+        XCTAssertFalse(should(true, after: HookHealthService.pythonFailedTTL * 2))
+        XCTAssertTrue(should(true, after: HookHealthService.pythonOKTTL))
+        // Reconnect always re-checks.
+        XCTAssertTrue(should(false, after: 1, force: true))
+        XCTAssertTrue(should(true, after: 1, force: true))
+    }
+
+    @MainActor
+    func testReconnectClearsPythonMissingOnceItIsInstalled() async {
+        let service = HookHealthService()
+        service.recheckPythonIfNeeded(refreshAfter: false, probe: { false })
+        for _ in 0..<100 where service.pythonOK != false { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(service.pythonOK, false)
+
+        // The failure is fresh, so a plain refresh doesn't probe again.
+        service.recheckPythonIfNeeded(refreshAfter: false, probe: { true })
+        XCTAssertEqual(service.pythonOK, false)
+
+        // Forced (Reconnect): the new result replaces the cached one.
+        service.recheckPythonIfNeeded(force: true, refreshAfter: false, probe: { true })
+        for _ in 0..<100 where service.pythonOK != true { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(service.pythonOK, true)
+    }
 }
