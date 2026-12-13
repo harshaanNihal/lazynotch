@@ -82,6 +82,7 @@ struct AskView: View {
             } else {
                 CommandHint(text: RewriteCommand.hint(canDispatch: canDispatch))
                     .help(RewriteCommand.usage(canDispatch: canDispatch))
+                    .padding(.bottom, 8 * panelScale)
                     .padding(.horizontal, PanelMetrics.auxPageEdge(panelScale: panelScale))
             }
         }
