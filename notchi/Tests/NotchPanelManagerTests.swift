@@ -458,7 +458,7 @@ final class NotchPanelManagerTests: XCTestCase {
         manager.setClosedMode(.music)
         manager.openFromEarClick()
         let opened = manager.presentation
-        XCTAssertNotEqual(opened, .closed)
+        XCTAssertEqual(opened, .island)
 
         manager.openFromEarClick()
         XCTAssertEqual(manager.presentation, opened)

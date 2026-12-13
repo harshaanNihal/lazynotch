@@ -257,8 +257,6 @@ struct CollapsedEarsRow: View {
                         direction: side == .right ? 1 : -1,
                         extraOffset: MascotSettings.shared.earSpread(provider: content.provider, size: 15)
                     )
-                    .contentShape(Rectangle())
-                    .onTapGesture { NotchPanelManager.shared.openFromEarClick() }
                 }
             }
             .overlay(alignment: .topLeading) {
