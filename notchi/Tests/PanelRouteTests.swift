@@ -327,14 +327,45 @@ final class PanelDecisionsTests: XCTestCase {
         XCTAssertEqual(raised, ["b"])
     }
 
-    static func session(_ id: String, pending: Bool = false) -> SessionData {
-        let s = SessionData(sessionId: id, provider: .claude, cwd: "/tmp/\(id)")
+    func testAWaitingCodexAgentStillRaisesItsTerminal() {
+        var raised: [String] = []
+        let codex = Self.session("x", pending: true, provider: .codex, answerable: false)
+        ExpandedPanelView.raiseTerminalUnlessAnswering(codex) { raised.append($0.rawSessionId) }
+        XCTAssertEqual(raised, ["x"])
+    }
+
+    func testCommandReturnOnTheListOpensTheLeadsCard() {
+        let calm = Self.session("a"), waiting = Self.session("c", pending: true)
+        var selected: [String] = []
+        XCTAssertTrue(ExpandedPanelView.openLeadCard(sessions: [calm, waiting], pickerShowing: true, route: .fleet) { selected.append($0) })
+        XCTAssertEqual(selected, [waiting.id])
+        // Not on the list (a card or the session page is up), not on another route, and nobody waiting: nothing opens.
+        XCTAssertFalse(ExpandedPanelView.openLeadCard(sessions: [calm, waiting], pickerShowing: false, route: .fleet) { selected.append($0) })
+        XCTAssertFalse(ExpandedPanelView.openLeadCard(sessions: [calm, waiting], pickerShowing: true, route: .session) { selected.append($0) })
+        XCTAssertFalse(ExpandedPanelView.openLeadCard(sessions: [calm], pickerShowing: true, route: .fleet) { selected.append($0) })
+        XCTAssertEqual(selected.count, 1)
+    }
+
+    func testCommandReturnOnAWaitingCodexLeadStillRaisesItsTerminal() {
+        let codex = Self.session("x", pending: true, provider: .codex, answerable: false)
+        var raised: [String] = []
+        ExpandedPanelView.openLeadCard(sessions: [codex], pickerShowing: true, route: .fleet) { _ in
+            ExpandedPanelView.raiseTerminalUnlessAnswering(codex) { raised.append($0.rawSessionId) }
+        }
+        XCTAssertEqual(raised, ["x"])
+    }
+
+    static func session(_ id: String, pending: Bool = false, provider: AgentProvider = .claude, answerable: Bool = true) -> SessionData {
+        let s = SessionData(sessionId: id, provider: provider, cwd: "/tmp/\(id)")
         if pending {
             s.seed {
                 $0.updateTask(.waiting, now: Date())
                 $0.setPendingQuestions(
                     [PendingQuestion(question: "Run it?", header: nil, options: [("Yes", nil)])],
-                    responseContext: nil, now: Date()
+                    responseContext: answerable
+                        ? PendingQuestionResponseContext(requestId: "r-\(id)", hookEventName: "PermissionRequest", toolInput: nil, permissionSuggestions: nil, kind: .permissionRequest)
+                        : nil,
+                    now: Date()
                 )
             }
         }

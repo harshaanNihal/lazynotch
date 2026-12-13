@@ -395,6 +395,10 @@ struct ExpandedPanelView: View {
         .animation(layoutEase, value: nav.route.showsPageTabs)
         // Control-1...5 work on every page, Usage and Settings included, so they live outside the tab row.
         .background { PanelPageShortcuts(onJump: jumpToPage) }
+        // On the body, not on activityContent: that view is the opposite branch to the session list this answers.
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
+            _ = Self.openLeadCard(sessions: sessionStore.stableSessions, pickerShowing: shouldShowSessionPicker, route: nav.route, select: selectFlockSession)
+        }
         .onChange(of: nav.route.isSettings) { _, isShowing in
             if isShowing { pendingLiveQuotaConfirmation = nil }
         }
@@ -509,9 +513,19 @@ struct ExpandedPanelView: View {
         SessionStore.needsYouFirst(sessions).first { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) == .needsYou }
     }
 
-    /// A session with a pending request is answered in the panel, so its terminal must not take key focus from the card's ⌘↩/⌘⌫.
+    /// ⌘↩ on the session list mounts no card, so it opens the waiting lead's card; the next ⌘↩ answers it.
+    /// A lead with no card the panel can answer (a waiting Codex agent) still raises its terminal, as a click does.
+    @discardableResult
+    static func openLeadCard(sessions: [SessionData], pickerShowing: Bool, route: PanelRoute, select: (String) -> Void) -> Bool {
+        guard pickerShowing, route == .fleet, let lead = leadSessionNeedingYou(sessions) else { return false }
+        select(lead.id)
+        return true
+    }
+
+    /// A session whose request the panel can answer shows a card, so its terminal must not take key focus from the card's ⌘↩/⌘⌫.
+    /// Only Claude requests carry a response context; any other waiting agent is answered in its terminal.
     static func raiseTerminalUnlessAnswering(_ session: SessionData, raise: (SessionData) -> Void) {
-        guard session.pendingQuestions.isEmpty else { return }
+        guard session.pendingQuestionResponseContext == nil else { return }
         raise(session)
     }
 
@@ -642,12 +656,6 @@ struct ExpandedPanelView: View {
                 }
             }
             .panelContentInset()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
-            // The list mounts no card, so ⌘↩ opens the waiting lead's card; the next ⌘↩ answers it.
-            guard shouldShowSessionPicker, nav.route == .fleet,
-                  let lead = Self.leadSessionNeedingYou(sessionStore.stableSessions) else { return }
-            selectFlockSession(lead.id)
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
             // A reply field answers ⌘R itself; this is for the sessions that have none.
