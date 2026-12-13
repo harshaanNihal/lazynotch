@@ -306,6 +306,7 @@ struct PlannerTodayView: View {
             AccessibilityNotification.Announcement(String(localized: "Couldn't save the task. Check Reminders and try again.")).post()
             return
         }
+        addFailure = nil
         newTaskTitle = ""
         parsedDueHint = nil
         if let due = phrase.due,
@@ -328,8 +329,10 @@ struct PlannerTodayView: View {
         let count: Int
         switch store.rollUnfinishedToTomorrow() {
         case .moved(let moved):
+            addFailure = nil
             count = moved
         case .nothingToMove:
+            addFailure = nil
             return
         case .failed:
             let message = String(localized: "Couldn't move your tasks to tomorrow. Try again.")
