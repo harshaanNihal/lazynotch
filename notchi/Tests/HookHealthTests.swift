@@ -192,4 +192,25 @@ final class HookHealthTests: XCTestCase {
         for _ in 0..<100 where service.pythonOK != true { try? await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(service.pythonOK, true)
     }
+
+    func testBrokenBannerAndEmptyStateNameTheProviderAndReason() {
+        func broken(_ provider: AgentProvider, _ reason: String, id: String) -> HookHealthItem {
+            HookHealthItem(id: id, provider: provider, state: .broken(reason), isReconnectable: true)
+        }
+        let codex = broken(.codex, "Hooks missing from settings.json", id: "codex")
+        let devin = broken(.devin, "Hook script missing or not executable", id: "devin")
+        let claudeA = broken(.claude, "x", id: "claude:a")
+        let claudeB = broken(.claude, "x", id: "claude:b")
+
+        XCTAssertEqual(HookBrokenBanner.providerNames(for: [codex]), AgentProvider.codex.displayName)
+        XCTAssertEqual(
+            HookBrokenBanner.providerNames(for: [claudeA, claudeB]),
+            AgentProvider.claude.displayName,
+            "Two broken Claude accounts name Claude once"
+        )
+        XCTAssertNil(FleetEmptyState.brokenSubtitle(for: []))
+        let single = FleetEmptyState.brokenSubtitle(for: [codex])
+        XCTAssertEqual(single, "\(AgentProvider.codex.displayName): Hooks missing from settings.json")
+        XCTAssertTrue(FleetEmptyState.brokenSubtitle(for: [codex, devin])?.hasSuffix("(+1 more)") == true)
+    }
 }
