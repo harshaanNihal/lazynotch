@@ -274,21 +274,21 @@ struct ExpandedPanelView: View {
                                 },
                                 onHover: { tetherHop += 1 }
                             )
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .padding(.bottom, 4)
                                 .transition(.opacity)
                         }
 
                         if auxPage == nil && !isShowingUsageDetail && !SignalStore.shared.signals.isEmpty {
                             SignalPills(signals: SignalStore.shared.signals)
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .padding(.bottom, 4)
                                 .transition(.opacity)
                         }
 
                         if auxPage == nil && !isShowingUsageDetail && showMusicSection {
                             FleetMusicStrip(onOpenMusic: { selectPage(.media) })
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .transition(.opacity)
                         }
 
@@ -343,7 +343,7 @@ struct ExpandedPanelView: View {
                                         pendingLiveQuotaConfirmation = nil
                                     }
                                 )
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                 .padding(.bottom, 6)
                             } else {
                                 PanelUsageFooter(
@@ -361,7 +361,7 @@ struct ExpandedPanelView: View {
                                         }
                                     }
                                 )
-                                .padding(.horizontal, 12)
+                                .panelContentInset()
                                     .padding(.bottom, 5)
                             }
                         }
