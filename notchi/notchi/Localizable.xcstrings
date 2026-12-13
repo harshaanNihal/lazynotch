@@ -6130,6 +6130,24 @@
     },
     "Approved %lld read-only requests" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Approved %lld read-only request"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Approved %lld read-only requests"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "variations" : {
             "plural" : {
@@ -6185,24 +6203,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "已核准 %lld 個唯讀要求"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Approved %lld read-only request"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Approved %lld read-only requests"
                 }
               }
             }
@@ -14314,7 +14314,6 @@
       }
     },
     "Fleet" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -27597,6 +27596,40 @@
         }
       }
     },
+    "Reply works in Herdr, tmux and WezTerm" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信は Herdr、tmux、WezTerm で使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herdr, tmux, WezTerm에서 답장할 수 있습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trả lời dùng được trong Herdr, tmux và WezTerm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在 Herdr、tmux 和 WezTerm 中回复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在 Herdr、tmux 和 WezTerm 中回覆"
+          }
+        }
+      }
+    },
     "Report an Issue" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -37726,7 +37759,6 @@
     },
     "cost.dayTokensTitle" : {
       "comment" : "Token column title for a hovered day. Translations may omit the date: the column beside it already shows it.",
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -38038,6 +38070,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剛剛"
+          }
+        }
+      }
+    },
+    "macOS refused Automation for your terminal, so Notchfly can't pick the exact tab. Allow it under Privacy & Security › Automation." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS がターミナルへのオートメーションを拒否したため、Notchfly は正確なタブを選べません。プライバシーとセキュリティ › オートメーションで許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS가 터미널에 대한 자동화를 거부해 Notchfly가 정확한 탭을 선택할 수 없습니다. 개인정보 보호 및 보안 › 자동화에서 허용하세요."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS đã từ chối quyền Tự động hóa cho terminal của bạn nên Notchfly không chọn được đúng tab. Hãy cho phép trong Quyền riêng tư & Bảo mật › Tự động hóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 拒绝了对你的终端的自动化权限，因此 Notchfly 无法选中确切的标签页。请在“隐私与安全性 › 自动化”中允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 拒絕了對你的終端機的自動化權限，因此 Notchfly 無法選取確切的分頁。請在「隱私權與安全性 › 自動化」中允許。"
           }
         }
       }

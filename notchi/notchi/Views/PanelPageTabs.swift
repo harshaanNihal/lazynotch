@@ -49,8 +49,8 @@ struct PanelPageTabs: View {
 
     /// Rewrite and Dispatch share one prompt-line tab; it shows while either can work, named for what it does.
     static func promptTabTitle(showRewrite: Bool, showDispatch: Bool, canDispatch: Bool) -> String? {
-        if showRewrite { return "Rewrite" }
-        return showDispatch && canDispatch ? "Dispatch" : nil
+        if showRewrite { return String(localized: "Rewrite") }
+        return showDispatch && canDispatch ? String(localized: "Dispatch") : nil
     }
 
     /// Control-1...5 jump to these pages in this fixed order, whichever tabs are showing, so a number keeps its meaning.
@@ -80,10 +80,10 @@ struct PanelPageTabs: View {
     static func visibleTabs(
         showDay: Bool, showMusic: Bool = true, showClips: Bool, showRewrite: Bool, showDispatch: Bool, canDispatch: Bool
     ) -> [(page: AuxPage?, title: String)] {
-        var tabs: [(page: AuxPage?, title: String)] = [(nil, "Fleet")]
-        if showDay { tabs.append((.planner, "Day")) }
-        if showMusic { tabs.append((.media, "Music")) }
-        if showClips { tabs.append((.clips, "Screens")) }
+        var tabs: [(page: AuxPage?, title: String)] = [(nil, String(localized: "Fleet"))]
+        if showDay { tabs.append((.planner, String(localized: "Day"))) }
+        if showMusic { tabs.append((.media, String(localized: "Music"))) }
+        if showClips { tabs.append((.clips, String(localized: "Screens"))) }
         if let title = promptTabTitle(showRewrite: showRewrite, showDispatch: showDispatch, canDispatch: canDispatch) {
             tabs.append((.ask, title))
         }
@@ -109,7 +109,7 @@ struct PanelPageTabs: View {
     private var tabItems: [QuietTabItem<AuxPage?>] {
         tabs.map { tab in
             QuietTabItem(
-                id: tab.page, title: String(localized: String.LocalizationValue(tab.title)),
+                id: tab.page, title: tab.title,
                 showsDot: tab.page == .clips && ClipStore.shared.hasUnseen,
                 springsOpen: tab.page == nil && selection != nil,
                 hint: Self.shortcutNumber(for: tab.page).map { String(localized: "Control-\($0)") }
