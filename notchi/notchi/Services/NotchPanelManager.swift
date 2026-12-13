@@ -160,7 +160,11 @@ final class NotchPanelManager {
     private func trackingGrowthChange(_ change: () -> Void) {
         let before = (earGrowthLeft, earGrowthRight)
         change()
-        if before != (earGrowthLeft, earGrowthRight) { onTrackingRectInvalidated?() }
+        if before != (earGrowthLeft, earGrowthRight) {
+            onTrackingRectInvalidated?()
+            // A shrinking zone can leave a still pointer outside it with no mouse event to say so.
+            resyncCollapsedHoverIfNeeded()
+        }
     }
 
     func setEarGrowth(_ growth: CGFloat, nameOnly: Bool = false) {
