@@ -154,6 +154,27 @@ final class EarModelTests: XCTestCase {
         XCTAssertFalse(m.leftIsTemporary)
     }
 
+    func testAProviderPinnedCalmSlotStillBorrowsWhenAnotherProvidersAgentWaits() {
+        let calmClaude = session("c1", task: .idle), waitingCodex = session("x1", .codex, task: .waiting)
+        for (left, right) in [(NotchSlotContent.claude, NotchSlotContent.ring), (.ring, .claude), (.claude, .agenda)] {
+            let m = model([calmClaude, waitingCodex], left, right)
+            XCTAssertTrue(m.leftIsTemporary)
+            XCTAssertEqual(m.left?.sessionId, waitingCodex.id)
+        }
+        // Two waiting: the borrowed creature carries the count.
+        let more = session("x2", .codex, task: .waiting)
+        let two = model([calmClaude, waitingCodex, more], .claude, .ring)
+        XCTAssertEqual(two.countSide, .left)
+        XCTAssertEqual(two.needsYouCount, 2)
+    }
+
+    func testNoBorrowingWhenAnEarAlreadyShowsTheWaitingCreature() {
+        let calmClaude = session("c1", task: .idle), waitingCodex = session("x1", .codex, task: .waiting)
+        XCTAssertFalse(model([calmClaude, waitingCodex], .claude, .codex).leftIsTemporary)
+        XCTAssertFalse(model([calmClaude, waitingCodex], .codex, .claude).leftIsTemporary)
+        XCTAssertFalse(model([calmClaude, waitingCodex], .ring, .codex).leftIsTemporary)
+    }
+
     func testNoBorrowingWhenASlotAlreadyShowsACreature() {
         let waiting = session("b", task: .waiting)
         XCTAssertFalse(model([waiting], .latest, .ring).leftIsTemporary)

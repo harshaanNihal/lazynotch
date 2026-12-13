@@ -335,7 +335,8 @@ struct NotchContentView: View {
     /// What one ear gains for the labels it carries: the count, the percentage beside its ring and the roll call.
     private func earLabelGrowth(side: EarModel.Side, ring: EarRingModel) -> CGFloat {
         guard !isExpanded else { return 0 }
-        let slot = side == .left ? leftContent : rightContent
+        // A borrowed left slot draws the waiting creature, not the ring, so it reserves no percentage width.
+        let slot = side == .left ? (ears.leftIsTemporary ? NotchSlotContent.latest : leftContent) : rightContent
         return EarLayout.labelGrowth(
             count: side == ears.countSide ? ears.needsYouCount : nil,
             percent: slot == .ring || slot == .agenda ? ring.percent : nil,

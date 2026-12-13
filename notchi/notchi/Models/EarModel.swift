@@ -96,9 +96,10 @@ struct EarModel: Equatable {
         var left = sprite(settings.left, excluding: settings.right.spriteProvider)
         let right = sprite(settings.right, excluding: settings.left.spriteProvider)
         let needsYouCount = sessions.filter { $0.state.task == .waiting }.count
-        // D1: with no creature in either slot a waiting agent would leave no trace, so the left slot lends itself until it is answered.
+        // D1: when no ear shows a waiting creature (none at all, or only calm ones such as a provider-pinned slot whose own
+        // agent is quiet) a waiting agent would leave no trace, so the left slot lends itself until it is answered.
         var leftIsTemporary = false
-        if needsYouCount > 0, left == nil, right == nil, let waiting = sessions.first(where: { $0.state.task == .waiting }) {
+        if needsYouCount > 0, left?.state.task != .waiting, right?.state.task != .waiting, let waiting = sessions.first(where: { $0.state.task == .waiting }) {
             left = sprite(of: waiting)
             leftIsTemporary = left != nil
         }
