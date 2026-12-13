@@ -208,4 +208,54 @@ final class AttentionPolicyTests: XCTestCase {
         let readout = EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "Allow Bash?", now: Date())
         XCTAssertNil(MainActor.assumeIsolated { EarReadoutController.announcement(for: readout) })
     }
+
+    // MARK: Fullscreen: held, then replayed once
+
+    private let sessionA = ProviderSessionKey(provider: .claude, rawSessionId: "a")
+    private let sessionB = ProviderSessionKey(provider: .claude, rawSessionId: "b")
+    private let t1 = Date(timeIntervalSince1970: 100)
+    private let t2 = Date(timeIntervalSince1970: 200)
+
+    func testAFinishUnderFullscreenIsHeldForReplay() {
+        XCTAssertTrue(decide(done) { $0.hiddenForFullscreen = true }.holdForFullscreen)
+        XCTAssertTrue(decide(failed) { $0.hiddenForFullscreen = true }.holdForFullscreen)
+        XCTAssertFalse(decide(done).holdForFullscreen)
+        XCTAssertFalse(decide(needsYou) { $0.hiddenForFullscreen = true }.holdForFullscreen)
+    }
+
+    func testTheReplayGivesGlowAndEarButNoSound() {
+        XCTAssertEqual(decide(.fullscreenReplay(failed: false)), AttentionDecision(glow: .done, ear: .done))
+        XCTAssertEqual(decide(.fullscreenReplay(failed: true)), AttentionDecision(glow: .failed, ear: .failed))
+    }
+
+    func testTheReplayWaitsOutFullscreenAndFocus() {
+        XCTAssertEqual(decide(.fullscreenReplay(failed: false)) { $0.hiddenForFullscreen = true }, AttentionDecision())
+        XCTAssertEqual(decide(.fullscreenReplay(failed: false)) { $0.focusHoldsFinishes = true }, AttentionDecision())
+    }
+
+    func testAHeldFinishReplaysOnceWhileTheSessionIsStillFinished() {
+        let held = AttentionPolicy.holding([], adding: HeldFinish(sessionKey: sessionA, failed: false, turnEndedAt: t1))
+        let state: (ProviderSessionKey) -> HeldSessionState? = { _ in HeldSessionState(isFinished: true, turnEndedAt: self.t1) }
+        XCTAssertEqual(AttentionPolicy.replays(held, state: state), held)
+    }
+
+    func testNothingReplaysWhenTheSessionMovedOn() {
+        let held = AttentionPolicy.holding([], adding: HeldFinish(sessionKey: sessionA, failed: false, turnEndedAt: t1))
+        let working: (ProviderSessionKey) -> HeldSessionState? = { _ in HeldSessionState(isFinished: false, turnEndedAt: self.t1) }
+        let newerTurn: (ProviderSessionKey) -> HeldSessionState? = { _ in HeldSessionState(isFinished: true, turnEndedAt: self.t2) }
+        XCTAssertTrue(AttentionPolicy.replays(held, state: working).isEmpty)
+        XCTAssertTrue(AttentionPolicy.replays(held, state: newerTurn).isEmpty)
+        XCTAssertTrue(AttentionPolicy.replays(held, state: { _ in nil }).isEmpty)
+    }
+
+    func testOnlyTheLatestHeldFinishPerSessionIsKept() {
+        var held = AttentionPolicy.holding([], adding: HeldFinish(sessionKey: sessionA, failed: false, turnEndedAt: t1))
+        held = AttentionPolicy.holding(held, adding: HeldFinish(sessionKey: sessionB, failed: true, turnEndedAt: t1))
+        held = AttentionPolicy.holding(held, adding: HeldFinish(sessionKey: sessionA, failed: true, turnEndedAt: t2))
+        XCTAssertEqual(held.count, 2)
+        XCTAssertEqual(held.first { $0.sessionKey == sessionA }, HeldFinish(sessionKey: sessionA, failed: true, turnEndedAt: t2))
+        // The first turn is stale once the second is held, so only the second can replay.
+        let state: (ProviderSessionKey) -> HeldSessionState? = { _ in HeldSessionState(isFinished: true, turnEndedAt: self.t2) }
+        XCTAssertEqual(AttentionPolicy.replays(held, state: state).map(\.sessionKey), [sessionA])
+    }
 }

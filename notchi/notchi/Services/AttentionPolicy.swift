@@ -7,6 +7,7 @@ enum AttentionMoment: Equatable {
     case anotherRequest                        // a new permission request replaced the card while already waiting
     case reminder(minutes: Int)                // still waiting after the reminder delay
     case focusReleased                         // Focus ended with finishes held
+    case fullscreenReplay(failed: Bool)        // fullscreen ended with this finish held: glow and ear only, the chime already played
 }
 
 /// Everything `decide` may look at, gathered by `AttentionDelivery` from settings and live state.
@@ -28,6 +29,20 @@ struct AttentionDecision: Equatable {
     var ear: EarReadout.Status?         // offered to EarReadoutController (queue, dwell, suppression while open or hovered)
     var announce = false                // AttentionAnnouncer (grouping, 10 s cooldown)
     var holdFinish = false              // QuietFocus.hold
+    var holdForFullscreen = false       // the glow was skipped under fullscreen: replay it when fullscreen ends
+}
+
+/// A finish whose glow and ear were skipped while fullscreen hid the notch.
+struct HeldFinish: Equatable {
+    var sessionKey: ProviderSessionKey
+    var failed: Bool
+    var turnEndedAt: Date?
+}
+
+/// What `AttentionPolicy.replays` needs to know about a held finish's session right now.
+struct HeldSessionState: Equatable {
+    var isFinished: Bool                // not working, compacting or waiting
+    var turnEndedAt: Date?
 }
 
 /// Whether to interrupt the user is decided here and only here. Whether a device can or should repeat
@@ -59,7 +74,18 @@ enum AttentionPolicy {
             // A stop with nothing running keeps the chime and nothing else.
             guard wasBusy, !context.focusHoldsFinishes else { break }
             let status: EarReadout.Status = failed ? .failed : .done
-            if !context.hiddenForFullscreen { decision.glow = glow(status) }
+            if context.hiddenForFullscreen {
+                decision.holdForFullscreen = glow(status) != nil || context.liveEars
+            } else {
+                decision.glow = glow(status)
+            }
+            decision.ear = context.liveEars ? status : nil
+
+        case .fullscreenReplay(let failed):
+            // No sound: the chime played when the turn ended.
+            guard !context.focusHoldsFinishes, !context.hiddenForFullscreen else { break }
+            let status: EarReadout.Status = failed ? .failed : .done
+            decision.glow = glow(status)
             decision.ear = context.liveEars ? status : nil
 
         case .reminder:
@@ -74,6 +100,20 @@ enum AttentionPolicy {
             decision.sound = context.soundSelected && !context.isMuted && !context.terminalFocused
         }
         return decision
+    }
+
+    /// Adds a finish to the held list. Only the latest per session is kept.
+    static func holding(_ held: [HeldFinish], adding finish: HeldFinish) -> [HeldFinish] {
+        held.filter { $0.sessionKey != finish.sessionKey } + [finish]
+    }
+
+    /// The held finishes worth replaying once fullscreen ends: the session is still finished (or failed) from the same
+    /// turn. A session that started another turn, is waiting, or is gone has moved on.
+    static func replays(_ held: [HeldFinish], state: (ProviderSessionKey) -> HeldSessionState?) -> [HeldFinish] {
+        held.filter { finish in
+            guard let now = state(finish.sessionKey) else { return false }
+            return now.isFinished && now.turnEndedAt == finish.turnEndedAt
+        }
     }
 }
 
@@ -96,12 +136,44 @@ enum AttentionDelivery {
         )
     }
 
+    /// Finishes held while fullscreen hid the notch, newest per session.
+    private(set) static var held: [HeldFinish] = []
+    private static var watching = false
+
+    /// Fullscreen ended: replay what is still worth a glow and ear. Opening the panel counts as seeing them, so it drops the list.
+    static func fullscreenCleared(store: SessionStore = .shared) {
+        let pending = AttentionPolicy.replays(held) { key in
+            store.session(for: key).map {
+                HeldSessionState(isFinished: !$0.isProcessing && $0.state.task != .waiting, turnEndedAt: $0.lastTurnEndedAt)
+            }
+        }
+        held = []
+        for finish in pending {
+            if let session = store.session(for: finish.sessionKey) {
+                deliver(.fullscreenReplay(failed: finish.failed), session: session, store: store)
+            }
+        }
+    }
+
+    private static func watchFullscreen() {
+        guard !watching else { return }
+        watching = true
+        NotchPanelManager.shared.onFullscreenCleared = { fullscreenCleared() }
+        NotificationCenter.default.addObserver(forName: .notchiPanelExpansionDidChange, object: NotchPanelManager.shared, queue: .main) { _ in
+            MainActor.assumeIsolated { if NotchPanelManager.shared.isExpanded { held = [] } }
+        }
+    }
+
     static func deliver(_ moment: AttentionMoment, session: SessionData, store: SessionStore = .shared) {
         var isReminder = false
         if case .reminder = moment { isReminder = true }
         let decision = AttentionPolicy.decide(moment, context(for: session, forReminder: isReminder))
         let name = store.shortLabel(for: session)
 
+        if decision.holdForFullscreen, case .finished(let failed, _) = moment {
+            held = AttentionPolicy.holding(held, adding: HeldFinish(sessionKey: session.sessionKey, failed: failed, turnEndedAt: session.lastTurnEndedAt))
+            watchFullscreen()
+        }
         if let status = decision.glow { EdgeGlowController.shared.fire(status, session: session) }
         if decision.holdFinish { _ = QuietFocus.shared.holdIfFocusing(sessionKey: session.sessionKey, name: name, settingOn: true) }
         if decision.sound { SoundService.shared.playNotificationSound(sessionKey: session.sessionKey) }
