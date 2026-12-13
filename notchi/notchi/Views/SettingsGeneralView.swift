@@ -73,7 +73,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show key hints on permission requests", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
 
-            SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: doubleTapOpen ? "Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access." : nil, isOn: doubleTapOpen, action: toggleDoubleTap)
+            SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: "Double-tap a modifier key to open the next waiting agent, or the panel. Needs Accessibility access.", isOn: doubleTapOpen, action: toggleDoubleTap)
             if doubleTapOpen {
                 SegmentedChoice(
                     options: DoubleTapModifier.allCases,
@@ -109,7 +109,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
 
-            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", isOn: showHooklessAgents, action: {
+            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", hint: "Lists agents Notchfly finds running that it is not connected to.", isOn: showHooklessAgents, action: {
                 showHooklessAgents.toggle()
                 SectionServices.hooklessChanged()
             })
@@ -285,7 +285,7 @@ private struct SleepRetirementSettingsView: View {
     @AppStorage(AppSettings.sleepRetirementKey) private var retirement = SleepRetirement.fiveHours
 
     var body: some View {
-        SettingsChoiceRow("Retire sleeping sessions", icon: "moon.zzz", $retirement, name: \.shortName)
+        SettingsChoiceRow("Retire sleeping sessions", icon: "moon.zzz", $retirement, name: \.shortName, hint: "Removes a sleeping agent from the flock after this long.")
     }
 }
 
