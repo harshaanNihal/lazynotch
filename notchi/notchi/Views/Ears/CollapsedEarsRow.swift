@@ -152,7 +152,9 @@ struct CollapsedEarsRow: View {
             AgendaEar(
                 fallback: ringSlot(side: side),
                 labelOffset: spriteOffsetX(side: side) + (side == .left ? -2 : 2),
-                fitWidth: agendaFitWidth
+                fitWidth: agendaFitWidth,
+                isHidden: layout.isExpanded,
+                fadeAnimation: spriteVisibilityAnimation
             )
                 .frame(width: sideWidth)
         case .latest, .claude, .codex, .devin:

@@ -40,6 +40,9 @@ struct AgendaEar<Fallback: View>: View {
     var labelOffset: CGFloat = 0
     /// The widest label the ear holds in the black without growing; wider ones widen the closed notch instead of being cut.
     var fitWidth: CGFloat = .infinity
+    /// True while the panel is open: the focus or meeting label fades out like the ring and creature, so it never draws under the header buttons.
+    var isHidden = false
+    var fadeAnimation: Animation?
 
     @MainActor
     static func growth(labelWidth: CGFloat, fitWidth: CGFloat) -> CGFloat {
@@ -140,6 +143,9 @@ struct AgendaEar<Fallback: View>: View {
                 fallback
             }
             }
+            // The ring fallback fades itself; fading it here too would squash its fade.
+            .opacity(content != nil && isHidden ? 0 : 1)
+            .animation(fadeAnimation, value: isHidden)
             .onAppear { NotchPanelManager.shared.setAgendaGrowth(growth) }
             .onChange(of: growth) { _, new in NotchPanelManager.shared.setAgendaGrowth(new) }
             .onDisappear { NotchPanelManager.shared.setAgendaGrowth(0) }
