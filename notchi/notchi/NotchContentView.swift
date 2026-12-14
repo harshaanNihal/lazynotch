@@ -564,7 +564,7 @@ struct NotchContentView: View {
                     .accessibilityHidden(isExpanded)
 
                 if isIsland {
-                    IslandPlayerView(notchHeight: notchSize.height, scale: panelScale)
+                    IslandPlayerView(scale: panelScale)
                         .environment(\.panelScale, panelScale)
                         .frame(
                             width: IslandPlayerLayout.width * panelScale - cornerRadiusInsets.opened.top * 2,

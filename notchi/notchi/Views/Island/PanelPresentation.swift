@@ -21,6 +21,9 @@ nonisolated enum IslandPlayerLayout {
     static let width: CGFloat = 360
     /// Height below the notch row; the whole island is the notch's height plus this.
     static let bodyHeight: CGFloat = 96
+    static let artSize: CGFloat = 48
+    /// How far the art rises into the notch row. The title starts 2 pt below the notch whatever its height.
+    static let artReach: CGFloat = 14
 
     static func size(notchHeight: CGFloat, scale: CGFloat) -> CGSize {
         CGSize(width: width * scale, height: notchHeight + bodyHeight * scale)
