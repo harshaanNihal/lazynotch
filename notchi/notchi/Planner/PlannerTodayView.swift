@@ -48,6 +48,8 @@ struct PlannerTodayView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // The bottom fade is 16 pt: scrolled to the end, the last rows (and the Anytime kicker) clear it.
+            .contentMargins(.bottom, 16 * panelScale, for: .scrollContent)
             .panelScrollFade(scale: panelScale)
         }
     }
