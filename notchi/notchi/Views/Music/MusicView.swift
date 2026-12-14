@@ -367,7 +367,8 @@ struct MusicView: View {
     }
 
     private static func runningPlayerName() -> String? {
-        NowPlayingAppleScript.bundleIDs
+        if CaptureMode.isOn { return nil }  // which apps are open is the owner's, not sample data
+        return NowPlayingAppleScript.bundleIDs
             .first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
             .map(NowPlayingAppleScript.appName(for:))
     }

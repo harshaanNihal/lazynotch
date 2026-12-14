@@ -50,8 +50,16 @@ nonisolated enum ListeningPorts {
         return ports.keys.sorted().prefix(limit).map { ListeningPort(port: $0, command: ports[$0]!) }
     }
 
+    /// What capture mode shows instead of the owner's real listeners; lsof never runs there.
+    static let captureSample = [
+        ListeningPort(port: 3000, command: "node"),
+        ListeningPort(port: 5173, command: "vite"),
+        ListeningPort(port: 8080, command: "api-server")
+    ]
+
     /// Lists this user's listening TCP ports. Blocking; call it off the main thread.
-    static func scan() -> [ListeningPort] {
+    static func scan(captureMode: Bool = CaptureMode.isOn) -> [ListeningPort] {
+        if captureMode { return captureSample }
         guard let data = runProcessWithTimeout(
             executablePath: "/usr/sbin/lsof",
             arguments: ["-nP", "-iTCP", "-sTCP:LISTEN", "-a", "-u", String(getuid()), "-Fpcn"],

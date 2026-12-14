@@ -163,6 +163,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 HookHealthService.shared.noteEvent(from: observation.sessionKey.provider)
                 NotchiStateMachine.shared.handleEvent(observation)
             }
+            if CaptureMode.isOn {
+                // Sample limits and sample cost history: nothing reads transcripts, usage files or the network.
+                await MainActor.run {
+                    ClaudeUsageService.shared.applyCaptureSample()
+                    CodexUsageService.shared.applyCaptureSample()
+                }
+                await ClaudeAccountStore.shared.refreshInBackground()
+                await CostHistoryStore.shared.start()
+                await CostHistoryStore.sharedCodex.start()
+                await MainActor.run { HookHealthService.shared.start() }
+                return
+            }
             await ClaudeUsageService.shared.startPolling()
             // Builds the account list after the hooks install, which also starts each other account's usage.
             await ClaudeAccountStore.shared.refreshInBackground()

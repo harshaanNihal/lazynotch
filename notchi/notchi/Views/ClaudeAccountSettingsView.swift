@@ -74,6 +74,14 @@ struct ClaudeAccountSettingsView: View {
         .onDisappear(perform: saveName)
     }
 
+    /// Capture mode shows neutral paths instead of this build's location and the owner's home folder.
+    private var executablePath: String? {
+        CaptureMode.isOn ? "/Applications/Notchfly.app/Contents/MacOS/Notchfly" : Bundle.main.executablePath
+    }
+    private var home: URL {
+        CaptureMode.isOn ? URL(fileURLWithPath: "/Users/sample", isDirectory: true) : FileManager.default.homeDirectoryForCurrentUser
+    }
+
     @ViewBuilder
     private func agentToolsSection(for account: ClaudeAccount) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -81,15 +89,15 @@ struct ClaudeAccountSettingsView: View {
                 EmptyView()
             }
 
-            if MCPInstallCommand.isTranslocated(executablePath: Bundle.main.executablePath) {
+            if MCPInstallCommand.isTranslocated(executablePath: executablePath) {
                 Text("Move Notchfly to Applications first")
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.secondaryText)
             } else if let commands = MCPInstallCommand.commands(
                 for: account,
                 excludedKeys: ClaudeAccountStore.excludedKeys(),
-                executablePath: Bundle.main.executablePath,
-                home: FileManager.default.homeDirectoryForCurrentUser
+                executablePath: executablePath,
+                home: home
             ) {
                 commandBlock(
                     label: "Add",

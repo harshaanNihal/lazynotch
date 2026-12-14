@@ -132,7 +132,7 @@ enum AttentionPolicy {
 enum AttentionDelivery {
     static func context(for session: SessionData?, forReminder: Bool = false) -> AttentionContext {
         let soundSelected = AppSettings.notificationSoundSelection != .system(.none)
-        return AttentionContext(
+        return CaptureMode.neutral(AttentionContext(
             isInteractive: session?.isInteractive ?? true,
             soundSelected: soundSelected,
             isMuted: AppSettings.isMuted || !soundSelected,
@@ -143,7 +143,7 @@ enum AttentionDelivery {
             glow: EdgeGlowSettings.load(),
             liveEars: AppSettings.liveEars,
             hiddenForFullscreen: NotchPanelManager.shared.isHiddenForFullscreen
-        )
+        ))
     }
 
     /// Finishes held while fullscreen hid the notch, newest per session.

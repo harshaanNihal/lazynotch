@@ -12,6 +12,22 @@ enum CaptureMode {
     }
 }
 
+extension CaptureMode {
+    /// Capture mode ignores the owner's Focus run and Live ears switch: finishes are never held and ears are off, unless
+    /// `NOTCHDECK_FOCUS=1` / `NOTCHDECK_LIVE_EARS=1` turn them on (Live ears is off by default, so a "done" readout needs it).
+    static func neutral(
+        _ context: AttentionContext,
+        captureMode: Bool = isOn,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> AttentionContext {
+        guard captureMode else { return context }
+        var context = context
+        context.focusHoldsFinishes = environment["NOTCHDECK_FOCUS"] == "1"
+        context.liveEars = environment["NOTCHDECK_LIVE_EARS"] == "1"
+        return context
+    }
+}
+
 #if DEBUG
 extension CaptureMode {
     /// Capture mode with `NOTCHDECK_STATE_FILE=<path>`: records "expanded|collapsed <route> <epoch ms>" there whenever the

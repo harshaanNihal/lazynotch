@@ -153,6 +153,8 @@ final class ClaudeAccountStore {
             )
         }
         accountsByKey = Dictionary(uniqueKeysWithValues: accounts.map { ($0.key, $0) })
+        // Sample cost stores only (capture mode builds them); the usage services are not synced, so nothing starts polling.
+        costAccountsDidChange(accounts)
     }
     #endif
 
