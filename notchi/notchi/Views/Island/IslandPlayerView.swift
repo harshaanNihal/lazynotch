@@ -37,8 +37,8 @@ struct IslandPlayerView: View {
                                 seed: SynthVisualizer.seed(for: snapshot?.trackKey ?? ""), spacing: 2, framesPerSecond: 12)
                     .frame(width: 24, height: 16)
                     .frame(height: IslandPlayerLayout.artSize)
-                    // Clear of the band's rounded corner.
-                    .padding(.trailing, 14)
+                    // On the right edge the remaining time and Open Music share.
+                    .padding(.trailing, 10)
             }
             scrubber(snapshot, palette: palette, tint: tint)
                 // Clear of the band's rounded bottom corners.
