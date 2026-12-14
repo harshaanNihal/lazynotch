@@ -17,17 +17,32 @@ nonisolated protocol AgentHookEventSource: AnyObject, Sendable {
 // than the main actor, so it should not inherit the project's default UI
 // isolation.
 nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable {
-    static let socketPath = resolvedSocketPath(home: FileManager.default.homeDirectoryForCurrentUser.path)
+    /// The path installed hook scripts must use. Never the capture socket.
+    static let installedSocketPath = resolvedSocketPath(home: FileManager.default.homeDirectoryForCurrentUser.path)
+    /// The path this process listens on (and MCPBridge dials): `capture.sock` in DEBUG with NOTCHDECK_CAPTURE=1.
+    static let socketPath = resolvedSocketPath(
+        home: FileManager.default.homeDirectoryForCurrentUser.path,
+        name: socketFileName(environment: ProcessInfo.processInfo.environment)
+    )
     static let shared = SocketServer(socketPath: socketPath, clientReadTimeout: 0.5)
     private static let socketDirectoryPermissions: mode_t = 0o700
     private static let groupAndOtherPermissions: mode_t = 0o077
     private static let maxSocketPathLength = MemoryLayout.size(ofValue: sockaddr_un().sun_path) - 1
 
-    static func resolvedSocketPath(home: String) -> String {
-        let preferred = (home as NSString).appendingPathComponent("Library/Application Support/Notchi/notchi.sock")
+    static func resolvedSocketPath(home: String, name: String = "notchi.sock") -> String {
+        let preferred = (home as NSString).appendingPathComponent("Library/Application Support/Notchi/\(name)")
         return fitsInSocketAddress(preferred)
             ? preferred
-            : (home as NSString).appendingPathComponent(".notchi/notchi.sock")
+            : (home as NSString).appendingPathComponent(".notchi/\(name)")
+    }
+
+    /// DEBUG-ONLY capture mode (`NOTCHDECK_CAPTURE=1`, see scripts/shots.sh): a private socket, so the owner's
+    /// running agents never reach the app being photographed. Release builds always use `notchi.sock`.
+    static func socketFileName(environment: [String: String]) -> String {
+        #if DEBUG
+        if environment["NOTCHDECK_CAPTURE"] == "1" { return "capture.sock" }
+        #endif
+        return "notchi.sock"
     }
 
     private static func fitsInSocketAddress(_ path: String) -> Bool {

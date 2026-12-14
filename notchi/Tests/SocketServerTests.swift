@@ -80,6 +80,20 @@ final class SocketServerTests: XCTestCase {
         )
     }
 
+    func testCaptureModeUsesItsOwnSocketNameOnlyInDebug() {
+        let name = SocketServer.socketFileName(environment: ["NOTCHDECK_CAPTURE": "1"])
+        #if DEBUG
+        XCTAssertEqual(name, "capture.sock")
+        #else
+        XCTAssertEqual(name, "notchi.sock")
+        #endif
+        XCTAssertEqual(SocketServer.socketFileName(environment: [:]), "notchi.sock")
+        XCTAssertEqual(
+            SocketServer.resolvedSocketPath(home: "/Users/ruban", name: "capture.sock"),
+            "/Users/ruban/Library/Application Support/Notchi/capture.sock"
+        )
+    }
+
     func testSocketPathFallsBackToAStablePathInTheHomeDirectoryForLongHomes() {
         let longHome = "/Users/" + String(repeating: "h", count: 60)
 

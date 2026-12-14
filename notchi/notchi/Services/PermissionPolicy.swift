@@ -402,7 +402,7 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
     static let summaryDetailMaxLength = 120
 
     static let shared: ApprovalLog = {
-        if NSClassFromString("XCTestCase") != nil {
+        if NSClassFromString("XCTestCase") != nil || CaptureMode.isOn {
             return ApprovalLog(fileURL: nil)
         }
         return ApprovalLog(fileURL: defaultFileURL())

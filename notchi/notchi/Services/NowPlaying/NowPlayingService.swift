@@ -36,6 +36,8 @@ final class NowPlayingService {
                 return
             }
             #endif
+            // Capture mode (DEBUG): nothing is playing unless the sample backend above was asked for.
+            if CaptureMode.isOn { entries = []; refreshSources(); return }
             entries = [(.mediaRemote, MediaRemoteBackend()), (.appleScript, AppleScriptBackend())]
         }
         refreshSources()

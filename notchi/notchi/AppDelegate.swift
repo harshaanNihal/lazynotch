@@ -46,11 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observePanelExpansionChanges()
         observeWakeNotifications()
         // Before the hook listener starts, so a hook for a restored session finds it. Saving starts only after the restore.
-        NotchiStateMachine.shared.restoreSessions()
-        SessionStore.shared.startPersisting()
+        // Capture mode (DEBUG) starts empty, never restores or saves the owner's sessions, and never scans for their agents.
+        if !CaptureMode.isOn {
+            NotchiStateMachine.shared.restoreSessions()
+            SessionStore.shared.startPersisting()
+        }
         startProviderServices()
         LocalServiceMonitor.shared.start()
-        HerdrService.shared.startPolling()
+        if !CaptureMode.isOn { HerdrService.shared.startPolling() }
         SectionServices.startEnabled()
         if shouldShowSetup {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {

@@ -18,6 +18,8 @@ while (( $# )); do
 done
 cd "$(dirname "${0:A}")/.."
 ROOT=$PWD
+# Captures run against a private capture socket (the app gets NOTCHDECK_CAPTURE=1), so the owner's agents never show up.
+export NOTCHDECK_SOCKET="$HOME/Library/Application Support/Notchi/capture.sock"
 APP=$ROOT/build/Build/Products/Debug/notchi.app
 # Default root is the main checkout, so captures survive deleting a worktree.
 [[ -n $OUT ]] || OUT=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/design/shots
@@ -82,7 +84,7 @@ want() {
 # launch [KEY=VALUE...]: quit any Debug copy, open a fresh one with that env, let it settle (SETTLE, default 5 s).
 launch() {
   pkill -f "$APP/Contents/MacOS"; sleep 1.5
-  local -a envs=(--env "CLAUDE_CONFIG_DIR=$HOME/.claude-personal")
+  local -a envs=(--env "CLAUDE_CONFIG_DIR=$HOME/.claude-personal" --env NOTCHDECK_CAPTURE=1)
   local kv
   for kv in "$@"; do envs+=(--env "$kv"); done
   open -n "${envs[@]}" -a "$APP"
@@ -145,11 +147,10 @@ panel_shot() {
   local dir=$1 pack=$2 ov=$3 route=$4
   want "$dir" "panel-$route" || return 0
   theme_args "$pack" "$ov"
-  local -a extra=()
+  local -a extra=(NOTCHDECK_MEDIA_SAMPLE=1)
   case $route in
-    media) extra=(NOTCHDECK_MEDIA_SAMPLE=1) ;;
-    day-focus) extra=(NOTCHDECK_FOCUS_SAMPLE=running) ;;
-    session) extra=(NOTCHDECK_DEMO=permissions NOTCHDECK_DEMO_SELECT=db-tools) ;;
+    day-focus) extra+=(NOTCHDECK_FOCUS_SAMPLE=running) ;;
+    session) extra+=(NOTCHDECK_DEMO=permissions NOTCHDECK_DEMO_SELECT=db-tools) ;;
   esac
   launch "${TA[@]}" NOTCHDECK_OPEN=$route "${extra[@]}"
   fire working 1 1; fire waiting 1 2; fire done 1 3

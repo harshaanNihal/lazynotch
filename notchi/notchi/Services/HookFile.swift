@@ -7,7 +7,7 @@ nonisolated enum HookFile {
     private static let newConfigPermissions: Int16 = 0o600
     private static let bundledSocketAssignment = #"SOCKET_PATH="$HOME/Library/Application Support/Notchi/notchi.sock""#
 
-    static func installableScript(from bundled: Data, socketPath: String = SocketServer.socketPath) -> Data {
+    static func installableScript(from bundled: Data, socketPath: String = SocketServer.installedSocketPath) -> Data {
         guard let script = String(data: bundled, encoding: .utf8), script.contains(bundledSocketAssignment) else {
             return bundled
         }
