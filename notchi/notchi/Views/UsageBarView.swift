@@ -205,6 +205,36 @@ struct UsageBarView: View {
         }
     }
 
+    /// The reset line as whole clauses, in drop order: the urgent note, the reset time, the pace note.
+    /// `clauses` 1 keeps the note when there is one (else the reset time); 2 adds the reset time; 3 adds pace.
+    @ViewBuilder
+    private func resetLine(resetTime: String, clauses: Int) -> some View {
+        HStack(alignment: .center, spacing: 4) {
+            if let statusMessage {
+                // The trailing dot only joins a reset clause that follows; alone, the note may truncate as a last resort.
+                Text(clauses >= 2 ? "\(statusMessage) ·" : statusMessage)
+                    .panelFont(size: 11, weight: .semibold)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: clauses >= 2, vertical: false)
+            }
+            if clauses >= 2 || statusMessage == nil {
+                Text(resetLabelText(for: resetTime))
+                    .panelFont(size: 11, weight: .medium, tabular: true)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            if clauses >= 3, statusMessage == nil, let minutesLeft = minutesLeftAtPace {
+                Text("· \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
+                    .panelFont(size: 11, weight: .medium)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+    }
+
     private var connectedView: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
             HStack {
@@ -218,27 +248,11 @@ struct UsageBarView: View {
                         .foregroundColor(unlimitedCreditsColor)
                         .lineLimit(1)
                 } else if let usage, let resetTime = usage.formattedResetTime {
-                    HStack(alignment: .center, spacing: 4) {
-                        // The urgent note leads, in semibold, so the fullest window is read first.
-                        if let statusMessage {
-                            Text("\(statusMessage) ·")
-                                .panelFont(size: 11, weight: .semibold)
-                                .foregroundColor(TerminalColors.dimmedText)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .layoutPriority(1)
-                        }
-                        Text(resetLabelText(for: resetTime))
-                            .panelFont(size: 11, weight: .medium, tabular: true)
-                            .foregroundColor(TerminalColors.secondaryText)
-                            .lineLimit(1)
-                        if statusMessage == nil, let minutesLeft = minutesLeftAtPace {
-                            Text("· \(Guardrails.formattedPaceText(minutesLeft: minutesLeft))")
-                                .panelFont(size: 11, weight: .medium)
-                                .foregroundColor(TerminalColors.secondaryText)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
+                    // Never cut inside a value: when the whole line doesn't fit, whole clauses drop from the end.
+                    ViewThatFits(in: .horizontal) {
+                        resetLine(resetTime: resetTime, clauses: 3)
+                        resetLine(resetTime: resetTime, clauses: 2)
+                        resetLine(resetTime: resetTime, clauses: 1)
                     }
                 } else if let statusMessage, usage != nil {
                     Text(statusMessage)
