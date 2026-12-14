@@ -192,6 +192,8 @@ private struct DispatchChipLabel: View {
                 .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(isPrompt ? .tail : .middle)
+                // A prompt is a fixed word: it takes its full width and the Profile chip gives way instead.
+                .fixedSize(horizontal: isPrompt, vertical: false)
                 .frame(maxWidth: maxValueWidth, alignment: .leading)
                 // Hugs the name, and is the first thing to give way so the row fits the panel's inset.
                 .layoutPriority(isPrompt ? 0 : -1)

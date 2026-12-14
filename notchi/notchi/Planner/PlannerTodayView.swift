@@ -48,6 +48,8 @@ struct PlannerTodayView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // The bottom fade is 16 pt: scrolled to the end, the last rows (and the Anytime kicker) clear it.
+            .contentMargins(.bottom, 16 * panelScale, for: .scrollContent)
             .panelScrollFade(scale: panelScale)
         }
     }
@@ -133,27 +135,31 @@ struct PlannerTodayView: View {
             Text("All day")
                 .panelKicker()
                 .layoutPriority(1)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6 * panelScale) {
-                    ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                        if index > 0 {
-                            Text("·")
-                                .panelFont(size: 11)
-                                .foregroundColor(TerminalColors.dimmedText)
-                                .accessibilityHidden(true)
-                        }
-                        AllDayEventLink(event: event) {
-                            store.openInCalendar(event)
+            // A scroll view reports no text baseline, so a hidden line of the links' own font carries it and the
+            // scroll view fills it as an overlay: the kicker meets the links' real baseline in every theme font.
+            Text(verbatim: "Ag")
+                .panelFont(size: 11, weight: .medium)
+                .hidden()
+                .accessibilityHidden(true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6 * panelScale) {
+                            ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
+                                if index > 0 {
+                                    Text("·")
+                                        .panelFont(size: 11)
+                                        .foregroundColor(TerminalColors.dimmedText)
+                                        .accessibilityHidden(true)
+                                }
+                                AllDayEventLink(event: event) {
+                                    store.openInCalendar(event)
+                                }
+                            }
                         }
                     }
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            // A scroll view reports no text baseline, so the kicker would sit on its bottom edge. The links are 11 pt
-            // medium text, so put the baseline one descender above the bottom.
-            .alignmentGuide(.firstTextBaseline) {
-                $0.height + NSFont.systemFont(ofSize: 11 * PanelTypography.fontScale(panelScale: panelScale), weight: .medium).descender
-            }
         }
     }
 
