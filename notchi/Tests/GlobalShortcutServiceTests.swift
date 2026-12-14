@@ -3,12 +3,12 @@ import Carbon.HIToolbox
 import XCTest
 @testable import notchi
 
+private func optCmd(_ key: Int) -> GlobalShortcut { GlobalShortcut(keyCode: UInt32(key), modifiers: UInt32(cmdKey | optionKey)) }
+
 @MainActor
 final class GlobalShortcutServiceTests: XCTestCase {
-    func testDefaultTogglePanelShortcutUsesCommandOptionN() {
-        XCTAssertEqual(GlobalShortcut.defaultTogglePanel.keyCode, UInt32(kVK_ANSI_N))
-        XCTAssertEqual(GlobalShortcut.defaultTogglePanel.modifiers, UInt32(cmdKey | optionKey))
-        XCTAssertEqual(GlobalShortcut.defaultTogglePanel.displayName, "⌥⌘N")
+    func testShortcutDisplaysItsModifiersAndKey() {
+        XCTAssertEqual(optCmd(kVK_ANSI_N).displayName, "⌥⌘N")
     }
 
     func testShortcutRawValueRoundTrips() throws {
@@ -150,9 +150,9 @@ final class GlobalShortcutServiceTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         // Choosing the suggested combination on purpose (or resetting to it) is a saved choice, not the unset default.
-        AppSettings.setNextBlockedShortcut(.defaultNextBlocked, in: defaults)
+        AppSettings.setNextBlockedShortcut(optCmd(kVK_ANSI_J), in: defaults)
 
-        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), .defaultNextBlocked)
+        XCTAssertEqual(GlobalShortcutService.Hotkey.nextBlocked.shortcut(in: defaults), optCmd(kVK_ANSI_J))
     }
 
     func testUnreadableStoredShortcutIsUnset() throws {
@@ -161,5 +161,24 @@ final class GlobalShortcutServiceTests: XCTestCase {
         defaults.set("not-a-shortcut", forKey: AppSettings.askShortcutKey)
 
         XCTAssertNil(GlobalShortcutService.Hotkey.ask.shortcut(in: defaults))
+    }
+}
+
+@MainActor
+final class ShortcutResetTests: XCTestCase {
+    /// Reset restores "Not set", so the arrow shows for any set shortcut, defaults included, and never for an empty one.
+    func testResetArrowShowsForAnySetShortcut() {
+        XCTAssertFalse(ShortcutRecorderView.showsReset(nil))
+        XCTAssertTrue(ShortcutRecorderView.showsReset(optCmd(kVK_ANSI_N)))
+        XCTAssertTrue(ShortcutRecorderView.showsReset(optCmd(kVK_ANSI_R)))
+    }
+}
+
+@MainActor
+final class SetupActionsTests: XCTestCase {
+    /// No agent CLI found: "Continue" is the only button; with agents, Skip/Close stays beside Connect.
+    func testNoAgentShowsOnlyContinue() {
+        XCTAssertFalse(SetupView.showsSecondaryAction(hasAnyAgent: false))
+        XCTAssertTrue(SetupView.showsSecondaryAction(hasAnyAgent: true))
     }
 }

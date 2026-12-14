@@ -99,19 +99,19 @@ struct AppSettings {
         ClaudeAccountStore.excludedAccountsKey,
     ]
 
-    nonisolated static func areHooksEnabled(for provider: AgentProvider) -> Bool {
-        let disabledProviders = UserDefaults.standard.stringArray(forKey: agentHooksDisabledProvidersKey) ?? []
+    nonisolated static func areHooksEnabled(for provider: AgentProvider, in defaults: UserDefaults = .standard) -> Bool {
+        let disabledProviders = defaults.stringArray(forKey: agentHooksDisabledProvidersKey) ?? []
         return !disabledProviders.contains(provider.rawValue)
     }
 
-    nonisolated static func setHooksEnabled(_ enabled: Bool, for provider: AgentProvider) {
-        var disabledProviders = Set(UserDefaults.standard.stringArray(forKey: agentHooksDisabledProvidersKey) ?? [])
+    nonisolated static func setHooksEnabled(_ enabled: Bool, for provider: AgentProvider, in defaults: UserDefaults = .standard) {
+        var disabledProviders = Set(defaults.stringArray(forKey: agentHooksDisabledProvidersKey) ?? [])
         if enabled {
             disabledProviders.remove(provider.rawValue)
         } else {
             disabledProviders.insert(provider.rawValue)
         }
-        UserDefaults.standard.set(disabledProviders.sorted(), forKey: agentHooksDisabledProvidersKey)
+        defaults.set(disabledProviders.sorted(), forKey: agentHooksDisabledProvidersKey)
     }
 
     static var isUsageEnabled: Bool {

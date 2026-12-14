@@ -25,7 +25,7 @@ struct CostDashboardView: View {
     @FocusState private var chartFocused: Bool
     @State private var settledRange: CostRange?
     @State private var activeSweep: CostChartSweep?
-    @State private var statRowWidth: CGFloat = 378
+    @State private var statRowWidth: CGFloat = NotchConstants.expandedPanelContentWidth - 2 * PanelMetrics.contentInset
 
     private var isSweeping: Bool {
         CostChartSweep.supportsSweep(style: ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)
@@ -231,7 +231,7 @@ struct CostDashboardView: View {
                     .frame(width: widths[index], alignment: .leading)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: scaledStatRowHeight, alignment: .topLeading)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: scaledStatRowHeight, alignment: .topLeading)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { statRowWidth = $0 }
     }
 

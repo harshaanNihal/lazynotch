@@ -142,6 +142,16 @@ final class NotchPanel: NSPanel {
         super.keyDown(with: event)
     }
 
+    /// ⌘↩ and ⌘⌫ post once per press: a held key must not open a card and then answer it, or arm a danger request and then allow it.
+    static func answerNotification(keyCode: UInt16, isRepeat: Bool) -> Notification.Name? {
+        guard !isRepeat else { return nil }
+        switch keyCode {
+        case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter): return .notchDeckApprovePermission
+        case UInt16(kVK_Delete): return .notchDeckDenyPermission
+        default: return nil
+        }
+    }
+
     // Cmd-modified keys reach the window as key equivalents, before (and often instead of) keyDown.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if isKeyWindow,
@@ -197,11 +207,11 @@ final class NotchPanel: NSPanel {
             case UInt16(kVK_ANSI_W):
                 NotificationCenter.default.post(name: .notchiShouldCollapse, object: nil)
                 return true
-            case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter):
-                NotificationCenter.default.post(name: .notchDeckApprovePermission, object: nil)
-                return true
-            case UInt16(kVK_Delete):
-                NotificationCenter.default.post(name: .notchDeckDenyPermission, object: nil)
+            case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter), UInt16(kVK_Delete):
+                // Consumed even when held, so the terminal never sees it; only the first press answers.
+                if let name = Self.answerNotification(keyCode: event.keyCode, isRepeat: event.isARepeat) {
+                    NotificationCenter.default.post(name: name, object: nil)
+                }
                 return true
             case UInt16(kVK_ANSI_J):
                 if let session = SessionStore.shared.effectiveSession {

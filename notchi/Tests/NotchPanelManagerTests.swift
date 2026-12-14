@@ -449,6 +449,30 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertFalse(manager.isExpanded)
     }
 
+    func testOpenFromEarClickOpensTheIslandInMusicModeAndIsIdempotent() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(0), defaults: defaults)
+        configureGeometry(for: manager)
+
+        manager.setClosedMode(.music)
+        manager.openFromEarClick()
+        let opened = manager.presentation
+        XCTAssertEqual(opened, .island)
+
+        manager.openFromEarClick()
+        XCTAssertEqual(manager.presentation, opened)
+    }
+
+    func testOpenFromEarClickExpandsInSlotsMode() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(0), defaults: defaults)
+        configureGeometry(for: manager)
+        manager.openFromEarClick()
+        XCTAssertTrue(manager.isExpanded)
+    }
+
     func testCollapsedTrackingRectCoversHoverCompactAndHoveredRects() async {
         let defaults = makeDefaults()
         defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
@@ -518,6 +542,49 @@ final class NotchPanelManagerTests: XCTestCase {
         manager.handleMouseLocationChanged(insidePoint)
 
         XCTAssertTrue(manager.isExpanded)
+    }
+
+    func testHoverFollowsTheGrownEarsSoAReadoutCanBeReachedFor() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(1), defaults: defaults)
+        configureGeometry(for: manager)
+
+        let restingLeft = manager.collapsedTrackingRect.minX
+        manager.setLabelGrowth(left: 30, right: 0)
+        XCTAssertEqual(manager.collapsedTrackingRect.minX, restingLeft - 30)
+
+        manager.handleMouseLocationChanged(CGPoint(x: manager.notchRect.midX, y: manager.notchRect.midY))
+        XCTAssertTrue(manager.isCollapsedHovered)
+
+        manager.handleMouseLocationChanged(CGPoint(x: restingLeft - 10, y: manager.notchRect.midY))
+        XCTAssertTrue(manager.isCollapsedHovered)
+
+        manager.handleMouseLocationChanged(CGPoint(x: restingLeft - 60, y: manager.notchRect.midY))
+        try? await Task.sleep(for: .milliseconds(40))
+        XCTAssertFalse(manager.isCollapsedHovered)
+    }
+
+    func testHoverClearsWhenTheGrowthShrinksUnderAStillPointer() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let mouseLocation = MouseLocationBox(.zero)
+        let manager = makeManager(sessionCount: SessionCountBox(1), defaults: defaults, mouseLocation: mouseLocation)
+        configureGeometry(for: manager)
+
+        let restingLeft = manager.collapsedTrackingRect.minX
+        manager.setLabelGrowth(left: 30, right: 0)
+        manager.handleMouseLocationChanged(CGPoint(x: manager.notchRect.midX, y: manager.notchRect.midY))
+        XCTAssertTrue(manager.isCollapsedHovered)
+
+        let pointer = CGPoint(x: restingLeft - 10, y: manager.notchRect.midY)
+        mouseLocation.value = pointer
+        manager.handleMouseLocationChanged(pointer)
+        XCTAssertTrue(manager.isCollapsedHovered)
+
+        manager.setLabelGrowth(left: 0, right: 0)
+        try? await Task.sleep(for: .milliseconds(40))
+        XCTAssertFalse(manager.isCollapsedHovered)
     }
 
     func testHoveringAnEarDoesNotExpandButMovingToTheMiddleDoes() async {

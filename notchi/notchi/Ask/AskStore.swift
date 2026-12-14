@@ -79,8 +79,19 @@ final class AskStore {
     /// nothing to do with Claude, so the page shows that command's own message without Claude's headline.
     var isClaudeFailure: Bool { failedRequestText != nil }
 
+    /// The failed run couldn't start because Claude isn't set up (no profile, or no `claude` command). Its own sentence is the whole message.
+    private(set) var setupFailure: ClaudeAskError?
+
+    /// Trying again can't help while no Claude account is set up; a missing CLI can be installed and retried.
+    var canRetry: Bool { failedRequestText != nil && setupFailure != .noAccount }
+
     /// Opens a URL for `> open` and says whether it opened. Swapped out in tests.
     @ObservationIgnored var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+
+    /// Editing the instruction dismisses a failed `>` command (it has no request to retry); a failed Claude run stays.
+    func clearCommandFailure() {
+        if case .failed = phase, lastRequest == nil { phase = .idle }
+    }
 
     func retry() {
         guard case .failed = phase, let lastRequest else { return }
@@ -95,14 +106,22 @@ final class AskStore {
         loadClipboard(from: .general)
     }
 
-    func loadClipboard(from pasteboard: NSPasteboard) {
+    /// Choosing the Rewrite tab: the same load as the shortcut, but only when nothing is loaded or in progress,
+    /// never in agent mode (a load would flip Dispatch back to Rewrite), and quiet about a clipboard with no text.
+    /// The password guard still applies. Callers: an explicit tab switch only, never an open that restores the tab.
+    func loadClipboardIfEmpty(from pasteboard: NSPasteboard = .general) {
+        guard !isAgentMode, sourceText.isEmpty, turns.isEmpty, !isRunning, instruction.isEmpty else { return }
+        loadClipboard(from: pasteboard, announcesMissingText: false)
+    }
+
+    func loadClipboard(from pasteboard: NSPasteboard, announcesMissingText: Bool = true) {
         // Checked before the text is read, so a password manager's secret never reaches the source.
         guard !ClipboardHistory.isConcealed(types: (pasteboard.types ?? []).map(\.rawValue)) else {
             announceClipboardNote(String(localized: "The clipboard holds a password or other secret, so it wasn't used."))
             return
         }
         guard let text = pasteboard.string(forType: .string) else {
-            announceClipboardNote(String(localized: "The clipboard has no text."))
+            if announcesMissingText { announceClipboardNote(String(localized: "The clipboard has no text.")) }
             return
         }
         setSource(text)
@@ -335,6 +354,7 @@ final class AskStore {
         pendingRequest = asking
         lastRequest = (request, asking, typed)
         phase = .running
+        setupFailure = nil
         isShowingCopied = false
         let runner = runner
         runTask = Task { [weak self] in
@@ -360,6 +380,9 @@ final class AskStore {
                 self.phase = .done
             case .failure(let error):
                 AccessibilityNotification.Announcement(error.localizedDescription).post()
+                if let askError = error as? ClaudeAskError, askError == .noAccount || askError == .cliNotFound {
+                    self.setupFailure = askError
+                }
                 self.phase = .failed(error.localizedDescription)
             }
             self.pendingRequest = nil

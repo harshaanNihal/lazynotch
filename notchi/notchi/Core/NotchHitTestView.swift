@@ -17,6 +17,7 @@ final class NotchHitTestView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        panelManager?.onTrackingRectInvalidated = { [weak self] in self?.updateTrackingAreas() }
         updateTrackingAreas()
     }
 

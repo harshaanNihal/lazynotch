@@ -38,6 +38,17 @@ nonisolated enum UsageMetrics {
         return Double(percentUsed) / 100 > paceFraction + 0.02
     }
 
+    /// "24% used".
+    static func percentUsedText(_ percent: Int) -> String { String(localized: "\(percent)% used") }
+
+    /// The masthead draws the number large and "used" at caption size; this is the number's half of `percentUsedText`.
+    static func percentFigureText(_ percent: Int) -> String { String(localized: "\(percent)%") }
+
+    /// The reset caption, with the pace warning appended when use is running faster than the window allows.
+    static func resetCaption(_ resetText: String, isAheadOfPace: Bool) -> String {
+        isAheadOfPace ? String(localized: "\(resetText) · on pace to run out early") : resetText
+    }
+
     /// The even-pace fraction for the ring's window; Antigravity's non-weekly window has no known length.
     @MainActor
     static func paceFraction(for window: UsageWindow, now: Date = Date()) -> Double? {

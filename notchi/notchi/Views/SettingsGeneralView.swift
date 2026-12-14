@@ -33,7 +33,7 @@ struct SettingsGeneralView: View {
                     shortcut: panelToggleShortcut,
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
-                    onReset: resetPanelToggleShortcut,
+                    onClear: clearPanelToggleShortcut,
                     onShortcutChange: updatePanelToggleShortcut
                 )
             }
@@ -42,10 +42,9 @@ struct SettingsGeneralView: View {
                 ShortcutRecorderView(
                     title: "Rewrite",
                     shortcut: askShortcut,
-                    defaultShortcut: .defaultAsk,
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
-                    onReset: { updateAskShortcut(.defaultAsk) },
+                    onClear: clearAskShortcut,
                     onShortcutChange: updateAskShortcut
                 )
             }
@@ -54,10 +53,9 @@ struct SettingsGeneralView: View {
                 ShortcutRecorderView(
                     title: "Next agent waiting",
                     shortcut: nextBlockedShortcut,
-                    defaultShortcut: .defaultNextBlocked,
                     onBeginRecording: beginPanelShortcutRecording,
                     onCancelRecording: endPanelShortcutRecording,
-                    onReset: { updateNextBlockedShortcut(.defaultNextBlocked) },
+                    onClear: clearNextBlockedShortcut,
                     onShortcutChange: updateNextBlockedShortcut
                 )
             }
@@ -70,7 +68,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show key hints on permission requests", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
 
-            SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: doubleTapOpen ? "Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access." : nil, isOn: doubleTapOpen, action: toggleDoubleTap)
+            SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: "Double-tap a modifier key to open the next waiting agent, or the panel. Needs Accessibility access.", isOn: doubleTapOpen, action: toggleDoubleTap)
             if doubleTapOpen {
                 SegmentedChoice(
                     options: DoubleTapModifier.allCases,
@@ -106,7 +104,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
 
-            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", isOn: showHooklessAgents, action: {
+            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", hint: "Lists agents Notchfly finds running that it is not connected to.", isOn: showHooklessAgents, action: {
                 showHooklessAgents.toggle()
                 SectionServices.hooklessChanged()
             })
@@ -205,8 +203,25 @@ struct SettingsGeneralView: View {
         GlobalShortcutService.shared.reloadShortcut()
     }
 
-    private func resetPanelToggleShortcut() {
-        updatePanelToggleShortcut(.defaultTogglePanel)
+    private func clearPanelToggleShortcut() {
+        panelToggleShortcut = nil
+        AppSettings.panelToggleShortcut = nil
+        shortcutConflict = nil
+        GlobalShortcutService.shared.reloadShortcut()
+    }
+
+    private func clearAskShortcut() {
+        askShortcut = nil
+        AppSettings.askShortcut = nil
+        shortcutConflict = nil
+        GlobalShortcutService.shared.reloadShortcut()
+    }
+
+    private func clearNextBlockedShortcut() {
+        nextBlockedShortcut = nil
+        AppSettings.nextBlockedShortcut = nil
+        shortcutConflict = nil
+        GlobalShortcutService.shared.reloadShortcut()
     }
 
     private func updateAskShortcut(_ shortcut: GlobalShortcut) {
@@ -261,7 +276,7 @@ private struct SleepRetirementSettingsView: View {
     @AppStorage(AppSettings.sleepRetirementKey) private var retirement = SleepRetirement.fiveHours
 
     var body: some View {
-        SettingsChoiceRow("Retire sleeping sessions", icon: "moon.zzz", $retirement, name: \.shortName)
+        SettingsChoiceRow("Retire sleeping sessions", icon: "moon.zzz", $retirement, name: \.shortName, hint: "Removes a sleeping agent from the flock after this long.")
     }
 }
 
@@ -284,6 +299,7 @@ private struct KeyboardShortcutsList: View {
         ("← →", "Move along the page tabs while they have focus"),
         ("⇧⌘C", "Copy the latest Rewrite reply"),
         ("⌘↩", "In Notes, turn the current line into a task"),
+        ("space", "Play or pause on Music; start or pause on Focus"),
         ("⌘[", "Go back one screen"),
         ("⌘,", "Open Settings"),
         ("⌘W", "Close the panel"),

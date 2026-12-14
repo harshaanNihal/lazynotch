@@ -251,7 +251,7 @@ struct PrivacySettingsView: View {
     }
 
     private var processDiscoveryRow: some View {
-        SettingsToggleRow(icon: "eye", title: "Agent processes", hint: "Lists running agent processes on this Mac (names and folders only).", isOn: showHooklessAgents, action: {
+        SettingsToggleRow(icon: "eye", title: "Show agents without hooks", hint: "Lists running agent processes on this Mac (names and folders only).", isOn: showHooklessAgents, action: {
             showHooklessAgents.toggle()
             SectionServices.hooklessChanged()
         })

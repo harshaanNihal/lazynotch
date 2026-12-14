@@ -60,4 +60,14 @@ final class DispatchWorktreeFailureTests: XCTestCase {
         XCTAssertTrue(DispatchStore.failureMessage("tmux isn't running.", leftWorktree: tree).contains("/tmp/repo-wt/fix-bug"))
         XCTAssertEqual(DispatchStore.failureMessage("tmux isn't running.", leftWorktree: nil), "tmux isn't running.")
     }
+
+    func testFolderChipNameAddsTheParentOnlyWhenAnotherFolderSharesIt() {
+        let app = URL(fileURLWithPath: "/work/web/app", isDirectory: true)
+        let other = URL(fileURLWithPath: "/work/api/app", isDirectory: true)
+        let docs = URL(fileURLWithPath: "/work/docs", isDirectory: true)
+        XCTAssertEqual(DispatchStore.chipName(for: docs, among: [app, other, docs]), "docs")
+        XCTAssertEqual(DispatchStore.chipName(for: app, among: [app, docs]), "app")
+        XCTAssertEqual(DispatchStore.chipName(for: app, among: [app, other, docs]), "web/app")
+        XCTAssertEqual(DispatchStore.chipName(for: other, among: [app, other, docs]), "api/app")
+    }
 }

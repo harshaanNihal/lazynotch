@@ -56,13 +56,13 @@ struct UsagePeriodRowView: View {
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
                 } else if let resetText = display.resetText {
-                    Text(display.isAheadOfPace ? String(localized: "\(resetText) · ahead of pace") : resetText)
+                    Text(UsageMetrics.resetCaption(resetText, isAheadOfPace: display.isAheadOfPace))
                         .panelFont(size: 10) { $0.monospacedDigit() }
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                Text("\(display.percentUsed)%")
+                Text(UsageMetrics.percentUsedText(display.percentUsed))
                     .panelFont(size: 13, weight: .semibold, tabular: true)
                     .foregroundColor(color)
                     .lineLimit(1)
@@ -76,7 +76,7 @@ struct UsagePeriodRowView: View {
         .accessibilityLabel(display.title)
         .accessibilityValue(display.isStale
             ? String(localized: "\(display.percentUsed)%, stale data")
-            : [String(localized: "\(display.percentUsed)%"), display.resetText].compactMap { $0 }.joined(separator: ", "))
+            : [UsageMetrics.percentUsedText(display.percentUsed), display.resetText].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
@@ -123,7 +123,7 @@ struct ExtraUsageRowView: View {
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Text("\(display.percentUsed)%")
+                Text(UsageMetrics.percentUsedText(display.percentUsed))
                     .panelFont(size: 13, weight: .semibold, tabular: true)
                     .foregroundColor(color)
                     .lineLimit(1)
@@ -136,7 +136,7 @@ struct ExtraUsageRowView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Extra usage"))
         .accessibilityValue([
-            String(localized: "\(display.percentUsed)%"),
+            UsageMetrics.percentUsedText(display.percentUsed),
             "\(CostStatFormatter.usdTrimmed(display.usedUSD)) / \(CostStatFormatter.usdTrimmed(display.monthlyLimitUSD))",
         ].joined(separator: ", "))
     }

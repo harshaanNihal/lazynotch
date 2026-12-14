@@ -41,6 +41,11 @@ nonisolated struct EarReadout: Equatable, Sendable {
         self.until = now.addingTimeInterval(status.dwell)
     }
 
+    /// D3: while the agent waits, its name carries the needs-you amber, as the Flock's does. Amber means nothing else in the ear.
+    var nameUsesNeedsYou: Bool { status == .needsYou }
+
+    func nameColor(_ palette: ThemePalette) -> Color { nameUsesNeedsYou ? palette.bandNeedsYou : palette.bandInkSecondary }
+
     fileprivate func restamped(now: Date) -> EarReadout {
         EarReadout(sessionId: sessionId, name: name, status: status, ask: ask, isReminder: isReminder, now: now)
     }

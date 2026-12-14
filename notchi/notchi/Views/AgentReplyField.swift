@@ -4,6 +4,8 @@ import SwiftUI
 /// A one-line box that types a message into the agent's terminal pane and submits it.
 struct AgentReplyField: View {
     let target: TerminalTarget
+    /// A permission or question card is waiting: a reply typed now could be read as its answer.
+    var isBlocked = false
     @State private var text = ""
     @State private var sendFailed = false
     @State private var isSending = false
@@ -13,12 +15,13 @@ struct AgentReplyField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2 * panelScale) {
         HStack(spacing: 6 * panelScale) {
-            let placeholder = String(localized: "Reply to this agent…")
+            let placeholder = isBlocked ? String(localized: "Answer the request above first") : String(localized: "Reply to this agent…")
             TextField("", text: $text)
                 .textFieldStyle(.plain)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
                 .focused($isFocused)
+                .disabled(isBlocked)
                 .onSubmit(send)
                 // Drawn here rather than as the field's prompt, which AppKit paints in its own grey.
                 .overlay(alignment: .leading) {
@@ -32,7 +35,7 @@ struct AgentReplyField: View {
                     }
                 }
                 .accessibilityLabel(placeholder)
-            if text.isEmpty, AppSettings.showKeysOnRequestCards() {
+            if text.isEmpty, !isBlocked, AppSettings.showKeysOnRequestCards() {
                 KeyCap(text: "⌘R").accessibilityHidden(true)
             }
             Button(action: send) {
@@ -43,7 +46,7 @@ struct AgentReplyField: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
-            .disabled(text.isEmpty || isSending)
+            .disabled(text.isEmpty || isSending || isBlocked)
             .accessibilityLabel(String(localized: "Send to agent"))
         }
             if sendFailed {
@@ -56,13 +59,13 @@ struct AgentReplyField: View {
         .padding(.top, 4 * panelScale)
         .padding(.bottom, 6 * panelScale)
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckFocusReplyField)) { _ in
-            isFocused = true
+            if !isBlocked { isFocused = true }
         }
     }
 
     private func send() {
         let message = text
-        guard !message.isEmpty, !isSending else { return }
+        guard !message.isEmpty, !isSending, !isBlocked else { return }
         isSending = true
         sendFailed = false
         Task {

@@ -90,6 +90,8 @@ struct MusicView: View {
                     .scaledToFill()
             } else {
                 NightPalette.well
+                // The same slate hairline the other tiles use, so the edge holds on the night field.
+                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(NightPalette.slate, lineWidth: 1)
                 Image(systemName: "music.note")
                     .panelIcon(size: 28, weight: .light)
                     .foregroundColor(NightPalette.slate)
@@ -253,6 +255,7 @@ struct MusicView: View {
                 action: { service.send(.togglePlayPause) }
             )
             .frame(minHeight: 24 * panelScale)
+            .keyboardShortcut(.space, modifiers: [])
 
             PanelTextAction(
                 title: "Next",

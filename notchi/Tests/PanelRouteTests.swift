@@ -309,3 +309,81 @@ final class PanelRouteTests: XCTestCase {
         }
     }
 }
+
+final class PanelDecisionsTests: XCTestCase {
+    func testDigitKeysDoNotAnswerPermissionRequests() {
+        XCTAssertFalse(QuestionPromptView.answersNumberKeys(isPermissionRequest: true))
+    }
+
+    func testDigitKeysStillAnswerMultiOptionQuestions() {
+        XCTAssertTrue(QuestionPromptView.answersNumberKeys(isPermissionRequest: false))
+    }
+
+    func testClickingAnAgentWithAPendingRequestDoesNotRaiseItsTerminal() {
+        var raised: [String] = []
+        ExpandedPanelView.raiseTerminalUnlessAnswering(Self.session("a", pending: true)) { raised.append($0.rawSessionId) }
+        XCTAssertTrue(raised.isEmpty)
+        ExpandedPanelView.raiseTerminalUnlessAnswering(Self.session("b")) { raised.append($0.rawSessionId) }
+        XCTAssertEqual(raised, ["b"])
+    }
+
+    func testAWaitingCodexAgentStillRaisesItsTerminal() {
+        var raised: [String] = []
+        let codex = Self.session("x", pending: true, provider: .codex, answerable: false)
+        ExpandedPanelView.raiseTerminalUnlessAnswering(codex) { raised.append($0.rawSessionId) }
+        XCTAssertEqual(raised, ["x"])
+    }
+
+    func testCommandReturnOnTheListOpensTheLeadsCard() {
+        let calm = Self.session("a"), waiting = Self.session("c", pending: true)
+        var selected: [String] = []
+        XCTAssertTrue(ExpandedPanelView.openLeadCard(sessions: [calm, waiting], pickerShowing: true, route: .fleet) { selected.append($0) })
+        XCTAssertEqual(selected, [waiting.id])
+        // Not on the list (a card or the session page is up), not on another route, and nobody waiting: nothing opens.
+        XCTAssertFalse(ExpandedPanelView.openLeadCard(sessions: [calm, waiting], pickerShowing: false, route: .fleet) { selected.append($0) })
+        XCTAssertFalse(ExpandedPanelView.openLeadCard(sessions: [calm, waiting], pickerShowing: true, route: .session) { selected.append($0) })
+        XCTAssertFalse(ExpandedPanelView.openLeadCard(sessions: [calm], pickerShowing: true, route: .fleet) { selected.append($0) })
+        XCTAssertEqual(selected.count, 1)
+    }
+
+    func testCommandReturnOnAWaitingCodexLeadStillRaisesItsTerminal() {
+        let codex = Self.session("x", pending: true, provider: .codex, answerable: false)
+        var raised: [String] = []
+        ExpandedPanelView.openLeadCard(sessions: [codex], pickerShowing: true, route: .fleet) { _ in
+            ExpandedPanelView.raiseTerminalUnlessAnswering(codex) { raised.append($0.rawSessionId) }
+        }
+        XCTAssertEqual(raised, ["x"])
+    }
+
+    static func session(_ id: String, pending: Bool = false, provider: AgentProvider = .claude, answerable: Bool = true) -> SessionData {
+        let s = SessionData(sessionId: id, provider: provider, cwd: "/tmp/\(id)")
+        if pending {
+            s.seed {
+                $0.updateTask(.waiting, now: Date())
+                $0.setPendingQuestions(
+                    [PendingQuestion(question: "Run it?", header: nil, options: [("Yes", nil)])],
+                    responseContext: answerable
+                        ? PendingQuestionResponseContext(requestId: "r-\(id)", hookEventName: "PermissionRequest", toolInput: nil, permissionSuggestions: nil, kind: .permissionRequest)
+                        : nil,
+                    now: Date()
+                )
+            }
+        }
+        return s
+    }
+
+    func testLeadRowIsReturnedOnlyWhenItIsWaiting() {
+        let calm = [Self.session("a"), Self.session("b")]
+        XCTAssertNil(ExpandedPanelView.leadSessionNeedingYou(calm))
+        let waiting = Self.session("c", pending: true)
+        XCTAssertEqual(ExpandedPanelView.leadSessionNeedingYou(calm + [waiting])?.rawSessionId, "c")
+    }
+
+    func testMusicLineShowsOnOverviewOnly() {
+        XCTAssertTrue(PanelRoute.fleet.showsMusicStrip(sessionCount: 3))
+        XCTAssertTrue(PanelRoute.fleet.showsMusicStrip(sessionCount: 0))
+        XCTAssertFalse(PanelRoute.fleet.showsMusicStrip(sessionCount: 1))  // a lone session's detail shows on .fleet
+        XCTAssertFalse(PanelRoute.session.showsMusicStrip(sessionCount: 3))
+        XCTAssertFalse(PanelRoute.hookless(memberId: "h").showsMusicStrip(sessionCount: 3))
+    }
+}

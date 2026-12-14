@@ -153,34 +153,53 @@ final class NotchPanelManager {
         return CGRect(x: rect.minX - earGrowthLeft, y: rect.minY, width: rect.width + earGrowthLeft + earGrowthRight, height: rect.height)
     }
 
+    /// Set by the hit-test view so its hover tracking area follows the grown width.
+    var onTrackingRectInvalidated: (() -> Void)?
+
+    /// Runs a growth change and tells the tracking area when either side's width moved.
+    private func trackingGrowthChange(_ change: () -> Void) {
+        let before = (earGrowthLeft, earGrowthRight)
+        change()
+        if before != (earGrowthLeft, earGrowthRight) {
+            onTrackingRectInvalidated?()
+            // A shrinking zone can leave a still pointer outside it with no mouse event to say so.
+            resyncCollapsedHoverIfNeeded()
+        }
+    }
+
     func setEarGrowth(_ growth: CGFloat, nameOnly: Bool = false) {
         guard readoutGrowth != growth || readoutNameOnly != nameOnly else { return }
-        readoutGrowth = growth
-        readoutNameOnly = nameOnly
+        trackingGrowthChange {
+            readoutGrowth = growth
+            readoutNameOnly = nameOnly
+        }
     }
 
     func setLabelGrowth(left: CGFloat, right: CGFloat) {
         guard labelGrowthLeft != left || labelGrowthRight != right else { return }
-        labelGrowthLeft = left
-        labelGrowthRight = right
+        trackingGrowthChange {
+            labelGrowthLeft = left
+            labelGrowthRight = right
+        }
     }
 
     func setAgendaGrowth(_ growth: CGFloat) {
         guard agendaGrowth != growth else { return }
-        agendaGrowth = growth
+        trackingGrowthChange { agendaGrowth = growth }
     }
 
     func setIslandGrowth(_ growth: CGFloat) {
         let clamped = min(max(growth, 0), EarLayout.maxGrowth)
         guard islandGrowth != clamped else { return }
-        islandGrowth = clamped
+        trackingGrowthChange { islandGrowth = clamped }
         refreshIdleMode()
     }
 
     var collapsedTrackingRect: CGRect {
         // Not zeroed while hidden for fullscreen: the tracking area must survive a rebuild during fullscreen,
         // and `handleMouseLocationChanged` already ignores hover then.
-        Self.makeCollapsedHoverRect(baseRect: notchRect)
+        let rect = Self.makeCollapsedHoverRect(baseRect: notchRect)
+        return CGRect(x: rect.minX - earGrowthLeft, y: rect.minY, width: rect.width + earGrowthLeft + earGrowthRight, height: rect.height)
     }
 
     init(
@@ -427,6 +446,12 @@ final class NotchPanelManager {
         }
     }
 
+    /// A click that landed on a grown ear's own view. Does nothing if the mouse-down already opened the panel.
+    func openFromEarClick() {
+        guard presentation == .closed else { return }
+        openFromClick()
+    }
+
     /// An agent that needs you takes the island's place with the needs-you ears.
     func applyNeedsYou(_ needsYou: Bool) {
         if presentation.afterNeedsYou(needsYou) == .closed { collapse() }
@@ -482,7 +507,8 @@ final class NotchPanelManager {
             return
         }
 
-        let trackingRect = isCollapsedHovered ? activeCollapsedRect : collapsedBaseRect
+        // Once hovered, the zone follows the grown ears so reaching for a readout doesn't end the hover.
+        let trackingRect = isCollapsedHovered ? visibleCollapsedRect : collapsedBaseRect
         if trackingRect.contains(location) {
             handleCollapsedHoverEntered()
             updateHoverExpandZone(location)

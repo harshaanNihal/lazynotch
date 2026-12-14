@@ -42,6 +42,7 @@ struct FleetMusicStrip: View {
                                 .scaledToFill()
                         } else {
                             NightPalette.well
+                            RoundedRectangle(cornerRadius: artRadius, style: .continuous).strokeBorder(NightPalette.slate, lineWidth: 1)
                             Image(systemName: "music.note")
                                 .panelIcon(size: 10, weight: .medium)
                                 .foregroundColor(NightPalette.slate)

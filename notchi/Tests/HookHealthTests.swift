@@ -208,6 +208,9 @@ final class HookHealthTests: XCTestCase {
             AgentProvider.claude.displayName,
             "Two broken Claude accounts name Claude once"
         )
+        let noPython = HookHealthItem(id: "claude:p", provider: .claude, state: .broken("python3 missing"), isReconnectable: true, isPythonMissing: true)
+        XCTAssertEqual(HookBrokenBanner.content(for: [codex]), .hooksNotReporting)
+        XCTAssertEqual(HookBrokenBanner.content(for: [codex, noPython]), .commandLineToolsMissing)
         XCTAssertNil(FleetEmptyState.brokenSubtitle(for: []))
         let single = FleetEmptyState.brokenSubtitle(for: [codex])
         XCTAssertEqual(single, "\(AgentProvider.codex.displayName): Hooks missing from settings.json")

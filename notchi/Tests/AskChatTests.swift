@@ -100,6 +100,26 @@ final class AskChatTests: XCTestCase {
         XCTAssertNil(store.failedRequestText)
     }
 
+    func testSetupFailuresShowTheirOwnSentenceAndNoAccountCannotRetry() async {
+        for (error, canRetry) in [(ClaudeAskError.noAccount, false), (ClaudeAskError.cliNotFound, true)] {
+            let store = AskStore(runner: { _ in throw error })
+            store.setSource("text")
+            store.instruction = "do it"
+            store.runCustom()
+            await waitForIdle(store)
+            XCTAssertEqual(store.setupFailure, error)
+            XCTAssertEqual(store.canRetry, canRetry)
+        }
+        struct Boom: Error {}
+        let store = AskStore(runner: { _ in throw Boom() })
+        store.setSource("text")
+        store.instruction = "do it"
+        store.runCustom()
+        await waitForIdle(store)
+        XCTAssertNil(store.setupFailure)
+        XCTAssertTrue(store.canRetry)
+    }
+
     func testMalformedCommandIsNotSentToClaude() async {
         let runner = FakeRunner()
         let store = AskStore(runner: { runner.run($0) })
@@ -133,6 +153,25 @@ final class AskCommandFailureTests: XCTestCase {
         XCTAssertTrue(message.contains("example.com"))
         XCTAssertFalse(store.isClaudeFailure)
         XCTAssertNil(store.commandNote)
+    }
+
+    func testEditingTheInstructionClearsACommandFailureButNotAClaudeFailure() async {
+        let store = AskStore(runner: { _ in "" })
+        store.openURL = { _ in false }
+        store.instruction = "> open https://example.com"
+        store.runCustom()
+        store.clearCommandFailure()
+        XCTAssertEqual(store.phase, .idle)
+
+        struct Boom: Error {}
+        let failing = AskStore(runner: { _ in throw Boom() })
+        failing.setSource("text")
+        failing.instruction = "do it"
+        failing.runCustom()
+        for _ in 0..<100 where failing.phase == .running || failing.phase == .idle { try? await Task.sleep(for: .milliseconds(10)) }
+        guard case .failed = failing.phase else { return XCTFail("expected the run to fail first") }
+        failing.clearCommandFailure()
+        guard case .failed = failing.phase else { return XCTFail("a Claude failure must stay") }
     }
 
     func testASuccessfulOpenConfirmsAndLeavesNoFailure() {

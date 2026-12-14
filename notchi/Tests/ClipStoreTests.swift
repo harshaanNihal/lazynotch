@@ -97,4 +97,11 @@ final class ClipStoreTests: XCTestCase {
         XCTAssertEqual(ClipStore.todayCount(clips, now: now), 1)
         XCTAssertEqual(ClipStore.todayCount([], now: now), 0)
     }
+
+    func testHeadlineNamesAFolderProblemBeforeAnEmptyPage() {
+        XCTAssertEqual(ClipsView.headline(total: 0, today: 0), String(localized: "No screens yet"))
+        XCTAssertEqual(ClipsView.headline(total: 0, today: 0, problem: .unreadable), String(localized: "Can't read your screenshots"))
+        XCTAssertEqual(ClipsView.headline(total: 0, today: 0, problem: .missing), String(localized: "Screenshot folder not found"))
+        XCTAssertNotEqual(ClipsView.headline(total: 0, today: 0, problem: .missing), ClipsView.headline(total: 0, today: 0, problem: .unreadable))
+    }
 }

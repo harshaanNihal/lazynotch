@@ -181,7 +181,8 @@ struct NotchContentView: View {
     private var ring: EarRingModel {
         EarRingModel.make(
             ears: ears, ringSession: ringSession, left: leftContent, right: rightContent,
-            readoutShowsText: earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false
+            readoutShowsText: earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false,
+            readoutStatus: earReadouts.current?.status
         )
     }
 
@@ -273,7 +274,7 @@ struct NotchContentView: View {
     /// Once per launch: the notch wakes with a short lime glow. Skipped with Reduce Motion.
     private func playWakeGlow() async {
         let resolved = ThemeStore.shared.resolved
-        guard !Self.hasPlayedWakeGlow, !accessibilityReduceMotion, resolved.glow != .off, resolved.motion != .still else { return }
+        guard !Self.hasPlayedWakeGlow, ears.needsYouCount == 0, !accessibilityReduceMotion, resolved.glow != .off, resolved.motion != .still else { return }
         Self.hasPlayedWakeGlow = true
         showsWakeGlow = true
         try? await Task.sleep(for: .milliseconds(200))
@@ -288,6 +289,7 @@ struct NotchContentView: View {
     private var islandMode: ClosedNotchMode {
         ClosedNotchMode.resolve(
             needsYou: ears.needsYouCount > 0 || earReadouts.current?.status == .needsYou,
+            readoutShowing: earReadouts.current != nil,
             focusPhase: FocusTimer.shared.phase,
             nowPlaying: NowPlayingService.shared.current,
             settings: .current()
@@ -314,7 +316,9 @@ struct NotchContentView: View {
     @ViewBuilder
     private var islandEarsOverlay: some View {
         if let mode = shownIsland {
+            // The tap lives here, not in IslandEars: Settings' closed-notch preview reuses that view.
             IslandEars(mode: mode, growth: islandGrowth, height: notchSize.height)
+                .opensNotchOnTap(hint: mode == .music ? String(localized: "Opens the player") : String(localized: "Opens Notchfly"))
         }
     }
 
@@ -331,7 +335,8 @@ struct NotchContentView: View {
     /// What one ear gains for the labels it carries: the count, the percentage beside its ring and the roll call.
     private func earLabelGrowth(side: EarModel.Side, ring: EarRingModel) -> CGFloat {
         guard !isExpanded else { return 0 }
-        let slot = side == .left ? leftContent : rightContent
+        // A borrowed left slot draws the waiting creature, not the ring, so it reserves no percentage width.
+        let slot = side == .left ? (ears.leftIsTemporary ? NotchSlotContent.latest : leftContent) : rightContent
         return EarLayout.labelGrowth(
             count: side == ears.countSide ? ears.needsYouCount : nil,
             percent: slot == .ring || slot == .agenda ? ring.percent : nil,
@@ -349,6 +354,8 @@ struct NotchContentView: View {
 
     /// Once per new needs-you. Reduce Motion and Still hold the same beat as one still frame, then clear; no edge lingers.
     private func leakNeedsYouChanged(from old: Int, to new: Int) {
+        // Lime means "all good": a new needs-you ends a wake glow rather than sharing the edge with the amber.
+        if new > old { wakeGlowOpacity = 0; showsWakeGlow = false }
         let theme = ThemeStore.shared.resolved
         guard NotchNeedsYouLeak.isEnabled(theme) else { return }
         guard NotchNeedsYouLeak.shouldFire(previous: old, current: new, expanded: isExpanded) else { return }

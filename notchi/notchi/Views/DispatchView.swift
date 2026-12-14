@@ -122,10 +122,10 @@ private struct ProfileChip: View {
     var body: some View {
         let value = store.accounts.first { $0.key == store.accountKey }?.name ?? String(localized: "Choose a profile")
         Button { isOpen.toggle() } label: {
-            DispatchChipLabel(caption: String(localized: "Profile"), value: value, isHovered: isHovered)
+            // Capped, not fixed: a long profile name truncates instead of pushing the folder name out.
+            DispatchChipLabel(caption: String(localized: "Profile"), value: value, isHovered: isHovered, maxValueWidth: 110 * panelScale)
         }
         .buttonStyle(PressableButtonStyle())
-        .fixedSize()
         .onHover { isHovered = $0 }
         .accessibilityLabel(Text(verbatim: "\(String(localized: "Profile")), \(value)"))
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -178,6 +178,7 @@ private struct DispatchChipLabel: View {
     let isHovered: Bool
     /// Folder names are paths: SF Mono.
     var isMachine = false
+    var maxValueWidth: CGFloat? = nil
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
@@ -189,6 +190,7 @@ private struct DispatchChipLabel: View {
                 .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .frame(maxWidth: maxValueWidth, alignment: .leading)
                 // Hugs the name, and is the first thing to give way so the row fits the panel's inset.
                 .layoutPriority(-1)
             Image(systemName: "chevron.down")
@@ -210,17 +212,20 @@ private struct FolderChip: View {
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
+        let value = store.directory.map { DispatchStore.chipName(for: $0, among: store.directories) } ?? String(localized: "Choose folder…")
+        let fullPath = store.directory.map { SetupState.abbreviatingHome($0) }
         Button { isOpen.toggle() } label: {
             DispatchChipLabel(
                 caption: String(localized: "Folder"),
-                value: store.directory?.lastPathComponent ?? String(localized: "Choose folder…"),
+                value: value,
                 isHovered: isHovered,
                 isMachine: store.directory != nil
             )
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { isHovered = $0 }
-        .accessibilityLabel(Text(verbatim: "\(String(localized: "Folder")), \(store.directory?.lastPathComponent ?? String(localized: "Choose folder…"))"))
+        .help(fullPath ?? "")
+        .accessibilityLabel(Text(verbatim: "\(String(localized: "Folder")), \(fullPath ?? value)"))
         .popover(isPresented: $isOpen, arrowEdge: .bottom) { list }
     }
 

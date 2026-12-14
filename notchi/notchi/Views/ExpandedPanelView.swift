@@ -233,7 +233,8 @@ struct ExpandedPanelView: View {
                             FleetMasthead(
                                 headline: fleetHeadline.text,
                                 isNeedsYou: fleetHeadline.isNeedsYou,
-                                sessionStore: sessionStore
+                                sessionStore: sessionStore,
+                                onOpenProviders: openProviders
                             )
                             .panelContentInset()
                             .padding(.top, 8)
@@ -286,7 +287,7 @@ struct ExpandedPanelView: View {
                                 .transition(.opacity)
                         }
 
-                        if auxPage == nil && !isShowingUsageDetail && showMusicSection {
+                        if auxPage == nil && !isShowingUsageDetail && showMusicSection && nav.route.showsMusicStrip(sessionCount: sessionStore.activeSessionCount) {
                             FleetMusicStrip(onOpenMusic: { selectPage(.media) })
                                 .panelContentInset()
                                 .transition(.opacity)
@@ -394,6 +395,10 @@ struct ExpandedPanelView: View {
         .animation(layoutEase, value: nav.route.showsPageTabs)
         // Control-1...5 work on every page, Usage and Settings included, so they live outside the tab row.
         .background { PanelPageShortcuts(onJump: jumpToPage) }
+        // On the body, not on activityContent: that view is the opposite branch to the session list this answers.
+        .onReceive(NotificationCenter.default.publisher(for: .notchDeckApprovePermission)) { _ in
+            _ = Self.openLeadCard(sessions: sessionStore.stableSessions, pickerShowing: shouldShowSessionPicker, route: nav.route, select: selectFlockSession)
+        }
         .onChange(of: nav.route.isSettings) { _, isShowing in
             if isShowing { pendingLiveQuotaConfirmation = nil }
         }
@@ -437,9 +442,15 @@ struct ExpandedPanelView: View {
             )
                 // The top tabs pad their labels inward, so the labels land on the shared content inset.
                 .padding(.leading, PanelMetrics.contentInset(panelScale: panelScale) - QuietTabsSize.top.horizontalPadding * panelScale)
-                .padding(.trailing, 12)
+                .padding(.trailing, PanelMetrics.contentInset(panelScale: panelScale))
                 .padding(.top, 4)
         }
+    }
+
+    /// Hook problems live in Settings › Providers; the Fleet banner and the empty state both land there, not on the Settings root.
+    private func openProviders() {
+        nav.openSettings(keepingSession: true)
+        nav.setSettingsPath([.providers])
     }
 
     private func showCollidingSessions(_ sessionIds: [String]) {
@@ -492,17 +503,45 @@ struct ExpandedPanelView: View {
     private func selectFlockSession(_ sessionId: String) {
         QuietFocus.shared.clear(sessionId: sessionId)
         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
-            TerminalJumpService.shared.jump(to: session)
+            Self.raiseTerminalUnlessAnswering(session) { TerminalJumpService.shared.jump(to: $0) }
         }
         nav.showSession()
     }
 
+    /// The list's lead row when it is waiting on the user; ⌘↩ there opens its card.
+    static func leadSessionNeedingYou(_ sessions: [SessionData]) -> SessionData? {
+        SessionStore.needsYouFirst(sessions).first { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) == .needsYou }
+    }
+
+    /// ⌘↩ on the session list mounts no card, so it opens the waiting lead's card; the next ⌘↩ answers it.
+    /// A lead with no card the panel can answer (a waiting Codex agent) still raises its terminal, as a click does.
+    @discardableResult
+    static func openLeadCard(sessions: [SessionData], pickerShowing: Bool, route: PanelRoute, select: (String) -> Void) -> Bool {
+        guard pickerShowing, route == .fleet, let lead = leadSessionNeedingYou(sessions) else { return false }
+        select(lead.id)
+        return true
+    }
+
+    /// A session whose request the panel can answer shows a card, so its terminal must not take key focus from the card's ⌘↩/⌘⌫.
+    /// Only Claude requests carry a response context; any other waiting agent is answered in its terminal.
+    static func raiseTerminalUnlessAnswering(_ session: SessionData, raise: (SessionData) -> Void) {
+        guard session.pendingQuestionResponseContext == nil else { return }
+        raise(session)
+    }
+
     private func jumpToPage(_ page: AuxPage?) {
-        if nav.jumpToPage(page) { HapticService.shared.playNavigationTap() }
+        if nav.jumpToPage(page) { pageChosen(page) }
     }
 
     private func selectPage(_ page: AuxPage?) {
-        if nav.selectTab(page) { HapticService.shared.playNavigationTap() }
+        if nav.selectTab(page) { pageChosen(page) }
+    }
+
+    /// The haptic, plus D13: choosing the Rewrite tab loads the clipboard when nothing is loaded. Only an explicit switch does;
+    /// a panel that opens already on that tab never reads the pasteboard.
+    private func pageChosen(_ page: AuxPage?) {
+        HapticService.shared.playNavigationTap()
+        if page == .ask { AskStore.shared.loadClipboardIfEmpty() }
     }
 
     @ViewBuilder
@@ -517,10 +556,7 @@ struct ExpandedPanelView: View {
                     selectedSessionId: sessionStore.selectedSessionId,
                     hoveredSessionId: $hoveredSessionId,
                     onSelectSession: { sessionId in
-                        if let session = sessionStore.selectSession(matchingStableId: sessionId) {
-                            TerminalJumpService.shared.jump(to: session)
-                        }
-                        nav.showSession()
+                        selectFlockSession(sessionId)
                     },
                     onDeleteSession: { sessionId in
                         NotchiStateMachine.shared.dismissSession(matchingStableId: sessionId)
@@ -588,10 +624,7 @@ struct ExpandedPanelView: View {
                         readHooklessAgentActivity: readHooklessAgentActivity,
                         jarNamespace: morphs ? jarNamespace : nil,
                         // Both empty-state actions are about hooks: land on Providers, not the Settings root.
-                        onOpenSettings: {
-                            nav.openSettings(keepingSession: true)
-                            nav.setSettingsPath([.providers])
-                        }
+                        onOpenSettings: openProviders
                     )
                 }
 
@@ -612,7 +645,7 @@ struct ExpandedPanelView: View {
 
                 // Subagents inherit their parent's pane, so a shared pane can't tell who a reply is for.
                 if let target = TerminalBackends.replyTarget(for: effectiveSession, among: sessionStore.sortedSessions) {
-                    AgentReplyField(target: target)
+                    AgentReplyField(target: target, isBlocked: !(effectiveSession?.pendingQuestions.isEmpty ?? true))
                         .padding(.top, 6)
                 } else if showsReplyUnavailableHint {
                     Text("Reply works in Herdr, tmux and WezTerm")

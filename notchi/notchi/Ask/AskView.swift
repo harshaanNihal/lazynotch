@@ -59,6 +59,7 @@ struct AskView: View {
         .onChange(of: store.focusRequest, focusInstruction)
         .onChange(of: store.instruction) {
             store.commandNote = nil
+            store.clearCommandFailure()
             if showRewrite, !isAgentLine { store.absorbPastedSource() }
             if canDispatch { store.switchToAgentModeIfPrefixed() }
         }
@@ -492,7 +493,7 @@ private struct AskThread: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .panelIcon(size: 10, weight: .semibold)
                                 .accessibilityHidden(true)
-                            if store.isClaudeFailure {
+                            if store.isClaudeFailure, store.setupFailure == nil {
                                 Text("Claude couldn't finish this. Try again, or check Claude Code in a terminal.")
                             } else {
                                 Text(verbatim: message)
@@ -501,7 +502,7 @@ private struct AskThread: View {
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        if store.isClaudeFailure {
+                        if store.isClaudeFailure, store.setupFailure == nil {
                             Text(verbatim: message)
                                 .panelMachineText()
                                 .foregroundColor(TerminalColors.secondaryText)
@@ -509,7 +510,7 @@ private struct AskThread: View {
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        if store.failedRequestText != nil {
+                        if store.canRetry {
                             PanelTextAction(title: "Try again", action: store.retry)
                         }
                     }

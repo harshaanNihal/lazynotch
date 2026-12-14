@@ -674,20 +674,26 @@ struct UsageDetailView: View {
                     let name = Self.tabTitle(resolvedTab)
                     let secondary = focal.isStale
                         ? String(localized: "stale data")
-                        : focal.resetText.map { focal.isAheadOfPace ? String(localized: "\($0) · ahead of pace") : $0 }
+                        : focal.resetText.map { UsageMetrics.resetCaption($0, isAheadOfPace: focal.isAheadOfPace) }
                     VStack(alignment: .leading, spacing: 2 * panelScale) {
                         Text(verbatim: "\(name) · \(focal.title)")
                             .panelKicker()
                             .lineLimit(1)
                         HStack(alignment: .firstTextBaseline, spacing: 10 * panelScale) {
-                            Text("\(focal.percentUsed)%")
-                                .panelFigure()
-                                .foregroundColor(focal.percentUsed >= ThemePalette.usageCriticalPercent && !focal.isStale
-                                    ? TerminalColors.usageColor(forPercentUsed: focal.percentUsed)
-                                    : NightPalette.ink)
-                                .lineLimit(1)
-                                .contentTransition(.numericText())
-                                .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
+                            HStack(alignment: .firstTextBaseline, spacing: 4 * panelScale) {
+                                Text(UsageMetrics.percentFigureText(focal.percentUsed))
+                                    .panelFigure()
+                                    .foregroundColor(focal.percentUsed >= ThemePalette.usageCriticalPercent && !focal.isStale
+                                        ? TerminalColors.usageColor(forPercentUsed: focal.percentUsed)
+                                        : NightPalette.ink)
+                                    .lineLimit(1)
+                                    .contentTransition(.numericText())
+                                    .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: focal.percentUsed)
+                                Text("used")
+                                    .panelFont(size: 11)
+                                    .foregroundColor(TerminalColors.secondaryText)
+                                    .lineLimit(1)
+                            }
                             if let secondary {
                                 Text(secondary)
                                     .panelFont(size: 11) { $0.monospacedDigit() }
@@ -698,7 +704,7 @@ struct UsageDetailView: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(name), \(focal.title)")
-                    .accessibilityValue([String(localized: "\(focal.percentUsed)%"), secondary].compactMap { $0 }.joined(separator: ", "))
+                    .accessibilityValue([UsageMetrics.percentUsedText(focal.percentUsed), secondary].compactMap { $0 }.joined(separator: ", "))
                     .accessibilityAddTraits(.isHeader)
                 }
                 limitsStrip

@@ -116,6 +116,14 @@ final class DispatchStore {
     private(set) var hatch: (directory: String, since: Date)?
     private(set) var isSending = false
     private(set) var accounts: [ClaudeAccount] = []
+    /// The folder chip's name: the last component, or `parent/name` when another listed folder shares it.
+    nonisolated static func chipName(for directory: URL, among directories: [URL]) -> String {
+        let name = directory.lastPathComponent
+        let clash = directories.contains { $0.standardizedFileURL.path != directory.standardizedFileURL.path && $0.lastPathComponent == name }
+        guard clash else { return name }
+        return "\(directory.deletingLastPathComponent().lastPathComponent)/\(name)"
+    }
+
     /// Folders agents already run in, then ones dispatched to before.
     private(set) var directories: [URL] = []
 

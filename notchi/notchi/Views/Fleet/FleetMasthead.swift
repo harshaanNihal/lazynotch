@@ -5,6 +5,7 @@ struct FleetMasthead: View {
     let headline: String
     let isNeedsYou: Bool
     let sessionStore: SessionStore
+    let onOpenProviders: () -> Void
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,9 +35,9 @@ struct FleetMasthead: View {
 
             // Live sessions that will never report: say so once, above the list, instead of a silent feed.
             if !brokenHooks.isEmpty {
-                HookBrokenBanner(items: brokenHooks) {
+                HookBrokenBanner(items: brokenHooks, onReconnect: {
                     for item in brokenHooks where item.isReconnectable { HookHealthService.shared.reconnect(item) }
-                }
+                }, onSetUp: onOpenProviders)
                 .transition(.opacity)
             }
         }

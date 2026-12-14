@@ -17,7 +17,7 @@ struct EarReadoutOverlay: View {
         let palette = ThemeStore.shared.resolved.palette
         let status = EarLayout.statusLine(readout, showingAsk: showsAsk)
         HStack(spacing: 0) {
-            earLine(readout.name, color: palette.bandInkSecondary, width: growthLeft, reserve: reserveLeft, isStatus: false)
+            earLine(readout.name, color: readout.nameColor(palette), width: growthLeft, reserve: reserveLeft, isStatus: false)
             Spacer(minLength: 0)
             if !nameOnly {
                 earLine(status, color: earStatusColor(readout.status), width: growthRight, reserve: reserveRight, isStatus: true, isNeedsYou: readout.status == .needsYou)

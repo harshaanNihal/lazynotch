@@ -39,6 +39,8 @@ nonisolated struct PlannerTask: Identifiable, Equatable, Sendable {
     let due: Date?
     let dueHasTime: Bool
     var isCompleted: Bool
+    /// A repeating reminder: rolling it to tomorrow would change its schedule, so it is never moved.
+    var isRecurring = false
 
     func isOverdue(at now: Date, calendar: Calendar = .current) -> Bool {
         guard let due else { return false }
@@ -241,10 +243,15 @@ final class PlannerStore {
         return result
     }
 
+    /// What "Move unfinished to tomorrow" can move: dated, open and not repeating.
+    nonisolated static func rollCandidates(_ tasks: [PlannerTask]) -> [PlannerTask] {
+        tasks.filter { !$0.isCompleted && $0.due != nil && !$0.isRecurring }
+    }
+
     private func rollCandidatesToTomorrow() throws -> Int {
         let now = Date()
         let calendar = Calendar.current
-        let candidates = tasks.filter { !$0.isCompleted && $0.due != nil }
+        let candidates = Self.rollCandidates(tasks)
         guard !candidates.isEmpty else { return 0 }
 
         var snapshots: [RolledReminderSnapshot] = []
@@ -553,7 +560,8 @@ final class PlannerStore {
                     title: reminder.title ?? "",
                     due: components.flatMap { calendar.date(from: $0) },
                     dueHasTime: components?.hour != nil,
-                    isCompleted: false
+                    isCompleted: false,
+                    isRecurring: !(reminder.recurrenceRules?.isEmpty ?? true)
                 )
             }
             completion(tasks)
