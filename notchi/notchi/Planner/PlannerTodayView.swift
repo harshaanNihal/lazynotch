@@ -149,6 +149,11 @@ struct PlannerTodayView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // A scroll view reports no text baseline, so the kicker would sit on its bottom edge. The links are 11 pt
+            // medium text, so put the baseline one descender above the bottom.
+            .alignmentGuide(.firstTextBaseline) {
+                $0.height + NSFont.systemFont(ofSize: 11 * PanelTypography.fontScale(panelScale: panelScale), weight: .medium).descender
+            }
         }
     }
 
