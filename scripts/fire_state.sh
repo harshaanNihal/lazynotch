@@ -16,18 +16,18 @@ import json, socket, sys
 sock, n, event, status = sys.argv[1:5]
 tool = sys.argv[5] if len(sys.argv) > 5 else None
 tool_input = json.loads(sys.argv[6]) if len(sys.argv) > 6 else None
-projects = ["notchi", "sample-frames", "project-a", "sample-agents", "handshake"]
+projects = ["web-app", "sample-frames", "project-a", "sample-agents", "handshake"]
 payload = {
     "provider": "claude",
     "session_id": f"design-fake-{n}",
-    "cwd": f"/Users/you/workspace/{projects[(int(n) - 1) % len(projects)]}",
+    "cwd": f"/Users/sample/projects/{projects[(int(n) - 1) % len(projects)]}",
     "event": event,
     "status": status,
     # Not interactive, so a fake PermissionRequest never holds a hook open waiting for an answer.
     "interactive": False,
 }
 if event == "UserPromptSubmit":
-    payload["user_prompt"] = "tighten the notch edge and re-run the snapshot tests"
+    payload["user_prompt"] = "tighten the header spacing and re-run the tests"
 if tool:
     payload["tool"] = tool
     payload["tool_use_id"] = f"toolu_design_{n}_{event}"
@@ -48,18 +48,18 @@ for n in $(seq $first $((first + count - 1))); do
                 send $n UserPromptSubmit processing
                 send $n Stop waiting_for_input ;;
     working)    send $n UserPromptSubmit processing
-                send $n PreToolUse running Edit '{"file_path":"/Users/you/workspace/notchi/notchi/notchi/NotchShape.swift"}' ;;
+                send $n PreToolUse running Edit '{"file_path":"/Users/sample/projects/web-app/src/App.swift"}' ;;
     compacting) send $n UserPromptSubmit processing; send $n PreCompact compacting ;;
     waiting)    send $n UserPromptSubmit processing
-                send $n PermissionRequest waiting_for_input Bash '{"command":"xcodebuild test -scheme notchi"}' ;;
+                send $n PermissionRequest waiting_for_input Bash '{"command":"npm test"}' ;;
     question)   send $n UserPromptSubmit processing
                 send $n PreToolUse running AskUserQuestion '{"questions":[{"question":"Ship the lattice ring or the tell-tale lamp?","header":"Mascot","options":[{"label":"Lattice"},{"label":"Lamp"}]}]}' ;;
     done)       send $n UserPromptSubmit processing
-                send $n PreToolUse running Read '{"file_path":"/Users/you/workspace/notchi/DESIGN.md"}'
+                send $n PreToolUse running Read '{"file_path":"/Users/sample/projects/web-app/README.md"}'
                 send $n PostToolUse success Read
                 sleep 0.3; send $n Stop waiting_for_input ;;
     error)      send $n UserPromptSubmit processing
-                send $n PreToolUse running Bash '{"command":"xcodebuild -scheme notchi build"}'
+                send $n PreToolUse running Bash '{"command":"npm run build"}'
                 send $n PostToolUse error Bash
                 send $n Stop waiting_for_input ;;  # error shows once the turn ends on the failure
     end)        send $n SessionEnd ended ;;
