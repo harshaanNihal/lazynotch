@@ -350,21 +350,31 @@ struct CostDashboardView: View {
             .sorted { $0.share > $1.share }
     }
 
+    private func legendRow(_ shown: [(color: Color, name: String, share: Double)], more: Int, fixed: Bool) -> some View {
+        HStack(spacing: 8 * panelScale) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
+                HStack(spacing: 4 * panelScale) {
+                    RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
+                        .fill(item.color)
+                        .frame(width: 6 * panelScale, height: 6 * panelScale)
+                    Text("\(item.name) \(item.share.formatted(.percent.precision(.fractionLength(0))))")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: fixed, vertical: false)
+                }
+            }
+            if more > 0 {
+                Text("+\(more)").fixedSize()
+            }
+        }
+    }
+
     @ViewBuilder private func legend(_ r: DailyCostReport) -> some View {
         let items = legendItems(r)
         if !items.isEmpty {
-            HStack(spacing: 8 * panelScale) {
-                ForEach(Array(items.prefix(4).enumerated()), id: \.offset) { _, item in
-                    HStack(spacing: 4 * panelScale) {
-                        RoundedRectangle(cornerRadius: themedRadius(1.5 * panelScale), style: .continuous)
-                            .fill(item.color)
-                            .frame(width: 6 * panelScale, height: 6 * panelScale)
-                        Text("\(item.name) \(item.share.formatted(.percent.precision(.fractionLength(0))))")
-                            .lineLimit(1)
-                    }
-                }
-                if items.count > 4 {
-                    Text("+\(items.count - 4)")
+            // Fewer whole items plus "+N" before any text truncates; only the last variant (one item) may.
+            ViewThatFits(in: .horizontal) {
+                ForEach(Array((1...min(items.count, 4)).reversed()), id: \.self) { count in
+                    legendRow(Array(items.prefix(count)), more: items.count - count, fixed: count > 1)
                 }
             }
             .panelFont(size: 10) { $0.monospacedDigit() }
