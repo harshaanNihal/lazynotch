@@ -243,10 +243,11 @@ struct NotchContentView: View {
         nav.route.showsBackButton(sessionCount: sessionStore.activeSessionCount)
     }
 
-    static let expandedHeaderTopPadding: CGFloat = 4
+    /// Space above (and below) the header buttons: they sit centred in the 36 pt black band.
+    static let expandedHeaderTopPadding: CGFloat = 2
 
     static var expandedHeaderRowHeight: CGFloat {
-        PanelHeaderButton.baseSize + expandedHeaderTopPadding
+        PanelHeaderButton.baseSize + 2 * expandedHeaderTopPadding
     }
 
     static func expandedPanelHeight(notchHeight: CGFloat) -> CGFloat {
@@ -262,7 +263,7 @@ struct NotchContentView: View {
     /// Where the header buttons end at `scale`; the black band must reach at least that far or flat packs show them hanging off it.
     static func headerButtonsBottom(scale: CGFloat) -> CGFloat {
         let buttonScale: CGFloat = scale > 1 ? 17 / 16 : 1
-        return (PanelHeaderButton.baseSize * buttonScale + expandedHeaderTopPadding) * scale
+        return (PanelHeaderButton.baseSize * buttonScale + 2 * expandedHeaderTopPadding) * scale
     }
 
     private var expandedBandHeight: CGFloat {
