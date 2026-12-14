@@ -140,7 +140,8 @@ open_route() {
   local route=$1 attempt; shift
   for attempt in 1 2; do
     launch "$@"
-    if [[ ${AGENTS:-} == 1 ]]; then fire working 1 1; fire waiting 1 2; fire done 1 3; fi
+    # The busy count in the page tabs rolls to its new number; let it land before the shot.
+    if [[ ${AGENTS:-} == 1 ]]; then fire working 1 1; fire waiting 1 2; fire done 1 3; sleep 1.5; fi
     wait_open "$route" && return 0
     echo "panel did not open on $route (attempt $attempt)" >&2
   done
