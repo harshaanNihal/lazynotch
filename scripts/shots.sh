@@ -31,6 +31,10 @@ fi
 COLLAPSED=-R356,0,800,110
 PANEL=-R456,0,600,600
 
+# A locked or sleeping screen captures nothing: stop before touching the app or the library.
+screencapture -x -R0,0,1,1 "$(mktemp -t notchfly-shots-probe).png" 2>/dev/null \
+  || { echo "screen is locked or asleep; unlock it and run again" >&2; exit 1; }
+
 # One capture at a time across sessions: the screen and the app are shared.
 LOCK=/private/tmp/notchfly-capture.lock
 while ! mkdir "$LOCK" 2>/dev/null; do echo "waiting for capture lock held by: $(cat "$LOCK/owner" 2>/dev/null)" >&2; sleep 10; done
@@ -95,24 +99,26 @@ theme_args() {
   [[ -n $2 ]] && TA+=(NOTCHDECK_THEME_OVERRIDES=$2)
 }
 
-# shot <relpath> [screencapture args...]: rm first (screencapture will not overwrite), then record the entry.
-# Captures only the app's own window (transparent around it), then crops to the -Rx,y,w,h region in points.
-# Never the screen: whatever the user has open behind the notch stays out of the library.
+# shot <relpath> [-Rx,y,w,h]: captures only the app's own window (transparent around it), crops to the
+# region in points, then records the entry. Never the screen: whatever the user has open behind the
+# notch stays out of the library. A failed capture keeps the last good shot.
 shot() {
   local rel=$1 region=${2#-R}
   local out=$OUT/$rel
+  local tmp=${out:r}.tmp.png
   mkdir -p "${out:h}"
-  rm -f "$out"
-  local -a win=($("$WINDOW_ID" "$(pgrep -f "$APP/Contents/MacOS" | head -1)"))
+  local -a win=($("$WINDOW_ID" "$(pgrep -f "$APP/Contents/MacOS" | head -1)" $([[ -z $region ]] && echo largest)))
   (( ${#win} == 2 )) || { echo "no app window for $rel" >&2; return 1; }
-  local wid=$win[1]
-  screencapture -x -o -l"$wid" "$out" || return 1
+  screencapture -x -o -l"$win[1]" "$tmp" || { echo "capture failed for $rel" >&2; return 1; }
+  # No region: the whole window (the edge glow is a window of its own, the size of the screen).
+  [[ -z $region ]] && { mv -f "$tmp" "$out"; printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"; return 0; }
   local -a r=(${(s:,:)region})
-  local scale=$(( $(sips -g pixelWidth "$out" | awk '/pixelWidth/{print $2}') / win[2] ))
-  local maxh=$(sips -g pixelHeight "$out" | awk '/pixelHeight/{print $2}')
+  local scale=$(( $(sips -g pixelWidth "$tmp" | awk '/pixelWidth/{print $2}') / win[2] ))
+  local maxh=$(sips -g pixelHeight "$tmp" | awk '/pixelHeight/{print $2}')
   local h=$(( r[4] * scale )); (( h > maxh - r[2] * scale )) && h=$(( maxh - r[2] * scale ))
-  sips --cropOffset $(( r[2] * scale )) $(( r[1] * scale )) -c $h $(( r[3] * scale )) "$out" >/dev/null
-  if [[ -f $out ]]; then printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"; fi
+  sips --cropOffset $(( r[2] * scale )) $(( r[1] * scale )) -c $h $(( r[3] * scale )) "$tmp" >/dev/null
+  mv -f "$tmp" "$out"
+  printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"
 }
 
 # collapsed_shots <dir> <pack> <overrides> <state:n>...
