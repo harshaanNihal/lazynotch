@@ -8,10 +8,17 @@ struct ThemesSettingsView: View {
     /// Whether the gallery has scrolled away, which is when the pinned strip earns its place.
     @State private var galleryHeight: CGFloat = 0
     @State private var pinsPreview = false
-    /// Each card's natural text-block height, so every card in the gallery can share the tallest one.
+    /// Each card's natural text-block height, so every card in the gallery can share the tallest one in their row.
     @State private var cardBodyHeights: [String: CGFloat] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
+
+    /// The tallest natural body among the cards sharing a row of the two-column gallery, so a row's cards match
+    /// and a row without the taller (customized) card keeps its own height.
+    static func rowBodyHeight(index: Int, ids: [String], heights: [String: CGFloat]) -> CGFloat {
+        let start = index / 2 * 2
+        return ids[start..<min(start + 2, ids.count)].compactMap { heights[$0] }.max() ?? 0
+    }
 
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
@@ -51,7 +58,7 @@ struct ThemesSettingsView: View {
     private func gallery(_ store: ThemeStore) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(ThemePack.allPacks) { pack in
+                ForEach(Array(ThemePack.allPacks.enumerated()), id: \.element.id) { index, pack in
                     Button {
                         let previous = store.selection
                         undo = store.select(pack) ? previous : nil
@@ -63,7 +70,7 @@ struct ThemesSettingsView: View {
                             theme: .resolve(pack: pack, overrides: isSelected ? pending ?? store.overrides : ThemeOverrides()),
                             isSelected: isSelected,
                             isCustomized: isSelected && !store.overrides.isEmpty,
-                            minBodyHeight: cardBodyHeights.values.max() ?? 0,
+                            minBodyHeight: Self.rowBodyHeight(index: index, ids: ThemePack.allPacks.map(\.id), heights: cardBodyHeights),
                             onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
                             .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
