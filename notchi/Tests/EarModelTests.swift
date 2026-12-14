@@ -201,8 +201,8 @@ final class EarModelTests: XCTestCase {
         UsageWindow(source: .claude, title: "Session", isWeekly: false, period: QuotaPeriod(utilization: percent, resetsAt: nil), isStale: false)
     }
 
-    private func ring(_ left: NotchSlotContent, _ right: NotchSlotContent, window: UsageWindow? = nil, fallback: NotchContentView.CollapsedRingContent? = nil, readout: Bool = false, stale: Bool = false, status: EarReadout.Status? = nil) -> EarRingModel {
-        EarRingModel.make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readout, readoutStatus: status)
+    private func ring(_ left: NotchSlotContent, _ right: NotchSlotContent, window: UsageWindow? = nil, fallback: NotchContentView.CollapsedRingContent? = nil, readout: Bool = false, stale: Bool = false, status: EarReadout.Status? = nil, showsEars: Bool = true) -> EarRingModel {
+        EarRingModel.make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readout, readoutStatus: status, showsEars: showsEars)
     }
 
     func testPercentShowsOnlyForRingOrAgendaSlotsAndAReadoutHidesIt() {
@@ -212,6 +212,12 @@ final class EarModelTests: XCTestCase {
         XCTAssertNil(ring(.latest, .ring, window: window(42), readout: true).percent)
         XCTAssertEqual(ring(.latest, .ring, window: window(250)).percent, 100)
         XCTAssertNil(ring(.latest, .ring, fallback: .unlimited).percent)
+    }
+
+    /// The compact idle notch draws no ears; a reserved percentage would widen the band into an empty black stub.
+    func testCompactIdleReservesNoPercentage() {
+        XCTAssertNil(ring(.latest, .ring, window: window(42), showsEars: false).percent)
+        XCTAssertEqual(ring(.latest, .ring, window: window(42)).percent, 42)
     }
 
     func testRingVisibilityAndStaleness() {

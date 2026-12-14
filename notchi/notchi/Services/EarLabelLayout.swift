@@ -38,6 +38,10 @@ extension EarLayout {
         return earVisible - (iconOffset - closedTop / 2 + iconHalf)
     }
 
+    /// How far the status word moves back toward the ring so it sits `labelGap` from it, as the percentage does; `room` is the ring's `outerRoom`.
+    /// Without it the word starts `innerInset` into the grown black and floats `room + innerInset` from the ring.
+    static func statusPull(room: CGFloat) -> CGFloat { max(0, innerInset + room - labelGap) }
+
     /// The mascot steps outward by this much so its count can take the spot it left.
     @MainActor
     static func countShift(_ count: Int) -> CGFloat { labelWidth(String(count), size: countSize) + labelGap }

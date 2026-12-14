@@ -10,6 +10,8 @@ struct EarReadoutOverlay: View {
     let growthRight: CGFloat
     let reserveLeft: CGFloat
     let reserveRight: CGFloat
+    /// How far the status word steps back toward the ring, so it keeps the percentage's gap.
+    var statusPull: CGFloat = 0
     let height: CGFloat
     let onOpen: (String) -> Void
 
@@ -44,6 +46,7 @@ struct EarReadoutOverlay: View {
             .padding(.leading, isStatus ? EarLayout.innerInset + reserve : EarLayout.outerInset)
             .padding(.trailing, isStatus ? EarLayout.outerInset : EarLayout.innerInset + reserve)
             .frame(width: width, alignment: isStatus ? .leading : .trailing)
+            .offset(x: isStatus ? -statusPull : 0)
             .contentShape(Rectangle())
             .onTapGesture { onOpen(readout.sessionId) }
     }

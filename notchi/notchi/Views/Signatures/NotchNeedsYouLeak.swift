@@ -44,6 +44,8 @@ struct NotchNeedsYouLeakView<S: Shape>: View {
                     startPoint: .leading,
                     endPoint: .trailing
                 )
+                // The glow bleeds past the band; a mask the band's own size would cut it off there.
+                .padding(-NotchWakeGlow<S>.bleed)
             }
     }
 }
