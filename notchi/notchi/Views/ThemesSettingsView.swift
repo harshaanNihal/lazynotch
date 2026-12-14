@@ -27,6 +27,8 @@ struct ThemesSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
+        // The top fade is 10 pt tall: start the content below it so the first row isn't dimmed at rest.
+        .contentMargins(.top, 10 * panelScale, for: .scrollContent)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y > 0 && geometry.contentOffset.y > galleryHeight - 40 * panelScale
         } action: { _, pinned in
