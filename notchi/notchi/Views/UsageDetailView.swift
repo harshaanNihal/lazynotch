@@ -73,8 +73,9 @@ struct UsageDetailView: View {
         _selectedClaudeAccountId = State(initialValue: initialClaudeAccountId)
         _selectedTab = State(initialValue: Self.startTab(initial: initialTab, defaultProvider: defaultProvider))
         #if DEBUG
-        // Captures: NOTCHDECK_USAGE_TAB=all|antigravity opens that tab.
+        // Captures: NOTCHDECK_USAGE_TAB=claude|all|antigravity opens that tab.
         switch ProcessInfo.processInfo.environment["NOTCHDECK_USAGE_TAB"] {
+        case "claude": _selectedTab = State(initialValue: .provider(.claude))
         case "all": _selectedTab = State(initialValue: .all)
         case "antigravity": _selectedTab = State(initialValue: .antigravity)
         default: break
