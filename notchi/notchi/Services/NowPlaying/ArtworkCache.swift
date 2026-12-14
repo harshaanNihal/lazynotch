@@ -143,10 +143,13 @@ nonisolated enum MusicBackdrop {
         return out
     }
 
-    /// Opaque at the top, fading to nothing by the bottom, with soft left and right edges.
+    /// Fades in over the first ~16 pt (of the 230 pt backdrop) so there is no hard seam under the tab row.
+    static let topFade = 16.0 / 230
+
+    /// Fading in at the top, opaque, then fading to nothing by the bottom, with soft left and right edges.
     static func alpha(x: Int, y: Int) -> Double {
         let t = Double(y) / Double(height - 1)
-        let vertical = t < 0.3 ? 1 : 1 - smoothstep((t - 0.3) / 0.7)
+        let vertical = smoothstep(t / topFade) * (t < 0.3 ? 1 : 1 - smoothstep((t - 0.3) / 0.7))
         let u = Double(x) / Double(width - 1)
         let edge = min(u, 1 - u) / 0.18
         return vertical * smoothstep(min(1, edge))
