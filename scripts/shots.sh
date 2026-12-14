@@ -170,7 +170,7 @@ shot() {
   printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"
 }
 
-# collapsed_shots <dir> <pack> <overrides> <state:n>...
+# [CS_ENV="KEY=VALUE ..."] collapsed_shots <dir> <pack> <overrides> <state:n>...
 collapsed_shots() {
   local dir=$1 pack=$2 ov=$3; shift 3
   local -a todo=()
@@ -178,7 +178,7 @@ collapsed_shots() {
   for spec in "$@"; do want "$dir" "collapsed-${spec%%:*}-${spec##*:}" && todo+=("$spec"); done
   (( ${#todo[@]} )) || return 0
   theme_args "$pack" "$ov"
-  launch "${TA[@]}"
+  launch "${TA[@]}" ${=CS_ENV:-}
   for spec in "${todo[@]}"; do
     local st=${spec%%:*} n=${spec##*:} attempt name
     name=collapsed-$st-$n; [[ $st == empty ]] && name=collapsed-empty
@@ -196,7 +196,7 @@ collapsed_shots() {
         break
       fi
       echo "panel opened during $dir/$name (attempt $attempt)" >&2
-      launch "${TA[@]}"
+      launch "${TA[@]}" ${=CS_ENV:-}
     done
     fire end 5; sleep 0.8
   done
@@ -246,7 +246,9 @@ subset() {
 # Night gets everything.
 collapsed_shots night night "" empty:0 idle:1 idle:3 idle:5 working:1 working:3 working:5 \
   compacting:1 compacting:3 compacting:5 waiting:1 waiting:3 waiting:5 \
-  question:1 question:3 question:5 done:1 done:3 done:5
+  question:1 question:3 question:5
+# The "done" readout is a live ear (off by default); only these shots turn live ears on, so the others stay as shipped.
+CS_ENV=NOTCHDECK_LIVE_EARS=1 collapsed_shots night night "" done:1 done:3 done:5
 failed_shots night night "" 1   # the forced readout draws one creature whatever the count
 for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips \
   settings settings-general settings-appearance settings-alerts settings-themes \
