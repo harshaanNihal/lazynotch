@@ -16,7 +16,7 @@ import json, socket, sys
 sock, n, event, status = sys.argv[1:5]
 tool = sys.argv[5] if len(sys.argv) > 5 else None
 tool_input = json.loads(sys.argv[6]) if len(sys.argv) > 6 else None
-projects = ["web-app", "sample-frames", "project-a", "sample-agents", "handshake"]
+projects = ["web-app", "photo-sorter", "trail-maps", "recipe-box", "invoice-bot"]
 payload = {
     "provider": "claude",
     "session_id": f"design-fake-{n}",
