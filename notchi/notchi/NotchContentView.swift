@@ -535,6 +535,9 @@ struct NotchContentView: View {
             }
         }
         .onChange(of: isExpanded) { _, expanded in
+            #if DEBUG
+            CaptureMode.recordPresentation(expanded: expanded, route: nav.route)
+            #endif
             updateHeaderSpriteSettledState(for: expanded)
             updateKeyboardFocus(for: expanded)
             if expanded { earReadouts.cancel() }
@@ -542,6 +545,11 @@ struct NotchContentView: View {
                 nav.collapse()
                 hoveredSessionId = nil
             }
+        }
+        .onChange(of: nav.route) { _, route in
+            #if DEBUG
+            CaptureMode.recordPresentation(expanded: isExpanded, route: route)
+            #endif
         }
         .onChange(of: sessionStore.activeSessionCount) { _, count in
             if count < 2 {
