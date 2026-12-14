@@ -6,6 +6,10 @@ import ScreenCaptureKit
 import UniformTypeIdentifiers
 
 let args = CommandLine.arguments
+// `app-shot --park`: moves the pointer to the screen's bottom-left corner, so no hover state lands in a shot.
+if args.count == 2, args[1] == "--park" {
+    CGWarpMouseCursorPosition(CGPoint(x: 4, y: CGDisplayBounds(CGMainDisplayID()).height - 4)); exit(0)
+}
 guard args.count >= 3, let pid = Int32(args[1]) else {
     FileHandle.standardError.write(Data("usage: app-shot <pid> <out.png> [x,y,w,h]\n".utf8)); exit(2)
 }

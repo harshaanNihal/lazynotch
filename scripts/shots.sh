@@ -98,6 +98,7 @@ want() {
 # launch [KEY=VALUE...]: quit any Debug copy, open a fresh one with that env, let it settle (SETTLE, default 5 s).
 launch() {
   pkill -f "$APP/Contents/MacOS"; sleep 1.5
+  "$APP_SHOT" --park
   local -a envs=(--env "CLAUDE_CONFIG_DIR=$HOME/.claude-personal" --env NOTCHDECK_CAPTURE=1 --env "NOTCHDECK_STATE_FILE=$STATE_FILE")
   : > "$STATE_FILE"
   local kv
@@ -181,15 +182,19 @@ collapsed_shots() {
   launch "${TA[@]}" ${=CS_ENV:-}
   for spec in "${todo[@]}"; do
     st=${spec%%:*} n=${spec##*:}
-    name=collapsed-$st-$n; [[ $st == empty ]] && name=collapsed-empty
+    name=collapsed-$st-$n; [[ $st == empty ]] && name=collapsed-empty; [[ $st == leak ]] && name=collapsed-waiting-leak
     for attempt in 1 2; do
-      if [[ $st != empty ]]; then
-        fire "$st" 1
-        if (( n > 1 )); then fire working $((n - 1)) 2; fi
-      fi
-      # A finished turn shows its "done" readout for 4 s before the creature rests, so idle waits it out; anything
-      # else waits for the ears' spring to settle.
-      if [[ $st == idle ]]; then sleep 5.5; else sleep 2.5; fi
+      # The other agents first, so the shown state arrives last and every count is shot the same time after it.
+      if (( n > 1 )); then fire working $((n - 1)) 2; fi
+      case $st in empty) ;; leak) fire waiting 1 ;; *) fire "$st" 1 ;; esac
+      # A finished turn shows its "done" readout for 4 s before the creature rests, and a new needs-you swells its
+      # amber leak for 3 s (0.6 in, 1.2 hold, 1.2 out), so both are shot at rest; anything else waits for the ears' spring.
+      case $st in
+        idle) sleep 5.5 ;;
+        waiting|question) sleep 3.8 ;;
+        leak) sleep 1.2 ;;   # mid-hold: the swell at full strength
+        *) sleep 2.5 ;;
+      esac
       # The panel must still be closed (a stray click or key opens it): otherwise relaunch and stage it again.
       if [[ $(cut -d' ' -f1 "$STATE_FILE" 2>/dev/null) != expanded ]]; then
         shot "$dir/$name.png" $COLLAPSED
@@ -246,7 +251,7 @@ subset() {
 # Night gets everything.
 collapsed_shots night night "" empty:0 idle:1 idle:3 idle:5 working:1 working:3 working:5 \
   compacting:1 compacting:3 compacting:5 waiting:1 waiting:3 waiting:5 \
-  question:1 question:3 question:5
+  question:1 question:3 question:5 leak:1
 # The "done" readout is a live ear (off by default); only these shots turn live ears on, so the others stay as shipped.
 CS_ENV=NOTCHDECK_LIVE_EARS=1 collapsed_shots night night "" done:1 done:3 done:5
 failed_shots night night "" 1   # the forced readout draws one creature whatever the count
