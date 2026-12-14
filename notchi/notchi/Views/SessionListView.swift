@@ -35,8 +35,7 @@ struct SessionListView: View {
                     }
                 }
             }
-            // The list scrolls at 200 pt: a row cut by the edge dissolves ("more below") and the last row clears the fade.
-            .contentMargins(.bottom, 16 * panelScale, for: .scrollContent)
+            // Past 200 pt the list scrolls, and the row cut by the edge dissolves ("more below").
             .panelScrollFade(scale: panelScale)
             .frame(maxHeight: 200 * panelScale)
         }

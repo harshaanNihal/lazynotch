@@ -293,7 +293,7 @@ final class EarReadoutController {
 extension EarReadoutController {
     /// Capture hook: shows a readout as if an agent had just changed state.
     func debugOffer(_ status: EarReadout.Status) {
-        offerDebug(EarReadout(sessionId: "debug", name: "notchi", status: status, ask: ProcessInfo.processInfo.environment["NOTCHDECK_EAR_ASK"] == "1" ? "Allow Bash?" : nil, now: Date()))
+        offerDebug(EarReadout(sessionId: "debug", name: "lighthouse", status: status, ask: ProcessInfo.processInfo.environment["NOTCHDECK_EAR_ASK"] == "1" ? "Allow Bash?" : nil, now: Date()))
     }
 }
 #endif
