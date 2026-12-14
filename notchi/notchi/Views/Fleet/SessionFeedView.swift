@@ -72,6 +72,8 @@ struct SessionFeedView: View {
                     .padding(.top, 8 * panelScale)
                     .padding(.bottom, 10 * panelScale)
 
+                // An empty feed has nothing to scroll: no view, so a pending request follows the title instead of a void.
+                if hasFeedRows(activityItems) {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -147,6 +149,7 @@ struct SessionFeedView: View {
                         }
                     }
                 }
+                }
 
                 // Pinned below the feed, outside its edge fade: a request is never masked.
                 let questions = session.pendingQuestions
@@ -165,6 +168,10 @@ struct SessionFeedView: View {
             }
             .transition(.opacity)
         }
+    }
+
+    private func hasFeedRows(_ items: [ActivityItem]) -> Bool {
+        !items.isEmpty || session.lastUserPrompt != nil || session.lastUserPromptHasAttachments
     }
 
     @ViewBuilder

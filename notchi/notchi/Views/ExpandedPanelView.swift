@@ -253,6 +253,8 @@ struct ExpandedPanelView: View {
                             .modifier(GlowRevealModifier(progress: flockGlowRevealed || !revealsFlockGlow ? 1 : 0))
                             .onAppear(perform: revealFlockGlow)
                             .padding(.horizontal, 12)
+                            // The needs-you masthead (headline, Approve chip) sits right above; the "!" badges need air under it.
+                            .padding(.top, fleetHeadline?.isNeedsYou == true ? 8 : 0)
                             .transition(.opacity)
 
                             if !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
