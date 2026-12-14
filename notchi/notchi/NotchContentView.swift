@@ -350,6 +350,16 @@ struct NotchContentView: View {
         )
     }
 
+    /// The status word's pull toward the right ear's ring (`EarLayout.statusPull`); nothing when that ear shows no ring.
+    private func statusPull(ring: EarRingModel) -> CGFloat {
+        guard rightContent == .ring, let content = ring.content else { return 0 }
+        let closed = cornerRadiusInsets.closed
+        return EarLayout.statusPull(room: EarLayout.outerRoom(
+            sideWidth: sideWidth, closedTop: closed.top, closedBottom: closed.bottom,
+            iconOffset: sideWidth / 4 + closed.top, iconHalf: UsageRingView.outerRadius(for: content, percentLabelOutside: true)
+        ))
+    }
+
     /// The labels' growth per side, as one value so a change on either side reports once.
     private func earLabelGrowths(_ ring: EarRingModel) -> [CGFloat] { [earLabelGrowth(side: .left, ring: ring), earLabelGrowth(side: .right, ring: ring)] }
 
@@ -625,6 +635,7 @@ struct NotchContentView: View {
                 readout: readout, showsAsk: earReadouts.showsAsk, nameOnly: earReadouts.drawsAsLabels(readout),
                 growthLeft: earGrowthLeft, growthRight: earGrowthRight,
                 reserveLeft: panelManager.labelGrowthLeft, reserveRight: panelManager.labelGrowthRight,
+                statusPull: statusPull(ring: ring),
                 height: notchSize.height, onOpen: openFromReadout
             )
         }

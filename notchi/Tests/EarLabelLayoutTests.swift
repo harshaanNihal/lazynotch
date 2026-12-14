@@ -72,3 +72,13 @@ final class EarLabelLayoutTests: XCTestCase {
         XCTAssertEqual(growth(percent: EarLayout.visiblePercent(100, readoutShowing: true)), 0)
     }
 }
+
+@MainActor
+final class EarStatusGapTests: XCTestCase {
+    /// The done/failed word sits as close to the ring as the percentage does, not `innerInset` into the grown black.
+    func testStatusWordKeepsThePercentagesGapToTheRing() {
+        let room = EarLayout.outerRoom(sideWidth: 44, closedTop: 6, closedBottom: 14, iconOffset: 17, iconHalf: 9)
+        let wordStart = EarLayout.innerInset - EarLayout.statusPull(room: room)
+        XCTAssertEqual(room + wordStart, EarLayout.labelGap, accuracy: 0.01)
+    }
+}
