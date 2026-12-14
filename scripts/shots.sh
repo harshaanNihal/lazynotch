@@ -163,7 +163,8 @@ shot() {
   mkdir -p "${out:h}"
   local pid=$(pgrep -f "$APP/Contents/MacOS" | head -1)
   # ScreenCaptureKit now and then fails to start its stream; one retry clears it.
-  "$APP_SHOT" "$pid" "$tmp" $region || { sleep 1; "$APP_SHOT" "$pid" "$tmp" $region; } || { echo "capture failed for $rel" >&2; return 1; }
+  # A blank frame (exit 3: only the backdrop) means the app hadn't drawn yet; the retry waits a little longer for it.
+  "$APP_SHOT" "$pid" "$tmp" $region || { sleep 2; "$APP_SHOT" "$pid" "$tmp" $region; } || { echo "capture failed for $rel" >&2; return 1; }
   mv -f "$tmp" "$out"
   printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"
 }
@@ -178,12 +179,24 @@ collapsed_shots() {
   theme_args "$pack" "$ov"
   launch "${TA[@]}"
   for spec in "${todo[@]}"; do
-    local st=${spec%%:*} n=${spec##*:}
-    fire "$st" 1
-    if (( n > 1 )); then fire working $((n - 1)) 2; fi
-    # A finished turn shows its "done" readout for 4 s before the creature rests, so idle waits it out.
-    if [[ $st == idle ]]; then sleep 5.5; else sleep 1.2; fi
-    shot "$dir/collapsed-$st-$n.png" $COLLAPSED
+    local st=${spec%%:*} n=${spec##*:} attempt name
+    name=collapsed-$st-$n; [[ $st == empty ]] && name=collapsed-empty
+    for attempt in 1 2; do
+      if [[ $st != empty ]]; then
+        fire "$st" 1
+        if (( n > 1 )); then fire working $((n - 1)) 2; fi
+      fi
+      # A finished turn shows its "done" readout for 4 s before the creature rests, so idle waits it out; anything
+      # else waits for the ears' spring to settle.
+      if [[ $st == idle ]]; then sleep 5.5; else sleep 2.5; fi
+      # The panel must still be closed (a stray click or key opens it): otherwise relaunch and stage it again.
+      if [[ $(cut -d' ' -f1 "$STATE_FILE" 2>/dev/null) != expanded ]]; then
+        shot "$dir/$name.png" $COLLAPSED
+        break
+      fi
+      echo "panel opened during $dir/$name (attempt $attempt)" >&2
+      launch "${TA[@]}"
+    done
     fire end 5; sleep 0.8
   done
 }
@@ -230,10 +243,10 @@ subset() {
 }
 
 # Night gets everything.
-collapsed_shots night night "" idle:1 idle:3 idle:5 working:1 working:3 working:5 \
+collapsed_shots night night "" empty:0 idle:1 idle:3 idle:5 working:1 working:3 working:5 \
   compacting:1 compacting:3 compacting:5 waiting:1 waiting:3 waiting:5 \
   question:1 question:3 question:5 done:1 done:3 done:5
-failed_shots night night "" 1 3 5
+failed_shots night night "" 1   # the forced readout draws one creature whatever the count
 for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips \
   settings settings-general settings-appearance settings-alerts settings-themes \
   settings-services settings-approvals settings-privacy; do

@@ -14,6 +14,20 @@ let region = args.count > 3 ? args[3].split(separator: ",").compactMap { Double(
 
 func fail(_ message: String) -> Never { FileHandle.standardError.write(Data("app-shot: \(message)\n".utf8)); exit(1) }
 
+/// True when every pixel is within 6/255 of the top-left one: the app drew nothing in the region, only the backdrop showed.
+func isBlank(_ image: CGImage) -> Bool {
+    let w = image.width, h = image.height
+    var px = [UInt8](repeating: 0, count: w * h * 4)
+    guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+    let ref = px[0..<3]
+    for i in stride(from: 0, to: px.count, by: 4) where zip(px[i..<i + 3], ref).contains(where: { abs(Int($0) - Int($1)) > 6 }) {
+        return false
+    }
+    return true
+}
+
 Task {
     do {
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
@@ -33,6 +47,7 @@ Task {
         config.backgroundColor = backdrop
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
         withExtendedLifetime(backdrop) {}
+        if isBlank(image) { FileHandle.standardError.write(Data("app-shot: blank frame (nothing drawn)\n".utf8)); exit(3) }
         guard let dest = CGImageDestinationCreateWithURL(out as CFURL, UTType.png.identifier as CFString, 1, nil) else { fail("cannot write \(out.path)") }
         CGImageDestinationAddImage(dest, image, nil)
         guard CGImageDestinationFinalize(dest) else { fail("cannot write \(out.path)") }
