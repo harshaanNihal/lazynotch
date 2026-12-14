@@ -209,7 +209,8 @@ struct CostDashboardView: View {
         r.entries.allSatisfy { $0.requestCount == 0 && $0.costUSD == 0 && $0.totalTokens == 0 }
     }
 
-    private static let pairedColumnWeights: [CGFloat] = [0.32, 0.34, 0.34]
+    /// Equal thirds, so the three columns sit on an even grid.
+    private static let pairedColumnWeights: [CGFloat] = [1.0 / 3, 1.0 / 3, 1.0 / 3]
     private static let singleColumnWeights: [CGFloat] = [0.42, 0.24, 0.34]
     private static let statSpacing: CGFloat = 12
     private static let statValueBaseSize = PanelTypeRole.figureStat.size

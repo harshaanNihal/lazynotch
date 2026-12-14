@@ -589,7 +589,8 @@ struct ExpandedPanelView: View {
                 initialTab: nav.route.usageRequest?.tab
             )
             .panelContentInset()
-            .padding(.top, 8)
+            // 4, not the aux pages' 8: the provider tabs' own 5pt padding puts their text level with the page tab row.
+            .padding(.top, 4)
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
