@@ -41,6 +41,8 @@ struct SessionRowView: View {
                             }
 
                             if let account = badgeAccount {
+                                // Every row's badge ends at the same column, not wherever its prompt stops.
+                                Spacer(minLength: 0)
                                 ClaudeAccountBadge(account: account)
                             }
                         }
@@ -62,13 +64,10 @@ struct SessionRowView: View {
                             .lineLimit(leads ? 3 : 1)
                             .accessibilityElement(children: .ignore)
                         } else if let preview = session.activityPreview {
-                            Text(SetupState.abbreviatingHomeInText(preview))
-                                .modifier(PreviewType(isProse: session.activityPreviewIsProse))
-                                .foregroundColor(TerminalColors.dimmedText)
-                                .lineLimit(1)
-                                .truncationMode(session.activityPreviewIsProse ? .tail : .middle)
+                            previewLine(SetupState.abbreviatingHomeInText(preview))
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     Spacer(minLength: 0)
 
@@ -111,6 +110,35 @@ struct SessionRowView: View {
         .background(isSelected || isHovered ? TerminalColors.hoverBackground : Color.clear)
         .cornerRadius(themedRadius(6))
         .onHover(perform: onHover)
+    }
+
+    /// A path preview gives way in its directory and keeps the file name whole.
+    @ViewBuilder
+    private func previewLine(_ text: String) -> some View {
+        if !session.activityPreviewIsProse, let (head, file) = Self.splitFileName(text) {
+            HStack(spacing: 0) {
+                previewText(head, truncation: .middle)
+                previewText(file, truncation: .tail).fixedSize()
+            }
+        } else {
+            previewText(text, truncation: session.activityPreviewIsProse ? .tail : .middle)
+        }
+    }
+
+    private func previewText(_ text: String, truncation: Text.TruncationMode) -> some View {
+        Text(text)
+            .modifier(PreviewType(isProse: session.activityPreviewIsProse))
+            .foregroundColor(TerminalColors.dimmedText)
+            .lineLimit(1)
+            .truncationMode(truncation)
+    }
+
+    /// "Editing ~/a/b/File.swift" -> ("Editing ~/a/b/", "File.swift"); nil when it doesn't end in a file name.
+    static func splitFileName(_ text: String) -> (head: String, file: String)? {
+        guard let slash = text.lastIndex(of: "/") else { return nil }
+        let file = text[text.index(after: slash)...]
+        guard !file.isEmpty, !file.contains(where: \.isWhitespace) else { return nil }
+        return (String(text[...slash]), String(file))
     }
 
     private var showsDismiss: Bool { isHovered || isSelected || isTrashHovered }
