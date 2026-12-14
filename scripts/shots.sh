@@ -174,13 +174,13 @@ shot() {
 collapsed_shots() {
   local dir=$1 pack=$2 ov=$3; shift 3
   local -a todo=()
-  local spec
+  local spec st n attempt name
   for spec in "$@"; do want "$dir" "collapsed-${spec%%:*}-${spec##*:}" && todo+=("$spec"); done
   (( ${#todo[@]} )) || return 0
   theme_args "$pack" "$ov"
   launch "${TA[@]}" ${=CS_ENV:-}
   for spec in "${todo[@]}"; do
-    local st=${spec%%:*} n=${spec##*:} attempt name
+    st=${spec%%:*} n=${spec##*:}
     name=collapsed-$st-$n; [[ $st == empty ]] && name=collapsed-empty
     for attempt in 1 2; do
       if [[ $st != empty ]]; then
