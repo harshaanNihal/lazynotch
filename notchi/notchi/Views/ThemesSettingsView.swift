@@ -8,6 +8,8 @@ struct ThemesSettingsView: View {
     /// Whether the gallery has scrolled away, which is when the pinned strip earns its place.
     @State private var galleryHeight: CGFloat = 0
     @State private var pinsPreview = false
+    /// Each card's natural text-block height, so every card in the gallery can share the tallest one.
+    @State private var cardBodyHeights: [String: CGFloat] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
 
@@ -60,7 +62,9 @@ struct ThemesSettingsView: View {
                             moments: pack.momentsLabel,
                             theme: .resolve(pack: pack, overrides: isSelected ? pending ?? store.overrides : ThemeOverrides()),
                             isSelected: isSelected,
-                            isCustomized: isSelected && !store.overrides.isEmpty
+                            isCustomized: isSelected && !store.overrides.isEmpty,
+                            minBodyHeight: cardBodyHeights.values.max() ?? 0,
+                            onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
                             .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
                     }
@@ -127,6 +131,9 @@ private struct ThemePackCard: View {
     let theme: ResolvedTheme
     let isSelected: Bool
     var isCustomized = false
+    /// The tallest text block among the gallery's cards, so a "Customized" line doesn't make one card taller.
+    var minBodyHeight: CGFloat = 0
+    var onBodyHeight: (CGFloat) -> Void = { _ in }
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
@@ -153,32 +160,35 @@ private struct ThemePackCard: View {
                     .font(theme.typography.font(size: 10 * fontScale, tabular: true))
                     .monospacedDigit()
                     .foregroundColor(palette.inkSecondary)
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
                         Text(verbatim: name)
                             .font(theme.typography.font(size: 11 * fontScale, weight: .semibold))
                             .foregroundColor(palette.inkPrimary)
-                        Text(moments)
-                            .font(theme.typography.font(size: 10 * fontScale))
-                            .foregroundColor(palette.inkSecondary)
-                            .lineLimit(1)
-                        if isCustomized {
-                            Text("Customized")
-                                .font(theme.typography.font(size: 10 * fontScale))
-                                .foregroundColor(palette.inkSecondary)
+                        Spacer(minLength: 0)
+                        // On the name line so the moments line below keeps the card's full width.
+                        if isSelected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 11 * fontScale))
+                                .foregroundColor(palette.aliveInk)
                         }
                     }
-                    Spacer()
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 11 * fontScale))
-                            .foregroundColor(palette.aliveInk)
+                    Text(moments)
+                        .font(theme.typography.font(size: 10 * fontScale))
+                        .foregroundColor(palette.inkSecondary)
+                        .lineLimit(1)
+                    if isCustomized {
+                        Text("Customized")
+                            .font(theme.typography.font(size: 10 * fontScale))
+                            .foregroundColor(palette.inkSecondary)
                     }
                 }
                 .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onBodyHeight($0) }
+            .frame(minHeight: minBodyHeight, alignment: .topLeading)
             .background(palette.ground)
         }
         .clipShape(shape)
