@@ -33,6 +33,9 @@ struct CodexHookInstaller {
 
     @discardableResult
     nonisolated static func installIfNeeded() -> Bool {
+        #if DEBUG
+        if CaptureMode.isOn { return false }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
+        #endif
         let fileManager = FileManager.default
 
         guard codexDirectoryExists(fileManager: fileManager, directoryURL: codexDirectoryURL) else {

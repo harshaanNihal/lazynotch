@@ -23,7 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.registerBundledFonts()
-        let shouldShowSetup = isRunningTests ? false : SetupState.configureInitialState()
+        // Capture mode (DEBUG) starts from default preferences and skips the first-run detection, which would write them
+        // and open onboarding over every shot; `NOTCHDECK_SETUP=1` still shows it.
+        let shouldShowSetup = isRunningTests || CaptureMode.isOn ? false : SetupState.configureInitialState()
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
         SetupState.shared.isSetupShowing = shouldShowSetup
@@ -151,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startProviderServices() {
         Task.detached(priority: .utility) { [integrationCoordinator] in
             integrationCoordinator.prepareForLaunch()
-            if SetupState.shouldInstallHooksAtLaunch() {
+            if SetupState.shouldInstallHooksAtLaunch(), !CaptureMode.isOn {
                 integrationCoordinator.installHooksIfNeeded()
             }
             await MainActor.run {

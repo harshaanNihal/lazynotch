@@ -72,6 +72,9 @@ final class ClaudeAccountStore {
     }
 
     func refresh() {
+        #if DEBUG
+        if CaptureMode.isOn { return applyCaptureSample() }
+        #endif
         refreshGeneration &+= 1
         apply(Self.scanAccounts(
             home: home,
@@ -84,6 +87,9 @@ final class ClaudeAccountStore {
 
     /// `refresh` with the disk reads (the home folder and every account's settings) off the main thread.
     func refreshInBackground() async {
+        #if DEBUG
+        if CaptureMode.isOn { return applyCaptureSample() }
+        #endif
         refreshGeneration &+= 1
         let generation = refreshGeneration
         let home = home
@@ -135,6 +141,20 @@ final class ClaudeAccountStore {
             keysWithNotchiHooks: Set(directoriesByKey.filter { hasNotchiHooks($0.value) }.keys)
         )
     }
+
+    #if DEBUG
+    /// Capture mode: `~/.claude` and `~/.claude-work` as sample profiles. Nothing is scanned, saved, or handed to usage or cost.
+    private func applyCaptureSample() {
+        let directories = [".claude", ".claude-work"].map { home.appendingPathComponent($0, isDirectory: true) }
+        accounts = zip(directories, ClaudeAccountColor.allCases).enumerated().map { index, pair in
+            ClaudeAccount(
+                key: Self.key(for: pair.0), directory: pair.0, isDefault: index == 0,
+                name: ClaudeAccount.folderName(for: pair.0, isDefault: index == 0), color: pair.1, isNotchiEnabled: true
+            )
+        }
+        accountsByKey = Dictionary(uniqueKeysWithValues: accounts.map { ($0.key, $0) })
+    }
+    #endif
 
     private func apply(_ scan: AccountScan) {
         let defaultKey = scan.defaultKey

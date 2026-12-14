@@ -25,6 +25,13 @@ final class ClipboardHistory {
 
     /// Starts polling the clipboard once a second. Safe to call repeatedly.
     func start() {
+        #if DEBUG
+        // Capture mode never reads the real pasteboard: neutral sample entries stand in for it.
+        if CaptureMode.isOn {
+            entries = ["Meeting moved to 3pm, same room.", "Reminder: send the draft before Friday.", "https://example.com/notes"]
+            return
+        }
+        #endif
         guard timer == nil else { return }
         poll()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in

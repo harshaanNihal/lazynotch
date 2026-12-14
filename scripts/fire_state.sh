@@ -43,7 +43,10 @@ PY
 
 for n in $(seq $first $((first + count - 1))); do
   case $state in
-    idle)       send $n SessionStart waiting_for_input ;;
+    # A session that only started is not drawn; one that finished a turn rests as the idle creature (after its "done" readout).
+    idle)       send $n SessionStart waiting_for_input
+                send $n UserPromptSubmit processing
+                send $n Stop waiting_for_input ;;
     working)    send $n UserPromptSubmit processing
                 send $n PreToolUse running Edit '{"file_path":"/Users/you/workspace/notchi/notchi/notchi/NotchShape.swift"}' ;;
     compacting) send $n UserPromptSubmit processing; send $n PreCompact compacting ;;
