@@ -67,7 +67,7 @@ final class LocalServiceMonitor {
     func start() {
         pollTask?.cancel()
         pollTask = nil
-        guard !services.isEmpty else { return }
+        guard !services.isEmpty, !CaptureMode.isOn else { return }  // capture mode never calls a watched URL
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.pollOnce()

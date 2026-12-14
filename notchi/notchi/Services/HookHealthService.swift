@@ -106,7 +106,7 @@ final class HookHealthService {
         refreshAfter: Bool = true,
         probe: @escaping @Sendable () -> Bool = { HookHealthService.probePython() }
     ) {
-        guard pythonProbeTask == nil,
+        guard !CaptureMode.isOn, pythonProbeTask == nil,
               Self.shouldProbePython(ok: pythonOK, checkedAt: pythonCheckedAt, now: now, force: force) else { return }
         pythonProbeTask = Task.detached(priority: .utility) { [weak self] in
             let ok = probe()
@@ -121,6 +121,8 @@ final class HookHealthService {
     }
 
     func refresh(probingPython: Bool = true) {
+        // Capture mode probes no hook files and spawns no python3 or xcode-select: no hook health rows at all.
+        if CaptureMode.isOn { statuses = []; return }
         if probingPython { recheckPythonIfNeeded() }
         let fileManager = FileManager.default
         let excludedKeys = ClaudeAccountStore.excludedKeys()

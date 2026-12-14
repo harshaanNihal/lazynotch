@@ -42,6 +42,7 @@ struct ClaudeIntegration: ProviderIntegration {
     }
 
     nonisolated func configureForLaunch() {
+        if CaptureMode.isOn { return }  // resolving the config folder can spawn the claude CLI and read the owner's setup
         let claudeConfig = ClaudeConfigDirectoryResolver.resolve()
         ConversationParser.configureClaudeProjectsRootPath(using: claudeConfig)
     }
