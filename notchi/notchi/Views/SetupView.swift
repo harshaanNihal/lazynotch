@@ -189,10 +189,12 @@ struct SetupView: View {
 
         if excluded {
             HStack(spacing: 8 * panelScale) {
-                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                // Same spacing and 24 pt title line as providerRow, so the title-to-path gap matches the other rows.
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
                     Text(title)
                         .panelFont(size: 12, weight: .semibold)
                         .foregroundColor(TerminalColors.secondaryText)
+                        .frame(minHeight: 24 * panelScale)
                     Text(configPath)
                         .panelMachineText()
                         .lineLimit(1)

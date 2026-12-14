@@ -149,6 +149,11 @@ struct PlannerTodayView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // A scroll view reports no text baseline, so the kicker would sit on its bottom edge. The links are 11 pt
+            // medium text, so put the baseline one descender above the bottom.
+            .alignmentGuide(.firstTextBaseline) {
+                $0.height + NSFont.systemFont(ofSize: 11 * PanelTypography.fontScale(panelScale: panelScale), weight: .medium).descender
+            }
         }
     }
 
@@ -276,10 +281,21 @@ struct PlannerTodayView: View {
                 .foregroundColor(TerminalColors.dimmedText)
                 .frame(width: PlannerTaskRow.checkboxWidth * panelScale)
 
-            TextField("", text: $newTaskTitle, prompt: Text("Add a task").foregroundColor(TerminalColors.dimmedText))
+            TextField("", text: $newTaskTitle)
                 .textFieldStyle(.plain)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
+                // Drawn here rather than as the field's prompt, which AppKit paints in its own grey.
+                .overlay(alignment: .leading) {
+                    if newTaskTitle.isEmpty {
+                        Text("Add a task")
+                            .panelFont(size: 12)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .lineLimit(1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .accessibilityLabel(String(localized: "Add a task"))
                 .onSubmit(addTask)
                 .onChange(of: newTaskTitle) { _, updated in
