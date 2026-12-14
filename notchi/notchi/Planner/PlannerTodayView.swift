@@ -276,10 +276,21 @@ struct PlannerTodayView: View {
                 .foregroundColor(TerminalColors.dimmedText)
                 .frame(width: PlannerTaskRow.checkboxWidth * panelScale)
 
-            TextField("", text: $newTaskTitle, prompt: Text("Add a task").foregroundColor(TerminalColors.dimmedText))
+            TextField("", text: $newTaskTitle)
                 .textFieldStyle(.plain)
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.primaryText)
+                // Drawn here rather than as the field's prompt, which AppKit paints in its own grey.
+                .overlay(alignment: .leading) {
+                    if newTaskTitle.isEmpty {
+                        Text("Add a task")
+                            .panelFont(size: 12)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .lineLimit(1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .accessibilityLabel(String(localized: "Add a task"))
                 .onSubmit(addTask)
                 .onChange(of: newTaskTitle) { _, updated in
