@@ -219,7 +219,7 @@ final class EdgeGlowController {
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let painter = EdgeGlowPainter(look: look, bounds: bounds, notch: notch, scale: screen.backingScaleFactor)
+        let painter = EdgeGlowPainter(look: look, bounds: bounds, notch: notch, notchMidX: visible?.rect.midX ?? bounds.midX, scale: screen.backingScaleFactor)
         let glow = CALayer()
         glow.frame = bounds
         glow.opacity = 0
@@ -301,6 +301,8 @@ struct EdgeGlowPainter {
     let look: EdgeGlowLook
     let bounds: CGRect
     let notch: CGSize
+    /// The drawn band's centre. Unequal ears put it off the screen's centre, and the light's runs mirror about it, so its fade must too.
+    let notchMidX: CGFloat
     let scale: CGFloat
 
     /// Widest bloom to crisp core, in points for a Thin glow; opacity before intensity.
@@ -484,7 +486,7 @@ struct EdgeGlowPainter {
             // From the band's centre to its corner, so an open panel (tall, wide) is lit all round.
             let reach = hypot(notch.width / 2, notch.height / 2)
             let radius = reach + EdgeGlowGeometry.notchReach
-            return radial(center: CGPoint(x: bounds.midX, y: bounds.maxY - notch.height / 2), radius: radius,
+            return radial(center: CGPoint(x: notchMidX, y: bounds.maxY - notch.height / 2), radius: radius,
                           alphas: [1, 1, 0], locations: [0, (reach + 6) / radius, 1])
         default:
             guard look.still else { return nil }
