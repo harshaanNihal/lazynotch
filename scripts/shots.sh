@@ -109,7 +109,9 @@ shot() {
   local out=$OUT/$rel
   local tmp=${out:r}.tmp.png
   mkdir -p "${out:h}"
-  "$APP_SHOT" "$(pgrep -f "$APP/Contents/MacOS" | head -1)" "$tmp" $region || { echo "capture failed for $rel" >&2; return 1; }
+  local pid=$(pgrep -f "$APP/Contents/MacOS" | head -1)
+  # ScreenCaptureKit now and then fails to start its stream; one retry clears it.
+  "$APP_SHOT" "$pid" "$tmp" $region || { sleep 1; "$APP_SHOT" "$pid" "$tmp" $region; } || { echo "capture failed for $rel" >&2; return 1; }
   mv -f "$tmp" "$out"
   printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"
 }
