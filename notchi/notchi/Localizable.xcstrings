@@ -1193,6 +1193,7 @@
       "shouldTranslate" : false
     },
     "%@ · ahead of pace" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1222,6 +1223,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 超出進度"
+          }
+        }
+      }
+    },
+    "%@ · on pace to run out early" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · このペースだと早く使い切ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 이 속도라면 일찍 소진됩니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · theo tốc độ này sẽ hết sớm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 按此速度将提前用完"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 照此速度將提前用完"
           }
         }
       }
@@ -2181,6 +2216,40 @@
         }
       }
     },
+    "%lld minute break, ready" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld分の休憩、準備完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld분 휴식, 준비됨"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nghỉ %lld phút, sẵn sàng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟休息，已就绪"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分鐘休息，已就緒"
+          }
+        }
+      }
+    },
     "%lld minutes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2212,6 +2281,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 分鐘"
+          }
+        }
+      }
+    },
+    "%lld minutes, ready" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld分、準備完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld분, 준비됨"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld phút, sẵn sàng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟，已就绪"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分鐘，已就緒"
           }
         }
       }
@@ -2471,6 +2574,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已使用 %lld%% 的用量上限"
+          }
+        }
+      }
+    },
+    "%lld%% used" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% 使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% 사용"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dùng %lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已使用 %lld%%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已使用 %lld%%"
           }
         }
       }
@@ -3559,6 +3696,40 @@
         }
       }
     },
+    "A Focus session is running, so the notch shows it. These slots return when it ends." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "集中セッションが実行中のため、ノッチに表示しています。終了するとこれらのスロットは元に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "집중 세션이 진행 중이라 노치에 표시됩니다. 끝나면 이 슬롯이 돌아옵니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên Tập trung đang chạy nên notch hiển thị nó. Các ô này sẽ trở lại khi phiên kết thúc."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注会话正在进行，因此刘海会显示它。结束后这些栏位会恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專注工作階段正在進行，因此瀏海會顯示它。結束後這些欄位會恢復。"
+          }
+        }
+      }
+    },
     "Accent" : {
       "localizations" : {
         "ja" : {
@@ -4518,6 +4689,7 @@
       }
     },
     "Agent processes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -5539,6 +5711,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 %@ 中回答"
+          }
+        }
+      }
+    },
+    "Answer the request above first" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず上のリクエストに回答してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위의 요청에 먼저 답하세요"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy trả lời yêu cầu ở trên trước"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先回答上方的请求"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先回答上方的請求"
           }
         }
       }
@@ -6657,6 +6863,40 @@
         }
       }
     },
+    "Back (⌘[)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戻る (⌘[)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "뒤로 (⌘[)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quay lại (⌘[)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回 (⌘[)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回 (⌘[)"
+          }
+        }
+      }
+    },
     "Back to Rewrite" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7208,6 +7448,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平靜"
+          }
+        }
+      }
+    },
+    "Can't read your screenshots" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリーンショットを読み取れません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크린샷을 읽을 수 없습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không đọc được ảnh chụp màn hình của bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取你的截图"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取你的截圖"
           }
         }
       }
@@ -7792,6 +8066,7 @@
       }
     },
     "Choose what the panel shows. Change it later in Settings › General." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -7821,6 +8096,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇面板顯示的內容。之後可在設定 › 一般中變更。"
+          }
+        }
+      }
+    },
+    "Choose what the panel shows. Change it later in Settings › Sections." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パネルに表示する内容を選びます。あとで 設定 › セクション で変更できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널에 표시할 내용을 선택하세요. 나중에 설정 › 섹션에서 변경할 수 있습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn nội dung bảng hiển thị. Có thể đổi sau trong Cài đặt › Phần."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择面板显示的内容。之后可在 设置 › 分区 中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇面板顯示的內容。之後可在 設定 › 分區 中更改。"
           }
         }
       }
@@ -8403,6 +8712,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除"
+          }
+        }
+      }
+    },
+    "Clear shortcut" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットを消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단축키 지우기"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa phím tắt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除快捷键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除快速鍵"
           }
         }
       }
@@ -9003,6 +9346,40 @@
         }
       }
     },
+    "Close (Esc)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる (Esc)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫기 (Esc)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng (Esc)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 (Esc)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉 (Esc)"
+          }
+        }
+      }
+    },
     "Close in hue to %@. Needs you works best when it stands apart." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9034,6 +9411,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "與%@色相接近。「需要你」在與其他顏色區分明顯時效果最佳。"
+          }
+        }
+      }
+    },
+    "Close setup" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セットアップを閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초기 설정 닫기"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng phần thiết lập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭初始设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉初始設定"
           }
         }
       }
@@ -9723,6 +10134,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "合併"
+          }
+        }
+      }
+    },
+    "Command Line Tools missing: hooks can't run" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドラインツールがありません: フックを実行できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명령줄 도구 없음: 훅을 실행할 수 없습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiếu Command Line Tools: hook không thể chạy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少命令行工具：钩子无法运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少命令列工具：掛鉤無法執行"
           }
         }
       }
@@ -13007,7 +13452,42 @@
         }
       }
     },
+    "Double-tap a modifier key to open the next waiting agent, or the panel. Needs Accessibility access." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修飾キーをダブルタップすると、次の待機中エージェントまたはパネルを開きます。アクセシビリティの許可が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수정자 키를 두 번 누르면 다음 대기 중인 에이전트 또는 패널이 열립니다. 손쉬운 사용 권한이 필요합니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn đúp một phím bổ trợ để mở tác tử đang chờ tiếp theo, hoặc bảng. Cần quyền Trợ năng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击修饰键可打开下一个等待中的智能体，或打开面板。需要辅助功能权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按兩下修飾鍵可開啟下一個等待中的代理，或開啟面板。需要輔助使用權限。"
+          }
+        }
+      }
+    },
     "Double-tap the key to open the next waiting agent, or just the panel. Needs Accessibility access." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -14723,6 +15203,7 @@
       }
     },
     "Focusing" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -14752,6 +15233,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "專注中"
+          }
+        }
+      }
+    },
+    "Focusing until %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ まで集中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@까지 집중"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập trung đến %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注至 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專注至 %@"
           }
         }
       }
@@ -16787,6 +17302,40 @@
         }
       }
     },
+    "Keep the panel open" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パネルを開いたままにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널 열어 두기"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ bảng mở"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持面板打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持面板開啟"
+          }
+        }
+      }
+    },
     "Keeps your typing in the app you're using until you click into the panel." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -17300,6 +17849,40 @@
         }
       }
     },
+    "Let the panel close" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パネルを閉じられるようにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널 닫히게 하기"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép bảng đóng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许面板关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許面板關閉"
+          }
+        }
+      }
+    },
     "Lets agents add reminders and read today's agenda (any program running as you can use this)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -17638,6 +18221,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "列出 Notchfly 中正在等你的使用中代理。"
+          }
+        }
+      }
+    },
+    "Lists agents Notchfly finds running that it is not connected to." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly が実行中と検出したが接続されていないエージェントを一覧表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly가 실행 중인 것으로 찾았지만 연결되지 않은 에이전트를 나열합니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liệt kê các tác tử Notchfly thấy đang chạy nhưng chưa kết nối."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列出 Notchfly 发现正在运行但未连接的智能体。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列出 Notchfly 發現正在執行但未連線的代理。"
           }
         }
       }
@@ -19317,6 +19934,40 @@
         }
       }
     },
+    "Music is playing, so the notch shows it. These slots return when it stops." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽を再生中のため、ノッチに表示しています。停止するとこれらのスロットは元に戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악이 재생 중이라 노치에 표시됩니다. 멈추면 이 슬롯이 돌아옵니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang phát nhạc nên notch hiển thị nó. Các ô này sẽ trở lại khi nhạc dừng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放音乐，因此刘海会显示它。停止后这些栏位会恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放音樂，因此瀏海會顯示它。停止後這些欄位會恢復。"
+          }
+        }
+      }
+    },
     "Music needs permission" : {
       "localizations" : {
         "ja" : {
@@ -19484,6 +20135,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "對此儲存庫靜音"
+          }
+        }
+      }
+    },
+    "Mute sounds" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サウンドをミュート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소리 음소거"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt tiếng âm thanh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音声音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靜音聲音"
           }
         }
       }
@@ -21180,6 +21865,40 @@
         }
       }
     },
+    "No sessions yet today" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日はまだセッションがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘은 아직 세션이 없습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôm nay chưa có phiên nào"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天还没有会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天還沒有工作階段"
+          }
+        }
+      }
+    },
     "No signature moments" : {
       "localizations" : {
         "ja" : {
@@ -21553,6 +22272,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正常"
+          }
+        }
+      }
+    },
+    "Not connected" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 안 됨"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa kết nối"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未連線"
           }
         }
       }
@@ -22880,6 +23633,7 @@
       }
     },
     "On a break" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -22909,6 +23663,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "休息中"
+          }
+        }
+      }
+    },
+    "On a break until %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ まで休憩中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@까지 휴식 중"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nghỉ đến %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息至 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息至 %@"
           }
         }
       }
@@ -24146,6 +24934,40 @@
         }
       }
     },
+    "Opens the player" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレーヤーを開きます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "플레이어를 엽니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở trình phát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开播放器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟播放器"
+          }
+        }
+      }
+    },
     "Opens the repository folder in Finder" : {
       "localizations" : {
         "ja" : {
@@ -24807,6 +25629,40 @@
         }
       }
     },
+    "Paused with %@ left" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り %@ で一時停止中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 남기고 일시 중지됨"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạm dừng, còn %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停，剩余 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暫停，剩餘 %@"
+          }
+        }
+      }
+    },
     "Period" : {
       "localizations" : {
         "ja" : {
@@ -25219,6 +26075,40 @@
         }
       }
     },
+    "Play or pause on Music; start or pause on Focus" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽では再生/一時停止、集中では開始/一時停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악에서는 재생/일시 중지, 집중에서는 시작/일시 중지"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hoặc tạm dừng ở Nhạc; bắt đầu hoặc tạm dừng ở Tập trung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在音乐中播放或暂停；在专注中开始或暂停"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在音樂中播放或暫停；在專注中開始或暫停"
+          }
+        }
+      }
+    },
     "Playback position" : {
       "localizations" : {
         "ja" : {
@@ -25425,6 +26315,7 @@
       }
     },
     "Press to record a new shortcut" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -25454,6 +26345,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按下以錄製新快速鍵"
+          }
+        }
+      }
+    },
+    "Press to record a new shortcut. Delete clears it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "押して新しいショートカットを記録します。Delete で消去します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "눌러서 새 단축키를 기록하세요. Delete를 누르면 지워집니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấn để ghi phím tắt mới. Nhấn Delete để xóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下以录制新快捷键。按 Delete 清除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下以錄製新快速鍵。按 Delete 清除。"
           }
         }
       }
@@ -27357,6 +28282,40 @@
         }
       }
     },
+    "Removes a sleeping agent from the flock after this long." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スリープ中のエージェントを、この時間が経つと群れから外します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠든 에이전트를 이 시간이 지나면 무리에서 제거합니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa tác tử đang ngủ khỏi đàn sau khoảng thời gian này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休眠的智能体超过这段时间后会从群体中移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休眠的代理超過這段時間後會從群體中移除。"
+          }
+        }
+      }
+    },
     "Rename" : {
       "comment" : "VoiceOver label for the button that renames a custom sound.",
       "localizations" : {
@@ -27803,6 +28762,7 @@
     },
     "Reset shortcut" : {
       "comment" : "A button label that resets a shortcut.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "ja" : {
@@ -29071,6 +30031,40 @@
         }
       }
     },
+    "Screenshot folder not found" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリーンショットフォルダが見つかりません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크린샷 폴더를 찾을 수 없습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy thư mục ảnh chụp màn hình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到截图文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到截圖檔案夾"
+          }
+        }
+      }
+    },
     "Screenshot, %@, %@" : {
       "localizations" : {
         "en" : {
@@ -29972,6 +30966,40 @@
         }
       }
     },
+    "Settings (⌘,)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 (⌘,)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 (⌘,)"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt (⌘,)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 (⌘,)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 (⌘,)"
+          }
+        }
+      }
+    },
     "Settings…" : {
       "localizations" : {
         "ja" : {
@@ -30071,6 +31099,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "短 · %@"
+          }
+        }
+      }
+    },
+    "Shortcut cleared" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットを消去しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단축키를 지웠습니다"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xóa phím tắt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键已清除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速鍵已清除"
           }
         }
       }
@@ -35244,6 +36306,40 @@
         }
       }
     },
+    "Unmute sounds" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サウンドのミュートを解除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소리 음소거 해제"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật tiếng âm thanh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消静音声音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消靜音聲音"
+          }
+        }
+      }
+    },
     "Unpin panel" : {
       "comment" : "VoiceOver label for the button that stops keeping the panel open.",
       "localizations" : {
@@ -36005,6 +37101,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "監視連接埠 %1$lld，%2$@"
+          }
+        }
+      }
+    },
+    "Watch your agents from the notch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノッチからエージェントを見守る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노치에서 에이전트 지켜보기"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theo dõi tác tử của bạn từ notch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在刘海中查看你的智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在瀏海中查看你的代理"
           }
         }
       }
@@ -39384,6 +40514,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即將開始"
+          }
+        }
+      }
+    },
+    "used" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đã dùng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用"
           }
         }
       }
