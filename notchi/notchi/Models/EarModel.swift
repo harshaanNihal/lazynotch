@@ -194,7 +194,8 @@ struct EarModel: Equatable {
 /// The closed-notch ring, resolved once per pass from the usage services and the ring's session.
 struct EarRingModel: Equatable {
     var content: NotchContentView.CollapsedRingContent?
-    /// The percentage shown beside the ring; only an ear showing the ring or agenda reserves it, and a text readout hides it.
+    /// The percentage shown beside the ring; only an ear showing the ring or agenda reserves it, a text readout hides it,
+    /// and the compact idle notch draws no ears, so it reserves nothing.
     var percent: Int?
     var windowTooltip: String?
     var paceFraction: Double?
@@ -215,11 +216,12 @@ struct EarRingModel: Equatable {
         providerIsStale: Bool,
         readoutShowsText: Bool,
         readoutStatus: EarReadout.Status? = nil,
+        showsEars: Bool = true,
         override: NotchContentView.CollapsedRingContent? = nil
     ) -> EarRingModel {
         let content: NotchContentView.CollapsedRingContent? = override ?? window.map { .percentage($0.percentage) } ?? fallback
         var percent: Int?
-        if [left, right].contains(where: { $0 == .ring || $0 == .agenda }), case .percentage(let value)? = content {
+        if showsEars, [left, right].contains(where: { $0 == .ring || $0 == .agenda }), case .percentage(let value)? = content {
             percent = EarLayout.visiblePercent(min(max(value, 0), 100), readoutShowing: readoutShowsText)
         }
         let lineChosen = left == .line || right == .line
@@ -243,6 +245,7 @@ struct EarRingModel: Equatable {
         right: NotchSlotContent,
         readoutShowsText: Bool,
         readoutStatus: EarReadout.Status? = nil,
+        showsEars: Bool = true,
         claude: ClaudeUsageService = .shared,
         codex: CodexUsageService = .shared,
         devin: DevinUsageService = .shared,
@@ -250,7 +253,7 @@ struct EarRingModel: Equatable {
     ) -> EarRingModel {
         let debug = DebugEarHooks.ringContent
         guard AppSettings.isUsageEnabled else {
-            return make(left: left, right: right, window: nil, fallback: nil, providerIsStale: false, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, override: debug)
+            return make(left: left, right: right, window: nil, fallback: nil, providerIsStale: false, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, showsEars: showsEars, override: debug)
         }
         let provider = ears.ringProvider
         let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider)
@@ -265,6 +268,6 @@ struct EarRingModel: Equatable {
         case .devin: devin.isUsageStale
         case .antigravity: false
         }
-        return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, override: debug)
+        return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, showsEars: showsEars, override: debug)
     }
 }
