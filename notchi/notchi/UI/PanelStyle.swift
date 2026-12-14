@@ -120,17 +120,10 @@ extension View {
         modifier(PanelFontModifier(size: size, weight: weight, design: design, tabular: tabular, transform: transform))
     }
 
-    /// A short fade at the top and a longer one at the bottom, so a scrolled page dissolves instead of being sliced flat.
+    /// On a scroll view: a short fade at the top and a longer one at the bottom, each only while content runs past that
+    /// edge, so a scrolled page dissolves instead of being sliced flat and a page at rest keeps its first row crisp.
     func panelScrollFade(scale: CGFloat) -> some View {
-        mask(
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 10 * scale)
-                Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 16 * scale)
-            }
-        )
+        modifier(PanelScrollFade(scale: scale))
     }
 
     /// Grows the click area by `h`/`v` on each side without shifting layout.
@@ -179,4 +172,36 @@ extension Notification.Name {
     static let notchDeckOpenPage = Notification.Name("notchDeckOpenPage")
     static let notchDeckOpenSession = Notification.Name("notchDeckOpenSession")
     static let notchiQuestionOptionShortcut = Notification.Name("notchiQuestionOptionShortcut")
+}
+
+private struct PanelScrollFade: ViewModifier {
+    let scale: CGFloat
+    @State private var edges = ScrollFadeEdges()
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: ScrollFadeEdges.self) { ScrollFadeEdges($0) } action: { _, new in edges = new }
+            .mask(
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [edges.top ? .clear : .black, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 10 * scale)
+                    Color.black
+                    LinearGradient(colors: [.black, edges.bottom ? .clear : .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 16 * scale)
+                }
+            )
+    }
+}
+
+/// Which edges of a scroll view have content beyond them.
+struct ScrollFadeEdges: Equatable {
+    var top = false
+    var bottom = false
+
+    init() {}
+
+    init(_ geo: ScrollGeometry) {
+        top = geo.contentOffset.y + geo.contentInsets.top > 1
+        bottom = geo.contentOffset.y + geo.containerSize.height < geo.contentSize.height + geo.contentInsets.bottom - 1
+    }
 }
