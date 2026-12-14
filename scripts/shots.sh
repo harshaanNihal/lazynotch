@@ -24,9 +24,9 @@ APP=$ROOT/build/Build/Products/Debug/notchi.app
 # Default root is the main checkout, so captures survive deleting a worktree.
 [[ -n $OUT ]] || OUT=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/design/shots
 [[ -d $APP ]] || { echo "missing $APP (build the Debug app first)" >&2; exit 1; }
-WINDOW_ID=$ROOT/build/tools/window-id
-if [[ ! -x $WINDOW_ID || $ROOT/scripts/window-id.swift -nt $WINDOW_ID ]]; then
-  mkdir -p "${WINDOW_ID:h}" && swiftc -O "$ROOT/scripts/window-id.swift" -o "$WINDOW_ID" || exit 1
+APP_SHOT=$ROOT/build/tools/app-shot
+if [[ ! -x $APP_SHOT || $ROOT/scripts/app-shot.swift -nt $APP_SHOT ]]; then
+  mkdir -p "${APP_SHOT:h}" && swiftc -O "$ROOT/scripts/app-shot.swift" -o "$APP_SHOT" || exit 1
 fi
 
 # Regions in points: the notch with its ears and glow, and the open panel down to its footer.
@@ -101,24 +101,15 @@ theme_args() {
   [[ -n $2 ]] && TA+=(NOTCHDECK_THEME_OVERRIDES=$2)
 }
 
-# shot <relpath> [-Rx,y,w,h]: captures only the app's own window (transparent around it), crops to the
-# region in points, then records the entry. Never the screen: whatever the user has open behind the
-# notch stays out of the library. A failed capture keeps the last good shot.
+# shot <relpath> [-Rx,y,w,h]: captures only the app's windows (notch and glow) over a plain dark backdrop,
+# the region in points or the whole screen, then records the entry. Never the screen itself: whatever the
+# user has open stays out of the library. A failed capture keeps the last good shot.
 shot() {
   local rel=$1 region=${2#-R}
   local out=$OUT/$rel
   local tmp=${out:r}.tmp.png
   mkdir -p "${out:h}"
-  local -a win=($("$WINDOW_ID" "$(pgrep -f "$APP/Contents/MacOS" | head -1)" $([[ -z $region ]] && echo largest)))
-  (( ${#win} == 2 )) || { echo "no app window for $rel" >&2; return 1; }
-  screencapture -x -o -l"$win[1]" "$tmp" || { echo "capture failed for $rel" >&2; return 1; }
-  # No region: the whole window (the edge glow is a window of its own, the size of the screen).
-  [[ -z $region ]] && { mv -f "$tmp" "$out"; printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"; return 0; }
-  local -a r=(${(s:,:)region})
-  local scale=$(( $(sips -g pixelWidth "$tmp" | awk '/pixelWidth/{print $2}') / win[2] ))
-  local maxh=$(sips -g pixelHeight "$tmp" | awk '/pixelHeight/{print $2}')
-  local h=$(( r[4] * scale )); (( h > maxh - r[2] * scale )) && h=$(( maxh - r[2] * scale ))
-  sips --cropOffset $(( r[2] * scale )) $(( r[1] * scale )) -c $h $(( r[3] * scale )) "$tmp" >/dev/null
+  "$APP_SHOT" "$(pgrep -f "$APP/Contents/MacOS" | head -1)" "$tmp" $region || { echo "capture failed for $rel" >&2; return 1; }
   mv -f "$tmp" "$out"
   printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"
 }
