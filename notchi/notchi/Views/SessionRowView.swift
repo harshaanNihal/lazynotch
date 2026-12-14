@@ -15,7 +15,8 @@ struct SessionRowView: View {
     @State private var isTrashHovered = false
 
     var body: some View {
-        HStack(spacing: 4 * panelScale) {
+        // The dismiss button overlays the trailing edge instead of owning a slot, so the text and the token meter run to the inset.
+        ZStack(alignment: .trailing) {
             Button(action: onTap) {
                 HStack(spacing: 10 * panelScale) {
                     // The row's creature, at the Focus pill's scale: it ties each row to its mood and strip column.
@@ -77,6 +78,14 @@ struct SessionRowView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
+                // While the button shows, the last stretch dissolves beneath it rather than colliding with it.
+                .mask(alignment: .trailing) {
+                    HStack(spacing: 0) {
+                        Rectangle()
+                        LinearGradient(colors: [.black, showsDismiss ? .clear : .black], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 24 * panelScale)
+                    }
+                }
             }
             .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(title)
@@ -87,10 +96,11 @@ struct SessionRowView: View {
                 Image(systemName: "xmark")
                     .panelIcon(size: 11)
                     .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
-                    .opacity(isHovered || isSelected || isTrashHovered ? 1 : 0)
+                    .opacity(showsDismiss ? 1 : 0)
                     .frame(width: 24 * panelScale, height: 24 * panelScale)
                     .contentShape(Rectangle())
             }
+            .allowsHitTesting(showsDismiss)
             .buttonStyle(PressableButtonStyle())
             .help(String(localized: "Dismiss from Notchfly (the agent keeps running)"))
             .accessibilityLabel(String(localized: "Dismiss from Notchfly"))
@@ -102,6 +112,8 @@ struct SessionRowView: View {
         .cornerRadius(themedRadius(6))
         .onHover(perform: onHover)
     }
+
+    private var showsDismiss: Bool { isHovered || isSelected || isTrashHovered }
 
     private var leads: Bool { isLead && mood == .needsYou }
 

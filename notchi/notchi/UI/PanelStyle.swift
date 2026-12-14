@@ -60,6 +60,27 @@ enum PanelTypography {
     }
 }
 
+/// Text whose numerals take the pack's data face and whose words keep the pack's own face
+/// (Neo Mirai: Azeret Mono figures inside Chakra Petch sentences). Other packs render it as one tabular run.
+struct PanelDataText: View {
+    let text: String
+    var size: CGFloat
+    var weight: Font.Weight = .regular
+    @Environment(\.panelScale) private var panelScale
+
+    var body: some View {
+        let typography = ThemeStore.shared.resolved.typography
+        let scaled = size * PanelTypography.fontScale(panelScale: panelScale)
+        var attributed = AttributedString()
+        for run in typography.textRuns(text) {
+            var piece = AttributedString(run.text)
+            piece.font = PanelTypography.font(size: scaled, weight: weight, tabular: run.isData || typography.dataFamily == nil)
+            attributed += piece
+        }
+        return Text(attributed)
+    }
+}
+
 /// Shared panel measurements. Pages use these so their content lines up with the tab labels.
 enum PanelMetrics {
     /// Where page content and the page tab labels start from the panel's side edge, before scaling.

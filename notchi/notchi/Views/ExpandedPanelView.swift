@@ -253,6 +253,8 @@ struct ExpandedPanelView: View {
                             .modifier(GlowRevealModifier(progress: flockGlowRevealed || !revealsFlockGlow ? 1 : 0))
                             .onAppear(perform: revealFlockGlow)
                             .padding(.horizontal, 12)
+                            // The needs-you masthead (headline, Approve chip) sits right above; the "!" badges need air under it.
+                            .padding(.top, fleetHeadline?.isNeedsYou == true ? 8 : 0)
                             .transition(.opacity)
 
                             if !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
@@ -589,7 +591,8 @@ struct ExpandedPanelView: View {
                 initialTab: nav.route.usageRequest?.tab
             )
             .panelContentInset()
-            .padding(.top, 8)
+            // 4, not the aux pages' 8: the provider tabs' own 5pt padding puts their text level with the page tab row.
+            .padding(.top, 4)
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }

@@ -71,7 +71,9 @@ final class MusicSurfacesTests: XCTestCase {
         let image = try XCTUnwrap(MusicBackdrop.render(from: data, tone: .make(isLight: false, inkLuminances: [0.4])))
         XCTAssertEqual(image.width, MusicBackdrop.width)
         XCTAssertEqual(MusicBackdrop.alpha(x: MusicBackdrop.width / 2, y: MusicBackdrop.height - 1), 0, accuracy: 0.001)
-        XCTAssertEqual(MusicBackdrop.alpha(x: MusicBackdrop.width / 2, y: 0), 1, accuracy: 0.001)
+        // No hard seam: the first row is clear and the wash reaches full strength a few rows down.
+        XCTAssertEqual(MusicBackdrop.alpha(x: MusicBackdrop.width / 2, y: 0), 0, accuracy: 0.001)
+        XCTAssertEqual(MusicBackdrop.alpha(x: MusicBackdrop.width / 2, y: 4), 1, accuracy: 0.001)
     }
 
     func testThumbnailDownsamplesToDisplaySize() throws {
