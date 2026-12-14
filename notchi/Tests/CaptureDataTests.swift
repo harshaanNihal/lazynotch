@@ -24,4 +24,47 @@ final class CaptureDataTests: XCTestCase {
         XCTAssertTrue(on.focusHoldsFinishes)
         XCTAssertTrue(on.liveEars)
     }
+
+    // MARK: Usage
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+    private let now = Date(timeIntervalSince1970: 1_797_250_000)
+
+    func testSampleLimitsLeaveBothProvidersWithData() {
+        let claude = ClaudeUsageService()
+        let codex = CodexUsageService()
+        XCTAssertFalse(claude.hasUsageData)
+        claude.applyCaptureSample()
+        codex.applyCaptureSample()
+        XCTAssertTrue(claude.hasUsageData)
+        XCTAssertTrue(codex.hasUsageData)
+        XCTAssertEqual(claude.currentUsage?.usagePercentage, 38)
+        XCTAssertNotNil(claude.currentWeeklyUsage?.resetDate)
+    }
+
+    func testSampleCostHistoryCoversTheWindowAndSkipsEmptyProviders() {
+        let claude = CaptureUsageSample.buckets(provider: .claude, now: now, calendar: utc)
+        XCTAssertEqual(claude.count, CaptureUsageSample.days)
+        XCTAssertGreaterThan(claude.values.flatMap(\.values).reduce(0) { $0 + $1.costNanos }, 0)
+        XCTAssertEqual(claude, CaptureUsageSample.buckets(provider: .claude, now: now, calendar: utc))
+        XCTAssertFalse(CaptureUsageSample.buckets(provider: .codex, now: now, calendar: utc).isEmpty)
+        XCTAssertTrue(CaptureUsageSample.buckets(provider: .devin, now: now, calendar: utc).isEmpty)
+    }
+
+    func testSampleAgentHoursFillAWeekOfGrid() {
+        let report = CaptureUsageSample.agentHours(now: now, calendar: utc)
+        XCTAssertEqual(report.dayCount, AgentHoursReport.maxDays)
+        XCTAssertFalse(report.isEmpty)
+        XCTAssertNotNil(report.peak)
+    }
+
+    func testClaudeTabOverrideStaysOnClaudeOnceItHasData() {
+        // Without sample data Claude fell back to Codex, which is why NOTCHDECK_USAGE_TAB=claude landed there.
+        XCTAssertEqual(UsageDetailView.resolvedProvider(selected: .claude, claudeHasData: false, codexHasData: true), .codex)
+        XCTAssertEqual(UsageDetailView.resolvedProvider(selected: .claude, claudeHasData: true, codexHasData: true), .claude)
+    }
 }

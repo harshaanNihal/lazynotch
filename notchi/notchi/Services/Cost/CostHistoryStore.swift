@@ -280,6 +280,13 @@ extension CostHistoryStore {
     private static func makeStore(provider: AgentProvider, pricing: PricingCatalog,
                                   pricingClock: PricingRefreshClock = PricingRefreshClock(),
                                   projectsRoots: [URL], cacheFile: String) -> CostHistoryStore {
+        // Capture mode reads no transcripts and keeps no cache or ledger: a sample history, smaller for a second Claude account.
+        if CaptureMode.isOn {
+            let scale = cacheFile == "claude.json" || provider != .claude ? 1.0 : 0.45
+            return CostHistoryStore(provider: provider) { now in
+                CaptureUsageSample.buckets(provider: provider, scale: scale, now: now)
+            }
+        }
         let resolvedCacheURL = cacheURL(cacheFile)
         return CostHistoryStore(
             provider: provider, pricing: pricing, pricingClock: pricingClock,

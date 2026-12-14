@@ -148,6 +148,7 @@ final class AntigravityUsageStore {
     var isShown: Bool { isConnected || hasData }
 
     func start() {
+        if CaptureMode.isOn { return }
         statusline.refreshRelayIfInstalled()
         costStore.start()
         reload()
@@ -160,6 +161,7 @@ final class AntigravityUsageStore {
 
     /// Follows the relay's latest status while the usage page is open.
     func startPolling() {
+        if CaptureMode.isOn { return }
         reload()
         Task { await costStore.refresh() }
         guard timer == nil else { return }
@@ -175,6 +177,7 @@ final class AntigravityUsageStore {
     }
 
     func reload(now: Date = Date()) {
+        if CaptureMode.isOn { return }
         isConnected = statusline.isInstalled
         // A disconnected CLI's last status would only go stale, so the quota shows while connected,
         // and a window that has since reset isn't the CLI's current quota.
