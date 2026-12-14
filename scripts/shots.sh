@@ -22,6 +22,10 @@ APP=$ROOT/build/Build/Products/Debug/notchi.app
 # Default root is the main checkout, so captures survive deleting a worktree.
 [[ -n $OUT ]] || OUT=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/design/shots
 [[ -d $APP ]] || { echo "missing $APP (build the Debug app first)" >&2; exit 1; }
+WINDOW_ID=$ROOT/build/tools/window-id
+if [[ ! -x $WINDOW_ID || $ROOT/scripts/window-id.swift -nt $WINDOW_ID ]]; then
+  mkdir -p "${WINDOW_ID:h}" && swiftc -O "$ROOT/scripts/window-id.swift" -o "$WINDOW_ID" || exit 1
+fi
 
 # Regions in points: the notch with its ears and glow, and the open panel down to its footer.
 COLLAPSED=-R356,0,800,110
@@ -40,6 +44,11 @@ cleanup() {
   trap - EXIT INT TERM
   pkill -f "$APP/Contents/MacOS"; sleep 1
   if [[ -s $BACKUP ]]; then defaults import com.ruban.notchi "$BACKUP"; fi
+  # The Debug app saves fake and demo sessions into the same files the installed app restores from.
+  local f; for f in $STATE_FILES; do
+    if [[ -e $STATE_BACKUP/$f ]]; then cp -p "$STATE_BACKUP/$f" "$STATE_DIR/$f"
+    elif [[ -e $STATE_DIR/$f ]]; then mv "$STATE_DIR/$f" "$STATE_BACKUP/$f.debug"; fi
+  done
   rm -f "$BACKUP"
   finish_manifest
   rm -f "$LIST"
@@ -51,6 +60,12 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 pkill -f "Notchfly.app/Contents/MacOS"; sleep 2
+# Back up after the installed app quits, so its own last save is what comes back.
+STATE_DIR="$HOME/Library/Application Support/Notchi"; STATE_FILES=(sessions.json approvals.jsonl)
+STATE_BACKUP=$(mktemp -d -t notchfly-shots-state)
+for f in $STATE_FILES; do [[ -e $STATE_DIR/$f ]] && cp -p "$STATE_DIR/$f" "$STATE_BACKUP/$f"; done
+# Start from no saved sessions, so the library shows only the sample agents, not the user's own.
+[[ -e $STATE_DIR/sessions.json ]] && mv "$STATE_DIR/sessions.json" "$STATE_BACKUP/sessions.live.json"
 
 # want <theme> <surface>: true with no --only, or when "theme/surface" contains one of the words.
 want() {
@@ -81,12 +96,22 @@ theme_args() {
 }
 
 # shot <relpath> [screencapture args...]: rm first (screencapture will not overwrite), then record the entry.
+# Captures only the app's own window (transparent around it), then crops to the -Rx,y,w,h region in points.
+# Never the screen: whatever the user has open behind the notch stays out of the library.
 shot() {
-  local rel=$1; shift
+  local rel=$1 region=${2#-R}
   local out=$OUT/$rel
   mkdir -p "${out:h}"
   rm -f "$out"
-  screencapture -x "$@" "$out"
+  local -a win=($("$WINDOW_ID" "$(pgrep -f "$APP/Contents/MacOS" | head -1)"))
+  (( ${#win} == 2 )) || { echo "no app window for $rel" >&2; return 1; }
+  local wid=$win[1]
+  screencapture -x -o -l"$wid" "$out" || return 1
+  local -a r=(${(s:,:)region})
+  local scale=$(( $(sips -g pixelWidth "$out" | awk '/pixelWidth/{print $2}') / win[2] ))
+  local maxh=$(sips -g pixelHeight "$out" | awk '/pixelHeight/{print $2}')
+  local h=$(( r[4] * scale )); (( h > maxh - r[2] * scale )) && h=$(( maxh - r[2] * scale ))
+  sips --cropOffset $(( r[2] * scale )) $(( r[1] * scale )) -c $h $(( r[3] * scale )) "$out" >/dev/null
   if [[ -f $out ]]; then printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"; fi
 }
 
