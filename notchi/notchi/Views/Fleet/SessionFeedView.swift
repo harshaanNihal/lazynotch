@@ -362,8 +362,7 @@ private struct SessionFeedHeader: View {
                     if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date), seconds < 60 {
                         let mins = seconds / 60
                         let secs = seconds % 60
-                        Text(String(localized: "Cache cools in \(mins):\(String(format: "%02d", secs))"))
-                            .panelFont(size: 10, weight: .medium, tabular: true)
+                        PanelDataText(text: String(localized: "Cache cools in \(mins):\(String(format: "%02d", secs))"), size: 10, weight: .medium)
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                             .accessibilityLabel(Text("Prompt cache cools in \(mins) minutes \(secs) seconds"))

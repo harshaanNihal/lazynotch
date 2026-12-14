@@ -219,8 +219,7 @@ struct UsageBarView: View {
                     .fixedSize(horizontal: clauses >= 2, vertical: false)
             }
             if clauses >= 2 || statusMessage == nil {
-                Text(resetLabelText(for: resetTime))
-                    .panelFont(size: 11, weight: .medium, tabular: true)
+                PanelDataText(text: resetLabelText(for: resetTime), size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)

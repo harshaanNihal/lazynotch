@@ -61,11 +61,11 @@ struct CostDashboardView: View {
                         chart(report)
                         if let first = report.entries.first, let last = report.entries.last {
                             HStack {
-                                Text(tooltipTitle(for: first, granularity: report.granularity))
+                                PanelDataText(text: tooltipTitle(for: first, granularity: report.granularity), size: 10, weight: .medium)
                                 Spacer()
-                                Text(axisEndLabel(for: last, report: report))
+                                PanelDataText(text: axisEndLabel(for: last, report: report), size: 10, weight: .medium)
                             }
-                            .panelAxisLabel()
+                            .foregroundColor(TerminalColors.dimmedText)
                             .accessibilityHidden(true)
                         }
                         legend(report)
@@ -539,8 +539,7 @@ struct CostDashboardView: View {
     private func tooltip(title: String, rows: [(color: Color, label: String)]) -> some View {
         let shownRows = Array(rows.prefix(4))
         return VStack(alignment: .leading, spacing: Self.tooltipRowSpacing * panelScale) {
-            Text(title)
-                .panelFont(size: 10, weight: .semibold, tabular: true)
+            PanelDataText(text: title, size: 10, weight: .semibold)
                 .foregroundStyle(TerminalColors.secondaryText)
                 .lineLimit(1)
             ForEach(Array(shownRows.enumerated()), id: \.offset) { _, row in

@@ -84,7 +84,40 @@ struct ThemeTypography: Equatable, Sendable {
         return .system(size: size, weight: weight, design: overrideDesign ?? design)
     }
 
-    func nsFont(size: CGFloat, weight: NSFont.Weight = .regular, design overrideDesign: Font.Design? = nil) -> NSFont {
+    /// `text` split into runs by face: tokens with a digit are data (the pack's data face, when it has one),
+    /// words stay in the pack's face. Without a data face the whole text is one word run.
+    func textRuns(_ text: String) -> [(text: String, isData: Bool)] {
+        guard dataFamily != nil else { return [(text, false)] }
+        var runs: [(text: String, isData: Bool)] = []
+        let tokens = text.split(separator: " ", omittingEmptySubsequences: false)
+        for (i, token) in tokens.enumerated() {
+            let piece = String(token) + (i < tokens.count - 1 ? " " : "")
+            let isData = token.contains { $0.isNumber }
+            if let last = runs.last, last.isData == isData {
+                runs[runs.count - 1].text += piece
+            } else {
+                runs.append((piece, isData))
+            }
+        }
+        return runs
+    }
+
+    /// The width `text` takes drawn through `PanelDataText`, run by run in the face each is drawn in.
+    func measuredWidth(_ text: String, size: CGFloat, weight: NSFont.Weight = .regular) -> CGFloat {
+        textRuns(text).reduce(0) { total, run in
+            let font = nsFont(size: size, weight: weight, family: run.isData ? dataFamily : nil)
+            return total + (run.text as NSString).size(withAttributes: [.font: font]).width
+        }
+    }
+
+    func nsFont(size: CGFloat, weight: NSFont.Weight = .regular, design overrideDesign: Font.Design? = nil, family: String? = nil) -> NSFont {
+        if let family, let custom = NSFont(name: family, size: size) {
+            if weight != .regular {
+                let descriptor = custom.fontDescriptor.addingAttributes([.traits: [NSFontDescriptor.TraitKey.weight: weight]])
+                if let weighted = NSFont(descriptor: descriptor, size: size) { return weighted }
+            }
+            return custom
+        }
         if overrideDesign == nil, let customFamily, let custom = NSFont(name: customFamily, size: size) {
             if weight != .regular {
                 let descriptor = custom.fontDescriptor.addingAttributes([.traits: [NSFontDescriptor.TraitKey.weight: weight]])
