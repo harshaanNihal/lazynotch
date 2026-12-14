@@ -110,7 +110,7 @@ struct MusicView: View {
                 .lineLimit(1)
 
             Text(snapshot.title)
-                .panelFont(size: 26, weight: .semibold, design: .serif)
+                .panelFont(size: 26, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
                 .foregroundColor(NightPalette.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
