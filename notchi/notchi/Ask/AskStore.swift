@@ -61,7 +61,15 @@ final class AskStore {
         try await ClaudeAskRunner.run($0, onPartial: $1)
     }) {
         runner = streamingRunner
+        #if DEBUG
+        if CaptureMode.isOn { setSource(Self.captureSampleText) }
+        #endif
     }
+
+    #if DEBUG
+    /// Capture mode (`NOTCHDECK_CAPTURE=1`): the neutral text Rewrite shows, so no real clipboard is ever read.
+    nonisolated static let captureSampleText = "Hi team, just a quick update: the draft is ready for review. Let me know if anything looks off and I'll fix it before Friday."
+    #endif
 
     convenience init(runner: @escaping @Sendable (ClaudeAskRequest) async throws -> String) {
         self.init(streamingRunner: { request, _ in try await runner(request) })
@@ -115,6 +123,9 @@ final class AskStore {
     }
 
     func loadClipboard(from pasteboard: NSPasteboard, announcesMissingText: Bool = true) {
+        #if DEBUG
+        if CaptureMode.isOn { return setSource(Self.captureSampleText) }
+        #endif
         // Checked before the text is read, so a password manager's secret never reaches the source.
         guard !ClipboardHistory.isConcealed(types: (pasteboard.types ?? []).map(\.rawValue)) else {
             announceClipboardNote(String(localized: "The clipboard holds a password or other secret, so it wasn't used."))
