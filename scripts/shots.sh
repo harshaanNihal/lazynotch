@@ -166,7 +166,9 @@ shot() {
   local pid=$(pgrep -f "$APP/Contents/MacOS" | head -1)
   # ScreenCaptureKit now and then fails to start its stream; one retry clears it.
   # A blank frame (exit 3: only the backdrop) means the app hadn't drawn yet; the retry waits a little longer for it.
-  "$APP_SHOT" "$pid" "$tmp" $region || { sleep 2; "$APP_SHOT" "$pid" "$tmp" $region; } || { echo "capture failed for $rel" >&2; return 1; }
+  # ScreenCaptureKit's stream failures come in short streaks, so three tries, spaced out.
+  "$APP_SHOT" "$pid" "$tmp" $region || { sleep 2; "$APP_SHOT" "$pid" "$tmp" $region; } \
+    || { sleep 4; "$APP_SHOT" "$pid" "$tmp" $region; } || { echo "capture failed for $rel" >&2; return 1; }
   mv -f "$tmp" "$out"
   printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"
 }
