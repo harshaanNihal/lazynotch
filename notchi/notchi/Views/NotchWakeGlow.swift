@@ -31,10 +31,36 @@ struct NotchWakeGlow<S: Shape>: View {
             }
             .compositingGroup()
         }
+        // The frame is only `bleed` larger than the band on every side, and the window ends at its bottom edge:
+        // fade to nothing across that margin so the glow never reaches a cut.
+        .mask { Self.edgeFade }
         .opacity(opacity)
         .padding(-Self.bleed)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+extension NotchWakeGlow {
+    /// Fully opaque from the band's edge inward, clear at the frame's edge on all four sides.
+    static var edgeFade: some View {
+        GeometryReader { geo in
+            let stops = fadeStops(width: geo.size.width, bleed: bleed)
+            let vertical = fadeStops(width: geo.size.height, bleed: bleed)
+            LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+                .mask { LinearGradient(stops: vertical, startPoint: .top, endPoint: .bottom) }
+        }
+    }
+
+    /// Clear at 0 and 1, black from `bleed` in. Locations are fractions of `width`.
+    static func fadeStops(width: CGFloat, bleed: CGFloat) -> [Gradient.Stop] {
+        let edge = min(bleed / max(width, 1), 0.5)
+        return [
+            .init(color: .clear, location: 0),
+            .init(color: .black, location: edge),
+            .init(color: .black, location: 1 - edge),
+            .init(color: .clear, location: 1),
+        ]
     }
 }
 
