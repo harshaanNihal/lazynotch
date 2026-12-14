@@ -13,4 +13,15 @@ final class CaptureDataTests: XCTestCase {
         XCTAssertFalse(SectionServices.startsClips(switchOn: false, captureMode: false))
         XCTAssertTrue(SectionServices.startsClips(switchOn: true, captureMode: false))
     }
+
+    func testCaptureModeIgnoresRealFocusAndLiveEarsUnlessAskedFor() {
+        let real = AttentionContext(focusHoldsFinishes: true, liveEars: true)
+        XCTAssertEqual(CaptureMode.neutral(real, captureMode: false, environment: [:]).focusHoldsFinishes, true)
+        let off = CaptureMode.neutral(real, captureMode: true, environment: [:])
+        XCTAssertFalse(off.focusHoldsFinishes)
+        XCTAssertFalse(off.liveEars)
+        let on = CaptureMode.neutral(AttentionContext(), captureMode: true, environment: ["NOTCHDECK_FOCUS": "1", "NOTCHDECK_LIVE_EARS": "1"])
+        XCTAssertTrue(on.focusHoldsFinishes)
+        XCTAssertTrue(on.liveEars)
+    }
 }
