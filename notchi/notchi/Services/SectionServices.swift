@@ -12,8 +12,11 @@ import Foundation
         if !CaptureMode.isOn { ProcessDiscoveryService.shared.start(defaults: defaults) }
         // Clipboard history is Rewrite's; with Rewrite off the app never reads the clipboard.
         if isOn(AppSettings.showRewriteSectionKey, in: defaults) { ClipboardHistory.shared.start() }
-        if isOn(AppSettings.showClipsSectionKey, in: defaults) { ClipStore.shared.start() }
+        // Capture mode starts Screens even with its switch off (the default), so the sample reaches the page.
+        if startsClips(switchOn: isOn(AppSettings.showClipsSectionKey, in: defaults)) { ClipStore.shared.start() }
     }
+
+    static func startsClips(switchOn: Bool, captureMode: Bool = CaptureMode.isOn) -> Bool { switchOn || captureMode }
 
     static func clipsChanged() {
         if isOn(AppSettings.showClipsSectionKey) { ClipStore.shared.start() } else { ClipStore.shared.stop() }
