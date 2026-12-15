@@ -192,6 +192,9 @@ final class DisplayPolicyTests: XCTestCase {
         XCTAssertFalse(fullscreen([window(26, CGRect(x: 0, y: 0, width: 1512, height: 20)), content]))
         // A window that doesn't reach the bottom (the Dock is showing) isn't fullscreen.
         XCTAssertFalse(fullscreen([strip, window(0, CGRect(x: 0, y: 33, width: 1512, height: 900))]))
+        // Zoomed Chrome or Electron app: its own invisible strip over the top, but the system menu bar is on screen.
+        let menuBar = window(Int(CGWindowLevelForKey(.mainMenuWindow)), CGRect(x: 0, y: 0, width: 1512, height: 33), pid: 1)
+        XCTAssertFalse(fullscreen([menuBar, strip, content]))
     }
 
     func testContainsFullscreenWindowMatchesOnlyLayerZeroOfFrontmostNonSelfApp() {
