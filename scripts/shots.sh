@@ -236,6 +236,9 @@ panel_shot() {
     session) extra+=(NOTCHDECK_DEMO=permissions NOTCHDECK_DEMO_SELECT=db-tools) ;;
     usage) extra+=(NOTCHDECK_USAGE_TAB=claude) ;;   # one tab, so usage shots compare
   esac
+  # Rewrite is off by default; its own shot turns it on for that launch only.
+  if [[ $route == rewrite ]]; then defaults write com.ruban.notchi showRewriteSection -bool true
+  else defaults delete com.ruban.notchi showRewriteSection 2>/dev/null; fi
   if AGENTS=1 open_route "$route" "${TA[@]}" NOTCHDECK_OPEN=$route "${extra[@]}"; then
     shot "$dir/panel-$route.png" $PANEL
   else

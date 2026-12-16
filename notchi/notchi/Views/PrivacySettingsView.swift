@@ -48,7 +48,7 @@ struct PrivacySettingsView: View {
     @State private var isClaudeUsageEnabled = AppSettings.isUsageEnabled
     @State private var isCodexUsageEnabled = AppSettings.isCodexUsageEnabled
     @State private var pendingQuotaConfirmation: AgentProvider?
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true

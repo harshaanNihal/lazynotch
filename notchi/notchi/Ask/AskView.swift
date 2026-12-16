@@ -6,7 +6,7 @@ struct AskView: View {
     @Bindable private var dispatch = DispatchStore.shared
     @FocusState private var isInstructionFocused: Bool
     @Environment(\.panelScale) private var panelScale
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A saved request flying from its bubble into the chip row.

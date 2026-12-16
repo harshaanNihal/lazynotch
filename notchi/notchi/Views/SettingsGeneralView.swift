@@ -244,7 +244,7 @@ struct SectionsSettingsView: View {
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
 
     var body: some View {

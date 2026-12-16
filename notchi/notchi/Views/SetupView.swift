@@ -8,7 +8,7 @@ struct SetupView: View {
 
     @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = true
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = true
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = true
 

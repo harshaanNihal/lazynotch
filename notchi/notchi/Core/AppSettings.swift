@@ -251,7 +251,7 @@ struct AppSettings {
             showGitBranchAndPullRequestKey: true,
             showDaySectionKey: true,
             showMusicSectionKey: true,
-            showRewriteSectionKey: true,
+            showRewriteSectionKey: false,
             showDispatchSectionKey: true,
             showHooklessAgentsKey: true,
             readHooklessAgentActivityKey: false,
