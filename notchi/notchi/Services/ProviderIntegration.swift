@@ -23,12 +23,14 @@ nonisolated struct ProviderCapabilities: Sendable, Equatable {
     var threadMetadata = false               // Codex: sqlite thread row (title, archived, compaction signal)
     var marksTranscriptOnSessionStart = false // Codex
     var refreshesUsageOnTurnEnd = false      // Devin
+    /// Some waits are seen without a hook: Codex's escalation requests in its transcript (`ConversationParser`).
+    var waitsFromTranscript = false          // Codex
 
     /// One honest line on what the notch can do for this provider, shown under its row.
     var capabilityLine: String {
         if permissionPrompts { return String(localized: "Approve and answer here") }
         if !hooks { return String(localized: "Usage only") }
-        if permissionModeFromTranscript { return String(localized: "Activity and some waits. Answer in Codex") }
+        if waitsFromTranscript { return String(localized: "Activity and some waits. Answer in Codex") }
         return String(localized: "Activity only. Waits are not seen")
     }
 }
