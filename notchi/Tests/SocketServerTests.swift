@@ -35,6 +35,25 @@ final class SocketServerTests: XCTestCase {
         try await super.tearDown()
     }
 
+    func testSignalIsRefusedWhileAgentToolsAreOff() async throws {
+        let path = uniqueSocketPath()
+        let server = SocketServer(socketPath: path, clientReadTimeout: 0.5, agentToolsEnabled: { false })
+        activeServers.append((server, path))
+        server.start { _, _ in nil }
+        let didStart = await waitUntil(timeout: 1) { FileManager.default.fileExists(atPath: path) }
+        XCTAssertTrue(didStart)
+
+        let title = "Refused signal \(UUID().uuidString.prefix(8))"
+        let client = try connectClient(to: path)
+        try client.send(JSONSerialization.data(withJSONObject: ["signal": ["title": title]]))
+        client.shutdownWriting()
+        let reply = try JSONSerialization.jsonObject(with: client.readUntilClose()) as? [String: Any]
+
+        XCTAssertNotNil(reply?["error"] as? String)
+        let delivered = await MainActor.run { SignalStore.shared.signals.contains { $0.title == title } }
+        XCTAssertFalse(delivered)
+    }
+
     func testServerCreatesAnOwnerOnlySocketDirectory() async throws {
         let recorder = EventRecorder()
         let (_, path) = try await makeServer(clientReadTimeout: 0.5, recorder: recorder)

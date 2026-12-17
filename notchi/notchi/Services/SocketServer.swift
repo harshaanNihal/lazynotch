@@ -67,6 +67,7 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
     private var acceptSource: DispatchSourceRead?
     private var eventHandler: AgentHookEnvelopeHandler?
     private let mcpHandler: MCPRequestDispatchHandler?
+    private let agentToolsEnabled: @Sendable () -> Bool
     private var pendingStartRetry: DispatchWorkItem?
     private let serverQueue = DispatchQueue(label: "com.ruban.notchi.socket.server", qos: .userInitiated)
     private let clientQueue = DispatchQueue(label: "com.ruban.notchi.socket.client", qos: .userInitiated, attributes: .concurrent)
@@ -77,7 +78,8 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
         maxPayloadBytes: Int = SocketServer.defaultMaxPayloadBytes,
         totalReadDeadline: TimeInterval = SocketServer.defaultTotalReadDeadline,
         retryPolicy: SocketStartRetryPolicy = .standard,
-        mcpHandler: MCPRequestDispatchHandler? = nil
+        mcpHandler: MCPRequestDispatchHandler? = nil,
+        agentToolsEnabled: @escaping @Sendable () -> Bool = { AppSettings.agentToolsEnabled() }
     ) {
         self.socketPath = socketPath
         self.clientReadTimeout = clientReadTimeout
@@ -85,6 +87,7 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
         self.totalReadDeadline = totalReadDeadline
         self.retryPolicy = retryPolicy
         self.mcpHandler = mcpHandler
+        self.agentToolsEnabled = agentToolsEnabled
     }
 
     func start(onEvent: @escaping AgentHookEnvelopeHandler) {
@@ -365,6 +368,11 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
 
         if let signal = Signal.decode(allData) {
             gate.release(turn)
+            // Same "Agent tools" switch as the MCP path: any local program can send a signal, so it is refused while off.
+            guard agentToolsEnabled() else {
+                writeResponse(MCPRequestHandler.errorData("Agent tools are disabled in Notchfly Privacy settings"), to: clientSocket)
+                return
+            }
             Task { @MainActor in SignalStore.shared.receive(signal) }
             return
         }
