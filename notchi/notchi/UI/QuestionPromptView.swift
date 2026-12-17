@@ -16,6 +16,10 @@ struct QuestionPromptView: View {
     let onAnswerInAgent: (() -> Void)?
     /// Jumps to the agent's terminal (⌘J); shown on permission requests so the context can be inspected.
     let onOpenTerminal: (() -> Void)?
+    /// Denies the permission request with a reason for the agent: the deny option's index, then the typed text.
+    let onDenyWithReason: ((Int, String) -> Bool)?
+    @State private var isEnteringDenyReason = false
+    @State private var denyReason = ""
     @State private var allowHintShakePhase: CGFloat = 0
     @State private var submitFailed = false
     @State private var currentIndex = 0
@@ -48,7 +52,8 @@ struct QuestionPromptView: View {
         answerLanding: (requestId: String, namespace: Namespace.ID)? = nil,
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
         onAnswerInAgent: (() -> Void)? = nil,
-        onOpenTerminal: (() -> Void)? = nil
+        onOpenTerminal: (() -> Void)? = nil,
+        onDenyWithReason: ((Int, String) -> Bool)? = nil
     ) {
         self.questions = questions
         self.provider = provider
@@ -59,6 +64,7 @@ struct QuestionPromptView: View {
         self.isPermissionRequest = isPermissionRequest && onSubmitAnswers != nil
         self.onAnswerInAgent = onAnswerInAgent
         self.onOpenTerminal = onOpenTerminal
+        self.onDenyWithReason = onDenyWithReason
     }
 
     private var clampedIndex: Int {
@@ -162,6 +168,7 @@ struct QuestionPromptView: View {
                   let index = current.optionIndex(for: .deny) else {
                 return
             }
+            if isEnteringDenyReason { submitDenyReason(denyReason); return }
             selectOption(index: index)
         }
     }
@@ -390,6 +397,13 @@ struct QuestionPromptView: View {
             if isPermissionRequest, let onOpenTerminal {
                 PanelTextAction(title: "Open terminal", role: .quiet, size: .small, trailing: { KeyCap(text: "⌘J") }, action: onOpenTerminal)
             }
+            if isPermissionRequest, onDenyWithReason != nil {
+                if isEnteringDenyReason {
+                    denyReasonRow
+                } else {
+                    PanelTextAction(title: "Deny with reason", role: .quiet, size: .small, action: beginDenyReason)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -459,6 +473,59 @@ struct QuestionPromptView: View {
         .clipShape(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous))
         .onAppear {
             focusedFreeTextQuestionIndex = questionIndex
+        }
+    }
+
+    private var denyReasonRow: some View {
+        HStack(alignment: .center, spacing: 8 * panelScale) {
+            InlineAnswerTextField(
+                text: $denyReason,
+                isFocused: isEnteringDenyReason,
+                panelScale: panelScale,
+                placeholder: String(localized: "Reason for the agent"),
+                onCancel: cancelDenyReason,
+                onSubmit: submitDenyReason
+            )
+            .frame(height: 14 * PanelTypography.fontScale(panelScale: panelScale))
+
+            Button { submitDenyReason(denyReason) } label: {
+                Image(systemName: "arrow.turn.down.left")
+                    .panelIcon(size: 9, weight: .semibold)
+                    .foregroundColor(TerminalColors.primaryText)
+                    .frame(width: 24 * panelScale, height: 24 * panelScale)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel(String(localized: "Deny with reason"))
+            .disabled(isSubmitting)
+        }
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, 6 * panelScale)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NightPalette.well)
+        .clipShape(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous))
+    }
+
+    private func beginDenyReason() {
+        guard !isSubmitting else { return }
+        isEnteringDenyReason = true
+    }
+
+    private func cancelDenyReason() {
+        isEnteringDenyReason = false
+        denyReason = ""
+    }
+
+    /// Return sends the deny with whatever was typed; an empty field is a plain deny.
+    private func submitDenyReason(_ reason: String) {
+        guard !isSubmitting, let onDenyWithReason, let index = current.optionIndex(for: .deny) else { return }
+        submitFailed = false
+        isSubmitting = true
+        if onDenyWithReason(index, reason) {
+            HapticService.shared.playNavigationTap()
+        } else {
+            isSubmitting = false
+            reportSubmitFailure()
         }
     }
 
@@ -692,6 +759,7 @@ struct QuestionPromptView: View {
         pressedOptionIndex = nil
         isSubmitting = false
         submitFailed = false
+        cancelDenyReason()
         endHold()
         disarm()
         holdingIndex = nil

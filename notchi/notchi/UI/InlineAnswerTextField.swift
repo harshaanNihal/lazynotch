@@ -7,6 +7,9 @@ struct InlineAnswerTextField: NSViewRepresentable {
     @Binding var text: String
     let isFocused: Bool
     let panelScale: CGFloat
+    var placeholder = String(localized: "Type answer")
+    /// Esc inside the field; when nil Esc falls through to the panel.
+    var onCancel: (() -> Void)?
     let onSubmit: (String) -> Void
 
     private var scaledFontSize: CGFloat {
@@ -30,7 +33,7 @@ struct InlineAnswerTextField: NSViewRepresentable {
         textField.drawsBackground = false
         textField.focusRingType = .default
         textField.placeholderAttributedString = NSAttributedString(
-            string: String(localized: "Type answer"),
+            string: placeholder,
             attributes: [.foregroundColor: NSColor(TerminalColors.dimmedText), .font: ThemeStore.shared.resolved.typography.nsFont(size: scaledFontSize)]
         )
         textField.font = ThemeStore.shared.resolved.typography.nsFont(size: scaledFontSize)
@@ -93,6 +96,10 @@ struct InlineAnswerTextField: NSViewRepresentable {
             textView: NSTextView,
             doCommandBy commandSelector: Selector
         ) -> Bool {
+            if commandSelector == #selector(NSResponder.cancelOperation(_:)), let onCancel = parent.onCancel {
+                onCancel()
+                return true
+            }
             guard commandSelector == #selector(NSResponder.insertNewline(_:)) ||
                 commandSelector == #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)),
                 let textField = control as? SubmittingTextField

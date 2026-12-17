@@ -5,7 +5,8 @@ extension SessionStore {
     func answerPendingQuestions(
         in sessionKey: ProviderSessionKey,
         selectedOptionIndexesByQuestion: [Int: Int],
-        customAnswersByQuestion: [Int: String] = [:]
+        customAnswersByQuestion: [Int: String] = [:],
+        denyReason: String? = nil
     ) -> Bool {
         guard let session = sessions[sessionKey],
               let context = session.pendingQuestionResponseContext,
@@ -17,7 +18,8 @@ extension SessionStore {
             return answerPermissionRequest(
                 session: session,
                 context: context,
-                selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion
+                selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
+                denyReason: denyReason
             )
         }
 
@@ -76,7 +78,8 @@ extension SessionStore {
         session: SessionData,
         context: PendingQuestionResponseContext,
         selectedOptionIndexesByQuestion: [Int: Int],
-        by actor: ApprovalActor = .user
+        by actor: ApprovalActor = .user,
+        denyReason: String? = nil
     ) -> Bool {
         guard selectedOptionIndexesByQuestion.count == 1,
               let optionIndex = selectedOptionIndexesByQuestion[0],
@@ -87,7 +90,8 @@ extension SessionStore {
                 decision: decision,
                 hookEventName: context.hookEventName,
                 toolInput: context.toolInput,
-                permissionSuggestions: context.permissionSuggestions
+                permissionSuggestions: context.permissionSuggestions,
+                denyReason: denyReason
               ) else {
             return false
         }
