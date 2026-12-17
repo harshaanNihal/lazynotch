@@ -138,9 +138,9 @@ enum CreatureSignature {
 
     static let revealDuration = 1.0
 
-    /// Night opens its panel dark and uncovers the glows, so only glowing packs that move do it.
+    /// Night and Velvet open their panel dark and uncovers the glows, so only glowing packs that move do it.
     static func revealsGlow(packId: String, glow: GlowStyle, motion: MotionStyle) -> Bool {
-        packId == ThemePack.night.id && glow != .off && motion != .still
+        (packId == ThemePack.night.id || packId == ThemePack.velvet.id) && glow != .off && motion != .still
     }
 
     /// One creature's glow at shared reveal progress 0...1: after the panel's own fade, rank 0 (needs-you) first,

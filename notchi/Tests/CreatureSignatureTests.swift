@@ -132,6 +132,9 @@ final class CreatureSignatureTests: XCTestCase {
         XCTAssertFalse(CreatureSignature.revealsGlow(packId: "night", glow: .off, motion: .lively))
         XCTAssertFalse(CreatureSignature.revealsGlow(packId: "night", glow: .soft, motion: .still))
         XCTAssertFalse(CreatureSignature.revealsGlow(packId: "daylight", glow: .soft, motion: .calm))
+        XCTAssertTrue(CreatureSignature.revealsGlow(packId: "velvet", glow: .bright, motion: .calm))
+        XCTAssertFalse(CreatureSignature.revealsGlow(packId: "velvet", glow: .off, motion: .calm))
+        XCTAssertFalse(CreatureSignature.revealsGlow(packId: "velvet", glow: .bright, motion: .still))
 
         XCTAssertEqual(CreatureSignature.revealStrength(progress: 0, rank: 0), 0)
         XCTAssertEqual(CreatureSignature.revealStrength(progress: 1, rank: 1), 1)
