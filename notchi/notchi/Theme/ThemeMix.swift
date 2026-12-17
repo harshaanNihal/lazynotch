@@ -36,8 +36,12 @@ final class ThemeMixStore {
             .filter { ThemePack.pack(id: $0.packId) != nil }
     }
 
+    func mix(pack: ThemePack, overrides: ThemeOverrides) -> ThemeMix? {
+        mixes.first { $0.packId == pack.id && $0.overrides == overrides }
+    }
+
     func contains(pack: ThemePack, overrides: ThemeOverrides) -> Bool {
-        mixes.contains { $0.packId == pack.id && $0.overrides == overrides }
+        mix(pack: pack, overrides: overrides) != nil
     }
 
     /// Saves the mix as "My Night", then "My Night 2". Returns nil when there is nothing to save or it is already saved.

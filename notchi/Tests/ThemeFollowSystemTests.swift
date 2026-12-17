@@ -7,7 +7,7 @@ final class ThemeFollowSystemTests: XCTestCase {
         let suite = "notchdeck-tests-theme-follow-system"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
-        return (ThemeStore(defaults: defaults, environment: env, increaseContrast: false, systemIsDark: dark), defaults)
+        return (ThemeStore(defaults: defaults, environment: env, increaseContrast: false, systemIsDark: dark, observesSystemAppearance: false), defaults)
     }
 
     func testTwinTableResolvesBothWaysWithOppositeLightness() {
@@ -78,6 +78,34 @@ final class ThemeFollowSystemTests: XCTestCase {
         store.systemAppearanceChanged(isDark: true)
         store.systemAppearanceChanged(isDark: false)
         XCTAssertNil(store.overrides.accent)
+    }
+
+    func testRestoreBringsTheTwinsEditBack() {
+        let (store, _) = makeStore()
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)   // Night picked, Daylight shown
+        store.overrides.accent = .lilac
+        let before = store.snapshot
+        store.select(.lab)
+        store.restore(before)
+        XCTAssertEqual(store.packId, ThemePack.night.id)
+        XCTAssertEqual(store.currentPack.id, ThemePack.daylight.id)
+        XCTAssertEqual(store.overrides.accent, .lilac)
+    }
+
+    func testTurningFollowOffKeepsTheShownPack() {
+        let (store, _) = makeStore()
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)
+        store.overrides.accent = .lilac
+        store.setFollowsSystem(false)
+        XCTAssertEqual(store.packId, ThemePack.daylight.id)
+        XCTAssertEqual(store.currentPack.id, ThemePack.daylight.id)
+        XCTAssertEqual(store.overrides.accent, .lilac)
+        // The old pick's edits wait on the other side.
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: true)
+        XCTAssertEqual(store.currentPack.id, ThemePack.night.id)
     }
 
     func testPackWithoutTwinStaysPut() {

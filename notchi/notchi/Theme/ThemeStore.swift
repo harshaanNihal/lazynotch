@@ -57,6 +57,19 @@ final class ThemeStore {
         }
     }
 
+    /// The pick and the twin's own slot, so Undo can bring both back.
+    struct Snapshot: Equatable {
+        var selection: ThemeSelection
+        var twin: ThemeOverrides?
+    }
+
+    var snapshot: Snapshot { Snapshot(selection: selection, twin: twinSlot) }
+
+    func restore(_ s: Snapshot) {
+        apply(s.selection)
+        if let t = s.twin { twinSlot = t }
+    }
+
     func apply(_ selection: ThemeSelection) {
         isApplying = true
         twinSlot = nil
@@ -69,7 +82,7 @@ final class ThemeStore {
     /// Whether the shown pack follows the system's light/dark appearance.
     private(set) var followsSystem: Bool
     private(set) var systemIsDark: Bool
-    /// The twin's own overrides; nil until the twin is first edited, when it reads as a seed from the pick.
+    /// The twin's own overrides; nil until the twin is first shown, when it is seeded from the pick.
     private var twinSlot: ThemeOverrides? {
         didSet {
             if persists, twinSlot != oldValue { defaults.setEncoded(twinSlot, forKey: AppSettings.themeTwinOverridesKey) }
@@ -81,6 +94,14 @@ final class ThemeStore {
 
     func setFollowsSystem(_ on: Bool) {
         guard canFollow, on != followsSystem else { return }
+        if !on, let twin = shownTwin {
+            // Off keeps what is on screen: the shown twin becomes the pick, and the old pick keeps its edits in the slot.
+            let shown = ThemeSelection(packId: twin.id, overrides: twinOverrides), hidden = selection.overrides
+            isApplying = true
+            selection = shown
+            twinSlot = hidden
+            isApplying = false
+        }
         followsSystem = on
         defaults.set(on, forKey: AppSettings.themeFollowsSystemKey)
         recompute()
@@ -93,8 +114,10 @@ final class ThemeStore {
     }
 
     static var currentSystemIsDark: Bool {
-        UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
+        NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
+
+    @ObservationIgnored private var appearanceObservation: NSKeyValueObservation?
 
     /// Mirrors System Settings > Accessibility > Display > Increase contrast.
     private(set) var increaseContrast: Bool
@@ -105,7 +128,8 @@ final class ThemeStore {
         defaults: UserDefaults = .standard,
         environment: [String: String] = ProcessInfo.processInfo.environment,
         increaseContrast: Bool = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
-        systemIsDark: Bool = ThemeStore.currentSystemIsDark
+        systemIsDark: Bool = ThemeStore.currentSystemIsDark,
+        observesSystemAppearance: Bool = true
     ) {
         self.defaults = defaults
         self.increaseContrast = increaseContrast
@@ -143,15 +167,11 @@ final class ThemeStore {
         self.twinSlot = persists ? defaults.decoded(ThemeOverrides.self, forKey: AppSettings.themeTwinOverridesKey) : nil
         self.resolved = .resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: increaseContrast)
         recompute()
-        DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main
-        ) { [weak self] _ in
-            // The defaults value can lag the notification; the app's effective appearance is already updated.
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    let isDark = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                    self?.systemAppearanceChanged(isDark: isDark)
-                }
+        if observesSystemAppearance {
+            // The app's own effective appearance is the one source: nothing sets NSApp.appearance, so it is the system's.
+            appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] app, _ in
+                let isDark = app.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.systemAppearanceChanged(isDark: isDark) } }
             }
         }
         NSWorkspace.shared.notificationCenter.addObserver(

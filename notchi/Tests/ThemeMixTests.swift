@@ -33,6 +33,17 @@ final class ThemeMixTests: XCTestCase {
         XCTAssertTrue(store.contains(pack: theme.currentPack, overrides: theme.overrides))
     }
 
+    /// The gallery marks one card selected (the saved mix the shown theme equals) and the Customize header reads its name.
+    func testActiveMixIsFoundByShownPackAndOverrides() throws {
+        let (store, _) = makeStore()
+        let mix = try XCTUnwrap(store.save(pack: .night, overrides: ThemeOverrides(corners: .square)))
+        XCTAssertEqual(store.mix(pack: .night, overrides: mix.overrides)?.name, "My Night")
+        XCTAssertNil(store.mix(pack: .night, overrides: ThemeOverrides()), "plain Night is no mix")
+        XCTAssertNil(store.mix(pack: .lab, overrides: mix.overrides))
+        store.delete(id: mix.id)
+        XCTAssertNil(store.mix(pack: .night, overrides: mix.overrides))
+    }
+
     func testDeleteAndReload() {
         let (store, defaults) = makeStore()
         let a = store.save(pack: .night, overrides: ThemeOverrides(corners: .square))!

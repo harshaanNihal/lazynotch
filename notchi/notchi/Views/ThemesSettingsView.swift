@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ThemesSettingsView: View {
     /// What the last pack pick replaced, so it can be undone.
-    @State private var undo: ThemeSelection?
+    @State private var undo: ThemeStore.Snapshot?
     /// A hovered Customize option, previewed on the selected card and the pinned strip. Never committed.
     @State private var pending: ThemeOverrides?
     /// Whether the gallery has scrolled away, which is when the pinned strip earns its place.
@@ -75,18 +75,28 @@ struct ThemesSettingsView: View {
     private var mixStore: ThemeMixStore { ThemeMixStore.shared }
     private var cardIds: [String] { ThemePack.allPacks.map(\.id) + mixStore.mixes.map(\.id) }
 
+    /// The saved mix the shown pack and overrides amount to, so one card carries the selection, not two.
+    private func activeMix(_ store: ThemeStore) -> ThemeMix? {
+        mixStore.mix(pack: store.currentPack, overrides: store.overrides)
+    }
+
     private func mixCard(_ mix: ThemeMix, index: Int, store: ThemeStore) -> some View {
         let pack = ThemePack.pack(id: mix.packId) ?? .night
-        let isSelected = store.currentPack.id == mix.packId && store.overrides == mix.overrides
+        let isSelected = activeMix(store)?.id == mix.id
+        // Applied while following in the opposite mode, the mix is the pick but the twin is on screen.
+        let isHiddenPick = store.showsTwin && store.selection == mix.selection
         return Button {
-            undo = nil
+            let before = store.snapshot
+            let replacesEdits = !store.overrides.isEmpty && activeMix(store) == nil
             store.apply(mix.selection)
+            undo = replacesEdits ? before : nil
         } label: {
             ThemePackCard(
                 name: mix.name,
                 moments: String(localized: "From \(pack.displayName)"),
-                theme: .resolve(pack: pack, overrides: mix.overrides),
+                theme: .resolve(pack: pack, overrides: isSelected ? pending ?? mix.overrides : mix.overrides),
                 isSelected: isSelected,
+                modeNote: isHiddenPick ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
                 minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds, heights: cardBodyHeights),
                 onBodyHeight: { cardBodyHeights[mix.id] = $0 }
             )
@@ -107,10 +117,10 @@ struct ThemesSettingsView: View {
                     Button {
                         // While following, either card of the shown pair is already in play: nothing to pick.
                         guard !isPair else { return }
-                        let previous = store.selection
+                        let previous = store.snapshot
                         undo = store.select(pack) ? previous : nil
                     } label: {
-                        let isSelected = store.currentPack.id == pack.id
+                        let isSelected = store.currentPack.id == pack.id && activeMix(store) == nil
                         ThemePackCard(
                             name: pack.displayName,
                             moments: pack.momentsLabel,
@@ -125,7 +135,7 @@ struct ThemesSettingsView: View {
                     }
                     .buttonStyle(PressableButtonStyle())
                     .accessibilityLabel(pack.displayName)
-                    .accessibilityAddTraits(store.currentPack.id == pack.id ? .isSelected : [])
+                    .accessibilityAddTraits(store.currentPack.id == pack.id && activeMix(store) == nil ? .isSelected : [])
                 }
                 ForEach(Array(mixStore.mixes.enumerated()), id: \.element.id) { offset, mix in
                     mixCard(mix, index: ThemePack.allPacks.count + offset, store: store)
@@ -138,7 +148,7 @@ struct ThemesSettingsView: View {
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                     PanelTextAction(title: "Undo", role: .quiet, size: .tiny) {
-                        store.apply(previous)
+                        store.restore(previous)
                         undo = nil
                     }
                 }

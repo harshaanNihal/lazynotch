@@ -18,7 +18,11 @@ struct ThemeCustomizeSection: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if !store.overrides.isEmpty {
-                    if !ThemeMixStore.shared.contains(pack: pack, overrides: store.overrides) {
+                    if let saved = ThemeMixStore.shared.mix(pack: pack, overrides: store.overrides) {
+                        Text("Saved as \(saved.name)")
+                            .panelFont(size: 10)
+                            .foregroundColor(TerminalColors.dimmedText)
+                    } else {
                         PanelTextAction(title: "Save as theme", role: .quiet, size: .small) {
                             ThemeMixStore.shared.save(pack: pack, overrides: store.overrides)
                         }
