@@ -62,8 +62,9 @@ struct ThemesSettingsView: View {
             let (dark, light) = ThemeTwins.isLight(pack) ? (twin, pack) : (pack, twin)
             hint = "\(dark.displayName) in dark mode, \(light.displayName) in light mode."
         } else {
-            let other = ThemeTwins.isLight(pack) ? String(localized: "dark") : String(localized: "light")
-            hint = "\(pack.displayName) has no \(other) twin, so it stays."
+            hint = ThemeTwins.isLight(pack)
+                ? "\(pack.displayName) has no dark twin, so it stays."
+                : "\(pack.displayName) has no light twin, so it stays."
         }
         return SettingsToggleRow(
             icon: "circle.lefthalf.filled", title: "Match system appearance", hint: hint, isOn: store.followsSystem,
