@@ -62,7 +62,7 @@ struct ResolvedTheme: Equatable, Sendable {
         if increaseContrast { palette = palette.increasedContrast() }
 
         let typography: ThemeTypography = if let fontDesign = overrides.fontDesign {
-            ThemeTypography(design: fontDesign.fontDesign, customFamily: nil, headlineFollowsPack: pack.typography.headlineFollowsPack)
+            ThemeTypography(design: fontDesign.fontDesign, customFamily: nil, headlineFollowsPack: true)
         } else {
             pack.typography
         }

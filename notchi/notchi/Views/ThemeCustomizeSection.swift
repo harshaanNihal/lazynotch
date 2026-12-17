@@ -36,7 +36,7 @@ struct ThemeCustomizeSection: View {
             CustomizeRow(
                 title: "Accent", defaultName: pack.accentLabel, options: AccentChoice.allCases.filter { $0 != pack.accentChoice },
                 field: \.accentPick, pending: $pending, name: { $0.label },
-                hint: store.overrides.hasCustomAlive ? "Custom colour set under Colours" : nil,
+                hint: store.overrides.hasCustomAlive ? "Custom colour set under Colours" : "Creatures, meters and the notch ring.",
                 noSelection: store.overrides.hasCustomAlive,
                 leading: { choice in AnyView(Self.accentSwatch(choice.fill, ring: live.palette.avatarRing)) },
                 defaultLeading: AnyView(Self.accentSwatch(pack.palette.aliveFill, ring: live.palette.avatarRing))
@@ -45,12 +45,14 @@ struct ThemeCustomizeSection: View {
             CustomizeRow(
                 title: "Font", defaultName: pack.fontLabel,
                 options: ThemeFontDesign.allCases.filter { pack.typography.customFamily != nil || $0.fontDesign != pack.typography.design },
-                field: \.fontDesign, pending: $pending, name: { $0.label }, design: { $0.fontDesign }
+                field: \.fontDesign, pending: $pending, name: { $0.label }, design: { $0.fontDesign },
+                hint: "Body text, kickers and headlines."
             )
 
             CustomizeRow(
                 title: "Corners", defaultName: pack.corners.label, options: CornerStyle.allCases.filter { $0 != pack.corners },
-                field: \.corners, pending: $pending, name: { $0.label }
+                field: \.corners, pending: $pending, name: { $0.label },
+                hint: "Wells, cards and monogram tiles."
             )
 
             CustomizeRow(

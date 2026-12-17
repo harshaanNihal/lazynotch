@@ -500,7 +500,7 @@ final class ThemeTests: XCTestCase {
             XCTAssertFalse(pack.typography.headlineFollowsPack, pack.id)
         }
         XCTAssertEqual(ThemePack.neoMirai.typography.dataFamily, "Azeret Mono")
-        // A Font override drops the custom faces but keeps the pack's headline rule.
+        // A Font override drops the custom faces; headlines follow it.
         let resolved = ResolvedTheme.resolve(pack: .neoMirai, overrides: ThemeOverrides(fontDesign: .serif))
         XCTAssertNil(resolved.typography.dataFamily)
         XCTAssertTrue(resolved.typography.headlineFollowsPack)
