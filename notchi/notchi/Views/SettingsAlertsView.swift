@@ -7,6 +7,8 @@ struct SettingsAlertsView: View {
     @AppStorage(AppSettings.waitReminderEnabledKey) private var waitReminderEnabled = false
     @AppStorage(AppSettings.waitReminderMinutesKey) private var waitReminderMinutes = WaitReminderDelay.five.rawValue
 
+    @AppStorage(AppSettings.quietWatchMinutesKey) private var quietWatchMinutes = QuietWatchDelay.five.rawValue
+
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
@@ -28,6 +30,13 @@ struct SettingsAlertsView: View {
                 )
                 .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
             }
+
+            SettingsChoiceRow(
+                title: "Mark a working agent quiet after", icon: "zzz",
+                selection: Binding(get: { QuietWatchDelay(rawValue: quietWatchMinutes) ?? .five }, set: { quietWatchMinutes = $0.rawValue }),
+                options: QuietWatchDelay.allCases, name: \.label,
+                hint: "Shows a word like “quiet 5m” in the ears and flock. No sound."
+            )
 
             SettingsKicker("Glow")
 

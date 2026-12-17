@@ -50,6 +50,7 @@ struct FlockRoster {
                     mascotSlot: MascotSlot(session.provider),
                     emotion: session.mascotEmotion,
                     compacting: session.task == .compacting,
+                    caption: QuietWatch.shared.words[session.id],
                     collision: collisionCaption(for: session.id, in: collisions)?.long,
                     collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
                     helperCount: session.runningHelpers.count,

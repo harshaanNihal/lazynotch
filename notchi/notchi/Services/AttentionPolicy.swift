@@ -6,6 +6,7 @@ enum AttentionMoment: Equatable {
     case finished(failed: Bool, wasBusy: Bool) // .turnEnded
     case anotherRequest                        // a new permission request replaced the card while already waiting
     case reminder(minutes: Int)                // still waiting after the reminder delay
+    case quiet(word: String)                   // a working agent went silent: a word, never a sound or glow
     case focusReleased                         // Focus ended with finishes held
     case fullscreenReplay(failed: Bool)        // fullscreen ended with this finish held: glow and ear only, the chime already played
 }
@@ -97,6 +98,9 @@ enum AttentionPolicy {
             decision.glow = glow(.needsYou)
             decision.ear = context.liveEars ? .needsYou : nil
             decision.announce = context.isInteractive
+
+        case .quiet:
+            decision.ear = context.liveEars ? .quiet : nil
 
         case .focusReleased:
             decision.sound = context.soundSelected && !context.isMuted && !context.terminalFocused
@@ -200,6 +204,8 @@ enum AttentionDelivery {
             case .needsYou(let ask):
                 let trimmed = ask?.trimmingCharacters(in: .whitespacesAndNewlines)
                 readout = EarReadout(sessionId: session.id, name: name, status: status, ask: trimmed?.isEmpty == false ? trimmed : nil, now: Date())
+            case .quiet(let word):
+                readout = EarReadout(sessionId: session.id, name: name, status: status, ask: word, now: Date())
             default:
                 readout = EarReadout(sessionId: session.id, name: name, status: status, now: Date())
             }

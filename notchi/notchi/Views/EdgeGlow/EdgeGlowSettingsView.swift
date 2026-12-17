@@ -89,6 +89,7 @@ struct EdgeGlowSettingsView: View {
                     case .needsYou: String(localized: "Needs you")
                     case .done: String(localized: "Finished")
                     case .failed: String(localized: "Failed")
+                    case .quiet: ""  // not a glow choice
                     }
                 },
                 title: "Preview as"
