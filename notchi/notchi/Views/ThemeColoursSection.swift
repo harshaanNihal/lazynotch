@@ -3,7 +3,8 @@ import SwiftUI
 extension ThemeColourRole {
     /// A small curated set per role, led by the pack's own roles and filled out with shared extras on the pack's
     /// light or dark side; the full picker covers everything else. Status roles never offer amber (it belongs to
-    /// Needs you), and text presets are tinted inks, never white or neutral grey.
+    /// Needs you), and text presets are tinted inks, never white or neutral grey. A preset that would raise a
+    /// warning on its own row (a status clash, an unreadable ink or ground) is left out, so no curated pick warns.
     func presets(in pack: ThemePack) -> [String] {
         let p = pack.palette
         let own: [Color] = switch self {
@@ -19,10 +20,25 @@ extension ThemeColourRole {
         var seen: Set<String> = [color(in: p).hexString]
         var out: [String] = []
         for hex in own.map(\.hexString) + sharedPresets(isLight: pack.colorScheme == .light)
-        where seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) {
+        where seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack) {
             out.append(hex)
         }
+        // A row the filter thinned below three is topped up from the pack's own quiet tones, filtered the same way.
+        let quiet = [p.inkDim, p.slateDeep, p.inkSecondary]
+        for tone in (isStatus ? quiet : quiet + [p.inkPrimary, p.inkDimText]) where out.count < 3 {
+            let hex = tone.hexString
+            if seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack) {
+                out.append(hex)
+            }
+        }
         return Array(out.prefix(9))
+    }
+
+    private func warns(_ hex: String, in pack: ThemePack) -> Bool {
+        guard Self.editable.contains(self) else { return false }
+        var o = ThemeOverrides()
+        o.setColour(self, hex)
+        return !(ThemePalette.warnings(overrides: o, pack: pack)[self] ?? []).isEmpty
     }
 
     private func sharedPresets(isLight: Bool) -> [String] {
@@ -47,7 +63,8 @@ extension ThemeColourRole {
             (p.ground, String(localized: "ground")), (p.well, String(localized: "well")),
             (p.inkPrimary, String(localized: "primary text")), (p.inkSecondary, String(localized: "secondary text")),
             (p.inkDimText, String(localized: "dim text")), (p.aliveFill, String(localized: "alive")),
-            (p.fault, String(localized: "failed")), (p.promptBubbleFill, String(localized: "prompt bubble")),
+            (p.fault, String(localized: "failed")),
+            (p.inkDim, String(localized: "resting")), (p.slateDeep, String(localized: "asleep")), (p.promptBubbleFill, String(localized: "prompt bubble")),
         ]
         if let match = ownRoles.first(where: { $0.0.hexString == hex.lowercased() }) { return "\(pack.displayName) \(match.1)" }
         return hex
