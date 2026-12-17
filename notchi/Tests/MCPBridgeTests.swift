@@ -96,7 +96,7 @@ final class MCPBridgeTests: XCTestCase {
         let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: replyData) as? [String: Any])
         let result = try XCTUnwrap(json["result"] as? [String: Any])
         let tools = try XCTUnwrap(result["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.compactMap { $0["name"] as? String }, ["notify", "add_task", "today", "focus_status"])
+        XCTAssertEqual(tools.compactMap { $0["name"] as? String }, ["notify", "add_task", "today", "focus_status", "fleet_status"])
 
         for tool in tools {
             XCTAssertNotNil(tool["description"] as? String)

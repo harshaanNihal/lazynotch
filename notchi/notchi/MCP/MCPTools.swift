@@ -12,6 +12,7 @@ nonisolated enum MCPTools {
         "add_task",
         "today",
         "focus_status",
+        "fleet_status",
     ]
 
     static let definitions: [[String: Any]] = [
@@ -73,6 +74,15 @@ nonisolated enum MCPTools {
         [
             "name": "focus_status",
             "description": "Check whether the user is currently in a focus session and how many minutes remain.",
+            "inputSchema": [
+                "type": "object",
+                "properties": [String: Any](),
+                "additionalProperties": false,
+            ],
+        ],
+        [
+            "name": "fleet_status",
+            "description": "List the agents Notchfly tracks: project folder name, provider, state (needs-you, working, idle, sleeping) and minutes waiting on you when it needs you. Read-only; never prompts, commands or paths.",
             "inputSchema": [
                 "type": "object",
                 "properties": [String: Any](),
