@@ -66,6 +66,7 @@ final class QuietWatch {
 
     func stamp(_ id: String, now: Date = Date()) {
         book.stamp(id, now: now)
+        if words[id] != nil { words[id] = nil }
     }
 
     func sync(

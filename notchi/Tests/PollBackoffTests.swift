@@ -30,16 +30,31 @@ final class PollBackoffTests: XCTestCase {
         XCTAssertEqual(TmuxService.shared.backoff.cap, 120)
     }
 
-    func testResetEndsABackedOffWaitAtOnce() async {
-        let b = PollBackoff(base: 0.05, cap: 30)
+    func testResetShortensABackedOffWaitToBase() async {
+        let b = PollBackoff(base: 0.3, cap: 30)
         b.next(foundSomething: false)  // the next wait will be long
         let started = Date()
         let waiting = Task { await b.sleep(foundSomething: false) }
-        try? await Task.sleep(for: .milliseconds(100))
+        try? await Task.sleep(for: .milliseconds(50))
         b.reset()
         await waiting.value
-        XCTAssertLessThan(Date().timeIntervalSince(started), 2)
-        XCTAssertEqual(b.current, 0.05)
+        let waited = Date().timeIntervalSince(started)
+        XCTAssertGreaterThanOrEqual(waited, 0.29)
+        XCTAssertLessThan(waited, 2)
+        XCTAssertEqual(b.current, 0.3)
+    }
+
+    func testABurstOfResetsNeverPollsSoonerThanBase() async {
+        let b = PollBackoff(base: 0.3, cap: 30)
+        let started = Date()
+        let waiting = Task { await b.sleep(foundSomething: false) }  // an empty poll: backed off to 0.6
+        for _ in 0..<10 {
+            try? await Task.sleep(for: .milliseconds(10))
+            b.reset()
+            b.next(foundSomething: false)  // as if the poller found nothing again
+        }
+        await waiting.value
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), 0.29)
     }
 
     func testResetAtBaseLeavesTheWaitAlone() {
