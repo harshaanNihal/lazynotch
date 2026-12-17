@@ -61,7 +61,7 @@ cleanup() {
   pkill -f "$APP/Contents/MacOS"; sleep 1
   # Captures ran from default preferences; the owner's come back from the durable backup.
   if [[ -s $BACKUP ]]; then defaults import com.ruban.notchi "$BACKUP"; fi
-  # The Debug app saves fake and demo sessions into the same files the installed app restores from.
+  # Restore the backed-up state files; a file that appeared during the run (not from the backup) is set aside.
   local f; for f in $STATE_FILES; do
     if [[ -e $STATE_BACKUP/$f ]]; then cp -p "$STATE_BACKUP/$f" "$STATE_DIR/$f"
     elif [[ -e $STATE_DIR/$f ]]; then mv "$STATE_DIR/$f" "$STATE_BACKUP/$f.debug"; fi
@@ -80,12 +80,11 @@ trap 'exit 143' TERM
 pkill -f "Notchfly.app/Contents/MacOS"; sleep 2
 # Back up the preferences after the installed app quits (its last save is what comes back), then start from none.
 defaults export com.ruban.notchi "$BACKUP" && defaults delete com.ruban.notchi 2>/dev/null
-# Back up after the installed app quits, so its own last save is what comes back.
+# Back up after the installed app quits, so its own last save is what comes back. The live files stay in place: capture mode
+# never restores or saves sessions (AppDelegate.swift: restoreSessions and startPersisting are skipped when CaptureMode.isOn).
 STATE_DIR="$HOME/Library/Application Support/Notchi"; STATE_FILES=(sessions.json approvals.jsonl)
 STATE_BACKUP=$(mktemp -d -t notchfly-shots-state)
 for f in $STATE_FILES; do [[ -e $STATE_DIR/$f ]] && cp -p "$STATE_DIR/$f" "$STATE_BACKUP/$f"; done
-# Start from no saved sessions, so the library shows only the sample agents, not the user's own.
-[[ -e $STATE_DIR/sessions.json ]] && mv "$STATE_DIR/sessions.json" "$STATE_BACKUP/sessions.live.json"
 
 # want <theme> <surface>: true with no --only, or when "theme/surface" contains one of the words.
 want() {
