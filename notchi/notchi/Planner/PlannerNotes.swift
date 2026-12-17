@@ -33,7 +33,7 @@ final class PlannerNotes {
     /// Reminder ids for "→" lines, keyed by the line's text after the arrow; kept beside the notes, not in them.
     private(set) var taskLinks: [String: String]
 
-    private let fileURL: URL
+    let fileURL: URL
     private var hasUnsavedChanges = false
     /// Set when a file exists but can't be read. Saving then would replace it with what is in memory, so saves are skipped.
     private(set) var notesUnreadable = false

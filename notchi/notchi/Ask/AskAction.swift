@@ -111,7 +111,8 @@ nonisolated struct RewriteChip: Codable, Equatable, Sendable {
     }
 
     @MainActor static var fileURL: URL {
-        PlannerNotes.defaultFileURL.deletingLastPathComponent().appendingPathComponent("rewrite-actions.json")
+        // Capture mode keeps its chips beside the sample notes, never the owner's.
+        (CaptureMode.isOn ? PlannerNotes.shared.fileURL : PlannerNotes.defaultFileURL).deletingLastPathComponent().appendingPathComponent("rewrite-actions.json")
     }
 
     /// The chips file with `chip` added, keeping what is there. Nil when the existing file can't be read, so it is never overwritten.
