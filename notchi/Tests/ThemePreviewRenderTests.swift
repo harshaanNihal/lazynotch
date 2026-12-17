@@ -4,11 +4,14 @@ import XCTest
 @testable import notchi
 
 /// Offscreen visual check for theme packs. Runs only when `TEST_RUNNER_NOTCHFLY_THEME_PREVIEWS=<absolute dir>`
-/// is set (xcodebuild forwards it as `NOTCHFLY_THEME_PREVIEWS`); use `scripts/theme-previews.sh`.
+/// is set (xcodebuild forwards it as `NOTCHFLY_THEME_PREVIEWS`); use `scripts/theme-previews.sh`. Skipped otherwise.
 @MainActor
 final class ThemePreviewRenderTests: XCTestCase {
     func testRenderThemePreviews() throws {
-        guard let dir = ProcessInfo.processInfo.environment["NOTCHFLY_THEME_PREVIEWS"], !dir.isEmpty else { return }
+        guard let dir = ProcessInfo.processInfo.environment["NOTCHFLY_THEME_PREVIEWS"], !dir.isEmpty else {
+            print("ThemePreviewRenderTests: skipped, set NOTCHFLY_THEME_PREVIEWS (scripts/theme-previews.sh does)")
+            throw XCTSkip("NOTCHFLY_THEME_PREVIEWS is not set")
+        }
         let out = URL(fileURLWithPath: dir, isDirectory: true)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
@@ -22,8 +25,13 @@ final class ThemePreviewRenderTests: XCTestCase {
                 let name = pack.id + (ic ? "-ic" : "")
                 // The shared store has no Increase Contrast setter, so the real notch is only drawn in the normal sheet.
                 if !ic { ThemeStore.shared.apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides())) }
-                try render(Sheet(pack: pack, theme: theme, showsNotch: !ic), to: out.appendingPathComponent(name + ".png"))
+                try render(Sheet(pack: pack, theme: theme), to: out.appendingPathComponent(name + ".png"))
                 expected.append(name + ".png")
+                if !ic {
+                    // The strip draws the live store, so it gets its own file and never muddies the sheet.
+                    try render(ClosedNotchPreview().frame(width: 320).background(Color.black), to: out.appendingPathComponent(name + "-notch.png"))
+                    expected.append(name + "-notch.png")
+                }
             }
         }
         try render(AllCards(), to: out.appendingPathComponent("all-cards.png"))
@@ -59,7 +67,6 @@ final class ThemePreviewRenderTests: XCTestCase {
     private struct Sheet: View {
         let pack: ThemePack
         let theme: ResolvedTheme
-        let showsNotch: Bool
 
         var body: some View {
             let p = theme.palette
@@ -71,9 +78,28 @@ final class ThemePreviewRenderTests: XCTestCase {
                 Text(verbatim: pack.id).font(.system(size: 11, weight: .bold)).foregroundColor(p.inkPrimary)
                 ThemePackCard(name: pack.displayName, moments: pack.momentsLabel, theme: theme, isSelected: true)
                     .frame(width: 168)
-                if showsNotch {
-                    ClosedNotchPreview().frame(width: 320).background(Color.black)
+                // Wells carry the inks that sit on selected rows and chips; the band is always black.
+                HStack(spacing: 6) {
+                    ForEach(inks.prefix(5), id: \.0) { label, ink in
+                        Text(verbatim: String(label.prefix(2))).font(.system(size: 10, weight: .medium)).foregroundColor(ink)
+                            .padding(.horizontal, 6).padding(.vertical, 3).background(p.well)
+                    }
+                    Text(verbatim: "bubble").font(.system(size: 10)).foregroundColor(p.promptBubbleInk)
+                        .padding(.horizontal, 6).padding(.vertical, 3).background(p.promptBubbleFill)
                 }
+                HStack(spacing: 10) {
+                    ForEach([42, 95], id: \.self) { pct in
+                        Text(verbatim: "\(pct)%").font(.system(size: 10, weight: .semibold)).foregroundColor(p.usageColor(forPercentUsed: pct))
+                    }
+                    Text(verbatim: "chip").font(.system(size: 10)).foregroundColor(p.aliveInk)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(p.aliveInk.opacity(0.15)).clipShape(Capsule())
+                }
+                HStack(spacing: 8) {
+                    ForEach([("alive", p.bandAlive), ("slate", p.bandSlate), ("deep", p.bandSlateDeep), ("fault", p.bandFault)], id: \.0) { label, c in
+                        Text(verbatim: label).font(.system(size: 10)).foregroundColor(c)
+                    }
+                }
+                .padding(.horizontal, 6).padding(.vertical, 3).background(Color.black)
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(inks, id: \.0) { label, ink in
                         Text(verbatim: "\(label) \(String(format: "%.1f", ThemePalette.contrastRatio(ink, p.ground)))")
