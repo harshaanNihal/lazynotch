@@ -287,6 +287,8 @@ subset minimal-mono minimal-mono ""
 subset neo-mirai neo-mirai ""
 subset lab lab ""
 subset fern fern ""
+subset velvet velvet ""
+subset linen linen ""
 subset mix-1 neo-mirai '{"glow":"bright","fontDesign":"rounded"}'
 subset mix-2 daylight '{"avatar":"orb","corners":"square"}'
 subset mix-3 minimal-mono '{"accent":"lilac","motion":"calm"}'
@@ -310,7 +312,7 @@ with open(path, "w") as f:
     json.dump(data, f, indent=2, sort_keys=True)
     f.write("\n")
 
-order = ["night", "daylight", "minimal-mono", "neo-mirai", "lab", "fern", "mix-1", "mix-2", "mix-3"]
+order = ["night", "daylight", "minimal-mono", "neo-mirai", "lab", "fern", "velvet", "linen", "mix-1", "mix-2", "mix-3"]
 by_surface = {}
 for rel, meta in data.items():
     if os.path.exists(os.path.join(out, rel)):
