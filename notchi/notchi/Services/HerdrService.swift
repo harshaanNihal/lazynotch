@@ -63,6 +63,7 @@ final class HerdrService {
     static var isAvailable: Bool { executablePath != nil }
 
     private var pollTask: Task<Void, Never>?
+    let backoff = PollBackoff(base: 5, cap: 60)
 
     func focus(paneId: String) {
         Task.detached { _ = Self.run(["agent", "focus", paneId]) }
@@ -82,7 +83,7 @@ final class HerdrService {
                 let agents = await Task.detached { Self.run(["agent", "list"]).map(HerdrAgent.parseList) ?? [] }.value
                 // Observation notifies on every assignment, even an equal one.
                 if self?.unhookedAgents != agents { self?.unhookedAgents = agents }
-                try? await Task.sleep(for: .seconds(5))
+                await self?.backoff.sleep(foundSomething: self?.unhookedAgents.isEmpty == false)
             }
         }
     }
