@@ -318,6 +318,7 @@ struct PanelSettingsView: View {
             dotColor: TerminalColors.antigravityAccent,
             title: UsageDetailView.antigravityName,
             detail: nil,
+            capability: AgentProvider.antigravity.capabilities.capabilityLine,
             heartbeat: nil,
             badge: hookProviderStatus(antigravityFailed ? .failed : antigravityConnected ? .installed : .notInstalled),
             isOn: antigravityConnected,
@@ -340,6 +341,7 @@ struct PanelSettingsView: View {
             dotColor: provider.accentColor,
             title: provider.displayName,
             detail: nil,
+            capability: provider.capabilities.capabilityLine,
             heartbeat: HookHealthService.shared.lastEventAtByProvider[provider],
             badge: provider == .codex && status == .installed ? codexSetupBadge() : hookProviderStatus(status),
             isOn: hooksEnabled[provider] ?? false,
@@ -363,6 +365,7 @@ struct PanelSettingsView: View {
             dotColor: account.color.color,
             title: AgentProvider.claude.displayName,
             detail: ClaudeAccountStore.shared.accounts.count > 1 ? account.name : nil,
+            capability: AgentProvider.claude.capabilities.capabilityLine,
             // ponytail: events carry no per-account signal here, so every Claude account's dot breathes together.
             heartbeat: HookHealthService.shared.lastEventAtByProvider[.claude],
             badge: hookProviderStatus(status),
@@ -378,6 +381,7 @@ struct PanelSettingsView: View {
         dotColor: Color,
         title: String,
         detail: String?,
+        capability: String,
         heartbeat: Date?,
         badge: SettingsStatusBadge,
         isOn: Bool,
@@ -390,16 +394,23 @@ struct PanelSettingsView: View {
                 HStack(spacing: 8) {
                     HeartbeatDot(color: dotColor, size: Self.providerDotSize * panelScale, beat: heartbeat)
 
-                    HStack(spacing: 4) {
-                        Text(title)
-                            .foregroundColor(TerminalColors.primaryText)
-                        if let detail {
-                            Text(detail)
-                                .foregroundColor(TerminalColors.secondaryText)
+                    VStack(alignment: .leading, spacing: 2 * panelScale) {
+                        HStack(spacing: 4) {
+                            Text(title)
+                                .foregroundColor(TerminalColors.primaryText)
+                            if let detail {
+                                Text(detail)
+                                    .foregroundColor(TerminalColors.secondaryText)
+                            }
                         }
+                        .panelFont(size: 11)
+                        .lineLimit(1)
+
+                        Text(capability)
+                            .panelFont(size: 10)
+                            .foregroundColor(TerminalColors.secondaryText)
+                            .lineLimit(1)
                     }
-                    .panelFont(size: 11)
-                    .lineLimit(1)
 
                     Spacer()
 
