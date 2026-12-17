@@ -571,7 +571,7 @@ struct NotchContentView: View {
         .onChange(of: ringIsVisible) { _, _ in
             panelManager.refreshIdleMode()
         }
-        .environment(\.isAnimationPaused, animationVisibility.isPaused)
+        .environment(\.isAnimationPaused, animationVisibility.isPaused || isHiddenForFullscreen)
     }
 
     @ViewBuilder
