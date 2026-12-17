@@ -21,6 +21,8 @@ nonisolated struct PersistedSession: Codable, Equatable, Sendable {
     var terminal: [String: String]?
     var claudeConfigDir: String?
     var permissionMode: String?
+    /// A finished turn the user hasn't seen yet; absent in files written before it existed, which read as seen.
+    var unseen: UnseenFinish?
 
     var sessionKey: ProviderSessionKey { ProviderSessionKey(provider: provider, rawSessionId: sessionId) }
 }
@@ -51,7 +53,8 @@ extension PersistedSession {
             herdrPaneId: runtime.herdrPaneId,
             terminal: runtime.terminal,
             claudeConfigDir: runtime.claudeConfigDir,
-            permissionMode: session.permissionMode
+            permissionMode: session.permissionMode,
+            unseen: session.unseen
         )
     }
 }

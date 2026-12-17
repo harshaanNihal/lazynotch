@@ -85,6 +85,7 @@ final class SessionData: Identifiable {
     /// Local turn history that feeds the mascot's emotion; no prompt text.
     var lastTurnEndedAt: Date? { lifecycle.lastTurnEndedAt }
     var lastTurnWasClean: Bool { lifecycle.lastTurnWasClean }
+var unseen: UnseenFinish? { lifecycle.unseen }
     var cleanTurnStreak: Int { lifecycle.cleanTurnStreak }
     var lastActivity: Date { lifecycle.lastActivity }
     var recentEvents: [SessionEvent] { lifecycle.recentEvents }
@@ -335,7 +336,7 @@ final class SessionData: Identifiable {
     }
 
     func hasSlept(for duration: TimeInterval, now: Date) -> Bool {
-        task == .sleeping && now.timeIntervalSince(lastActivity) >= duration
+        (task == .sleeping || unseen != nil) && now.timeIntervalSince(lastActivity) >= duration
     }
 }
 

@@ -21,6 +21,11 @@ struct SessionRuntime: Equatable {
     var transcriptPath: String?
 }
 
+/// How a finished turn ended, kept until the user has seen it (a "new" mark on the creature). Persisted as its raw value.
+enum UnseenFinish: String, Codable, Equatable, Sendable {
+    case finished, failed
+}
+
 /// Everything a transition reads or writes. A value: the reducer returns a new one.
 /// The old SessionData mutators live here as `mutating` funcs with an explicit `now:`.
 struct SessionLifecycle {
@@ -32,6 +37,9 @@ struct SessionLifecycle {
     var turnStartedAt: Date?
     var lastTurnEndedAt: Date?
     var lastTurnWasClean = false
+    /// Set when an interactive turn ends while the user is elsewhere; cleared by anything that counts as seeing it
+    /// (see `SessionReducer`). While set the creature stays awake. Changes rarely, so it is safe to persist.
+    var unseen: UnseenFinish?
     var cleanTurnStreak = 0
     var lastActivity: Date
     var recentEvents: [SessionEvent] = []
@@ -103,7 +111,7 @@ struct SessionLifecycle {
     }
 
     mutating func updateProcessingState(isProcessing newValue: Bool, now: Date) {
-        if newValue, !isProcessing { turnStartedAt = now }
+        if newValue, !isProcessing { turnStartedAt = now; unseen = nil }
         if !newValue, isProcessing { finishTurn(now: now) }
         isProcessing = newValue
         lastActivity = now
@@ -302,6 +310,7 @@ struct SessionLifecycle {
 
     /// What ending or dismissing a session leaves behind. The sleep timer is the runner's to cancel.
     mutating func end() {
+        unseen = nil
         isProcessing = false
         plan = PlanTracker()
         clearRunningHelpers()

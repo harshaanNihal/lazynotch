@@ -62,6 +62,17 @@ final class SleepRetirementTests: XCTestCase {
         XCTAssertTrue(SessionStore.shared.session(for: session.sessionKey) === session)
     }
 
+    func testUnseenFinishedSessionIsRetiredCountingFromItsLastActivity() {
+        let session = makeSession(task: .idle)
+        session.seed { $0.unseen = .finished }
+
+        NotchiStateMachine.shared.retireLongSleepingSessions(now: session.lastActivity.addingTimeInterval(Self.justUnderFiveHours))
+        XCTAssertTrue(SessionStore.shared.session(for: session.sessionKey) === session)
+
+        NotchiStateMachine.shared.retireLongSleepingSessions(now: session.lastActivity.addingTimeInterval(Self.fiveHours))
+        XCTAssertNil(SessionStore.shared.session(for: session.sessionKey))
+    }
+
     func testLongSleepingSessionStaysWhenRetirementIsSetToNever() {
         NotchiStateMachine.shared.dependencies.sleepRetirementAge = { nil }
         let session = makeSession(task: .sleeping)
@@ -107,7 +118,8 @@ final class SleepRetirementTests: XCTestCase {
 
     private func makeSession(task: NotchiTask) -> SessionData {
         let session = SessionStore.shared.process(makeEvent(rawSessionId: "retire-\(UUID().uuidString)"))
-        session.seed { $0.updateTask(task, now: Date()) }
+        // The Stop event above leaves an unseen mark unless a terminal happens to be in front; these tests pick their own.
+        session.seed { $0.updateTask(task, now: Date()); $0.unseen = nil }
         return session
     }
 
