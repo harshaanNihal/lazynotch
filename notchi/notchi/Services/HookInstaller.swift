@@ -296,6 +296,7 @@ struct HookInstaller {
     }
 
     nonisolated static func uninstall() {
+        if CaptureMode.isOn { return }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
         let claudeConfig = ClaudeConfigDirectoryResolver.resolve()
 
         removeSharedScript()

@@ -145,7 +145,8 @@ final class ClaudeAccountStore {
     #if DEBUG
     /// Capture mode: `~/.claude` and `~/.claude-work` as sample profiles. Nothing is scanned, saved, or handed to usage or cost.
     private func applyCaptureSample() {
-        let directories = [".claude", ".claude-work"].map { home.appendingPathComponent($0, isDirectory: true) }
+        let sampleHome = URL(fileURLWithPath: "/Users/sample", isDirectory: true)  // never the real home: the MCP command shows these paths
+        let directories = [".claude", ".claude-work"].map { sampleHome.appendingPathComponent($0, isDirectory: true) }
         accounts = zip(directories, ClaudeAccountColor.allCases).enumerated().map { index, pair in
             ClaudeAccount(
                 key: Self.key(for: pair.0), directory: pair.0, isDefault: index == 0,

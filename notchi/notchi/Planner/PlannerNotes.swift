@@ -7,7 +7,15 @@ private let logger = Logger(subsystem: "com.ruban.notchi", category: "PlannerNot
 @MainActor
 @Observable
 final class PlannerNotes {
-    static let shared = PlannerNotes()
+    static let shared = make(captureMode: CaptureMode.isOn)
+
+    /// Capture mode never opens the owner's notes: it gets a fresh temporary file holding neutral sample text.
+    static func make(captureMode: Bool, sampleDirectory: URL = FileManager.default.temporaryDirectory) -> PlannerNotes {
+        guard captureMode else { return PlannerNotes() }
+        let notes = PlannerNotes(fileURL: sampleDirectory.appendingPathComponent("notchfly-capture-\(UUID().uuidString)/planner-notes.md"))
+        notes.text = "Plan the week\nReview the draft\n→ Send the weekly update"
+        return notes
+    }
 
     static let saveDelay: Duration = .milliseconds(500)
 
