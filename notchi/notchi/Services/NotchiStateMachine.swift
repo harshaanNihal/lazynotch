@@ -95,6 +95,7 @@ final class NotchiStateMachine {
 
     func handleEvent(_ observation: AgentObservation) {
         onObservation?(observation)
+        PollBackoff.resetAll()
         startSleepRetirementTimerIfNeeded()
 
         let sessionKey = observation.sessionKey
