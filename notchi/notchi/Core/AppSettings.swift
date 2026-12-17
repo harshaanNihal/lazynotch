@@ -261,6 +261,7 @@ struct AppSettings {
             showNowPlayingInNotchKey: true,
             showFocusInNotchKey: true,
             holdSoundsDuringFocusKey: true,
+            quietWatchMinutesKey: QuietWatchDelay.five.rawValue,
         ])
     }
 

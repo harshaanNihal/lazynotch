@@ -55,7 +55,7 @@ struct EarReadoutOverlay: View {
         let palette = ThemeStore.shared.resolved.palette
         switch status {
         case .needsYou: return palette.bandNeedsYou
-        case .done: return palette.bandInkSecondary
+        case .done, .quiet: return palette.bandInkSecondary
         case .failed: return palette.bandFault
         }
     }

@@ -88,6 +88,8 @@ final class SessionData: Identifiable {
     var cleanTurnStreak: Int { lifecycle.cleanTurnStreak }
     var lastActivity: Date { lifecycle.lastActivity }
     var recentEvents: [SessionEvent] { lifecycle.recentEvents }
+    /// The tool the agent has started and not yet finished, if any.
+    var runningToolName: String? { lifecycle.recentEvents.last { $0.status == .running }?.tool }
     var recentAssistantMessages: [AssistantMessage] { lifecycle.recentAssistantMessages }
     var recentAnswers: [SessionAnswer] { lifecycle.recentAnswers }
     var lastUserPrompt: String? { lifecycle.lastUserPrompt }
