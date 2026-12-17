@@ -15,6 +15,45 @@ final class UninstallerTests: XCTestCase {
         )
     }
 
+    func testCaptureModeRunsNoUninstallStepAndReportsSkipped() {
+        var events: [String] = []
+        let dir = URL(fileURLWithPath: "/tmp/uninstaller-capture/.claude", isDirectory: true)
+        let account = makeAccount(key: ClaudeAccountStore.key(for: dir), directory: dir, isDefault: true)
+        let home = URL(fileURLWithPath: "/tmp/uninstaller-capture-home", isDirectory: true)
+        let dependencies = Uninstaller.Dependencies(
+            refreshClaudeAccounts: { events.append("refresh"); return [account] },
+            excludedAccountKeys: { [] },
+            isClaudeHookInstalled: { _ in true },
+            removeClaudeHooks: { _ in events.append("claude") },
+            sharedHookScriptURL: { home },
+            fileExists: { _ in true },
+            removeFile: { _ in events.append("file") },
+            setClaudeHooksDisabled: { events.append("claudeHooksDisabled") },
+            isCodexInstalled: { true },
+            uninstallCodex: { events.append("codex") },
+            isDevinInstalled: { true },
+            uninstallDevin: { events.append("devin") },
+            isAntigravityConnected: { true },
+            disconnectAntigravity: { events.append("antigravity") },
+            stopServices: { events.append("stopServices") },
+            deleteKeychainItem: { _, _ in events.append("keychain"); return true },
+            applicationSupportDirectory: { home },
+            cachesDirectory: { home },
+            homeDirectory: { home },
+            deleteDirectory: { _ in events.append("dir") },
+            bundleIdentifier: { "com.ruban.notchi" },
+            removeUserDefaultsDomain: { _ in events.append("defaults") }
+        )
+        let uninstaller = Uninstaller(dependencies: dependencies, captureMode: true)
+
+        for report in [uninstaller.uninstall(), uninstaller.removeAllHooks()] {
+            XCTAssertTrue(report.skippedInCaptureMode)
+            XCTAssertTrue(report.removedItems.isEmpty)
+            XCTAssertTrue(report.errors.isEmpty)
+        }
+        XCTAssertEqual(events, [])
+    }
+
     func testUninstallRunsStepsInOrderAndNeverDeletesClaudeCodeCredentials() {
         var events: [String] = []
         let workDir = URL(fileURLWithPath: "/tmp/uninstaller-test/.claude-work", isDirectory: true)
