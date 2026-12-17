@@ -11,7 +11,7 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     let glow: GlowStyle
     let colorScheme: ColorScheme?
 
-    static let allPacks: [ThemePack] = [.night, .daylight, .minimalMono, .neoMirai, .lab, .fern, .velvet]
+    static let allPacks: [ThemePack] = [.night, .daylight, .minimalMono, .neoMirai, .lab, .fern, .velvet, .linen]
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
@@ -27,6 +27,7 @@ struct ThemePack: Identifiable, Equatable, Sendable {
         case "lab", "research-lab": .lab
         case "fern", "garden", "paperman": .fern
         case "velvet": .velvet
+        case "linen": .linen
         default: nil
         }
     }

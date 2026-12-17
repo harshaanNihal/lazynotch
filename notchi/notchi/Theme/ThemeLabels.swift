@@ -76,7 +76,7 @@ extension ThemePack {
         case "neo-mirai": String(localized: "Gold")
         case "lab": String(localized: "Sky")
         case "fern": String(localized: "Sage")
-        case "velvet": String(localized: "Orchid")
+        case "velvet", "linen": String(localized: "Orchid")
         default: String(localized: "Lime")
         }
     }
@@ -90,6 +90,7 @@ extension ThemePack {
         case "lab": String(localized: "Split-flap · scan line")
         case "fern": String(localized: "Leaf light · raked arcs")
         case "velvet": String(localized: "Relit · slow reveal")
+        case "linen": String(localized: "Leaf light · linen grain")
         default: String(localized: "No signature moments")
         }
     }
