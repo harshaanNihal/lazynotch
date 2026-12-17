@@ -75,7 +75,7 @@ GPL-3.0-only. See [LICENSE](LICENSE).
 
 ## Signals from your own scripts
 
-Any local script can put a short message in the notch through Notchfly's socket (it lives in a folder only your user can read):
+With **Agent tools** on (Settings), any local script can put a short message in the notch through Notchfly's socket (it lives in a folder only your user can read). With it off, signals are refused:
 
 ```sh
 printf '{"signal":{"title":"Build finished","url":"http://localhost:3000","level":"info"}}' \
