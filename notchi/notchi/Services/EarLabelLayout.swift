@@ -51,7 +51,7 @@ extension EarLayout {
     /// outside the count, while the percentage sits on the ring's own side of the notch.
     @MainActor
     static func labelGrowth(
-        count: Int?, percent: Int?, dotsReach: CGFloat = 0, sideWidth: CGFloat, closedTop: CGFloat, closedBottom: CGFloat,
+        count: Int?, percentText: String?, dotsReach: CGFloat = 0, sideWidth: CGFloat, closedTop: CGFloat, closedBottom: CGFloat,
         spriteOffset: CGFloat, ringOffset: CGFloat, ringHalf: CGFloat
     ) -> CGFloat {
         var growth: CGFloat = 0
@@ -60,9 +60,9 @@ extension EarLayout {
             let dots = max(0, dotsReach - 7.5)
             growth = max(growth, (count.map(countShift) ?? 0) + dots + labelEdgeInset - room)
         }
-        if let percent {
+        if let percentText {
             let room = outerRoom(sideWidth: sideWidth, closedTop: closedTop, closedBottom: closedBottom, iconOffset: ringOffset, iconHalf: ringHalf)
-            growth = max(growth, labelGap + labelWidth(percentText(percent), size: percentSize) + labelEdgeInset - room)
+            growth = max(growth, labelGap + labelWidth(percentText, size: percentSize) + labelEdgeInset - room)
         }
         return min(maxLabelGrowth, max(0, ceil(growth)))
     }

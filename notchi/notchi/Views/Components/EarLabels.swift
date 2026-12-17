@@ -17,10 +17,11 @@ struct EarCountLabel: View {
 }
 
 struct EarPercentLabel: View {
-    let percentage: Int
+    /// The percentage, or the minutes left when the ring shows a run-out (`CollapsedRingLabel`).
+    let text: String
 
     var body: some View {
-        Text(verbatim: EarLayout.percentText(percentage))
+        Text(verbatim: text)
             .panelFont(size: EarLayout.percentSize, weight: .semibold) { $0.monospacedDigit() }
             .foregroundStyle(ThemeStore.shared.resolved.palette.bandInk)
             .fixedSize()
