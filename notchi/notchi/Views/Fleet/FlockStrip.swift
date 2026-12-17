@@ -507,6 +507,12 @@ struct FlockStrip: View {
                     mascotSlot: member.mascotSlot, emotion: member.emotion, compacting: member.compacting
                 )
                     .scaleEffect(petScale, anchor: .bottom)
+                    .overlay(alignment: .topTrailing) {
+                        if let unseen = member.unseen {
+                            UnseenMark(finish: unseen, color: unseen == .failed ? TerminalColors.red : NightPalette.slate)
+                                .padding(.top, 2 * panelScale)
+                        }
+                    }
                     // The sunrise replaces the pop's scale: the disc is already full size behind the baseline.
                     .transaction { if sunrising { $0.animation = nil } }
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
@@ -673,6 +679,7 @@ struct FlockStrip: View {
             member.title,
             mood.label,
             member.caption ?? duration,
+            member.unseen.map(UnseenMark.accessibilityLabel),
             member.helperCount > 0 ? helperAccessibilityLabel(count: member.helperCount, bundle: bundle) : nil,
             member.isUnhooked ? String(localized: "no hooks", bundle: bundle) : nil,
             member.plan.map { String(localized: "step \(min($0.completed + 1, $0.total)) of \($0.total)", bundle: bundle) },

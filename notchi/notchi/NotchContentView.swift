@@ -15,11 +15,13 @@ struct NotchContentView: View {
         var waitingSince: Date? = nil
         var provider: AgentProvider? = nil
         var emotion: MascotEmotion.Kind = .neutral
+        /// A finished turn nobody has seen yet: the creature carries the small mark.
+        var unseen: UnseenFinish? = nil
 
         init(
             state: NotchiState, isProcessing: Bool = false, label: String? = nil, labelNumber: Int? = nil,
             sessionId: String? = nil, waitingSince: Date? = nil,
-            provider: AgentProvider? = nil, emotion: MascotEmotion.Kind = .neutral
+            provider: AgentProvider? = nil, emotion: MascotEmotion.Kind = .neutral, unseen: UnseenFinish? = nil
         ) {
             self.state = state
             self.isProcessing = isProcessing
@@ -29,6 +31,7 @@ struct NotchContentView: View {
             self.waitingSince = waitingSince
             self.provider = provider
             self.emotion = emotion
+            self.unseen = unseen
         }
     }
 

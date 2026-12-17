@@ -12,7 +12,7 @@ enum ToolStatusGlyph: Equatable {
     }
 }
 
-private struct TickShape: Shape {
+struct TickShape: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
         p.move(to: CGPoint(x: r.minX + r.width * 0.12, y: r.minY + r.height * 0.55))
