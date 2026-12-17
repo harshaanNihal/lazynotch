@@ -18,6 +18,11 @@ struct ThemeCustomizeSection: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if !store.overrides.isEmpty {
+                    if !ThemeMixStore.shared.contains(pack: pack, overrides: store.overrides) {
+                        PanelTextAction(title: "Save as theme", role: .quiet, size: .small) {
+                            ThemeMixStore.shared.save(pack: pack, overrides: store.overrides)
+                        }
+                    }
                     PanelTextAction(title: "Reset to \(pack.displayName) defaults", role: .quiet, size: .small) {
                         store.overrides = ThemeOverrides()
                     }
