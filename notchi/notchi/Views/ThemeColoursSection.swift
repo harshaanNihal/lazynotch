@@ -29,7 +29,7 @@ extension ThemeColourRole {
         switch self {
         case .resting, .asleep: quiet = ["#7e84a5", "#5a6481"]
         case .alive, .needsYou, .failed: quiet = []
-        default: quiet = [p.inkDim, p.slateDeep, p.inkSecondary].map(\.hexString)
+        default: quiet = [p.inkDim, p.slateDeep, p.inkSecondary, p.inkDimText].map(\.hexString)
         }
         for hex in quiet where out.count < 3 {
             if seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack) {

@@ -20,6 +20,14 @@ struct ThemesSettingsView: View {
         return ids[start..<min(start + 2, ids.count)].compactMap { heights[$0] }.max() ?? 0
     }
 
+    /// What VoiceOver adds after a card's name: which mode it serves in a followed pair, and whether it is customized.
+    private static func cardValue(modeNote: LocalizedStringKey?, customized: Bool) -> Text {
+        var parts: [Text] = []
+        if let modeNote { parts.append(Text(modeNote)) }
+        if customized { parts.append(Text("Customized")) }
+        return parts.enumerated().reduce(Text(verbatim: "")) { $0 + ($1.offset > 0 ? Text(verbatim: ", ") : Text(verbatim: "")) + $1.element }
+    }
+
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
     var body: some View {
@@ -135,6 +143,7 @@ struct ThemesSettingsView: View {
                     }
                     .buttonStyle(PressableButtonStyle())
                     .accessibilityLabel(pack.displayName)
+                    .accessibilityValue(Self.cardValue(modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: store.currentPack.id == pack.id && !store.overrides.isEmpty))
                     .accessibilityAddTraits(store.currentPack.id == pack.id && activeMix(store) == nil ? .isSelected : [])
                 }
                 ForEach(Array(mixStore.mixes.enumerated()), id: \.element.id) { offset, mix in
