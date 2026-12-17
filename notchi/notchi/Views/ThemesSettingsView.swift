@@ -132,7 +132,7 @@ private struct ThemeMiniPreview: View {
 
 /// A live mini preview drawn only from the theme it is given, never from `ThemeStore.shared`
 /// (only the Still motion style and Reduce Motion are read from the live theme, since they apply to every card).
-private struct ThemePackCard: View {
+struct ThemePackCard: View {
     let name: String
     let moments: String
     let theme: ResolvedTheme
