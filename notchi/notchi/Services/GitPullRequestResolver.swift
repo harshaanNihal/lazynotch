@@ -3,7 +3,12 @@ import Foundation
 nonisolated struct GitPullRequest: Equatable, Sendable {
     let number: Int
     let url: String
+    var checks: PullRequestChecks = .none
+    var review: PullRequestReview = .none
 }
+
+nonisolated enum PullRequestChecks: Equatable, Sendable { case passing, failing, pending, none }
+nonisolated enum PullRequestReview: Equatable, Sendable { case approved, changesRequested, reviewRequired, none }
 
 nonisolated enum GitPullRequestLookup: Equatable, Sendable {
     case resolved(GitPullRequest?)
@@ -196,7 +201,27 @@ nonisolated final class GitPullRequestResolver: @unchecked Sendable {
               let number = object["number"] as? Int,
               let url = object["url"] as? String,
               !url.isEmpty else { return nil }
-        return GitPullRequest(number: number, url: url)
+        return GitPullRequest(
+            number: number,
+            url: url,
+            checks: checks(fromRollup: object["statusCheckRollup"]),
+            review: PullRequestReview(ghDecision: object["reviewDecision"] as? String)
+        )
+    }
+
+    /// Failing beats pending beats passing. CheckRun uses status/conclusion, StatusContext uses state.
+    static func checks(fromRollup rollup: Any?) -> PullRequestChecks {
+        guard let items = rollup as? [[String: Any]], !items.isEmpty else { return .none }
+        let failing: Set<String> = ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"]
+        let pending: Set<String> = ["IN_PROGRESS", "QUEUED", "PENDING", "EXPECTED", "WAITING", "REQUESTED"]
+        var sawPending = false
+        for item in items {
+            let values = ["conclusion", "state", "status"].compactMap { (item[$0] as? String)?.uppercased() }
+            if values.contains(where: failing.contains) { return .failing }
+            // A completed run's status is COMPLETED; its conclusion decides, so only an empty conclusion leaves it pending.
+            if values.contains(where: pending.contains) { sawPending = true }
+        }
+        return sawPending ? .pending : .passing
     }
 
     private static var ghExecutablePath: String? {
@@ -216,7 +241,7 @@ nonisolated final class GitPullRequestResolver: @unchecked Sendable {
         guard let gh = ghExecutablePath else { return .ghUnavailable }
         return ghOutput(for: runProcess(
             executable: gh,
-            arguments: ["pr", "view", "--json", "number,url,state"],
+            arguments: ["pr", "view", "--json", "number,url,state,statusCheckRollup,reviewDecision"],
             cwd: cwd,
             timeout: ghTimeout
         ))
@@ -295,5 +320,16 @@ private nonisolated final class LockedDataBuffer: @unchecked Sendable {
 
     func append(_ chunk: Data) {
         lock.withLock { buffer.append(chunk) }
+    }
+}
+
+extension PullRequestReview {
+    init(ghDecision: String?) {
+        switch ghDecision {
+        case "APPROVED": self = .approved
+        case "CHANGES_REQUESTED": self = .changesRequested
+        case "REVIEW_REQUIRED": self = .reviewRequired
+        default: self = .none
+        }
     }
 }
