@@ -8,8 +8,7 @@ extension ThemeColourRole {
     func presets(in pack: ThemePack) -> [String] {
         let p = pack.palette
         let own: [Color] = switch self {
-        case .alive, .resting, .asleep, .failed: [p.aliveFill, p.fault]
-        case .needsYou: []
+        case .alive, .needsYou, .resting, .asleep, .failed: []
         case .ground: [p.ground, p.well]
         case .well: [p.well, p.ground]
         case .textPrimary: [p.inkPrimary, p.inkSecondary]
@@ -20,37 +19,38 @@ extension ThemeColourRole {
         var seen: Set<String> = [color(in: p).hexString]
         var out: [String] = []
         for hex in own.map(\.hexString) + sharedPresets(isLight: pack.colorScheme == .light)
-        where seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack) {
+        where seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack)
+            && !clashesWithStatus(hex, in: pack) {
             out.append(hex)
         }
-        // A row the filter thinned below three is topped up from the pack's own quiet tones, filtered the same way.
-        let quiet = [p.inkDim, p.slateDeep, p.inkSecondary]
-        for tone in (isStatus ? quiet : quiet + [p.inkPrimary, p.inkDimText]) where out.count < 3 {
-            let hex = tone.hexString
+        // A row the filter thinned below three is topped up from quiet tones, filtered the same way. Resting and Asleep
+        // take two quiet tints; Alive and Failed need none.
+        let quiet: [String]
+        switch self {
+        case .resting, .asleep: quiet = ["#7e84a5", "#5a6481"]
+        case .alive, .needsYou, .failed: quiet = []
+        default: quiet = [p.inkDim, p.slateDeep, p.inkSecondary].map(\.hexString)
+        }
+        for hex in quiet where out.count < 3 {
             if seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack) {
                 out.append(hex)
             }
         }
-        // A status row the filter emptied (every pastel sits too close to a light alive fill) gets slightly darker steps of the
-        // pack's own fault and alive colours, which keep their hue and still pass the same checks.
-        if out.isEmpty, isStatus {
-            let black = Color(red: 0, green: 0, blue: 0)
-            for (tone, _) in darkerBase(p) {
-                for t in Self.darkerSteps {
-                    let hex = ThemePalette.mix(tone, black, t).hexString
-                    if seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack) {
-                        out.append(hex)
-                    }
-                }
-            }
+        // Velvet's Failed row is the one the filter empties (every pastel sits too close to its light alive fill):
+        // it gets one real red.
+        if out.isEmpty, self == .failed {
+            let red = Self.fallbackRed
+            if seen.insert(red).inserted && !warns(red, in: pack) { out.append(red) }
         }
         return Array(out.prefix(9))
     }
 
-    private static let darkerSteps = [0.04, 0.08, 0.12]
+    private static let fallbackRed = ThemePack.night.palette.fault.hexString
 
-    private func darkerBase(_ p: ThemePalette) -> [(Color, String)] {
-        [(p.fault, String(localized: "failed")), (p.aliveFill, String(localized: "alive"))]
+    /// Resting and Asleep never offer a colour that reads as the pack's failed or alive colour, so Fault Red stays Failed's.
+    private func clashesWithStatus(_ hex: String, in pack: ThemePack) -> Bool {
+        guard self == .resting || self == .asleep, let c = Color(hex: hex) else { return false }
+        return ThemePalette.huesClash(c, pack.palette.fault) || ThemePalette.huesClash(c, pack.palette.aliveFill)
     }
 
     private func warns(_ hex: String, in pack: ThemePack) -> Bool {
@@ -86,10 +86,7 @@ extension ThemeColourRole {
             (p.inkDim, String(localized: "resting")), (p.slateDeep, String(localized: "asleep")), (p.promptBubbleFill, String(localized: "prompt bubble")),
         ]
         if let match = ownRoles.first(where: { $0.0.hexString == hex.lowercased() }) { return "\(pack.displayName) \(match.1)" }
-        let black = Color(red: 0, green: 0, blue: 0)
-        for (tone, name) in darkerBase(p) where Self.darkerSteps.contains(where: { ThemePalette.mix(tone, black, $0).hexString == hex.lowercased() }) {
-            return "\(pack.displayName) \(name), \(String(localized: "darker"))"
-        }
+        if hex.lowercased() == Self.fallbackRed { return String(localized: "Red") }
         return hex
     }
 

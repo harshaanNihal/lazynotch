@@ -54,6 +54,27 @@ final class ThemeContractTests: XCTestCase {
         }
     }
 
+    /// Resting and Asleep never offer the pack's fault or alive look, and no status row is empty (Velvet's Failed gets one red).
+    func testRestingAndAsleepRowsAvoidFaultAndAlive() {
+        for pack in ThemePack.allPacks {
+            let p = pack.palette
+            for role in [ThemeColourRole.resting, .asleep] {
+                let row = role.presets(in: pack)
+                XCTAssertFalse(row.isEmpty, "\(pack.id) \(role.rawValue) row is empty")
+                for hex in row {
+                    let c = Color(hex: hex)!
+                    XCTAssertFalse(ThemePalette.huesClash(c, p.fault), "\(pack.id) \(role.rawValue) offers red-ish \(hex)")
+                    XCTAssertFalse(ThemePalette.huesClash(c, p.aliveFill), "\(pack.id) \(role.rawValue) offers alive-ish \(hex)")
+                }
+            }
+            for role in [ThemeColourRole.alive, .failed] {
+                XCTAssertFalse(role.presets(in: pack).isEmpty, "\(pack.id) \(role.rawValue) row is empty")
+            }
+        }
+        XCTAssertEqual(ThemeColourRole.failed.presets(in: .velvet), [ThemePack.night.palette.fault.hexString])
+        XCTAssertEqual(ThemeColourRole.failed.presetName(ThemePack.night.palette.fault.hexString, in: .velvet), "Red")
+    }
+
     func testNoCuratedPresetWarnWithoutAnAccent() {
         for pack in ThemePack.allPacks {
             for role in ThemeColourRole.editable {
