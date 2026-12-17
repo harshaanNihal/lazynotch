@@ -59,7 +59,7 @@ struct HookHealthRow: View {
     private func reasonText(now: Date) -> String {
         switch item.state {
         case .healthy:
-            if let lastEventAt = item.lastEventAt {
+            if let lastEventAt = HookHealthService.shared.lastEventAtByProvider[item.provider] {
                 let relative = RelativeDateTimeFormatter.hookHealth.localizedString(for: lastEventAt, relativeTo: now)
                 return String(localized: "Last event \(relative)")
             }

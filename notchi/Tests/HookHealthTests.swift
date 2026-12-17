@@ -217,3 +217,38 @@ final class HookHealthTests: XCTestCase {
         XCTAssertTrue(FleetEmptyState.brokenSubtitle(for: [codex, devin])?.hasSuffix("(+1 more)") == true)
     }
 }
+
+@MainActor
+final class HookHealthNoteEventTests: XCTestCase {
+    private func item(_ state: HookHealthState) -> HookHealthItem {
+        HookHealthItem(id: "codex", provider: .codex, state: state)
+    }
+
+    func testHealthyProviderEventsNeverRefresh() {
+        let service = HookHealthService()
+        var refreshes = 0
+        service.refreshOverride = { refreshes += 1 }
+        service.setStatusesForTesting([item(.healthy)])
+        let t = Date(timeIntervalSince1970: 1_000)
+        for i in 0..<100 { service.noteEvent(from: .codex, at: t.addingTimeInterval(Double(i))) }
+        XCTAssertEqual(refreshes, 0)
+        XCTAssertEqual(service.lastEventAtByProvider[.codex], t.addingTimeInterval(99), "last event still advances")
+    }
+
+    func testBrokenProviderEventRefreshesSoItCanRecover() {
+        let service = HookHealthService()
+        var refreshes = 0
+        service.refreshOverride = { refreshes += 1 }
+        service.setStatusesForTesting([item(.broken("x"))])
+        service.noteEvent(from: .codex)
+        service.noteEvent(from: .devin)
+        XCTAssertEqual(refreshes, 1, "only the broken provider's event refreshes")
+    }
+
+    func testDiagnosticsUseLatestEventTime() {
+        let service = HookHealthService()
+        service.setStatusesForTesting([item(.healthy)])
+        service.noteEvent(from: .codex, at: Date(timeIntervalSince1970: 0))
+        XCTAssertFalse(service.diagnosticsReport().contains("last event: never"))
+    }
+}
