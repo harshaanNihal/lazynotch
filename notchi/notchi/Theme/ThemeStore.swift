@@ -45,12 +45,56 @@ final class ThemeStore {
         set { selection.packId = newValue }
     }
 
+    /// The overrides of the pack that is shown: the pick's, or the twin's own slot while "Match system appearance" shows the twin.
     var overrides: ThemeOverrides {
-        get { selection.overrides }
-        set { selection.overrides = newValue.normalized(for: currentPack) }
+        get { showsTwin ? twinOverrides : selection.overrides }
+        set {
+            if showsTwin {
+                twinSlot = newValue.normalized(for: currentPack)
+            } else {
+                selection.overrides = newValue.normalized(for: currentPack)
+            }
+        }
     }
 
-    func apply(_ selection: ThemeSelection) { self.selection = selection }
+    func apply(_ selection: ThemeSelection) {
+        isApplying = true
+        twinSlot = nil
+        self.selection = selection
+        isApplying = false
+        recompute()
+    }
+    private var isApplying = false
+
+    /// Whether the shown pack follows the system's light/dark appearance.
+    private(set) var followsSystem: Bool
+    private(set) var systemIsDark: Bool
+    /// The twin's own overrides; nil until the twin is first edited, when it reads as a seed from the pick.
+    private var twinSlot: ThemeOverrides? {
+        didSet {
+            if persists, twinSlot != oldValue { defaults.setEncoded(twinSlot, forKey: AppSettings.themeTwinOverridesKey) }
+            recompute()
+        }
+    }
+    /// False while `NOTCHDECK_THEME` pins the pack.
+    private var canFollow: Bool { persists }
+
+    func setFollowsSystem(_ on: Bool) {
+        guard canFollow, on != followsSystem else { return }
+        followsSystem = on
+        defaults.set(on, forKey: AppSettings.themeFollowsSystemKey)
+        recompute()
+    }
+
+    func systemAppearanceChanged(isDark: Bool) {
+        guard isDark != systemIsDark else { return }
+        systemIsDark = isDark
+        recompute()
+    }
+
+    static var currentSystemIsDark: Bool {
+        UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
+    }
 
     /// Mirrors System Settings > Accessibility > Display > Increase contrast.
     private(set) var increaseContrast: Bool
@@ -60,10 +104,12 @@ final class ThemeStore {
     init(
         defaults: UserDefaults = .standard,
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        increaseContrast: Bool = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        increaseContrast: Bool = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
+        systemIsDark: Bool = ThemeStore.currentSystemIsDark
     ) {
         self.defaults = defaults
         self.increaseContrast = increaseContrast
+        self.systemIsDark = systemIsDark
         let storedPackId = defaults.decoded(String.self, forKey: AppSettings.themePackIdKey)
             ?? defaults.string(forKey: AppSettings.themePackIdKey)
             ?? ThemePack.night.id
@@ -93,8 +139,21 @@ final class ThemeStore {
         #endif
 
         self.selection = ThemeSelection(packId: effectivePackId, overrides: effectiveOverrides)
-        let pack = ThemePack.pack(id: effectivePackId) ?? .night
-        self.resolved = ResolvedTheme.resolve(pack: pack, overrides: effectiveOverrides, increaseContrast: increaseContrast)
+        self.followsSystem = persists && defaults.bool(forKey: AppSettings.themeFollowsSystemKey)
+        self.twinSlot = persists ? defaults.decoded(ThemeOverrides.self, forKey: AppSettings.themeTwinOverridesKey) : nil
+        self.resolved = .resolve(pack: .night, overrides: ThemeOverrides(), increaseContrast: increaseContrast)
+        recompute()
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main
+        ) { [weak self] _ in
+            // The defaults value can lag the notification; the app's effective appearance is already updated.
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let isDark = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                    self?.systemAppearanceChanged(isDark: isDark)
+                }
+            }
+        }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -114,12 +173,35 @@ final class ThemeStore {
     }
 
     private func recompute() {
+        // The twin is seeded once, the first time it shows, so a later edit of the pick never reaches it.
+        if !isApplying, twinSlot == nil, showsTwin { twinSlot = twinOverrides; return }
         resolved = ResolvedTheme.resolve(pack: currentPack, overrides: overrides, increaseContrast: increaseContrast)
     }
 }
 
 extension ThemeStore {
-    var currentPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
+    /// The pack the person picked; `currentPack` is the one shown, which differs only while following the system.
+    var pickedPack: ThemePack { ThemePack.pack(id: packId) ?? .night }
+
+    /// The pick's twin when following the system, a twin exists and the pick's lightness differs from the system's.
+    var showsTwin: Bool { shownTwin != nil }
+
+    private var shownTwin: ThemePack? {
+        guard followsSystem, let twin = ThemeTwins.twin(of: pickedPack),
+              ThemeTwins.isLight(pickedPack) == systemIsDark else { return nil }
+        return twin
+    }
+
+    var currentPack: ThemePack { shownTwin ?? pickedPack }
+
+    /// The twin's overrides: its own slot, or, until it is first edited, the pick's without colours.
+    var twinOverrides: ThemeOverrides {
+        guard let twin = shownTwin else { return selection.overrides }
+        if let twinSlot { return twinSlot }
+        var seed = selection.overrides
+        seed.colours = nil
+        return seed.normalized(for: twin)
+    }
 
     /// Switches pack. Font, Motion, Glow and Corners are about the person, so they stay; the Avatar, Accent and
     /// colour picks are tuned to one pack and reset. Returns whether any of those were cleared.

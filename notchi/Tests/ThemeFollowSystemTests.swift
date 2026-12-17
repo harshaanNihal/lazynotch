@@ -1,0 +1,112 @@
+import XCTest
+@testable import notchi
+
+@MainActor
+final class ThemeFollowSystemTests: XCTestCase {
+    private func makeStore(dark: Bool = true, env: [String: String] = [:]) -> (ThemeStore, UserDefaults) {
+        let suite = "notchdeck-tests-theme-follow-system"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return (ThemeStore(defaults: defaults, environment: env, increaseContrast: false, systemIsDark: dark), defaults)
+    }
+
+    func testTwinTableResolvesBothWaysWithOppositeLightness() {
+        for pair in ThemeTwins.pairs {
+            guard let dark = ThemePack.pack(id: pair.dark), let light = ThemePack.pack(id: pair.light) else { continue }
+            XCTAssertEqual(ThemeTwins.twin(of: dark)?.id, light.id)
+            XCTAssertEqual(ThemeTwins.twin(of: light)?.id, dark.id)
+            XCTAssertFalse(ThemeTwins.isLight(dark))
+            XCTAssertTrue(ThemeTwins.isLight(light))
+        }
+        XCTAssertEqual(ThemeTwins.twin(of: .night)?.id, ThemePack.daylight.id)
+    }
+
+    func testFlipShowsTwinAndKeepsThePick() {
+        let (store, _) = makeStore()
+        store.setFollowsSystem(true)
+        XCTAssertEqual(store.currentPack.id, ThemePack.night.id)
+        store.systemAppearanceChanged(isDark: false)
+        XCTAssertEqual(store.currentPack.id, ThemePack.daylight.id)
+        XCTAssertEqual(store.packId, ThemePack.night.id)
+        XCTAssertEqual(store.resolved.packId, ThemePack.daylight.id)
+        store.systemAppearanceChanged(isDark: true)
+        XCTAssertEqual(store.resolved.packId, ThemePack.night.id)
+    }
+
+    func testOffNeverFollows() {
+        let (store, _) = makeStore()
+        store.systemAppearanceChanged(isDark: false)
+        XCTAssertEqual(store.currentPack.id, ThemePack.night.id)
+    }
+
+    func testTwinIsSeededWithoutColoursAndRoundTripKeepsBothSides() {
+        let (store, _) = makeStore()
+        var picked = ThemeOverrides(fontDesign: .serif)
+        picked.setColour(.alive, "#ff00aa")
+        store.overrides = picked
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)
+        XCTAssertEqual(store.overrides.fontDesign, .serif)
+        XCTAssertNil(store.overrides.colours)
+
+        store.overrides.corners = .square
+        store.overrides.accent = .lilac
+        store.systemAppearanceChanged(isDark: true)
+        XCTAssertEqual(store.overrides, picked)
+        XCTAssertTrue(store.overrides.hasCustomAlive)
+
+        store.systemAppearanceChanged(isDark: false)
+        XCTAssertEqual(store.overrides.corners, .square)
+        XCTAssertEqual(store.overrides.accent, .lilac)
+    }
+
+    func testResetOnTwinStaysEmptyAndDoesNotReseed() {
+        let (store, _) = makeStore()
+        store.overrides = ThemeOverrides(fontDesign: .serif)
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)
+        store.overrides = ThemeOverrides()
+        XCTAssertTrue(store.overrides.isEmpty)
+    }
+
+    func testSelectDiscardsTwinSlot() {
+        let (store, _) = makeStore()
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)
+        store.overrides.accent = .lilac
+        store.select(.night)
+        store.systemAppearanceChanged(isDark: true)
+        store.systemAppearanceChanged(isDark: false)
+        XCTAssertNil(store.overrides.accent)
+    }
+
+    func testPackWithoutTwinStaysPut() {
+        let (store, _) = makeStore()
+        store.select(.lab)
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)
+        XCTAssertEqual(store.currentPack.id, ThemePack.lab.id)
+        XCTAssertFalse(store.showsTwin)
+    }
+
+    func testEnvironmentPinDoesNotFollow() {
+        let (store, _) = makeStore(env: ["NOTCHDECK_THEME": "night"])
+        store.setFollowsSystem(true)
+        store.systemAppearanceChanged(isDark: false)
+        #if DEBUG
+        XCTAssertFalse(store.followsSystem)
+        XCTAssertEqual(store.currentPack.id, ThemePack.night.id)
+        #endif
+    }
+
+    func testReloadKeepsToggleAndTwinSlot() {
+        let (store, defaults) = makeStore(dark: false)
+        store.setFollowsSystem(true)
+        store.overrides.corners = .square
+        let reloaded = ThemeStore(defaults: defaults, environment: [:], increaseContrast: false, systemIsDark: false)
+        XCTAssertTrue(reloaded.followsSystem)
+        XCTAssertEqual(reloaded.currentPack.id, ThemePack.daylight.id)
+        XCTAssertEqual(reloaded.overrides.corners, .square)
+        XCTAssertTrue(reloaded.selection.overrides.isEmpty)
+    }
+}

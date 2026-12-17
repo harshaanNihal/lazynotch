@@ -55,21 +55,42 @@ struct ThemesSettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    private func followToggle(_ store: ThemeStore) -> some View {
+        let pack = store.pickedPack
+        let hint: LocalizedStringKey
+        if let twin = ThemeTwins.twin(of: pack) {
+            let (dark, light) = ThemeTwins.isLight(pack) ? (twin, pack) : (pack, twin)
+            hint = "\(dark.displayName) in dark mode, \(light.displayName) in light mode."
+        } else {
+            let other = ThemeTwins.isLight(pack) ? String(localized: "dark") : String(localized: "light")
+            hint = "\(pack.displayName) has no \(other) twin, so it stays."
+        }
+        return SettingsToggleRow(
+            icon: "circle.lefthalf.filled", title: "Match system appearance", hint: hint, isOn: store.followsSystem,
+            action: { store.setFollowsSystem(!store.followsSystem) }
+        )
+    }
+
     private func gallery(_ store: ThemeStore) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            followToggle(store)
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(Array(ThemePack.allPacks.enumerated()), id: \.element.id) { index, pack in
+                    let isPair = store.followsSystem && (pack.id == store.packId || pack.id == ThemeTwins.twin(of: store.pickedPack)?.id)
                     Button {
+                        // While following, either card of the shown pair is already in play: nothing to pick.
+                        guard !isPair else { return }
                         let previous = store.selection
                         undo = store.select(pack) ? previous : nil
                     } label: {
-                        let isSelected = store.packId == pack.id
+                        let isSelected = store.currentPack.id == pack.id
                         ThemePackCard(
                             name: pack.displayName,
                             moments: pack.momentsLabel,
                             theme: .resolve(pack: pack, overrides: isSelected ? pending ?? store.overrides : ThemeOverrides()),
                             isSelected: isSelected,
                             isCustomized: isSelected && !store.overrides.isEmpty,
+                            modeNote: isPair && !isSelected ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
                             minBodyHeight: Self.rowBodyHeight(index: index, ids: ThemePack.allPacks.map(\.id), heights: cardBodyHeights),
                             onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
@@ -77,7 +98,7 @@ struct ThemesSettingsView: View {
                     }
                     .buttonStyle(PressableButtonStyle())
                     .accessibilityLabel(pack.displayName)
-                    .accessibilityAddTraits(store.packId == pack.id ? .isSelected : [])
+                    .accessibilityAddTraits(store.currentPack.id == pack.id ? .isSelected : [])
                 }
             }
 
@@ -138,6 +159,8 @@ private struct ThemePackCard: View {
     let theme: ResolvedTheme
     let isSelected: Bool
     var isCustomized = false
+    /// "In dark mode" / "In light mode" on the other card of the pair while following the system.
+    var modeNote: LocalizedStringKey? = nil
     /// The tallest text block among the gallery's cards, so a "Customized" line doesn't make one card taller.
     var minBodyHeight: CGFloat = 0
     var onBodyHeight: (CGFloat) -> Void = { _ in }
@@ -184,6 +207,11 @@ private struct ThemePackCard: View {
                         .font(theme.typography.font(size: 10 * fontScale))
                         .foregroundColor(palette.inkSecondary)
                         .lineLimit(1)
+                    if let modeNote {
+                        Text(modeNote)
+                            .font(theme.typography.font(size: 10 * fontScale))
+                            .foregroundColor(palette.inkSecondary)
+                    }
                     if isCustomized {
                         Text("Customized")
                             .font(theme.typography.font(size: 10 * fontScale))
