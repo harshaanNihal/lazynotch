@@ -229,10 +229,10 @@ struct CollapsedEarsRow: View {
     /// The percentage sits just outside the ring, where `EarLayout.labelGrowth` reserved room for it.
     @ViewBuilder
     private func ringPercentLabel(side: Side) -> some View {
-        if let percent = ring.percent, let content = ring.content {
-            let distance = UsageRingView.outerRadius(for: content, percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(EarLayout.percentText(percent), size: EarLayout.percentSize) / 2
+        if let text = ring.label, let content = ring.content {
+            let distance = UsageRingView.outerRadius(for: content, percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2
             // The label sits on grown black outside the ring's own hit area, so it takes the click itself.
-            EarPercentLabel(percentage: percent)
+            EarPercentLabel(text: text)
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
                 .onTapGesture { onOpenUsage() }

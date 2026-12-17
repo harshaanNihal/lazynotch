@@ -345,6 +345,7 @@ Off by default (Settings > Alerts). With the panel closed, a session that newly 
 
 ### Usage Ring
 The closed-notch ring shows the fullest fresh usage window across every enabled provider and account (Claude session or weekly, Codex, Devin, Antigravity), so a nearly spent weekly limit is never hidden behind a light session. Its tooltip names the window ("Claude weekly · 95% · resets Fri 11:09 · in 2d"). Usage detail opens with a one-line strip of each provider's tightest window. The Usage page's range tabs are 7d, 30d, Month and All time (`CostDashboardView`); 90d and Year stay valid saved ranges with no tab, and a saved one opens on the nearest tab shown. Usage is Firefly Lime (alive ink) below 50%, ink from 50% to 89%, and Fault Red from 90% (`usageCriticalPercent`).
+When a session window's pace projection runs out before it resets, the label beside the ring reads the minutes left ("25m", then "1h") instead of the percent, and the tooltip adds "runs out in ~25m"; the ring's colour is unchanged, and the label returns to the percent once the pace eases or the window resets (`CollapsedRingLabel`).
 
 ### Plan Progress
 When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of "busy · 12m" and the feed's working line shows the current step. A plan-mode approval shows the plan itself in a 110pt scroll box above the options.

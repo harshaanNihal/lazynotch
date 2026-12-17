@@ -197,6 +197,8 @@ struct EarRingModel: Equatable {
     /// The percentage shown beside the ring; only an ear showing the ring or agenda reserves it, a text readout hides it,
     /// and the compact idle notch draws no ears, so it reserves nothing.
     var percent: Int?
+    /// The text beside the ring: `percent` as "62%", or the minutes left when the pace runs out before reset (`CollapsedRingLabel`).
+    var label: String?
     var windowTooltip: String?
     var paceFraction: Double?
     var isStale: Bool
@@ -217,18 +219,24 @@ struct EarRingModel: Equatable {
         readoutShowsText: Bool,
         readoutStatus: EarReadout.Status? = nil,
         showsEars: Bool = true,
-        override: NotchContentView.CollapsedRingContent? = nil
+        override: NotchContentView.CollapsedRingContent? = nil,
+        minutesLeftProjected: Int? = nil,
+        minutesToReset: Int? = nil
     ) -> EarRingModel {
         let content: NotchContentView.CollapsedRingContent? = override ?? window.map { .percentage($0.percentage) } ?? fallback
         var percent: Int?
+        var label: String?
         if showsEars, [left, right].contains(where: { $0 == .ring || $0 == .agenda }), case .percentage(let value)? = content {
             percent = EarLayout.visiblePercent(min(max(value, 0), 100), readoutShowing: readoutShowsText)
+            label = percent.map { CollapsedRingLabel.text(percent: $0, minutesLeftProjected: minutesLeftProjected, minutesToReset: minutesToReset) }
         }
         let lineChosen = left == .line || right == .line
+        let runsOut = CollapsedRingLabel.runOutMinutes(minutesLeftProjected: minutesLeftProjected, minutesToReset: minutesToReset)
         return EarRingModel(
             content: content,
             percent: percent,
-            windowTooltip: window?.tooltip(),
+            label: label,
+            windowTooltip: window?.tooltip(runsOutInMinutes: runsOut),
             paceFraction: window.flatMap { UsageMetrics.paceFraction(for: $0) },
             isStale: window == nil && providerIsStale,
             isVisible: (left == .ring || right == .ring || lineChosen) && content != nil,
@@ -268,6 +276,26 @@ struct EarRingModel: Equatable {
         case .devin: devin.isUsageStale
         case .antigravity: false
         }
-        return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, showsEars: showsEars, override: debug)
+        // The pace projection reads the samples `UsagePaceStore` already keeps for the ring's window; no timer of its own.
+        let now = Date()
+        var minutesLeftProjected: Int?
+        var minutesToReset: Int?
+        if let window, let key = paceKey(for: window, claudeServices: claudeServices.enabledServices(replacingDefaultWith: claude)) {
+            let resetDate = window.period.resetDate
+            minutesToReset = resetDate.map { Int((($0.timeIntervalSince(now)) / 60).rounded(.down)) }
+            minutesLeftProjected = UsagePaceStore.shared.minutesLeft(key: key, now: now, resetsAt: resetDate).map { Int($0.rounded()) }
+        }
+        return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, showsEars: showsEars, override: debug, minutesLeftProjected: minutesLeftProjected, minutesToReset: minutesToReset)
+    }
+
+    /// The pace series a ring window is recorded under. Only session windows are recorded (`UsagePaceStore`), so a weekly one has none.
+    @MainActor
+    private static func paceKey(for window: UsageWindow, claudeServices: [ClaudeUsageService]) -> String? {
+        guard !window.isWeekly else { return nil }
+        switch window.source {
+        case .claude: return claudeServices.first { $0.windows.contains(window) }.map(UsagePaceStore.claudeKey(for:))
+        case .codex, .devin: return window.source.rawValue
+        case .antigravity: return nil
+        }
     }
 }

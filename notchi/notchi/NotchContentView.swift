@@ -341,7 +341,7 @@ struct NotchContentView: View {
         let slot = side == .left ? (ears.leftIsTemporary ? NotchSlotContent.latest : leftContent) : rightContent
         return EarLayout.labelGrowth(
             count: side == ears.countSide ? ears.needsYouCount : nil,
-            percent: slot == .ring || slot == .agenda ? ring.percent : nil,
+            percentText: slot == .ring || slot == .agenda ? ring.label : nil,
             dotsReach: side == ears.rollCallSide
                 ? RollCallDots.reach(others: ears.rollCallShown, extraOffset: MascotSettings.shared.earSpread(provider: (side == .left ? ears.left : ears.right)?.provider, size: 15))
                 : 0,
