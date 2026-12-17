@@ -71,6 +71,32 @@ struct ThemesSettingsView: View {
         )
     }
 
+    private var mixStore: ThemeMixStore { ThemeMixStore.shared }
+    private var cardIds: [String] { ThemePack.allPacks.map(\.id) + mixStore.mixes.map(\.id) }
+
+    private func mixCard(_ mix: ThemeMix, index: Int, store: ThemeStore) -> some View {
+        let pack = ThemePack.pack(id: mix.packId) ?? .night
+        let isSelected = store.currentPack.id == mix.packId && store.overrides == mix.overrides
+        return Button {
+            undo = nil
+            store.apply(mix.selection)
+        } label: {
+            ThemePackCard(
+                name: mix.name,
+                moments: String(localized: "From \(pack.displayName)"),
+                theme: .resolve(pack: pack, overrides: mix.overrides),
+                isSelected: isSelected,
+                minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds, heights: cardBodyHeights),
+                onBodyHeight: { cardBodyHeights[mix.id] = $0 }
+            )
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel(mix.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAction(named: Text("Delete theme")) { mixStore.delete(id: mix.id) }
+        .contextMenu { Button("Delete theme", role: .destructive) { mixStore.delete(id: mix.id) } }
+    }
+
     private func gallery(_ store: ThemeStore) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             followToggle(store)
@@ -91,7 +117,7 @@ struct ThemesSettingsView: View {
                             isSelected: isSelected,
                             isCustomized: isSelected && !store.overrides.isEmpty,
                             modeNote: isPair && !isSelected ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
-                            minBodyHeight: Self.rowBodyHeight(index: index, ids: ThemePack.allPacks.map(\.id), heights: cardBodyHeights),
+                            minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds, heights: cardBodyHeights),
                             onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
                             .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
@@ -99,6 +125,9 @@ struct ThemesSettingsView: View {
                     .buttonStyle(PressableButtonStyle())
                     .accessibilityLabel(pack.displayName)
                     .accessibilityAddTraits(store.currentPack.id == pack.id ? .isSelected : [])
+                }
+                ForEach(Array(mixStore.mixes.enumerated()), id: \.element.id) { offset, mix in
+                    mixCard(mix, index: ThemePack.allPacks.count + offset, store: store)
                 }
             }
 
