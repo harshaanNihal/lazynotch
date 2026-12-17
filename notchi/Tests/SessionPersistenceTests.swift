@@ -205,6 +205,20 @@ final class SessionPersistenceTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date, writtenAt)
     }
 
+    func testPersistedLastActivityIsRoundedDownToTheMinute() {
+        XCTAssertEqual(
+            PersistedSession.minutePrecision(Date(timeIntervalSince1970: 1_200 + 59.9)),
+            Date(timeIntervalSince1970: 1_200)
+        )
+        let a = record(lastActivity: Date(timeIntervalSince1970: 1_200 + 3))
+        var b = a
+        b.lastActivity = PersistedSession.minutePrecision(Date(timeIntervalSince1970: 1_200 + 41))
+        var c = a
+        c.lastActivity = PersistedSession.minutePrecision(a.lastActivity!)
+        XCTAssertEqual(b, c, "records that differ by seconds compare equal, so no extra write")
+        XCTAssertNotEqual(a, c)
+    }
+
     func testFlushWritesImmediately() {
         SessionStore.shared.startPersisting(to: url, debounce: .seconds(60))
         let id = "flush-\(UUID().uuidString)"
