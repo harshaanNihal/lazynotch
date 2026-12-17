@@ -20,16 +20,22 @@ final class PollBackoff {
         return current
     }
 
-    func reset() { current = base }
+    private var sleeper: Task<Void, Never>?
 
-    /// Sleeps the next interval in `base`-sized ticks, so a `reset()` during the wait cuts it short.
+    /// Back to `base`; a backed-off wait in progress ends now, so the next poll runs at once. At base the wait is left
+    /// alone, so a burst of hook events doesn't turn into a poll per event.
+    func reset() {
+        guard current > base else { return }
+        current = base
+        sleeper?.cancel()
+    }
+
+    /// Sleeps the next interval in one wait (no ticking, so an idle poller wakes once per interval); `reset()` cuts it short.
     func sleep(foundSomething: Bool) async {
-        next(foundSomething: foundSomething)
-        var waited: TimeInterval = 0
-        while waited < current, !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(base))
-            waited += base
-        }
+        let interval = next(foundSomething: foundSomething)
+        let wait = Task { _ = try? await Task.sleep(for: .seconds(interval)) }
+        sleeper = wait
+        await withTaskCancellationHandler { await wait.value } onCancel: { wait.cancel() }
     }
 
     /// A hook event means an agent is active: every poller returns to its base interval.

@@ -587,7 +587,8 @@ final class TmuxService {
                     Self.checkAvailability()
                 }.value
                 self?.isAvailable = available
-                await self?.backoff.sleep(foundSomething: available)
+                // Availability rarely changes, so the check always backs off; hook events bring it back to 30 s.
+                await self?.backoff.sleep(foundSomething: false)
             }
         }
     }

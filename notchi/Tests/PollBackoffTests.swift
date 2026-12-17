@@ -29,4 +29,22 @@ final class PollBackoffTests: XCTestCase {
         XCTAssertEqual(HerdrService.shared.backoff.cap, 60)
         XCTAssertEqual(TmuxService.shared.backoff.cap, 120)
     }
+
+    func testResetEndsABackedOffWaitAtOnce() async {
+        let b = PollBackoff(base: 0.05, cap: 30)
+        b.next(foundSomething: false)  // the next wait will be long
+        let started = Date()
+        let waiting = Task { await b.sleep(foundSomething: false) }
+        try? await Task.sleep(for: .milliseconds(100))
+        b.reset()
+        await waiting.value
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2)
+        XCTAssertEqual(b.current, 0.05)
+    }
+
+    func testResetAtBaseLeavesTheWaitAlone() {
+        let b = PollBackoff(base: 5, cap: 60)
+        b.reset()
+        XCTAssertEqual(b.current, 5)
+    }
 }
