@@ -50,11 +50,14 @@ final class MCPRequestHandler {
     private let reloadPlanner: () async -> Void
     private let todaySummary: () -> String
     private let focusState: (Date) -> (phase: FocusPhase, remaining: TimeInterval)
+    private let fleetEntries: () -> [AgentEntry]
+    private let showHooklessAgents: () -> Bool
+    private let excludedAccountKeys: () -> Set<String>
 
     private var rateLimitTimestamps: [String: [Date]] = [:]
 
     init(
-        isEnabled: @escaping () -> Bool = { UserDefaults.standard.bool(forKey: AppSettings.agentToolsEnabledKey) },
+        isEnabled: @escaping () -> Bool = { AppSettings.agentToolsEnabled() },
         now: @escaping () -> Date = Date.init,
         receiveSignal: @escaping (Signal) -> Void = { SignalStore.shared.receive($0) },
         addTask: @escaping (String) -> TaskPhrase? = { PlannerStore.shared.addTask(title: $0) },
@@ -65,7 +68,10 @@ final class MCPRequestHandler {
         focusState: @escaping (Date) -> (phase: FocusPhase, remaining: TimeInterval) = { date in
             let timer = FocusTimer.shared
             return (timer.phase, timer.remaining(at: date))
-        }
+        },
+        fleetEntries: @escaping () -> [AgentEntry] = { SessionStore.shared.agents },
+        showHooklessAgents: @escaping () -> Bool = { AppSettings.showHooklessAgents() },
+        excludedAccountKeys: @escaping () -> Set<String> = { ClaudeAccountStore.excludedKeys() }
     ) {
         self.isEnabled = isEnabled
         self.now = now
@@ -74,6 +80,9 @@ final class MCPRequestHandler {
         self.reloadPlanner = reloadPlanner
         self.todaySummary = todaySummary
         self.focusState = focusState
+        self.fleetEntries = fleetEntries
+        self.showHooklessAgents = showHooklessAgents
+        self.excludedAccountKeys = excludedAccountKeys
     }
 
     func handle(_ request: MCPRequest) async -> Data {
@@ -103,6 +112,8 @@ final class MCPRequestHandler {
             return Self.jsonData(["summary": summary])
         case "focus_status":
             return handleFocusStatus(now: currentNow)
+        case "fleet_status":
+            return handleFleetStatus(now: currentNow)
         default:
             return Self.errorData("Unknown tool: \(tool)")
         }
@@ -178,6 +189,24 @@ final class MCPRequestHandler {
         var response: [String: Any] = ["inFocus": inFocus]
         response["minutesLeft"] = minutesLeft ?? NSNull()
         return Self.jsonData(response)
+    }
+
+    private func handleFleetStatus(now: Date) -> Data {
+        let rows = IntentText.fleetRows(
+            entries: fleetEntries(),
+            showHookless: showHooklessAgents(),
+            excludedAccountKeys: excludedAccountKeys(),
+            now: now
+        )
+        let agents: [[String: Any]] = rows.map { row in
+            [
+                "project": row.project,
+                "provider": row.provider,
+                "state": row.state,
+                "minutesWaiting": row.minutesWaiting ?? NSNull(),
+            ]
+        }
+        return Self.jsonData(["agents": agents])
     }
 
     private func checkAndRecordRateLimit(tool: String, now: Date) -> Bool {

@@ -335,6 +335,15 @@ struct AppSettings {
         defaults.bool(forKey: readHooklessAgentActivityKey)
     }
 
+    /// The one "Agent tools" switch: the MCP handler and the socket signal path both read it through here.
+    nonisolated static func agentToolsEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: agentToolsEnabledKey)
+    }
+
+    nonisolated static func showHooklessAgents(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: showHooklessAgentsKey) as? Bool ?? true
+    }
+
     static var expandOnHover: Bool {
         get { UserDefaults.standard.bool(forKey: expandOnHoverKey) }
         set { UserDefaults.standard.set(newValue, forKey: expandOnHoverKey) }

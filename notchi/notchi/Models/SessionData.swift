@@ -159,6 +159,15 @@ final class SessionData: Identifiable {
         return match.words.replacingOccurrences(of: "-", with: " ")
     }
 
+    /// True for a T3 Code scratch folder, whose name is built from the prompt words it was started with.
+    nonisolated static func isT3ScratchDirectory(_ directory: String) -> Bool {
+        let folder = (directory as NSString).lastPathComponent
+        let parent = ((directory as NSString).deletingLastPathComponent as NSString).lastPathComponent
+        guard parent == t3ScratchParentName,
+              let match = folder.wholeMatch(of: t3ScratchFolder) else { return false }
+        return match.words.wholeMatch(of: t3FullThreadId) == nil
+    }
+
     var currentModeDisplay: String? {
         switch permissionMode {
         case "plan": return String(localized: "Plan Mode")

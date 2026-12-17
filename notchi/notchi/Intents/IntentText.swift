@@ -96,6 +96,62 @@ nonisolated enum IntentText {
         }
     }
 
+    /// One `fleet_status` row. Carries only a folder name and enums: never a prompt, command, tool input, path or message.
+    nonisolated struct FleetRow: Equatable, Sendable {
+        let project: String
+        let provider: String
+        let state: String
+        let minutesWaiting: Int?
+    }
+
+    nonisolated static func fleetState(_ mood: PetMood) -> String {
+        switch mood {
+        case .needsYou: "needs-you"
+        case .working: "working"
+        case .idle: "idle"
+        case .asleep: "sleeping"
+        }
+    }
+
+    /// The last path component only. A T3 scratch folder is named "scratch": its own name is prompt words.
+    nonisolated static func folderName(_ directory: String) -> String {
+        SessionData.isT3ScratchDirectory(directory) ? "scratch" : (directory as NSString).lastPathComponent
+    }
+
+    /// Hookless entries are dropped unless `showHookless`. Hooked sessions from excluded Claude accounts are dropped always.
+    @MainActor
+    static func fleetRows(
+        entries: [AgentEntry],
+        showHookless: Bool,
+        excludedAccountKeys: Set<String>,
+        now: Date
+    ) -> [FleetRow] {
+        entries.compactMap { entry -> FleetRow? in
+            switch entry.source {
+            case .hooked(let session):
+                if session.provider == .claude,
+                   let configDirectory = session.claudeConfigDirectory,
+                   excludedAccountKeys.contains(ClaudeAccountStore.key(for: configDirectory)) {
+                    return nil
+                }
+                let mood = PetMood(task: session.task, isProcessing: session.isProcessing)
+                let minutes = mood == .needsYou ? session.waitingSince.map { Int(now.timeIntervalSince($0) / 60) } : nil
+                return FleetRow(
+                    project: folderName(session.cwd),
+                    provider: session.provider.rawValue,
+                    state: fleetState(mood),
+                    minutesWaiting: minutes.map { max(0, $0) }
+                )
+            case .herdr(let agent, _):
+                guard showHookless else { return nil }
+                return FleetRow(project: folderName(agent.cwd), provider: agent.kind, state: fleetState(agent.mood), minutesWaiting: nil)
+            case .process(let agent):
+                guard showHookless else { return nil }
+                return FleetRow(project: folderName(agent.cwd), provider: agent.name, state: fleetState(agent.mood), minutesWaiting: nil)
+            }
+        }
+    }
+
     @MainActor
     static func waitingAgentTitles(
         from sessions: [SessionData],
