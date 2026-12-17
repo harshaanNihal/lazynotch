@@ -216,6 +216,71 @@ final class ApprovalLogTests: XCTestCase {
         XCTAssertEqual(entries[3].risk, .review)
     }
 
+    private func denyMessage(reason: String?) throws -> String {
+        let data = try XCTUnwrap(HookInteractionResponse.makePermissionRequestResponse(
+            decision: .deny,
+            hookEventName: NormalizedAgentEvent.permissionRequest.rawValue,
+            toolInput: nil,
+            permissionSuggestions: nil,
+            denyReason: reason
+        ))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let hook = try XCTUnwrap(json["hookSpecificOutput"] as? [String: Any])
+        let decision = try XCTUnwrap(hook["decision"] as? [String: Any])
+        XCTAssertEqual(decision["behavior"] as? String, "deny")
+        return try XCTUnwrap(decision["message"] as? String)
+    }
+
+    func testDenyResponseCarriesTrimmedCollapsedCappedReason() throws {
+        XCTAssertEqual(try denyMessage(reason: "  use pnpm\n  instead \n"), "User denied this action: use pnpm instead")
+        let long = try denyMessage(reason: String(repeating: "a", count: 900))
+        XCTAssertEqual(long, "User denied this action: " + String(repeating: "a", count: HookInteractionResponse.maxDenyReasonLength))
+    }
+
+    func testDenyResponseWithoutReasonKeepsTodaysText() throws {
+        for reason in [nil, "", " \n\t "] as [String?] {
+            XCTAssertEqual(try denyMessage(reason: reason), "User denied this action.")
+        }
+    }
+
+    @MainActor
+    func testDenyWithReasonSendsReasonButLogsOnlyTheDecision() async throws {
+        let logURL = tempDirectory.appendingPathComponent("reason-approvals.jsonl")
+        let log = ApprovalLog(fileURL: logURL)
+        let store = SessionStore.shared
+        store.setApprovalLogForTesting(log)
+        defer { store.setApprovalLogForTesting(.shared) }
+
+        let s = registerPermissionSession(
+            store: store,
+            cwd: "/tmp/project",
+            configDir: tempDirectory.appendingPathComponent(".claude-personal", isDirectory: true),
+            tool: "Bash",
+            toolInput: ["command": AnyCodable("npm install")]
+        )
+        let waiter = startBrokerWaiter(requestId: s.requestId)
+        let registered = await waitUntil { HookInteractionResponseBroker.shared.isWaitingForResponse(requestId: s.requestId) }
+        XCTAssertTrue(registered)
+        let denyIndex = try XCTUnwrap(s.session.pendingQuestions.first?.optionIndex(for: .deny))
+        XCTAssertTrue(store.answerPendingQuestions(
+            in: s.session.sessionKey,
+            selectedOptionIndexesByQuestion: [0: denyIndex],
+            denyReason: "use pnpm SECRET-REASON"
+        ))
+
+        let awaited = await waiter.value
+        let data = try XCTUnwrap(awaited)
+        let body = String(decoding: data, as: UTF8.self)
+        XCTAssertTrue(body.contains("User denied this action: use pnpm SECRET-REASON"))
+
+        let entries = log.recent(limit: 5)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries[0].decision, .deny)
+        let raw = try String(contentsOf: logURL, encoding: .utf8)
+        XCTAssertFalse(raw.contains("SECRET-REASON"))
+        XCTAssertFalse(raw.contains("pnpm"))
+    }
+
     private func makeRecord(summary: String, secondsOffset: TimeInterval) -> ApprovalRecord {
         ApprovalRecord(
             time: Date(timeIntervalSince1970: 1_700_000_000 + secondsOffset),

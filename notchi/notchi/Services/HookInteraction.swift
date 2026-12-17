@@ -200,7 +200,8 @@ nonisolated enum HookInteractionResponse {
         decision: PermissionRequestDecision,
         hookEventName: String,
         toolInput: [String: AnyCodable]?,
-        permissionSuggestions: [AnyCodable]?
+        permissionSuggestions: [AnyCodable]?,
+        denyReason: String? = nil
     ) -> Data? {
         let hookDecision: [String: Any]
         switch decision {
@@ -221,7 +222,7 @@ nonisolated enum HookInteractionResponse {
         case .deny:
             hookDecision = [
                 "behavior": "deny",
-                "message": "User denied this action.",
+                "message": denyMessage(reason: denyReason),
                 "interrupt": false,
             ]
         }
@@ -234,6 +235,21 @@ nonisolated enum HookInteractionResponse {
         ]
 
         return try? JSONSerialization.data(withJSONObject: output)
+    }
+
+    static let maxDenyReasonLength = 500
+
+    /// Trimmed, whitespace and newlines collapsed to single spaces, capped; nil when nothing is left.
+    static func sanitizedDenyReason(_ reason: String?) -> String? {
+        guard let reason else { return nil }
+        let collapsed = reason.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let capped = String(collapsed.prefix(maxDenyReasonLength))
+        return capped.isEmpty ? nil : capped
+    }
+
+    static func denyMessage(reason: String?) -> String {
+        guard let reason = sanitizedDenyReason(reason) else { return "User denied this action." }
+        return "User denied this action: \(reason)"
     }
 
     static func hasRememberablePermissionSuggestion(_ suggestions: [AnyCodable]?) -> Bool {

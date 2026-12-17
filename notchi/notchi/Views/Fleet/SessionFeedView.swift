@@ -181,13 +181,13 @@ struct SessionFeedView: View {
         let permissionRisk = session.pendingQuestionResponseContext?.permissionRiskClassification(
             fallbackCwd: session.cwd
         )
-        let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? =
-            session.pendingQuestionResponseContext == nil ? nil : { selectedOptionIndexesByQuestion, customAnswersByQuestion in
+        let send: ([Int: Int], [Int: String], String?) -> Bool = { selectedOptionIndexesByQuestion, customAnswersByQuestion, denyReason in
                 let waitingBefore = waitingIds
                 let sent = sessionStore.answerPendingQuestions(
                     in: sessionKey,
                     selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
-                    customAnswersByQuestion: customAnswersByQuestion
+                    customAnswersByQuestion: customAnswersByQuestion,
+                    denyReason: denyReason
                 )
                 if sent {
                     sentAnswers += 1
@@ -198,6 +198,8 @@ struct SessionFeedView: View {
                 }
                 return sent
             }
+        let hasContext = session.pendingQuestionResponseContext != nil
+        let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? = hasContext ? { send($0, $1, nil) } : nil
         QuestionPromptView(
             questions: questions,
             provider: questionProvider,
@@ -211,7 +213,8 @@ struct SessionFeedView: View {
             onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
                 ? { TerminalJumpService.shared.jump(to: session) }
                 : nil,
-            onOpenTerminal: { TerminalJumpService.shared.jump(to: session) }
+            onOpenTerminal: { TerminalJumpService.shared.jump(to: session) },
+            onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil
         )
     }
 
