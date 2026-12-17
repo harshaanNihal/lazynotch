@@ -15,7 +15,8 @@ struct CodexIntegration: ProviderIntegration {
         ProviderCapabilities(
             permissionModeFromTranscript: true,
             threadMetadata: true,
-            marksTranscriptOnSessionStart: true
+            marksTranscriptOnSessionStart: true,
+            waitsFromTranscript: true
         )
     }
 
