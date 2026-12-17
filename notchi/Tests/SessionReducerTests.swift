@@ -44,9 +44,13 @@ final class SessionReducerTests: XCTestCase {
     private func reduce(
         _ state: SessionLifecycle,
         _ observation: AgentObservation,
-        after seconds: TimeInterval = 1
+        after seconds: TimeInterval = 1,
+        terminalFocused: Bool = false
     ) -> (SessionLifecycle, [SessionEffect]) {
-        SessionReducer.reduce(state, observation, capabilities: observation.sessionKey.provider.capabilities, now: t0.addingTimeInterval(seconds))
+        SessionReducer.reduce(
+            state, observation, capabilities: observation.sessionKey.provider.capabilities,
+            now: t0.addingTimeInterval(seconds), terminalFocused: terminalFocused
+        )
     }
 
     private func call(_ name: String? = "Bash", id: String? = "tool-1", input: [String: AnyCodable]? = nil) -> ToolCall {
@@ -934,5 +938,76 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertEqual(first.1, second.1)
         XCTAssertEqual(first.0.lastActivity, second.0.lastActivity)
         XCTAssertEqual(first.0.lastActivity, t0.addingTimeInterval(5))
+    }
+
+    // MARK: Finished but not yet seen
+
+    private func unseenState() -> SessionLifecycle {
+        reduce(working(), hook(.turnEnded(reply: nil))).0
+    }
+
+    func testTurnEndMarksAnInteractiveSessionUnseen() {
+        XCTAssertEqual(unseenState().unseen, .finished)
+    }
+
+    func testFailedTurnEndIsUnseenAsFailed() {
+        var state = working()
+        state.recordPreToolUse(tool: "Bash", toolInput: nil, toolUseId: "t", now: t0)
+        state.recordPostToolUse(tool: "Bash", toolUseId: "t", success: false, now: t0.addingTimeInterval(0.5))
+        XCTAssertEqual(reduce(state, hook(.turnEnded(reply: nil))).0.unseen, .failed)
+    }
+
+    func testNonInteractiveRunsAreNeverUnseen() {
+        let state = working(fresh(isInteractive: false))
+        XCTAssertNil(reduce(state, hook(.turnEnded(reply: nil))).0.unseen)
+    }
+
+    func testTurnEndingWithTheTerminalInFrontIsSeenAtOnce() {
+        XCTAssertNil(reduce(working(), hook(.turnEnded(reply: nil)), terminalFocused: true).0.unseen)
+    }
+
+    func testEachSeenTriggerClearsTheMark() {
+        let state = unseenState()
+        XCTAssertNil(reduce(state, bare(.seen)).0.unseen)
+        XCTAssertNil(reduce(state, hook(.promptSubmitted(PromptRecord(text: "next")))).0.unseen)
+        XCTAssertNil(reduce(state, hook(.toolStarted(call(), requestId: nil))).0.unseen)
+        XCTAssertNil(reduce(state, hook(.ended)).0.unseen)
+        XCTAssertNil(reduce(state, bare(.dismissed)).0.unseen)
+    }
+
+    func testOtherEventsLeaveTheMark() {
+        let state = unseenState()
+        XCTAssertEqual(reduce(state, bare(.idleTimeout)).0.unseen, .finished)
+        XCTAssertEqual(reduce(state, hook(.helperStopped(id: nil))).0.unseen, .finished)
+    }
+
+    func testSeenOnAnAlreadySeenSessionChangesNothing() {
+        let (next, effects) = reduce(fresh(), bare(.seen))
+        XCTAssertTrue(effects.isEmpty)
+        XCTAssertEqual(next.task, fresh().task)
+    }
+
+    func testIdleTimeoutDoesNotSleepAnUnseenSessionButSeenRearmsTheTimer() {
+        let state = unseenState()
+        XCTAssertEqual(reduce(state, bare(.idleTimeout)).0.task, .idle)
+        let (seen, effects) = reduce(state, bare(.seen))
+        XCTAssertEqual(seen.task, .idle)
+        XCTAssertTrue(effects.contains(.armSleepTimer))
+        XCTAssertEqual(reduce(seen, bare(.idleTimeout)).0.task, .sleeping)
+    }
+
+    func testRetirementStillCountsForAnUnseenSession() {
+        let session = SessionData(sessionId: "unseen-retire", provider: .claude, cwd: "/tmp/work")
+        session.seed { $0 = self.unseenState() }
+        let end = session.lastActivity
+        XCTAssertFalse(session.hasSlept(for: 3600, now: end.addingTimeInterval(60)))
+        XCTAssertTrue(session.hasSlept(for: 3600, now: end.addingTimeInterval(3600)))
+    }
+
+    func testRestoreKeepsTheUnseenMarkOnlyForInteractiveSessions() {
+        var record = PersistedSession(provider: .claude, sessionId: "r", cwd: "/tmp/work", startedAt: t0)
+        record.unseen = .failed
+        XCTAssertEqual(reduce(fresh(), bare(.restored(record))).0.unseen, .failed)
+        XCTAssertNil(reduce(fresh(isInteractive: false), bare(.restored(record))).0.unseen)
     }
 }

@@ -168,6 +168,16 @@ struct SessionFeedView: View {
             }
             .transition(.opacity)
         }
+        // Its feed is on screen: the finished turn is seen. A feed that only filled the panel by default among several
+        // agents (nothing chosen) doesn't count, so opening the panel alone leaves the mark.
+        .onAppear(perform: markSeenIfChosen)
+        .onChange(of: session.unseen) { markSeenIfChosen() }
+    }
+
+    private func markSeenIfChosen() {
+        guard session.unseen != nil,
+              sessionStore.selectedSessionKey == session.sessionKey || sessionStore.sessions.count == 1 else { return }
+        sessionStore.markSeen(session.sessionKey)
     }
 
     private func hasFeedRows(_ items: [ActivityItem]) -> Bool {
@@ -293,8 +303,28 @@ private struct SessionFeedHeader: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .accessibilityAddTraits(.isHeader)
+            if let line = finishedLine {
+                Text(line)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(1)
+            }
             meta
         }
+    }
+
+    /// "Finished 14:02 · 6 files · 2 failed" once a turn has ended and the agent is not working again. Files are the ones
+    /// touched since the turn began and failures the failed tools still in the feed, both already tracked; a count of zero is left out.
+    private var finishedLine: String? {
+        guard let ended = session.lastTurnEndedAt, !session.isProcessing,
+              session.task == .idle || session.task == .sleeping else { return nil }
+        let started = session.lifecycle.turnStartedAt ?? .distantPast
+        let files = session.touchedFiles.values.filter { $0 >= started }.count
+        let failed = session.recentEvents.filter { $0.status == .error }.count
+        var parts = [String(localized: "Finished \(ended.formatted(date: .omitted, time: .shortened))")]
+        if files == 1 { parts.append(String(localized: "1 file")) } else if files > 1 { parts.append(String(localized: "\(files) files")) }
+        if failed > 0 { parts.append(String(localized: "\(failed) failed")) }
+        return parts.joined(separator: " · ")
     }
 
     /// Provider · project · elapsed, minute by minute.

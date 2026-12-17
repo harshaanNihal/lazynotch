@@ -232,4 +232,19 @@ final class SessionPersistenceTests: XCTestCase {
         SessionStore.shared.flushPersistence()
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
+
+    func testUnseenFlagRoundTripsAndOldFilesReadAsSeen() throws {
+        var unseen = record(id: "u"); unseen.unseen = .failed
+        XCTAssertTrue(SessionPersistence.save([unseen, record(id: "s")], to: url, now: now))
+        let loaded = load()
+        XCTAssertEqual(loaded.first { $0.sessionId == "u" }?.unseen, .failed)
+        XCTAssertNil(loaded.first { $0.sessionId == "s" }?.unseen)
+        // A file written before the field existed decodes with no flag.
+        let old = """
+        {"version":1,"savedAt":"2033-05-18T03:33:20Z","sessions":[{"provider":"claude","sessionId":"old","cwd":"/tmp","startedAt":"2033-05-18T03:00:00Z","lastActivity":"2033-05-18T03:30:00Z"}]}
+        """
+        try Data(old.utf8).write(to: url)
+        XCTAssertEqual(load().map(\.sessionId), ["old"])
+        XCTAssertNil(load().first?.unseen)
+    }
 }

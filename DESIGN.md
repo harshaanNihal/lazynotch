@@ -249,6 +249,7 @@ One agent as a creature. Four moods:
 - **Asleep:** Deep Slate, eyes closed, glow fixed at 6%, no animation.
 - Open eyes blink for 0.12s every 4.3s. With Reduce Motion, or when animation is paused, every creature holds a still pose.
 - A session that is processing between tool calls reads as working, not idle.
+- **Finished, not seen:** an interactive session whose turn ended while you were elsewhere keeps its creature awake and carries a 4pt tick (its feed's own tick, Mist Ink; the fault red cross if the turn failed) at the creature's top-right corner, on the closed notch's lead creature and roll-call dots and on the flock strip. Static, never amber, no sound. It clears when you open that session's feed, jump to its terminal, focus its Herdr pane or send a new prompt.
 
 ### Flock Strip
 - Creatures on a shared 1pt baseline (Deep Slate, 50%) with their time capsule.

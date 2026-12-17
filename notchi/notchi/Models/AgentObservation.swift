@@ -27,6 +27,7 @@ struct AgentObservation {
         case transcriptSynced(TranscriptSync)           // messages appended, interrupted, watcher active
         case compactionSignal(CodexCompactionSignal?)
         case idleTimeout                                // the sleep timer fired
+        case seen                                       // the user looked: opened its feed, jumped to it, or focused its pane
         // The user
         case answered(SessionAnswer?, delivered: Bool)  // answer, approve, deny, cancel paths in SessionStore+Approvals
         case interactionExpired(requestId: String)      // the hook stopped waiting
@@ -49,7 +50,7 @@ struct AgentObservation {
         /// The kinds that used to go through `SessionStore.process`: they record the provider as last used.
         var isActivity: Bool {
             switch self {
-            case .transcriptSynced, .compactionSignal, .idleTimeout, .answered, .interactionExpired, .dismissed, .restored: false
+            case .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored: false
             default: true
             }
         }
@@ -63,7 +64,7 @@ struct AgentObservation {
                 true
             case .sessionStarted, .permissionRequested, .turnEnded, .helperStopped, .ended:
                 false
-            case .helperActive, .transcriptSynced, .compactionSignal, .idleTimeout, .answered, .interactionExpired, .dismissed, .restored:
+            case .helperActive, .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored:
                 false
             }
         }

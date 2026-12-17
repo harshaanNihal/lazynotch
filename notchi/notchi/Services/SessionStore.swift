@@ -40,11 +40,20 @@ final class SessionStore {
     }
 
     var sortedSessions: [SessionData] {
-        sessions.values.sorted { lhs, rhs in
-            if lhs.isProcessing != rhs.isProcessing {
-                return lhs.isProcessing
-            }
-            return lhs.lastActivity > rhs.lastActivity
+        Self.sorted(Array(sessions.values))
+    }
+
+    /// Finished-but-unseen, then working, then the rest; latest activity first within each. Needs-you is not a tier
+    /// here: every reader that puts it first already says so (`leadSession`, the ears' picker, `FlockRoster.ordered`),
+    /// and `latestSession` stays "the most recent", not "the one that needs you".
+    static func sorted(_ sessions: [SessionData]) -> [SessionData] {
+        func rank(_ s: SessionData) -> Int {
+            if s.unseen != nil { return 0 }
+            return s.isProcessing ? 1 : 2
+        }
+        return sessions.sorted { lhs, rhs in
+            let (l, r) = (rank(lhs), rank(rhs))
+            return l != r ? l < r : lhs.lastActivity > rhs.lastActivity
         }
     }
 
@@ -131,6 +140,20 @@ final class SessionStore {
         guard sessions[sessionKey] != nil else { return }
         selectedSessionKey = sessionKey
         selectedAt = Date()
+        markSeen(sessionKey)
+    }
+
+    /// The user looked at this session (opened its feed, jumped to its terminal, focused its pane): its finished turn is seen.
+    func markSeen(_ sessionKey: ProviderSessionKey) {
+        guard sessions[sessionKey]?.unseen != nil else { return }
+        apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: .seen))
+    }
+
+    /// Herdr says these panes have the keyboard in a terminal that is in front: their finished turns are seen.
+    func markSeen(herdrPaneIds: Set<String>) {
+        for session in sessions.values where session.unseen != nil {
+            if let pane = session.herdrPaneId, herdrPaneIds.contains(pane) { markSeen(session.sessionKey) }
+        }
     }
 
     @discardableResult
@@ -210,7 +233,10 @@ final class SessionStore {
             return deliver(SessionApplyResult(session: nil, effects: []), runEffects: runEffects)
         }
 
-        var (next, reduced) = SessionReducer.reduce(session.lifecycle, observation, capabilities: session.capabilities, now: now)
+        var (next, reduced) = SessionReducer.reduce(
+            session.lifecycle, observation, capabilities: session.capabilities, now: now,
+            terminalFocused: dependencies.isTerminalFocused()
+        )
         if !isRestore, let processId = next.runtime.processId {
             // Read the start time now, while the pid is surely the agent's, so a later reuse is detectable.
             if processId != session.lifecycle.runtime.processId { next.runtime.processStartedAt = nil }
@@ -809,6 +835,8 @@ struct SessionStoreDependencies {
         ClaudeAccountStore.shared.noteSession(directory: directory, rawConfigDir: configDir)
     }
     /// Process start time (seconds since epoch), or nil when it can't be read.
+    /// The same synchronous check AttentionPolicy uses: is a terminal in front right now?
+    var isTerminalFocused: @MainActor () -> Bool = { TerminalFocusDetector.isTerminalFocused() }
     var processStartTime: (Int) -> TimeInterval? = SessionStoreDependencies.defaultProcessStartTime
     var recordLastUsedProvider: @MainActor (AgentProvider) -> Void = SessionStore.persistLastUsedProvider
     var approvalLog: ApprovalLog = .shared

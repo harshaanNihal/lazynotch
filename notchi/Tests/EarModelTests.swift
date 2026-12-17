@@ -236,4 +236,35 @@ final class EarModelTests: XCTestCase {
         XCTAssertFalse(ring(.latest, .ring, window: window(92)).isDimmed)
         XCTAssertEqual(EarRingModel.dimmedOpacity, 0.4)
     }
+
+    // MARK: Finished but not yet seen
+
+    func testSortOrderPutsUnseenBeforeWorkingBeforeIdle() {
+        let idle = session("i", task: .idle), working = session("w", task: .working)
+        working.seed { $0.updateProcessingState(isProcessing: true, now: Date()) }
+        let unseen = session("u", task: .idle)
+        unseen.seed { $0.unseen = .finished }
+        XCTAssertEqual(SessionStore.sorted([idle, working, unseen]).map(\.rawSessionId), ["u", "w", "i"])
+    }
+
+    func testFlockOrderIsNeedsYouThenUnseenThenTheRest() {
+        func member(_ id: String, _ mood: PetMood, unseen: UnseenFinish? = nil) -> FlockMember {
+            FlockMember(id: id, title: id, mood: mood, startedAt: nil, unseen: unseen)
+        }
+        let ordered = ExpandedPanelView.ordered([member("i", .idle), member("w", .working), member("u", .idle, unseen: .finished), member("n", .needsYou)])
+        XCTAssertEqual(ordered.map(\.id), ["n", "u", "i", "w"])
+    }
+
+    func testUnseenMarkReachesTheLeadAndTheRollCall() {
+        let lead = session("c1", task: .idle), other = session("x1", .codex, task: .idle)
+        other.seed { $0.unseen = .failed }
+        let ears = model([lead, other], .latest, .ring)
+        XCTAssertNil(ears.left?.unseen)
+        XCTAssertEqual(ears.rollCallUnseen, [.failed])
+        XCTAssertEqual(model([other, lead], .latest, .ring).left?.unseen, .failed)
+    }
+
+    func testRollCallOrderingCarriesTheMarkIndex() {
+        XCTAssertEqual(RollCallDots.orderedIndices([.idle, .working, .needsYou]), [2, 0, 1])
+    }
 }

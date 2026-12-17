@@ -30,7 +30,8 @@ enum SessionReducer {
         _ state: SessionLifecycle,
         _ observation: AgentObservation,
         capabilities: ProviderCapabilities,
-        now: Date
+        now: Date,
+        terminalFocused: Bool = false
     ) -> (SessionLifecycle, [SessionEffect]) {
         var next = state
         var effects: [SessionEffect] = []
@@ -78,7 +79,14 @@ enum SessionReducer {
 
         case .idleTimeout:
             // Waiting on the user is not idleness. The timer is re-armed when the wait ends.
-            if !next.isWaitingOnUser { next.updateTask(.sleeping, now: now) }
+            // A finished turn nobody has seen yet stays awake; retirement still counts from the turn end.
+            if !next.isWaitingOnUser, next.unseen == nil { next.updateTask(.sleeping, now: now) }
+
+        case .seen:
+            // Awake only because it was unseen: let the sleep timer start counting now.
+            guard next.unseen != nil else { break }
+            next.unseen = nil
+            rearm = true
 
         case .answered(let answer, let delivered):
             if delivered, let answer { next.recordAnswer(answer) }
@@ -111,7 +119,7 @@ enum SessionReducer {
 
         case .sessionStarted, .promptSubmitted, .toolStarted, .toolFinished, .permissionRequested,
              .compacting, .turnEnded, .helperStarted, .helperStopped:
-            activity(&next, &effects, &rearm, observation: observation, previous: state, capabilities: capabilities, now: now)
+            activity(&next, &effects, &rearm, observation: observation, previous: state, capabilities: capabilities, now: now, terminalFocused: terminalFocused)
         }
 
         if rearm { effects.append(.armSleepTimer) }
@@ -137,6 +145,7 @@ enum SessionReducer {
         capabilities: ProviderCapabilities
     ) {
         next.task = record.sleeping == true ? .sleeping : .idle
+        next.unseen = next.isInteractive ? record.unseen : nil
         next.waitingSince = nil
         next.isProcessing = false
         next.lastActivity = record.lastActivity ?? record.startedAt
@@ -186,7 +195,8 @@ enum SessionReducer {
         observation: AgentObservation,
         previous: SessionLifecycle,
         capabilities: ProviderCapabilities,
-        now: Date
+        now: Date,
+        terminalFocused: Bool
     ) {
         let provider = observation.sessionKey.provider
         let context = observation.context
@@ -356,12 +366,15 @@ enum SessionReducer {
             next.pruneStaleHelpers(now: now, staleAfter: SessionLifecycle.staleHelperInterval)
             if next.task != .idle { effects.append(.refreshDiff) }
             rearm = next.updateTask(.idle, now: now) || rearm
+            let failed = endedOnError(
+                lastFinished: next.recentEvents.last { $0.status != .running },
+                lastReplyAt: next.recentAssistantMessages.last?.timestamp,
+                since: next.promptSubmitTime ?? .distantPast
+            )
+            // Unseen unless it isn't interactive, or its terminal is in front: the user watched it finish.
+            next.unseen = next.isInteractive && !terminalFocused ? (failed ? .failed : .finished) : nil
             effects.append(.attention(.finished(
-                failed: endedOnError(
-                    lastFinished: next.recentEvents.last { $0.status != .running },
-                    lastReplyAt: next.recentAssistantMessages.last?.timestamp,
-                    since: next.promptSubmitTime ?? .distantPast
-                ),
+                failed: failed,
                 wasBusy: previousTask == .working || previousTask == .compacting
             )))
             if fromHook {

@@ -54,6 +54,8 @@ struct EarModel: Equatable {
     var rollCallSide: Side
     /// Every session but the roll call's lead creature.
     var rollCallMoods: [PetMood]
+    /// Parallel to `rollCallMoods`: the finished-but-unseen mark each dot carries.
+    var rollCallUnseen: [UnseenFinish?]
     /// How many roll-call dots show: none while a readout shows or the panel is expanded.
     var rollCallShown: Int
     var leakSide: NotchEarSide
@@ -89,7 +91,7 @@ struct EarModel: Equatable {
                 state: session.state, isProcessing: session.isProcessing,
                 label: labels[index], labelNumber: numbers[index],
                 sessionId: session.id, waitingSince: session.waitingSince,
-                provider: session.provider, emotion: session.mascotEmotion
+                provider: session.provider, emotion: session.mascotEmotion, unseen: session.unseen
             )
         }
 
@@ -110,9 +112,8 @@ struct EarModel: Equatable {
         let countSide: Side? = needsYouCount < 2 ? nil : (leftWaits ? .left : (rightWaits ? .right : nil))
         let rollCallSide: Side = right != nil ? .right : .left
         let lead = rollCallSide == .right ? right : left
-        let moods = sessions
-            .filter { $0.id != lead?.sessionId }
-            .map { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) }
+        let others = sessions.filter { $0.id != lead?.sessionId }
+        let moods = others.map { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) }
         let showsRollCall = !isExpanded && readout == nil && lead != nil
 
         let ringSession = left.flatMap { s in sessions.first { $0.id == s.sessionId } }
@@ -125,6 +126,7 @@ struct EarModel: Equatable {
             countSide: countSide,
             rollCallSide: rollCallSide,
             rollCallMoods: moods,
+            rollCallUnseen: others.map(\.unseen),
             rollCallShown: showsRollCall ? moods.count : 0,
             leakSide: leftWaits == rightWaits ? .both : (leftWaits ? .left : .right),
             showsSetupPlaceholder: isSetupShowing && sessions.isEmpty,

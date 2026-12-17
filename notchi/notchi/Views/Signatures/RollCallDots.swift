@@ -4,6 +4,8 @@ import SwiftUI
 /// They slide out from behind it as sessions arrive, and follow it further out when the pointer rests on the notch.
 struct RollCallDots: View {
     let moods: [PetMood]
+    /// Parallel to `moods`; empty (the default) means none carries the mark.
+    var unseen: [UnseenFinish?] = []
     let isShown: Bool
     /// +1 slides the dots right, -1 left: always outward, onto the black the ear grew, clear of the camera housing.
     let direction: CGFloat
@@ -21,7 +23,12 @@ struct RollCallDots: View {
 
     /// Needs-you first, then the rest in their given order. More than `maxDots` show two dots and a "+N" for the rest.
     static func ordered(_ moods: [PetMood]) -> [PetMood] {
-        let all = moods.filter { $0 == .needsYou } + moods.filter { $0 != .needsYou }
+        orderedIndices(moods).map { moods[$0] }
+    }
+
+    /// The same order as indices into `moods`, so a parallel array (the unseen marks) can follow it.
+    static func orderedIndices(_ moods: [PetMood]) -> [Int] {
+        let all = moods.indices.filter { moods[$0] == .needsYou } + moods.indices.filter { moods[$0] != .needsYou }
         return Array(all.prefix(all.count > maxDots ? maxDots - 1 : maxDots))
     }
 
@@ -51,9 +58,16 @@ struct RollCallDots: View {
         // Reduce Motion fades in place; Still appears at once; otherwise the dots spring out one after another.
         let slides = !reduceMotion && motion != .still
         ZStack {
-            ForEach(Array(Self.ordered(moods).enumerated()), id: \.offset) { index, mood in
+            ForEach(Array(Self.orderedIndices(moods).enumerated()), id: \.offset) { index, source in
+                let mood = moods[source]
                 dot(mood, palette: palette)
                     .frame(width: Self.dotSize, height: Self.dotSize)
+                    .overlay(alignment: .topTrailing) {
+                        if unseen.indices.contains(source), let finish = unseen[source] {
+                            UnseenMark(finish: finish, color: finish == .failed ? palette.bandFault : palette.bandInkSecondary, size: 4)
+                                .offset(x: 3, y: -3)
+                        }
+                    }
                     .offset(x: slid(extraOffset + Self.firstOffset + Self.pitch * CGFloat(index), slides: slides))
                     .opacity(isShown ? 1 : 0)
                     .animation(animation(slides: slides, index: index, motion: motion), value: isShown)
