@@ -31,7 +31,26 @@ extension ThemeColourRole {
                 out.append(hex)
             }
         }
+        // A status row the filter emptied (every pastel sits too close to a light alive fill) gets slightly darker steps of the
+        // pack's own fault and alive colours, which keep their hue and still pass the same checks.
+        if out.isEmpty, isStatus {
+            let black = Color(red: 0, green: 0, blue: 0)
+            for (tone, _) in darkerBase(p) {
+                for t in Self.darkerSteps {
+                    let hex = ThemePalette.mix(tone, black, t).hexString
+                    if seen.insert(hex).inserted && !ThemePalette.isReserved(hex: hex, for: self, in: pack) && !warns(hex, in: pack) {
+                        out.append(hex)
+                    }
+                }
+            }
+        }
         return Array(out.prefix(9))
+    }
+
+    private static let darkerSteps = [0.04, 0.08, 0.12]
+
+    private func darkerBase(_ p: ThemePalette) -> [(Color, String)] {
+        [(p.fault, String(localized: "failed")), (p.aliveFill, String(localized: "alive"))]
     }
 
     private func warns(_ hex: String, in pack: ThemePack) -> Bool {
@@ -67,6 +86,10 @@ extension ThemeColourRole {
             (p.inkDim, String(localized: "resting")), (p.slateDeep, String(localized: "asleep")), (p.promptBubbleFill, String(localized: "prompt bubble")),
         ]
         if let match = ownRoles.first(where: { $0.0.hexString == hex.lowercased() }) { return "\(pack.displayName) \(match.1)" }
+        let black = Color(red: 0, green: 0, blue: 0)
+        for (tone, name) in darkerBase(p) where Self.darkerSteps.contains(where: { ThemePalette.mix(tone, black, $0).hexString == hex.lowercased() }) {
+            return "\(pack.displayName) \(name), \(String(localized: "darker"))"
+        }
         return hex
     }
 
