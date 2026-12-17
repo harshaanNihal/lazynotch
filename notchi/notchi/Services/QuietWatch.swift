@@ -76,8 +76,9 @@ final class QuietWatch {
             AttentionDelivery.deliver(.quiet(word: word), session: session)
         }
     ) {
-        // Only a working turn qualifies: never waiting, finished, idle, sleeping or compacting.
-        let midTurn = minutes > 0 ? sessions.filter { $0.isProcessing && $0.task == .working } : []
+        // Only a turn still in progress qualifies: never waiting, finished, idle or compacting. A silent mid-turn session
+        // is marked `.sleeping` by the 300 s idle timer while still processing, which is exactly the stall this watches for.
+        let midTurn = minutes > 0 ? sessions.filter { $0.isProcessing && ($0.task == .working || $0.task == .sleeping) } : []
         book.reconcile(midTurn: Set(midTurn.map(\.id)), now: now)
         let threshold = TimeInterval(minutes * 60)
 

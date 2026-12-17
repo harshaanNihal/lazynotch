@@ -98,6 +98,16 @@ final class QuietWatchTests: XCTestCase {
         XCTAssertTrue(watch.words.isEmpty)
     }
 
+    func testAMidTurnSessionTheIdleTimerPutToSleepStillGoesQuiet() {
+        let watch = QuietWatch()
+        let stalled = working("stalled")
+        var delivered: [String] = []
+        watch.sync(sessions: [stalled], minutes: 10, now: at(0)) { _, word in delivered.append(word) }
+        stalled.seed { $0.updateTask(.sleeping, now: self.at(300)) }  // the 300 s idle timer fires; the turn never ended
+        watch.sync(sessions: [stalled], minutes: 10, now: at(601)) { _, word in delivered.append(word) }
+        XCTAssertEqual(delivered, ["quiet 10m"])
+    }
+
     func testOffAndTenAndFifteenMinuteThresholds() {
         for (minutes, early, late) in [(0, 99_999.0, 99_999.0), (10, 599, 600), (15, 899, 900)] {
             let watch = QuietWatch()
