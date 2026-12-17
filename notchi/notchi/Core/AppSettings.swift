@@ -55,6 +55,7 @@ struct AppSettings {
 
     private static let notificationSoundKey = "notificationSound"
     private static let notificationSoundSelectionKey = "notificationSoundSelection"
+    private static let finishedNotificationSoundSelectionKey = "finishedNotificationSoundSelection"
     private static let customNotificationSoundsKey = "customNotificationSounds"
     static let isMutedKey = "isMuted"
     private static let previousSoundKey = "previousNotificationSound"
@@ -89,6 +90,7 @@ struct AppSettings {
         localServicesKey,
         notificationSoundKey,
         notificationSoundSelectionKey,
+        finishedNotificationSoundSelectionKey,
         customNotificationSoundsKey,
         isMutedKey,
         claudeExtraUsageObservationKey,
@@ -420,6 +422,12 @@ struct AppSettings {
         }
     }
 
+    /// Sound for a finished turn. Nil is "Same sound": the key is absent and the main selection plays.
+    static var finishedNotificationSoundSelection: NotificationSoundSelection? {
+        get { UserDefaults.standard.decoded(NotificationSoundSelection.self, forKey: finishedNotificationSoundSelectionKey) }
+        set { UserDefaults.standard.setEncoded(newValue, forKey: finishedNotificationSoundSelectionKey) }
+    }
+
     static var customNotificationSounds: [CustomNotificationSound] {
         get {
             let sounds = UserDefaults.standard.decoded([CustomNotificationSound].self, forKey: customNotificationSoundsKey) ?? []
@@ -475,6 +483,9 @@ struct AppSettings {
 
         customNotificationSounds = customNotificationSounds.filter { $0.id != id }
         notificationSoundSelection = notificationSoundSelection.fallbackIfDeletingCustomSound(id: id)
+        if finishedNotificationSoundSelection == .custom(id) {
+            finishedNotificationSoundSelection = nil
+        }
         previousSoundSelection = previousSoundSelection?.fallbackIfDeletingCustomSound(id: id)
     }
 

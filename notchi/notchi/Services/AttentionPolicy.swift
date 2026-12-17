@@ -181,6 +181,8 @@ enum AttentionDelivery {
     static func deliver(_ moment: AttentionMoment, session: SessionData, store: SessionStore = .shared) {
         var isReminder = false
         if case .reminder = moment { isReminder = true }
+        var isFinish = false
+        if case .finished = moment { isFinish = true }
         let decision = AttentionPolicy.decide(moment, context(for: session, forReminder: isReminder))
         let name = store.shortLabel(for: session)
 
@@ -190,7 +192,7 @@ enum AttentionDelivery {
         }
         if let status = decision.glow { EdgeGlowController.shared.fire(status, session: session) }
         if decision.holdFinish { _ = QuietFocus.shared.holdIfFocusing(sessionKey: session.sessionKey, name: name, settingOn: true) }
-        if decision.sound { SoundService.shared.playNotificationSound(sessionKey: session.sessionKey) }
+        if decision.sound { SoundService.shared.playNotificationSound(sessionKey: session.sessionKey, finished: isFinish) }
         if decision.announce {
             var isNewWait = false
             if case .needsYou = moment { isNewWait = true }

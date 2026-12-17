@@ -3,17 +3,30 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SoundPickerView: View {
+    /// `.main` picks the sound for every moment; `.finished` picks the sound for a finished turn, with "Same sound" first.
+    enum Role {
+        case main
+        case finished
+    }
+
+    private let role: Role
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
     @State private var pendingDeleteID: UUID?
     @State private var selector = SoundSelector()
-    @State private var selectedSound = AppSettings.notificationSoundSelection
+    /// Nil only ever means "Same sound" in the finished role.
+    @State private var selectedSound: NotificationSoundSelection?
     @State private var customSounds = AppSettings.customNotificationSounds
     @State private var importErrorMessage: String?
     @State private var editingSoundID: UUID?
     @State private var editingSoundName = ""
     @State private var inlineRenameEventMonitor: Any?
     @FocusState private var focusedRenameSoundID: UUID?
+
+    init(role: Role = .main) {
+        self.role = role
+        _selectedSound = State(initialValue: Self.storedSelection(for: role))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -44,8 +57,8 @@ struct SoundPickerView: View {
     private var collapsedRow: some View {
         SettingsPickerHeader(
             icon: "speaker.wave.2",
-            title: "Notification sound",
-            value: AppSettings.isMuted ? String(localized: "Muted") : selectedSound.displayName(customSounds: customSounds),
+            title: role == .main ? "Notification sound" : "When an agent finishes",
+            value: collapsedValue,
             isExpanded: selector.isPickerExpanded
         ) {
             commitInlineRename()
@@ -53,8 +66,21 @@ struct SoundPickerView: View {
         }
     }
 
+    private var collapsedValue: String {
+        switch role {
+        case .main:
+            AppSettings.isMuted ? String(localized: "Muted") : (selectedSound ?? .defaultValue).displayName(customSounds: customSounds)
+        case .finished:
+            selectedSound?.displayName(customSounds: customSounds) ?? String(localized: "Same sound")
+        }
+    }
+
     private var expandedPicker: some View {
-        SettingsPicker(rowCount: selector.rowCount(customSoundCount: customSounds.count)) {
+        SettingsPicker(rowCount: selector.rowCount(customSoundCount: customSounds.count) + (role == .finished ? 1 : 0)) {
+            if role == .finished {
+                sameSoundRow
+            }
+
             addCustomSoundRow
 
             ForEach(customSounds) { sound in
@@ -64,6 +90,16 @@ struct SoundPickerView: View {
             ForEach(NotificationSound.displayOrder, id: \.self) { sound in
                 soundRow(sound)
             }
+        }
+    }
+
+    private var sameSoundRow: some View {
+        SettingsPickerOption(
+            title: String(localized: "Same sound"),
+            isSelected: selectedSound == nil,
+            trailing: nil
+        ) {
+            selectSameSound()
         }
     }
 
@@ -180,18 +216,38 @@ struct SoundPickerView: View {
         .settingsPickerOptionChrome(isSelected: isSelected)
     }
 
+    private static func storedSelection(for role: Role) -> NotificationSoundSelection? {
+        switch role {
+        case .main: AppSettings.notificationSoundSelection
+        case .finished: AppSettings.finishedNotificationSoundSelection
+        }
+    }
+
+    private func store(_ selection: NotificationSoundSelection?) {
+        selectedSound = selection
+        switch role {
+        case .main:
+            if let selection { AppSettings.notificationSoundSelection = selection }
+        case .finished:
+            AppSettings.finishedNotificationSoundSelection = selection
+        }
+    }
+
+    private func selectSameSound() {
+        commitInlineRename()
+        store(nil)
+    }
+
     private func selectSound(_ sound: NotificationSound) {
         commitInlineRename()
-        selectedSound = .system(sound)
-        AppSettings.notificationSoundSelection = selectedSound
-        SoundService.shared.previewSound(selectedSound)
+        store(.system(sound))
+        SoundService.shared.previewSound(.system(sound))
     }
 
     private func selectCustomSound(_ sound: CustomNotificationSound) {
         commitInlineRename()
-        selectedSound = .custom(sound.id)
-        AppSettings.notificationSoundSelection = selectedSound
-        SoundService.shared.previewSound(selectedSound)
+        store(.custom(sound.id))
+        SoundService.shared.previewSound(.custom(sound.id))
     }
 
     private func addCustomSound() {
@@ -323,7 +379,7 @@ struct SoundPickerView: View {
         pendingDeleteID = nil
         AppSettings.deleteCustomNotificationSound(id: sound.id)
         refreshCustomSounds()
-        selectedSound = AppSettings.notificationSoundSelection
+        selectedSound = Self.storedSelection(for: role)
     }
 
     private func refreshCustomSounds() {

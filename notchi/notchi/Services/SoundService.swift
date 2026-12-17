@@ -17,9 +17,19 @@ final class SoundService {
 
     private init() {}
 
+    /// Which sound a moment plays: a finished turn uses its own choice when one is set, everything else the main one.
+    static func selection(finished: Bool, main: NotificationSoundSelection, finishedChoice: NotificationSoundSelection?) -> NotificationSoundSelection {
+        guard finished, let finishedChoice else { return main }
+        return finishedChoice
+    }
+
     /// Whether to play is `AttentionPolicy`'s call; this keeps only the per-session repeat cooldown.
-    func playNotificationSound(sessionKey: ProviderSessionKey) {
-        let selection = AppSettings.notificationSoundSelection
+    func playNotificationSound(sessionKey: ProviderSessionKey, finished: Bool = false) {
+        let selection = Self.selection(
+            finished: finished,
+            main: AppSettings.notificationSoundSelection,
+            finishedChoice: AppSettings.finishedNotificationSoundSelection
+        )
 
         let now = Date()
         if let lastPlayed = lastSoundTimes[sessionKey],
