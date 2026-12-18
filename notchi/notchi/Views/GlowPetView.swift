@@ -370,7 +370,8 @@ struct GlowPet: View {
             }
             .overlay {
                 if let ring = ringColor ?? asleepRing, !hollow {
-                    bodyShape.stroke(ring, lineWidth: 1)
+                    // The dot is scaled after this overlay, so its ring is drawn wider to land at 1pt (asleep it was 0.6pt).
+                    bodyShape.stroke(ring, lineWidth: style == .dot ? 1 / discScale : 1)
                 }
             }
             .overlay {
