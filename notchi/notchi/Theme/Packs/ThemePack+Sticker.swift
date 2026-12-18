@@ -11,7 +11,7 @@ extension ThemePack {
             inkSecondary: hex(71, 60, 107),     // #473C6B
             inkDim: hex(111, 122, 174),         // #6F7AAE, shapes: the resting flower
             inkDimText: hex(90, 80, 127),       // #5A507F
-            slateDeep: hex(169, 188, 221),      // #A9BCDD, the asleep dot; the ink outline carries its contrast
+            slateDeep: hex(169, 188, 221),      // #A9BCDD, the asleep flower; the ink outline carries its contrast
             alive: hex(255, 61, 174),           // #FF3DAE, fills and the band
             aliveInk: hex(140, 16, 123),        // #8C107B, text
             needsYouInk: hex(110, 68, 0),       // #6E4400
@@ -42,7 +42,7 @@ extension ThemePack {
 
 private extension ThemeCreature {
     /// A die-cut flower with a face. Working and needs-you are lifted off the sheet on a hard offset shadow;
-    /// at rest it lies flat with its eyes shut; asleep it is a small blank dot.
+    /// at rest it lies flat with its eyes shut; asleep it is a small flower with no face.
     static let stickerFlower = ThemeCreature(id: "sticker-flower", label: String(localized: "Flower")) { ctx in
         Canvas { context, _ in
             let s = ctx.size
@@ -59,17 +59,14 @@ private extension ThemeCreature {
                 func disc(_ at: CGPoint, _ radius: CGFloat) {
                     path.addEllipse(in: CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2))
                 }
-                if ctx.mood == .asleep {
-                    disc(c, outer * 0.6 - edge + grow)
-                } else {
-                    // Petals 0.4 of the body radius, set 0.6 out: scallops a fifth of the radius, so it reads as a flower at 14pt.
-                    let span = outer - edge
-                    let petal = span * 0.4
-                    disc(c, petal + grow)
-                    for k in 0..<6 {
-                        let a = (Double(k) * 60 - 90) * .pi / 180
-                        disc(CGPoint(x: c.x + span * 0.6 * cos(a), y: c.y + span * 0.6 * sin(a)), petal + grow)
-                    }
+                // Asleep is the same flower at 0.6, with no face.
+                let span = (outer - edge) * (ctx.mood == .asleep ? 0.6 : 1)
+                // Petals 0.4 of the body radius, set 0.6 out: scallops a fifth of the radius, so it reads as a flower at 14pt.
+                let petal = span * 0.4
+                disc(c, petal + grow)
+                for k in 0..<6 {
+                    let a = (Double(k) * 60 - 90) * .pi / 180
+                    disc(CGPoint(x: c.x + span * 0.6 * cos(a), y: c.y + span * 0.6 * sin(a)), petal + grow)
                 }
                 return path
             }
