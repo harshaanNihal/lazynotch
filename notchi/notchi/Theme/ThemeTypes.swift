@@ -203,7 +203,7 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
     /// Drops every value that equals what the pack already does, so "Default" and the pack's own option are one state.
     func normalized(for pack: ThemePack) -> ThemeOverrides {
         var o = self
-        if o.avatar == pack.avatar { o.avatar = nil }
+        if pack.creature == nil, o.avatar == pack.avatar { o.avatar = nil }
         if o.accent == pack.accentChoice { o.accent = nil }
         if o.corners == pack.corners { o.corners = nil }
         if o.motion == pack.motion { o.motion = nil }

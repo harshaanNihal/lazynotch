@@ -8,7 +8,7 @@ struct ThemeCustomizeSection: View {
         let store = ThemeStore.shared
         let pack = store.currentPack
         let live = store.resolved
-        let avatarOptions = AvatarStyle.allCases.filter { $0 != pack.avatar }
+        let avatarOptions = AvatarStyle.allCases.filter { pack.creature != nil || $0 != pack.avatar }
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -34,7 +34,7 @@ struct ThemeCustomizeSection: View {
             }
 
             CustomizeRow(
-                title: "Avatar", defaultName: pack.avatar.label, options: avatarOptions,
+                title: "Avatar", defaultName: pack.creature?.label ?? pack.avatar.label, options: avatarOptions,
                 field: \.avatar, pending: $pending, name: { $0.label },
                 hint: MascotSettings.shared.showsMascots ? "Agent mascots are on, so live sessions show mascots. Change in Appearance > Mascots." : nil,
                 leading: { style in
