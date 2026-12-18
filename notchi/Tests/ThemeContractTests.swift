@@ -13,6 +13,8 @@ final class ThemeContractTests: XCTestCase {
     /// `testExemptPacksStillBreakThePackRule` fails if one stops being a violation, so this list can only shrink.
     private static let exemptPackIds: Set<String> = ["night", "daylight", "minimal-mono", "neo-mirai", "lab"]
     private static let antigravityTeal = Color(hex: "#4fc3d7")!
+    /// Owner-kept packs with a pure-white or neutral-grey text ink. The list can only shrink.
+    private static let neutralInkPackIds: Set<String> = ["daylight", "minimal-mono"]
 
     /// `bandOnly` is Increase Contrast: it lifts the well toward the ink, which only the panel checks can notice.
     private func assertContract(_ p: ThemePalette, _ label: String, bandOnly: Bool = false) {
@@ -114,6 +116,44 @@ final class ThemeContractTests: XCTestCase {
         for id in Self.exemptPackIds {
             let pack = try! XCTUnwrap(ThemePack.pack(id: id))
             XCTAssertFalse(packRuleBreaks(pack).isEmpty, "\(id) no longer breaks the rule: drop it from exemptPackIds")
+        }
+    }
+
+    // MARK: Owner rules with no earlier test
+
+    /// Fault is red: within 25 degrees of pure red, so an error never drifts toward amber or the alive hues.
+    func testFaultIsRedInEveryPack() {
+        let red = Color(red: 1, green: 0, blue: 0)
+        for pack in ThemePack.allPacks {
+            for (name, c) in [("fault", pack.palette.fault), ("bandFault", pack.palette.bandFault)] {
+                let d = ThemePalette.hueDistance(c, red) ?? 360
+                XCTAssertLessThan(d, 25, "\(pack.id) \(name) is \(d) degrees from red")
+            }
+        }
+    }
+
+    /// Text inks are tinted, never pure white or neutral grey (saturation floor 0.03). Checked on the pack's own
+    /// palette only: a Customize bubble pick sets white or black ink by design.
+    private func neutralInks(_ pack: ThemePack) -> [String] {
+        let p = pack.palette
+        let inks = [("inkPrimary", p.inkPrimary), ("inkSecondary", p.inkSecondary), ("inkDimText", p.inkDimText), ("bandInk", p.bandInk),
+                    ("bandInkSecondary", p.bandInkSecondary), ("onBubble", p.onBubble), ("promptBubbleInk", p.promptBubbleInk)]
+        return inks.compactMap { name, c in
+            let sat = NSColor(c).usingColorSpace(.sRGB)?.saturationComponent ?? 0
+            return sat < 0.03 ? "\(name) saturation \(sat)" : nil
+        }
+    }
+
+    func testTextInksAreTintedInEveryPack() {
+        for pack in ThemePack.allPacks where !Self.neutralInkPackIds.contains(pack.id) {
+            XCTAssertEqual(neutralInks(pack), [], pack.id)
+        }
+    }
+
+    func testNeutralInkPacksStillBreakTheRule() {
+        for id in Self.neutralInkPackIds {
+            let pack = try! XCTUnwrap(ThemePack.pack(id: id))
+            XCTAssertFalse(neutralInks(pack).isEmpty, "\(id) no longer has a neutral ink: drop it from neutralInkPackIds")
         }
     }
 
