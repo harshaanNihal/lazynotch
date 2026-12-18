@@ -14,7 +14,7 @@ final class ThemeContractTests: XCTestCase {
     private static let exemptPackIds: Set<String> = ["night", "daylight", "minimal-mono", "neo-mirai", "lab"]
     private static let antigravityTeal = Color(hex: "#4fc3d7")!
     /// Owner-kept packs with a pure-white or neutral-grey text ink. The list can only shrink.
-    private static let neutralInkPackIds: Set<String> = ["daylight", "minimal-mono"]
+    private static let neutralInkPackIds: Set<String> = ["minimal-mono"]
 
     private func assertContract(_ p: ThemePalette, _ label: String) {
         XCTAssertEqual(p.bandBlack.hexString, "#000000", label)
