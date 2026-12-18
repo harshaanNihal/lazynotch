@@ -33,6 +33,10 @@ while pgrep -f "/Applications/(Notchi|NotchDeck|Notchfly).app/Contents/MacOS" >/
 rm -rf /Applications/Notchfly.app
 ditto "$app" /Applications/Notchfly.app
 rm -rf /Applications/Notchi.app /Applications/NotchDeck.app
-# Notchi hooks the profile named by CLAUDE_CONFIG_DIR; this keeps it on the personal profile.
-open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchfly.app
+# Notchfly hooks the Claude profile named by CLAUDE_CONFIG_DIR; pass it on only when the caller set one.
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+  open --env CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR" -a /Applications/Notchfly.app
+else
+  open -a /Applications/Notchfly.app
+fi
 echo "installed and launched /Applications/Notchfly.app"
