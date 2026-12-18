@@ -23,7 +23,7 @@ extension ThemePack {
             inkPrimary: inkPrimary,
             inkSecondary: inkSecondary,
             inkDim: inkDim,
-            inkDimText: hex(98, 84, 102),              // #625466
+            inkDimText: hex(108, 94, 112),             // #6C5E70
             slateDeep: slateDeep,
             aliveFill: orchid,
             aliveInk: hex(143, 36, 128),               // #8F2480
@@ -42,7 +42,7 @@ extension ThemePack {
             bandWell: hex(43, 29, 48),                 // #2B1D30
             bandAlive: orchid,
             bandNeedsYou: amber,
-            bandSlate: hex(132, 114, 138),             // #84728A
+            bandSlate: hex(132, 118, 137),             // #847689
             bandSlateDeep: hex(82, 63, 88),            // #523F58
             bandOnAccent: hex(28, 17, 31),             // #1C111F
             bandFault: hex(255, 107, 107),             // #FF6B6B

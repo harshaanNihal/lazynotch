@@ -9,7 +9,7 @@ extension ThemePack {
         let well = hex(43, 29, 48)                   // #2B1D30
         let inkPrimary = hex(242, 232, 243)          // #F2E8F3
         let inkSecondary = hex(191, 174, 195)        // #BFAEC3
-        let inkDim = hex(132, 114, 138)              // #84728A
+        let inkDim = hex(132, 118, 137)              // #847689
         let slateDeep = hex(82, 63, 88)              // #523F58
         let orchid = AccentChoice.orchid.fill        // #F5B0EC
         let amber = Color(red: 1.0, green: 0.706, blue: 0.329)  // #FFB454 reserved amber

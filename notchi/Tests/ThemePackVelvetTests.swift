@@ -42,7 +42,7 @@ final class ThemePackVelvetTests: XCTestCase {
         XCTAssertEqual(hex(p.fault), "FF6B6B")
         XCTAssertEqual(hex(p.inkPrimary), "F2E8F3")
         XCTAssertEqual(hex(p.inkSecondary), "BFAEC3")
-        XCTAssertEqual(hex(p.inkDim), "84728A")
+        XCTAssertEqual(hex(p.inkDim), "847689")
         XCTAssertEqual(hex(p.inkDimText), "A090A6")
         XCTAssertEqual(hex(p.slateDeep), "523F58")
     }

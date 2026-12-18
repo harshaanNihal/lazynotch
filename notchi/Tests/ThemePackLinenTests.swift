@@ -58,7 +58,7 @@ final class ThemePackLinenTests: XCTestCase {
         let on = [p.ground, p.well]
         XCTAssertEqual(cr(p.inkPrimary, p.ground), 14.63, accuracy: 0.05)
         XCTAssertEqual(cr(p.inkSecondary, p.ground), 7.00, accuracy: 0.05)
-        XCTAssertEqual(cr(p.inkDimText, p.ground), 6.15, accuracy: 0.05)
+        XCTAssertEqual(cr(p.inkDimText, p.ground), 5.28, accuracy: 0.05)
         XCTAssertEqual(cr(p.inkDim, p.ground), 4.89, accuracy: 0.05)
         XCTAssertEqual(cr(p.aliveInk, p.ground), 6.71, accuracy: 0.05)
         XCTAssertEqual(cr(p.aliveInk, p.well), 5.87, accuracy: 0.05)
@@ -79,7 +79,7 @@ final class ThemePackLinenTests: XCTestCase {
         XCTAssertEqual(cr(p.bandAlive, b), 12.30, accuracy: 0.05)
         XCTAssertEqual(cr(p.bandNeedsYou, b), 11.91, accuracy: 0.05)
         XCTAssertEqual(cr(p.bandFault, b), 7.57, accuracy: 0.05)
-        XCTAssertEqual(cr(p.bandSlate, b), 4.76, accuracy: 0.05)
+        XCTAssertEqual(cr(p.bandSlate, b), 4.93, accuracy: 0.05)
         let icon = ThemePalette.mix(p.bandWell, p.bandInk, 0.7)
         XCTAssertEqual(cr(icon, p.bandWell), 7.21, accuracy: 0.05)
     }
