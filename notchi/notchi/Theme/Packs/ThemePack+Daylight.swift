@@ -35,7 +35,7 @@ extension ThemePack {
             needsYouInk: needsYouInk,
             fault: faultLight,
             onAccent: inkPrimary,
-            onBubble: Color(red: 1, green: 1, blue: 1),
+            onBubble: ground,
             avatarRing: inkPrimary,
             panelTop: ground,
             panelMid: ground,
@@ -67,7 +67,7 @@ extension ThemePack {
             pullRequest: Color(red: 0.10, green: 0.48, blue: 0.33),
             iMessageBlue: Color(red: 0, green: 0.478, blue: 1),
             promptBubbleFill: Color(red: 0, green: 98.0 / 255.0, blue: 204.0 / 255.0), // #0062CC
-            promptBubbleInk: Color(red: 1, green: 1, blue: 1),
+            promptBubbleInk: ground,
             bubbleLink: Color(red: 11.0 / 255.0, green: 101.0 / 255.0, blue: 114.0 / 255.0), // #0B6572, dark teal for a light ground
             green: Color(red: 0.15, green: 0.47, blue: 0.22),
             claudeOrange: night.claudeOrange,

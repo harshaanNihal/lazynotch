@@ -40,7 +40,7 @@ final class ThemeLegacyPacksTests: XCTestCase {
         Row(id: "night", aliases: [], accent: "Lime", moments: "Relit · light under the door", twin: "daylight",
             glowReveal: true, leak: true, rakes: false, lift: false, rail: false, grain: false, digest: "6d231196402724df19a95019061b50b8f56d4fef81ac6b7247ab6e46b8b03365"),
         Row(id: "daylight", aliases: [], accent: "Lime", moments: "Lift and shadow", twin: "night",
-            glowReveal: false, leak: false, rakes: false, lift: true, rail: false, grain: false, digest: "1fdfe2e3b73aeb8d0f71683a3db65bd104152376b869945e5a36323050256974"),
+            glowReveal: false, leak: false, rakes: false, lift: true, rail: false, grain: false, digest: "d40a6907e703167dc5c5468ced3395d44a5f41df2edae0efd8353ae2dbfd8a5b"),
         Row(id: "minimal-mono", aliases: ["minimalmono", "mono"], accent: "Lime", moments: "No signature moments", twin: nil,
             glowReveal: false, leak: false, rakes: false, lift: false, rail: false, grain: false, digest: "8e2d234a0b3bfeb2ff9bf67feaa960f967245c5e854ae7d75782cc3e7ae5d818"),
         Row(id: "neo-mirai", aliases: ["neomirai"], accent: "Gold", moments: "Horizon · sunrise · agenda rail", twin: nil,
