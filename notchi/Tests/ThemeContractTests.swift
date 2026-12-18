@@ -16,8 +16,7 @@ final class ThemeContractTests: XCTestCase {
     /// Owner-kept packs with a pure-white or neutral-grey text ink. The list can only shrink.
     private static let neutralInkPackIds: Set<String> = ["daylight", "minimal-mono"]
 
-    /// `bandOnly` is Increase Contrast: it lifts the well toward the ink, which only the panel checks can notice.
-    private func assertContract(_ p: ThemePalette, _ label: String, bandOnly: Bool = false) {
+    private func assertContract(_ p: ThemePalette, _ label: String) {
         XCTAssertEqual(p.bandBlack.hexString, "#000000", label)
         for (name, c) in [("bandInk", p.bandInk), ("bandInkSecondary", p.bandInkSecondary)] {
             XCTAssertGreaterThanOrEqual(P.contrastRatio(c, p.bandBlack), 4.5, "\(label) \(name) on black")
@@ -27,8 +26,7 @@ final class ThemeContractTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(P.contrastRatio(P.mix(p.bandWell, p.bandInk, 0.7), p.bandWell), 3.0, "\(label) header icon")
         XCTAssertGreaterThanOrEqual(P.contrastRatio(p.aliveInk, p.ground), 4.5, "\(label) aliveInk on ground")
-        // ponytail: Increase Contrast lifts the well under aliveInk (Daylight default fails 4.5); the fix is S5/U8, not approved yet.
-        if !bandOnly { XCTAssertGreaterThanOrEqual(P.contrastRatio(p.aliveInk, p.well), 4.5, "\(label) aliveInk on well") }
+        XCTAssertGreaterThanOrEqual(P.contrastRatio(p.aliveInk, p.well), 4.5, "\(label) aliveInk on well")
         XCTAssertEqual(p.needsYouFill.hexString, "#ffb454", label)
     }
 
@@ -50,7 +48,7 @@ final class ThemeContractTests: XCTestCase {
             for (label, o) in cases {
                 for increase in [false, true] {
                     let p = ResolvedTheme.resolve(pack: pack, overrides: o, increaseContrast: increase).palette
-                    assertContract(p, "\(pack.id) \(label)\(increase ? " +IC" : "")", bandOnly: increase)
+                    assertContract(p, "\(pack.id) \(label)\(increase ? " +IC" : "")")
                 }
             }
         }

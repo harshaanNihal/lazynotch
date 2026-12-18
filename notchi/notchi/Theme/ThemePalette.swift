@@ -53,12 +53,13 @@ struct ThemePalette: Equatable, Sendable {
     // Mode, badge, bubble, and file chip roles.
     var planMode: Color
     var acceptEdits: Color
-    let autoMode: Color
+    var autoMode: Color
     var bypassPermissions: Color
     var gitBranch: Color
     var pullRequest: Color
     var iMessageBlue: Color
     /// The user prompt bubble. Packs default to `iMessageBlue` and `onBubble`; Mono and Lab use a neutral well.
+    /// Not drawn since the quiet prompt rule; kept for stored picks and the digests.
     var promptBubbleFill: Color
     var promptBubbleInk: Color
     var bubbleLink: Color
@@ -107,7 +108,7 @@ struct ThemePalette: Equatable, Sendable {
         )
     }
 
-    /// Text or knob on an `aliveInk` fill: `onAccent` on dark packs, white on Daylight's darkened ink.
+    /// Text or knob on an `aliveInk` fill: `onAccent` on dark packs, the bubble ink on a light pack's darkened ink.
     var onAliveInk: Color {
         Self.contrastRatio(onAccent, aliveInk) >= Self.contrastRatio(onBubble, aliveInk) ? onAccent : onBubble
     }
@@ -136,6 +137,7 @@ struct ThemePalette: Equatable, Sendable {
 
     /// The Increase Contrast variant: dim and secondary text pulled toward primary ink, wells lifted until a
     /// selected well clears 1.4:1 on the ground (dim text re-checked against the new well), and a visible avatar ring.
+    /// Status inks and the secondary tones are then re-held at 4.5:1 on the lifted well; fills and band roles do not change.
     func increasedContrast() -> ThemePalette {
         var p = self
         func mixed(_ from: Color, _ t: Double) -> Color { Self.mix(from, inkPrimary, t) }
@@ -159,6 +161,25 @@ struct ThemePalette: Equatable, Sendable {
         p.inkDim = mixed(inkDim, 0.5)
         p.avatarRing = avatarRing ?? inkPrimary
         if promptBubbleFill == well { p.promptBubbleFill = p.well }
+        // Status inks and secondary tones were tuned for the pack's own well; hold each on the lifted one.
+        // A role that is the pack's secondary ink follows the promoted secondary ink.
+        func held(_ tone: Color) -> Color { tone == inkSecondary ? p.inkSecondary : p.readable(tone) }
+        p.aliveInk = held(aliveInk)
+        p.needsYouInk = held(needsYouInk)
+        p.fault = held(fault)
+        p.autoMode = held(autoMode)
+        p.planMode = held(planMode)
+        p.acceptEdits = held(acceptEdits)
+        p.bypassPermissions = held(bypassPermissions)
+        p.gitBranch = held(gitBranch)
+        p.pullRequest = held(pullRequest)
+        p.green = held(green)
+        p.bubbleLink = held(bubbleLink)
+        p.chipWarm = held(chipWarm)
+        p.chipBlue = held(chipBlue)
+        p.chipScript = held(chipScript)
+        p.chipGreen = held(chipGreen)
+        p.chipCyan = held(chipCyan)
         return p
     }
 
