@@ -214,6 +214,7 @@ struct ThemePackCard: View {
     var minBodyHeight: CGFloat = 0
     var onBodyHeight: (CGFloat) -> Void = { _ in }
     @State private var isHovered = false
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
 
@@ -277,7 +278,7 @@ struct ThemePackCard: View {
         }
         .clipShape(shape)
         // The Still motion style keeps every card still, like Reduce Motion.
-        .environment(\.isAnimationPaused, (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)
+        .environment(\.isAnimationPaused, isAnimationPaused || (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)
         .onHover { isHovered = $0 }
         .overlay {
             // When the creatures can't wake (Reduce Motion or a Still pack), hover lifts the outline's ink instead.

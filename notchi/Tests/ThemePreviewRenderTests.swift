@@ -31,6 +31,8 @@ final class ThemePreviewRenderTests: XCTestCase {
                     // The strip draws the live store, so it gets its own file and never muddies the sheet.
                     try render(ClosedNotchPreview().frame(width: 320).background(Color.black), to: out.appendingPathComponent(name + "-notch.png"))
                     expected.append(name + "-notch.png")
+                    try render(Ground(theme: theme), to: out.appendingPathComponent(pack.id + "-ground.png"))
+                    expected.append(pack.id + "-ground.png")
                 }
             }
         }
@@ -55,8 +57,18 @@ final class ThemePreviewRenderTests: XCTestCase {
         }
     }
 
+    /// The closed-notch strip reads @AppStorage; a fresh suite keeps this Mac's preferences out of the renders.
+    private static let pinnedDefaults: UserDefaults = {
+        let suite = "notchdeck-tests-theme-previews"
+        let d = UserDefaults(suiteName: suite)!
+        d.removePersistentDomain(forName: suite)
+        d.set(false, forKey: AppSettings.showNowPlayingInNotchKey)
+        d.set(false, forKey: AppSettings.showFocusInNotchKey)
+        return d
+    }()
+
     private func render(_ view: some View, to url: URL) throws {
-        let renderer = ImageRenderer(content: view.environment(\.isAnimationPaused, true))
+        let renderer = ImageRenderer(content: view.environment(\.isAnimationPaused, true).defaultAppStorage(Self.pinnedDefaults))
         renderer.scale = 2
         let image = try XCTUnwrap(renderer.nsImage, url.lastPathComponent)
         let tiff = try XCTUnwrap(image.tiffRepresentation)
@@ -110,6 +122,19 @@ final class ThemePreviewRenderTests: XCTestCase {
             .padding(14)
             .frame(width: 348, alignment: .leading)
             .background(p.ground)
+        }
+    }
+
+    /// The expanded panel's ground, composed as NotchContentView does.
+    private struct Ground: View {
+        let theme: ResolvedTheme
+        var body: some View {
+            ZStack(alignment: .top) {
+                theme.palette.bandBlack
+                theme.palette.panelBackground(bandHeight: 36, panelHeight: 200)
+                if FernPaperGrain.isEnabled(theme) { FernPaperGrainView(bandHeight: 36) }
+            }
+            .frame(width: 320, height: 200)
         }
     }
 

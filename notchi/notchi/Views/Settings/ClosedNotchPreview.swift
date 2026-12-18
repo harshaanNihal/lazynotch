@@ -10,6 +10,7 @@ struct ClosedNotchPreview: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
     @AppStorage(AppSettings.showFocusInNotchKey) private var showFocus = true
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let scale: CGFloat = 0.8
@@ -100,7 +101,7 @@ struct ClosedNotchPreview: View {
         .frame(width: width * Self.scale, height: notch.height * Self.scale)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
-        .environment(\.isAnimationPaused, AnimationVisibility.shared.isPaused)
+        .environment(\.isAnimationPaused, isAnimationPaused || AnimationVisibility.shared.isPaused)
         .modifier(IslandNowPlayingRetain(active: showNowPlaying))
         .animation(animation, value: island)
         .animation(animation, value: leftRaw)
