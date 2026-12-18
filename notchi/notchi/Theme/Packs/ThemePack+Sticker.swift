@@ -62,11 +62,13 @@ private extension ThemeCreature {
                 if ctx.mood == .asleep {
                     disc(c, outer * 0.6 - edge + grow)
                 } else {
-                    let petal = (outer - edge) / 2
+                    // Petals 0.4 of the body radius, set 0.6 out: scallops a fifth of the radius, so it reads as a flower at 14pt.
+                    let span = outer - edge
+                    let petal = span * 0.4
                     disc(c, petal + grow)
                     for k in 0..<6 {
                         let a = (Double(k) * 60 - 90) * .pi / 180
-                        disc(CGPoint(x: c.x + petal * cos(a), y: c.y + petal * sin(a)), petal + grow)
+                        disc(CGPoint(x: c.x + span * 0.6 * cos(a), y: c.y + span * 0.6 * sin(a)), petal + grow)
                     }
                 }
                 return path
