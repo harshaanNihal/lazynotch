@@ -274,7 +274,18 @@ struct ThemePackCard: View {
             .padding(8)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onBodyHeight($0) }
             .frame(minHeight: minBodyHeight, alignment: .topLeading)
-            .background(palette.ground)
+            .background {
+                ZStack {
+                    palette.ground
+                    // The pack's backdrop under the card's text, as in the panel; cards are paused until selected or hovered.
+                    if let backdrop = theme.backdrop {
+                        backdrop.body(ThemeEffectContext(theme: theme, animates: !Motion.holds(theme.motion, reduceMotion: reduceMotion, isAnimationPaused: isAnimationPaused || (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .clipped()
+            }
         }
         .clipShape(shape)
         // The Still motion style keeps every card still, like Reduce Motion.
