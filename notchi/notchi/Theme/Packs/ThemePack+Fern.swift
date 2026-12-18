@@ -86,7 +86,8 @@ extension ThemePack {
             corners: .soft,
             motion: .calm,
             glow: .off,
-            colorScheme: nil
+            colorScheme: nil,
+            moments: [.rakedArcs]
         )
     }()
 }

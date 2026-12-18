@@ -29,7 +29,7 @@ enum NeoRail {
 
     @MainActor
     static var isEnabled: Bool {
-        ThemeStore.shared.resolved.packId == ThemePack.neoMirai.id
+        ThemeStore.shared.resolved.moments.contains(.feedRail)
     }
 
     nonisolated static func animates(motion: MotionStyle, reduceMotion: Bool, isAnimationPaused: Bool) -> Bool {

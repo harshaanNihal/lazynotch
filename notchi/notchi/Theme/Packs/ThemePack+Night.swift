@@ -103,7 +103,8 @@ extension ThemePack {
             motion: .lively,
             glow: .soft,
             colorScheme: nil,
-            twinId: "daylight"
+            twinId: "daylight",
+            moments: [.glowReveal, .needsYouLeak]
         )
     }()
 }

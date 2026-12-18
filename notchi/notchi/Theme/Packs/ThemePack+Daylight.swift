@@ -90,7 +90,8 @@ extension ThemePack {
             motion: .calm,
             glow: .off,
             colorScheme: .light,
-            twinId: "night"
+            twinId: "night",
+            moments: [.liftShadow]
         )
     }()
 }

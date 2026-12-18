@@ -122,19 +122,19 @@ final class CreatureSignatureTests: XCTestCase {
     }
 
     func testRakeFiresOnlyOnEntryForFern() {
-        XCTAssertTrue(FlockMoment.rakes(from: .working, to: .needsYou, packId: "fern"))
-        XCTAssertFalse(FlockMoment.rakes(from: .needsYou, to: .needsYou, packId: "fern"))
-        XCTAssertFalse(FlockMoment.rakes(from: .working, to: .needsYou, packId: "night"))
+        XCTAssertTrue(FlockMoment.rakes(from: .working, to: .needsYou, moments: ThemePack.fern.moments))
+        XCTAssertFalse(FlockMoment.rakes(from: .needsYou, to: .needsYou, moments: ThemePack.fern.moments))
+        XCTAssertFalse(FlockMoment.rakes(from: .working, to: .needsYou, moments: ThemePack.night.moments))
     }
 
     func testGlowRevealGateAndOrder() {
-        XCTAssertTrue(CreatureSignature.revealsGlow(packId: "night", glow: .soft, motion: .lively))
-        XCTAssertFalse(CreatureSignature.revealsGlow(packId: "night", glow: .off, motion: .lively))
-        XCTAssertFalse(CreatureSignature.revealsGlow(packId: "night", glow: .soft, motion: .still))
-        XCTAssertFalse(CreatureSignature.revealsGlow(packId: "daylight", glow: .soft, motion: .calm))
-        XCTAssertTrue(CreatureSignature.revealsGlow(packId: "velvet", glow: .bright, motion: .calm))
-        XCTAssertFalse(CreatureSignature.revealsGlow(packId: "velvet", glow: .off, motion: .calm))
-        XCTAssertFalse(CreatureSignature.revealsGlow(packId: "velvet", glow: .bright, motion: .still))
+        XCTAssertTrue(CreatureSignature.revealsGlow(.resolve(pack: .night, overrides: ThemeOverrides(motion: .lively, glow: .soft))))
+        XCTAssertFalse(CreatureSignature.revealsGlow(.resolve(pack: .night, overrides: ThemeOverrides(motion: .lively, glow: .off))))
+        XCTAssertFalse(CreatureSignature.revealsGlow(.resolve(pack: .night, overrides: ThemeOverrides(motion: .still, glow: .soft))))
+        XCTAssertFalse(CreatureSignature.revealsGlow(.resolve(pack: .daylight, overrides: ThemeOverrides(motion: .calm, glow: .soft))))
+        XCTAssertTrue(CreatureSignature.revealsGlow(.resolve(pack: .velvet, overrides: ThemeOverrides(motion: .calm, glow: .bright))))
+        XCTAssertFalse(CreatureSignature.revealsGlow(.resolve(pack: .velvet, overrides: ThemeOverrides(motion: .calm, glow: .off))))
+        XCTAssertFalse(CreatureSignature.revealsGlow(.resolve(pack: .velvet, overrides: ThemeOverrides(motion: .still, glow: .bright))))
 
         XCTAssertEqual(CreatureSignature.revealStrength(progress: 0, rank: 0), 0)
         XCTAssertEqual(CreatureSignature.revealStrength(progress: 1, rank: 1), 1)

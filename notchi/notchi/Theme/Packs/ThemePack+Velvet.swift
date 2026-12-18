@@ -86,7 +86,8 @@ extension ThemePack {
             motion: .calm,
             glow: .bright,
             colorScheme: nil,
-            twinId: "linen"
+            twinId: "linen",
+            moments: [.glowReveal]
         )
     }()
 }

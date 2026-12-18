@@ -66,12 +66,22 @@ final class ThemeLegacyPacksTests: XCTestCase {
             XCTAssertEqual(pack.momentsLabel, row.moments, row.id)
             XCTAssertEqual(ThemeTwins.twin(of: pack)?.id, row.twin, row.id)
             let theme = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides())
-            XCTAssertEqual(CreatureSignature.revealsGlow(packId: pack.id, glow: pack.glow, motion: pack.motion), row.glowReveal, row.id)
-            XCTAssertEqual(NotchNeedsYouLeak.isEnabled(theme), row.leak, row.id)
-            XCTAssertEqual(FlockMoment.rakes(from: .working, to: .needsYou, packId: pack.id), row.rakes, row.id)
-            XCTAssertEqual(FlockMoment.liftsShadow(packId: pack.id), row.lift, row.id)
-            XCTAssertEqual(pack.id == "neo-mirai", row.rail, row.id)
+            XCTAssertEqual(pack.moments.contains(.glowReveal), row.glowReveal, row.id)
+            XCTAssertEqual(pack.moments.contains(.needsYouLeak), row.leak, row.id)
+            XCTAssertEqual(pack.moments.contains(.rakedArcs), row.rakes, row.id)
+            XCTAssertEqual(pack.moments.contains(.liftShadow), row.lift, row.id)
+            XCTAssertEqual(pack.moments.contains(.feedRail), row.rail, row.id)
             XCTAssertEqual(FernPaperGrain.isEnabled(theme), row.grain, row.id)
+        }
+    }
+
+    /// A named signature belongs to its pack alone, so a new pack cannot borrow one.
+    func testNamedSignaturesStayWithTheirPack() {
+        let exclusive: [(ThemeMoments, String)] = [
+            (.needsYouLeak, "night"), (.rakedArcs, "fern"), (.liftShadow, "daylight"), (.feedRail, "neo-mirai"),
+        ]
+        for (moment, owner) in exclusive {
+            XCTAssertEqual(ThemePack.allPacks.filter { $0.moments.contains(moment) }.map(\.id), [owner])
         }
     }
 

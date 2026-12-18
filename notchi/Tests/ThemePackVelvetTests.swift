@@ -89,6 +89,6 @@ final class ThemePackVelvetTests: XCTestCase {
     }
 
     func testResolvesWithGlowRevealGate() {
-        XCTAssertTrue(CreatureSignature.revealsGlow(packId: pack.id, glow: pack.glow, motion: pack.motion))
+        XCTAssertTrue(CreatureSignature.revealsGlow(.resolve(pack: pack, overrides: ThemeOverrides())))
     }
 }

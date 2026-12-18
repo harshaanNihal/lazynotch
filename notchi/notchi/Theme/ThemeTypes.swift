@@ -222,3 +222,18 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
             && (colours?.isEmpty ?? true)
     }
 }
+
+/// Built-in signature moments a pack turns on. Shared views read these; nothing switches on a pack id.
+struct ThemeMoments: OptionSet, Sendable {
+    let rawValue: Int
+    /// The panel opens dark and uncovers the glows, needs-you first (Night, Velvet).
+    static let glowReveal = ThemeMoments(rawValue: 1 << 0)
+    /// Closed notch: a new needs-you leaks amber under the band (Night only).
+    static let needsYouLeak = ThemeMoments(rawValue: 1 << 1)
+    /// Flock strip: amber arcs spread once under a new needs-you (Fern only).
+    static let rakedArcs = ThemeMoments(rawValue: 1 << 2)
+    /// Flock strip: a needs-you creature leaves a soft shadow on the baseline (Daylight only).
+    static let liftShadow = ThemeMoments(rawValue: 1 << 3)
+    /// Feed rows hang on one spine with ring markers (Neo Mirai only).
+    static let feedRail = ThemeMoments(rawValue: 1 << 4)
+}

@@ -88,7 +88,8 @@ extension ThemePack {
             corners: .square,
             motion: .calm,
             glow: .off,
-            colorScheme: nil
+            colorScheme: nil,
+            moments: [.feedRail]
         )
     }()
 }
