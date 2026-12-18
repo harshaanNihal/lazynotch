@@ -131,8 +131,7 @@ final class ThemePreviewRenderTests: XCTestCase {
         var body: some View {
             ZStack(alignment: .top) {
                 theme.palette.bandBlack
-                theme.palette.panelBackground(bandHeight: 36, panelHeight: 200)
-                if FernPaperGrain.isEnabled(theme) { FernPaperGrainView(bandHeight: 36) }
+                PanelGround(theme: theme, bandHeight: 36)
             }
             .frame(width: 320, height: 200)
         }

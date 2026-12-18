@@ -19,6 +19,7 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     /// The pack "Match system appearance" swaps this one with. Both halves name each other.
     var twinId: String? = nil
     var moments: ThemeMoments = []
+    var backdrop: ThemeEffect? = nil
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
@@ -55,6 +56,7 @@ struct ResolvedTheme: Equatable, Sendable {
     var glow: GlowStyle
     var colorScheme: ColorScheme?
     var moments: ThemeMoments = []
+    var backdrop: ThemeEffect? = nil
 
     func withAvatar(_ style: AvatarStyle) -> ResolvedTheme {
         var theme = self
@@ -90,7 +92,8 @@ struct ResolvedTheme: Equatable, Sendable {
             motion: overrides.motion ?? pack.motion,
             glow: overrides.glow ?? pack.glow,
             colorScheme: scheme,
-            moments: pack.moments
+            moments: pack.moments,
+            backdrop: increaseContrast ? nil : pack.backdrop
         )
     }
 }

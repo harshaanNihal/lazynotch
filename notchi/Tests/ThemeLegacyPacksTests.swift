@@ -71,7 +71,9 @@ final class ThemeLegacyPacksTests: XCTestCase {
             XCTAssertEqual(pack.moments.contains(.rakedArcs), row.rakes, row.id)
             XCTAssertEqual(pack.moments.contains(.liftShadow), row.lift, row.id)
             XCTAssertEqual(pack.moments.contains(.feedRail), row.rail, row.id)
-            XCTAssertEqual(FernPaperGrain.isEnabled(theme), row.grain, row.id)
+            XCTAssertEqual(pack.backdrop?.id == "paper-grain", row.grain, row.id)
+            XCTAssertNil(ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides(), increaseContrast: true).backdrop, row.id)
+            XCTAssertEqual(theme.backdrop?.id == "paper-grain", row.grain, row.id)
         }
     }
 

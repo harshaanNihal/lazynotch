@@ -424,15 +424,7 @@ struct NotchContentView: View {
             ZStack(alignment: .top) {
                 ThemeStore.shared.resolved.palette.bandBlack
                 if isExpanded {
-                    GeometryReader { proxy in
-                        NightPalette.panelBackground(
-                            bandHeight: expandedBandHeight,
-                            panelHeight: proxy.size.height
-                        )
-                    }
-                    if FernPaperGrain.isEnabled(ThemeStore.shared.resolved) {
-                        FernPaperGrainView(bandHeight: expandedBandHeight)
-                    }
+                    PanelGround(theme: ThemeStore.shared.resolved, bandHeight: expandedBandHeight)
                 }
             }
         }

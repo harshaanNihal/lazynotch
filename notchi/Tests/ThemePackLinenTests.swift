@@ -104,9 +104,8 @@ final class ThemePackLinenTests: XCTestCase {
     }
 
     func testPaperGrainIsLinenAndFernOnly() {
-        let on = ResolvedTheme.resolve(pack: .linen, overrides: ThemeOverrides(), increaseContrast: false)
-        XCTAssertTrue(FernPaperGrain.isEnabled(on) == !ThemeStore.shared.increaseContrast)
-        let other = ResolvedTheme.resolve(pack: .daylight, overrides: ThemeOverrides(), increaseContrast: false)
-        XCTAssertFalse(FernPaperGrain.isEnabled(other))
+        XCTAssertEqual(ResolvedTheme.resolve(pack: .linen, overrides: ThemeOverrides(), increaseContrast: false).backdrop?.id, "paper-grain")
+        XCTAssertNil(ResolvedTheme.resolve(pack: .linen, overrides: ThemeOverrides(), increaseContrast: true).backdrop)
+        XCTAssertNil(ResolvedTheme.resolve(pack: .daylight, overrides: ThemeOverrides(), increaseContrast: false).backdrop)
     }
 }

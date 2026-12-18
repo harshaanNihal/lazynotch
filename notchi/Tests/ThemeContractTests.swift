@@ -116,4 +116,52 @@ final class ThemeContractTests: XCTestCase {
             XCTAssertFalse(packRuleBreaks(pack).isEmpty, "\(id) no longer breaks the rule: drop it from exemptPackIds")
         }
     }
+
+    // MARK: Backdrops
+
+    private func renderGround(_ theme: ResolvedTheme) throws -> NSBitmapImageRep {
+        let view = PanelGround(theme: theme, bandHeight: 36).frame(width: 320, height: 200).environment(\.isAnimationPaused, true)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        let tiff = try XCTUnwrap(renderer.nsImage?.tiffRepresentation)
+        return try XCTUnwrap(NSBitmapImageRep(data: tiff))
+    }
+
+    /// A pack's backdrop never touches the band and never costs a text ink its 4.5:1, over every pixel it draws.
+    func testBackdropsLeaveTheBandAloneAndTheInksReadable() throws {
+        for pack in ThemePack.allPacks where pack.backdrop != nil {
+            let with = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides())
+            var without = with
+            without.backdrop = nil
+            let a = try renderGround(with), b = try renderGround(without)
+            for y in 0..<35 {
+                for x in 0..<a.pixelsWide {
+                    XCTAssertEqual(a.colorAt(x: x, y: y)?.hexValue, b.colorAt(x: x, y: y)?.hexValue, "\(pack.id) paints the band at \(x),\(y)")
+                }
+            }
+            let p = with.palette
+            let inks = [("inkPrimary", p.inkPrimary), ("inkSecondary", p.inkSecondary), ("inkDimText", p.inkDimText),
+                        ("aliveInk", p.aliveInk), ("needsYouInk", p.needsYouInk), ("fault", p.fault)]
+            var seen = Set<String>()
+            var worst = (ratio: Double.infinity, ink: "")
+            for y in 37..<a.pixelsHigh {
+                for x in 0..<a.pixelsWide {
+                    guard let ns = a.colorAt(x: x, y: y), seen.insert(ns.hexValue).inserted else { continue }
+                    for (name, ink) in inks {
+                        let r = ThemePalette.contrastRatio(ink, Color(nsColor: ns))
+                        if r < worst.ratio { worst = (r, name) }
+                    }
+                }
+            }
+            XCTAssertGreaterThanOrEqual(worst.ratio, 4.5, "\(pack.id): \(worst.ink) over its backdrop")
+        }
+    }
+}
+
+private extension NSColor {
+    var hexValue: String {
+        let c = usingColorSpace(.sRGB) ?? self
+        return String(format: "%02X%02X%02X%02X", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()),
+                      Int((c.blueComponent * 255).rounded()), Int((c.alphaComponent * 255).rounded()))
+    }
 }

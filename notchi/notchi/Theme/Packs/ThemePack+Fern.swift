@@ -87,7 +87,8 @@ extension ThemePack {
             motion: .calm,
             glow: .off,
             colorScheme: nil,
-            moments: [.rakedArcs]
+            moments: [.rakedArcs],
+            backdrop: .paperGrain
         )
     }()
 }

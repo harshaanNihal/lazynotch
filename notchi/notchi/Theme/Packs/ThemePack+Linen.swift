@@ -87,7 +87,8 @@ extension ThemePack {
             motion: .calm,
             glow: .off,
             colorScheme: .light,
-            twinId: "velvet"
+            twinId: "velvet",
+            backdrop: .paperGrain
         )
     }()
 }
