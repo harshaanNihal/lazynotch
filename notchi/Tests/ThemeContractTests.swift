@@ -186,9 +186,11 @@ final class ThemeContractTests: XCTestCase {
             var worst = (ratio: Double.infinity, ink: "")
             for y in 37..<a.pixelsHigh {
                 for x in 0..<a.pixelsWide {
-                    guard let ns = a.colorAt(x: x, y: y), seen.insert(ns.hexValue).inserted else { continue }
+                    // colorAt tags the bitmap's sRGB values as Generic RGB; read them as sRGB so contrastRatio converts once.
+                    guard let raw = a.colorAt(x: x, y: y), seen.insert(raw.hexValue).inserted else { continue }
+                    let pixel = Color(red: raw.redComponent, green: raw.greenComponent, blue: raw.blueComponent)
                     for (name, ink) in inks {
-                        let r = ThemePalette.contrastRatio(ink, Color(nsColor: ns))
+                        let r = ThemePalette.contrastRatio(ink, pixel)
                         if r < worst.ratio { worst = (r, name) }
                     }
                 }
