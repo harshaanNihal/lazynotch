@@ -2,8 +2,7 @@
 # Build this fork for this Mac only, no Apple developer account needed. Signs with the self-signed
 # "Notchfly Local Dev" (or the older "NotchDeck Local Dev") identity when the login keychain has one, so macOS permissions (Calendar,
 # Reminders, Keychain) survive rebuilds; falls back to ad-hoc, which resets them every build.
-# Hardened runtime is off because an ad-hoc signed app can't load the embedded Sparkle
-# framework under library validation; it only matters for notarized distribution.
+# Hardened runtime is off; it only matters for notarized distribution.
 #
 #   scripts/build-local.sh            build into build/
 #   scripts/build-local.sh --install  also replace /Applications/Notchfly.app (removing the old NotchDeck.app) and relaunch

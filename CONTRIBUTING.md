@@ -26,7 +26,7 @@ Pull requests without a corresponding issue may be closed or sit indefinitely.
 2. Open `notchi/notchi.xcodeproj` in Xcode
 3. Build and run (`⌘R`)
 
-The app auto-installs Claude Code hooks on launch, so just start a Claude Code session to see it in action.
+The app adds its Claude Code hooks after Setup completes, so start a Claude Code session to see it in action.
 
 ## Code Style
 
