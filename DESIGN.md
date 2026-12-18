@@ -394,7 +394,7 @@ The light-under-the-door leak is the third glow exception, after the wake glow a
 Each pack names an avatar style, and every style carries mood by shape as well as colour:
 - **Glow** (Night): the creature described above.
 - **Orb** (Daylight): a radially shaded sphere with the same eyes.
-- **Dot** (Minimal Mono): solid when working, a hollow ring when idle, small and dim asleep, larger with the badge when it needs you.
+- **Dot** (Minimal Mono): solid when working, a hollow ring when idle, small and dim asleep with a 1pt ring, larger with the badge when it needs you.
 - **Sun disc** (Neo Mirai): a disc cut by three bands across its lower half, with the dot's mood cues.
 - **Monogram** (Lab): a square or rounded tile holding the agent's first letter, full ink when working or needing you, dimmed at rest.
 
@@ -410,11 +410,12 @@ Every pack, and every Customize combination, must keep these:
 - Text ink is at least 4.5:1 against its ground; avatar shapes at least 3:1.
 - Mood is carried by shape as well as colour, so it survives colour-blindness.
 - Reduce Motion and Increase Contrast are honoured.
+- Increase Contrast lifts the well, then holds the status inks, the mode, git, link and chip tones and the Auto-mode ink at 4.5:1 on the lifted well again. Fills and band colours do not change.
 
 **The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°. Phosphor uses green, 142.1°. Constellation uses violet, 269.7°. Sticker uses pink, 325.1°, 17.2° from orchid and told from it by saturation.
 
 ### Daylight
-Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black.
+Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black. The knob of a switched-on toggle is the ground colour #eef2f9, so no ink is pure white.
 
 ### Minimal Mono
 Near-monochrome panel; state reads from avatar shape and weight, with a single restrained accent for alive (lime) and the reserved needs-you colour. Squared corners, calm motion, no glow, dot avatars.
@@ -438,7 +439,7 @@ The same room by day: warm linen ground (#F4EFE6, well #E8E0D3), plum-black ink 
 A green-phosphor terminal tube: green-black ground (#04100A, well #0C2116), every ink a tint of the one green (#C4FFDA, #86D6A7), phosphor green for alive (#33FF7E, 142.1°), amber for needs you, #FF6464 for fault. Monospaced system type in headlines too, round corners, calm motion, bright glow. Its creature is the Sprite, a pack creature drawn on a pixel grid: square cells are its exception to the softness rule, as Lab's tiles are. Plan, branch and pull-request labels take the secondary ink so the tube shows one hue. Its raster lines are backdrop under content, not rule lines, as Fern's grain is. No twin.
 
 ### Constellation
-A star chart in a violet void, after Refero's Dala style: violet-black ground (#07060E, 1.04:1 over the band, so the notch opens into the dark; well #191536), lavender-white ink (#ECE8FA), violet for alive (#C48AFF, 269.7°), amber for needs you, #FF6B6B for fault. Avenir Next in headlines too, square corners, calm motion, bright glow. Its creature is the Triangle, a pack creature drawn in line; the one filled shape in the pack is the agent that needs you. The prompt bubble is a well, so the void keeps one accent. The triangle's points and stroke-only body are its exception to the softness rule, with round joins, and the hairlines of its drift field are backdrop under content, not rule lines. No twin.
+A star chart in a violet void, after Refero's Dala style: violet-black ground (#07060E, 1.04:1 over the band, so the notch opens into the dark; well #191536), lavender-white ink (#ECE8FA), violet for alive (#C48AFF, 269.7°), amber for needs you, #FF6B6B for fault. Avenir Next in headlines too, square corners, calm motion, bright glow. Its creature is the Triangle, a pack creature drawn in line; the one filled shape in the pack is the agent that needs you. The triangle's points and stroke-only body are its exception to the softness rule, with round joins, and the hairlines of its drift field are backdrop under content, not rule lines. No twin.
 
 ### Sticker
 A sticker sheet on a sky-blue page, after Refero's Slush style: sky ground (#D3E8FF), label-white wells that are lighter than the ground (#F6FAFF), ink #1A1033, hot pink for alive (#FF3DAE, 325.1°) with the deeper #8C107B for alive text, needs-you text #6E4400 and fault #98151A, each 4.5:1 on the Increase Contrast well. The band keeps Night's inks. System rounded in headlines too, round corners, lively motion, no glow. Its creature is the Flower, a pack creature: the hard offset shadow under a lifted sticker is its exception to "the only lift is light", inside the creature's own frame. Under Increase Contrast the well turns darker than the ground. No twin.

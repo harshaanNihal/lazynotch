@@ -33,7 +33,7 @@ Check with the full suite, then render the previews twice (`scripts/theme-previe
 - Off under Increase Contrast (`ResolvedTheme.resolve` drops it).
 - Reads colours from `ctx.theme.palette`. No `ThemeStore.`, `NightPalette.`, `TerminalColors.`, `repeatForever`, `Timer`, `.blur(` or `.shadow(` in a pack file (tested). Hard-coded colours in effect code are caught by review.
 - An animated backdrop wraps its drawing in `TimelineView(.animation(minimumInterval: 1.0 / 12, paused: !ctx.animates))` and uses `ctx.animates ? context.date.timeIntervalSinceReferenceDate : 0` as its phase.
-- The gallery card does not draw the backdrop; the preview harness writes `<id>-ground.png`.
+- The gallery card draws the backdrop under its text, paused until the card is selected or hovered; the preview harness also writes `<id>-ground.png`.
 
 ## Creature limits
 
