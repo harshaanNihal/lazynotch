@@ -94,13 +94,16 @@ extension ThemePack {
         return ThemePack(
             id: "night",
             displayName: "Night",
+            accentLabel: String(localized: "Lime"),
+            momentsLabel: String(localized: "Relit · light under the door"),
             palette: palette,
             typography: ThemeTypography(design: .rounded, customFamily: nil),
             avatar: .glow,
             corners: .round,
             motion: .lively,
             glow: .soft,
-            colorScheme: nil
+            colorScheme: nil,
+            twinId: "daylight"
         )
     }()
 }

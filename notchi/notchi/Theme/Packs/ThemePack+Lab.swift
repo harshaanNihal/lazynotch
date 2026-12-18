@@ -76,7 +76,10 @@ extension ThemePack {
 
         return ThemePack(
             id: "lab",
+            aliases: ["research-lab"],
             displayName: "Lab",
+            accentLabel: String(localized: "Sky"),
+            momentsLabel: String(localized: "Split-flap · scan line"),
             palette: palette,
             typography: ThemeTypography(design: .monospaced, customFamily: nil, headlineFollowsPack: true),
             avatar: .monogram,

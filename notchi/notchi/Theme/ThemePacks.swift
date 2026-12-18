@@ -2,7 +2,13 @@ import SwiftUI
 
 struct ThemePack: Identifiable, Equatable, Sendable {
     let id: String
+    /// Other ids `pack(id:)` accepts: old stored ids and `NOTCHDECK_THEME` shorthands. Lowercase.
+    var aliases: [String] = []
     let displayName: String
+    /// What the pack's own alive colour is called, for the Accent row's "Default (...)".
+    let accentLabel: String
+    /// The moments the pack's world plays, in one line for its gallery card.
+    let momentsLabel: String
     let palette: ThemePalette
     let typography: ThemeTypography
     let avatar: AvatarStyle
@@ -10,26 +16,31 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     let motion: MotionStyle
     let glow: GlowStyle
     let colorScheme: ColorScheme?
-
-    static let allPacks: [ThemePack] = [.night, .daylight, .minimalMono, .neoMirai, .lab, .fern, .velvet, .linen]
+    /// The pack "Match system appearance" swaps this one with. Both halves name each other.
+    var twinId: String? = nil
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
         AccentChoice.allCases.first { $0.fill.hexString == palette.aliveFill.hexString }
     }
+}
+
+extension ThemePack {
+    /// The registry, in gallery order, one pack per line. Night stays first: it is the fallback pack.
+    static let allPacks: [ThemePack] = [
+        .night,
+        .daylight,
+        .minimalMono,
+        .neoMirai,
+        .lab,
+        .fern,
+        .velvet,
+        .linen,
+    ]
 
     static func pack(id: String) -> ThemePack? {
-        switch id.lowercased() {
-        case "night": .night
-        case "daylight": .daylight
-        case "minimal-mono", "minimalmono", "mono": .minimalMono
-        case "neo-mirai", "neomirai": .neoMirai
-        case "lab", "research-lab": .lab
-        case "fern", "garden", "paperman": .fern
-        case "velvet": .velvet
-        case "linen": .linen
-        default: nil
-        }
+        let key = id.lowercased()
+        return allPacks.first { $0.id == key || $0.aliases.contains(key) }
     }
 }
 

@@ -78,13 +78,16 @@ extension ThemePack {
         return ThemePack(
             id: "linen",
             displayName: "Linen",
+            accentLabel: String(localized: "Orchid"),
+            momentsLabel: String(localized: "Leaf light · linen grain"),
             palette: palette,
             typography: ThemeTypography(design: .serif, customFamily: nil),
             avatar: .orb,
             corners: .soft,
             motion: .calm,
             glow: .off,
-            colorScheme: .light
+            colorScheme: .light,
+            twinId: "velvet"
         )
     }()
 }

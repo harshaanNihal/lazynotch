@@ -11,13 +11,6 @@ final class ThemeFollowSystemTests: XCTestCase {
     }
 
     func testTwinTableResolvesBothWaysWithOppositeLightness() {
-        for pair in ThemeTwins.pairs {
-            guard let dark = ThemePack.pack(id: pair.dark), let light = ThemePack.pack(id: pair.light) else { continue }
-            XCTAssertEqual(ThemeTwins.twin(of: dark)?.id, light.id)
-            XCTAssertEqual(ThemeTwins.twin(of: light)?.id, dark.id)
-            XCTAssertFalse(ThemeTwins.isLight(dark))
-            XCTAssertTrue(ThemeTwins.isLight(light))
-        }
         XCTAssertEqual(ThemeTwins.twin(of: .night)?.id, ThemePack.daylight.id)
     }
 

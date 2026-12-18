@@ -78,7 +78,10 @@ extension ThemePack {
 
         return ThemePack(
             id: "neo-mirai",
+            aliases: ["neomirai"],
             displayName: "Neo Mirai",
+            accentLabel: String(localized: "Gold"),
+            momentsLabel: String(localized: "Horizon · sunrise · agenda rail"),
             palette: palette,
             typography: ThemeTypography(design: .default, customFamily: "Chakra Petch", dataFamily: "Azeret Mono", headlineFollowsPack: true),
             avatar: .sunDisc,

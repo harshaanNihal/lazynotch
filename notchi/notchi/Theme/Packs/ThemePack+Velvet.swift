@@ -77,13 +77,16 @@ extension ThemePack {
         return ThemePack(
             id: "velvet",
             displayName: "Velvet",
+            accentLabel: String(localized: "Orchid"),
+            momentsLabel: String(localized: "Relit · slow reveal"),
             palette: palette,
             typography: ThemeTypography(design: .serif, customFamily: nil),
             avatar: .glow,
             corners: .soft,
             motion: .calm,
             glow: .bright,
-            colorScheme: nil
+            colorScheme: nil,
+            twinId: "linen"
         )
     }()
 }

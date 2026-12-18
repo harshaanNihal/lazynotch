@@ -81,13 +81,16 @@ extension ThemePack {
         return ThemePack(
             id: "daylight",
             displayName: "Daylight",
+            accentLabel: String(localized: "Lime"),
+            momentsLabel: String(localized: "Lift and shadow"),
             palette: palette,
             typography: ThemeTypography(design: .rounded, customFamily: nil),
             avatar: .orb,
             corners: .soft,
             motion: .calm,
             glow: .off,
-            colorScheme: .light
+            colorScheme: .light,
+            twinId: "night"
         )
     }()
 }

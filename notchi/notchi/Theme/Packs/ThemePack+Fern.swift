@@ -76,7 +76,10 @@ extension ThemePack {
 
         return ThemePack(
             id: "fern",
+            aliases: ["garden", "paperman"],
             displayName: "Fern",
+            accentLabel: String(localized: "Sage"),
+            momentsLabel: String(localized: "Leaf light · raked arcs"),
             palette: palette,
             typography: ThemeTypography(design: .serif, customFamily: nil),
             avatar: .orb,

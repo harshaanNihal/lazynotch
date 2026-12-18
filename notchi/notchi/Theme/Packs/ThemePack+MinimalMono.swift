@@ -76,7 +76,10 @@ extension ThemePack {
 
         return ThemePack(
             id: "minimal-mono",
+            aliases: ["minimalmono", "mono"],
             displayName: "Minimal Mono",
+            accentLabel: String(localized: "Lime"),
+            momentsLabel: String(localized: "No signature moments"),
             palette: palette,
             typography: ThemeTypography(design: .default, customFamily: nil),
             avatar: .dot,
