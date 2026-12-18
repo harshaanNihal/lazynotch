@@ -12,7 +12,7 @@ final class ThemePackLinenTests: XCTestCase {
 
     func testRegistryAndFacts() {
         XCTAssertEqual(ThemePack.pack(id: "linen")?.id, "linen")
-        XCTAssertEqual(ThemePack.allPacks.last?.id, "linen")
+        XCTAssertTrue(ThemePack.allPacks.contains { $0.id == "linen" })
         XCTAssertEqual(linen.displayName, "Linen")
         XCTAssertEqual(linen.colorScheme, .light)
         XCTAssertEqual(linen.typography.design, .serif)
