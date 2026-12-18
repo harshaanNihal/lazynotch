@@ -27,8 +27,6 @@ final class ThemePreviewRenderTests: XCTestCase {
                 if !ic { ThemeStore.shared.apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides())) }
                 try render(Sheet(pack: pack, theme: theme), to: out.appendingPathComponent(name + ".png"))
                 expected.append(name + ".png")
-                try render(Moods(theme: theme), to: out.appendingPathComponent(name + "-moods.png"))
-                expected.append(name + "-moods.png")
                 if !ic {
                     // The strip draws the live store, so it gets its own file and never muddies the sheet.
                     try render(ClosedNotchPreview().frame(width: 320).background(Color.black), to: out.appendingPathComponent(name + "-notch.png"))
@@ -40,6 +38,15 @@ final class ThemePreviewRenderTests: XCTestCase {
         }
         try render(AllCards(), to: out.appendingPathComponent("all-cards.png"))
         expected.append("all-cards.png")
+        // Mood sheets come last: rendering them between the other files shifts later text by one level.
+        for pack in ThemePack.allPacks {
+            for ic in [false, true] {
+                let theme = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides(), increaseContrast: ic)
+                let name = pack.id + (ic ? "-ic" : "")
+                try render(Moods(theme: theme), to: out.appendingPathComponent(name + "-moods.png"))
+                expected.append(name + "-moods.png")
+            }
+        }
 
         for file in expected {
             let url = out.appendingPathComponent(file)

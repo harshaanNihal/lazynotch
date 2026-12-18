@@ -275,16 +275,19 @@ struct ThemePackCard: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onBodyHeight($0) }
             .frame(minHeight: minBodyHeight, alignment: .topLeading)
             .background {
-                ZStack {
-                    palette.ground
-                    // The pack's backdrop under the card's text, as in the panel; cards are paused until selected or hovered.
-                    if let backdrop = theme.backdrop {
+                // The pack's backdrop under the card's text, as in the panel; cards are paused until selected or hovered.
+                // Packs without one keep a plain ground, so their cards render exactly as before.
+                if let backdrop = theme.backdrop {
+                    ZStack {
+                        palette.ground
                         backdrop.body(ThemeEffectContext(theme: theme, animates: !Motion.holds(theme.motion, reduceMotion: reduceMotion, isAnimationPaused: isAnimationPaused || (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)))
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
+                    .clipped()
+                } else {
+                    palette.ground
                 }
-                .clipped()
             }
         }
         .clipShape(shape)
