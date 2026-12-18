@@ -41,6 +41,7 @@ extension ThemePack {
         .velvet,
         .linen,
         .phosphor,
+        .constellation,
     ]
 
     static func pack(id: String) -> ThemePack? {

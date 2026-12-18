@@ -385,6 +385,7 @@ Each pack owns a few event-driven moments, chosen by the owner in the Signature 
 - **Velvet:** Relit (the glow creature's reveal; the needs-you leak stays Night's).
 - **Linen:** leaf light (the orb's highlight drifts slowly) and paper grain, as in Fern.
 - **Phosphor:** sprite (a 7 by 7 pixel creature steps between two frames while working, raises its arms when it needs you, is a hollow block at rest and an underscore asleep); raster (lines of the alive colour every 3pt, corners falling off to black, and one faint refresh bar crossing the panel every 9s; still under Reduce Motion, off under Increase Contrast); warm-up (on open the glows come up needs-you first, as in Night).
+- **Constellation:** triangle (a creature drawn in line: a breathing core while working, empty at rest, smaller asleep, and filled solid only when it needs you); slow drift (fourteen line triangles joined by hairlines wander a few points over about a minute; still under Reduce Motion, off under Increase Contrast); starlight (on open the glows come up needs-you first, as in Night).
 
 The light-under-the-door leak is the third glow exception, after the wake glow and the edge glow: amber, Night only, closed notch only, once per new needs-you.
 
@@ -409,7 +410,7 @@ Every pack, and every Customize combination, must keep these:
 - Mood is carried by shape as well as colour, so it survives colour-blindness.
 - Reduce Motion and Increase Contrast are honoured.
 
-**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°. Phosphor uses green, 142.1°.
+**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°. Phosphor uses green, 142.1°. Constellation uses violet, 269.7°.
 
 ### Daylight
 Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black.
@@ -434,3 +435,6 @@ The same room by day: warm linen ground (#F4EFE6, well #E8E0D3), plum-black ink 
 
 ### Phosphor
 A green-phosphor terminal tube: green-black ground (#04100A, well #0C2116), every ink a tint of the one green (#C4FFDA, #86D6A7), phosphor green for alive (#33FF7E, 142.1°), amber for needs you, #FF6464 for fault. Monospaced system type in headlines too, round corners, calm motion, bright glow. Its creature is the Sprite, a pack creature drawn on a pixel grid: square cells are its exception to the softness rule, as Lab's tiles are. Plan, branch and pull-request labels take the secondary ink so the tube shows one hue. No twin.
+### Constellation
+A star chart in a violet void, after Refero's Dala style: violet-black ground (#07060E, 1.04:1 over the band, so the notch opens into the dark; well #191536), lavender-white ink (#ECE8FA), violet for alive (#C48AFF, 269.7°), amber for needs you, #FF6B6B for fault. Avenir Next in headlines too, square corners, calm motion, bright glow. Its creature is the Triangle, a pack creature drawn in line; the one filled shape in the pack is the agent that needs you. The prompt bubble is a well, so the void keeps one accent. No twin.
+
