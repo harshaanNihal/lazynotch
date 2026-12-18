@@ -27,6 +27,8 @@ final class ThemePreviewRenderTests: XCTestCase {
                 if !ic { ThemeStore.shared.apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides())) }
                 try render(Sheet(pack: pack, theme: theme), to: out.appendingPathComponent(name + ".png"))
                 expected.append(name + ".png")
+                try render(Moods(theme: theme), to: out.appendingPathComponent(name + "-moods.png"))
+                expected.append(name + "-moods.png")
                 if !ic {
                     // The strip draws the live store, so it gets its own file and never muddies the sheet.
                     try render(ClosedNotchPreview().frame(width: 320).background(Color.black), to: out.appendingPathComponent(name + "-notch.png"))
@@ -134,6 +136,21 @@ final class ThemePreviewRenderTests: XCTestCase {
                 PanelGround(theme: theme, bandHeight: 36)
             }
             .frame(width: 320, height: 200)
+        }
+    }
+
+    /// Every mood at ear size on the band and at flock size on the ground. The closed-notch strip has no height in the test host.
+    private struct Moods: View {
+        let theme: ResolvedTheme
+        private let moods: [PetMood] = [.working, .needsYou, .idle, .asleep]
+        var body: some View {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) { ForEach(moods, id: \.self) { GlowPet(mood: $0, size: 15, glowSpread: 0.22, onBand: true, theme: theme, label: "A") } }
+                    .padding(8).frame(maxWidth: .infinity).background(Color.black)
+                HStack(spacing: 10) { ForEach(moods, id: \.self) { GlowPet(mood: $0, size: 22, theme: theme, label: "A") } }
+                    .padding(8).frame(maxWidth: .infinity).background(theme.palette.ground)
+            }
+            .frame(width: 320)
         }
     }
 
