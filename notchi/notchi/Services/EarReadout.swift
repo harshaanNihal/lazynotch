@@ -5,7 +5,7 @@ import SwiftUI
 /// One line the closed notch spells out in its ears: a project name on the left, a status word on the right.
 nonisolated struct EarReadout: Equatable, Sendable {
     enum Status: Equatable, Sendable {
-        case needsYou, done, failed
+        case needsYou, done, failed, quiet
 
         /// Needs-you beats a failure, which beats a plain finish.
         var priority: Int {
@@ -13,6 +13,7 @@ nonisolated struct EarReadout: Equatable, Sendable {
             case .needsYou: 2
             case .failed: 1
             case .done: 0
+            case .quiet: -1
             }
         }
 
@@ -37,7 +38,7 @@ nonisolated struct EarReadout: Equatable, Sendable {
         self.sessionId = sessionId
         self.name = name
         self.status = status
-        self.ask = status == .needsYou ? ask : nil
+        self.ask = status == .needsYou || status == .quiet ? ask : nil
         self.until = now.addingTimeInterval(status.dwell)
     }
 
@@ -123,12 +124,13 @@ nonisolated enum EarLayout {
         case .needsYou: String(localized: "needs you")
         case .done: String(localized: "done")
         case .failed: String(localized: "failed")
+        case .quiet: String(localized: "quiet")
         }
     }
 
     /// The right ear's line: the status word, or the ask once it has taken over.
     static func statusLine(_ readout: EarReadout, showingAsk: Bool) -> String {
-        showingAsk ? readout.ask ?? statusWord(readout.status) : statusWord(readout.status)
+        showingAsk || readout.status == .quiet ? readout.ask ?? statusWord(readout.status) : statusWord(readout.status)
     }
 
     /// How far each side of the closed notch grows to hold the longer of the two lines.
@@ -266,7 +268,7 @@ final class EarReadoutController {
     /// Done, failed and the reminder are spoken from here. A plain needs-you is spoken once, by `AttentionAnnouncer`.
     static func announcement(for readout: EarReadout) -> String? {
         if readout.status == .needsYou, !readout.isReminder { return nil }
-        let status = readout.isReminder ? readout.ask ?? EarLayout.statusWord(readout.status) : EarLayout.statusWord(readout.status)
+        let status = readout.isReminder || readout.status == .quiet ? readout.ask ?? EarLayout.statusWord(readout.status) : EarLayout.statusWord(readout.status)
         return "\(readout.name), \(status)"
     }
 
@@ -293,7 +295,7 @@ final class EarReadoutController {
 extension EarReadoutController {
     /// Capture hook: shows a readout as if an agent had just changed state.
     func debugOffer(_ status: EarReadout.Status) {
-        offerDebug(EarReadout(sessionId: "debug", name: "notchi", status: status, ask: ProcessInfo.processInfo.environment["NOTCHDECK_EAR_ASK"] == "1" ? "Allow Bash?" : nil, now: Date()))
+        offerDebug(EarReadout(sessionId: "debug", name: "lighthouse", status: status, ask: ProcessInfo.processInfo.environment["NOTCHDECK_EAR_ASK"] == "1" ? "Allow Bash?" : nil, now: Date()))
     }
 }
 #endif

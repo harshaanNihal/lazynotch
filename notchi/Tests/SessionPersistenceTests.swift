@@ -205,6 +205,20 @@ final class SessionPersistenceTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date, writtenAt)
     }
 
+    func testPersistedLastActivityIsRoundedDownToTheMinute() {
+        XCTAssertEqual(
+            PersistedSession.minutePrecision(Date(timeIntervalSince1970: 1_200 + 59.9)),
+            Date(timeIntervalSince1970: 1_200)
+        )
+        let a = record(lastActivity: Date(timeIntervalSince1970: 1_200 + 3))
+        var b = a
+        b.lastActivity = PersistedSession.minutePrecision(Date(timeIntervalSince1970: 1_200 + 41))
+        var c = a
+        c.lastActivity = PersistedSession.minutePrecision(a.lastActivity!)
+        XCTAssertEqual(b, c, "records that differ by seconds compare equal, so no extra write")
+        XCTAssertNotEqual(a, c)
+    }
+
     func testFlushWritesImmediately() {
         SessionStore.shared.startPersisting(to: url, debounce: .seconds(60))
         let id = "flush-\(UUID().uuidString)"
@@ -217,5 +231,20 @@ final class SessionPersistenceTests: XCTestCase {
         SessionStore.shared.process(hookObservation(rawSessionId: "off-\(UUID().uuidString)", transcriptPath: nil, cwd: "/tmp", event: .userPromptSubmitted, userPrompt: "x", interactive: true))
         SessionStore.shared.flushPersistence()
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    func testUnseenFlagRoundTripsAndOldFilesReadAsSeen() throws {
+        var unseen = record(id: "u"); unseen.unseen = .failed
+        XCTAssertTrue(SessionPersistence.save([unseen, record(id: "s")], to: url, now: now))
+        let loaded = load()
+        XCTAssertEqual(loaded.first { $0.sessionId == "u" }?.unseen, .failed)
+        XCTAssertNil(loaded.first { $0.sessionId == "s" }?.unseen)
+        // A file written before the field existed decodes with no flag.
+        let old = """
+        {"version":1,"savedAt":"2033-05-18T03:33:20Z","sessions":[{"provider":"claude","sessionId":"old","cwd":"/tmp","startedAt":"2033-05-18T03:00:00Z","lastActivity":"2033-05-18T03:30:00Z"}]}
+        """
+        try Data(old.utf8).write(to: url)
+        XCTAssertEqual(load().map(\.sessionId), ["old"])
+        XCTAssertNil(load().first?.unseen)
     }
 }

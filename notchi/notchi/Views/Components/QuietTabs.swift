@@ -84,6 +84,8 @@ private struct QuietTab<ID: Hashable>: View {
                     Rectangle()
                         .fill(underlineColor)
                         .frame(height: 2)
+                        // The top row's 4 pt label-to-underline gap, whatever the row's padding: no tab row sits lower.
+                        .padding(.bottom, (size.verticalPadding - QuietTabsSize.top.verticalPadding) * panelScale)
                         .matchedGeometryEffect(id: "underline", in: namespace)
                 }
             }

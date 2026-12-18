@@ -45,4 +45,11 @@ final class GlowPetMotionTests: XCTestCase {
         XCTAssertEqual(MonogramLabel.numbers(for: ["notchi #2", "notchi #1", "api"]), [2, 1, nil])
         XCTAssertEqual(MonogramLabel.numbers(for: ["web", "newsite", "notchi"]), [nil, 1, 2])
     }
+
+    func testEarNeedsYouRunsAtFifteenFramesWhileThePanelKeepsThirty() {
+        XCTAssertEqual(GlowPet.frameInterval(drift: nil, mood: .needsYou, onBand: true), 1.0 / 15, accuracy: 1e-9)
+        XCTAssertEqual(GlowPet.frameInterval(drift: nil, mood: .needsYou, onBand: false), 1.0 / 30, accuracy: 1e-9)
+        XCTAssertEqual(GlowPet.frameInterval(drift: nil, mood: .working, onBand: true), 1.0 / 12, accuracy: 1e-9)
+        XCTAssertEqual(GlowPet.frameInterval(drift: 1.0 / 4, mood: .needsYou, onBand: true), 1.0 / 4, accuracy: 1e-9)
+    }
 }

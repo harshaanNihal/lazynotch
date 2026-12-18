@@ -41,6 +41,9 @@ struct DevinHookInstaller {
 
     @discardableResult
     nonisolated static func installIfNeeded() -> Bool {
+        #if DEBUG
+        if CaptureMode.isOn { return false }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
+        #endif
         let fileManager = FileManager.default
 
         guard devinDirectoryExists(fileManager: fileManager, directoryURL: devinDirectoryURL) else {
@@ -73,6 +76,7 @@ struct DevinHookInstaller {
     }
 
     nonisolated static func uninstall() {
+        if CaptureMode.isOn { return }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
         try? FileManager.default.removeItem(at: hookScriptURL)
 
         HookConfigJSON.pruneManagedHooks(

@@ -85,9 +85,12 @@ final class SessionData: Identifiable {
     /// Local turn history that feeds the mascot's emotion; no prompt text.
     var lastTurnEndedAt: Date? { lifecycle.lastTurnEndedAt }
     var lastTurnWasClean: Bool { lifecycle.lastTurnWasClean }
+var unseen: UnseenFinish? { lifecycle.unseen }
     var cleanTurnStreak: Int { lifecycle.cleanTurnStreak }
     var lastActivity: Date { lifecycle.lastActivity }
     var recentEvents: [SessionEvent] { lifecycle.recentEvents }
+    /// The tool the agent has started and not yet finished, if any.
+    var runningToolName: String? { lifecycle.recentEvents.last { $0.status == .running }?.tool }
     var recentAssistantMessages: [AssistantMessage] { lifecycle.recentAssistantMessages }
     var recentAnswers: [SessionAnswer] { lifecycle.recentAnswers }
     var lastUserPrompt: String? { lifecycle.lastUserPrompt }
@@ -155,6 +158,15 @@ final class SessionData: Identifiable {
             return folder
         }
         return match.words.replacingOccurrences(of: "-", with: " ")
+    }
+
+    /// True for a T3 Code scratch folder, whose name is built from the prompt words it was started with.
+    nonisolated static func isT3ScratchDirectory(_ directory: String) -> Bool {
+        let folder = (directory as NSString).lastPathComponent
+        let parent = ((directory as NSString).deletingLastPathComponent as NSString).lastPathComponent
+        guard parent == t3ScratchParentName,
+              let match = folder.wholeMatch(of: t3ScratchFolder) else { return false }
+        return match.words.wholeMatch(of: t3FullThreadId) == nil
     }
 
     var currentModeDisplay: String? {
@@ -333,7 +345,7 @@ final class SessionData: Identifiable {
     }
 
     func hasSlept(for duration: TimeInterval, now: Date) -> Bool {
-        task == .sleeping && now.timeIntervalSince(lastActivity) >= duration
+        (task == .sleeping || unseen != nil) && now.timeIntervalSince(lastActivity) >= duration
     }
 }
 

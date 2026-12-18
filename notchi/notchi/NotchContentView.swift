@@ -15,11 +15,13 @@ struct NotchContentView: View {
         var waitingSince: Date? = nil
         var provider: AgentProvider? = nil
         var emotion: MascotEmotion.Kind = .neutral
+        /// A finished turn nobody has seen yet: the creature carries the small mark.
+        var unseen: UnseenFinish? = nil
 
         init(
             state: NotchiState, isProcessing: Bool = false, label: String? = nil, labelNumber: Int? = nil,
             sessionId: String? = nil, waitingSince: Date? = nil,
-            provider: AgentProvider? = nil, emotion: MascotEmotion.Kind = .neutral
+            provider: AgentProvider? = nil, emotion: MascotEmotion.Kind = .neutral, unseen: UnseenFinish? = nil
         ) {
             self.state = state
             self.isProcessing = isProcessing
@@ -29,6 +31,7 @@ struct NotchContentView: View {
             self.waitingSince = waitingSince
             self.provider = provider
             self.emotion = emotion
+            self.unseen = unseen
         }
     }
 
@@ -182,7 +185,8 @@ struct NotchContentView: View {
         EarRingModel.make(
             ears: ears, ringSession: ringSession, left: leftContent, right: rightContent,
             readoutShowsText: earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false,
-            readoutStatus: earReadouts.current?.status
+            readoutStatus: earReadouts.current?.status,
+            showsEars: !isCompactIdle
         )
     }
 
@@ -243,10 +247,11 @@ struct NotchContentView: View {
         nav.route.showsBackButton(sessionCount: sessionStore.activeSessionCount)
     }
 
-    static let expandedHeaderTopPadding: CGFloat = 4
+    /// Space above (and below) the header buttons: they sit centred in the 36 pt black band.
+    static let expandedHeaderTopPadding: CGFloat = 2
 
     static var expandedHeaderRowHeight: CGFloat {
-        PanelHeaderButton.baseSize + expandedHeaderTopPadding
+        PanelHeaderButton.baseSize + 2 * expandedHeaderTopPadding
     }
 
     static func expandedPanelHeight(notchHeight: CGFloat) -> CGFloat {
@@ -262,7 +267,7 @@ struct NotchContentView: View {
     /// Where the header buttons end at `scale`; the black band must reach at least that far or flat packs show them hanging off it.
     static func headerButtonsBottom(scale: CGFloat) -> CGFloat {
         let buttonScale: CGFloat = scale > 1 ? 17 / 16 : 1
-        return (PanelHeaderButton.baseSize * buttonScale + expandedHeaderTopPadding) * scale
+        return (PanelHeaderButton.baseSize * buttonScale + 2 * expandedHeaderTopPadding) * scale
     }
 
     private var expandedBandHeight: CGFloat {
@@ -339,7 +344,7 @@ struct NotchContentView: View {
         let slot = side == .left ? (ears.leftIsTemporary ? NotchSlotContent.latest : leftContent) : rightContent
         return EarLayout.labelGrowth(
             count: side == ears.countSide ? ears.needsYouCount : nil,
-            percent: slot == .ring || slot == .agenda ? ring.percent : nil,
+            percentText: slot == .ring || slot == .agenda ? ring.label : nil,
             dotsReach: side == ears.rollCallSide
                 ? RollCallDots.reach(others: ears.rollCallShown, extraOffset: MascotSettings.shared.earSpread(provider: (side == .left ? ears.left : ears.right)?.provider, size: 15))
                 : 0,
@@ -347,6 +352,16 @@ struct NotchContentView: View {
             spriteOffset: 15, ringOffset: sideWidth / 4 + cornerRadiusInsets.closed.top,
             ringHalf: ring.content.map { UsageRingView.outerRadius(for: $0, percentLabelOutside: true) } ?? 9
         )
+    }
+
+    /// The status word's pull toward the right ear's ring (`EarLayout.statusPull`); nothing when that ear shows no ring.
+    private func statusPull(ring: EarRingModel) -> CGFloat {
+        guard rightContent == .ring, let content = ring.content else { return 0 }
+        let closed = cornerRadiusInsets.closed
+        return EarLayout.statusPull(room: EarLayout.outerRoom(
+            sideWidth: sideWidth, closedTop: closed.top, closedBottom: closed.bottom,
+            iconOffset: sideWidth / 4 + closed.top, iconHalf: UsageRingView.outerRadius(for: content, percentLabelOutside: true)
+        ))
     }
 
     /// The labels' growth per side, as one value so a change on either side reports once.
@@ -535,6 +550,9 @@ struct NotchContentView: View {
             }
         }
         .onChange(of: isExpanded) { _, expanded in
+            #if DEBUG
+            CaptureMode.recordPresentation(expanded: expanded, route: nav.route)
+            #endif
             updateHeaderSpriteSettledState(for: expanded)
             updateKeyboardFocus(for: expanded)
             if expanded { earReadouts.cancel() }
@@ -542,6 +560,11 @@ struct NotchContentView: View {
                 nav.collapse()
                 hoveredSessionId = nil
             }
+        }
+        .onChange(of: nav.route) { _, route in
+            #if DEBUG
+            CaptureMode.recordPresentation(expanded: isExpanded, route: route)
+            #endif
         }
         .onChange(of: sessionStore.activeSessionCount) { _, count in
             if count < 2 {
@@ -551,7 +574,7 @@ struct NotchContentView: View {
         .onChange(of: ringIsVisible) { _, _ in
             panelManager.refreshIdleMode()
         }
-        .environment(\.isAnimationPaused, animationVisibility.isPaused)
+        .environment(\.isAnimationPaused, animationVisibility.isPaused || isHiddenForFullscreen)
     }
 
     @ViewBuilder
@@ -564,7 +587,7 @@ struct NotchContentView: View {
                     .accessibilityHidden(isExpanded)
 
                 if isIsland {
-                    IslandPlayerView(notchHeight: notchSize.height, scale: panelScale)
+                    IslandPlayerView(scale: panelScale)
                         .environment(\.panelScale, panelScale)
                         .frame(
                             width: IslandPlayerLayout.width * panelScale - cornerRadiusInsets.opened.top * 2,
@@ -624,6 +647,7 @@ struct NotchContentView: View {
                 readout: readout, showsAsk: earReadouts.showsAsk, nameOnly: earReadouts.drawsAsLabels(readout),
                 growthLeft: earGrowthLeft, growthRight: earGrowthRight,
                 reserveLeft: panelManager.labelGrowthLeft, reserveRight: panelManager.labelGrowthRight,
+                statusPull: statusPull(ring: ring),
                 height: notchSize.height, onOpen: openFromReadout
             )
         }

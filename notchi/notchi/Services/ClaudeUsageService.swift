@@ -128,6 +128,14 @@ final class ClaudeUsageService {
         dependencies.isUsageEnabled()
     }
 
+    /// Capture mode: sample 5-hour and weekly limits instead of reading credentials or calling the network.
+    func applyCaptureSample(fiveHourPercent: Double = 38, weeklyPercent: Double = 21) {
+        currentUsage = CaptureUsageSample.quota(percent: fiveHourPercent, resetsInHours: 2.6)
+        currentWeeklyUsage = CaptureUsageSample.quota(percent: weeklyPercent, resetsInHours: 4 * 24)
+        isConnected = true
+        lastUpdated = Date()
+    }
+
     func connectAndStartPolling() {
         dependencies.setUsageEnabled(true)
         guard dependencies.isUsageEnabled() else { return }

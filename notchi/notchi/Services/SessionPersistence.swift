@@ -21,11 +21,19 @@ nonisolated struct PersistedSession: Codable, Equatable, Sendable {
     var terminal: [String: String]?
     var claudeConfigDir: String?
     var permissionMode: String?
+    /// A finished turn the user hasn't seen yet; absent in files written before it existed, which read as seen.
+    var unseen: UnseenFinish?
 
     var sessionKey: ProviderSessionKey { ProviderSessionKey(provider: provider, rawSessionId: sessionId) }
 }
 
 extension PersistedSession {
+    /// Whole minutes, rounded down, so a session ticking along every second doesn't change the record (and rewrite the file) every second.
+    /// A restored session reads at most a minute older, which only matters against the hours-long idle cutoff.
+    static func minutePrecision(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60).rounded(.down) * 60)
+    }
+
     /// A session that was waiting is saved as awake, so it restores as idle: its card and request ids died with the app.
     @MainActor init(_ session: SessionData) {
         let runtime = session.lifecycle.runtime
@@ -34,7 +42,7 @@ extension PersistedSession {
             sessionId: session.rawSessionId,
             cwd: session.cwd,
             startedAt: session.sessionStartTime,
-            lastActivity: session.lastActivity,
+            lastActivity: Self.minutePrecision(session.lastActivity),
             interactive: session.isInteractive,
             sleeping: session.task == .sleeping,
             transcriptPath: runtime.transcriptPath,
@@ -45,7 +53,8 @@ extension PersistedSession {
             herdrPaneId: runtime.herdrPaneId,
             terminal: runtime.terminal,
             claudeConfigDir: runtime.claudeConfigDir,
-            permissionMode: session.permissionMode
+            permissionMode: session.permissionMode,
+            unseen: session.unseen
         )
     }
 }

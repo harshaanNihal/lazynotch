@@ -18,29 +18,56 @@ while (( $# )); do
 done
 cd "$(dirname "${0:A}")/.."
 ROOT=$PWD
+# Captures run against a private capture socket (the app gets NOTCHDECK_CAPTURE=1), so the owner's agents never show up.
+export NOTCHDECK_SOCKET="$HOME/Library/Application Support/Notchi/capture.sock"
 APP=$ROOT/build/Build/Products/Debug/notchi.app
 # Default root is the main checkout, so captures survive deleting a worktree.
 [[ -n $OUT ]] || OUT=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/design/shots
 [[ -d $APP ]] || { echo "missing $APP (build the Debug app first)" >&2; exit 1; }
+APP_SHOT=$ROOT/build/tools/app-shot
+if [[ ! -x $APP_SHOT || $ROOT/scripts/app-shot.swift -nt $APP_SHOT ]]; then
+  mkdir -p "${APP_SHOT:h}" && swiftc -O "$ROOT/scripts/app-shot.swift" -o "$APP_SHOT" || exit 1
+fi
 
 # Regions in points: the notch with its ears and glow, and the open panel down to its footer.
 COLLAPSED=-R356,0,800,110
 PANEL=-R456,0,600,600
+
+# A locked or sleeping screen captures nothing: stop before touching the app or the library.
+screencapture -x -R0,0,1,1 "$(mktemp -t notchfly-shots-probe).png" 2>/dev/null \
+  || { echo "screen is locked or asleep; unlock it and run again" >&2; exit 1; }
 
 # One capture at a time across sessions: the screen and the app are shared.
 LOCK=/private/tmp/notchfly-capture.lock
 while ! mkdir "$LOCK" 2>/dev/null; do echo "waiting for capture lock held by: $(cat "$LOCK/owner" 2>/dev/null)" >&2; sleep 10; done
 echo "shots.sh pid $$" > "$LOCK/owner"
 
-BACKUP=$(mktemp -t notchdeck-shots-defaults)
+# The owner's preferences are backed up under the main checkout (git-excluded), not only in /tmp, so a crash
+# can't lose them. A backup left there means an earlier run died before restoring: restore it by hand first.
+MAIN=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
+mkdir -p "$MAIN/design/shots-state"
+BACKUP=$MAIN/design/shots-state/defaults-backup.plist
+if [[ -e $BACKUP ]]; then
+  echo "found $BACKUP from an earlier run that did not finish." >&2
+  echo "restore it with: defaults import com.ruban.notchi $BACKUP && mv $BACKUP $BACKUP.restored" >&2
+  rm -f "$LOCK/owner"; rmdir "$LOCK" 2>/dev/null
+  exit 1
+fi
 LIST=$(mktemp -t notchdeck-shots-list)
-defaults export com.ruban.notchi "$BACKUP"
+STATE_FILE=$(mktemp -u -t notchfly-shots-presentation)
 
 cleanup() {
   trap - EXIT INT TERM
   pkill -f "$APP/Contents/MacOS"; sleep 1
+  # Captures ran from default preferences; the owner's come back from the durable backup.
   if [[ -s $BACKUP ]]; then defaults import com.ruban.notchi "$BACKUP"; fi
-  rm -f "$BACKUP"
+  # Restore the backed-up state files; a file that appeared during the run (not from the backup) is set aside.
+  local f; for f in $STATE_FILES; do
+    if [[ -e $STATE_BACKUP/$f ]]; then cp -p "$STATE_BACKUP/$f" "$STATE_DIR/$f"
+    elif [[ -e $STATE_DIR/$f ]]; then mv "$STATE_DIR/$f" "$STATE_BACKUP/$f.debug"; fi
+  done
+  mv -f "$BACKUP" "$BACKUP.restored" 2>/dev/null
+  rm -f "$STATE_FILE"
   finish_manifest
   rm -f "$LIST"
   open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchfly.app
@@ -51,6 +78,13 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 pkill -f "Notchfly.app/Contents/MacOS"; sleep 2
+# Back up the preferences after the installed app quits (its last save is what comes back), then start from none.
+defaults export com.ruban.notchi "$BACKUP" && defaults delete com.ruban.notchi 2>/dev/null
+# Back up after the installed app quits, so its own last save is what comes back. The live files stay in place: capture mode
+# never restores or saves sessions (AppDelegate.swift: restoreSessions and startPersisting are skipped when CaptureMode.isOn).
+STATE_DIR="$HOME/Library/Application Support/Notchi"; STATE_FILES=(sessions.json approvals.jsonl)
+STATE_BACKUP=$(mktemp -d -t notchfly-shots-state)
+for f in $STATE_FILES; do [[ -e $STATE_DIR/$f ]] && cp -p "$STATE_DIR/$f" "$STATE_BACKUP/$f"; done
 
 # want <theme> <surface>: true with no --only, or when "theme/surface" contains one of the words.
 want() {
@@ -63,7 +97,9 @@ want() {
 # launch [KEY=VALUE...]: quit any Debug copy, open a fresh one with that env, let it settle (SETTLE, default 5 s).
 launch() {
   pkill -f "$APP/Contents/MacOS"; sleep 1.5
-  local -a envs=(--env "CLAUDE_CONFIG_DIR=$HOME/.claude-personal")
+  "$APP_SHOT" --park
+  local -a envs=(--env "CLAUDE_CONFIG_DIR=$HOME/.claude-personal" --env NOTCHDECK_CAPTURE=1 --env "NOTCHDECK_STATE_FILE=$STATE_FILE")
+  : > "$STATE_FILE"
   local kv
   for kv in "$@"; do envs+=(--env "$kv"); done
   open -n "${envs[@]}" -a "$APP"
@@ -74,37 +110,116 @@ launch() {
 
 fire() { "$ROOT/scripts/fire_state.sh" "$@"; }
 
+# route_name <route>: the app's own name for a shots route (CaptureMode.recordPresentation writes it to $STATE_FILE).
+route_name() {
+  case $1 in
+    day-*) echo planner ;;
+    rewrite|dispatch) echo ask ;;
+    settings-services) echo settings-localServices ;;
+    settings-themes) echo settings-appearance-themes ;;
+    *) echo "$1" ;;   # fleet usage session media clips settings settings-general settings-appearance settings-alerts settings-approvals settings-privacy
+  esac
+}
+
+# wait_open <route> [timeout-seconds]: until the panel is open on that page and has not changed for 1.2 s, so a shot
+# never catches the collapsed notch or a page mid-transition. Fails on timeout.
+zmodload zsh/datetime
+wait_open() {
+  local want=$(route_name "$1") i st route ms
+  for (( i = 0; i < ${2:-20} * 5; i++ )); do
+    read -r st route ms < "$STATE_FILE" 2>/dev/null
+    if [[ $st == expanded && $route == $want ]] && (( EPOCHREALTIME * 1000 - ms > 1200 )); then return 0; fi
+    sleep 0.2
+  done
+  return 1
+}
+
+# open_route <route> [KEY=VALUE...]: launch with those env settings and wait for the panel to open on <route>;
+# if it never does, relaunch once. With AGENTS=1 it seeds three sample agents (working, waiting, done) after each launch.
+open_route() {
+  local route=$1 attempt; shift
+  for attempt in 1 2; do
+    launch "$@"
+    # The busy count in the page tabs rolls to its new number; let it land before the shot.
+    if [[ ${AGENTS:-} == 1 ]]; then fire working 1 1; fire waiting 1 2; fire done 1 3; sleep 1.5; fi
+    wait_open "$route" && return 0
+    echo "panel did not open on $route (attempt $attempt)" >&2
+  done
+  return 1
+}
+
 # theme_args <pack> <overrides-json>: sets TA to the env for a themed launch.
 theme_args() {
   TA=(NOTCHDECK_THEME=$1)
   [[ -n $2 ]] && TA+=(NOTCHDECK_THEME_OVERRIDES=$2)
 }
 
-# shot <relpath> [screencapture args...]: rm first (screencapture will not overwrite), then record the entry.
+# shot <relpath> [-Rx,y,w,h]: captures only the app's windows (notch and glow) over a plain dark backdrop,
+# the region in points or the whole screen, then records the entry. Never the screen itself: whatever the
+# user has open stays out of the library. A failed capture keeps the last good shot.
 shot() {
-  local rel=$1; shift
+  local rel=$1 region=${2#-R}
   local out=$OUT/$rel
+  local tmp=${out:r}.tmp.png
   mkdir -p "${out:h}"
-  rm -f "$out"
-  screencapture -x "$@" "$out"
-  if [[ -f $out ]]; then printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"; fi
+  local pid=$(pgrep -f "$APP/Contents/MacOS" | head -1)
+  # ScreenCaptureKit now and then fails to start its stream; one retry clears it.
+  # A blank frame (exit 3: only the backdrop) means the app hadn't drawn yet; the retry waits a little longer for it.
+  # ScreenCaptureKit's stream failures come in short streaks, so three tries, spaced out.
+  "$APP_SHOT" "$pid" "$tmp" $region || { sleep 2; "$APP_SHOT" "$pid" "$tmp" $region; } \
+    || { sleep 4; "$APP_SHOT" "$pid" "$tmp" $region; } || { echo "capture failed for $rel" >&2; return 1; }
+  mv -f "$tmp" "$out"
+  printf '%s\t%s\t%s\n' "$rel" "${rel:h}" "${rel:t:r}" >> "$LIST"
 }
 
-# collapsed_shots <dir> <pack> <overrides> <state:n>...
+# [CS_ENV="KEY=VALUE ..."] collapsed_shots <dir> <pack> <overrides> <state:n>...
 collapsed_shots() {
   local dir=$1 pack=$2 ov=$3; shift 3
   local -a todo=()
-  local spec
+  local spec st n attempt name
   for spec in "$@"; do want "$dir" "collapsed-${spec%%:*}-${spec##*:}" && todo+=("$spec"); done
   (( ${#todo[@]} )) || return 0
   theme_args "$pack" "$ov"
-  launch "${TA[@]}"
+  launch "${TA[@]}" ${=CS_ENV:-}
   for spec in "${todo[@]}"; do
-    local st=${spec%%:*} n=${spec##*:}
-    fire "$st" 1
-    if (( n > 1 )); then fire working $((n - 1)) 2; fi
-    sleep 1.2
-    shot "$dir/collapsed-$st-$n.png" $COLLAPSED
+    st=${spec%%:*} n=${spec##*:}
+    name=collapsed-$st-$n; [[ $st == empty ]] && name=collapsed-empty; [[ $st == leak ]] && name=collapsed-waiting-leak
+    for attempt in 1 2; do
+      # The other agents first, so the shown state arrives last and every count is shot the same time after it.
+      if (( n > 1 )); then fire working $((n - 1)) 2; fi
+      case $st in empty) ;; leak) fire waiting 1 ;; *) fire "$st" 1 ;; esac
+      # A finished turn shows its "done" readout for 4 s before the creature rests, and a new needs-you swells its
+      # amber leak for 3 s (0.6 in, 1.2 hold, 1.2 out), so both are shot at rest; anything else waits for the ears' spring.
+      case $st in
+        idle) sleep 5.5 ;;
+        waiting|question) sleep 3.8 ;;
+        leak) sleep 1.2 ;;   # mid-hold: the swell at full strength
+        *) sleep 2.5 ;;
+      esac
+      # The panel must still be closed (a stray click or key opens it): otherwise relaunch and stage it again.
+      if [[ $(cut -d' ' -f1 "$STATE_FILE" 2>/dev/null) != expanded ]]; then
+        shot "$dir/$name.png" $COLLAPSED
+        break
+      fi
+      echo "panel opened during $dir/$name (attempt $attempt)" >&2
+      launch "${TA[@]}" ${=CS_ENV:-}
+    done
+    fire end 5; sleep 0.8
+  done
+}
+
+# failed_shots <dir> <pack> <overrides> <n>...: the "failed" readout. Hook PostToolUse is always a success and real failures
+# come from transcripts, so the app's debug ear offer (NOTCHDECK_EAR=failed, from 1 s after launch, every 3 s) draws it.
+failed_shots() {
+  local dir=$1 pack=$2 ov=$3; shift 3
+  local n
+  for n in "$@"; do
+    want "$dir" "collapsed-failed-$n" || continue
+    theme_args "$pack" "$ov"
+    launch "${TA[@]}" NOTCHDECK_EAR=failed
+    fire working $n
+    sleep 1
+    shot "$dir/collapsed-failed-$n.png" $COLLAPSED
     fire end 5; sleep 0.8
   done
 }
@@ -114,16 +229,20 @@ panel_shot() {
   local dir=$1 pack=$2 ov=$3 route=$4
   want "$dir" "panel-$route" || return 0
   theme_args "$pack" "$ov"
-  local -a extra=()
+  local -a extra=(NOTCHDECK_MEDIA_SAMPLE=1)
   case $route in
-    media) extra=(NOTCHDECK_MEDIA_SAMPLE=1) ;;
-    day-focus) extra=(NOTCHDECK_FOCUS_SAMPLE=running) ;;
-    session) extra=(NOTCHDECK_DEMO=permissions NOTCHDECK_DEMO_SELECT=db-tools) ;;
+    day-focus) extra+=(NOTCHDECK_FOCUS_SAMPLE=running) ;;
+    session) extra+=(NOTCHDECK_DEMO=permissions NOTCHDECK_DEMO_SELECT=db-tools) ;;
+    usage) extra+=(NOTCHDECK_USAGE_TAB=claude) ;;   # one tab, so usage shots compare
   esac
-  launch "${TA[@]}" NOTCHDECK_OPEN=$route "${extra[@]}"
-  fire working 1 1; fire waiting 1 2; fire done 1 3
-  sleep 3
-  shot "$dir/panel-$route.png" $PANEL
+  # Rewrite is off by default; its own shot turns it on for that launch only.
+  if [[ $route == rewrite ]]; then defaults write com.ruban.notchi showRewriteSection -bool true
+  else defaults delete com.ruban.notchi showRewriteSection 2>/dev/null; fi
+  if AGENTS=1 open_route "$route" "${TA[@]}" NOTCHDECK_OPEN=$route "${extra[@]}"; then
+    shot "$dir/panel-$route.png" $PANEL
+  else
+    echo "skipped $dir/panel-$route.png: the panel never opened" >&2
+  fi
   fire end 5
 }
 
@@ -134,9 +253,12 @@ subset() {
 }
 
 # Night gets everything.
-collapsed_shots night night "" idle:1 idle:3 idle:5 working:1 working:3 working:5 \
+collapsed_shots night night "" empty:0 idle:1 idle:3 idle:5 working:1 working:3 working:5 \
   compacting:1 compacting:3 compacting:5 waiting:1 waiting:3 waiting:5 \
-  question:1 question:3 question:5 done:1 done:3 done:5 error:1 error:3 error:5
+  question:1 question:3 question:5 leak:1
+# The "done" readout is a live ear (off by default); only these shots turn live ears on, so the others stay as shipped.
+CS_ENV=NOTCHDECK_LIVE_EARS=1 collapsed_shots night night "" done:1 done:3 done:5
+failed_shots night night "" 1   # the forced readout draws one creature whatever the count
 for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips \
   settings settings-general settings-appearance settings-alerts settings-themes \
   settings-services settings-approvals settings-privacy; do
@@ -144,8 +266,8 @@ for r in fleet usage session day-today day-focus day-notes rewrite dispatch medi
 done
 if want night setup; then
   theme_args night ""
-  SETTLE=7 launch "${TA[@]}" NOTCHDECK_SETUP=1 NOTCHDECK_OPEN=fleet
-  shot night/setup.png $PANEL
+  if SETTLE=7 open_route fleet "${TA[@]}" NOTCHDECK_SETUP=1 NOTCHDECK_OPEN=fleet; then shot night/setup.png $PANEL
+  else echo "skipped night/setup.png: the panel never opened" >&2; fi
 fi
 if want night island; then
   theme_args night ""
@@ -165,6 +287,8 @@ subset minimal-mono minimal-mono ""
 subset neo-mirai neo-mirai ""
 subset lab lab ""
 subset fern fern ""
+subset velvet velvet ""
+subset linen linen ""
 subset mix-1 neo-mirai '{"glow":"bright","fontDesign":"rounded"}'
 subset mix-2 daylight '{"avatar":"orb","corners":"square"}'
 subset mix-3 minimal-mono '{"accent":"lilac","motion":"calm"}'
@@ -188,7 +312,7 @@ with open(path, "w") as f:
     json.dump(data, f, indent=2, sort_keys=True)
     f.write("\n")
 
-order = ["night", "daylight", "minimal-mono", "neo-mirai", "lab", "fern", "mix-1", "mix-2", "mix-3"]
+order = ["night", "daylight", "minimal-mono", "neo-mirai", "lab", "fern", "velvet", "linen", "mix-1", "mix-2", "mix-3"]
 by_surface = {}
 for rel, meta in data.items():
     if os.path.exists(os.path.join(out, rel)):

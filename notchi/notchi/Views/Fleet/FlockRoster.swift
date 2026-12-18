@@ -50,11 +50,13 @@ struct FlockRoster {
                     mascotSlot: MascotSlot(session.provider),
                     emotion: session.mascotEmotion,
                     compacting: session.task == .compacting,
+                    caption: QuietWatch.shared.words[session.id],
                     collision: collisionCaption(for: session.id, in: collisions)?.long,
                     collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
                     helperCount: session.runningHelpers.count,
                     planFraction: session.planProgress?.fraction,
-                    plan: session.planProgress
+                    plan: session.planProgress,
+                    unseen: session.unseen
                 ))
             case .herdr(let agent, let activity):
                 guard showHooklessAgents else { continue }
@@ -137,7 +139,8 @@ extension ExpandedPanelView {
             startedAt: activity?.startedAt,
             mascotSlot: MascotSlot(agentName: agent.kind),
             caption: caption,
-            isUnhooked: true
+            isUnhooked: true,
+            unseen: agent.unseen ? .finished : nil
         )
     }
 
@@ -164,8 +167,9 @@ extension ExpandedPanelView {
 
     static func ordered(_ members: [FlockMember]) -> [FlockMember] {
         let needing = members.filter { $0.mood == .needsYou }
-        let rest = members.filter { $0.mood != .needsYou }
-        return needing + rest
+        let unseen = members.filter { $0.mood != .needsYou && $0.unseen != nil }
+        let rest = members.filter { $0.mood != .needsYou && $0.unseen == nil }
+        return needing + unseen + rest
     }
 
     /// A creature's label is its folder; the agent's name goes in the caption so labels fit.

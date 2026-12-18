@@ -25,7 +25,7 @@ struct HookHealthItem: Identifiable, Equatable {
     let accountName: String?
     let accountKey: String?
     let state: HookHealthState
-    let lastEventAt: Date?
+    var lastEventAt: Date?
     let isReconnectable: Bool
     /// The python3 probe failed, so Reconnect can't repair this alone: the Command Line Tools are missing.
     let isPythonMissing: Bool
@@ -106,7 +106,7 @@ final class HookHealthService {
         refreshAfter: Bool = true,
         probe: @escaping @Sendable () -> Bool = { HookHealthService.probePython() }
     ) {
-        guard pythonProbeTask == nil,
+        guard !CaptureMode.isOn, pythonProbeTask == nil,
               Self.shouldProbePython(ok: pythonOK, checkedAt: pythonCheckedAt, now: now, force: force) else { return }
         pythonProbeTask = Task.detached(priority: .utility) { [weak self] in
             let ok = probe()
@@ -121,6 +121,8 @@ final class HookHealthService {
     }
 
     func refresh(probingPython: Bool = true) {
+        // Capture mode probes no hook files and spawns no python3 or xcode-select: no hook health rows at all.
+        if CaptureMode.isOn { statuses = []; return }
         if probingPython { recheckPythonIfNeeded() }
         let fileManager = FileManager.default
         let excludedKeys = ClaudeAccountStore.excludedKeys()
@@ -179,10 +181,16 @@ final class HookHealthService {
 
     func noteEvent(from provider: AgentProvider, at date: Date = Date()) {
         lastEventAtByProvider[provider] = date
-        if statuses.contains(where: { $0.provider == provider }) {
-            refresh()
+        // Recording the time is enough for a healthy row (the 30 s timer in `start()` and the panel/settings
+        // refreshes catch it breaking); only a row that is broken now re-reads settings so it can recover.
+        if statuses.contains(where: { $0.provider == provider && $0.state.isBroken }) {
+            (refreshOverride ?? { self.refresh() })()
         }
     }
+
+    @ObservationIgnored var refreshOverride: (() -> Void)?
+
+    func setStatusesForTesting(_ items: [HookHealthItem]) { statuses = items }
 
     func item(forClaudeAccountKey key: String) -> HookHealthItem? {
         statuses.first { $0.provider == .claude && $0.accountKey == key }
@@ -216,7 +224,7 @@ final class HookHealthService {
         let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
         let socketExists = FileManager.default.fileExists(atPath: SocketServer.socketPath)
         return Self.diagnosticsReport(
-            items: statuses,
+            items: statuses.map { var item = $0; item.lastEventAt = lastEventAtByProvider[item.provider]; return item },
             appVersion: appVersion,
             osVersion: osVersion,
             socketExists: socketExists,

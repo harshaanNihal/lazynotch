@@ -188,15 +188,14 @@ struct DayStripView: View {
                 } else {
                     false
                 }
-                Text(tick.label)
-                    .panelAxisLabel()
+                PanelDataText(text: tick.label, size: 10, weight: .medium)
+                    .foregroundColor(TerminalColors.dimmedText)
                     .opacity(overlapsActive ? 0 : 1)
                     .offset(x: tickX)
             }
 
             if let activeCenter, let placement {
-                Text(verbatim: activeCenter.text)
-                    .panelFont(size: 10, weight: .semibold, tabular: true)
+                PanelDataText(text: activeCenter.text, size: 10, weight: .semibold)
                     .foregroundColor(activeCenter.isNow ? NightPalette.glowInk : TerminalColors.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -210,8 +209,8 @@ struct DayStripView: View {
 
     private func measuredLabelWidth(_ text: String, weight: NSFont.Weight) -> CGFloat {
         let size = 10 * PanelTypography.fontScale(panelScale: panelScale)
-        let font = ThemeStore.shared.resolved.typography.nsFont(size: size, weight: weight)
-        return ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
+        // Measured run by run in the faces PanelDataText draws, so the centring matches the marker.
+        return ceil(ThemeStore.shared.resolved.typography.measuredWidth(text, size: size, weight: weight)) + 2
     }
 
     private func clampedX(_ center: CGFloat, itemWidth: CGFloat, totalWidth: CGFloat) -> CGFloat {

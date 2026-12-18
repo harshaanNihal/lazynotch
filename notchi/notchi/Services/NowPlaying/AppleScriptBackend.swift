@@ -29,6 +29,11 @@ nonisolated enum NowPlayingAppleScript {
         """
     }
 
+    /// 1 s while a track plays, 5 s while a player is open but paused, 8 s when none is running.
+    static func pollInterval(anyRunning: Bool, isPlaying: Bool) -> Duration {
+        isPlaying ? .seconds(1) : anyRunning ? .seconds(5) : .seconds(8)
+    }
+
     struct Parsed: Equatable, Sendable {
         var snapshot: NowPlayingSnapshot
         /// Spotify only.
@@ -102,7 +107,7 @@ nonisolated enum NowPlayingAppleScript {
     }
 }
 
-/// Polls Music and Spotify about once a second. Never launches them: an app that is not running is not asked.
+/// Polls Music and Spotify: every second while playing, slower when idle (see `pollInterval`). Never launches them: an app that is not running is not asked.
 @MainActor
 final class AppleScriptBackend: NowPlayingBackend {
     private var task: Task<Void, Never>?
@@ -110,10 +115,9 @@ final class AppleScriptBackend: NowPlayingBackend {
     private var current: NowPlayingSnapshot?
     private var artwork: (key: String, data: Data?)?
     private var artworkTask: Task<Void, Never>?
-    private let interval: Duration
     private(set) var needsPermission = false
 
-    init(interval: Duration = .seconds(1)) { self.interval = interval }
+    private var nextInterval: Duration = .seconds(1)
 
     var isAvailable: Bool { true }
 
@@ -123,7 +127,7 @@ final class AppleScriptBackend: NowPlayingBackend {
         task = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.poll()
-                try? await Task.sleep(for: self?.interval ?? .seconds(1))
+                try? await Task.sleep(for: self?.nextInterval ?? .seconds(1))
             }
         }
     }
@@ -149,6 +153,7 @@ final class AppleScriptBackend: NowPlayingBackend {
         let running = NowPlayingAppleScript.bundleIDs.filter {
             !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
         }
+        defer { nextInterval = NowPlayingAppleScript.pollInterval(anyRunning: !running.isEmpty, isPlaying: current?.isPlaying == true) }
         let polled: [(outcome: TerminalBackends.AppleScriptOutcome, parsed: NowPlayingAppleScript.Parsed?)] = await Task.detached(priority: .utility) {
             running.map { id in
                 let outcome = TerminalBackends.runAppleScriptOutcome(NowPlayingAppleScript.infoScript(bundleID: id), timeout: 2)

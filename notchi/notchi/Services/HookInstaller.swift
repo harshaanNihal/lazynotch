@@ -34,6 +34,9 @@ struct HookInstaller {
 
     @discardableResult
     nonisolated static func installIfNeeded() -> Bool {
+        #if DEBUG
+        if CaptureMode.isOn { return false }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
+        #endif
         let claudeConfig = ClaudeConfigDirectoryResolver.resolve()
         let claudeDir = claudeConfig.directoryURL
 
@@ -56,16 +59,25 @@ struct HookInstaller {
     }
 
     nonisolated static func removeSharedScript() {
+        #if DEBUG
+        if CaptureMode.isOn { return }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
+        #endif
         try? FileManager.default.removeItem(at: sharedHookScriptURL())
     }
 
     /// Adds notchi to one more Claude account; the Claude hooks themselves must already be on.
     @discardableResult
     nonisolated static func addHooks(toAccount directory: URL) -> Bool {
-        installSharedScript() && addAccountHooks(to: directory)
+        #if DEBUG
+        if CaptureMode.isOn { return false }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
+        #endif
+        return installSharedScript() && addAccountHooks(to: directory)
     }
 
     nonisolated static func removeHooks(fromAccount directory: URL) {
+        #if DEBUG
+        if CaptureMode.isOn { return }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
+        #endif
         try? FileManager.default.removeItem(at: legacyScriptURL(forAccount: directory))
         HookConfigJSON.pruneManagedHooks(
             inConfigAt: directory.appendingPathComponent(settingsFileName),
@@ -284,6 +296,7 @@ struct HookInstaller {
     }
 
     nonisolated static func uninstall() {
+        if CaptureMode.isOn { return }  // capture mode never touches ~/.claude*, ~/.codex or ~/.config
         let claudeConfig = ClaudeConfigDirectoryResolver.resolve()
 
         removeSharedScript()

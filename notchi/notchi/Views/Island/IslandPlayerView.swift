@@ -3,7 +3,6 @@ import SwiftUI
 /// The compact player the closed notch grows into on a direct click while music shows.
 /// It sits below the notch row; the art and bars reach up beside the hardware notch.
 struct IslandPlayerView: View {
-    let notchHeight: CGFloat
     let scale: CGFloat
 
     @State private var dragFraction: Double?
@@ -16,10 +15,13 @@ struct IslandPlayerView: View {
         let palette = ThemeStore.shared.resolved.palette
         let tint = IslandTint.color(for: snapshot)
         // Rows: art + title + bars, then the scrubber, then transport + Open Music.
-        VStack(spacing: 6) {
-            HStack(spacing: 12) {
+        // The art reaches up beside the hardware notch; the words start just below it, where they can be seen.
+        VStack(spacing: 5) {
+            HStack(alignment: .top, spacing: 12) {
                 art(snapshot, palette: palette)
-                VStack(alignment: .leading, spacing: 2) {
+                    // Same inset as the scrubber's time, which leaves as much room again before the notch.
+                    .padding(.leading, 10)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: snapshot?.title ?? "")
                         .panelFont(size: 13, weight: .semibold)
                         .foregroundColor(palette.bandInk)
@@ -30,11 +32,13 @@ struct IslandPlayerView: View {
                         .lineLimit(1).truncationMode(.tail)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, IslandPlayerLayout.artReach + 2)
                 SynthVisualizer(barCount: 6, tint: tint, isPlaying: snapshot?.isPlaying ?? false,
                                 seed: SynthVisualizer.seed(for: snapshot?.trackKey ?? ""), spacing: 2, framesPerSecond: 12)
                     .frame(width: 24, height: 16)
-                    // Clear of the band's rounded corner.
-                    .padding(.trailing, 14)
+                    .frame(height: IslandPlayerLayout.artSize)
+                    // On the right edge the remaining time and Open Music share.
+                    .padding(.trailing, 10)
             }
             scrubber(snapshot, palette: palette, tint: tint)
                 // Clear of the band's rounded bottom corners.
@@ -43,7 +47,7 @@ struct IslandPlayerView: View {
                 .padding(.horizontal, 10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, 8 - notchHeight)
+        .padding(.top, -IslandPlayerLayout.artReach)
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(snapshot.map { IslandLayout.nowPlayingLabel(title: $0.title, artist: $0.artist) } ?? "")
@@ -52,10 +56,10 @@ struct IslandPlayerView: View {
     @ViewBuilder
     private func art(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        if let image = ArtworkCache.shared.image(for: snapshot, points: 56) {
-            Image(nsImage: image).resizable().interpolation(.high).scaledToFill().frame(width: 56, height: 56).clipShape(shape)
+        if let image = ArtworkCache.shared.image(for: snapshot, points: IslandPlayerLayout.artSize) {
+            Image(nsImage: image).resizable().interpolation(.high).scaledToFill().frame(width: IslandPlayerLayout.artSize, height: IslandPlayerLayout.artSize).clipShape(shape)
         } else {
-            shape.fill(palette.bandInkSecondary.opacity(0.35)).frame(width: 56, height: 56)
+            shape.fill(palette.bandInkSecondary.opacity(0.35)).frame(width: IslandPlayerLayout.artSize, height: IslandPlayerLayout.artSize)
         }
     }
 

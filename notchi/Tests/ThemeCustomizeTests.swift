@@ -189,7 +189,7 @@ final class ThemeColourOverrideTests: XCTestCase {
         for pack in ThemePack.allPacks {
             for role in ThemeColourRole.allCases {
                 let presets = role.presets(in: pack)
-                XCTAssertFalse(presets.isEmpty)
+                XCTAssertFalse(presets.isEmpty, "\(pack.id) \(role) offers no presets")
                 XCTAssertEqual(Set(presets).count, presets.count, "\(pack.id) \(role) repeats a preset")
                 XCTAssertFalse(presets.contains(role.color(in: pack.palette).hexString), "\(pack.id) \(role) offers its own default")
                 for hex in presets {

@@ -55,6 +55,7 @@ final class ClaudeUsageServices {
         if let service = services[account] { return service }
         let service = makeService(account)
         services[account] = service
+        if CaptureMode.isOn { service.applyCaptureSample(fiveHourPercent: 61, weeklyPercent: 33) }
         if accountsWithNotchi.contains(account), isUsageEnabled() { service.startPolling() }
         return service
     }

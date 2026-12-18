@@ -35,6 +35,8 @@ struct SessionListView: View {
                     }
                 }
             }
+            // Past 200 pt the list scrolls, and the row cut by the edge dissolves ("more below").
+            .panelScrollFade(scale: panelScale)
             .frame(maxHeight: 200 * panelScale)
         }
         // The row's own 8pt inset puts its text on the page margin; the hover well bleeds into the gutter.

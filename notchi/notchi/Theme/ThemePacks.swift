@@ -11,7 +11,7 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     let glow: GlowStyle
     let colorScheme: ColorScheme?
 
-    static let allPacks: [ThemePack] = [.night, .daylight, .minimalMono, .neoMirai, .lab, .fern]
+    static let allPacks: [ThemePack] = [.night, .daylight, .minimalMono, .neoMirai, .lab, .fern, .velvet, .linen]
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
@@ -26,6 +26,8 @@ struct ThemePack: Identifiable, Equatable, Sendable {
         case "neo-mirai", "neomirai": .neoMirai
         case "lab", "research-lab": .lab
         case "fern", "garden", "paperman": .fern
+        case "velvet": .velvet
+        case "linen": .linen
         default: nil
         }
     }
@@ -61,7 +63,7 @@ struct ResolvedTheme: Equatable, Sendable {
         if increaseContrast { palette = palette.increasedContrast() }
 
         let typography: ThemeTypography = if let fontDesign = overrides.fontDesign {
-            ThemeTypography(design: fontDesign.fontDesign, customFamily: nil, headlineFollowsPack: pack.typography.headlineFollowsPack)
+            ThemeTypography(design: fontDesign.fontDesign, customFamily: nil, headlineFollowsPack: true)
         } else {
             pack.typography
         }

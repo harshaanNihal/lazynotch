@@ -10,6 +10,8 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
     var sessionId: String? = nil
     /// Herdr's own flag for the pane that has the keyboard; nil when the list doesn't say.
     var focused: Bool? = nil
+    /// Herdr's `done` state (finished, nobody has looked): the same "new" mark a hooked session gets. Set by `HerdrService.resolveDone`.
+    var unseen = false
 
     var id: String { paneId }
     var mood: PetMood {
@@ -17,6 +19,19 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
         case "blocked": .needsYou
         case "working": .working
         default: .idle
+        }
+    }
+
+    /// Marks `done` agents unseen until one has been focused in a terminal that is in front; `seenDone` remembers
+    /// those panes, and forgets a pane once it leaves `done`. Returns the agents with `unseen` set.
+    static func resolveDone(_ agents: [HerdrAgent], seenDone: inout Set<String>, terminalInFront: Bool) -> [HerdrAgent] {
+        let done = agents.filter { $0.status == "done" }
+        seenDone.formIntersection(done.map(\.paneId))
+        for agent in done where terminalInFront && agent.focused == true { seenDone.insert(agent.paneId) }
+        return agents.map { agent in
+            var agent = agent
+            agent.unseen = agent.status == "done" && !seenDone.contains(agent.paneId)
+            return agent
         }
     }
 
@@ -63,8 +78,14 @@ final class HerdrService {
     static var isAvailable: Bool { executablePath != nil }
 
     private var pollTask: Task<Void, Never>?
+    let backoff = PollBackoff(base: 5, cap: 60)
+
+    /// Done panes the user has focused, so a later poll doesn't mark them unseen again.
+    private var seenDone: Set<String> = []
 
     func focus(paneId: String) {
+        seenDone.insert(paneId)
+        SessionStore.shared.markSeen(herdrPaneIds: [paneId])
         Task.detached { _ = Self.run(["agent", "focus", paneId]) }
     }
 
@@ -79,10 +100,17 @@ final class HerdrService {
         guard Self.isAvailable, pollTask == nil else { return }
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                let agents = await Task.detached { Self.run(["agent", "list"]).map(HerdrAgent.parseList) ?? [] }.value
+                var agents = await Task.detached { Self.run(["agent", "list"]).map(HerdrAgent.parseList) ?? [] }.value
+                if let self {
+                    let inFront = TerminalFocusDetector.isTerminalFocused()
+                    agents = HerdrAgent.resolveDone(agents, seenDone: &self.seenDone, terminalInFront: inFront)
+                    if inFront {
+                        SessionStore.shared.markSeen(herdrPaneIds: Set(agents.filter { $0.focused == true }.map(\.paneId)))
+                    }
+                }
                 // Observation notifies on every assignment, even an equal one.
                 if self?.unhookedAgents != agents { self?.unhookedAgents = agents }
-                try? await Task.sleep(for: .seconds(5))
+                await self?.backoff.sleep(foundSomething: self?.unhookedAgents.isEmpty == false)
             }
         }
     }

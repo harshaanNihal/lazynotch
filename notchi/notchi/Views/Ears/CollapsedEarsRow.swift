@@ -184,7 +184,7 @@ struct CollapsedEarsRow: View {
     private func spriteAccessibilityLabel(side: Side) -> String {
         guard let sprite = sprite(side: side) else { return String(localized: "Notchfly") }
         let mood = PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing)
-        var parts = [[sprite.label, mood.label].compactMap { $0 }.joined(separator: ", ")]
+        var parts = [[sprite.label, mood.label, sprite.unseen.map(UnseenMark.accessibilityLabel)].compactMap { $0 }.joined(separator: ", ")]
         if ears.needsYouCount > 1 {
             parts.append(String(localized: "\(ears.needsYouCount) agents need you"))
         }
@@ -229,10 +229,10 @@ struct CollapsedEarsRow: View {
     /// The percentage sits just outside the ring, where `EarLayout.labelGrowth` reserved room for it.
     @ViewBuilder
     private func ringPercentLabel(side: Side) -> some View {
-        if let percent = ring.percent, let content = ring.content {
-            let distance = UsageRingView.outerRadius(for: content, percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(EarLayout.percentText(percent), size: EarLayout.percentSize) / 2
+        if let text = ring.label, let content = ring.content {
+            let distance = UsageRingView.outerRadius(for: content, percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2
             // The label sits on grown black outside the ring's own hit area, so it takes the click itself.
-            EarPercentLabel(percentage: percent)
+            EarPercentLabel(text: text)
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
                 .onTapGesture { onOpenUsage() }
@@ -261,10 +261,18 @@ struct CollapsedEarsRow: View {
                 if side == rollCallSide {
                     RollCallDots(
                         moods: ears.rollCallMoods,
+                        unseen: ears.rollCallUnseen,
                         isShown: ears.rollCallShown > 0,
                         direction: side == .right ? 1 : -1,
                         extraOffset: MascotSettings.shared.earSpread(provider: content.provider, size: 15)
                     )
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if let unseen = content.unseen {
+                    let palette = ThemeStore.shared.resolved.palette
+                    UnseenMark(finish: unseen, color: unseen == .failed ? palette.bandFault : palette.bandInkSecondary)
+                        .offset(x: 2, y: -1)
                 }
             }
             .overlay(alignment: .topLeading) {

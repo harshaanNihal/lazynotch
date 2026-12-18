@@ -49,12 +49,16 @@ struct AppSettings {
     static let setupCompletedKey = "setupCompleted"
     static let themePackIdKey = "themePackId"
     static let themeOverridesKey = "themeOverrides"
+    static let themeFollowsSystemKey = "themeFollowsSystem"
+    static let themeTwinOverridesKey = "themeTwinOverrides"
+    static let themeMixesKey = "themeMixes"
     static let chartPaletteKey = "chartPalette"
     static let chartPaletteCustomKey = "chartPaletteCustom"
     private static let localServicesKey = "localServices"
 
     private static let notificationSoundKey = "notificationSound"
     private static let notificationSoundSelectionKey = "notificationSoundSelection"
+    private static let finishedNotificationSoundSelectionKey = "finishedNotificationSoundSelection"
     private static let customNotificationSoundsKey = "customNotificationSounds"
     static let isMutedKey = "isMuted"
     private static let previousSoundKey = "previousNotificationSound"
@@ -89,6 +93,7 @@ struct AppSettings {
         localServicesKey,
         notificationSoundKey,
         notificationSoundSelectionKey,
+        finishedNotificationSoundSelectionKey,
         customNotificationSoundsKey,
         isMutedKey,
         claudeExtraUsageObservationKey,
@@ -251,7 +256,7 @@ struct AppSettings {
             showGitBranchAndPullRequestKey: true,
             showDaySectionKey: true,
             showMusicSectionKey: true,
-            showRewriteSectionKey: true,
+            showRewriteSectionKey: false,
             showDispatchSectionKey: true,
             showHooklessAgentsKey: true,
             readHooklessAgentActivityKey: false,
@@ -261,6 +266,7 @@ struct AppSettings {
             showNowPlayingInNotchKey: true,
             showFocusInNotchKey: true,
             holdSoundsDuringFocusKey: true,
+            quietWatchMinutesKey: QuietWatchDelay.five.rawValue,
         ])
     }
 
@@ -330,6 +336,15 @@ struct AppSettings {
 
     nonisolated static func readHooklessAgentActivity(in defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: readHooklessAgentActivityKey)
+    }
+
+    /// The one "Agent tools" switch: the MCP handler and the socket signal path both read it through here.
+    nonisolated static func agentToolsEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: agentToolsEnabledKey)
+    }
+
+    nonisolated static func showHooklessAgents(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: showHooklessAgentsKey) as? Bool ?? true
     }
 
     static var expandOnHover: Bool {
@@ -419,6 +434,12 @@ struct AppSettings {
         }
     }
 
+    /// Sound for a finished turn. Nil is "Same sound": the key is absent and the main selection plays.
+    static var finishedNotificationSoundSelection: NotificationSoundSelection? {
+        get { UserDefaults.standard.decoded(NotificationSoundSelection.self, forKey: finishedNotificationSoundSelectionKey) }
+        set { UserDefaults.standard.setEncoded(newValue, forKey: finishedNotificationSoundSelectionKey) }
+    }
+
     static var customNotificationSounds: [CustomNotificationSound] {
         get {
             let sounds = UserDefaults.standard.decoded([CustomNotificationSound].self, forKey: customNotificationSoundsKey) ?? []
@@ -474,6 +495,9 @@ struct AppSettings {
 
         customNotificationSounds = customNotificationSounds.filter { $0.id != id }
         notificationSoundSelection = notificationSoundSelection.fallbackIfDeletingCustomSound(id: id)
+        if finishedNotificationSoundSelection == .custom(id) {
+            finishedNotificationSoundSelection = nil
+        }
         previousSoundSelection = previousSoundSelection?.fallbackIfDeletingCustomSound(id: id)
     }
 

@@ -15,6 +15,15 @@ enum NotchNeedsYouLeak {
         count > 0 && !expanded ? 0.4 : 0
     }
 
+    /// How much of the leak the ear's own side keeps against the far side. Close enough that the two falloffs read alike
+    /// about the notch's centre; the near ear is still the brighter.
+    static let farSideWeight = 0.5
+
+    /// The mask's opacity under the left and right ends of the band.
+    static func sideWeights(_ side: NotchEarSide) -> (left: Double, right: Double) {
+        (side == .right ? farSideWeight : 1, side == .left ? farSideWeight : 1)
+    }
+
     static func isEnabled(_ theme: ResolvedTheme) -> Bool {
         theme.packId == ThemePack.night.id && theme.glow != .off
     }
@@ -32,18 +41,21 @@ struct NotchNeedsYouLeakView<S: Shape>: View {
     let side: NotchEarSide
 
     var body: some View {
+        let weights = NotchNeedsYouLeak.sideWeights(side)
         NotchWakeGlow(shape: shape, opacity: opacity, color: ThemeStore.shared.resolved.palette.bandNeedsYou)
             .mask {
                 LinearGradient(
                     stops: [
-                        .init(color: .black.opacity(side == .right ? 0.2 : 1), location: 0),
-                        .init(color: .black.opacity(side == .right ? 0.2 : 1), location: 0.3),
-                        .init(color: .black.opacity(side == .left ? 0.2 : 1), location: 0.7),
-                        .init(color: .black.opacity(side == .left ? 0.2 : 1), location: 1),
+                        .init(color: .black.opacity(weights.left), location: 0),
+                        .init(color: .black.opacity(weights.left), location: 0.3),
+                        .init(color: .black.opacity(weights.right), location: 0.7),
+                        .init(color: .black.opacity(weights.right), location: 1),
                     ],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
+                // The glow bleeds past the band; a mask the band's own size would cut it off there.
+                .padding(-NotchWakeGlow<S>.bleed)
             }
     }
 }

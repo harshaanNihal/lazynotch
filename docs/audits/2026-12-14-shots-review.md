@@ -1,0 +1,38 @@
+# Library review, 0.20 window-only shots (Fable, 2026-12-14)
+
+Source: `design/shots-0.20/` (106 shots, git-excluded). Positions in screen points unless marked px. Collapsed/island pt = 356 + px/2; panel pt = 456 + px/2. Physical notch: x 663..848, y 0..32 (14-inch). Unit letters say who fixes what (see the end).
+
+## Defects, most severe first
+
+1. **[B] Empty black stub right of the notch at rest.** `*/collapsed-idle-1.png` (all 9 themes), `night/glow-needsyou.png`. The closed shape spans x 660..881.5 (Night): the glass ends at 848, so 33.5 × 32 pt of solid black sits in the menu bar with no ring, percentage or creature. The left side overhangs 3 pt. Stub width follows the pack font (Lab 28, Neo Mirai 30, Fern 34): a reserved label slot whose content is hidden. Most common state; covers menu bar for nothing. Fix: collapse the right ear to zero width when its content is hidden, or keep the ring drawn.
+2. **[A] A failed turn reads "done".** `night/collapsed-error-*.png`. Orchestrator check: the app is right, the fixture is wrong. Hook `PostToolUse` is always `succeeded: true` (AgentObservation.swift); failures come from the transcript, which fake events lack. The library has no failed state: add one (e.g. the debug ear hook `NOTCHDECK_EAR`, or a transcript fixture).
+3. **[B] Edge glow clipped with hard edges.** `*/collapsed-waiting-1.png` (all 9), `night/collapsed-waiting-5.png`, `night/collapsed-question-3.png`: right of the right ear the glow stops at a vertical cut 55 pt past the ear (x = 961 Night; #262422 → #15171d in one pixel); the left side fades softly over ~37 pt. `night/collapsed-waiting-3.png`, `question-1/5.png`: a 7 pt amber-brown slab at x 567.5..574.5, y 0..32 with hard outer and bottom edges. `night/glow-needsyou.png`: hard step at x ≈ 606, y 0..6. Fix: fade to zero alpha inside the window bounds, same falloff both sides.
+4. **[C] Music backdrop starts on a hard seam.** `*/panel-media.png`: the art wash begins at y = 70 across the full width in one pixel row (Fern #121d11 → #4b1b5a, Lab #17140f → #3a1547, Night #070810 → #270e2e). DESIGN.md says it fades into the field. Fix: ~16 pt top fade in the baked bitmap, or run it up under the tab row.
+5. **[D] Day "Add a task" placeholder is system grey; fails contrast in Daylight.** `*/panel-day-today.png`: Daylight/mix-2 #77797d on #eef2f9 = 3.88:1. Every pack shows neutral grey there (Night Ink Rule). Rewrite, Dispatch and Notes placeholders use the pack's dim ink. Fix: same dim-ink role (a role fix, not a palette change).
+6. **[D] Dispatch folder picker reads "Choo…older…".** `night/panel-dispatch.png`: middle-truncated in a 71 pt slot (x 627..697.5) while Profile has 40 pt spare. Fix: layout priority / fixed size, or "Choose…".
+7. **[C] Usage footer always truncates the reset time.** `*/panel-fleet.png`: "resets in 2h…", "resets in 2…", "resets…", "session r…". Fix: drop the second clause whole when it doesn't fit, or shorten; never cut inside the value.
+8. **[owner] The prompt line jumps 255 pt between Rewrite and Dispatch.** Well at y 360..386.5 on Rewrite, 105..131.5 on Dispatch. PRODUCT.md calls it one shared prompt line. Layout decision for the owner.
+9. **[C] Lab usage legend truncates its percentages.** `lab/panel-usage.png`: "Opus 5.5 5…". Fix: fewer items + "+N" before truncating; fixed size per item.
+10. **[D] Scroll top-fade eats the first gallery row at rest.** `*/panel-settings-themes.png`: selected ring has no top side; Daylight/mix-2 card tops smear to black over ~10 pt. Fix: inset content by the fade height, or fade only once scrolled.
+11. **[D] Theme gallery rows don't share a height.** mix-1/mix-2 and every gallery: a selected card with "Customized" is 16 pt taller and centred against its neighbour; right-column cards are 1–2 px shorter; in mix-1 the check mark truncates "agenda r…". Fix: top-align and stretch per row; reserve the check mark's width.
+12. **[C] Neo Mirai data face leaks onto words and breaks a centring.** `neo-mirai/panel-day-today.png`: "now · 13:37" centred at 790.75 but its marker is at 780. `neo-mirai/panel-fleet.png`: footer mixes Chakra Petch and Azeret Mono in one line. `neo-mirai/panel-usage.png`: "15 Nov"/"Today so far" in heavy Azeret Mono. Fix: data face on numerals only; measure labels in the face they're drawn in.
+13. **[D] "ALL DAY" kicker sits 3 pt below its event text.** `*/panel-day-today.png`: baselines px 296 vs 290. Fix: first-text-baseline alignment.
+14. **[C] Fleet feed rows truncate before the content edge.** `*/panel-fleet.png`: text ends at x 895/891.5/888.5 with "…" while the edge is 934 (39–46 pt gutter); path cut mid-word. Fix: run to the inset; reserve the trailing slot only when its accessory shows.
+15. **[C] Session view: crowded masthead, then a void.** `night/panel-session.png`: "!" badges start ~1.5 pt under the headline descenders and 5 pt under the Approve chip; then 62 pt of nothing between the "db-tools" title (bottom 253) and the request (top 315). Fix: 6–8 pt above the strip in the needs-you pose; request follows the title when the feed is empty.
+16. **[C] Music title ignores the pack headline face.** `lab/`, `neo-mirai/panel-media.png`: "Night Drive" is New York serif while other headlines use the pack face. Fix: pack headline role (or record the exception).
+17. **[owner] Neo Mirai alive gold sits 12° from needs-you amber** (#d4af36 hue 46° vs #ffb454 34°; DESIGN.md reserves 25°). Colour: owner decision; if kept, record as an exception like Lab's 17.8°.
+18. **[skip] Setup uses its own inset.** Recorded 2026-12-13 as deliberate (numbered layout). The 7 vs 13.5 pt row gap in "Never touch" is in scope for D.
+19. **[C] Header buttons touch the band's lower edge.** Non-Night packs, most visible in `daylight/panel-*.png`: 32 pt circles at y 4..36 in a 36 pt band (4 above, 0 below). Fix: centre in the band.
+20. **Nits.** [D] `night/panel-day-focus.png` axis labels evenly spaced, not on ticks ("16" 4.5 pt left of 16:00). [C] `*/panel-usage.png` third stat column 6 pt right of an even grid; provider tab row 4 pt lower than the page tab row. [B] `night/collapsed-done-*.png`: "done" floats 18.5 pt from the ring where the % sits 4.5 pt away. [D] date formats differ ("MONDAY, 14 DECEMBER", "TUE, 15 DEC", "SUNDAY · 13 DEC"). [D] `night/panel-clips.png`: tile caption repeats its day header.
+
+## Library and capture problems [A]
+
+- Real personal data in shots: `*/panel-day-today.png` (real calendar, a colleague's PTO, work meetings); `night/panel-rewrite.png` (clipboard URL to an employer's private PR); `night/panel-clips.png` (real screen captures); `night/setup.png`, `night/panel-settings-privacy.png` (personal profile paths). Needs sample fixtures for calendar, clipboard, screens, profiles. The folder must not be committed or published as is.
+- Miscaptures: `night/panel-settings-services.png` and `mix-3/panel-fleet.png` show the collapsed notch; `mix-3/panel-settings-themes.png` is mid-transition.
+- The owner's saved preferences leak in ("Use in the notch" mascot on): captures should start from default preferences, so theme avatars are covered.
+- No shot shows a resting ear creature (a session-start-only session isn't drawn).
+- Usage shots aren't comparable (weekly 29% vs session 11%): pin the usage tab.
+
+## Looks right
+
+Notch occlusion clear in all 106; band top #000000 everywhere; amber only for needs-you; 92% in fault red; secondary text ≥ 5.1:1 in all packs (Night placeholders 4.54/4.86); durations lowercase; roll call caps at "+2". Fleet layout, Day Today, Focus, Notes, island player, permission request, Usage outside Lab, Settings root/General/Appearance/Alerts/Approvals/Privacy, collapsed working/waiting/question/done.

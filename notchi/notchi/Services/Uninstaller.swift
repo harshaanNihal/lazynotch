@@ -3,6 +3,8 @@ import Foundation
 struct UninstallReport: Equatable, Sendable {
     var removedItems: [String] = []
     var errors: [String] = []
+    /// A capture build (sample data only) never edits the owner's configs or deletes their data.
+    var skippedInCaptureMode = false
 
     var succeeded: Bool { errors.isEmpty }
 }
@@ -123,16 +125,19 @@ struct Uninstaller {
     }
 
     private let dependencies: Dependencies
+    private let captureMode: Bool
 
     @MainActor
-    init(dependencies: Dependencies = .live) {
+    init(dependencies: Dependencies = .live, captureMode: Bool = CaptureMode.isOn) {
         self.dependencies = dependencies
+        self.captureMode = captureMode
     }
 
     @MainActor
     @discardableResult
     func removeAllHooks() -> UninstallReport {
         var report = UninstallReport()
+        guard !captureMode else { return UninstallReport(skippedInCaptureMode: true) }
         performHookRemoval(into: &report)
         return report
     }
@@ -141,6 +146,7 @@ struct Uninstaller {
     @discardableResult
     func uninstall() -> UninstallReport {
         var report = UninstallReport()
+        guard !captureMode else { return UninstallReport(skippedInCaptureMode: true) }
 
         // 1. Remove hooks only from non-excluded accounts and providers that have Notchfly hooks.
         performHookRemoval(into: &report)

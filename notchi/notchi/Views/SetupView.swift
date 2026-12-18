@@ -8,7 +8,7 @@ struct SetupView: View {
 
     @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = true
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = true
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = true
+    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = true
 
@@ -154,6 +154,7 @@ struct SetupView: View {
                 providerRow(
                     id: "codex",
                     name: String(localized: "Codex"),
+                    capability: AgentProvider.codex.capabilities.capabilityLine,
                     configPath: "~/.codex/hooks.json",
                     preview: { SetupState.codexPreview() },
                     isOn: $codexEnabled
@@ -164,6 +165,7 @@ struct SetupView: View {
                 providerRow(
                     id: "devin",
                     name: String(localized: "Devin"),
+                    capability: AgentProvider.devin.capabilities.capabilityLine,
                     configPath: "~/.config/devin/config.json",
                     preview: { SetupState.devinPreview() },
                     isOn: $devinEnabled
@@ -189,10 +191,12 @@ struct SetupView: View {
 
         if excluded {
             HStack(spacing: 8 * panelScale) {
-                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                // Same spacing and 24 pt title line as providerRow, so the title-to-path gap matches the other rows.
+                VStack(alignment: .leading, spacing: 4 * panelScale) {
                     Text(title)
                         .panelFont(size: 12, weight: .semibold)
                         .foregroundColor(TerminalColors.secondaryText)
+                        .frame(minHeight: 24 * panelScale)
                     Text(configPath)
                         .panelMachineText()
                         .lineLimit(1)
@@ -214,6 +218,7 @@ struct SetupView: View {
             providerRow(
                 id: "claude-\(account.key)",
                 name: title,
+                capability: AgentProvider.claude.capabilities.capabilityLine,
                 configPath: configPath,
                 preview: { SetupState.claudePreview(accountDirectory: account.directory) },
                 isOn: binding
@@ -224,6 +229,7 @@ struct SetupView: View {
     private func providerRow(
         id: String,
         name: String,
+        capability: String,
         configPath: String,
         preview: @escaping () -> SetupState.HookPreview,
         isOn: Binding<Bool>
@@ -232,9 +238,15 @@ struct SetupView: View {
 
         return VStack(alignment: .leading, spacing: 4 * panelScale) {
             HStack(spacing: 10 * panelScale) {
-                Text(name)
-                    .panelFont(size: 12, weight: .semibold)
-                    .foregroundColor(TerminalColors.primaryText)
+                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                    Text(name)
+                        .panelFont(size: 12, weight: .semibold)
+                        .foregroundColor(TerminalColors.primaryText)
+                    Text(capability)
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .lineLimit(1)
+                }
 
                 Spacer()
 

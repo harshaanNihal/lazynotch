@@ -112,7 +112,7 @@ struct ClipsView: View {
                 clipTiles(group.clips)
             } header: {
                 if !Calendar.current.isDateInToday(group.day) {
-                    Text(verbatim: group.day.formatted(.dateTime.weekday(.wide)) + " · " + group.day.formatted(.dateTime.day().month(.abbreviated)))
+                    Text(verbatim: group.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                         .panelKicker()
                         .foregroundColor(TerminalColors.secondaryText)
                         .lineLimit(1)
@@ -282,19 +282,14 @@ private struct ClipRow: View {
         clip.createdAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 
-    private var weekday: String { clip.createdAt.formatted(.dateTime.weekday(.abbreviated)) }
     private var time: String { clip.createdAt.formatted(.dateTime.hour().minute()) }
 
     /// The age ticks once a minute inside this line alone, so the rest of the row stays still.
     private var kicker: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let age = ClipStore.relativeTime(from: clip.createdAt, to: context.date)
-            // Today's captures sit under a headline that already says "today", so the weekday is dropped.
-            if Calendar.current.isDateInToday(clip.createdAt) {
-                PanelKickerLine(head: time, detail: " · \(age)")
-            } else {
-                PanelKickerLine(head: weekday, detail: " · \(time) · \(age)")
-            }
+            // The day is already the section's header (or "today" in the headline), so the caption starts at the time.
+            PanelKickerLine(head: time, detail: " · \(age)")
         }
     }
 

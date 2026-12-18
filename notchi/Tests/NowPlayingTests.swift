@@ -231,4 +231,10 @@ final class NowPlayingTests: XCTestCase {
         store.record(.init(value: "ok", errorNumber: nil), forApp: "com.googlecode.iterm2")
         XCTAssertTrue(store.denied.isEmpty)
     }
+
+    func testPollIntervalIsOneSecondOnlyWhilePlaying() {
+        XCTAssertEqual(NowPlayingAppleScript.pollInterval(anyRunning: true, isPlaying: true), .seconds(1))
+        XCTAssertEqual(NowPlayingAppleScript.pollInterval(anyRunning: true, isPlaying: false), .seconds(5))
+        XCTAssertEqual(NowPlayingAppleScript.pollInterval(anyRunning: false, isPlaying: false), .seconds(8))
+    }
 }

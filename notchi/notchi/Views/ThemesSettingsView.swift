@@ -2,14 +2,31 @@ import SwiftUI
 
 struct ThemesSettingsView: View {
     /// What the last pack pick replaced, so it can be undone.
-    @State private var undo: ThemeSelection?
+    @State private var undo: ThemeStore.Snapshot?
     /// A hovered Customize option, previewed on the selected card and the pinned strip. Never committed.
     @State private var pending: ThemeOverrides?
     /// Whether the gallery has scrolled away, which is when the pinned strip earns its place.
     @State private var galleryHeight: CGFloat = 0
     @State private var pinsPreview = false
+    /// Each card's natural text-block height, so every card in the gallery can share the tallest one in their row.
+    @State private var cardBodyHeights: [String: CGFloat] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
+
+    /// The tallest natural body among the cards sharing a row of the two-column gallery, so a row's cards match
+    /// and a row without the taller (customized) card keeps its own height.
+    static func rowBodyHeight(index: Int, ids: [String], heights: [String: CGFloat]) -> CGFloat {
+        let start = index / 2 * 2
+        return ids[start..<min(start + 2, ids.count)].compactMap { heights[$0] }.max() ?? 0
+    }
+
+    /// What VoiceOver adds after a card's name: which mode it serves in a followed pair, and whether it is customized.
+    private static func cardValue(modeNote: LocalizedStringKey?, customized: Bool) -> Text {
+        var parts: [Text] = []
+        if let modeNote { parts.append(Text(modeNote)) }
+        if customized { parts.append(Text("Customized")) }
+        return parts.enumerated().reduce(Text(verbatim: "")) { $0 + ($1.offset > 0 ? Text(verbatim: ", ") : Text(verbatim: "")) + $1.element }
+    }
 
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
@@ -27,6 +44,8 @@ struct ThemesSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
+        // The top fade is 10 pt tall: start the content below it so the first row isn't dimmed at rest.
+        .contentMargins(.top, 10 * panelScale, for: .scrollContent)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y > 0 && geometry.contentOffset.y > galleryHeight - 40 * panelScale
         } action: { _, pinned in
@@ -44,27 +63,91 @@ struct ThemesSettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    private func followToggle(_ store: ThemeStore) -> some View {
+        let pack = store.pickedPack
+        let hint: LocalizedStringKey
+        if let twin = ThemeTwins.twin(of: pack) {
+            let (dark, light) = ThemeTwins.isLight(pack) ? (twin, pack) : (pack, twin)
+            hint = "\(dark.displayName) in dark mode, \(light.displayName) in light mode."
+        } else {
+            hint = ThemeTwins.isLight(pack)
+                ? "\(pack.displayName) has no dark twin, so it stays."
+                : "\(pack.displayName) has no light twin, so it stays."
+        }
+        return SettingsToggleRow(
+            icon: "circle.lefthalf.filled", title: "Match system appearance", hint: hint, isOn: store.followsSystem,
+            action: { store.setFollowsSystem(!store.followsSystem) }
+        )
+    }
+
+    private var mixStore: ThemeMixStore { ThemeMixStore.shared }
+    private var cardIds: [String] { ThemePack.allPacks.map(\.id) + mixStore.mixes.map(\.id) }
+
+    /// The saved mix the shown pack and overrides amount to, so one card carries the selection, not two.
+    private func activeMix(_ store: ThemeStore) -> ThemeMix? {
+        mixStore.mix(pack: store.currentPack, overrides: store.overrides)
+    }
+
+    private func mixCard(_ mix: ThemeMix, index: Int, store: ThemeStore) -> some View {
+        let pack = ThemePack.pack(id: mix.packId) ?? .night
+        let isSelected = activeMix(store)?.id == mix.id
+        // Applied while following in the opposite mode, the mix is the pick but the twin is on screen.
+        let isHiddenPick = store.showsTwin && store.selection == mix.selection
+        return Button {
+            let before = store.snapshot
+            let replacesEdits = !store.overrides.isEmpty && activeMix(store) == nil
+            store.apply(mix.selection)
+            undo = replacesEdits ? before : nil
+        } label: {
+            ThemePackCard(
+                name: mix.name,
+                moments: String(localized: "From \(pack.displayName)"),
+                theme: .resolve(pack: pack, overrides: isSelected ? pending ?? mix.overrides : mix.overrides),
+                isSelected: isSelected,
+                modeNote: isHiddenPick ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
+                minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds, heights: cardBodyHeights),
+                onBodyHeight: { cardBodyHeights[mix.id] = $0 }
+            )
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel(mix.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAction(named: Text("Delete theme")) { mixStore.delete(id: mix.id) }
+        .contextMenu { Button("Delete theme", role: .destructive) { mixStore.delete(id: mix.id) } }
+    }
+
     private func gallery(_ store: ThemeStore) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            followToggle(store)
             LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(ThemePack.allPacks) { pack in
+                ForEach(Array(ThemePack.allPacks.enumerated()), id: \.element.id) { index, pack in
+                    let isPair = store.followsSystem && (pack.id == store.packId || pack.id == ThemeTwins.twin(of: store.pickedPack)?.id)
                     Button {
-                        let previous = store.selection
+                        // While following, either card of the shown pair is already in play: nothing to pick.
+                        guard !isPair else { return }
+                        let previous = store.snapshot
                         undo = store.select(pack) ? previous : nil
                     } label: {
-                        let isSelected = store.packId == pack.id
+                        let isSelected = store.currentPack.id == pack.id && activeMix(store) == nil
                         ThemePackCard(
                             name: pack.displayName,
                             moments: pack.momentsLabel,
                             theme: .resolve(pack: pack, overrides: isSelected ? pending ?? store.overrides : ThemeOverrides()),
                             isSelected: isSelected,
-                            isCustomized: isSelected && !store.overrides.isEmpty
+                            isCustomized: isSelected && !store.overrides.isEmpty,
+                            modeNote: isPair && !isSelected ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
+                            minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds, heights: cardBodyHeights),
+                            onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
                             .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
                     }
                     .buttonStyle(PressableButtonStyle())
                     .accessibilityLabel(pack.displayName)
-                    .accessibilityAddTraits(store.packId == pack.id ? .isSelected : [])
+                    .accessibilityValue(Self.cardValue(modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: store.currentPack.id == pack.id && !store.overrides.isEmpty))
+                    .accessibilityAddTraits(store.currentPack.id == pack.id && activeMix(store) == nil ? .isSelected : [])
+                }
+                ForEach(Array(mixStore.mixes.enumerated()), id: \.element.id) { offset, mix in
+                    mixCard(mix, index: ThemePack.allPacks.count + offset, store: store)
                 }
             }
 
@@ -74,7 +157,7 @@ struct ThemesSettingsView: View {
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
                     PanelTextAction(title: "Undo", role: .quiet, size: .tiny) {
-                        store.apply(previous)
+                        store.restore(previous)
                         undo = nil
                     }
                 }
@@ -119,12 +202,17 @@ private struct ThemeMiniPreview: View {
 
 /// A live mini preview drawn only from the theme it is given, never from `ThemeStore.shared`
 /// (only the Still motion style and Reduce Motion are read from the live theme, since they apply to every card).
-private struct ThemePackCard: View {
+struct ThemePackCard: View {
     let name: String
     let moments: String
     let theme: ResolvedTheme
     let isSelected: Bool
     var isCustomized = false
+    /// "In dark mode" / "In light mode" on the other card of the pair while following the system.
+    var modeNote: LocalizedStringKey? = nil
+    /// The tallest text block among the gallery's cards, so a "Customized" line doesn't make one card taller.
+    var minBodyHeight: CGFloat = 0
+    var onBodyHeight: (CGFloat) -> Void = { _ in }
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
@@ -151,32 +239,40 @@ private struct ThemePackCard: View {
                     .font(theme.typography.font(size: 10 * fontScale, tabular: true))
                     .monospacedDigit()
                     .foregroundColor(palette.inkSecondary)
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
                         Text(verbatim: name)
                             .font(theme.typography.font(size: 11 * fontScale, weight: .semibold))
                             .foregroundColor(palette.inkPrimary)
-                        Text(moments)
-                            .font(theme.typography.font(size: 10 * fontScale))
-                            .foregroundColor(palette.inkSecondary)
-                            .lineLimit(1)
-                        if isCustomized {
-                            Text("Customized")
-                                .font(theme.typography.font(size: 10 * fontScale))
-                                .foregroundColor(palette.inkSecondary)
+                        Spacer(minLength: 0)
+                        // On the name line so the moments line below keeps the card's full width.
+                        if isSelected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 11 * fontScale))
+                                .foregroundColor(palette.aliveInk)
                         }
                     }
-                    Spacer()
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 11 * fontScale))
-                            .foregroundColor(palette.aliveInk)
+                    Text(moments)
+                        .font(theme.typography.font(size: 10 * fontScale))
+                        .foregroundColor(palette.inkSecondary)
+                        .lineLimit(1)
+                    if let modeNote {
+                        Text(modeNote)
+                            .font(theme.typography.font(size: 10 * fontScale))
+                            .foregroundColor(palette.inkSecondary)
+                    }
+                    if isCustomized {
+                        Text("Customized")
+                            .font(theme.typography.font(size: 10 * fontScale))
+                            .foregroundColor(palette.inkSecondary)
                     }
                 }
                 .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onBodyHeight($0) }
+            .frame(minHeight: minBodyHeight, alignment: .topLeading)
             .background(palette.ground)
         }
         .clipShape(shape)

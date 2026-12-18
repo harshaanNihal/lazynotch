@@ -15,9 +15,10 @@ struct UsageWindow: Equatable {
         String(localized: "\(source.displayName) \(title.lowercased(with: .autoupdatingCurrent))", comment: "A quota window's name: provider, then the period in lower case, for example Claude weekly.")
     }
 
-    /// "Claude weekly · 95% · resets Fri 11:09 · in 2d"
-    func tooltip(now: Date = Date()) -> String {
-        [name, "\(percentage)%", Self.resetClause(period, now: now)].compactMap { $0 }.joined(separator: " · ")
+    /// "Claude weekly · 95% · resets Fri 11:09 · in 2d", plus "· runs out in ~25m" when the ring shows that run-out.
+    func tooltip(now: Date = Date(), runsOutInMinutes: Int? = nil) -> String {
+        let runsOut = runsOutInMinutes.map { String(localized: "runs out in ~\(CollapsedRingLabel.minutesText($0))") }
+        return [name, "\(percentage)%", Self.resetClause(period, now: now), runsOut].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "resets 11:09 · in 2h" within a day, "resets Fri 11:09 · in 2d 4h" beyond it.

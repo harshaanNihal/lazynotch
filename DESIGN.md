@@ -126,7 +126,7 @@ The system is calm by default and spends attention on one thing only. Text is ti
 **Key Characteristics:**
 - Pure black band under the notch fading into a night-blue field.
 - One creature per agent session; mood is colour, glow, eyes and height.
-- Lime means alive, amber means needs you, slate means resting or done.
+- Lime means alive in Night; each pack names its own alive colour. Amber means needs you, slate means resting or done.
 - Rounded for UI, New York for page headlines, SF Mono for machine text; tabular numerals for times and costs (a pack's data face, Azeret Mono in Neo Mirai, where it has one).
 - Depth is glow, not elevation.
 
@@ -175,7 +175,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 **Character:** Rounded for UI, serif for headlines, mono for machine text. The rounding echoes the creatures, so the chrome never looks like a terminal or a dashboard; the serif gives each page a masthead.
 
 ### Hierarchy
-- **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline). Lab and Neo Mirai set it in the pack's own face (SF Mono, Chakra Petch SemiBold) through `ThemeTypography.headlineFollowsPack`; the other packs keep New York.
+- **Display / Headline** (New York 600, 20pt): page headlines only (`panelHeadline()`, `PanelHeadline`), Moon Ink, or Needs-You Amber while agents need you (the Fleet headline). Lab and Neo Mirai set it in the pack's own face (SF Mono, Chakra Petch SemiBold) through `ThemeTypography.headlineFollowsPack`, and a Font override in Customize sets the same flag in any pack; the other packs keep New York.
 - **Figure** (New York 600, tabular): the 34pt hero figure (`panelFigure()`: the Usage percentage, the Focus clock) and the 19pt stat value (`panelFigure(.figureStat, size:)`, fitted down to its column). Figures pass an explicit serif design, so they stay New York in every pack.
 - **Axis label** (rounded 500, 10pt, tabular, Dim Ink, no case change): every chart and strip axis (`panelAxisLabel()`). Any `panelFont(..., tabular: true)` that follows the pack, as this does, takes the pack's data face (Azeret Mono in Neo Mirai).
 - **Icon** (`panelIcon(size:weight:)`): every SF Symbol takes its size from this role, scaled by the panel scale, in the system face rather than the pack's font.
@@ -209,7 +209,7 @@ The flock strip places up to five creatures on one shared baseline, each in a co
 Surfaces are flat and separate by tone: black band, night field, night well. The night fade is halved: the lighter band under the black band is pulled halfway back toward the mid tone (`ThemePalette.fadeLiftSoftening` = 0.5), so Night Lift shows at half strength in the gradient. The only lift is light. A creature casts a soft coloured glow in its own mood colour, offset downward (radius 0.45 by size, y offset 0.14 by size), whose opacity pulses with its mood (`GlowStyle.opacity(lo:hi:wave:)`). The expanded panel itself carries a plain black drop shadow (70% opacity, 6pt radius) to sit above the desktop.
 
 ### Named Rules
-**The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms Firefly Lime from beneath (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel. Like every motion it is also skipped under the Still motion style, and in packs whose glow is off.
+**The Offset Glow Rule.** Glow is a soft shadow offset below the creature in the creature's own colour. Never a halo ring, never an outline, never a glow on chrome. One exception, the **wake glow**: once per launch the closed notch blooms the pack's alive colour from beneath (Firefly Lime in Night, orchid in Velvet; an Accent or Alive pick changes it too) (two blurred strokes of its outline, outside only, fading out toward the menu bar), 0.6 s in, 1.2 s held, 1.2 s out; skipped under Reduce Motion. No other colour, never on the expanded panel. Like every motion it is also skipped under the Still motion style, and in packs whose glow is off.
 
 The **edge glow** is the second exception, opt-in and off by default, with a live preview in Settings. It has three areas, combinable: Notch only, which hugs the visible closed notch shape including the ears; Top bar, which runs along the menu-bar edge and fades toward the corners; and Whole screen. Ten presets set the colour (`EdgeGlowPreset`, with their raw colours in `Theme/EdgeGlowPalette.swift`), Mood (the default, which takes the theme's alive colour), Firefly, Accent spectrum (the five accents), Intelligence (the community Apple Intelligence set with its orange swapped for cyan, so amber stays needs-you's), Aurora, Ocean, Glacier, Orchid, Mono and Night sky. The colour travels along the edge and never rotates. Needs-you is always amber and failure is always fault red, in every preset.
 
@@ -249,6 +249,7 @@ One agent as a creature. Four moods:
 - **Asleep:** Deep Slate, eyes closed, glow fixed at 6%, no animation.
 - Open eyes blink for 0.12s every 4.3s. With Reduce Motion, or when animation is paused, every creature holds a still pose.
 - A session that is processing between tool calls reads as working, not idle.
+- **Finished, not seen:** an interactive session whose turn ended while you were elsewhere keeps its creature awake and carries a 4pt tick (its feed's own tick, Mist Ink; the fault red cross if the turn failed) at the creature's top-right corner, on the closed notch's lead creature and roll-call dots and on the flock strip. Static, never amber, no sound. It clears when you open that session's feed, jump to its terminal, focus its Herdr pane or send a new prompt.
 
 ### Flock Strip
 - Creatures on a shared 1pt baseline (Deep Slate, 50%) with their time capsule.
@@ -266,7 +267,7 @@ The closed notch shows one mode at a time (`ClosedNotchMode.resolve`, `Views/Isl
 - **Focus:** the Focus creature (15pt) sits in the left ear, with the remaining time in the right. A lime line along the band drains as the run goes.
 - Otherwise the ears show the creature (Ear Creature).
 
-A direct click on the closed notch while music shows opens the compact island player (`PanelPresentation`: closed, island, full; `Views/Island/IslandPlayerView.swift`). Every other open shows the full panel, and hover, the shortcut and automatic opens never take the island. The player is 360pt wide, the notch's height plus a 96pt body. It holds the 56pt art, title and artist, the bars, a scrubber with elapsed and remaining times in 11pt mono (artist 12pt, "Open Music" 11pt), Prev / Play-Pause / Next, and an "Open Music" action that opens the Music tab. Space plays and pauses while it has the keyboard.
+A direct click on the closed notch while music shows opens the compact island player (`PanelPresentation`: closed, island, full; `Views/Island/IslandPlayerView.swift`). Every other open shows the full panel, and hover, the shortcut and automatic opens never take the island. The player is 360pt wide with 322pt of content (the width less the opened band's corner insets), the notch's height plus a 96pt body. It holds the 48pt art, inset 10pt like the scrubber and rising 14pt into the notch row beside the hardware notch, the title and artist (the title starts 2pt below the notch, where it can be seen), the bars, a scrubber with elapsed and remaining times in 11pt mono (artist 12pt, "Open Music" 11pt), Prev / Play-Pause / Next, and an "Open Music" action that opens the Music tab. Space plays and pauses while it has the keyboard.
 - It closes on an outside click, on a click on the notch, on Esc, or after the pointer has been off the island for about 1s. Pinning stops the timeout.
 - An agent that starts needing you collapses it to the needs-you ears (`afterNeedsYou`).
 
@@ -341,10 +342,11 @@ The bars (`SynthVisualizer`, `Views/Components/SynthVisualizer.swift`) are decor
 **The Never Amber Tint Rule.** The art tint may colour a scrubber, a progress line or the bars, but never amber or a near-amber hue. Warm album colours are moved to blue, not shown as they are.
 
 ### Live Ears
-Off by default (Settings > Alerts). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
+Off by default (Settings > Alerts). With the panel closed, a session that newly needs you or finishes widens the closed notch: its project name in the left ear, its status in the right ("needs you" in amber, "done" in Mist Ink, "failed" in Fault Red). Done and failed last 4s; needs-you lasts until it is answered, capped at 8s. Hover or opening the panel cancels it, and finishes stay silent during Focus. A working agent silent for the Quiet threshold (default 5 min, Settings > Alerts) gets one 4s "quiet 5m" word, or the running tool ("Bash 5m"), in Mist Ink: no sound, no glow, never amber. The width springs on `pop`; under Reduce Motion it snaps and the text fades.
 
 ### Usage Ring
 The closed-notch ring shows the fullest fresh usage window across every enabled provider and account (Claude session or weekly, Codex, Devin, Antigravity), so a nearly spent weekly limit is never hidden behind a light session. Its tooltip names the window ("Claude weekly · 95% · resets Fri 11:09 · in 2d"). Usage detail opens with a one-line strip of each provider's tightest window. The Usage page's range tabs are 7d, 30d, Month and All time (`CostDashboardView`); 90d and Year stay valid saved ranges with no tab, and a saved one opens on the nearest tab shown. Usage is Firefly Lime (alive ink) below 50%, ink from 50% to 89%, and Fault Red from 90% (`usageCriticalPercent`).
+When a session window's pace projection runs out before it resets, the label beside the ring reads the minutes left ("25m", then "1h") instead of the percent, and the tooltip adds "runs out in ~25m"; the ring's colour is unchanged, and the label returns to the percent once the pace eases or the window resets (`CollapsedRingLabel`).
 
 ### Plan Progress
 When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of "busy · 12m" and the feed's working line shows the current step. A plan-mode approval shows the plan itself in a 110pt scroll box above the options.
@@ -380,6 +382,8 @@ Each pack owns a few event-driven moments, chosen by the owner in the Signature 
 - **Neo Mirai:** horizon drift (a working sun's bands sink and widen over 7s); sunrise (a needs-you disc rises from behind the baseline and turns amber as it clears it); agenda rail (feed rows hang on one spine with ring markers that close as tools finish).
 - **Lab:** split-flap (a tile flips to amber in 0.35s, then pops); scan line (a faint hairline sweeps a working tile every 4s).
 - **Fern:** leaf light (a working orb's highlight drifts slowly); raked arcs (amber arcs spread once along the ground under a new needs-you); paper grain (a static fibre texture on the moss ground, off under Increase Contrast).
+- **Velvet:** Relit (the glow creature's reveal; the needs-you leak stays Night's).
+- **Linen:** leaf light (the orb's highlight drifts slowly) and paper grain, as in Fern.
 
 The light-under-the-door leak is the third glow exception, after the wake glow and the edge glow: amber, Night only, closed notch only, once per new needs-you.
 
@@ -393,7 +397,7 @@ Each pack names an avatar style, and every style carries mood by shape as well a
 
 Resting reads by form in every style: the glow creature's asleep body settles lower, the orb's idle form is a flat pebble without highlight and its asleep form is smaller, the monogram's resting tile is outlined (asleep smaller still), and same-letter sessions read "N1", "N2". The needs-you badge carries a 1pt knockout ring in the surface colour so it never fuses with the body at 15pt.
 
-Glow strength is off, soft or bright. Bright lifts the glow's low and high opacity by 1.4x but caps the top at 1, so needs-you still breathes (0.77 to 1.0) instead of clipping flat. Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option, "Default (...)", is the pack's own value (it is not offered twice). Picking another pack keeps Font, Corners, Motion and Glow and resets Avatar, Accent and colours. Accent (Lime #e9f7a1, Mint #9df2c6, Glacier #8fbeff, Lilac #d8b8ff, Orchid #f5b0ec) and the Colours > Alive pick write the same slot, so choosing one clears the other. Needs you is amber in every pack and has no colour row; status colour picks within 25° of amber are refused (`ThemePalette.isReserved`). A picked Background sets light or dark for the controls and ink darkening. Corners also rounds the monogram tile, the gallery card and the selection well. Voice was removed until something reads it.
+Glow strength is off, soft or bright. Bright lifts the glow's low and high opacity by 1.4x but caps the top at 1, so needs-you still breathes (0.77 to 1.0) instead of clipping flat. Settings > Appearance > Theme > Customize overrides avatar, accent, font, corners, motion and glow on top of the pack, each as a segmented choice whose first option, "Default (...)", is the pack's own value (it is not offered twice). Picking another pack keeps Font, Corners, Motion and Glow and resets Avatar, Accent and colours. Match system appearance, a toggle in the Theme gallery, swaps a pack for its twin: Night and Daylight, Velvet and Linen. Each twin keeps its own saved Customize picks, so the dark and light halves can differ. Save as theme, beside Reset to X defaults and shown while the picks are not empty and no saved mix already equals them, keeps the picks as a card named "My Night" (then "My Night 2"). The card sits in the gallery after the pack cards with the line "From Night"; a click applies it. Accent (Lime #e9f7a1, Mint #9df2c6, Glacier #8fbeff, Lilac #d8b8ff, Orchid #f5b0ec) and the Colours > Alive pick write the same slot, so choosing one clears the other. Needs you is amber in every pack and has no colour row; status colour picks within 25° of amber are refused (`ThemePalette.isReserved`). A picked Background sets light or dark for the controls and ink darkening. Corners also rounds the monogram tile, the gallery card and the selection well. Voice was removed until something reads it.
 
 ## Theme contract
 
@@ -403,6 +407,8 @@ Every pack, and every Customize combination, must keep these:
 - Text ink is at least 4.5:1 against its ground; avatar shapes at least 3:1.
 - Mood is carried by shape as well as colour, so it survives colour-blindness.
 - Reduce Motion and Increase Contrast are honoured.
+
+**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°.
 
 ### Daylight
 Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black.
@@ -418,3 +424,9 @@ Modelled on a research-lab brand reference: warm matte carbon ground (#16140F), 
 
 ### Neo Mirai
 The dark agenda side of the Neo Mirai world: Ink ground, Ivory text, gold for alive, amber for needs you (the One Amber Rule; persimmon is no longer used). Sun-disc avatars, a thin vertical rail for feed rows, Chakra Petch (Light to SemiBold) for text and Azeret Mono for the times, counts and costs that need tabular figures (`ThemeTypography.dataFamily`), slow ease-out motion. Inspired by the Impeccable Neo Mirai world; no imagery is embedded.
+
+### Velvet
+Modelled on a reading room at night: plum-black ground (#1C111F, well #2B1D30), lilac-white ink (#F2E8F3), one orchid light (#F5B0EC) for alive, amber for needs you, #FF6B6B for fault. New York serif, glow creatures with bright glow, soft corners, calm motion. Relit is its creature moment, and its wake glow blooms orchid. Linen is its light twin.
+
+### Linen
+The same room by day: warm linen ground (#F4EFE6, well #E8E0D3), plum-black ink (#241A28), orchid for alive, with the deeper #8F2480 for alive text on the light ground. Needs-you text uses #784B00 and fault #A7191F, the Increase Contrast fallbacks, so the pack holds 4.5:1 on its lifted well. Orb avatars, New York serif, soft corners, calm motion, no glow. Leaf light and paper grain (off under Increase Contrast) are its moments. Velvet is its dark twin.

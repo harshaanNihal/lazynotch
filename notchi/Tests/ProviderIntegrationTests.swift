@@ -67,7 +67,8 @@ final class ProviderIntegrationTests: XCTestCase {
             backfillsPrompt: true, namesSessionsByProcess: true, accounts: true
         ))
         XCTAssertEqual(CodexIntegration().capabilities, ProviderCapabilities(
-            permissionModeFromTranscript: true, threadMetadata: true, marksTranscriptOnSessionStart: true
+            permissionModeFromTranscript: true, threadMetadata: true, marksTranscriptOnSessionStart: true,
+            waitsFromTranscript: true
         ))
         XCTAssertEqual(DevinIntegration().capabilities, ProviderCapabilities(refreshesUsageOnTurnEnd: true))
         for provider in AgentProvider.allCases {

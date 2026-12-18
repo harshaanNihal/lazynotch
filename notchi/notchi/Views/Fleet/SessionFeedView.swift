@@ -72,6 +72,8 @@ struct SessionFeedView: View {
                     .padding(.top, 8 * panelScale)
                     .padding(.bottom, 10 * panelScale)
 
+                // An empty feed has nothing to scroll: no view, so a pending request follows the title instead of a void.
+                if hasFeedRows(activityItems) {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -147,6 +149,7 @@ struct SessionFeedView: View {
                         }
                     }
                 }
+                }
 
                 // Pinned below the feed, outside its edge fade: a request is never masked.
                 let questions = session.pendingQuestions
@@ -165,6 +168,20 @@ struct SessionFeedView: View {
             }
             .transition(.opacity)
         }
+        // Its feed is on screen: the finished turn is seen. A feed that only filled the panel by default among several
+        // agents (nothing chosen) doesn't count, so opening the panel alone leaves the mark.
+        .onAppear(perform: markSeenIfChosen)
+        .onChange(of: session.unseen) { markSeenIfChosen() }
+    }
+
+    private func markSeenIfChosen() {
+        guard session.unseen != nil,
+              sessionStore.selectedSessionKey == session.sessionKey || sessionStore.sessions.count == 1 else { return }
+        sessionStore.markSeen(session.sessionKey)
+    }
+
+    private func hasFeedRows(_ items: [ActivityItem]) -> Bool {
+        !items.isEmpty || session.lastUserPrompt != nil || session.lastUserPromptHasAttachments
     }
 
     @ViewBuilder
@@ -174,13 +191,13 @@ struct SessionFeedView: View {
         let permissionRisk = session.pendingQuestionResponseContext?.permissionRiskClassification(
             fallbackCwd: session.cwd
         )
-        let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? =
-            session.pendingQuestionResponseContext == nil ? nil : { selectedOptionIndexesByQuestion, customAnswersByQuestion in
+        let send: ([Int: Int], [Int: String], String?) -> Bool = { selectedOptionIndexesByQuestion, customAnswersByQuestion, denyReason in
                 let waitingBefore = waitingIds
                 let sent = sessionStore.answerPendingQuestions(
                     in: sessionKey,
                     selectedOptionIndexesByQuestion: selectedOptionIndexesByQuestion,
-                    customAnswersByQuestion: customAnswersByQuestion
+                    customAnswersByQuestion: customAnswersByQuestion,
+                    denyReason: denyReason
                 )
                 if sent {
                     sentAnswers += 1
@@ -191,6 +208,8 @@ struct SessionFeedView: View {
                 }
                 return sent
             }
+        let hasContext = session.pendingQuestionResponseContext != nil
+        let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? = hasContext ? { send($0, $1, nil) } : nil
         QuestionPromptView(
             questions: questions,
             provider: questionProvider,
@@ -204,7 +223,8 @@ struct SessionFeedView: View {
             onAnswerInAgent: submitAnswers == nil && questionProvider == .codex
                 ? { TerminalJumpService.shared.jump(to: session) }
                 : nil,
-            onOpenTerminal: { TerminalJumpService.shared.jump(to: session) }
+            onOpenTerminal: { TerminalJumpService.shared.jump(to: session) },
+            onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil
         )
     }
 
@@ -283,8 +303,28 @@ private struct SessionFeedHeader: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .accessibilityAddTraits(.isHeader)
+            if let line = finishedLine {
+                Text(line)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .lineLimit(1)
+            }
             meta
         }
+    }
+
+    /// "Finished 14:02 · 6 files · 2 failed" once a turn has ended and the agent is not working again. Files are the ones
+    /// touched since the turn began and failures the failed tools still in the feed, both already tracked; a count of zero is left out.
+    private var finishedLine: String? {
+        guard let ended = session.lastTurnEndedAt, !session.isProcessing,
+              session.task == .idle || session.task == .sleeping else { return nil }
+        let started = session.lifecycle.turnStartedAt ?? .distantPast
+        let files = session.touchedFiles.values.filter { $0 >= started }.count
+        let failed = session.recentEvents.filter { $0.status == .error }.count
+        var parts = [String(localized: "Finished \(ended.formatted(date: .omitted, time: .shortened))")]
+        if files == 1 { parts.append(String(localized: "1 file")) } else if files > 1 { parts.append(String(localized: "\(files) files")) }
+        if failed > 0 { parts.append(String(localized: "\(failed) failed")) }
+        return parts.joined(separator: " · ")
     }
 
     /// Provider · project · elapsed, minute by minute.
@@ -362,8 +402,7 @@ private struct SessionFeedHeader: View {
                     if let seconds = Guardrails.cacheSecondsLeft(lastActivity: session.lastActivity, now: context.date), seconds < 60 {
                         let mins = seconds / 60
                         let secs = seconds % 60
-                        Text(String(localized: "Cache cools in \(mins):\(String(format: "%02d", secs))"))
-                            .panelFont(size: 10, weight: .medium, tabular: true)
+                        PanelDataText(text: String(localized: "Cache cools in \(mins):\(String(format: "%02d", secs))"), size: 10, weight: .medium)
                             .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                             .accessibilityLabel(Text("Prompt cache cools in \(mins) minutes \(secs) seconds"))

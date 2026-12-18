@@ -5,7 +5,7 @@ import XCTest
 final class EarLabelLayoutTests: XCTestCase {
     private func growth(count: Int? = nil, percent: Int? = nil, ringHalf: CGFloat = 9) -> CGFloat {
         EarLayout.labelGrowth(
-            count: count, percent: percent, sideWidth: 44, closedTop: 6, closedBottom: 14,
+            count: count, percentText: percent.map(EarLayout.percentText), sideWidth: 44, closedTop: 6, closedBottom: 14,
             spriteOffset: 15, ringOffset: 17, ringHalf: ringHalf
         )
     }
@@ -52,8 +52,8 @@ final class EarLabelLayoutTests: XCTestCase {
     func testRollCallGrowsItsEarAndStacksOutsideTheCount() {
         let reach = RollCallDots.reach(others: 3)
         XCTAssertEqual(reach, RollCallDots.firstOffset + 2 * RollCallDots.pitch + RollCallDots.dotSize / 2)
-        let dotsOnly = EarLayout.labelGrowth(count: nil, percent: nil, dotsReach: reach, sideWidth: 44, closedTop: 6, closedBottom: 14, spriteOffset: 15, ringOffset: 17, ringHalf: 9)
-        let withCount = EarLayout.labelGrowth(count: 2, percent: nil, dotsReach: reach, sideWidth: 44, closedTop: 6, closedBottom: 14, spriteOffset: 15, ringOffset: 17, ringHalf: 9)
+        let dotsOnly = EarLayout.labelGrowth(count: nil, percentText: nil, dotsReach: reach, sideWidth: 44, closedTop: 6, closedBottom: 14, spriteOffset: 15, ringOffset: 17, ringHalf: 9)
+        let withCount = EarLayout.labelGrowth(count: 2, percentText: nil, dotsReach: reach, sideWidth: 44, closedTop: 6, closedBottom: 14, spriteOffset: 15, ringOffset: 17, ringHalf: 9)
         XCTAssertGreaterThan(dotsOnly, 0)
         XCTAssertGreaterThan(withCount, dotsOnly)
         XCTAssertLessThanOrEqual(withCount, EarLayout.maxLabelGrowth)
@@ -70,5 +70,15 @@ final class EarLabelLayoutTests: XCTestCase {
         XCTAssertNil(EarLayout.visiblePercent(42, readoutShowing: true))
         XCTAssertEqual(EarLayout.visiblePercent(42, readoutShowing: false), 42)
         XCTAssertEqual(growth(percent: EarLayout.visiblePercent(100, readoutShowing: true)), 0)
+    }
+}
+
+@MainActor
+final class EarStatusGapTests: XCTestCase {
+    /// The done/failed word sits as close to the ring as the percentage does, not `innerInset` into the grown black.
+    func testStatusWordKeepsThePercentagesGapToTheRing() {
+        let room = EarLayout.outerRoom(sideWidth: 44, closedTop: 6, closedBottom: 14, iconOffset: 17, iconHalf: 9)
+        let wordStart = EarLayout.innerInset - EarLayout.statusPull(room: room)
+        XCTAssertEqual(room + wordStart, EarLayout.labelGap, accuracy: 0.01)
     }
 }

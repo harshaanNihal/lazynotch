@@ -23,7 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.registerBundledFonts()
-        let shouldShowSetup = isRunningTests ? false : SetupState.configureInitialState()
+        // Capture mode (DEBUG) starts from default preferences and skips the first-run detection, which would write them
+        // and open onboarding over every shot; `NOTCHDECK_SETUP=1` still shows it.
+        let shouldShowSetup = isRunningTests || CaptureMode.isOn ? false : SetupState.configureInitialState()
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
         SetupState.shared.isSetupShowing = shouldShowSetup
@@ -46,11 +48,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observePanelExpansionChanges()
         observeWakeNotifications()
         // Before the hook listener starts, so a hook for a restored session finds it. Saving starts only after the restore.
-        NotchiStateMachine.shared.restoreSessions()
-        SessionStore.shared.startPersisting()
+        // Capture mode (DEBUG) starts empty, never restores or saves the owner's sessions, and never scans for their agents.
+        if !CaptureMode.isOn {
+            NotchiStateMachine.shared.restoreSessions()
+            SessionStore.shared.startPersisting()
+        }
         startProviderServices()
         LocalServiceMonitor.shared.start()
-        HerdrService.shared.startPolling()
+        if !CaptureMode.isOn { HerdrService.shared.startPolling() }
         SectionServices.startEnabled()
         if shouldShowSetup {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
@@ -148,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startProviderServices() {
         Task.detached(priority: .utility) { [integrationCoordinator] in
             integrationCoordinator.prepareForLaunch()
-            if SetupState.shouldInstallHooksAtLaunch() {
+            if SetupState.shouldInstallHooksAtLaunch(), !CaptureMode.isOn {
                 integrationCoordinator.installHooksIfNeeded()
             }
             await MainActor.run {
@@ -157,6 +162,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             integrationCoordinator.start { observation in
                 HookHealthService.shared.noteEvent(from: observation.sessionKey.provider)
                 NotchiStateMachine.shared.handleEvent(observation)
+            }
+            if CaptureMode.isOn {
+                // Sample limits and sample cost history: nothing reads transcripts, usage files or the network.
+                await MainActor.run {
+                    ClaudeUsageService.shared.applyCaptureSample()
+                    CodexUsageService.shared.applyCaptureSample()
+                }
+                await ClaudeAccountStore.shared.refreshInBackground()
+                await CostHistoryStore.shared.start()
+                await CostHistoryStore.sharedCodex.start()
+                await MainActor.run { HookHealthService.shared.start() }
+                return
             }
             await ClaudeUsageService.shared.startPolling()
             // Builds the account list after the hooks install, which also starts each other account's usage.

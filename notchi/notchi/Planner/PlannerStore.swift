@@ -595,8 +595,9 @@ final class PlannerStore {
     }
 
     #if DEBUG
+    /// `NOTCHDECK_DAY_SAMPLE=1`, or capture mode (`NOTCHDECK_CAPTURE=1`): sample events and reminders, EventKit never read.
     private static var isDebugSampleEnabled: Bool {
-        ProcessInfo.processInfo.environment["NOTCHDECK_DAY_SAMPLE"] == "1"
+        CaptureMode.isOn || ProcessInfo.processInfo.environment["NOTCHDECK_DAY_SAMPLE"] == "1"
     }
 
     private nonisolated static func debugSampleEvents(now: Date, calendar: Calendar = .current) -> [PlannerEvent] {

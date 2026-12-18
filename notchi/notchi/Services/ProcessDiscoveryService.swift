@@ -66,6 +66,8 @@ final class ProcessDiscoveryService {
     }()
 
     private var pollTask: Task<Void, Never>?
+    /// Capped at 30 s so a hookless agent still shows up within 30 s.
+    let backoff = PollBackoff(base: ProcessDiscoveryService.scanInterval, cap: 30)
     private var displaySleepObservers: [NSObjectProtocol] = []
     /// True between screensDidSleep and screensDidWake; the poll loop skips scans meanwhile.
     private(set) var isPausedForDisplaySleep = false
@@ -101,7 +103,7 @@ final class ProcessDiscoveryService {
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 if self?.isPausedForDisplaySleep == false { await self?.scanOnce() }
-                try? await Task.sleep(for: .seconds(Self.scanInterval))
+                await self?.backoff.sleep(foundSomething: self?.agents.isEmpty == false)
             }
         }
     }

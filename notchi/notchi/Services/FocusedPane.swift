@@ -63,7 +63,7 @@ nonisolated enum FocusedPane {
     /// a slow or failed check answers unknown, which alerts as before.
     @MainActor
     static func shouldStayQuiet(session: SessionData?) async -> Bool {
-        guard AppSettings.stayQuietInPane(), let session else { return false }
+        guard !CaptureMode.isOn, AppSettings.stayQuietInPane(), let session else { return false }  // capture mode asks no terminal which pane is focused
         let target = TerminalBackends.target(herdrPaneId: session.herdrPaneId, terminal: session.terminal)
         var flag: Bool?
         if case .herdr(let id) = target { flag = HerdrService.shared.unhookedAgents.first { $0.paneId == id }?.focused }

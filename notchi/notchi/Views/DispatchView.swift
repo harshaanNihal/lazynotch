@@ -178,6 +178,8 @@ private struct DispatchChipLabel: View {
     let isHovered: Bool
     /// Folder names are paths: SF Mono.
     var isMachine = false
+    /// A prompt such as "Choose folder…" is a fixed word, not a name: it keeps its width instead of giving way.
+    var isPrompt = false
     var maxValueWidth: CGFloat? = nil
     @Environment(\.panelScale) private var panelScale
 
@@ -185,14 +187,20 @@ private struct DispatchChipLabel: View {
         HStack(spacing: 4 * panelScale) {
             Text(caption)
                 .panelKicker()
+                // The kicker is a fixed word: it is never the part that gives way.
+                .fixedSize()
             Text(value)
                 .panelFont(size: 11, weight: isMachine ? .regular : .medium, design: isMachine ? .monospaced : nil)
                 .foregroundColor(isHovered ? TerminalColors.primaryText : TerminalColors.secondaryText)
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(isPrompt ? .tail : .middle)
+                // A prompt is a fixed word: it takes its full width and the Profile chip gives way instead.
+                .fixedSize(horizontal: isPrompt, vertical: false)
                 .frame(maxWidth: maxValueWidth, alignment: .leading)
+                // A capped value hugs its text (up to the cap) instead of holding the cap's slack.
+                .fixedSize(horizontal: maxValueWidth != nil, vertical: false)
                 // Hugs the name, and is the first thing to give way so the row fits the panel's inset.
-                .layoutPriority(-1)
+                .layoutPriority(isPrompt ? 0 : -1)
             Image(systemName: "chevron.down")
                 .panelIcon(size: 8, weight: .semibold)
                 .foregroundColor(TerminalColors.dimmedText)
@@ -219,7 +227,8 @@ private struct FolderChip: View {
                 caption: String(localized: "Folder"),
                 value: value,
                 isHovered: isHovered,
-                isMachine: store.directory != nil
+                isMachine: store.directory != nil,
+                isPrompt: store.directory == nil
             )
         }
         .buttonStyle(PressableButtonStyle())

@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Fern only: a faint paper-fibre grain over the moss ground, never over the black band.
+/// Fern and Linen: a faint paper-fibre grain over the paper or moss ground, never over the black band.
 /// One small tileable image is generated once; nothing runs per frame.
 enum FernPaperGrain {
     static let tile: CGImage? = makeTile(size: 128, seed: 0x5EED_F3A7)
 
     static func isEnabled(_ theme: ResolvedTheme) -> Bool {
-        theme.packId == ThemePack.fern.id && !ThemeStore.shared.increaseContrast
+        (theme.packId == ThemePack.fern.id || theme.packId == ThemePack.linen.id) && !ThemeStore.shared.increaseContrast
     }
 
     /// Horizontal fibres plus fine speckle, wrapped at the edges so tiles join seamlessly.

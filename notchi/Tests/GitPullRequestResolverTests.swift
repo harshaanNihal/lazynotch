@@ -20,6 +20,36 @@ final class GitPullRequestResolverTests: XCTestCase {
         )
     }
 
+    private func parseRollup(_ rollup: String, review: String = "null") -> GitPullRequest? {
+        GitPullRequestResolver.parse(Data(#"{"number":1,"url":"https://x/pull/1","state":"OPEN","statusCheckRollup":\#(rollup),"reviewDecision":\#(review)}"#.utf8))
+    }
+
+    func testParseChecksPassing() {
+        let pr = parseRollup(#"[{"status":"COMPLETED","conclusion":"SUCCESS"},{"status":"COMPLETED","conclusion":"SKIPPED"},{"state":"SUCCESS"}]"#, review: #""APPROVED""#)
+        XCTAssertEqual(pr?.checks, .passing)
+        XCTAssertEqual(pr?.review, .approved)
+    }
+
+    func testParseChecksFailing() {
+        let pr = parseRollup(#"[{"status":"COMPLETED","conclusion":"SUCCESS"},{"status":"IN_PROGRESS","conclusion":""},{"status":"COMPLETED","conclusion":"TIMED_OUT"}]"#, review: #""CHANGES_REQUESTED""#)
+        XCTAssertEqual(pr?.checks, .failing)
+        XCTAssertEqual(pr?.review, .changesRequested)
+    }
+
+    func testParseChecksPending() {
+        let pr = parseRollup(#"[{"status":"COMPLETED","conclusion":"SUCCESS"},{"status":"QUEUED","conclusion":""},{"state":"PENDING"}]"#, review: #""REVIEW_REQUIRED""#)
+        XCTAssertEqual(pr?.checks, .pending)
+        XCTAssertEqual(pr?.review, .reviewRequired)
+    }
+
+    func testParseNoChecksAndOldGhDegrade() {
+        XCTAssertEqual(parseRollup("[]", review: #""""#)?.checks, PullRequestChecks.none)
+        XCTAssertEqual(parseRollup("[]", review: #""""#)?.review, PullRequestReview.none)
+        let old = GitPullRequestResolver.parse(Self.openPRJSON)
+        XCTAssertEqual(old?.checks, PullRequestChecks.none)
+        XCTAssertEqual(old?.review, PullRequestReview.none)
+    }
+
     func testParseIgnoresMergedPullRequest() {
         let json = Data(#"{"number":114,"url":"https://github.com/sk-ruban/notchi/pull/114","state":"MERGED"}"#.utf8)
         XCTAssertNil(GitPullRequestResolver.parse(json))

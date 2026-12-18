@@ -168,6 +168,13 @@ final class CodexUsageService {
         dependencies.isUsageEnabled()
     }
 
+    /// Capture mode: sample 5-hour and weekly limits instead of reading the sign-in or calling the network.
+    func applyCaptureSample() {
+        currentUsage = CaptureUsageSample.quota(percent: 27, resetsInHours: 3.4)
+        currentWeeklyUsage = CaptureUsageSample.quota(percent: 14, resetsInHours: 5 * 24)
+        lastUpdated = Date()
+    }
+
     func connectAndStartPolling() {
         dependencies.setUsageEnabled(true)
         startPolling()

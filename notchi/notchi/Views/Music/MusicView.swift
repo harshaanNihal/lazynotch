@@ -110,7 +110,7 @@ struct MusicView: View {
                 .lineLimit(1)
 
             Text(snapshot.title)
-                .panelFont(size: 26, weight: .semibold, design: .serif)
+                .panelFont(size: 26, weight: .semibold, design: ThemeStore.shared.resolved.typography.headlineFollowsPack ? nil : .serif)
                 .foregroundColor(NightPalette.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
@@ -367,7 +367,8 @@ struct MusicView: View {
     }
 
     private static func runningPlayerName() -> String? {
-        NowPlayingAppleScript.bundleIDs
+        if CaptureMode.isOn { return nil }  // which apps are open is the owner's, not sample data
+        return NowPlayingAppleScript.bundleIDs
             .first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
             .map(NowPlayingAppleScript.appName(for:))
     }

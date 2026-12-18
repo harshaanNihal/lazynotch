@@ -207,6 +207,23 @@ struct FlockStrip: View {
     private static let columnIdealWidth: CGFloat = 75
     private static let columnMaxWidth: CGFloat = 96
     private static let edgeFadeWidth: CGFloat = 14
+    /// How far a creature's glow reaches past the viewport; the mask leaves this much room so an edge with nothing hidden doesn't cut it.
+    static let glowBleed: CGFloat = 40
+
+    /// The overflow row's horizontal mask over a frame `bleed` wider than the viewport on each side. A scrollable edge is
+    /// cut at the viewport and faded over `fade`; an edge with nothing hidden is open, fading to clear across the bleed.
+    static func maskStops(width: CGFloat, bleed: CGFloat, fade: CGFloat, canScrollLeft: Bool, canScrollRight: Bool) -> [Gradient.Stop] {
+        let total = max(width + 2 * bleed, 1)
+        let left = bleed / total, right = (bleed + width) / total
+        return [
+            .init(color: .clear, location: 0),
+            .init(color: canScrollLeft ? .clear : .black, location: left),
+            .init(color: .black, location: left + fade / total),
+            .init(color: .black, location: right - fade / total),
+            .init(color: canScrollRight ? .clear : .black, location: right),
+            .init(color: .clear, location: 1),
+        ]
+    }
 
     private struct ScrollState: Equatable {
         var canScrollLeft = false
@@ -356,26 +373,25 @@ struct FlockStrip: View {
                         scrollState = newState
                     }
                 }
-                // Fade only edges that have hidden content while keeping vertical room for glow and raised badges.
-                .padding(.vertical, 24 * panelScale)
+                // Fade only edges that have hidden content. An edge with none lets the glow bleed past the viewport and fade out there.
+                .padding(.vertical, Self.glowBleed * panelScale)
                 .mask {
                     GeometryReader { geo in
+                        let bleed = Self.glowBleed * panelScale
                         let fade = min(Self.edgeFadeWidth * panelScale, geo.size.width / 4)
-                        let leadingStop = fade / max(geo.size.width, 1)
-                        let trailingStop = 1 - leadingStop
                         LinearGradient(
-                            stops: [
-                                .init(color: scrollState.canScrollLeft ? .clear : .black, location: 0),
-                                .init(color: .black, location: leadingStop),
-                                .init(color: .black, location: trailingStop),
-                                .init(color: scrollState.canScrollRight ? .clear : .black, location: 1),
-                            ],
+                            stops: Self.maskStops(
+                                width: geo.size.width, bleed: bleed, fade: fade,
+                                canScrollLeft: scrollState.canScrollLeft, canScrollRight: scrollState.canScrollRight
+                            ),
                             startPoint: .leading,
                             endPoint: .trailing
                         )
+                        .frame(width: geo.size.width + 2 * bleed)
+                        .offset(x: -bleed)
                     }
                 }
-                .padding(.vertical, -24 * panelScale)
+                .padding(.vertical, -Self.glowBleed * panelScale)
             }
             .fixedSize(horizontal: false, vertical: true)
                 pageDots(proxy: proxy)
@@ -475,7 +491,7 @@ struct FlockStrip: View {
         let tint: PetMood = held == .relit ? .needsYou : mood
         let raised = mood == .needsYou && held != .flip
         let petScale: CGFloat = raised ? 34.0 / 22 : 1
-        let risesFromBaseline = resolved.packId == ThemePack.neoMirai.id
+        let risesFromBaseline = resolved.avatar == .sunDisc
         let sunrising = held == .sunrise
         let isTethered = tether.contains(member.id)
         let hops = isTethered && playsMoments
@@ -491,6 +507,12 @@ struct FlockStrip: View {
                     mascotSlot: member.mascotSlot, emotion: member.emotion, compacting: member.compacting
                 )
                     .scaleEffect(petScale, anchor: .bottom)
+                    .overlay(alignment: .topTrailing) {
+                        if let unseen = member.unseen {
+                            UnseenMark(finish: unseen, color: unseen == .failed ? TerminalColors.red : NightPalette.slate)
+                                .padding(.top, 2 * panelScale)
+                        }
+                    }
                     // The sunrise replaces the pop's scale: the disc is already full size behind the baseline.
                     .transaction { if sunrising { $0.animation = nil } }
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
@@ -657,6 +679,7 @@ struct FlockStrip: View {
             member.title,
             mood.label,
             member.caption ?? duration,
+            member.unseen.map(UnseenMark.accessibilityLabel),
             member.helperCount > 0 ? helperAccessibilityLabel(count: member.helperCount, bundle: bundle) : nil,
             member.isUnhooked ? String(localized: "no hooks", bundle: bundle) : nil,
             member.plan.map { String(localized: "step \(min($0.completed + 1, $0.total)) of \($0.total)", bundle: bundle) },

@@ -64,6 +64,7 @@ final class NotchiStateMachine {
         sessionStore.onApplied = { [weak self] in
             guard let self else { return }
             WaitReminder.shared.sync(waiting: sessionStore.sortedSessions)
+            QuietWatch.shared.sync(sessions: sessionStore.sortedSessions)
         }
     }
 
@@ -95,6 +96,8 @@ final class NotchiStateMachine {
 
     func handleEvent(_ observation: AgentObservation) {
         onObservation?(observation)
+        PollBackoff.resetAll()
+        QuietWatch.shared.stamp(observation.sessionKey.stableId)
         startSleepRetirementTimerIfNeeded()
 
         let sessionKey = observation.sessionKey
@@ -197,6 +200,7 @@ final class NotchiStateMachine {
                 transcriptPath: transcriptPath
             )
 
+            QuietWatch.shared.stamp(sessionKey.stableId)
             for kind in result.events {
                 sessionStore.apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: kind, isCatchUp: result.isCatchUp))
             }

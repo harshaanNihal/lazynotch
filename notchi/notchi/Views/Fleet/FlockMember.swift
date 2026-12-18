@@ -39,4 +39,6 @@ struct FlockMember: Identifiable {
     var plan: PlanProgress? = nil
     /// Found by process scan, so presence only: no activity, approvals or reply.
     var isUnhooked = false
+    /// A turn finished while the user was elsewhere and nobody has looked yet: the creature carries a small mark.
+    var unseen: UnseenFinish? = nil
 }

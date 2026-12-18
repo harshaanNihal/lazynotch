@@ -40,6 +40,7 @@ struct TerminalJumpService {
 
     @discardableResult
     func jump(to session: SessionData) -> Bool {
+        SessionStore.shared.markSeen(session.sessionKey)
         let jumped = jumpToHost(of: session)
         let target = TerminalBackends.target(herdrPaneId: session.herdrPaneId, terminal: session.terminal)
         if target != .appOnly {

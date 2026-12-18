@@ -7,7 +7,15 @@ private let logger = Logger(subsystem: "com.ruban.notchi", category: "PlannerNot
 @MainActor
 @Observable
 final class PlannerNotes {
-    static let shared = PlannerNotes()
+    static let shared = make(captureMode: CaptureMode.isOn)
+
+    /// Capture mode never opens the owner's notes: it gets a fresh temporary file holding neutral sample text.
+    static func make(captureMode: Bool, sampleDirectory: URL = FileManager.default.temporaryDirectory) -> PlannerNotes {
+        guard captureMode else { return PlannerNotes() }
+        let notes = PlannerNotes(fileURL: sampleDirectory.appendingPathComponent("notchfly-capture-\(UUID().uuidString)/planner-notes.md"))
+        notes.text = "Plan the week\nReview the draft\n→ Send the weekly update"
+        return notes
+    }
 
     static let saveDelay: Duration = .milliseconds(500)
 
@@ -25,7 +33,7 @@ final class PlannerNotes {
     /// Reminder ids for "→" lines, keyed by the line's text after the arrow; kept beside the notes, not in them.
     private(set) var taskLinks: [String: String]
 
-    private let fileURL: URL
+    let fileURL: URL
     private var hasUnsavedChanges = false
     /// Set when a file exists but can't be read. Saving then would replace it with what is in memory, so saves are skipped.
     private(set) var notesUnreadable = false

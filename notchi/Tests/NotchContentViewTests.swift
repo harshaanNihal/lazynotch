@@ -463,9 +463,17 @@ final class NotchContentViewTests: XCTestCase {
     func testHeaderRowIsTallEnoughForTheButtonItContains() {
         XCTAssertEqual(
             NotchContentView.expandedHeaderRowHeight,
-            PanelHeaderButton.baseSize + NotchContentView.expandedHeaderTopPadding
+            PanelHeaderButton.baseSize + 2 * NotchContentView.expandedHeaderTopPadding
         )
         XCTAssertGreaterThanOrEqual(NotchContentView.expandedHeaderRowHeight, PanelHeaderButton.baseSize)
+    }
+
+    func testHeaderButtonsAreCentredInTheBlackBand() {
+        XCTAssertEqual(NotchContentView.headerButtonsBottom(scale: 1), ThemePalette.defaultBandHeight)
+        XCTAssertEqual(
+            NotchContentView.expandedHeaderTopPadding,
+            (ThemePalette.defaultBandHeight - PanelHeaderButton.baseSize) / 2
+        )
     }
 
     func testPanelSizeAtStandardScaleMatchesLegacyFixedSize() {

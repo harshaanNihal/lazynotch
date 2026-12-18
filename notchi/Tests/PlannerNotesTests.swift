@@ -2,6 +2,20 @@ import XCTest
 @testable import notchi
 
 final class PlannerNotesTests: XCTestCase {
+    func testCaptureModeNeverOpensTheRealNotesFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notes-capture-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.moveItem(at: dir, to: FileManager.default.temporaryDirectory.appendingPathComponent("trash-\(UUID().uuidString)")) }
+
+        let notes = PlannerNotes.make(captureMode: true, sampleDirectory: dir)
+        notes.saveNow()
+
+        XCTAssertFalse(notes.text.isEmpty)
+        XCTAssertTrue(notes.isEditable)
+        let written = try FileManager.default.subpathsOfDirectory(atPath: dir.path).filter { $0.hasSuffix("planner-notes.md") }
+        XCTAssertEqual(written.count, 1, "capture notes are saved under the sample directory")
+        XCTAssertFalse(notes.text.contains(NSHomeDirectory()))
+    }
+
     func testExtractTaskFromLinePrefixesArrowAndRestoresCaret() {
         let text = "first line\ncall mom tomorrow at 5pm\nlast line"
         let caret = text.index(text.startIndex, offsetBy: 15) // inside "call mom..."

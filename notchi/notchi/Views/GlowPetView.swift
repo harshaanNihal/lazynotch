@@ -98,6 +98,12 @@ struct GlowPet: View {
         }
     }
 
+    /// The 15pt ear's needs-you bob and glow read the same at 15fps, and it is on screen far longer than the panel's.
+    static func frameInterval(drift: Double?, mood: PetMood, onBand: Bool) -> Double {
+        let base = drift ?? defaultInterval(for: mood)
+        return onBand && mood == .needsYou ? max(base, 1.0 / 15) : base
+    }
+
     /// The needs-you bob: lively springs quickly, calm drifts slowly, still does not move.
     static func bob(for motion: MotionStyle) -> (amplitude: CGFloat, period: Double) {
         switch motion {
@@ -117,7 +123,9 @@ struct GlowPet: View {
             packId: packId, size: size, mascotOwnsAlert: look.mascot.map { $0.drawsOwnAlert }
         )
         let still = reduceMotion || isAnimationPaused || !moves
-        let interval = CreatureDrift(style: style, mood: mood, packId: packId, size: size)?.frameInterval ?? Self.defaultInterval(for: mood)
+        let interval = Self.frameInterval(
+            drift: CreatureDrift(style: style, mood: mood, packId: packId, size: size)?.frameInterval, mood: mood, onBand: onBand
+        )
         let pending = seenMood.flatMap { beat(from: $0, to: mood, style: style, packId: packId) } != nil && beatsPlay(motion: motion)
         // The needs-you badge waits for the flip or the sunrise to land.
         let badgeWait = style == .sunDisc ? CreatureSignature.riseDuration : CreatureSignature.flipDuration

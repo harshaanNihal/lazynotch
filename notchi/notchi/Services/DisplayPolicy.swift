@@ -70,6 +70,17 @@ nonisolated enum DisplayPolicy {
         func spansWidth(_ r: CGRect) -> Bool {
             abs(r.minX - screenBounds.minX) < 1 && abs(r.width - screenBounds.width) < 1
         }
+        // The system menu bar on screen means no fullscreen Space is up, whatever the app's windows look like: Chrome and
+        // Electron apps (Orca, Slack) keep an invisible strip across the top even when only zoomed.
+        let menuBarLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
+        let menuBarShowing = windows.contains { window in
+            guard (window[kCGWindowLayer as String] as? NSNumber)?.intValue == menuBarLevel,
+                  (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value != frontmostPID,
+                  let boundsDict = window[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsDict) else { return false }
+            return spansWidth(bounds) && abs(bounds.minY - screenBounds.minY) < 1
+        }
+        if menuBarShowing { return false }
         // On a notched screen a fullscreen window starts below the camera housing (1512 × 949 at y 33 on a 14-inch),
         // and the same app owns the black strip across the top. A zoomed window also starts near there, but the menu
         // bar above it belongs to the system, so the top strip is what tells them apart.

@@ -6,6 +6,7 @@ enum AttentionMoment: Equatable {
     case finished(failed: Bool, wasBusy: Bool) // .turnEnded
     case anotherRequest                        // a new permission request replaced the card while already waiting
     case reminder(minutes: Int)                // still waiting after the reminder delay
+    case quiet(word: String)                   // a working agent went silent: a word, never a sound or glow
     case focusReleased                         // Focus ended with finishes held
     case fullscreenReplay(failed: Bool)        // fullscreen ended with this finish held: glow and ear only, the chime already played
 }
@@ -98,6 +99,9 @@ enum AttentionPolicy {
             decision.ear = context.liveEars ? .needsYou : nil
             decision.announce = context.isInteractive
 
+        case .quiet:
+            decision.ear = context.liveEars ? .quiet : nil
+
         case .focusReleased:
             decision.sound = context.soundSelected && !context.isMuted && !context.terminalFocused
         }
@@ -132,7 +136,7 @@ enum AttentionPolicy {
 enum AttentionDelivery {
     static func context(for session: SessionData?, forReminder: Bool = false) -> AttentionContext {
         let soundSelected = AppSettings.notificationSoundSelection != .system(.none)
-        return AttentionContext(
+        return CaptureMode.neutral(AttentionContext(
             isInteractive: session?.isInteractive ?? true,
             soundSelected: soundSelected,
             isMuted: AppSettings.isMuted || !soundSelected,
@@ -143,7 +147,7 @@ enum AttentionDelivery {
             glow: EdgeGlowSettings.load(),
             liveEars: AppSettings.liveEars,
             hiddenForFullscreen: NotchPanelManager.shared.isHiddenForFullscreen
-        )
+        ))
     }
 
     /// Finishes held while fullscreen hid the notch, newest per session.
@@ -177,6 +181,8 @@ enum AttentionDelivery {
     static func deliver(_ moment: AttentionMoment, session: SessionData, store: SessionStore = .shared) {
         var isReminder = false
         if case .reminder = moment { isReminder = true }
+        var isFinish = false
+        if case .finished = moment { isFinish = true }
         let decision = AttentionPolicy.decide(moment, context(for: session, forReminder: isReminder))
         let name = store.shortLabel(for: session)
 
@@ -186,7 +192,7 @@ enum AttentionDelivery {
         }
         if let status = decision.glow { EdgeGlowController.shared.fire(status, session: session) }
         if decision.holdFinish { _ = QuietFocus.shared.holdIfFocusing(sessionKey: session.sessionKey, name: name, settingOn: true) }
-        if decision.sound { SoundService.shared.playNotificationSound(sessionKey: session.sessionKey) }
+        if decision.sound { SoundService.shared.playNotificationSound(sessionKey: session.sessionKey, finished: isFinish) }
         if decision.announce {
             var isNewWait = false
             if case .needsYou = moment { isNewWait = true }
@@ -200,6 +206,8 @@ enum AttentionDelivery {
             case .needsYou(let ask):
                 let trimmed = ask?.trimmingCharacters(in: .whitespacesAndNewlines)
                 readout = EarReadout(sessionId: session.id, name: name, status: status, ask: trimmed?.isEmpty == false ? trimmed : nil, now: Date())
+            case .quiet(let word):
+                readout = EarReadout(sessionId: session.id, name: name, status: status, ask: word, now: Date())
             default:
                 readout = EarReadout(sessionId: session.id, name: name, status: status, now: Date())
             }

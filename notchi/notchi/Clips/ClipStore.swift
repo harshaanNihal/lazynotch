@@ -99,6 +99,10 @@ final class ClipStore {
     /// Starts the live Spotlight query on the main thread. Safe to call repeatedly.
     func start() {
         guard query == nil else { return }
+        #if DEBUG
+        // Capture mode never reads the owner's screenshot folder: generated neutral gradients stand in.
+        if CaptureMode.isOn { return startCaptureSample() }
+        #endif
         var folder = Self.screenshotFolder(
             defaultsLocation: UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"),
             home: NSHomeDirectory()
@@ -211,4 +215,38 @@ final class ClipStore {
 
         applyQueryResults(found, isInitialGather: isInitialGather)
     }
+
+    #if DEBUG
+    /// Capture mode: six generated gradient images in a temp folder, newest first, shown as the page's clips.
+    private func startCaptureSample() {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("notchfly-capture-clips", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let hues: [CGFloat] = [0.58, 0.08, 0.33, 0.75, 0.50, 0.95]
+        let now = Date()
+        let found: [Clip] = hues.enumerated().map { index, hue in
+            let url = folder.appendingPathComponent("Screenshot \(index + 1).png")
+            if !FileManager.default.fileExists(atPath: url.path) { Self.writeSampleImage(hue: hue, to: url) }
+            return Clip(url: url, name: url.lastPathComponent, createdAt: now.addingTimeInterval(-Double(index) * 5400))
+        }
+        watchedFolder = folder
+        applyQueryResults(found, isInitialGather: true)
+    }
+
+    private static func writeSampleImage(hue: CGFloat, to url: URL) {
+        let size = NSSize(width: 640, height: 400)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSGradient(
+                starting: NSColor(hue: hue, saturation: 0.45, brightness: 0.85, alpha: 1),
+                ending: NSColor(hue: hue, saturation: 0.7, brightness: 0.35, alpha: 1)
+            )?.draw(in: rect, angle: 315)
+            NSColor.white.withAlphaComponent(0.85).setFill()
+            NSBezierPath(roundedRect: NSRect(x: 48, y: 232, width: 300, height: 120), xRadius: 12, yRadius: 12).fill()
+            NSColor.white.withAlphaComponent(0.35).setFill()
+            NSBezierPath(roundedRect: NSRect(x: 48, y: 48, width: 544, height: 150), xRadius: 12, yRadius: 12).fill()
+            return true
+        }
+        guard let tiff = image.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+        try? png.write(to: url)
+    }
+    #endif
 }

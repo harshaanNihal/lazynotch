@@ -8,6 +8,10 @@ final class MCPRequestHandlerTests: XCTestCase {
         try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
+    private func hookedEntry(_ session: SessionData) -> AgentEntry {
+        AgentEntry(id: .session(session.sessionKey), source: .hooked(session))
+    }
+
     func testDisabledGateRefusesAllCallsWithoutRunningSideEffects() async throws {
         var signalReceived = false
         var taskAdded = false
@@ -23,7 +27,7 @@ final class MCPRequestHandlerTests: XCTestCase {
             reloadPlanner: { reloaded = true }
         )
 
-        for tool in ["notify", "add_task", "today", "focus_status"] {
+        for tool in ["notify", "add_task", "today", "focus_status", "fleet_status"] {
             let reply = await handler.handle(tool: tool, arguments: ["title": "Hello"])
             let json = try decodeJSON(reply)
             XCTAssertNotNil(json["error"] as? String)
@@ -171,5 +175,111 @@ final class MCPRequestHandlerTests: XCTestCase {
         let idle = try decodeJSON(await handler.handle(tool: "focus_status", arguments: [:]))
         XCTAssertEqual(idle["inFocus"] as? Bool, false)
         XCTAssertTrue(idle["minutesLeft"] is NSNull)
+    }
+
+    func testFleetStatusRefusedWhileAgentToolsAreOff() async throws {
+        var read = false
+        let handler = MCPRequestHandler(
+            isEnabled: { false },
+            fleetEntries: { read = true; return [] }
+        )
+
+        let reply = try decodeJSON(await handler.handle(tool: "fleet_status", arguments: [:]))
+        XCTAssertNotNil(reply["error"] as? String)
+        XCTAssertFalse(read)
+    }
+
+    func testFleetStatusReportsFolderNameStateAndMinutesWaitingWithoutPromptOrPaths() async throws {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let secretPrompt = "deploy with the key in ~/.ssh/id_ed25519"
+
+        let waiting = SessionData(sessionId: "waiting", provider: .claude, cwd: "/Users/someone/Private/notchi")
+        waiting.seed {
+            $0.lastUserPrompt = secretPrompt
+            $0.updateTask(.waiting, now: start)
+        }
+        let working = SessionData(sessionId: "working", provider: .codex, cwd: "/Users/someone/code/api")
+        working.seed { $0.updateTask(.working, now: start) }
+        let t3 = SessionData(sessionId: "t3", provider: .claude, cwd: "/Users/someone/.t3/scratch/2026-12-18-secret-deploy-words-0123abcd")
+        t3.seed { $0.updateTask(.idle, now: start) }
+
+        let handler = MCPRequestHandler(
+            isEnabled: { true },
+            now: { start.addingTimeInterval(7 * 60 + 30) },
+            fleetEntries: { [waiting, working, t3].map { self.hookedEntry($0) } },
+            showHooklessAgents: { true },
+            excludedAccountKeys: { [] }
+        )
+
+        let replyData = await handler.handle(tool: "fleet_status", arguments: [:])
+        let text = try XCTUnwrap(String(data: replyData, encoding: .utf8))
+        XCTAssertFalse(text.contains("/Users"))
+        XCTAssertFalse(text.contains("secret"))
+        XCTAssertFalse(text.contains("ssh"))
+
+        let agents = try XCTUnwrap(try decodeJSON(replyData)["agents"] as? [[String: Any]])
+        XCTAssertEqual(agents.count, 3)
+        XCTAssertEqual(agents[0]["project"] as? String, "notchi")
+        XCTAssertEqual(agents[0]["provider"] as? String, "claude")
+        XCTAssertEqual(agents[0]["state"] as? String, "needs-you")
+        XCTAssertEqual(agents[0]["minutesWaiting"] as? Int, 7)
+        XCTAssertEqual(agents[1]["project"] as? String, "api")
+        XCTAssertEqual(agents[1]["provider"] as? String, "codex")
+        XCTAssertEqual(agents[1]["state"] as? String, "working")
+        XCTAssertTrue(agents[1]["minutesWaiting"] is NSNull)
+        XCTAssertEqual(agents[2]["project"] as? String, "scratch")
+        XCTAssertEqual(agents[2]["state"] as? String, "idle")
+    }
+
+    func testFleetStatusOmitsSessionsFromExcludedAccounts() async throws {
+        let workDir = URL(fileURLWithPath: "/tmp/notchdeck-fleet-test/.claude", isDirectory: true)
+        let personalDir = URL(fileURLWithPath: "/tmp/notchdeck-fleet-test/.claude-personal", isDirectory: true)
+
+        let excluded = SessionData(sessionId: "excluded", provider: .claude, cwd: "/tmp/work-repo")
+        excluded.seedClaudeAccount(configDir: workDir.path)
+        excluded.seed { $0.updateTask(.waiting, now: Date()) }
+
+        let allowed = SessionData(sessionId: "allowed", provider: .claude, cwd: "/tmp/notchi")
+        allowed.seedClaudeAccount(configDir: personalDir.path)
+        allowed.seed { $0.updateTask(.working, now: Date()) }
+
+        let handler = MCPRequestHandler(
+            isEnabled: { true },
+            fleetEntries: { [excluded, allowed].map { self.hookedEntry($0) } },
+            excludedAccountKeys: { [ClaudeAccountStore.key(for: workDir)] }
+        )
+
+        let reply = await handler.handle(tool: "fleet_status", arguments: [:])
+        let agents = try XCTUnwrap(try decodeJSON(reply)["agents"] as? [[String: Any]])
+        XCTAssertEqual(agents.compactMap { $0["project"] as? String }, ["notchi"])
+    }
+
+    func testFleetStatusIncludesHooklessAgentsOnlyWhenSettingIsOn() async throws {
+        let hooked = SessionData(sessionId: "hooked", provider: .claude, cwd: "/tmp/hooked-repo")
+        hooked.seed { $0.updateTask(.idle, now: Date()) }
+        let herdr = HerdrAgent(paneId: "p1", kind: "codex", status: "working", cwd: "/tmp/herdr-repo")
+        let process = DiscoveredAgent(pid: 42, name: "claude", cwd: "/tmp/proc-repo", mood: .idle)
+        let entries: [AgentEntry] = [
+            hookedEntry(hooked),
+            AgentEntry(id: .herdrPane("p1"), source: .herdr(herdr, activity: nil)),
+            AgentEntry(id: .process(42), source: .process(process)),
+        ]
+
+        func projects(showHookless: Bool) async throws -> [String] {
+            let handler = MCPRequestHandler(
+                isEnabled: { true },
+                fleetEntries: { entries },
+                showHooklessAgents: { showHookless }
+            )
+            let reply = await handler.handle(tool: "fleet_status", arguments: [:])
+        let agents = try XCTUnwrap(try decodeJSON(reply)["agents"] as? [[String: Any]])
+            return agents.compactMap { $0["project"] as? String }
+        }
+
+        let hookedOnly = try await projects(showHookless: false)
+        XCTAssertEqual(hookedOnly, ["hooked-repo"])
+
+        let withHookless = try await projects(showHookless: true)
+        XCTAssertEqual(withHookless, ["hooked-repo", "herdr-repo", "proc-repo"])
     }
 }

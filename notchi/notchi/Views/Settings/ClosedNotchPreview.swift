@@ -61,7 +61,7 @@ struct ClosedNotchPreview: View {
         let labelGrowth = { (slot: NotchSlotContent) -> CGFloat in
             guard usageOn, slot == .ring || slot == .agenda else { return 0 }
             return EarLayout.labelGrowth(
-                count: nil, percent: percent, sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
+                count: nil, percentText: percent.map(EarLayout.percentText), sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
                 spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true)
             )
         }
@@ -140,7 +140,7 @@ struct ClosedNotchPreview: View {
                     UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: true)
                         .overlay {
                             let text = EarLayout.percentText(Self.samplePercent)
-                            EarPercentLabel(percentage: Self.samplePercent)
+                            EarPercentLabel(text: text)
                                 .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
                         }
                         .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth))

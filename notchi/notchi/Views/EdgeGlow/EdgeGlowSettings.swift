@@ -183,6 +183,7 @@ struct EdgeGlowSettings: Equatable {
         case .needsYou: return onNeedsYou
         case .done: return onFinished && !holdFinishes
         case .failed: return onFailed && !holdFinishes
+        case .quiet: return false  // a word in the ears, never a glow
         }
     }
 
@@ -192,6 +193,7 @@ struct EdgeGlowSettings: Equatable {
         case .needsYou: [palette.needsYouFill]
         case .failed: [palette.fault]
         case .done: preset.finish ?? [palette.aliveInk]
+        case .quiet: []
         }
     }
 }
