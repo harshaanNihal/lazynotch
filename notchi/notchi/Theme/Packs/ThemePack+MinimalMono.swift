@@ -79,7 +79,7 @@ extension ThemePack {
             aliases: ["minimalmono", "mono"],
             displayName: "Minimal Mono",
             accentLabel: String(localized: "Lime"),
-            momentsLabel: String(localized: "No signature moments"),
+            momentsLabel: String(localized: "Morphing dot"),
             palette: palette,
             typography: ThemeTypography(design: .default, customFamily: nil),
             avatar: .dot,
