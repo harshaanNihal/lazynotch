@@ -384,6 +384,7 @@ Each pack owns a few event-driven moments, chosen by the owner in the Signature 
 - **Fern:** leaf light (a working orb's highlight drifts slowly); raked arcs (amber arcs spread once along the ground under a new needs-you); paper grain (a static fibre texture on the moss ground, off under Increase Contrast).
 - **Velvet:** Relit (the glow creature's reveal; the needs-you leak stays Night's).
 - **Linen:** leaf light (the orb's highlight drifts slowly) and paper grain, as in Fern.
+- **Sticker:** die-cut (a flower sticker with an ink outline is peeled up on a hard offset shadow while it works or needs you, and lies flat with its eyes shut at rest; asleep it is a small blank dot); halftone (a static screen of label-white dots fading out from the top right corner; off under Increase Contrast).
 
 The light-under-the-door leak is the third glow exception, after the wake glow and the edge glow: amber, Night only, closed notch only, once per new needs-you.
 
@@ -408,7 +409,7 @@ Every pack, and every Customize combination, must keep these:
 - Mood is carried by shape as well as colour, so it survives colour-blindness.
 - Reduce Motion and Increase Contrast are honoured.
 
-**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°.
+**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°. Sticker uses pink, 325.1°, 17.2° from orchid and told from it by saturation.
 
 ### Daylight
 Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black.
@@ -430,3 +431,6 @@ Modelled on a reading room at night: plum-black ground (#1C111F, well #2B1D30), 
 
 ### Linen
 The same room by day: warm linen ground (#F4EFE6, well #E8E0D3), plum-black ink (#241A28), orchid for alive, with the deeper #8F2480 for alive text on the light ground. Needs-you text uses #784B00 and fault #A7191F, the Increase Contrast fallbacks, so the pack holds 4.5:1 on its lifted well. Orb avatars, New York serif, soft corners, calm motion, no glow. Leaf light and paper grain (off under Increase Contrast) are its moments. Velvet is its dark twin.
+
+### Sticker
+A sticker sheet on a sky-blue page, after Refero's Slush style: sky ground (#D3E8FF), label-white wells that are lighter than the ground (#F6FAFF), ink #1A1033, hot pink for alive (#FF3DAE, 325.1°) with the deeper #8C107B for alive text, needs-you text #6E4400 and fault #98151A, each 4.5:1 on the Increase Contrast well. The band keeps Night's inks. System rounded in headlines too, round corners, lively motion, no glow. Its creature is the Flower, a pack creature: the hard offset shadow under a lifted sticker is its exception to "the only lift is light", inside the creature's own frame. Under Increase Contrast the well turns darker than the ground. No twin.

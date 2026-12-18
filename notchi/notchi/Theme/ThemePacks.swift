@@ -40,6 +40,7 @@ extension ThemePack {
         .fern,
         .velvet,
         .linen,
+        .sticker,
     ]
 
     static func pack(id: String) -> ThemePack? {
