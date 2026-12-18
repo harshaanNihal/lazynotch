@@ -89,4 +89,9 @@ final class ThemeCreatureTests: XCTestCase {
         XCTAssertEqual(ThemeOverrides(avatar: pack.avatar).normalized(for: pack).avatar, pack.avatar)
         XCTAssertNil(ThemeOverrides(avatar: pack.avatar).normalized(for: .night).avatar)
     }
+
+    /// Every other style brings a beat, a drift or live eyes that GlowPet would draw around the creature.
+    func testCreaturePacksNameTheDotAvatar() {
+        for pack in ThemePack.allPacks where pack.creature != nil { XCTAssertEqual(pack.avatar, .dot, pack.id) }
+    }
 }

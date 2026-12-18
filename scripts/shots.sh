@@ -287,7 +287,7 @@ pack_ids() {
   local theme="$ROOT/notchi/notchi/Theme" name file
   for name in $(sed -n '/static let allPacks/,/\]/p' "$theme/ThemePacks.swift" | grep -oE '^[[:space:]]*\.[A-Za-z0-9]+' | tr -d '. \t'); do
     file=$(ls "$theme/Packs" | grep -ix "ThemePack+$name\.swift") || { echo "no pack file for .$name" >&2; return 1; }
-    grep -A1 -E 'ThemePack\($' "$theme/Packs/$file" | grep -m1 -oE 'id: "[^"]+"' | cut -d'"' -f2
+    tr '\n' ' ' < "$theme/Packs/$file" | grep -oE 'ThemePack\( *id: "[^"]+"' | head -1 | cut -d'"' -f2
   done
 }
 

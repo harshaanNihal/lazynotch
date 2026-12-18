@@ -226,7 +226,7 @@ struct ThemeOverrides: Codable, Equatable, Sendable {
 /// Built-in signature moments a pack turns on. Shared views read these; nothing switches on a pack id.
 struct ThemeMoments: OptionSet, Sendable {
     let rawValue: Int
-    /// The panel opens dark and uncovers the glows, needs-you first (Night, Velvet).
+    /// The panel opens dark and uncovers the glows, needs-you first. Any pack may use it.
     static let glowReveal = ThemeMoments(rawValue: 1 << 0)
     /// Closed notch: a new needs-you leaks amber under the band (Night only).
     static let needsYouLeak = ThemeMoments(rawValue: 1 << 1)

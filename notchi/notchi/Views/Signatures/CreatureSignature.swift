@@ -138,7 +138,7 @@ enum CreatureSignature {
 
     static let revealDuration = 1.0
 
-    /// Packs with the glow-reveal moment (Night, Velvet) open their panel dark and uncover the glows, so only glowing packs that move do it.
+    /// Packs with the glow-reveal moment open their panel dark and uncover the glows, so only glowing packs that move do it.
     static func revealsGlow(_ theme: ResolvedTheme) -> Bool {
         theme.moments.contains(.glowReveal) && theme.glow != .off && theme.motion != .still
     }
