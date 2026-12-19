@@ -1,6 +1,12 @@
 # Adding a theme
 
-A theme is one file in this folder plus one line in the registry. No Xcode project edit: the folders are synchronised.
+Start with the scaffolder (one file in this folder plus one line in the registry; no Xcode project edit because the folders are synchronised):
+
+```bash
+scripts/new-theme.sh [--dry-run] <id> "<Display Name>" <dark|light>
+```
+
+It validates lowercase kebab-case `id`, refuses collisions, generates `Theme/Packs/ThemePack+<PascalName>.swift` from the `ThemePalette.dark`/`light` seed template (with hue-clear defaults and commented `backdrop`, `creature`, and `twinId` stubs), inserts `.<camelName>,` into `ThemePack.allPacks`, and prints the remaining checklist.
 
 | # | Touch point | Needed | Note |
 |---|---|---|---|
