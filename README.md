@@ -6,9 +6,8 @@
 
 Notchfly watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent's creature, and the panel shows one for each session. A creature turns amber when its agent needs you. Click the notch to open the panel. After a new install it has tabs for **Fleet**, **Day** and **Music**, and you can turn on **Screens**, **Rewrite** and **Dispatch**. Most of what Notchfly shows is read on this Mac, and the exceptions are listed in [What Notchfly reads and sends](#what-notchfly-reads-and-sends). There is no download and no self-update, so you build it from source.
 
-<!-- theme-merge: re-render and update the alt text -->
 <p align="center">
-  <img src="assets/theme-gallery.png" width="560" alt="Theme gallery cards for Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet and Linen. Each card shows a black notch strip with three creatures, working, needs you with an alert mark, and resting, above a sample session named Refactor auth flow.">
+  <img src="assets/theme-gallery.png" width="560" alt="Theme gallery cards for Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet, Linen, Phosphor, Constellation and Sticker. Each card shows a black notch strip with three creatures, working, needs you with an alert mark, and resting, above a sample session named Refactor auth flow and the pack's backdrop.">
   <br>
   <sub>Theme gallery cards, drawn offscreen by <code>scripts/theme-previews.sh</code>
   with sample data. Not a screen capture.</sub>
@@ -79,8 +78,7 @@ Notchfly has no Dock icon. Click the notch to open the panel, or open Notchfly a
 
 Fleet is always on. Setup lets you turn the others on or off, and it offers Dispatch only when Herdr or tmux is available. Settings, then **Sections**, changes them later. Cost and token figures come from the agents' local session files, for ranges from 7 days to all time.
 
-<!-- theme-merge: update this sentence -->
-Pick a theme in Settings, then **Appearance**, then **Theme**. That screen also has **Match system appearance**, and **Save as theme** once you customise a pack. [DESIGN.md](DESIGN.md) holds the theme rules. The interface follows your system language, and it ships in English, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
+Pick one of 11 themes in Settings, then **Appearance**, then **Theme**. That screen also has **Match system appearance**, and **Save as theme** once you customise a pack. [DESIGN.md](DESIGN.md) holds the theme rules, and [notchi/notchi/Theme/Packs/README.md](notchi/notchi/Theme/Packs/README.md) shows how to add a new pack as one file. The interface follows your system language, and it ships in English, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
 
 ## Which agents it sees
 
