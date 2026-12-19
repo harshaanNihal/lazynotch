@@ -3,6 +3,12 @@ import SwiftUI
 /// The closed notch at 0.8 scale with sample data, so Appearance changes show where they land.
 /// Composed from the same pieces as the real ears (UsageRingView, GlowPet) and the same geometry as NotchPanelManager.
 struct ClosedNotchPreview: View {
+    /// Optional explicit notch size (for offscreen previews); nil reads `NotchPanelManager.shared.notchSize`.
+    var previewNotchSize: CGSize? = nil
+
+    /// Fallback used when `NotchPanelManager.shared.notchSize` has not been measured yet (e.g. headless test hosts).
+    static let defaultPreviewNotchSize = CGSize(width: NSScreen.nonNotchWidth, height: ThemePalette.defaultBandHeight)
+
     @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
@@ -53,7 +59,14 @@ struct ClosedNotchPreview: View {
     private var notch: some View {
         let island = self.island
         let manager = NotchPanelManager.shared
-        let notch = manager.notchSize
+        let measured = manager.notchSize
+        let notch: CGSize = if let previewNotchSize {
+            previewNotchSize
+        } else if measured.width > 0 && measured.height > 0 {
+            measured
+        } else {
+            Self.defaultPreviewNotchSize
+        }
         let sideWidth = NotchConstants.sideWidth(notchHeight: notch.height)
         let sideOffset = NotchConstants.earIconOffset(sideWidth: sideWidth)
         let radii = NotchConstants.closedCornerRadii

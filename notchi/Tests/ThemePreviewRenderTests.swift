@@ -29,7 +29,11 @@ final class ThemePreviewRenderTests: XCTestCase {
                 expected.append(name + ".png")
                 if !ic {
                     // The strip draws the live store, so it gets its own file and never muddies the sheet.
-                    try render(ClosedNotchPreview().frame(width: 320).background(Color.black), to: out.appendingPathComponent(name + "-notch.png"))
+                    try render(
+                        ClosedNotchPreview(previewNotchSize: ClosedNotchPreview.defaultPreviewNotchSize)
+                            .frame(width: 320).background(Color.black),
+                        to: out.appendingPathComponent(name + "-notch.png")
+                    )
                     expected.append(name + "-notch.png")
                     try render(Ground(theme: theme), to: out.appendingPathComponent(pack.id + "-ground.png"))
                     expected.append(pack.id + "-ground.png")
@@ -146,7 +150,7 @@ final class ThemePreviewRenderTests: XCTestCase {
         }
     }
 
-    /// Every mood at ear size on the band and at flock size on the ground. The closed-notch strip has no height in the test host.
+    /// Every mood at ear size on the band and at flock size on the ground.
     private struct Moods: View {
         let theme: ResolvedTheme
         private let moods: [PetMood] = [.working, .needsYou, .idle, .asleep]
