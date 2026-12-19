@@ -1,13 +1,9 @@
 import SwiftUI
 
-/// Fern and Linen: a faint paper-fibre grain over the paper or moss ground, never over the black band.
+/// Fern and Linen: a faint paper-fibre grain over the paper or moss ground, never over the black band (`PanelGround` hosts it).
 /// One small tileable image is generated once; nothing runs per frame.
 enum FernPaperGrain {
     static let tile: CGImage? = makeTile(size: 128, seed: 0x5EED_F3A7)
-
-    static func isEnabled(_ theme: ResolvedTheme) -> Bool {
-        (theme.packId == ThemePack.fern.id || theme.packId == ThemePack.linen.id) && !ThemeStore.shared.increaseContrast
-    }
 
     /// Horizontal fibres plus fine speckle, wrapped at the edges so tiles join seamlessly.
     static func makeTile(size: Int, seed: UInt64) -> CGImage? {
@@ -52,16 +48,11 @@ private struct SplitMix {
     }
 }
 
-struct FernPaperGrainView: View {
-    let bandHeight: CGFloat
-
-    var body: some View {
+extension ThemeEffect {
+    /// Fern and Linen: a faint paper-fibre grain. One tile, generated once; nothing runs per frame.
+    static let paperGrain = ThemeEffect(id: "paper-grain") { _ in
         if let tile = FernPaperGrain.tile {
-            Image(decorative: tile, scale: 1)
-                .resizable(resizingMode: .tile)
-                .padding(.top, bandHeight)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            Image(decorative: tile, scale: 1).resizable(resizingMode: .tile)
         }
     }
 }

@@ -31,11 +31,22 @@ final class ThemePreviewRenderTests: XCTestCase {
                     // The strip draws the live store, so it gets its own file and never muddies the sheet.
                     try render(ClosedNotchPreview().frame(width: 320).background(Color.black), to: out.appendingPathComponent(name + "-notch.png"))
                     expected.append(name + "-notch.png")
+                    try render(Ground(theme: theme), to: out.appendingPathComponent(pack.id + "-ground.png"))
+                    expected.append(pack.id + "-ground.png")
                 }
             }
         }
         try render(AllCards(), to: out.appendingPathComponent("all-cards.png"))
         expected.append("all-cards.png")
+        // Mood sheets come last: rendering them between the other files shifts later text by one level.
+        for pack in ThemePack.allPacks {
+            for ic in [false, true] {
+                let theme = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides(), increaseContrast: ic)
+                let name = pack.id + (ic ? "-ic" : "")
+                try render(Moods(theme: theme), to: out.appendingPathComponent(name + "-moods.png"))
+                expected.append(name + "-moods.png")
+            }
+        }
 
         for file in expected {
             let url = out.appendingPathComponent(file)
@@ -55,8 +66,18 @@ final class ThemePreviewRenderTests: XCTestCase {
         }
     }
 
+    /// The closed-notch strip reads @AppStorage; a fresh suite keeps this Mac's preferences out of the renders.
+    private static let pinnedDefaults: UserDefaults = {
+        let suite = "notchdeck-tests-theme-previews"
+        let d = UserDefaults(suiteName: suite)!
+        d.removePersistentDomain(forName: suite)
+        d.set(false, forKey: AppSettings.showNowPlayingInNotchKey)
+        d.set(false, forKey: AppSettings.showFocusInNotchKey)
+        return d
+    }()
+
     private func render(_ view: some View, to url: URL) throws {
-        let renderer = ImageRenderer(content: view.environment(\.isAnimationPaused, true))
+        let renderer = ImageRenderer(content: view.environment(\.isAnimationPaused, true).defaultAppStorage(Self.pinnedDefaults))
         renderer.scale = 2
         let image = try XCTUnwrap(renderer.nsImage, url.lastPathComponent)
         let tiff = try XCTUnwrap(image.tiffRepresentation)
@@ -110,6 +131,33 @@ final class ThemePreviewRenderTests: XCTestCase {
             .padding(14)
             .frame(width: 348, alignment: .leading)
             .background(p.ground)
+        }
+    }
+
+    /// The expanded panel's ground, composed as NotchContentView does.
+    private struct Ground: View {
+        let theme: ResolvedTheme
+        var body: some View {
+            ZStack(alignment: .top) {
+                theme.palette.bandBlack
+                PanelGround(theme: theme, bandHeight: 36)
+            }
+            .frame(width: 320, height: 200)
+        }
+    }
+
+    /// Every mood at ear size on the band and at flock size on the ground. The closed-notch strip has no height in the test host.
+    private struct Moods: View {
+        let theme: ResolvedTheme
+        private let moods: [PetMood] = [.working, .needsYou, .idle, .asleep]
+        var body: some View {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) { ForEach(moods, id: \.self) { GlowPet(mood: $0, size: 15, glowSpread: 0.22, onBand: true, theme: theme, label: "A") } }
+                    .padding(8).frame(maxWidth: .infinity).background(Color.black)
+                HStack(spacing: 10) { ForEach(moods, id: \.self) { GlowPet(mood: $0, size: 22, theme: theme, label: "A") } }
+                    .padding(8).frame(maxWidth: .infinity).background(theme.palette.ground)
+            }
+            .frame(width: 320)
         }
     }
 

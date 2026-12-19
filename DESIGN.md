@@ -219,7 +219,7 @@ The glow is four stacked layers that pour out from the notch and then fade over 
 
 ## Shapes
 
-Everything is soft. Creatures are continuous-corner rounded rectangles (corner radius 0.46 by size, height 0.86 by width) with two capsule eyes in night field; closed eyes collapse to a 1pt line. Bullets are circles; tabs are text with an underline, not capsules. The selected flock name sits in a 6pt continuous-corner well. The panel clips to the notch's own curved outline. Hard corners and hairline borders around content do not appear; the single 1pt flock baseline is the only rule line.
+Everything is soft. Creatures are continuous-corner rounded rectangles (corner radius 0.46 by size, height 0.86 by width) with two capsule eyes in night field; closed eyes collapse to a 1pt line. Bullets are circles; tabs are text with an underline, not capsules. The selected flock name sits in a 6pt continuous-corner well. The panel clips to the notch's own curved outline. Hard corners and hairline borders around content do not appear; the single 1pt flock baseline is the only rule line. A pack may draw its own creature in place of these (Sprite, Triangle, Flower): the host still supplies its colours, badge, bob and glow, and its moods must differ by shape. A pack backdrop may draw texture under content; it is not a rule line, and it is off under Increase Contrast.
 
 ## Components
 
@@ -379,11 +379,14 @@ Each pack owns a few event-driven moments, chosen by the owner in the Signature 
 - **Night:** Relit (answering an agent drops the creature and flares its glow once, cutting amber to lime at 175ms; its name and caption hold amber until the same cut); light under the door (with the panel closed, a new needs-you leaks amber under the notch beside that ear, 0.6s in, 1.2s held, 1.2s out); uncovering the jar (on open, glows come up needs-you first, then left to right, 60ms apart).
 - **Daylight:** needs-you lift (the orb rises while a soft ink shadow stays on the baseline and widens).
 - **Minimal Mono:** morphing dot (a ring fills inward to solid, swells with the badge on needs-you, hollows out on finish; colour cuts, never blends toward amber).
-- **Neo Mirai:** horizon drift (a working sun's bands sink and widen over 7s); sunrise (a needs-you disc rises from behind the baseline and turns amber as it clears it); agenda rail (feed rows hang on one spine with ring markers that close as tools finish).
+- **Neo Mirai:** horizon drift (a working sun's bands sink and widen over 7s); sunrise (a needs-you disc rises from behind the baseline and turns amber as it clears it); agenda rail (feed rows hang on one spine with ring markers that close as tools finish); horizon ground (the pack's sun, half risen at the foot of the panel in 5% of the alive colour and cut by three bands; static, off under Increase Contrast).
 - **Lab:** split-flap (a tile flips to amber in 0.35s, then pops); scan line (a faint hairline sweeps a working tile every 4s).
 - **Fern:** leaf light (a working orb's highlight drifts slowly); raked arcs (amber arcs spread once along the ground under a new needs-you); paper grain (a static fibre texture on the moss ground, off under Increase Contrast).
 - **Velvet:** Relit (the glow creature's reveal; the needs-you leak stays Night's).
 - **Linen:** leaf light (the orb's highlight drifts slowly) and paper grain, as in Fern.
+- **Phosphor:** sprite (a 7 by 7 pixel creature steps between two frames while working, raises its arms when it needs you, is a hollow block at rest and an underscore asleep); raster (lines of the alive colour every 3pt, corners falling off to black, and one faint refresh bar crossing the panel every 9s; still under Reduce Motion, off under Increase Contrast); warm-up (on open the glows come up needs-you first, as in Night).
+- **Constellation:** triangle (a creature drawn in line: a breathing core while working, empty at rest, smaller asleep, and filled solid only when it needs you); slow drift (fourteen line triangles joined by hairlines wander a few points over about a minute; still under Reduce Motion, off under Increase Contrast); starlight (on open the glows come up needs-you first, as in Night).
+- **Sticker:** die-cut (a flower sticker with an ink outline is peeled up on a hard offset shadow while it works or needs you, and lies flat with its eyes shut at rest; asleep it is a small flower with no face); halftone (a static screen of label-white dots fading out from the top right corner; off under Increase Contrast).
 
 The light-under-the-door leak is the third glow exception, after the wake glow and the edge glow: amber, Night only, closed notch only, once per new needs-you.
 
@@ -391,7 +394,7 @@ The light-under-the-door leak is the third glow exception, after the wake glow a
 Each pack names an avatar style, and every style carries mood by shape as well as colour:
 - **Glow** (Night): the creature described above.
 - **Orb** (Daylight): a radially shaded sphere with the same eyes.
-- **Dot** (Minimal Mono): solid when working, a hollow ring when idle, small and dim asleep, larger with the badge when it needs you.
+- **Dot** (Minimal Mono): solid when working, a hollow ring when idle, small and dim asleep with a 1pt ring, larger with the badge when it needs you.
 - **Sun disc** (Neo Mirai): a disc cut by three bands across its lower half, with the dot's mood cues.
 - **Monogram** (Lab): a square or rounded tile holding the agent's first letter, full ink when working or needing you, dimmed at rest.
 
@@ -407,11 +410,12 @@ Every pack, and every Customize combination, must keep these:
 - Text ink is at least 4.5:1 against its ground; avatar shapes at least 3:1.
 - Mood is carried by shape as well as colour, so it survives colour-blindness.
 - Reduce Motion and Increase Contrast are honoured.
+- Increase Contrast lifts the well, then holds the status inks, the mode, git, link and chip tones and the Auto-mode ink at 4.5:1 on the lifted well again. Fills and band colours do not change.
 
-**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°.
+**The Provider Hue Rule.** A pack's alive colour sits at least 25° of hue from amber and from each provider colour (Claude orange, Devin yellow, Antigravity teal, Codex blue), the same clearance `hueClashDegrees` gives amber. New packs follow it. Owner-kept packs are exempt: Night, Daylight and Minimal Mono use lime (23.5° from Devin yellow), Neo Mirai uses gold (12° from amber) and Lab uses sky blue (17.9° from Antigravity teal). Velvet and Linen use orchid, 307.8°. Phosphor uses green, 142.1°. Constellation uses violet, 269.7°. Sticker uses pink, 325.1°, 17.2° from orchid and told from it by saturation.
 
 ### Daylight
-Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black.
+Light panel under the black band (ground #eef2f9, well #dce3f0, ink #121a30). Lime and amber stay bright as fills; each avatar gets a thin dark ink ring for shape contrast, and text uses separate darker inks (alive #5f690a, needs-you #8c5902, fault #c31e25, link teal #0b6572). Controls on the band keep the night inks so they read on black. The knob of a switched-on toggle is the ground colour #eef2f9, so no ink is pure white.
 
 ### Minimal Mono
 Near-monochrome panel; state reads from avatar shape and weight, with a single restrained accent for alive (lime) and the reserved needs-you colour. Squared corners, calm motion, no glow, dot avatars.
@@ -423,10 +427,19 @@ Modelled on Paperman and the Zen Garden themes: moss ground (#131C11), cream ink
 Modelled on a research-lab brand reference: warm matte carbon ground (#16140F), bone ink (#E5DDD2), pale sky-blue for alive (#9CC4E4: paler than Codex indigo, but 17.8° from Antigravity teal, under the 25° rule and kept by choice), monospaced system type, square corners, calm motion, no glow, monogram avatars.
 
 ### Neo Mirai
-The dark agenda side of the Neo Mirai world: Ink ground, Ivory text, gold for alive, amber for needs you (the One Amber Rule; persimmon is no longer used). Sun-disc avatars, a thin vertical rail for feed rows, Chakra Petch (Light to SemiBold) for text and Azeret Mono for the times, counts and costs that need tabular figures (`ThemeTypography.dataFamily`), slow ease-out motion. Inspired by the Impeccable Neo Mirai world; no imagery is embedded.
+The dark agenda side of the Neo Mirai world: Ink ground, Ivory text, gold for alive, amber for needs you (the One Amber Rule; persimmon is no longer used). Sun-disc avatars, a thin vertical rail for feed rows, Chakra Petch (Light to SemiBold) for text and Azeret Mono for the times, counts and costs that need tabular figures (`ThemeTypography.dataFamily`), slow ease-out motion. Inspired by the Impeccable Neo Mirai world; no imagery is embedded. The half sun at the foot of its panel is backdrop under content, as Fern's grain is.
 
 ### Velvet
 Modelled on a reading room at night: plum-black ground (#1C111F, well #2B1D30), lilac-white ink (#F2E8F3), one orchid light (#F5B0EC) for alive, amber for needs you, #FF6B6B for fault. New York serif, glow creatures with bright glow, soft corners, calm motion. Relit is its creature moment, and its wake glow blooms orchid. Linen is its light twin.
 
 ### Linen
 The same room by day: warm linen ground (#F4EFE6, well #E8E0D3), plum-black ink (#241A28), orchid for alive, with the deeper #8F2480 for alive text on the light ground. Needs-you text uses #784B00 and fault #A7191F, the Increase Contrast fallbacks, so the pack holds 4.5:1 on its lifted well. Orb avatars, New York serif, soft corners, calm motion, no glow. Leaf light and paper grain (off under Increase Contrast) are its moments. Velvet is its dark twin.
+
+### Phosphor
+A green-phosphor terminal tube: green-black ground (#04100A, well #0C2116), every ink a tint of the one green (#C4FFDA, #86D6A7), phosphor green for alive (#33FF7E, 142.1°), amber for needs you, #FF6464 for fault. Monospaced system type in headlines too, round corners, calm motion, bright glow. Its creature is the Sprite, a pack creature drawn on a pixel grid: square cells are its exception to the softness rule, as Lab's tiles are. Plan, branch and pull-request labels take the secondary ink so the tube shows one hue. Its raster lines are backdrop under content, not rule lines, as Fern's grain is. No twin.
+
+### Constellation
+A star chart in a violet void, after Refero's Dala style: violet-black ground (#07060E, 1.04:1 over the band, so the notch opens into the dark; well #191536), lavender-white ink (#ECE8FA), violet for alive (#C48AFF, 269.7°), amber for needs you, #FF6B6B for fault. Avenir Next in headlines too, square corners, calm motion, bright glow. Its creature is the Triangle, a pack creature drawn in line; the one filled shape in the pack is the agent that needs you. The triangle's points and stroke-only body are its exception to the softness rule, with round joins, and the hairlines of its drift field are backdrop under content, not rule lines. No twin.
+
+### Sticker
+A sticker sheet on a sky-blue page, after Refero's Slush style: sky ground (#D3E8FF), label-white wells that are lighter than the ground (#F6FAFF), ink #1A1033, hot pink for alive (#FF3DAE, 325.1°) with the deeper #8C107B for alive text, needs-you text #6E4400 and fault #98151A, each 4.5:1 on the Increase Contrast well. The band keeps Night's inks. System rounded in headlines too, round corners, lively motion, no glow. Its creature is the Flower, a pack creature: the hard offset shadow under a lifted sticker is its exception to "the only lift is light", inside the creature's own frame. Under Increase Contrast the well turns darker than the ground. No twin.

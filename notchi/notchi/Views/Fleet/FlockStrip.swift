@@ -290,7 +290,7 @@ struct FlockStrip: View {
             if let beat = CreatureBeat(from: was, to: mood, style: resolved.avatar, packId: resolved.packId) {
                 hold(beat, for: id)
             }
-            if FlockMoment.rakes(from: was, to: mood, packId: resolved.packId) {
+            if FlockMoment.rakes(from: was, to: mood, moments: resolved.moments) {
                 rakeTasks[id]?.cancel()
                 raking.insert(id)
                 rakeTasks[id] = Task {
@@ -553,7 +553,7 @@ struct FlockStrip: View {
                     )
                 }
                 .overlay {
-                    if FlockMoment.liftsShadow(packId: resolved.packId) {
+                    if resolved.moments.contains(.liftShadow) {
                         // A soft ink ellipse that stays on the baseline while the orb lifts, wider and fainter at rest.
                         Circle()
                             .fill(RadialGradient(

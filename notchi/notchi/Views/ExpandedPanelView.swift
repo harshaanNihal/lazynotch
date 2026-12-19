@@ -715,8 +715,7 @@ struct ExpandedPanelView: View {
     }
 
     private var revealsFlockGlow: Bool {
-        let resolved = ThemeStore.shared.resolved
-        return CreatureSignature.revealsGlow(packId: resolved.packId, glow: resolved.glow, motion: resolved.motion)
+        CreatureSignature.revealsGlow(ThemeStore.shared.resolved)
     }
 
     private func revealFlockGlow() {

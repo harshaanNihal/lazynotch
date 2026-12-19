@@ -214,6 +214,7 @@ struct ThemePackCard: View {
     var minBodyHeight: CGFloat = 0
     var onBodyHeight: (CGFloat) -> Void = { _ in }
     @State private var isHovered = false
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
 
@@ -273,11 +274,25 @@ struct ThemePackCard: View {
             .padding(8)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onBodyHeight($0) }
             .frame(minHeight: minBodyHeight, alignment: .topLeading)
-            .background(palette.ground)
+            .background {
+                // The pack's backdrop under the card's text, as in the panel; cards are paused until selected or hovered.
+                // Packs without one keep a plain ground, so their cards render exactly as before.
+                if let backdrop = theme.backdrop {
+                    ZStack {
+                        palette.ground
+                        backdrop.body(ThemeEffectContext(theme: theme, animates: !Motion.holds(theme.motion, reduceMotion: reduceMotion, isAnimationPaused: isAnimationPaused || (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    .clipped()
+                } else {
+                    palette.ground
+                }
+            }
         }
         .clipShape(shape)
         // The Still motion style keeps every card still, like Reduce Motion.
-        .environment(\.isAnimationPaused, (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)
+        .environment(\.isAnimationPaused, isAnimationPaused || (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)
         .onHover { isHovered = $0 }
         .overlay {
             // When the creatures can't wake (Reduce Motion or a Still pack), hover lifts the outline's ink instead.

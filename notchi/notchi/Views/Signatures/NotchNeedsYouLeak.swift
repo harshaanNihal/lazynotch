@@ -25,7 +25,7 @@ enum NotchNeedsYouLeak {
     }
 
     static func isEnabled(_ theme: ResolvedTheme) -> Bool {
-        theme.packId == ThemePack.night.id && theme.glow != .off
+        theme.moments.contains(.needsYouLeak) && theme.glow != .off
     }
 
     static func animates(_ theme: ResolvedTheme, reduceMotion: Bool) -> Bool {

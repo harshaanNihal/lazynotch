@@ -21,7 +21,7 @@ final class NeoRailTests: XCTestCase {
     func testGatingOnlyEnablesForNeoMiraiPack() {
         for pack in ThemePack.allPacks {
             ThemeStore.shared.packId = pack.id
-            XCTAssertEqual(NeoRail.isEnabled, pack.id == ThemePack.neoMirai.id, "Pack \(pack.id)")
+            XCTAssertEqual(NeoRail.isEnabled, pack.moments.contains(.feedRail), "Pack \(pack.id)")
         }
     }
 

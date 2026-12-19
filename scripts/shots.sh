@@ -281,14 +281,18 @@ if want night glow-needsyou; then
   [[ -f $OUT/night/glow-needsyou.png ]] && sips -Z 1600 "$OUT/night/glow-needsyou.png" >/dev/null
 fi
 
+# Pack ids in gallery order, read from the registry and the pack files, so a new pack needs no edit here.
+# Relies on the registry being one pack per line and on pack files being named ThemePack+<registry name>.swift.
+pack_ids() {
+  local theme="$ROOT/notchi/notchi/Theme" name file
+  for name in $(sed -n '/static let allPacks/,/\]/p' "$theme/ThemePacks.swift" | grep -oE '^[[:space:]]*\.[A-Za-z0-9]+' | tr -d '. \t'); do
+    file=$(ls "$theme/Packs" | grep -ix "ThemePack+$name\.swift") || { echo "no pack file for .$name" >&2; return 1; }
+    tr '\n' ' ' < "$theme/Packs/$file" | grep -oE 'ThemePack\( *id: "[^"]+"' | head -1 | cut -d'"' -f2
+  done
+}
+
 # Other themes and mix-and-match samples, same subset.
-subset daylight daylight ""
-subset minimal-mono minimal-mono ""
-subset neo-mirai neo-mirai ""
-subset lab lab ""
-subset fern fern ""
-subset velvet velvet ""
-subset linen linen ""
+for id in $(pack_ids); do [[ $id == night ]] || subset "$id" "$id" ""; done
 subset mix-1 neo-mirai '{"glow":"bright","fontDesign":"rounded"}'
 subset mix-2 daylight '{"avatar":"orb","corners":"square"}'
 subset mix-3 minimal-mono '{"accent":"lilac","motion":"calm"}'
@@ -296,7 +300,7 @@ subset mix-3 minimal-mono '{"accent":"lilac","motion":"calm"}'
 # finish_manifest: merge this run's captures into manifest.json, then regenerate index.html.
 finish_manifest() {
   [[ -s $LIST ]] || return 0
-  /usr/bin/python3 -I - "$OUT" "$(git -C "$ROOT" rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LIST" <<'PY'
+  /usr/bin/python3 -I - "$OUT" "$(git -C "$ROOT" rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$LIST" $(pack_ids) <<'PY'
 import html, json, os, sys
 out, commit, stamp, listfile = sys.argv[1:5]
 path = os.path.join(out, "manifest.json")
@@ -312,7 +316,7 @@ with open(path, "w") as f:
     json.dump(data, f, indent=2, sort_keys=True)
     f.write("\n")
 
-order = ["night", "daylight", "minimal-mono", "neo-mirai", "lab", "fern", "velvet", "linen", "mix-1", "mix-2", "mix-3"]
+order = sys.argv[5:] + ["mix-1", "mix-2", "mix-3"]
 by_surface = {}
 for rel, meta in data.items():
     if os.path.exists(os.path.join(out, rel)):

@@ -222,6 +222,8 @@ struct GlowPet: View {
                     )
                 } else if let mascot {
                     mascotFace(mascot, theme, at: t)
+                } else if let creature = theme.creature {
+                    packCreature(creature, theme, at: t)
                 } else {
                     face(shown, theme, at: t, still: still, flare: flare, rise: rise)
                         .offset(y: (1 - rise) * size * 1.45)
@@ -368,7 +370,8 @@ struct GlowPet: View {
             }
             .overlay {
                 if let ring = ringColor ?? asleepRing, !hollow {
-                    bodyShape.stroke(ring, lineWidth: 1)
+                    // The dot is scaled after this overlay, so its ring is drawn wider to land at 1pt (asleep it was 0.6pt).
+                    bodyShape.stroke(ring, lineWidth: style == .dot ? 1 / discScale : 1)
                 }
             }
             .overlay {
@@ -419,6 +422,24 @@ struct GlowPet: View {
             palette: palette, onBand: onBand
         )
         .shadow(color: color.opacity(glowOpacity(mood, glow: theme.glow, at: t)), radius: size * glowSpread, y: size * glowSpread * 0.3)
+    }
+
+    /// A pack's own creature stands where the avatar would, clipped to its frame, with the same mood glow behind it.
+    /// The context carries resolved colours, so the pack cannot recolour amber or a band role.
+    private func packCreature(_ creature: ThemeCreature, _ theme: ResolvedTheme, at t: Double) -> some View {
+        let palette = theme.palette
+        let color = onBand ? mood.bandColor(in: palette) : mood.color(in: palette)
+        let context = ThemeCreatureContext(
+            mood: mood, size: size, color: color,
+            ink: onBand ? palette.bandOnAccent : palette.onAccent,
+            outline: onBand ? nil : palette.avatarRing,
+            surface: onBand ? palette.bandBlack : palette.ground,
+            label: label, phase: t
+        )
+        return creature.body(context)
+            .frame(width: size, height: size)
+            .clipped()
+            .shadow(color: color.opacity(glowOpacity(mood, glow: theme.glow, at: t)), radius: size * glowSpread, y: size * glowSpread * 0.3)
     }
 
     /// Three cuts across the lower half of the disc: a rising-sun silhouette.
