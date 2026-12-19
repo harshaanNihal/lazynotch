@@ -43,6 +43,7 @@ extension ThemePack {
         .phosphor,
         .constellation,
         .sticker,
+        .prism,
     ]
 
     static func pack(id: String) -> ThemePack? {
