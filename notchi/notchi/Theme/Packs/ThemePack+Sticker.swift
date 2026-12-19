@@ -35,7 +35,8 @@ extension ThemePack {
             colorScheme: .light,
             moments: [],
             backdrop: .stickerHalftone,
-            creature: .stickerFlower
+            creature: .stickerFlower,
+            framing: ThemeFraming(strokeWidth: 1.5, strokeOpacity: 0.9, usesPrimaryStroke: true, shadowOffset: 2.0)
         )
     }()
 }

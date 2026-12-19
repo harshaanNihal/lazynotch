@@ -24,7 +24,7 @@ final class ThemePackPrismTests: XCTestCase {
         XCTAssertEqual(pack.motion, .calm)
         XCTAssertEqual(pack.glow, .bright)
         XCTAssertNil(pack.colorScheme)
-        XCTAssertNil(pack.twinId)
+        XCTAssertEqual(pack.twinId, "quartz")
         XCTAssertNil(pack.accentChoice)
         XCTAssertEqual(pack.creature?.id, "prism-diamond")
         XCTAssertEqual(pack.creature?.label, "Facet")

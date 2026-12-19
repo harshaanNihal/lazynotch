@@ -24,7 +24,7 @@ final class ThemePackSwissSignalTests: XCTestCase {
         XCTAssertEqual(pack.motion, .calm)
         XCTAssertEqual(pack.glow, .off)
         XCTAssertEqual(pack.colorScheme, .light)
-        XCTAssertNil(pack.twinId)
+        XCTAssertEqual(pack.twinId, "swiss-carbon")
         XCTAssertNil(pack.accentChoice)
         XCTAssertTrue(pack.moments.isEmpty)
         XCTAssertEqual(pack.creature?.id, "swiss-cross")

@@ -35,9 +35,11 @@ extension ThemePack {
             motion: .calm,
             glow: .off,
             colorScheme: .light,
+            twinId: "swiss-carbon",
             moments: [],
             backdrop: .swissGrid,
-            creature: .swissCross
+            creature: .swissCross,
+            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.75, usesPrimaryStroke: true, shadowOffset: 0)
         )
     }()
 }

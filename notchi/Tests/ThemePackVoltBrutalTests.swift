@@ -23,7 +23,7 @@ final class ThemePackVoltBrutalTests: XCTestCase {
         XCTAssertEqual(pack.motion, .lively)
         XCTAssertEqual(pack.glow, .bright)
         XCTAssertNil(pack.colorScheme)
-        XCTAssertNil(pack.twinId)
+        XCTAssertEqual(pack.twinId, "volt-paper")
         XCTAssertNil(pack.accentChoice)
         XCTAssertEqual(pack.moments, [.glowReveal])
         XCTAssertEqual(pack.backdrop?.id, "volt-grid")

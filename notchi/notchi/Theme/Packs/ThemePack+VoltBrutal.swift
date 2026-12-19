@@ -29,9 +29,11 @@ extension ThemePack {
             motion: .lively,
             glow: .bright,
             colorScheme: nil,
+            twinId: "volt-paper",
             moments: [.glowReveal],
             backdrop: .voltGrid,
-            creature: .voltBlock
+            creature: .voltBlock,
+            framing: ThemeFraming(strokeWidth: 1.5, strokeOpacity: 0.72, usesPrimaryStroke: false, shadowOffset: 2.0)
         )
     }()
 }

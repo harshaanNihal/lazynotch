@@ -68,6 +68,18 @@ enum ThemeFontDesign: String, Codable, CaseIterable, Equatable, Sendable {
     }
 }
 
+struct ThemeFraming: Equatable, Sendable {
+    /// Card and framed-well stroke width (0 keeps the default borderless chrome).
+    var strokeWidth: CGFloat = 0
+    /// Opacity applied to `inkDim` (or `inkPrimary` when `usesPrimaryStroke` is true) when unselected.
+    var strokeOpacity: Double = 0
+    var usesPrimaryStroke: Bool = false
+    /// Hard flat offset shadow drawn in `inkPrimary` with zero blur (0 disables the shadow).
+    var shadowOffset: CGFloat = 0
+
+    static let none = ThemeFraming()
+}
+
 struct ThemeTypography: Equatable, Sendable {
     let design: Font.Design
     let customFamily: String?

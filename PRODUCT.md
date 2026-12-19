@@ -32,7 +32,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 ## Brand Commitments
 - Name must contain the word "notch" so it is findable. Name: **Notchfly**. Formerly NotchDeck (renamed 2026-12-10).
 - The grass island is retired; the identity is the night field with glowing creatures. The upstream pixel mascots return as the optional Agent mascots (DESIGN.md), isolated in `Mascots/`.
-- Theming is two layers: fourteen packs (Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet, Linen, Phosphor, Constellation, Sticker, Volt Brutal, Swiss Signal, Prism) chosen in Settings > Appearance > Theme, then per-element Customize on top. Match system appearance swaps a pack for its dark or light twin (Night and Daylight, Velvet and Linen), and Save as theme keeps a Customize mix as a card in the gallery. Every pack obeys the theme contract in DESIGN.md. Amber, the needs-you colour, is reserved and never offered as an accent.
+- Theming is two layers: seventeen packs (Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet, Linen, Phosphor, Constellation, Sticker, Volt Brutal, Volt Paper, Swiss Signal, Swiss Carbon, Prism, Quartz) chosen in Settings > Appearance > Theme, then per-element Customize on top. Match system appearance swaps a pack for its dark or light twin (Night and Daylight, Velvet and Linen, Volt Brutal and Volt Paper, Swiss Carbon and Swiss Signal, Prism and Quartz), and Save as theme keeps a Customize mix as a card in the gallery. Every pack obeys the theme contract in DESIGN.md. Amber, the needs-you colour, is reserved and never offered as an accent.
 
 ## Evidence on Hand
 - Real data only: live agent sessions, real calendar/reminders, real usage numbers. No fabricated stats in the UI.

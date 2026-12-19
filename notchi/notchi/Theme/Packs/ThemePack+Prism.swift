@@ -30,9 +30,11 @@ extension ThemePack {
             motion: .calm,
             glow: .bright,
             colorScheme: nil,
+            twinId: "quartz",
             moments: [.glowReveal],
             backdrop: .prismCaustic,
-            creature: .prismDiamond
+            creature: .prismDiamond,
+            framing: ThemeFraming(strokeWidth: 1.0, strokeOpacity: 0.45, usesPrimaryStroke: false, shadowOffset: 0)
         )
     }()
 }

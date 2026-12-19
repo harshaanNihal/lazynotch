@@ -336,6 +336,7 @@ struct PrivacySettingsView: View {
                 receiptLine("• models.dev/api.json", "model pricing catalog", host: "models.dev", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
+                Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
                 if localServiceCount > 0 {
                     Text("• \(localServicesCountLabel) configured in Local Services")
                 }
@@ -388,7 +389,7 @@ struct PrivacySettingsView: View {
             .foregroundColor(TerminalColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
 
-            Text("If you connected Notchfly tools to Claude Code, also run the remove command shown in Providers → Account.")
+            Text("If you connected Notchfly tools to Claude Code, also run the remove command shown in Providers → your Claude account.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

@@ -22,6 +22,8 @@ struct ThemePack: Identifiable, Equatable, Sendable {
     var backdrop: ThemeEffect? = nil
     /// Drawn in place of `avatar`; a pack with a creature names `avatar: .dot`, which has no drift, beat or eyes of its own.
     var creature: ThemeCreature? = nil
+    /// Optional card/well framing rules (hard outline or flat offset shadow). Legacy packs leave this `.none`.
+    var framing: ThemeFraming = .none
 
     /// The Accent option that is this pack's own alive colour, if the pack's alive colour is one of them.
     var accentChoice: AccentChoice? {
@@ -44,8 +46,11 @@ extension ThemePack {
         .constellation,
         .sticker,
         .voltBrutal,
+        .voltPaper,
         .swissSignal,
+        .swissCarbon,
         .prism,
+        .quartz,
     ]
 
     static func pack(id: String) -> ThemePack? {
@@ -66,6 +71,7 @@ struct ResolvedTheme: Equatable, Sendable {
     var moments: ThemeMoments = []
     var backdrop: ThemeEffect? = nil
     var creature: ThemeCreature? = nil
+    var framing: ThemeFraming = .none
 
     func withAvatar(_ style: AvatarStyle) -> ResolvedTheme {
         var theme = self
@@ -104,7 +110,8 @@ struct ResolvedTheme: Equatable, Sendable {
             colorScheme: scheme,
             moments: pack.moments,
             backdrop: increaseContrast ? nil : pack.backdrop,
-            creature: overrides.avatar == nil ? pack.creature : nil
+            creature: overrides.avatar == nil ? pack.creature : nil,
+            framing: pack.framing
         )
     }
 }

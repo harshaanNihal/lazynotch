@@ -32,6 +32,7 @@ Check with the full suite, then render the previews twice (`scripts/theme-previe
 | Light and dark pair | `twinId` |
 | Texture or ambient motion in the panel | `backdrop`: a `ThemeEffect`, hosted by `PanelGround` |
 | Its own creature | `creature`: a `ThemeCreature`, hosted by `GlowPet`. Name `avatar: .dot` with it |
+| Card/well border & flat shadow | `framing`: a `ThemeFraming` (default `.none` preserves borderless chrome) |
 
 ## Backdrop limits
 

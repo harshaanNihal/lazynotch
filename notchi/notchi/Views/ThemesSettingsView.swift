@@ -294,10 +294,38 @@ struct ThemePackCard: View {
         // The Still motion style keeps every card still, like Reduce Motion.
         .environment(\.isAnimationPaused, isAnimationPaused || (!isSelected && !isHovered) || ThemeStore.shared.resolved.motion == .still)
         .onHover { isHovered = $0 }
-        .overlay {
-            // When the creatures can't wake (Reduce Motion or a Still pack), hover lifts the outline's ink instead.
-            let lifts = isHovered && (reduceMotion || theme.motion == .still || ThemeStore.shared.resolved.motion == .still)
-            shape.stroke(isSelected ? palette.aliveInk : palette.inkDim.opacity(lifts ? 0.6 : 0.3), lineWidth: isSelected ? 2 : 1)
-        }
+        .themeCardFrame(
+            theme,
+            shape: shape,
+            isSelected: isSelected,
+            liftsOnHover: isHovered && (reduceMotion || theme.motion == .still || ThemeStore.shared.resolved.motion == .still)
+        )
+    }
+}
+
+extension View {
+    /// Applies a pack's optional framing token (hard border and flat offset shadow, zero blur).
+    /// Packs with `ThemeFraming.none` keep the original subtle hairline outline unchanged.
+    func themeCardFrame(_ theme: ResolvedTheme, shape: RoundedRectangle, isSelected: Bool = false, liftsOnHover: Bool = false) -> some View {
+        let palette = theme.palette
+        let framing = theme.framing
+        let hasCustomStroke = framing.strokeWidth > 0
+        let unselectedColor: Color = hasCustomStroke
+            ? (framing.usesPrimaryStroke ? palette.inkPrimary : palette.inkDim).opacity(min(1, framing.strokeOpacity + (liftsOnHover ? 0.2 : 0)))
+            : palette.inkDim.opacity(liftsOnHover ? 0.6 : 0.3)
+        let strokeWidth: CGFloat = isSelected ? max(2, framing.strokeWidth) : (hasCustomStroke ? framing.strokeWidth : 1)
+
+        return self
+            .background {
+                if framing.shadowOffset > 0 {
+                    shape
+                        .fill(palette.inkPrimary.opacity(0.85))
+                        .offset(x: framing.shadowOffset, y: framing.shadowOffset)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                shape.stroke(isSelected ? palette.aliveInk : unselectedColor, lineWidth: strokeWidth)
+            }
     }
 }

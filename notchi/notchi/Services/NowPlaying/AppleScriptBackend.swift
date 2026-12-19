@@ -182,6 +182,7 @@ final class AppleScriptBackend: NowPlayingBackend {
             let data = await Task.detached(priority: .utility) { () -> Data? in
                 if bundleID == NowPlayingAppleScript.spotifyID {
                     guard let url else { return nil }
+                    NetworkReceipts.note(url)
                     var req = URLRequest(url: url, timeoutInterval: 5)
                     req.cachePolicy = .returnCacheDataElseLoad
                     guard let (d, resp) = try? await URLSession.shared.data(for: req),
