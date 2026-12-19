@@ -45,6 +45,7 @@ extension ThemePack {
         .sticker,
         .voltBrutal,
         .swissSignal,
+        .prism,
     ]
 
     static func pack(id: String) -> ThemePack? {
