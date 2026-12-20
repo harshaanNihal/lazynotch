@@ -10,6 +10,7 @@ final class AgentStatusTableTests: XCTestCase {
         "SessionEnd": "ended", "PreToolUse": "running_tool", "PostToolUse": "processing",
         "PermissionRequest": "waiting_for_input", "Stop": "waiting_for_input",
         "SubagentStart": "processing", "SubagentStop": "waiting_for_input",
+        "PostToolUseFailure": "processing",
     ]
     private let codexMap: [String: String] = [
         "SessionStart": "waiting_for_input", "UserPromptSubmit": "processing", "Stop": "waiting_for_input",

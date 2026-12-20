@@ -212,6 +212,20 @@ final class SubagentHelpersTests: XCTestCase {
 
         XCTAssertEqual(entryHooks.first?["command"] as? String, HookInstaller.hookCommand)
         XCTAssertNotNil(hooks["SubagentStop"])
+        XCTAssertNotNil(hooks["PostToolUseFailure"])
+    }
+
+    func testToolFailureEndsTheRunningToolWithoutFailingTheTurn() throws {
+        let event = try XCTUnwrap(NormalizedAgentEvent.claudeEvent(named: "PostToolUseFailure"))
+        XCTAssertEqual(event, .postToolUse)
+        let envelope = try JSONDecoder().decode(
+            AgentHookEnvelope.self,
+            from: Data(#"{"provider":"claude","session_id":"s","cwd":"/tmp","event":"PostToolUseFailure","tool":"Bash","tool_use_id":"t1"}"#.utf8)
+        )
+        let observation = try XCTUnwrap(ClaudeIntegration().normalize(envelope))
+        guard case .toolFinished(let call, let succeeded) = observation.kind else { return XCTFail("\(observation.kind)") }
+        XCTAssertEqual(call.id, "t1")
+        XCTAssertTrue(succeeded)
     }
 
     func testExcludedProfileWithNotchiHookIsLeftUntouchedWhileNonExcludedGainsSubagentStart() throws {
