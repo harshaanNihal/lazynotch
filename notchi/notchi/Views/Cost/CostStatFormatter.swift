@@ -43,7 +43,15 @@ enum CostStatFormatter {
     private static let longestPrefixedGptName = "GPT-5.5"
 
     /// `compact`: drop "GPT-" from long GPT names so they fit a stat column; rows with room pass false.
+    /// Devin cloud spend is keyed by agent mode, not model; these are the modes the generic rules below misname.
+    private static let devinModeNames: [String: String] = [
+        DevinCloudSpendLedger.unknownMode: String(localized: "Preview", comment: "Devin's research-preview agent mode, in the cost chart."),
+        "normal": "Agent",
+        "fast-ultra": "Fast Ultra",
+    ]
+
     static func modelName(_ raw: String, compact: Bool = true) -> String {
+        if let devinModeName = devinModeNames[raw] { return devinModeName }
         var s = raw
         if let slash = s.lastIndex(of: "/") { s = String(s[s.index(after: slash)...]) }
         // Antigravity names carry the effort level ("Gemini 4 Hydrogen (High)"); the stat needs only the model.

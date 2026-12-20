@@ -317,7 +317,56 @@ nonisolated enum KeychainManager {
         return Date(timeIntervalSince1970: seconds)
     }
 
+    // MARK: - Devin Cloud Token
+
+    /// Notchfly's own Keychain service; it keeps the upstream name so existing items stay where they are.
+    static let ownService = LegacyCleanup.legacyKeychainService
+    static let devinCloudTokenAccount = "devinCloudToken"
+
+    static func getDevinCloudToken() -> String? {
+        readString(service: ownService, account: devinCloudTokenAccount)
+    }
+
+    /// Returns whether the Keychain accepted the change.
+    @discardableResult
+    static func setDevinCloudToken(_ token: String?) -> Bool {
+        if let token, !token.isEmpty {
+            return saveString(token, service: ownService, account: devinCloudTokenAccount)
+        }
+        return deleteItem(service: ownService, account: devinCloudTokenAccount)
+    }
+
     // MARK: - Generic Keychain Helpers
+
+    // Never prompts: a rebuilt app whose signature changed reads nothing rather than raising a Security dialog.
+    private static func readString(service: String, account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
+        ]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private static func saveString(_ value: String, service: String, account: String) -> Bool {
+        let data = Data(value.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
+        var addQuery = query
+        addQuery[kSecValueData as String] = data
+        return SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
+    }
 
     @discardableResult
     static func deleteItem(service: String, account: String) -> Bool {

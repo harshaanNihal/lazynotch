@@ -29,6 +29,10 @@ final class SessionStore {
     /// Saving sessions across relaunches (C2). Off until AppDelegate calls `startPersisting`, so tests never write.
     @ObservationIgnored var persistence = SessionPersistenceState()
     /// Where `agents` reads Herdr and the process scan. Tests replace it, so they never run a real scan or call Herdr.
+    /// T3 Code delegations by the delegate's thread, so its session sits under the chat that started it.
+    var t3Delegations: [String: T3Delegation] = [:]
+    /// Threads already checked against T3 Code's database; each lookup starts a process, so it runs once.
+    @ObservationIgnored var t3ThreadsLookedUp: Set<String> = []
     @ObservationIgnored var hooklessInputs: @MainActor () -> HooklessInputs = { .live }
     /// The last claim and what it was made from. `claim` reads the disk to resolve folders, so a read with no input change reuses it.
     @ObservationIgnored var rosterCache: (key: RosterKey, claimed: ClaimedRoster)?
@@ -67,8 +71,10 @@ final class SessionStore {
     }
 
     /// Sessions that need the user come first; the rest keep the stable `stableSessions` order.
+    /// T3 Code delegates that sit in their chat's feed are left out, as they are of the flock.
     var needsYouFirstSessions: [SessionData] {
-        Self.needsYouFirst(stableSessions)
+        let grouped = groupedT3DelegateIds
+        return Self.needsYouFirst(grouped.isEmpty ? stableSessions : stableSessions.filter { !grouped.contains($0.id) })
     }
 
     static func needsYouFirst(_ sessions: [SessionData]) -> [SessionData] {
@@ -76,8 +82,9 @@ final class SessionStore {
         return sessions.filter(needsYou) + sessions.filter { !needsYou($0) }
     }
 
+    /// The sessions the picker and Fleet show: a delegate that sits in its chat's feed isn't one more.
     var activeSessionCount: Int {
-        sessions.count
+        t3Delegations.isEmpty ? sessions.count : fleetSessions.count
     }
 
     var selectedSession: SessionData? {
@@ -92,7 +99,7 @@ final class SessionStore {
         if sessions.count == 1 {
             return sessions.values.first
         }
-        return sortedSessions.first
+        return fleetSessions.first
     }
 
     func latestSession(for provider: AgentProvider) -> SessionData? {
@@ -237,7 +244,8 @@ final class SessionStore {
 
         var (next, reduced) = SessionReducer.reduce(
             session.lifecycle, observation, capabilities: session.capabilities, now: now,
-            terminalFocused: dependencies.isTerminalFocused()
+            terminalFocused: dependencies.isTerminalFocused(),
+            finishIsFinal: finishIsFinal(observation, session: session)
         )
         if !isRestore, let processId = next.runtime.processId {
             // Read the start time now, while the pid is surely the agent's, so a later reuse is detectable.
@@ -247,6 +255,7 @@ final class SessionStore {
             }
         }
         session.apply(next)
+        noteT3Delegation(from: observation, parent: session)
         // A session already running at launch reports its process id only on its next prompt, so find its name by id.
         if session.capabilities.namesSessionsByProcess,
            next.runtime.processId == nil,
@@ -354,15 +363,32 @@ final class SessionStore {
 
     /// The name, numbered only when another session shares it, so the list, headline and flock strip agree.
     func shortLabel(for session: SessionData) -> String {
-        let name = session.claudeSessionName ?? session.projectName
+        // A T3 Code delegate goes by the title its chat gave it.
+        if let title = t3DelegateTitle(of: session) { return title }
+        let name = Self.baseName(of: session)
         let isShared = sessions.values.contains { other in
-            other !== session && (other.claudeSessionName ?? other.projectName) == name
+            other !== session && Self.baseName(of: other) == name
         }
         return isShared ? "\(name) #\(displaySessionNumber(for: session))" : name
     }
 
+    /// A Devin cloud session goes by its Devin title; others by their session name, else their folder.
+    private static func baseName(of session: SessionData) -> String {
+        if let cloud = session.devinCloudSession { return cloud.title ?? DevinCloudSessionInfo.providerName }
+        return session.claudeSessionName ?? session.projectName
+    }
+
+    /// Devin renames a cloud session and opens pull requests without its activity changing.
+    func updateDevinCloudSession(_ info: DevinCloudSessionInfo, for sessionKey: ProviderSessionKey) {
+        guard let session = sessions[sessionKey], session.devinCloudSession != nil, session.devinCloudSession != info else { return }
+        updateLifecycle(of: session) { $0.runtime.devinCloud = info }
+        recomputeDisplaySessionNumbers()
+    }
+
     func displayTitle(for session: SessionData) -> String {
         let label = displaySessionLabel(for: session)
+        // A delegate's prompt is its whole brief; the title its chat gave it already says what it is.
+        if t3DelegateTitle(of: session) != nil { return label }
         if let detail = session.codexTitle ?? session.lastUserPrompt {
             return "\(label) · \(detail.truncatedForPrompt())"
         }
@@ -386,7 +412,7 @@ final class SessionStore {
         postActiveSessionCountChange()
 
         if activeSessionCount == 1 {
-            selectedSessionKey = session.sessionKey
+            selectedSessionKey = fleetSessions.first?.sessionKey ?? session.sessionKey
             selectedAt = Date()
         } else {
             selectedSessionKey = nil
@@ -454,6 +480,8 @@ final class SessionStore {
     }
 
     private func refreshGitBranch(for session: SessionData, sessionKey: ProviderSessionKey, cwd: String) {
+        // A Devin cloud session has no folder on this Mac; Devin reports its pull request.
+        guard !cwd.isEmpty else { return }
         let resolvePullRequest = dependencies.resolveGitPullRequest
         refreshLatest(.gitBranch, session: session, sessionKey: sessionKey) {
             GitBranchReader.branch(forRepositoryAt: cwd)
@@ -535,6 +563,7 @@ final class SessionStore {
     }
 
     private func removeSession(_ sessionKey: ProviderSessionKey) {
+        if let threadId = sessions[sessionKey]?.t3ThreadId { t3ThreadsLookedUp.remove(threadId) }
         sessions.removeValue(forKey: sessionKey)
         claudeSessionNamesLookedUpBySessionId.remove(sessionKey)
         for kind in [RefreshKind.gitBranch, .sessionName, .permissionMode] {
@@ -550,7 +579,7 @@ final class SessionStore {
         }
 
         if selectedSessionKey == nil, activeSessionCount == 1 {
-            selectedSessionKey = sessions.keys.first
+            selectedSessionKey = fleetSessions.first?.sessionKey
             selectedAt = Date()
         }
     }
@@ -779,6 +808,12 @@ final class SessionStore {
         gitRefreshTask?.cancel()
         gitRefreshTask = nil
         pendingSessionStartTimes.removeAll()
+        t3Delegations = [:]
+        t3ThreadsLookedUp = []
+    }
+
+    func setT3DelegationResolverForTesting(_ resolver: @escaping @Sendable (String) -> T3Delegation?) {
+        dependencies.resolveT3Delegation = resolver
     }
 #endif
 
@@ -797,7 +832,7 @@ final class SessionStore {
 
     private func recomputeDisplaySessionNumbers() {
         let groupedSessions = Dictionary(grouping: sessions.values) { session in
-            session.claudeSessionName.map { "name:\($0)" } ?? "project:\(session.projectName)"
+            "name:" + Self.baseName(of: session)
         }
         var displayNumbers: [String: Int] = [:]
 
@@ -871,6 +906,9 @@ struct SessionStoreDependencies {
     /// The same synchronous check AttentionPolicy uses: is a terminal in front right now?
     var isTerminalFocused: @MainActor () -> Bool = { TerminalFocusDetector.isTerminalFocused() }
     var processStartTime: (Int) -> TimeInterval? = SessionStoreDependencies.defaultProcessStartTime
+    var resolveT3Delegation: @Sendable (String) -> T3Delegation? = { threadId in
+        T3ThreadLineageReader.delegation(ofThread: threadId)
+    }
     var recordLastUsedProvider: @MainActor (AgentProvider) -> Void = SessionStore.persistLastUsedProvider
     var approvalLog: ApprovalLog = .shared
     // T3 Code names a thread about a second after its first reply; reading again after a reply catches that.

@@ -180,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await ClaudeAccountStore.shared.refreshInBackground()
             await CodexUsageService.shared.startPolling()
             await DevinUsageService.shared.startPolling()
+            // Sends nothing until the user connects a Devin API key.
+            await MainActor.run { DevinCloudService.shared.startPolling() }
             await CostHistoryStore.shared.start()
             await CostHistoryStore.sharedCodex.start()
             await CostHistoryStore.sharedDevin.start()
@@ -202,6 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ClaudeUsageServices.shared.stopPolling()
         CodexUsageService.shared.stopPolling()
         DevinUsageService.shared.stopPolling()
+        DevinCloudService.shared.stopPolling()
     }
 
     @MainActor private func setupNotchWindow() {

@@ -103,6 +103,10 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     var pendingQuestionResponseContext: PendingQuestionResponseContext? { lifecycle.pendingQuestionResponseContext }
     var touchedFiles: [String: Date] { lifecycle.touchedFiles }
     var runningHelpers: Set<String> { lifecycle.runningHelpers }
+    /// Running helpers and those finished since the last prompt, in start order.
+    var feedHelpers: [Subagent] { lifecycle.feedHelpers }
+    /// The running helper whose card is pending, if the card is a helper's.
+    var pendingQuestionHelper: Subagent? { lifecycle.pendingQuestionLiveHelperId.flatMap { lifecycle.helpers[$0] } }
     var plan: PlanTracker { lifecycle.plan }
     var planProgress: PlanProgress? { lifecycle.plan.progress }
     var codexCompactionSignal: CodexCompactionSignal? { lifecycle.compactionSignal }
@@ -115,6 +119,9 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     var codexOrigin: CodexOrigin? { lifecycle.runtime.codexOrigin }
     /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
     var herdrPaneId: String? { lifecycle.runtime.herdrPaneId }
+    var t3ThreadId: String? { lifecycle.runtime.t3ThreadId }
+    /// Set for a session on Devin's servers, which has no local process or folder.
+    var devinCloudSession: DevinCloudSessionInfo? { lifecycle.runtime.devinCloud }
     /// Terminal environment metadata captured by hooks; kept once known.
     var terminal: [String: String]? { lifecycle.runtime.terminal }
     var codexTranscriptPath: String? { capabilities.threadMetadata ? lifecycle.runtime.transcriptPath : nil }
@@ -254,16 +261,35 @@ var unseen: UnseenFinish? { lifecycle.unseen }
         lifecycle = next
     }
 
+    private nonisolated static let taskNotificationMarker = "<task-notification>"
     private nonisolated static let harnessInjectedPromptMarkers = [
-        "<task-notification>",
+        taskNotificationMarker,
         "<system-reminder>",
         "[SYSTEM NOTIFICATION",
         "<agent-message",
+        // T3 Code's wake-up when a delegate finishes.
+        "Delegated task node:",
     ]
+
+    /// Claude's wake-up when background work, like a helper, finishes.
+    nonisolated static func isTaskNotificationPrompt(_ prompt: String?) -> Bool {
+        prompt?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(taskNotificationMarker) == true
+    }
 
     nonisolated static func isHarnessInjectedPrompt(_ prompt: String?) -> Bool {
         guard let trimmed = prompt?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
         return harnessInjectedPromptMarkers.contains { trimmed.hasPrefix($0) }
+    }
+
+    // After a Stop that also cancelled delegates, T3 Code puts a note about them ahead of the user's next message.
+    private nonisolated static let t3StopNotePrefix = "Note: Stop on this thread"
+    private nonisolated static let t3StopNoteUserMessageMarker = "\n\nUser message:\n"
+
+    /// The user's own message from a prompt T3 Code prefixed with its stop note; other prompts unchanged.
+    nonisolated static func strippingT3StopNote(_ prompt: String) -> String {
+        guard prompt.hasPrefix(t3StopNotePrefix),
+              let marker = prompt.range(of: t3StopNoteUserMessageMarker) else { return prompt }
+        return String(prompt[marker.upperBound...])
     }
 
     // Claude Code wraps pasted text in <pasted_content id="…"> tags before it reaches the transcript.

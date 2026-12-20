@@ -5,12 +5,15 @@ enum ActivityItem: Identifiable {
     case tool(SessionEvent)
     case assistant(AssistantMessage)
     case answer(SessionAnswer)
+    /// A helper (subagent), shown in place of the Agent call that started it.
+    case helper(Subagent)
 
     var id: String {
         switch self {
         case .tool(let event): return "tool-\(event.id.uuidString)"
         case .assistant(let msg): return "assistant-\(msg.id)"
         case .answer(let answer): return answer.id
+        case .helper(let helper): return "helper-\(helper.id)"
         }
     }
 
@@ -19,8 +22,11 @@ enum ActivityItem: Identifiable {
         case .tool(let event): return event.timestamp
         case .assistant(let msg): return msg.timestamp
         case .answer(let answer): return answer.timestamp
+        case .helper(let helper): return helper.startedAt
         }
     }
+
+    var isHelper: Bool { if case .helper = self { true } else { false } }
 
     var neoRailEntry: NeoRailFeedEntry {
         let isFinished: Bool
@@ -56,17 +62,34 @@ struct SessionFeedView: View {
     }
 
     private var unifiedActivityItems: [ActivityItem] {
-        let toolItems = session.recentEvents.map { ActivityItem.tool($0) }
+        Self.activityItems(for: session, delegates: sessionStore.t3DelegateHelpers(of: session))
+    }
+
+    /// The feed in time order. A helper's row replaces the parent's Agent call that started it; T3 Code
+    /// delegates, which are sessions of their own, join as helper rows too.
+    static func activityItems(for session: SessionData, delegates: [Subagent] = []) -> [ActivityItem] {
+        let helpers = session.feedHelpers + delegates
+        let spawnCalls = Set(helpers.compactMap(\.spawnToolUseId))
+        let toolItems = session.recentEvents
+            .filter { event in event.toolUseId.map { !spawnCalls.contains($0) } ?? true }
+            .map { ActivityItem.tool($0) }
         let messageItems = session.recentAssistantMessages.map { ActivityItem.assistant($0) }
         let answerItems = session.recentAnswers.map { ActivityItem.answer($0) }
-        return (toolItems + messageItems + answerItems).sorted { $0.timestamp < $1.timestamp }
+        let helperItems = helpers.map { ActivityItem.helper($0) }
+        return (toolItems + messageItems + answerItems + helperItems).sorted { $0.timestamp < $1.timestamp }
+    }
+
+    /// A T3 Code delegate's row opens its own feed; a helper's row has none to open.
+    private func openDelegate(_ id: String) -> (() -> Void)? {
+        guard sessionStore.sessions.values.contains(where: { $0.id == id }) else { return nil }
+        return { _ = sessionStore.selectSession(matchingStableId: id) }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let activityItems = unifiedActivityItems
             // Neo Mirai's rail needs each row's neighbours, which only the whole list knows.
-            let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.map(\.neoRailEntry)) : nil
+            let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.filter { !$0.isHelper }.map(\.neoRailEntry)) : nil
             VStack(alignment: .leading, spacing: 0) {
                 SessionFeedHeader(session: session, sessionStore: sessionStore)
                     .padding(.top, 8 * panelScale)
@@ -104,6 +127,9 @@ struct SessionFeedView: View {
                                 case .answer(let answer):
                                     AnswerRowView(answer: answer, neoRail: rail)
                                         .modifier(MatchedLanding(id: answer.id, namespace: answerNamespace))
+                                        .id(item.id)
+                                case .helper(let helper):
+                                    HelperRowView(helper: helper, onOpen: openDelegate(helper.id))
                                         .id(item.id)
                                 }
                             }
@@ -211,7 +237,7 @@ struct SessionFeedView: View {
         let hasContext = session.pendingQuestionResponseContext != nil
         let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? = hasContext ? { send($0, $1, nil) } : nil
         QuestionPromptView(
-            questions: questions,
+            questions: Self.headed(questions, by: session.pendingQuestionHelper),
             provider: questionProvider,
             responseHint: ExpandedPanelView.questionResponseHint(for: session),
             permissionRisk: permissionRisk,
@@ -241,6 +267,18 @@ struct SessionFeedView: View {
                   cwd: context.effectiveCwd(fallback: session.cwd)
               ) else { return nil }
         return String(localized: "Allowed \(count) times from the notch", comment: "Under Don't ask again on an approval card; the argument is how many times the user allowed this rule.")
+    }
+
+    /// A helper's card is headed by the helper's name, so you know which part of the work is asking.
+    static func headed(_ questions: [PendingQuestion], by helper: Subagent?) -> [PendingQuestion] {
+        guard let helper else { return questions }
+        return questions.map { question in
+            var headed = PendingQuestion(question: question.question, header: helper.label, options: question.options)
+            headed.planPreview = question.planPreview
+            headed.diffPreview = question.diffPreview
+            headed.decisions = question.decisions
+            return headed
+        }
     }
 
     private var waitingIds: [String] {
@@ -355,6 +393,8 @@ private struct SessionFeedHeader: View {
 
     /// The headline already names the project; a custom session name that doesn't contain it keeps the project in the kicker.
     private var kickerHead: String {
+        // A cloud session has no folder; the kicker says where it runs instead.
+        if session.devinCloudSession != nil { return DevinCloudSessionInfo.providerName }
         let label = sessionStore.displaySessionLabel(for: session)
         guard !label.localizedCaseInsensitiveContains(session.projectName) else { return session.provider.displayName }
         return [session.provider.displayName, session.projectName].joined(separator: " · ")
@@ -368,6 +408,10 @@ private struct SessionFeedHeader: View {
                     GitPullRequestLabel(pullRequest: pullRequest)
                         .layoutPriority(1)
                 }
+            } else if showGitBranchAndPullRequest, let pullRequest = session.devinCloudSession?.pullRequest {
+                // Without a branch, only a Devin cloud session has one: Devin reports it.
+                GitPullRequestLabel(pullRequest: pullRequest)
+                    .layoutPriority(1)
             }
 
             Spacer()

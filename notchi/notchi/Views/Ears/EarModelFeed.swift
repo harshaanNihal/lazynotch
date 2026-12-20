@@ -34,7 +34,8 @@ struct EarModelFeed: View {
     var onChange: (EarModel) -> Void
 
     var body: some View {
-        let sessions = sessionStore.sortedSessions
+        // A T3 Code delegate belongs to its chat, so the ears leave it out unless it needs the user.
+        let sessions = sessionStore.fleetSessions
         let model = EarModel.current(
             sessions: sessions, store: sessionStore, readout: earReadouts.current,
             left: left, right: right, isExpanded: isExpanded

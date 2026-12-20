@@ -55,8 +55,8 @@ struct ClaudeIntegration: ProviderIntegration {
             envelope.userPrompt,
             reportedHasAttachments: envelope.hasAttachments == true
         ))
-        // Claude Code wraps pasted text in <pasted_content id="…"> tags.
-        prompt.text = prompt.text.map(SessionData.strippingPastedContentTags)
+        // Claude Code wraps pasted text in <pasted_content id="…"> tags; T3 Code may lead with its stop note.
+        prompt.text = prompt.text.map(SessionData.strippingT3StopNote).map(SessionData.strippingPastedContentTags)
 
         return .fromHook(
             envelope,
@@ -70,13 +70,15 @@ struct ClaudeIntegration: ProviderIntegration {
                 claudeConfigDir: envelope.claudeConfigDir,
                 herdrPaneId: envelope.herdrPaneId,
                 terminal: envelope.terminal,
-                permissionMode: envelope.permissionMode
+                permissionMode: envelope.permissionMode,
+                t3ThreadId: envelope.t3ThreadId
             ),
             tool: envelope.tool,
             prompt: prompt,
             permissionSuggestions: envelope.permissionSuggestions,
             requestId: HookInteractionRequest.id(for: envelope),
-            helperAgentId: envelope.agentId
+            helperAgentId: envelope.agentId,
+            helperAgentType: envelope.agentType
         )
     }
 }

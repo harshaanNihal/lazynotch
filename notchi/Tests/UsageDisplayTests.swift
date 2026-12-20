@@ -135,6 +135,30 @@ final class UsageDisplayTests: XCTestCase {
         XCTAssertEqual(CostStatFormatter.usd(174.41), "$174.41")
     }
 
+    func testDevinSessionWithNoModeIsNamedPreview() {
+        // Devin leaves the mode empty for a research-preview agent, which the ledger records as `unknownMode`.
+        XCTAssertEqual(CostStatFormatter.modelName(DevinCloudSpendLedger.unknownMode), "Preview")
+    }
+
+    func testDevinNormalModeIsNamedAgent() {
+        XCTAssertEqual(CostStatFormatter.modelName("normal"), "Agent")
+    }
+
+    func testDevinFastUltraModeCapitalizesBothWords() {
+        XCTAssertEqual(CostStatFormatter.modelName("fast-ultra"), "Fast Ultra")
+    }
+
+    func testSingleWordDevinModesAreCapitalized() {
+        XCTAssertEqual(CostStatFormatter.modelName("fusion"), "Fusion")
+        XCTAssertEqual(CostStatFormatter.modelName("fast"), "Fast")
+        XCTAssertEqual(CostStatFormatter.modelName("lite"), "Lite")
+        XCTAssertEqual(CostStatFormatter.modelName("ultra"), "Ultra")
+    }
+
+    func testDevinSwe2ModesShareTheCliModelsName() {
+        XCTAssertEqual(CostStatFormatter.modelName("swe-2-high"), "SWE-2")
+    }
+
     func testGptNamesLongerThanBaselineDropThePrefix() {
         XCTAssertEqual(CostStatFormatter.modelName("gpt-5.6-sol"), "5.6-sol")
         XCTAssertEqual(CostStatFormatter.modelName("gpt-5.5-pro"), "5.5-pro")

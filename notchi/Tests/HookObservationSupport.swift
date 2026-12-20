@@ -33,6 +33,9 @@ func hookObservation(
     lastAssistantMessage: String? = nil,
     agentId: String? = nil,
     agentType: String? = nil,
+    spawnedAgentId: String? = nil,
+    t3ThreadId: String? = nil,
+    t3DelegatedThreadId: String? = nil,
     interactionRequestId: String? = nil
 ) -> AgentObservation {
     let envelope = AgentHookEnvelope(
@@ -58,7 +61,10 @@ func hookObservation(
         hasAttachments: userPromptHasAttachments ? true : nil,
         lastAssistantMessage: lastAssistantMessage,
         agentId: agentId,
-        agentType: agentType
+        agentType: agentType,
+        spawnedAgentId: spawnedAgentId,
+        t3ThreadId: t3ThreadId,
+        t3DelegatedThreadId: t3DelegatedThreadId
     )
     let adapter = provider.integration
     let observation = adapter.normalize(envelope) ?? fallbackObservation(
@@ -84,7 +90,7 @@ func hookObservation(
     default:
         kind = observation.kind
     }
-    return AgentObservation(sessionKey: observation.sessionKey, context: observation.context, kind: kind)
+    return AgentObservation(sessionKey: observation.sessionKey, context: observation.context, kind: kind, helper: observation.helper)
 }
 
 private func fallbackObservation(
@@ -139,7 +145,7 @@ extension AgentObservation {
     var userPromptImageAttachments: [UserPromptImageAttachment]? { prompt?.imageAttachments }
     var toolCall: ToolCall? { kind.toolCall }
     var tool: String? { toolCall?.name }
-    var lastAssistantMessage: String? { if case .turnEnded(let reply) = kind { reply?.text } else { nil } }
+    var lastAssistantMessage: String? { if case .turnEnded(let reply, _) = kind { reply?.text } else { nil } }
     var hookEvent: NormalizedAgentEvent? { kind.hookEvent }
 }
 

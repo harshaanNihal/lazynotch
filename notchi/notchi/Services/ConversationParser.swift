@@ -13,6 +13,8 @@ nonisolated struct ParseResult: Sendable {
     let peakContextTokens: Int?
     /// This was the session's first read, with no cursor: it replays history rather than reporting live activity.
     let isCatchUp: Bool
+    /// Codex helpers this parent's transcript says started or were given more to do.
+    let helpers: [CodexSubagent]
 
     init(
         messages: [AssistantMessage],
@@ -21,9 +23,11 @@ nonisolated struct ParseResult: Sendable {
         isFastMode: Bool? = nil,
         contextTokens: Int? = nil,
         peakContextTokens: Int? = nil,
-        isCatchUp: Bool = false
+        isCatchUp: Bool = false,
+        helpers: [CodexSubagent] = []
     ) {
         self.isCatchUp = isCatchUp
+        self.helpers = helpers
         self.messages = messages
         self.interrupted = interrupted
         self.events = events
@@ -31,6 +35,12 @@ nonisolated struct ParseResult: Sendable {
         self.contextTokens = contextTokens
         self.peakContextTokens = peakContextTokens
     }
+}
+
+/// A Codex helper (subagent) its parent's transcript says has started or been given more to do.
+nonisolated struct CodexSubagent: Equatable, Sendable {
+    let threadId: String
+    let name: String?
 }
 
 nonisolated private struct CodexToolCall: Sendable {
@@ -62,6 +72,8 @@ actor ConversationParser {
         var seenMessages: Set<String> = []
         var seenEvents: Set<String> = []
         var codexToolCalls: [String: CodexToolCall] = [:]
+        /// Where a Codex helper's own records begin; its transcript opens with a copy of its parent's.
+        var codexHelperHistoryStart: Int?
         /// Survives truncation and position marks: the extended-window search runs once per session.
         var searchedExtendedWindow = false
     }
@@ -141,6 +153,10 @@ actor ConversationParser {
         if fileSize == currentOffset {
             return Self.emptyResult
         }
+        // A helper's transcript says where its own records begin in its first line, which a tail read skips.
+        if isCatchUp, sessionKey.provider.integration.transcriptFormat == .codexRollout {
+            cursor.codexHelperHistoryStart = Self.firstLine(of: fileHandle).flatMap(Self.codexHelperHistoryStart(from:))
+        }
 
         do {
             try fileHandle.seek(toOffset: currentOffset)
@@ -167,6 +183,7 @@ actor ConversationParser {
         var messages: [AssistantMessage] = []
         var events: [AgentObservation.Kind] = []
         var interrupted = false
+        var helpers: [CodexSubagent] = []
         var usageFold = UsageAccumulator()
         let lines = newContent.components(separatedBy: "\n")
 
@@ -193,6 +210,27 @@ actor ConversationParser {
                 guard let lineData = line.data(using: .utf8),
                       let json = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any] else {
                     continue
+                }
+
+                if let historyStart = cursor.codexHelperHistoryStart {
+                    // A helper's own transcript: skip the copy of its parent's history, and report its turns.
+                    guard let ordinal = json["ordinal"] as? Int, ordinal >= historyStart else { continue }
+                    if let (id, kind) = Self.parseCodexHelperTurn(from: json, helperId: sessionKey.rawSessionId),
+                       !cursor.seenEvents.contains(id) {
+                        cursor.seenEvents.insert(id)
+                        events.append(kind)
+                    }
+                }
+                // The parent's own record that a helper finished ends it, whether or not its transcript is followed.
+                if !isCatchUp, let finished = Self.parseCodexHelperCompletion(from: json),
+                   !cursor.seenEvents.contains("helper-done-\(finished)") {
+                    cursor.seenEvents.insert("helper-done-\(finished)")
+                    events.append(.helperStopped(id: finished))
+                }
+                // Catching up on a session we never saw start would replay every helper it ever had.
+                if !isCatchUp || cursor.codexHelperHistoryStart != nil,
+                   let helper = Self.parseCodexHelperActivity(from: json) {
+                    helpers.append(helper)
                 }
 
                 if !interrupted && Self.isCodexTurnAborted(json) {
@@ -226,7 +264,8 @@ actor ConversationParser {
             isFastMode: usageFold.isFastMode,
             contextTokens: usageFold.contextTokens,
             peakContextTokens: usageFold.peakContextTokens,
-            isCatchUp: isCatchUp
+            isCatchUp: isCatchUp,
+            helpers: helpers
         )
     }
 
@@ -392,6 +431,86 @@ actor ConversationParser {
 
         let identifier = "\(phase)-\(timestampString ?? "unknown")-\(stableContentDigest(for: originalLine))"
         return AssistantMessage(id: identifier, text: fullText, timestamp: timestamp)
+    }
+
+    /// The first line of a file, read from the start; nil past 4 MB without a newline.
+    private static func firstLine(of fileHandle: FileHandle) -> [String: Any]? {
+        guard (try? fileHandle.seek(toOffset: 0)) != nil else { return nil }
+        var data = Data()
+        while data.count < 4 * 1024 * 1024, let chunk = try? fileHandle.read(upToCount: 64 * 1024), !chunk.isEmpty {
+            if let newline = chunk.firstIndex(of: newline) {
+                data.append(chunk[chunk.startIndex..<newline])
+                return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            }
+            data.append(chunk)
+        }
+        return nil
+    }
+
+    private static func codexHelperHistoryStart(from json: [String: Any]) -> Int? {
+        // The copied history has its parent's session_meta too; only the first record is the helper's.
+        guard json["type"] as? String == "session_meta", json["ordinal"] as? Int == 0 else { return nil }
+        let payload = json["payload"] as? [String: Any]
+        if let start = payload?["subagent_history_start_ordinal"] as? Int { return start }
+        // Codex 0.167 and later write no start ordinal: a transcript that says it is a subagent's holds only its own records.
+        return (payload?["source"] as? [String: Any])?["subagent"] != nil ? 0 : nil
+    }
+
+    /// A helper's turn starting or ending, from its own transcript.
+    private static func parseCodexHelperTurn(from json: [String: Any], helperId: String) -> (String, AgentObservation.Kind)? {
+        guard json["type"] as? String == "event_msg", let payload = json["payload"] as? [String: Any] else { return nil }
+        let turn = payload["turn_id"] as? String ?? ""
+        switch payload["type"] as? String {
+        case "task_started": return ("helper-start-\(turn)", .helperStarted(id: helperId))
+        case "task_complete", "turn_aborted": return ("helper-stop-\(turn)", .helperStopped(id: helperId))
+        default: return nil
+        }
+    }
+
+    /// The thread of a helper the parent recorded as completed.
+    private static func parseCodexHelperCompletion(from json: [String: Any]) -> String? {
+        guard let payload = json["payload"] as? [String: Any],
+              payload["type"] as? String == "item_completed",
+              let item = payload["item"] as? [String: Any],
+              item["type"] as? String == "SubAgentActivity",
+              item["kind"] as? String == "completed" else { return nil }
+        return item["agent_thread_id"] as? String
+    }
+
+    private static func parseCodexHelperActivity(from json: [String: Any]) -> CodexSubagent? {
+        guard let payload = json["payload"] as? [String: Any],
+              payload["type"] as? String == "item_completed",
+              let item = payload["item"] as? [String: Any],
+              item["type"] as? String == "SubAgentActivity",
+              let kind = item["kind"] as? String, ["started", "interacted"].contains(kind),
+              let threadId = item["agent_thread_id"] as? String else {
+            return nil
+        }
+        // Codex names helpers by path, e.g. "/root/count_txt".
+        let name = (item["agent_path"] as? String)?
+            .split(separator: "/").last?
+            .replacingOccurrences(of: "_", with: " ")
+        return CodexSubagent(threadId: threadId, name: name.map { $0.prefix(1).uppercased() + $0.dropFirst() })
+    }
+
+    /// Finds a thread's transcript in the same sessions folder as `transcriptPath`. Codex files transcripts
+    /// by the day they were created, which the thread's id (a UUIDv7) starts with.
+    nonisolated static func codexTranscriptPath(threadId: String, inSessionsOf transcriptPath: String) -> String? {
+        guard let milliseconds = UInt64(threadId.replacingOccurrences(of: "-", with: "").prefix(12), radix: 16) else {
+            return nil
+        }
+        let created = Calendar(identifier: .gregorian).dateComponents(
+            [.year, .month, .day],
+            from: Date(timeIntervalSince1970: Double(milliseconds) / 1000)
+        )
+        guard let year = created.year, let month = created.month, let day = created.day else { return nil }
+
+        // sessions/<year>/<month>/<day>/<transcript>
+        var sessionsFolder = URL(fileURLWithPath: transcriptPath)
+        for _ in 0..<4 { sessionsFolder.deleteLastPathComponent() }
+        let dayFolder = sessionsFolder.appendingPathComponent(String(format: "%04d/%02d/%02d", year, month, day))
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: dayFolder.path)) ?? []
+        return files.first { $0.hasSuffix("-\(threadId).jsonl") }.map { dayFolder.appendingPathComponent($0).path }
     }
 
     private static func isCodexTurnAborted(_ json: [String: Any]) -> Bool {

@@ -177,13 +177,79 @@ tool_id = input_data.get('tool_use_id', '')
 if tool_id:
     output['tool_use_id'] = tool_id
 
-agent_id = input_data.get('agent_id', '')
+def text_or_none(value):
+    return value if isinstance(value, str) and value else None
+
+# Helper (subagent) events share the parent's session_id; agent_id is what tells them apart. agent_type
+# alone also appears when the main session runs as an --agent, so it only travels with an id.
+agent_id = text_or_none(input_data.get('agent_id'))
 if agent_id:
     output['agent_id'] = agent_id
+    agent_type = text_or_none(input_data.get('agent_type'))
+    if agent_type:
+        output['agent_type'] = agent_type
 
-agent_type = input_data.get('agent_type', '')
-if agent_type:
-    output['agent_type'] = agent_type
+# A parent's Agent call names the helper it started in its result, so the helper gets the call's description.
+if hook_event == 'PostToolUse' and tool in ('Agent', 'Task'):
+    tool_response = input_data.get('tool_response')
+    spawned_agent_id = text_or_none(tool_response.get('agentId')) if isinstance(tool_response, dict) else None
+    if spawned_agent_id:
+        output['spawned_agent_id'] = spawned_agent_id
+
+# T3 Code runs each delegate as an agent session of its own; the thread id is all that ties it to
+# the chat that started it.
+t3_thread_id = text_or_none(os.environ.get('T3CODE_THREAD_ID'))
+if t3_thread_id:
+    output['t3_thread_id'] = t3_thread_id
+
+T3_DELEGATE_TOOL = 'mcp__t3-code__delegate_task'
+# How deep the result is searched. The deepest shape seen is a dict holding a list of text blocks
+# whose text is the JSON, five levels down.
+T3_DELEGATE_RESULT_DEPTH = 6
+
+def t3_delegated_thread_id(response, depth=T3_DELEGATE_RESULT_DEPTH):
+    # The shape of an MCP tool's result isn't documented: the JSON has been seen as text, and may
+    # come as a dict or as a list of text blocks.
+    if depth == 0:
+        return None
+    if isinstance(response, str):
+        try:
+            return t3_delegated_thread_id(json.loads(response), depth - 1)
+        except ValueError:
+            return None
+    if isinstance(response, list):
+        for item in response:
+            found = t3_delegated_thread_id(item, depth - 1)
+            if found:
+                return found
+        return None
+    if isinstance(response, dict):
+        found = text_or_none(response.get('childThreadId'))
+        if found:
+            return found
+        for key in ('structuredContent', 'content', 'text'):
+            found = t3_delegated_thread_id(response.get(key), depth - 1)
+            if found:
+                return found
+    return None
+
+if hook_event == 'PostToolUse' and tool == T3_DELEGATE_TOOL:
+    delegated_thread_id = t3_delegated_thread_id(input_data.get('tool_response'))
+    if delegated_thread_id:
+        output['t3_delegated_thread_id'] = delegated_thread_id
+
+# Stop lists the helpers still running, so notchi can drop any whose SubagentStop it missed.
+background_tasks = input_data.get('background_tasks')
+if hook_event == 'Stop' and isinstance(background_tasks, list):
+    output['running_subagents'] = [
+        {
+            'id': task['id'],
+            'agent_type': text_or_none(task.get('agent_type')),
+            'description': text_or_none(task.get('description')),
+        }
+        for task in background_tasks
+        if isinstance(task, dict) and task.get('type') == 'subagent' and text_or_none(task.get('id'))
+    ]
 
 def trimmed_tool_input(value):
     if isinstance(value, str):

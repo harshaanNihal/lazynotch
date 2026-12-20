@@ -38,9 +38,14 @@ struct FlockRoster {
     func makeFlockMembers(collisions: [MergeGuard.Collision]) -> [FlockMember] {
         var sessions: [FlockMember] = []
         var hookless: [FlockMember] = []
+        // T3 Code delegates sit in their chat's feed and count toward its helpers, like its own helpers do.
+        let delegatesByParent = sessionStore.t3DelegatesByParentSession
+        let groupedDelegates = sessionStore.groupedT3DelegateIds
         for entry in sessionStore.agents {
             switch entry.source {
             case .hooked(let session):
+                if groupedDelegates.contains(session.id) { continue }
+                let runningDelegates = (delegatesByParent[session.id] ?? []).filter { $0.task != .idle && $0.task != .sleeping }
                 sessions.append(FlockMember(
                     id: entry.id.raw,
                     title: sessionStore.shortLabel(for: session),
@@ -50,10 +55,12 @@ struct FlockRoster {
                     mascotSlot: MascotSlot(session.provider),
                     emotion: session.mascotEmotion,
                     compacting: session.task == .compacting,
-                    caption: QuietWatch.shared.words[session.id],
+                    // A Devin cloud session runs on Devin's servers; the caption says so when nothing louder is due.
+                    caption: QuietWatch.shared.words[session.id]
+                        ?? (session.devinCloudSession != nil ? String(localized: "cloud", comment: "Caption under a creature whose agent runs on Devin's servers.") : nil),
                     collision: collisionCaption(for: session.id, in: collisions)?.long,
                     collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
-                    helperCount: session.runningHelpers.count,
+                    helperCount: session.runningHelpers.count + runningDelegates.count,
                     planFraction: session.planProgress?.fraction,
                     plan: session.planProgress,
                     unseen: session.unseen

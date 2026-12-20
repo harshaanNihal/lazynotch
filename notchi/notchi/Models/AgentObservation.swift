@@ -9,6 +9,8 @@ struct AgentObservation {
     /// Read from a transcript's first, cursorless pass: old history replayed, not something that just happened.
     /// The reducer records it but raises no alert for it.
     var isCatchUp = false
+    /// Set when one of the session's helpers (a subagent) raised this; nil for the session's own agent.
+    var helper: HelperRef? = nil
 
     enum Kind {
         // Agent activity (hooks and transcript parsing)
@@ -18,10 +20,18 @@ struct AgentObservation {
         case toolFinished(ToolCall, succeeded: Bool)
         case permissionRequested(ToolCall, suggestions: [AnyCodable]?, requestId: String?)
         case compacting
-        case turnEnded(reply: AssistantMessage?)        // Devin's last_assistant_message; id made at normalisation
+        /// `runningHelpers`: the helpers Claude still lists as running; nil when the provider doesn't say.
+        case turnEnded(reply: AssistantMessage?, runningHelpers: [RunningSubagent]? = nil)  // reply: Devin's last_assistant_message
         case helperStarted(id: String)                  // anonymous ids are made at normalisation, not in the reducer
         case helperStopped(id: String?)
-        case helperActive(id: String)                   // any helper event that only proves the helper is alive
+        /// These tool calls, recorded as the parent's, were really the observation's helper's (Devin reports them so).
+        case helperClaimedTools(Set<String>)
+        /// The agent is blocked on the user with no card to answer here (a Devin cloud session waiting for approval in the web app).
+        case waitingOnUser
+        /// A poll found the agent still at work with nothing new to show (Devin cloud): it stays awake.
+        case stillWorking
+        /// The newest exchange read from a cloud session's conversation: shown as is, without changing what it is doing.
+        case conversationRead(prompt: String?, replies: [AssistantMessage])
         case ended                                      // SessionEnd, pid gone, Codex thread archived or deleted
         // Lifecycle signals from non-hook sources
         case transcriptSynced(TranscriptSync)           // messages appended, interrupted, watcher active
@@ -50,7 +60,8 @@ struct AgentObservation {
         /// The kinds that used to go through `SessionStore.process`: they record the provider as last used.
         var isActivity: Bool {
             switch self {
-            case .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored: false
+            case .helperClaimedTools, .stillWorking, .conversationRead, .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered,
+                 .interactionExpired, .dismissed, .restored: false
             default: true
             }
         }
@@ -62,9 +73,10 @@ struct AgentObservation {
             switch self {
             case .promptSubmitted, .toolStarted, .toolFinished, .compacting, .helperStarted:
                 true
-            case .sessionStarted, .permissionRequested, .turnEnded, .helperStopped, .ended:
+            case .sessionStarted, .permissionRequested, .turnEnded, .helperStopped, .ended, .waitingOnUser:
                 false
-            case .helperActive, .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored:
+            case .helperClaimedTools, .stillWorking, .conversationRead, .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered,
+                 .interactionExpired, .dismissed, .restored:
                 false
             }
         }
@@ -86,12 +98,20 @@ struct ObservedContext {
     var herdrPaneId: String?
     var terminal: [String: String]?
     var permissionMode: String?
+    /// The T3 Code thread the session runs in; nil outside T3 Code.
+    var t3ThreadId: String?
+    /// Set for a session on Devin's servers, followed through Devin's API; it has no local process or folder.
+    var devinCloud: DevinCloudSessionInfo?
 }
 
 struct ToolCall {
     var id: String?
     var name: String?
     var input: [String: AnyCodable]?
+    /// The helper a parent's Agent call started, read from that call's result.
+    var spawnedAgentId: String?
+    /// The T3 Code delegate thread a parent's delegate call started, read from that call's result.
+    var t3DelegatedThreadId: String?
 }
 
 struct TranscriptSync {
@@ -135,7 +155,7 @@ nonisolated enum TranscriptFormat: Sendable { case claudeJSONL, codexRollout }
 extension AgentObservation {
     /// What the three hook adapters share: the hook's event name and fields become one observation.
     /// Ids and timestamps are made here, at the boundary, so the reducer stays pure.
-    /// `helperAgentId` is the envelope's `agent_id` where the provider has helpers (Claude), else nil.
+    /// `helperAgentId` is the envelope's `agent_id` where the provider has helpers (Claude), else nil; `helperAgentType` its `agent_type`.
     nonisolated static func fromHook(
         _ envelope: AgentHookEnvelope,
         event: NormalizedAgentEvent,
@@ -145,17 +165,20 @@ extension AgentObservation {
         permissionSuggestions: [AnyCodable]? = nil,
         requestId: String? = nil,
         helperAgentId: String? = nil,
+        helperAgentType: String? = nil,
         lastAssistantMessage: String? = nil,
         now: Date = Date()
     ) -> AgentObservation {
         let sessionKey = ProviderSessionKey(provider: envelope.provider, rawSessionId: envelope.sessionId)
         let helperId = [helperAgentId, envelope.toolUseId].lazy.compactMap { $0 }.first { !$0.isEmpty }
-        let call = ToolCall(id: envelope.toolUseId, name: tool, input: envelope.toolInput)
-
-        // Helper tool calls carry the parent's session id; they only prove the helper is alive.
-        // Other events with an agent_id (Stop, a prompt, SessionStart) keep their normal meaning.
-        if let helperAgentId, !helperAgentId.isEmpty, event == .preToolUse || event == .postToolUse {
-            return AgentObservation(sessionKey: sessionKey, context: context, kind: .helperActive(id: helperAgentId))
+        let call = ToolCall(id: envelope.toolUseId, name: tool, input: envelope.toolInput, spawnedAgentId: envelope.spawnedAgentId, t3DelegatedThreadId: envelope.t3DelegatedThreadId)
+        // Helper events carry the parent's session id, marked with agent_id. Other events with one
+        // (Stop, a prompt, SessionStart) keep their normal meaning.
+        let helper: HelperRef? = switch event {
+        case .preToolUse, .postToolUse, .permissionRequest, .subagentStarted, .subagentStop:
+            helperAgentId.flatMap { $0.isEmpty ? nil : HelperRef(id: $0, type: helperAgentType.flatMap { $0.isEmpty ? nil : $0 }) }
+        default:
+            nil
         }
 
         let kind: Kind = switch event {
@@ -172,7 +195,7 @@ extension AgentObservation {
         case .preCompact:
             .compacting
         case .stop:
-            .turnEnded(reply: reply(lastAssistantMessage, now: now))
+            .turnEnded(reply: reply(lastAssistantMessage, now: now), runningHelpers: envelope.runningSubagents)
         case .subagentStarted:
             .helperStarted(id: helperId ?? "\(SessionLifecycle.anonymousHelperPrefix)\(UUID().uuidString)")
         case .subagentStop:
@@ -180,7 +203,7 @@ extension AgentObservation {
         case .sessionEnded:
             .ended
         }
-        return AgentObservation(sessionKey: sessionKey, context: context, kind: kind)
+        return AgentObservation(sessionKey: sessionKey, context: context, kind: kind, helper: helper)
     }
 
     private nonisolated static func reply(_ text: String?, now: Date) -> AssistantMessage? {

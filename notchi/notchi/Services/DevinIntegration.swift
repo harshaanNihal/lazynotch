@@ -42,6 +42,15 @@ struct DevinIntegration: ProviderIntegration {
 
     nonisolated var hookScriptURL: URL? { DevinHookInstaller.hookScriptURL }
 
+    /// Only Devin's Mac app opens a cloud session; a local one is raised through its terminal.
+    nonisolated func appURL(rawSessionId: String, _ lifecycle: SessionLifecycle) -> URL? {
+        guard lifecycle.runtime.devinCloud != nil,
+              let encoded = rawSessionId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) else {
+            return nil
+        }
+        return URL(string: "devin://session/\(encoded)")
+    }
+
     nonisolated func isInstalled() -> Bool {
         DevinHookInstaller.isInstalled()
     }

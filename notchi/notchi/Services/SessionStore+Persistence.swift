@@ -11,7 +11,9 @@ struct SessionPersistenceState {
 extension SessionStore {
     /// The records as they would be written now: oldest session first, so the order is stable.
     var persistableSessions: [PersistedSession] {
-        stableSessions.map(PersistedSession.init)
+        // A Devin cloud session is followed through Devin's API, which brings it back on the next poll; one restored
+        // from disk would never hear that it ended while Notchfly was quit.
+        stableSessions.filter { $0.devinCloudSession == nil }.map(PersistedSession.init)
     }
 
     /// Call after `restore`. From now on a change to the records is written within `debounce`.
