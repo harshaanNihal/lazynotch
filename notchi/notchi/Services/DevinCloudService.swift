@@ -242,7 +242,9 @@ final class DevinCloudService {
         let replies = turn.replies.map { reply in
             AssistantMessage(id: reply.id, text: reply.text, timestamp: Date(timeIntervalSince1970: TimeInterval(reply.createdAt)))
         }
-        handleEvent(AgentObservation(
+        // Shown on every poll, so it goes straight to the store, like a transcript sync: it must not re-arm the
+        // sleep timer, reset poll backoff or count as activity, or a session waiting on the user would never sleep.
+        sessionStore.apply(AgentObservation(
             sessionKey: Self.sessionKey(id: id),
             context: nil,
             kind: .conversationRead(prompt: turn.prompt?.text, replies: replies)
@@ -284,7 +286,13 @@ final class DevinCloudService {
         let context = withContext
             ? ObservedContext(cwd: "", isInteractive: true, devinCloud: session.info)
             : nil
-        handleEvent(AgentObservation(sessionKey: sessionKey, context: context, kind: kind, helper: helper))
+        let observation = AgentObservation(sessionKey: sessionKey, context: context, kind: kind, helper: helper)
+        if case .stillWorking = kind {
+            // A heartbeat re-arms the timer through the reducer (the store hands that to the runner), and nothing else.
+            sessionStore.apply(observation)
+        } else {
+            handleEvent(observation)
+        }
     }
 
     private func shownCloudSession(id: String) -> SessionData? {

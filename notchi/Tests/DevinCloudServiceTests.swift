@@ -176,6 +176,35 @@ final class DevinCloudServiceTests: XCTestCase {
         XCTAssertEqual(shownSession("a")?.task, .sleeping)
     }
 
+    func testAHeartbeatKeepsTheSleepTimerArmedAndAConversationReadDoesNot() {
+        makeService().apply([makeSession("a", detail: "working")], isFirstPoll: true)
+        guard let session = shownSession("a") else { return XCTFail("precondition: shown") }
+
+        let heartbeat = SessionReducer.reduce(
+            session.lifecycle, AgentObservation(sessionKey: sessionKey("a"), context: nil, kind: .stillWorking),
+            capabilities: session.capabilities, now: Date()
+        ).1
+        let read = SessionReducer.reduce(
+            session.lifecycle,
+            AgentObservation(sessionKey: sessionKey("a"), context: nil, kind: .conversationRead(prompt: "Fix it", replies: [])),
+            capabilities: session.capabilities, now: Date()
+        ).1
+
+        XCTAssertTrue(heartbeat.contains(.armSleepTimer))
+        XCTAssertFalse(read.contains(.armSleepTimer), "read on every poll, it must not keep a waiting session awake")
+    }
+
+    func testPollTrafficIsNotDeliveredAsAgentActivity() {
+        let service = makeService()
+        service.apply([makeSession("a", detail: "working")], isFirstPoll: true)
+        delivered = []
+
+        service.apply([makeSession("a", detail: "working")], isFirstPoll: false)
+        service.show(makeTurn(prompt: "Fix the icon", replies: ["On it."]), ofSession: "a")
+
+        XCTAssertTrue(delivered.isEmpty, "heartbeats and conversation reads skip the runner's activity path")
+    }
+
     // MARK: - Conversation
 
     func testCloudSessionShowsItsPromptAndDevinsReplies() {

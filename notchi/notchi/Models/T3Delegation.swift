@@ -115,7 +115,9 @@ nonisolated enum T3ThreadLineageReader {
 extension SessionStore {
     /// T3 Code delegates of a live chat, by that chat's session id.
     var t3DelegatesByParentSession: [String: [SessionData]] {
-        T3Delegation.delegatesByParentSession(sessions: Array(sessions.values), delegations: t3Delegations)
+        // Read on every Fleet render; most people never use T3 Code.
+        guard !t3Delegations.isEmpty else { return [:] }
+        return T3Delegation.delegatesByParentSession(sessions: Array(sessions.values), delegations: t3Delegations)
     }
 
     /// Delegates that sit in their chat's feed instead of the flock and the ears. One that needs the user stays out

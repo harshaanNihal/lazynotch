@@ -311,6 +311,25 @@ final class DevinCloudSpendTests: XCTestCase {
     }
 
 
+    @MainActor
+    func testCostStoreAddsCloudSpendToWhatItScans() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let today = DailyCostReport.dayKey(Date(), calendar: .current)
+        let cloud: DayModelBuckets = [today: ["fusion": ModelTokenTotals(costNanos: Self.twelveFiftyNanos, requestCount: 1, pricedCount: 1)]]
+        let store = CostHistoryStore(
+            windowDays: 30, calendar: .current, provider: .devin,
+            pricing: PricingCatalog(fallbackBundle: .main, fetchCatalog: { nil }),
+            projectsRoots: [root], cacheURL: root.appendingPathComponent("cache.json"),
+            ledgerURL: root.appendingPathComponent("ledger.json"),
+            additionalBuckets: { cloud }
+        )
+
+        await store.refresh()
+
+        XCTAssertEqual(store.buckets[today]?["fusion"]?.costNanos, Self.twelveFiftyNanos)
+    }
+
     func testClearingTheStoreRemovesItsSpend() {
         let expectedBuckets: DayModelBuckets = [:]
         let store = DevinCloudSpendStore(url: temporaryLedgerURL())
