@@ -153,6 +153,17 @@ final class QuietWatchTests: XCTestCase {
         XCTAssertEqual(defaults.integer(forKey: AppSettings.quietWatchMinutesKey), 5)
     }
 
+    func testLiveEarsRegisteredOnAndAnExplicitOffStaysOff() {
+        let suite = "QuietWatchTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        AppSettings.registerDefaults(in: defaults, domainName: nil)
+        XCTAssertTrue(defaults.bool(forKey: AppSettings.liveEarsKey))
+        defaults.set(false, forKey: AppSettings.liveEarsKey)
+        AppSettings.registerDefaults(in: defaults, domainName: nil)
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.liveEarsKey))
+    }
+
     func testQuietNeverMakesSoundOrGlowAndOnlyOnLiveEars() {
         let on = AttentionContext(glow: EdgeGlowSettings(enabled: true, onNeedsYou: true, onFinished: true, onFailed: true))
         XCTAssertEqual(AttentionPolicy.decide(.quiet(word: "quiet 5m"), on), AttentionDecision(ear: .quiet))

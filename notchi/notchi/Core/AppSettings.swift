@@ -259,6 +259,7 @@ struct AppSettings {
             showRewriteSectionKey: false,
             showDispatchSectionKey: true,
             showHooklessAgentsKey: true,
+            liveEarsKey: true,
             readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,
@@ -306,6 +307,7 @@ struct AppSettings {
     }
 
     static var liveEars: Bool {
+        // Registered default is true; read through register so an explicit off stays off.
         UserDefaults.standard.bool(forKey: liveEarsKey)
     }
 

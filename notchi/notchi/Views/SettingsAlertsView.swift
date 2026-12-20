@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SettingsAlertsView: View {
     @AppStorage(AppSettings.holdSoundsDuringFocusKey) private var holdSoundsDuringFocus = true
-    @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
+    @AppStorage(AppSettings.liveEarsKey) private var liveEars = true
     @AppStorage(AppSettings.stayQuietInPaneKey) private var stayQuietInPane = true
     @AppStorage(AppSettings.waitReminderEnabledKey) private var waitReminderEnabled = false
     @AppStorage(AppSettings.waitReminderMinutesKey) private var waitReminderMinutes = WaitReminderDelay.five.rawValue
