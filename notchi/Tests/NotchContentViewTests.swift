@@ -575,4 +575,12 @@ final class NotchContentViewTests: XCTestCase {
 
         XCTAssertNil(EarRingModel.extraUsagePercent(behind: codexWindow, claudeServices: [claude]))
     }
+
+    @MainActor
+    func testRingKeepsSessionPercentWhenExtraUsageAmountsAreHeldOver() {
+        let claude = claudeOnExtraUsage(isUsingExtraUsage: true)
+        claude.isUsageStale = true
+
+        XCTAssertNil(EarRingModel.extraUsagePercent(behind: claude.windows.first, claudeServices: [claude]))
+    }
 }

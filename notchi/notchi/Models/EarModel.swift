@@ -297,11 +297,12 @@ struct EarRingModel: Equatable {
     }
 
     /// The extra usage budget used, when `window` is a Claude session window whose account is on extra usage.
+    /// Headers refreshes carry no extra usage amounts, so a held-over budget would read as fresh while spend continues.
     @MainActor
     static func extraUsagePercent(behind window: UsageWindow?, claudeServices: [ClaudeUsageService]) -> Int? {
         guard let window, window.source == .claude, !window.isWeekly,
               let service = claudeServices.first(where: { $0.windows.contains(window) }),
-              service.isUsingExtraUsage,
+              service.isUsingExtraUsage, !service.isWeeklyUsageHeldOver,
               let display = UsageMetrics.extraUsageDisplay(service.currentExtraUsage) else { return nil }
         return display.percentUsed
     }
