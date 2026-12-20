@@ -20,11 +20,15 @@ struct UsageBarView: View {
     var connectPrompt: LocalizedStringKey = "Click to show Claude usage"
     var onConnect: (() -> Void)?
     var onRetry: (() -> Void)?
+    var onReload: (() -> Void)?
     var onOpenDetail: (() -> Void)?
     /// The quota window's length, so the bar can mark where usage will stand at reset.
     var periodLength: TimeInterval?
 
+    private static let reloadButtonFadeDuration = 0.15
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovering = false
 
     init(
         usage: QuotaPeriod?,
@@ -45,6 +49,7 @@ struct UsageBarView: View {
         connectPrompt: LocalizedStringKey = "Click to show Claude usage",
         onConnect: (() -> Void)? = nil,
         onRetry: (() -> Void)? = nil,
+        onReload: (() -> Void)? = nil,
         onOpenDetail: (() -> Void)? = nil,
         periodLength: TimeInterval? = nil
     ) {
@@ -66,6 +71,7 @@ struct UsageBarView: View {
         self.connectPrompt = connectPrompt
         self.onConnect = onConnect
         self.onRetry = onRetry
+        self.onReload = onReload
         self.onOpenDetail = onOpenDetail
         self.periodLength = periodLength
     }
@@ -85,6 +91,12 @@ struct UsageBarView: View {
         case .waitForClaudeCode, .none:
             return false
         }
+    }
+
+    /// Takes the recovery button's place while nothing is wrong: usage that loads fine can still be
+    /// another login's, and only the user knows they switched. Shown on hover, since a switch is rare.
+    var isReloadAvailable: Bool {
+        onReload != nil && recoveryAction == .none
     }
 
     var recoveryActionLabel: String {
@@ -199,6 +211,22 @@ struct UsageBarView: View {
                 connectedButton
                 recoveryButton
                     .padding(.top, compact ? -5 : 0)
+            }
+        } else if isReloadAvailable {
+            HStack(alignment: .top, spacing: 0) {
+                connectedButton
+                if isHovering {
+                    reloadButton
+                        .padding(.top, compact ? -5 : 0)
+                        .transition(.opacity)
+                }
+            }
+            .onHover { hovering in
+                withAnimation(.easeInOut(duration: Self.reloadButtonFadeDuration)) { isHovering = hovering }
+            }
+            // The button only appears on hover, so keyboard and VoiceOver users reach reload from here.
+            .accessibilityActions {
+                Button(String(localized: "Reload usage")) { onReload?() }
             }
         } else {
             connectedButton
@@ -319,6 +347,17 @@ struct UsageBarView: View {
 
     private var recoveryButton: some View {
         UsageRecoveryButton(action: recoveryAction, isStale: isStale, perform: performRecoveryAction)
+    }
+
+    private var reloadButton: some View {
+        Button(action: { onReload?() }) {
+            Image(systemName: "arrow.clockwise")
+                .panelIcon(size: 10, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .help(String(localized: "Reload usage"))
+        .accessibilityLabel(String(localized: "Reload usage"))
     }
 
     private var progressBar: some View {
