@@ -125,6 +125,16 @@ final class T3DelegationTests: XCTestCase {
                        "the delegate's row replaces the call that started it")
     }
 
+    func testWithNothingSelectedTheFeedShowsTheChatNotItsWorkingDelegate() {
+        process("parent", .userPromptSubmitted, thread: T3Fixture.parentThreadId)
+        delegate(fromSession: "parent", title: T3Fixture.delegateTitleA)
+        process("delegate", .userPromptSubmitted, thread: T3Fixture.delegateThreadA)
+        store.clearSelectedSession()
+
+        XCTAssertEqual(store.effectiveSession?.id, session("parent").id)
+        XCTAssertEqual(store.fleetSessions.map(\.id), [session("parent").id])
+    }
+
     func testADelegateWaitingOnTheUserStaysInTheFlock() {
         process("parent", .userPromptSubmitted, thread: T3Fixture.parentThreadId)
         delegate(fromSession: "parent", title: T3Fixture.delegateTitleA)

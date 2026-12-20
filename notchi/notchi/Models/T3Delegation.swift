@@ -126,6 +126,12 @@ extension SessionStore {
             .map(\.id))
     }
 
+    /// `sortedSessions` without the delegates that sit in their chat's feed: what the ears and the default feed pick from.
+    var fleetSessions: [SessionData] {
+        let grouped = groupedT3DelegateIds
+        return grouped.isEmpty ? sortedSessions : sortedSessions.filter { !grouped.contains($0.id) }
+    }
+
     /// The parent's delegates as helper rows for its feed.
     func t3DelegateHelpers(of session: SessionData) -> [Subagent] {
         (t3DelegatesByParentSession[session.id] ?? []).map { delegate in

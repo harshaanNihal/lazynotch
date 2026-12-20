@@ -94,7 +94,7 @@ final class SessionStore {
         if sessions.count == 1 {
             return sessions.values.first
         }
-        return sortedSessions.first
+        return fleetSessions.first
     }
 
     func latestSession(for provider: AgentProvider) -> SessionData? {

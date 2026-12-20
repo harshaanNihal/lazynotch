@@ -35,8 +35,7 @@ struct EarModelFeed: View {
 
     var body: some View {
         // A T3 Code delegate belongs to its chat, so the ears leave it out unless it needs the user.
-        let grouped = sessionStore.groupedT3DelegateIds
-        let sessions = sessionStore.sortedSessions.filter { !grouped.contains($0.id) }
+        let sessions = sessionStore.fleetSessions
         let model = EarModel.current(
             sessions: sessions, store: sessionStore, readout: earReadouts.current,
             left: left, right: right, isExpanded: isExpanded

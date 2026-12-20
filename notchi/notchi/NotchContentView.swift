@@ -820,7 +820,7 @@ struct NotchContentView: View {
         }
         let store = NotchiStateMachine.shared.sessionStore
         return EarModel.current(
-            sessions: store.sortedSessions, store: store, readout: EarReadoutController.shared.current,
+            sessions: store.fleetSessions, store: store, readout: EarReadoutController.shared.current,
             left: slot(AppSettings.notchLeftContentKey, .latest), right: slot(AppSettings.notchRightContentKey, .ring),
             isExpanded: NotchPanelManager.shared.isExpanded
         )
