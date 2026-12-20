@@ -7,6 +7,8 @@ final class DevinCloudServiceTests: XCTestCase {
     private var delivered: [AgentObservation] = []
     private var savedTokens: [String?] = []
     private var keychainAcceptsChanges = true
+    private var spendChangeCount = 0
+    private var spendStore = DevinCloudSpendStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("unused.json"))
 
     override func setUp() async throws {
         try await super.setUp()
@@ -15,6 +17,11 @@ final class DevinCloudServiceTests: XCTestCase {
         delivered = []
         savedTokens = []
         keychainAcceptsChanges = true
+        spendChangeCount = 0
+        // Keep the real spend history, and the real cost store, out of tests.
+        let spendURL = FileManager.default.temporaryDirectory.appendingPathComponent("DevinCloudServiceSpend-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: spendURL) }
+        spendStore = DevinCloudSpendStore(url: spendURL)
     }
 
     override func tearDown() async throws {
@@ -300,6 +307,57 @@ final class DevinCloudServiceTests: XCTestCase {
         XCTAssertNotNil(shownSession("a"))
     }
 
+    // MARK: - Spend
+
+    func testSpendCaughtUpOnAfterTimeAwayIsShownAtOnce() {
+        makeService().recordSpend(of: [], isCatchUp: true, now: Date())
+
+        XCTAssertEqual(spendChangeCount, 1)
+    }
+
+    func testRoutineSpendIsLeftForTheCostStoresOwnTimer() {
+        makeService().recordSpend(of: [], isCatchUp: false, now: Date())
+
+        XCTAssertEqual(spendChangeCount, 0)
+    }
+
+    func testFirstSessionListReachesBackAMonthAsACatchUp() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let list = DevinCloudService.sessionList(at: now, lastListedAt: nil)
+
+        XCTAssertEqual(list.start, now.addingTimeInterval(-30 * 86_400))
+        XCTAssertTrue(list.isCatchUp)
+    }
+
+    func testSessionListSoonAfterTheLastReachesBackADayAndIsRoutine() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let list = DevinCloudService.sessionList(at: now, lastListedAt: now.addingTimeInterval(-600))
+
+        XCTAssertEqual(list.start, now.addingTimeInterval(-600 - 86_400))
+        XCTAssertFalse(list.isCatchUp)
+    }
+
+    func testSessionListAfterTwoMonthsAwayReachesBackNoFurtherThanAMonth() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let list = DevinCloudService.sessionList(at: now, lastListedAt: now.addingTimeInterval(-60 * 86_400))
+
+        XCTAssertEqual(list.start, now.addingTimeInterval(-30 * 86_400))
+        XCTAssertTrue(list.isCatchUp)
+    }
+
+    func testDisconnectRemovesTheRecordedSpend() throws {
+        let service = makeService()
+        var session = makeSession("a", detail: "working")
+        session.onDemandUsage = 2.5
+        session.createdAt = Int(Date().timeIntervalSince1970)
+        service.recordSpend(of: [session], isCatchUp: true, now: Date())
+        XCTAssertFalse(spendStore.buckets.isEmpty, "precondition: spend recorded")
+
+        try service.disconnect()
+
+        XCTAssertTrue(spendStore.buckets.isEmpty)
+    }
+
     // MARK: - Poll pace
 
     func testPollsEveryTenSecondsWhileASessionIsWorking() {
@@ -359,7 +417,9 @@ final class DevinCloudServiceTests: XCTestCase {
             handleEvent: { [weak self] observation in
                 self?.delivered.append(observation)
                 SessionStore.shared.apply(observation, startsPending: false, runEffects: false)
-            }
+            },
+            spendStore: spendStore,
+            onSpendChanged: { [weak self] in self?.spendChangeCount += 1 }
         )
     }
 

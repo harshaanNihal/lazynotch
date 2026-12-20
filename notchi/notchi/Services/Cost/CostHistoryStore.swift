@@ -9,7 +9,7 @@ final class CostHistoryStore {
     nonisolated deinit {}
 
     static let defaultScanWindowDays = 366
-    static let defaultReportWindowDays = 30
+    nonisolated static let defaultReportWindowDays = 30
 
     private(set) var report: DailyCostReport?
     private(set) var buckets: DayModelBuckets = [:]
@@ -61,7 +61,8 @@ final class CostHistoryStore {
                      projectsRoots: [URL],
                      cacheURL: URL,
                      ledgerURL: URL? = nil,
-                     legacyLedgerURL: URL? = nil) {
+                     legacyLedgerURL: URL? = nil,
+                     additionalBuckets: (@Sendable () -> DayModelBuckets)? = nil) {
         let scan = Self.makeScan(provider: provider, projectsRoots: projectsRoots,
                                  pricing: pricing, windowDays: windowDays, calendar: calendar)
         // Only this store uses its cache file, so after the first load it keeps the latest cache in memory,
@@ -84,7 +85,9 @@ final class CostHistoryStore {
                 let updated = scanned
                 let isSaved = updated == saved || CostUsageCacheStore.save(updated, to: cacheURL)
                 caches.withLock { $0 = (updated, isSaved ? updated : saved) }
-                return updated.buckets
+                // Spend no log on this Mac records, such as Devin's cloud sessions; added after the cache, which holds only the scan.
+                guard let additional = additionalBuckets?(), !additional.isEmpty else { return updated.buckets }
+                return DailyCostReport.merged([updated.buckets, additional])
             }.value
         }
     }
@@ -260,13 +263,14 @@ extension CostHistoryStore {
     static let sharedDevin = makeStore(
         provider: .devin, pricing: pricingCatalog(for: .devin),
         projectsRoots: [homeURL(".local/share/devin/cli")],
-        cacheFile: "devin.json")
+        cacheFile: "devin.json",
+        additionalBuckets: { DevinCloudSpendStore.shared.buckets })
 
     private static func homeURL(_ sub: String) -> URL {
         URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(sub, isDirectory: true)
     }
 
-    private static func cacheURL(_ file: String) -> URL {
+    nonisolated static func cacheURL(_ file: String) -> URL {
         if let cachesDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
             return cachesDir.appendingPathComponent("CostUsage/\(file)")
         }
@@ -279,7 +283,8 @@ extension CostHistoryStore {
 
     private static func makeStore(provider: AgentProvider, pricing: PricingCatalog,
                                   pricingClock: PricingRefreshClock = PricingRefreshClock(),
-                                  projectsRoots: [URL], cacheFile: String) -> CostHistoryStore {
+                                  projectsRoots: [URL], cacheFile: String,
+                                  additionalBuckets: (@Sendable () -> DayModelBuckets)? = nil) -> CostHistoryStore {
         // Capture mode reads no transcripts and keeps no cache or ledger: a sample history, smaller for a second Claude account.
         if CaptureMode.isOn {
             let scale = cacheFile == "claude.json" || provider != .claude ? 1.0 : 0.45
@@ -292,7 +297,8 @@ extension CostHistoryStore {
             provider: provider, pricing: pricing, pricingClock: pricingClock,
             projectsRoots: projectsRoots, cacheURL: resolvedCacheURL,
             ledgerURL: CostLedger.ledgerURL(forCacheFile: cacheFile),
-            legacyLedgerURL: CostLedger.legacyLedgerURL(forCacheURL: resolvedCacheURL))
+            legacyLedgerURL: CostLedger.legacyLedgerURL(forCacheURL: resolvedCacheURL),
+            additionalBuckets: additionalBuckets)
     }
 }
 
