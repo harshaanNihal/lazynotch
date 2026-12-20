@@ -26,7 +26,7 @@ final class ThemePaletteSeedsTests: XCTestCase {
         assertSame(.dark(
             ground: hex(29, 31, 33), well: hex(35, 44, 43), inkPrimary: hex(255, 246, 230), inkSecondary: hex(170, 158, 138),
             inkDim: hex(122, 116, 103), inkDimText: hex(151, 145, 132), slateDeep: hex(69, 66, 59),
-            alive: hex(212, 175, 55), fault: hex(255, 92, 138)), ThemePack.neoMirai.palette, "neo-mirai")
+            alive: hex(204, 204, 56), fault: hex(255, 92, 138)), ThemePack.neoMirai.palette, "neo-mirai")
     }
 
     func testLightSeedRebuildsLinen() {
