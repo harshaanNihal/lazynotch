@@ -62,8 +62,9 @@ final class KeepAwake {
 
     private func evaluate(now: Date = Date()) {
         let enabled = UserDefaults.standard.bool(forKey: AppSettings.keepAwakeWhileAgentsWorkKey)
+        // A session working on Devin's servers needs nothing from this Mac.
         let anyWorking = SessionStore.shared.sortedSessions.contains { session in
-            Self.isSessionWorking(
+            session.devinCloudSession == nil && Self.isSessionWorking(
                 isProcessing: session.isProcessing,
                 task: session.task,
                 lastActivity: session.lastActivity,

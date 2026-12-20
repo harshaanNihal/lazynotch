@@ -353,11 +353,24 @@ final class SessionStore {
     func shortLabel(for session: SessionData) -> String {
         // A T3 Code delegate goes by the title its chat gave it.
         if let title = t3DelegateTitle(of: session) { return title }
-        let name = session.claudeSessionName ?? session.projectName
+        let name = Self.baseName(of: session)
         let isShared = sessions.values.contains { other in
-            other !== session && (other.claudeSessionName ?? other.projectName) == name
+            other !== session && Self.baseName(of: other) == name
         }
         return isShared ? "\(name) #\(displaySessionNumber(for: session))" : name
+    }
+
+    /// A Devin cloud session goes by its Devin title; others by their session name, else their folder.
+    private static func baseName(of session: SessionData) -> String {
+        if let cloud = session.devinCloudSession { return cloud.title ?? DevinCloudSessionInfo.providerName }
+        return session.claudeSessionName ?? session.projectName
+    }
+
+    /// Devin renames a cloud session and opens pull requests without its activity changing.
+    func updateDevinCloudSession(_ info: DevinCloudSessionInfo, for sessionKey: ProviderSessionKey) {
+        guard let session = sessions[sessionKey], session.devinCloudSession != nil, session.devinCloudSession != info else { return }
+        updateLifecycle(of: session) { $0.runtime.devinCloud = info }
+        recomputeDisplaySessionNumbers()
     }
 
     func displayTitle(for session: SessionData) -> String {
@@ -455,6 +468,8 @@ final class SessionStore {
     }
 
     private func refreshGitBranch(for session: SessionData, sessionKey: ProviderSessionKey, cwd: String) {
+        // A Devin cloud session has no folder on this Mac; Devin reports its pull request.
+        guard !cwd.isEmpty else { return }
         let resolvePullRequest = dependencies.resolveGitPullRequest
         refreshLatest(.gitBranch, session: session, sessionKey: sessionKey) {
             GitBranchReader.branch(forRepositoryAt: cwd)
@@ -784,7 +799,7 @@ final class SessionStore {
 
     private func recomputeDisplaySessionNumbers() {
         let groupedSessions = Dictionary(grouping: sessions.values) { session in
-            session.claudeSessionName.map { "name:\($0)" } ?? "project:\(session.projectName)"
+            "name:" + Self.baseName(of: session)
         }
         var displayNumbers: [String: Int] = [:]
 

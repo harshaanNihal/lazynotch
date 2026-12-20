@@ -42,6 +42,14 @@ enum SessionReducer {
         case .helperClaimedTools(let toolUseIds):
             if let helper = observation.helper { next.moveToolCalls(toolUseIds, toHelper: helper.id) }
 
+        case .stillWorking:
+            if next.task == .sleeping { next.updateTask(next.isProcessing ? .working : .idle, now: now) }
+            rearm = true
+
+        case .conversationRead(let prompt, let replies):
+            // Read after the poll that delivered the change, so it never revives a session that went idle.
+            next.showConversation(prompt: prompt, replies: replies, now: now)
+
         case .transcriptSynced(let sync):
             next.recordAssistantMessagesIfAny(sync.messages, now: now)
             // A reply read from the transcript keeps the session awake, tools or not.

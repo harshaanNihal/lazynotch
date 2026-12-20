@@ -120,6 +120,8 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
     var herdrPaneId: String? { lifecycle.runtime.herdrPaneId }
     var t3ThreadId: String? { lifecycle.runtime.t3ThreadId }
+    /// Set for a session on Devin's servers, which has no local process or folder.
+    var devinCloudSession: DevinCloudSessionInfo? { lifecycle.runtime.devinCloud }
     /// Terminal environment metadata captured by hooks; kept once known.
     var terminal: [String: String]? { lifecycle.runtime.terminal }
     var codexTranscriptPath: String? { capabilities.threadMetadata ? lifecycle.runtime.transcriptPath : nil }

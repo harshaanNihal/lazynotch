@@ -92,6 +92,8 @@ A session's helpers (subagents) show as rows in that session's feed, not as sess
 
 In T3 Code, a chat's delegates run as Claude sessions of their own. Notchfly shows each delegate as a row in the feed of the chat that started it. A delegate that needs you also gets its own creature. The chat's finish is announced only once it hands back its final result. If Notchfly missed the start of a delegation, it looks the delegate up once in T3 Code's local database `~/.t3/userdata/statev2.sqlite`.
 
+Devin sessions that run on Devin's servers show too, once you paste a Devin API key under Settings › Providers › Devin Cloud. Notchfly then asks Devin's API every 10 seconds while one works, every 30 while they only wait on you, and every minute otherwise. A cloud session's creature carries a "cloud" caption, its feed shows the last prompt and Devin's replies, and its child sessions show as helpers. Clicking it opens the session in Devin's Mac app. Cloud sessions are not saved across relaunches; the next poll brings back the live ones.
+
 Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link, which Settings, then **Providers**, shows when the folder `~/.gemini/antigravity-cli` exists. Turning the link on copies `settings.json` to a backup, changes the `statusLine` command in `~/.gemini/antigravity-cli/settings.json`, and writes a relay script to `~/.notchdeck/`. Turning it off restores the old value.
 
 ## How it works
@@ -151,6 +153,7 @@ The same setting lets Claude Code call Notchfly's tools: `notify`, `add_task`, `
 | Codex login from `~/.codex/auth.json` | **Codex live quota** on, which is off after a new install | `chatgpt.com` |
 | Model price list | At launch, and again when a session uses a model with no known price | `models.dev`, a GET of one fixed address |
 | Pull request status | **Show Git branch & PR** on, which is the default | GitHub, through your `gh` CLI |
+| Devin API key from the Keychain, and your Devin Cloud sessions' titles, pull requests and messages | Once you connect **Devin Cloud** in Settings › Providers, which is off by default | `api.devin.ai`, every 10 to 60 seconds |
 | URLs you add under Local services | Once you add them | Those URLs |
 
 A new install with no setting changed contacts `models.dev` at launch, asks `gh` about the branch of any session in a Git repository, and can download Spotify artwork while Spotify plays.

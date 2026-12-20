@@ -9,6 +9,7 @@ enum SettingsScreen: Hashable {
     case claudeAccount(id: String)
     case approvals
     case privacy
+    case devinCloud
 }
 
 enum SettingsBackAction: Equatable {

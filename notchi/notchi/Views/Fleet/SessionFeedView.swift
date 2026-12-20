@@ -378,6 +378,8 @@ private struct SessionFeedHeader: View {
 
     /// The headline already names the project; a custom session name that doesn't contain it keeps the project in the kicker.
     private var kickerHead: String {
+        // A cloud session has no folder; the kicker says where it runs instead.
+        if session.devinCloudSession != nil { return DevinCloudSessionInfo.providerName }
         let label = sessionStore.displaySessionLabel(for: session)
         guard !label.localizedCaseInsensitiveContains(session.projectName) else { return session.provider.displayName }
         return [session.provider.displayName, session.projectName].joined(separator: " · ")
@@ -391,6 +393,10 @@ private struct SessionFeedHeader: View {
                     GitPullRequestLabel(pullRequest: pullRequest)
                         .layoutPriority(1)
                 }
+            } else if showGitBranchAndPullRequest, let pullRequest = session.devinCloudSession?.pullRequest {
+                // Without a branch, only a Devin cloud session has one: Devin reports it.
+                GitPullRequestLabel(pullRequest: pullRequest)
+                    .layoutPriority(1)
             }
 
             Spacer()

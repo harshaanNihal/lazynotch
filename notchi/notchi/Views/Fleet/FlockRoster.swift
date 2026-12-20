@@ -55,7 +55,9 @@ struct FlockRoster {
                     mascotSlot: MascotSlot(session.provider),
                     emotion: session.mascotEmotion,
                     compacting: session.task == .compacting,
-                    caption: QuietWatch.shared.words[session.id],
+                    // A Devin cloud session runs on Devin's servers; the caption says so when nothing louder is due.
+                    caption: QuietWatch.shared.words[session.id]
+                        ?? (session.devinCloudSession != nil ? String(localized: "cloud", comment: "Caption under a creature whose agent runs on Devin's servers.") : nil),
                     collision: collisionCaption(for: session.id, in: collisions)?.long,
                     collisionShort: collisionCaption(for: session.id, in: collisions)?.short,
                     helperCount: session.runningHelpers.count + runningDelegates.count,

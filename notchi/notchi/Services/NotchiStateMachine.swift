@@ -149,7 +149,11 @@ final class NotchiStateMachine {
 
         run(result.effects, session: session, observation: observation)
         if isNewSession { resumeFollowingCodexHelpers(of: sessionKey) }
-        if sessionKey.provider == .devin, !ended { noteDevinHelpers(observation) }
+        // A cloud session's helpers come from Devin's API, not the local database.
+        if sessionKey.provider == .devin, !ended, observation.context?.devinCloud == nil,
+           sessionStore.sessions[sessionKey]?.devinCloudSession == nil {
+            noteDevinHelpers(observation)
+        }
 
         if !ended { armSleepTimer(sessionKey) }
     }

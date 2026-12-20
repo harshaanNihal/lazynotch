@@ -15,6 +15,8 @@ struct SessionRuntime: Equatable {
     var terminal: [String: String]?
     /// The T3 Code thread the session runs in; a delegate's starts with `T3ThreadLineageReader.delegatedThreadPrefix`.
     var t3ThreadId: String?
+    /// Set for a session on Devin's servers; its title and pull request come from Devin's API.
+    var devinCloud: DevinCloudSessionInfo?
     /// Raw `CLAUDE_CONFIG_DIR` the session ran with; nil for the default Claude account.
     var claudeConfigDir: String?
     /// The session's Claude config directory on disk; nil when unknown.
@@ -235,6 +237,17 @@ struct SessionLifecycle {
             recentAssistantMessages.removeFirst()
         }
         lastActivity = now
+    }
+
+    /// A cloud session's newest exchange as Devin's API reports it: the prompt and the replies since, replacing what was shown.
+    mutating func showConversation(prompt: String?, replies: [AssistantMessage], now: Date) {
+        let trimmed = prompt?.trimmingCharacters(in: .whitespacesAndNewlines)
+        lastUserPrompt = trimmed.flatMap { $0.isEmpty ? nil : String($0.prefix(SessionData.storedPromptMaxLength)) }
+        let shown = Array(replies.suffix(Self.maxAssistantMessages))
+        if shown.map(\.id) != recentAssistantMessages.map(\.id) {
+            recentAssistantMessages = shown
+            lastActivity = now
+        }
     }
 
     mutating func clearAssistantMessages() {
@@ -461,6 +474,7 @@ struct SessionLifecycle {
         if let paneId = context.herdrPaneId, !paneId.isEmpty { runtime.herdrPaneId = paneId }
         if let terminal = context.terminal, !terminal.isEmpty { runtime.terminal = terminal }
         if let thread = context.t3ThreadId, !thread.isEmpty { runtime.t3ThreadId = thread }
+        if let cloud = context.devinCloud { runtime.devinCloud = cloud }
         if capabilities.accounts {
             runtime.claudeConfigDir = context.claudeConfigDir
             runtime.claudeConfigDirectory = SessionData.claudeConfigDirectory(

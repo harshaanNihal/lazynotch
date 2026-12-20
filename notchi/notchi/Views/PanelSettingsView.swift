@@ -139,6 +139,7 @@ struct PanelSettingsView: View {
         case .localServices: String(localized: "Local services")
         case .approvals: String(localized: "Approval history")
         case .privacy: String(localized: "What Notchfly touches")
+        case .devinCloud: DevinCloudSessionInfo.providerName
         case .claudeAccount(let id): ClaudeAccountStore.shared.accounts.first { $0.id == id }?.name
         }
     }
@@ -150,7 +151,7 @@ struct PanelSettingsView: View {
         case .providers: "Connections"
         case .themes: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
-        case .claudeAccount: "Providers"
+        case .claudeAccount, .devinCloud: "Providers"
         }
     }
 
@@ -178,6 +179,8 @@ struct PanelSettingsView: View {
             ApprovalsSettingsView()
         case .privacy:
             PrivacySettingsView()
+        case .devinCloud:
+            DevinCloudSettingsView()
         }
     }
 
@@ -304,12 +307,51 @@ struct PanelSettingsView: View {
                     reconnectHook(devinHealth)
                 }
             }
+            devinCloudRow
             if AntigravityUsageStore.shared.statusline.isAvailable {
                 antigravityRow
             }
             HookDiagnosticsCopyButton()
         }
         .padding(.vertical, SettingsLayout.pickerInset)
+    }
+
+    /// Cloud sessions come from Devin's API, not hooks, so the row opens its token screen and has no switch.
+    private var devinCloudRow: some View {
+        Button(action: { path.append(.devinCloud) }) {
+            HStack(spacing: 8) {
+                HeartbeatDot(color: AgentProvider.devin.accentColor, size: Self.providerDotSize * panelScale, beat: nil)
+                VStack(alignment: .leading, spacing: 2 * panelScale) {
+                    Text(verbatim: DevinCloudSessionInfo.providerName)
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.primaryText)
+                        .lineLimit(1)
+                    Text("Sessions on Devin's servers, with an API key")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .lineLimit(1)
+                }
+                Spacer()
+                devinCloudBadge
+                Image(systemName: "chevron.right")
+                    .panelIcon(size: 10, weight: .semibold)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .frame(width: Self.providerChevronWidth * panelScale)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+    }
+
+    private var devinCloudBadge: SettingsStatusBadge {
+        switch DevinCloudService.shared.connection {
+        case .connected:
+            SettingsStatusBadge(text: PanelUsageBadgeState.connected.text, color: PanelUsageBadgeState.connected.color)
+        case .disconnected:
+            SettingsStatusBadge(text: PanelUsageBadgeState.setup.text, color: PanelUsageBadgeState.setup.color)
+        case .tokenRejected:
+            SettingsStatusBadge(text: String(localized: "Error"), color: TerminalColors.red)
+        }
     }
 
     /// Opt-in: points the Antigravity CLI's statusline at Notchfly's relay, restoring it when turned off.

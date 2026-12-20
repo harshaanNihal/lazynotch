@@ -85,6 +85,7 @@ struct Uninstaller {
                     ClaudeUsageServices.shared.stopPolling()
                     CodexUsageService.shared.stopPolling()
                     DevinUsageService.shared.stopPolling()
+                    DevinCloudService.shared.stopPolling()
                     ClipboardHistory.shared.stop()
                     CostHistoryStore.shared.stop()
                     CostHistoryStore.sharedCodex.stop()
@@ -221,7 +222,7 @@ struct Uninstaller {
     private func performKeychainCleanup(into report: inout UninstallReport) {
         let service = LegacyCleanup.legacyKeychainService
         var removedAny = false
-        for account in LegacyCleanup.legacyKeychainAccounts {
+        for account in LegacyCleanup.legacyKeychainAccounts + [KeychainManager.devinCloudTokenAccount] {
             if runStep(label: "Delete Keychain item (\(service): \(account))", into: &report, {
                 let ok = try dependencies.deleteKeychainItem(service, account)
                 if !ok {
