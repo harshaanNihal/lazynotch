@@ -3,6 +3,9 @@ import SwiftUI
 struct ThemesSettingsView: View {
     /// What the last pack pick replaced, so it can be undone.
     @State private var undo: ThemeStore.Snapshot?
+    /// The saved theme the last delete removed, so it can be put back. The selection needs no restoring: it is the
+    /// pack plus overrides, so the card is selected again as soon as it returns.
+    @State private var deletedMix: (mix: ThemeMix, index: Int)?
     /// A hovered Customize option, previewed on the selected card and the pinned strip. Never committed.
     @State private var pending: ThemeOverrides?
     /// Whether the gallery has scrolled away, which is when the pinned strip earns its place.
@@ -112,8 +115,8 @@ struct ThemesSettingsView: View {
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(mix.name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityAction(named: Text("Delete theme")) { mixStore.delete(id: mix.id) }
-        .contextMenu { Button("Delete theme", role: .destructive) { mixStore.delete(id: mix.id) } }
+        .accessibilityAction(named: Text("Delete theme")) { deletedMix = mixStore.delete(id: mix.id) }
+        .contextMenu { Button("Delete theme", role: .destructive) { deletedMix = mixStore.delete(id: mix.id) } }
     }
 
     private func gallery(_ store: ThemeStore) -> some View {
@@ -159,6 +162,18 @@ struct ThemesSettingsView: View {
                     PanelTextAction(title: "Undo", role: .quiet, size: .tiny) {
                         store.restore(previous)
                         undo = nil
+                    }
+                }
+            }
+
+            if let deleted = deletedMix {
+                HStack(spacing: 6) {
+                    Text("Theme deleted")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                    PanelTextAction(title: "Undo", role: .quiet, size: .tiny) {
+                        mixStore.restore(deleted.mix, at: deleted.index)
+                        deletedMix = nil
                     }
                 }
             }

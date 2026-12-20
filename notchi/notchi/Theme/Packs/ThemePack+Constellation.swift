@@ -83,18 +83,21 @@ private enum ConstellationField {
 
 private extension ThemeCreature {
     /// A triangle drawn in line: a lit core while working, line only at rest, smaller asleep.
-    /// The one filled shape in the pack is the agent that needs you.
+    /// The one filled shape in the pack is the agent that needs you, and it points down: an upright amber triangle
+    /// beside the host's "!" badge reads as a hazard sign, a pointer reads as "look here".
     static let constellationTriangle = ThemeCreature(id: "constellation-triangle", label: String(localized: "Triangle")) { ctx in
         Canvas { context, _ in
             let s = ctx.size
             let scale: CGFloat = ctx.mood == .asleep ? 0.6 : 1
             let r = 0.46 * s * scale
-            let centre = CGPoint(x: s / 2, y: 0.86 * s - r / 2)
+            let down = ctx.mood == .needsYou
+            // Same baseline for both: an upright triangle's centre sits r/2 above it, an inverted one's r above.
+            let centre = CGPoint(x: s / 2, y: 0.86 * s - (down ? r : r / 2))
             let line = max(1.25, 0.085 * s) * (ctx.outline == nil ? 1 : 1.25)
             func triangle(_ radius: CGFloat) -> Path {
                 var path = Path()
                 for corner in 0..<3 {
-                    let a = (Double(corner) * 120 - 90) * .pi / 180
+                    let a = (Double(corner) * 120 + (down ? 90 : -90)) * .pi / 180
                     let point = CGPoint(x: centre.x + radius * cos(a), y: centre.y + radius * sin(a))
                     if corner == 0 { path.move(to: point) } else { path.addLine(to: point) }
                 }

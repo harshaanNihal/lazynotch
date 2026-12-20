@@ -3,7 +3,7 @@ import SwiftUI
 extension ThemePack {
     static let neoMirai: ThemePack = {
         let bandBlack = Color(red: 0, green: 0, blue: 0)
-        // Brand swatches from theme-decisions.md: Ink #1D1F21, Gold #D4AF37, Sand #F2E6C9, Ivory #FFF6E6. Persimmon #E25A2A
+        // Brand swatches from theme-decisions.md: Ink #1D1F21, Gold #D4AF37 (shifted to #CCCC38 for hue), Sand #F2E6C9, Ivory #FFF6E6. Persimmon #E25A2A
         // is no longer needs-you: the One Amber Rule keeps it amber here too, matching the mascots' baked "!".
         let ground = Color(red: 29.0 / 255.0, green: 31.0 / 255.0, blue: 33.0 / 255.0)
         let well = Color(red: 35.0 / 255.0, green: 44.0 / 255.0, blue: 43.0 / 255.0) // night teal-black surface
@@ -12,7 +12,7 @@ extension ThemePack {
         let inkDim = Color(red: 122.0 / 255.0, green: 116.0 / 255.0, blue: 103.0 / 255.0)
         let slateDeep = Color(red: 69.0 / 255.0, green: 66.0 / 255.0, blue: 59.0 / 255.0)
 
-        let gold = Color(red: 212.0 / 255.0, green: 175.0 / 255.0, blue: 55.0 / 255.0)       // Gold #D4AF37
+        let gold = Color(red: 204.0 / 255.0, green: 204.0 / 255.0, blue: 56.0 / 255.0)       // Citron gold #CCCC38, hue 60.0°: 26° clear of amber (brand gold #D4AF37 was 12°)
         let amber = Color(red: 1.0, green: 0.706, blue: 0.329)                               // #FFB454 reserved amber
         // Rose, >= 30° of hue from amber so an error never reads as needs-you.
         let fault = Color(red: 1.0, green: 92.0 / 255.0, blue: 138.0 / 255.0)                 // #FF5C8A

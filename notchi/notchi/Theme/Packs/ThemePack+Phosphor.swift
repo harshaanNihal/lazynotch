@@ -78,11 +78,16 @@ private extension ThemeCreature {
     }
 }
 
+extension ThemePack {
+    /// How far the raster lines mix from the ground toward the alive colour. Every ink holds 4.5:1 over a line at this level.
+    static let phosphorRasterLevel = 0.10
+}
+
 private extension ThemeEffect {
     /// A tube: raster lines of the alive colour, corners falling off to the band's black, and one slow refresh bar.
     static let phosphorRaster = ThemeEffect(id: "phosphor-raster") { ctx in
         let p = ctx.theme.palette
-        let line = ThemePalette.mix(p.ground, p.aliveFill, 0.07)
+        let line = ThemePalette.mix(p.ground, p.aliveFill, ThemePack.phosphorRasterLevel)
         ZStack(alignment: .top) {
             Canvas { context, size in
                 var lines = Path()
