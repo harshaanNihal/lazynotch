@@ -595,7 +595,7 @@ struct UsageDetailView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             // Fades at both edges: rows scrolled under the pinned tabs, and the last row at the panel's foot, dissolve instead of being sliced flat.
-            .panelScrollFade(scale: panelScale)
+            .panelScrollFade(scale: panelScale, bottomClearance: 16 * panelScale)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onAppear { antigravity?.startPolling() }

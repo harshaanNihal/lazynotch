@@ -50,7 +50,7 @@ struct PlannerTodayView: View {
             }
             // The bottom fade is 16 pt: scrolled to the end, the last rows (and the Anytime kicker) clear it.
             .contentMargins(.bottom, 16 * panelScale, for: .scrollContent)
-            .panelScrollFade(scale: panelScale)
+            .panelScrollFade(scale: panelScale, bottomClearance: 16 * panelScale)
         }
     }
 
