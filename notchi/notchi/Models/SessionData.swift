@@ -119,6 +119,7 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     var codexOrigin: CodexOrigin? { lifecycle.runtime.codexOrigin }
     /// The Herdr pane the agent runs in; kept once known, since only some events carry it.
     var herdrPaneId: String? { lifecycle.runtime.herdrPaneId }
+    var t3ThreadId: String? { lifecycle.runtime.t3ThreadId }
     /// Terminal environment metadata captured by hooks; kept once known.
     var terminal: [String: String]? { lifecycle.runtime.terminal }
     var codexTranscriptPath: String? { capabilities.threadMetadata ? lifecycle.runtime.transcriptPath : nil }
@@ -264,6 +265,8 @@ var unseen: UnseenFinish? { lifecycle.unseen }
         "<system-reminder>",
         "[SYSTEM NOTIFICATION",
         "<agent-message",
+        // T3 Code's wake-up when a delegate finishes.
+        "Delegated task node:",
     ]
 
     /// Claude's wake-up when background work, like a helper, finishes.
@@ -274,6 +277,17 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     nonisolated static func isHarnessInjectedPrompt(_ prompt: String?) -> Bool {
         guard let trimmed = prompt?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
         return harnessInjectedPromptMarkers.contains { trimmed.hasPrefix($0) }
+    }
+
+    // After a Stop that also cancelled delegates, T3 Code puts a note about them ahead of the user's next message.
+    private nonisolated static let t3StopNotePrefix = "Note: Stop on this thread"
+    private nonisolated static let t3StopNoteUserMessageMarker = "\n\nUser message:\n"
+
+    /// The user's own message from a prompt T3 Code prefixed with its stop note; other prompts unchanged.
+    nonisolated static func strippingT3StopNote(_ prompt: String) -> String {
+        guard prompt.hasPrefix(t3StopNotePrefix),
+              let marker = prompt.range(of: t3StopNoteUserMessageMarker) else { return prompt }
+        return String(prompt[marker.upperBound...])
     }
 
     // Claude Code wraps pasted text in <pasted_content id="…"> tags before it reaches the transcript.

@@ -45,7 +45,7 @@ nonisolated enum ClaudeLastPromptReader {
         }
 
         guard let rawPrompt else { return nil }
-        let stripped = SessionData.strippingPastedContentTags(rawPrompt)
+        let stripped = SessionData.strippingPastedContentTags(SessionData.strippingT3StopNote(rawPrompt))
         let trimmed = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
               !trimmed.hasPrefix("<"),

@@ -34,6 +34,8 @@ func hookObservation(
     agentId: String? = nil,
     agentType: String? = nil,
     spawnedAgentId: String? = nil,
+    t3ThreadId: String? = nil,
+    t3DelegatedThreadId: String? = nil,
     interactionRequestId: String? = nil
 ) -> AgentObservation {
     let envelope = AgentHookEnvelope(
@@ -60,7 +62,9 @@ func hookObservation(
         lastAssistantMessage: lastAssistantMessage,
         agentId: agentId,
         agentType: agentType,
-        spawnedAgentId: spawnedAgentId
+        spawnedAgentId: spawnedAgentId,
+        t3ThreadId: t3ThreadId,
+        t3DelegatedThreadId: t3DelegatedThreadId
     )
     let adapter = provider.integration
     let observation = adapter.normalize(envelope) ?? fallbackObservation(

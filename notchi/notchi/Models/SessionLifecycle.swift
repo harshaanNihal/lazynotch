@@ -13,6 +13,8 @@ struct SessionRuntime: Equatable {
     var codexOrigin: CodexOrigin?
     var herdrPaneId: String?
     var terminal: [String: String]?
+    /// The T3 Code thread the session runs in; a delegate's starts with `T3ThreadLineageReader.delegatedThreadPrefix`.
+    var t3ThreadId: String?
     /// Raw `CLAUDE_CONFIG_DIR` the session ran with; nil for the default Claude account.
     var claudeConfigDir: String?
     /// The session's Claude config directory on disk; nil when unknown.
@@ -458,6 +460,7 @@ struct SessionLifecycle {
         if let origin = context.codexOrigin { runtime.codexOrigin = origin }
         if let paneId = context.herdrPaneId, !paneId.isEmpty { runtime.herdrPaneId = paneId }
         if let terminal = context.terminal, !terminal.isEmpty { runtime.terminal = terminal }
+        if let thread = context.t3ThreadId, !thread.isEmpty { runtime.t3ThreadId = thread }
         if capabilities.accounts {
             runtime.claudeConfigDir = context.claudeConfigDir
             runtime.claudeConfigDirectory = SessionData.claudeConfigDirectory(

@@ -31,7 +31,8 @@ enum SessionReducer {
         _ observation: AgentObservation,
         capabilities: ProviderCapabilities,
         now: Date,
-        terminalFocused: Bool = false
+        terminalFocused: Bool = false,
+        finishIsFinal: Bool = true
     ) -> (SessionLifecycle, [SessionEffect]) {
         var next = state
         var effects: [SessionEffect] = []
@@ -129,7 +130,7 @@ enum SessionReducer {
 
         case .sessionStarted, .promptSubmitted, .toolStarted, .toolFinished, .permissionRequested,
              .compacting, .turnEnded, .helperStarted, .helperStopped:
-            activity(&next, &effects, &rearm, observation: observation, previous: state, capabilities: capabilities, now: now, terminalFocused: terminalFocused)
+            activity(&next, &effects, &rearm, observation: observation, previous: state, capabilities: capabilities, now: now, terminalFocused: terminalFocused, finishIsFinal: finishIsFinal)
         }
 
         if rearm { effects.append(.armSleepTimer) }
@@ -168,6 +169,7 @@ enum SessionReducer {
         next.runtime.codexOrigin = record.codexOrigin
         next.runtime.herdrPaneId = record.herdrPaneId
         next.runtime.terminal = record.terminal
+        next.runtime.t3ThreadId = record.t3ThreadId
         next.runtime.transcriptPath = record.transcriptPath
         if capabilities.accounts {
             next.runtime.claudeConfigDir = record.claudeConfigDir
@@ -206,7 +208,8 @@ enum SessionReducer {
         previous: SessionLifecycle,
         capabilities: ProviderCapabilities,
         now: Date,
-        terminalFocused: Bool
+        terminalFocused: Bool,
+        finishIsFinal: Bool
     ) {
         let provider = observation.sessionKey.provider
         let context = observation.context
@@ -424,12 +427,15 @@ enum SessionReducer {
                     lastReplyAt: next.recentAssistantMessages.last?.timestamp,
                     since: next.promptSubmitTime ?? .distantPast
                 )
-                // Unseen unless it isn't interactive, or its terminal is in front: the user watched it finish.
-                next.unseen = next.isInteractive && !terminalFocused ? (failed ? .failed : .finished) : nil
-                effects.append(.attention(.finished(
-                    failed: failed,
-                    wasBusy: previousTask == .working || previousTask == .compacting
-                )))
+                // Unseen unless it isn't interactive, or its terminal is in front: the user watched it finish. A T3 Code
+                // delegate reporting back, or a chat stopping to wait on its delegates, hands the user nothing yet.
+                next.unseen = finishIsFinal && next.isInteractive && !terminalFocused ? (failed ? .failed : .finished) : nil
+                if finishIsFinal {
+                    effects.append(.attention(.finished(
+                        failed: failed,
+                        wasBusy: previousTask == .working || previousTask == .compacting
+                    )))
+                }
             }
             if fromHook {
                 effects.append(.stopWatchingTranscript)

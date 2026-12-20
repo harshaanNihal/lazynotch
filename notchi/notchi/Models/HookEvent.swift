@@ -94,6 +94,10 @@ struct AgentHookEnvelope: Decodable, Sendable {
     let spawnedAgentId: String?
     /// Helpers still running when the parent stopped; nil when the provider doesn't report them.
     let runningSubagents: [RunningSubagent]?
+    /// The T3 Code thread the session runs in; nil outside T3 Code.
+    let t3ThreadId: String?
+    /// The thread of the delegate a parent's T3 Code delegate call started, read from that call's result.
+    let t3DelegatedThreadId: String?
 
     enum CodingKeys: String, CodingKey {
         case provider
@@ -119,6 +123,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case agentType = "agent_type"
         case spawnedAgentId = "spawned_agent_id"
         case runningSubagents = "running_subagents"
+        case t3ThreadId = "t3_thread_id"
+        case t3DelegatedThreadId = "t3_delegated_thread_id"
     }
 
     nonisolated init(
@@ -146,7 +152,9 @@ struct AgentHookEnvelope: Decodable, Sendable {
         agentId: String? = nil,
         agentType: String? = nil,
         spawnedAgentId: String? = nil,
-        runningSubagents: [RunningSubagent]? = nil
+        runningSubagents: [RunningSubagent]? = nil,
+        t3ThreadId: String? = nil,
+        t3DelegatedThreadId: String? = nil
     ) {
         self.provider = provider
         self.sessionId = sessionId
@@ -173,6 +181,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         self.agentType = agentType
         self.spawnedAgentId = spawnedAgentId
         self.runningSubagents = runningSubagents
+        self.t3ThreadId = t3ThreadId
+        self.t3DelegatedThreadId = t3DelegatedThreadId
     }
 
     nonisolated init(from decoder: Decoder) throws {
@@ -203,6 +213,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         agentType = (try? container.decodeIfPresent(String.self, forKey: .agentType)) ?? nil
         spawnedAgentId = (try? container.decodeIfPresent(String.self, forKey: .spawnedAgentId)) ?? nil
         runningSubagents = (try? container.decodeIfPresent([RunningSubagent].self, forKey: .runningSubagents)) ?? nil
+        t3ThreadId = (try? container.decodeIfPresent(String.self, forKey: .t3ThreadId)) ?? nil
+        t3DelegatedThreadId = (try? container.decodeIfPresent(String.self, forKey: .t3DelegatedThreadId)) ?? nil
     }
 }
 

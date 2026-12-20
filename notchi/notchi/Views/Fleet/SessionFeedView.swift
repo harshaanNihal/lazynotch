@@ -62,12 +62,13 @@ struct SessionFeedView: View {
     }
 
     private var unifiedActivityItems: [ActivityItem] {
-        Self.activityItems(for: session)
+        Self.activityItems(for: session, delegates: sessionStore.t3DelegateHelpers(of: session))
     }
 
-    /// The feed in time order. A helper's row replaces the parent's Agent call that started it.
-    static func activityItems(for session: SessionData) -> [ActivityItem] {
-        let helpers = session.feedHelpers
+    /// The feed in time order. A helper's row replaces the parent's Agent call that started it; T3 Code
+    /// delegates, which are sessions of their own, join as helper rows too.
+    static func activityItems(for session: SessionData, delegates: [Subagent] = []) -> [ActivityItem] {
+        let helpers = session.feedHelpers + delegates
         let spawnCalls = Set(helpers.compactMap(\.spawnToolUseId))
         let toolItems = session.recentEvents
             .filter { event in event.toolUseId.map { !spawnCalls.contains($0) } ?? true }
@@ -76,6 +77,12 @@ struct SessionFeedView: View {
         let answerItems = session.recentAnswers.map { ActivityItem.answer($0) }
         let helperItems = helpers.map { ActivityItem.helper($0) }
         return (toolItems + messageItems + answerItems + helperItems).sorted { $0.timestamp < $1.timestamp }
+    }
+
+    /// A T3 Code delegate's row opens its own feed; a helper's row has none to open.
+    private func openDelegate(_ id: String) -> (() -> Void)? {
+        guard sessionStore.sessions.values.contains(where: { $0.id == id }) else { return nil }
+        return { _ = sessionStore.selectSession(matchingStableId: id) }
     }
 
     var body: some View {
@@ -122,7 +129,7 @@ struct SessionFeedView: View {
                                         .modifier(MatchedLanding(id: answer.id, namespace: answerNamespace))
                                         .id(item.id)
                                 case .helper(let helper):
-                                    HelperRowView(helper: helper)
+                                    HelperRowView(helper: helper, onOpen: openDelegate(helper.id))
                                         .id(item.id)
                                 }
                             }

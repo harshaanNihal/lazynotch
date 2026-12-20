@@ -90,6 +90,8 @@ Pick one of 17 themes (including 5 dark and light twin pairs) in Settings, then 
 
 A session's helpers (subagents) show as rows in that session's feed, not as sessions of their own. Claude Code reports them through its hooks. For Codex, Notchfly follows each helper's own session file in the same `~/.codex/sessions` folder. For Devin, while a helper call is in flight, it reads Devin's local database `~/.local/share/devin/cli/sessions.db` about once a second, which it also reads for Devin's usage and cost.
 
+In T3 Code, a chat's delegates run as Claude sessions of their own. Notchfly shows each delegate as a row in the feed of the chat that started it. A delegate that needs you also gets its own creature. The chat's finish is announced only once it hands back its final result. If Notchfly missed the start of a delegation, it looks the delegate up once in T3 Code's local database `~/.t3/userdata/statev2.sqlite`.
+
 Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link, which Settings, then **Providers**, shows when the folder `~/.gemini/antigravity-cli` exists. Turning the link on copies `settings.json` to a backup, changes the `statusLine` command in `~/.gemini/antigravity-cli/settings.json`, and writes a relay script to `~/.notchdeck/`. Turning it off restores the old value.
 
 ## How it works

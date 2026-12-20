@@ -4,6 +4,8 @@ import SwiftUI
 /// now, and how long it has run. Clicking it shows the helper's own tool calls under it.
 struct HelperRowView: View {
     let helper: Subagent
+    /// Set for a T3 Code delegate: clicking opens its own feed instead of listing its calls here.
+    var onOpen: (() -> Void)? = nil
     @Environment(\.panelScale) private var panelScale
     @State private var isExpanded = false
 
@@ -12,14 +14,14 @@ struct HelperRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                isExpanded.toggle()
+                if let onOpen { onOpen() } else { isExpanded.toggle() }
             } label: {
                 row
             }
             .buttonStyle(.plain)
-            .disabled(helper.events.isEmpty)
+            .disabled(onOpen == nil && helper.events.isEmpty)
             .accessibilityElement(children: .combine)
-            .accessibilityHint(helper.events.isEmpty ? "" : String(localized: "Shows this helper's tool calls"))
+            .accessibilityHint(accessibilityHint)
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 0) {
@@ -31,6 +33,11 @@ struct HelperRowView: View {
             }
         }
         .padding(.vertical, 4 * panelScale)
+    }
+
+    private var accessibilityHint: String {
+        if onOpen != nil { return String(localized: "Opens this delegate's activity") }
+        return helper.events.isEmpty ? "" : String(localized: "Shows this helper's tool calls")
     }
 
     private var row: some View {
@@ -59,7 +66,7 @@ struct HelperRowView: View {
 
             HelperStatusLabel(helper: helper)
 
-            if !helper.events.isEmpty {
+            if onOpen != nil || !helper.events.isEmpty {
                 Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                     .panelFont(size: 9, weight: .semibold)
                     .foregroundColor(TerminalColors.dimmedText)

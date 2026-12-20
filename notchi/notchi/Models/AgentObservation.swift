@@ -90,6 +90,8 @@ struct ObservedContext {
     var herdrPaneId: String?
     var terminal: [String: String]?
     var permissionMode: String?
+    /// The T3 Code thread the session runs in; nil outside T3 Code.
+    var t3ThreadId: String?
 }
 
 struct ToolCall {
@@ -98,6 +100,8 @@ struct ToolCall {
     var input: [String: AnyCodable]?
     /// The helper a parent's Agent call started, read from that call's result.
     var spawnedAgentId: String?
+    /// The T3 Code delegate thread a parent's delegate call started, read from that call's result.
+    var t3DelegatedThreadId: String?
 }
 
 struct TranscriptSync {
@@ -157,7 +161,7 @@ extension AgentObservation {
     ) -> AgentObservation {
         let sessionKey = ProviderSessionKey(provider: envelope.provider, rawSessionId: envelope.sessionId)
         let helperId = [helperAgentId, envelope.toolUseId].lazy.compactMap { $0 }.first { !$0.isEmpty }
-        let call = ToolCall(id: envelope.toolUseId, name: tool, input: envelope.toolInput, spawnedAgentId: envelope.spawnedAgentId)
+        let call = ToolCall(id: envelope.toolUseId, name: tool, input: envelope.toolInput, spawnedAgentId: envelope.spawnedAgentId, t3DelegatedThreadId: envelope.t3DelegatedThreadId)
         // Helper events carry the parent's session id, marked with agent_id. Other events with one
         // (Stop, a prompt, SessionStart) keep their normal meaning.
         let helper: HelperRef? = switch event {
