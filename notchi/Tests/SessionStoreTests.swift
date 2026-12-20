@@ -1,4 +1,5 @@
 import XCTest
+import os
 @testable import notchi
 
 @MainActor
@@ -7,6 +8,7 @@ final class SessionStoreTests: XCTestCase {
         try await super.setUp()
         // Keep session tests away from the real Claude config folders.
         SessionStore.shared.setClaudeAccountObserverForTesting { _, _ in }
+        SessionStore.shared.setClaudeSessionNameBySessionIdResolverForTesting { _, _ in nil }
         // Keep the real last-used mascot preference out of tests.
         SessionStore.shared.setLastUsedProviderRecorderForTesting { _ in }
     }
@@ -555,6 +557,41 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertTrue(named)
         XCTAssertEqual(store.displaySessionLabel(for: session), "tally-domain-audit")
         XCTAssertEqual(store.displayTitle(for: session), "tally-domain-audit · check the audit")
+    }
+
+    // A session already running when Notchfly launches reports its process id only on its next prompt.
+    func testClaudeSessionNameIsFoundBySessionIdBeforeTheProcessIdIsKnown() async {
+        let store = SessionStore.shared
+        let sessionId = "claude-running-\(UUID().uuidString)"
+        store.setClaudeSessionNameBySessionIdResolverForTesting { id, _ in
+            id == sessionId ? "billing-fix" : nil
+        }
+
+        let session = store.process(makeEvent(
+            sessionId: sessionId,
+            event: .preToolUse
+        ))
+
+        let named = await waitUntil(timeout: 1) { session.claudeSessionName != nil }
+        XCTAssertTrue(named)
+        XCTAssertEqual(store.displaySessionLabel(for: session), "billing-fix")
+    }
+
+    func testSessionIdLookupRunsOnceForASession() async {
+        let store = SessionStore.shared
+        let lookups = OSAllocatedUnfairLock(initialState: 0)
+        store.setClaudeSessionNameBySessionIdResolverForTesting { _, _ in
+            lookups.withLock { $0 += 1 }
+            return nil
+        }
+        let sessionId = "claude-unnamed-\(UUID().uuidString)"
+
+        _ = store.process(makeEvent(sessionId: sessionId, event: .preToolUse))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .postToolUse))
+        _ = await waitUntil(timeout: 1) { lookups.withLock { $0 } >= 1 }
+        _ = await waitUntil(timeout: 0.3) { lookups.withLock { $0 } > 1 }
+
+        XCTAssertEqual(lookups.withLock { $0 }, 1)
     }
 
     func testClaudeSessionNameIsReadFromTheSessionsOwnAccountDirectory() async {
