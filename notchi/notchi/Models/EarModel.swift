@@ -272,6 +272,12 @@ struct EarRingModel: Equatable {
             isUsageEnabled: true,
             usage: ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
         )
+        // The session window is pinned at 100% while on extra usage, so the extra usage budget is the reading that still moves.
+        if let extraPercent = extraUsagePercent(
+            behind: window, claudeServices: claudeServices.enabledServices(replacingDefaultWith: claude)
+        ) {
+            return make(left: left, right: right, window: nil, fallback: .percentage(extraPercent), providerIsStale: false, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, showsEars: showsEars, override: debug)
+        }
         let stale: Bool = switch provider {
         case .claude: ringClaude.isUsageStale
         case .codex: codex.isUsageStale
@@ -288,6 +294,16 @@ struct EarRingModel: Equatable {
             minutesLeftProjected = UsagePaceStore.shared.minutesLeft(key: key, now: now, resetsAt: resetDate).map { Int($0.rounded()) }
         }
         return make(left: left, right: right, window: window, fallback: fallback, providerIsStale: stale, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, showsEars: showsEars, override: debug, minutesLeftProjected: minutesLeftProjected, minutesToReset: minutesToReset)
+    }
+
+    /// The extra usage budget used, when `window` is a Claude session window whose account is on extra usage.
+    @MainActor
+    static func extraUsagePercent(behind window: UsageWindow?, claudeServices: [ClaudeUsageService]) -> Int? {
+        guard let window, window.source == .claude, !window.isWeekly,
+              let service = claudeServices.first(where: { $0.windows.contains(window) }),
+              service.isUsingExtraUsage,
+              let display = UsageMetrics.extraUsageDisplay(service.currentExtraUsage) else { return nil }
+        return display.percentUsed
     }
 
     /// The pace series a ring window is recorded under. Only session windows are recorded (`UsagePaceStore`), so a weekly one has none.

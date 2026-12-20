@@ -8,6 +8,12 @@ private enum VisibleScreenHeight {
     static let lgSDQHD: CGFloat = 2855
 }
 
+private enum RingExtraUsageFixture {
+    // $3,309.96 of a $4,000 limit, in cents.
+    static let extraUsage = ExtraUsage(isEnabled: true, monthlyLimit: 400_000, usedCredits: 330_996, utilization: 82.749)
+    static let extraUsagePercent = 83
+}
+
 final class NotchContentViewTests: XCTestCase {
     func testSameNonNothingContentsConflict() {
         XCTAssertTrue(NotchSlotContent.conflict(.ring, .ring))
@@ -528,4 +534,45 @@ final class NotchContentViewTests: XCTestCase {
 
 
 
+
+    @MainActor
+    private func claudeOnExtraUsage(isUsingExtraUsage: Bool, extraUsage: ExtraUsage? = RingExtraUsageFixture.extraUsage) -> ClaudeUsageService {
+        let claude = ClaudeUsageService()
+        claude.currentUsage = QuotaPeriod(utilization: 100, resetDate: nil)
+        claude.currentExtraUsage = extraUsage
+        claude.isUsingExtraUsage = isUsingExtraUsage
+        return claude
+    }
+
+    @MainActor
+    func testRingShowsExtraUsagePercentWhileClaudeIsUsingExtraUsage() {
+        let claude = claudeOnExtraUsage(isUsingExtraUsage: true)
+
+        XCTAssertEqual(
+            EarRingModel.extraUsagePercent(behind: claude.windows.first, claudeServices: [claude]),
+            RingExtraUsageFixture.extraUsagePercent
+        )
+    }
+
+    @MainActor
+    func testRingKeepsSessionPercentWhenClaudeIsNotUsingExtraUsage() {
+        let claude = claudeOnExtraUsage(isUsingExtraUsage: false)
+
+        XCTAssertNil(EarRingModel.extraUsagePercent(behind: claude.windows.first, claudeServices: [claude]))
+    }
+
+    @MainActor
+    func testRingKeepsSessionPercentWhenExtraUsageAmountsAreUnknown() {
+        let claude = claudeOnExtraUsage(isUsingExtraUsage: true, extraUsage: nil)
+
+        XCTAssertNil(EarRingModel.extraUsagePercent(behind: claude.windows.first, claudeServices: [claude]))
+    }
+
+    @MainActor
+    func testRingIgnoresClaudeExtraUsageForAWindowFromAnotherProvider() {
+        let claude = claudeOnExtraUsage(isUsingExtraUsage: true)
+        let codexWindow = UsageWindow(source: .codex, title: "Session", isWeekly: false, period: QuotaPeriod(utilization: 6, resetDate: nil), isStale: false)
+
+        XCTAssertNil(EarRingModel.extraUsagePercent(behind: codexWindow, claudeServices: [claude]))
+    }
 }
