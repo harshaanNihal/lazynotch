@@ -121,6 +121,26 @@
         }
       }
     },
+    "NSDocumentsFolderUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly shows recent screenshots in Screens when your screenshot folder is in Documents, and reads the git branch of agent projects kept there. It opens no other files."
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly shows recent screenshots in Screens when your screenshot folder is in Downloads, and reads the git branch of agent projects kept there. It opens no other files."
+          }
+        }
+      }
+    },
     "NSRemindersFullAccessUsageDescription" : {
       "localizations" : {
         "en" : {

@@ -39,7 +39,13 @@ struct ThemeCustomizeSection: View {
                 hint: MascotSettings.shared.showsMascots ? "Agent mascots are on, so live sessions show mascots. Change in Appearance > Mascots." : nil,
                 leading: { style in
                     AnyView(GlowPet(mood: .working, size: 16, theme: live.withAvatar(style), label: "A"))
-                }
+                },
+                defaultLeading: {
+                    // The pack's own creature or avatar, in the live colours, so Default is drawn like the styles beside it.
+                    var own = live.withAvatar(pack.avatar)
+                    own.creature = pack.creature
+                    return AnyView(GlowPet(mood: .working, size: 16, theme: own, label: "A"))
+                }()
             )
 
             CustomizeRow(

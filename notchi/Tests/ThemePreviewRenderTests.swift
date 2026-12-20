@@ -52,6 +52,15 @@ final class ThemePreviewRenderTests: XCTestCase {
             }
         }
 
+        // The Customize rows (Avatar's Default swatch) for a legacy pack and the packs with their own creature.
+        for pack in [ThemePack.night, .phosphor, .constellation, .sticker] {
+            ThemeStore.shared.apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
+            try render(
+                ThemeCustomizeSection(pending: .constant(nil)).frame(width: 340).padding(8).background(Color.black),
+                to: out.appendingPathComponent(pack.id + "-customize.png")
+            )
+        }
+
         for file in expected {
             let url = out.appendingPathComponent(file)
             let rep = try XCTUnwrap(NSBitmapImageRep(data: try Data(contentsOf: url)), file)

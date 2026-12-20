@@ -436,7 +436,7 @@ struct CostDashboardView: View {
 
     private func select(_ entry: DailyCostReport.DayEntry?) {
         if let entry, entry.id != selected?.id, !entry.segments.isEmpty {
-            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            HapticService.shared.playChartSelection()
         }
         selected = entry
     }

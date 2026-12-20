@@ -75,6 +75,8 @@ struct PanelUsageFooter: View {
                 connectPrompt: state.provider == .codex ? "Click to show Codex usage" : "Click to show Claude usage",
                 onConnect: connectHandler(for: state),
                 onRetry: retryHandler(for: state),
+                // Only the account on the bar: reloading every account would blank numbers nobody doubted.
+                onReload: state.provider == .claude && state.isProviderSpecific ? { claudeUsageService.reloadAccount() } : nil,
                 onOpenDetail: hasUsageDetailData ? onOpenDetail : nil,
                 periodLength: state.period.length(for: state.provider)
             )

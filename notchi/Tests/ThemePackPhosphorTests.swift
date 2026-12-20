@@ -46,6 +46,20 @@ final class ThemePackPhosphorTests: XCTestCase {
         for (color, want) in expected { XCTAssertEqual(hex(color), want) }
     }
 
+    /// The raster lines are backdrop under content: the worst ink over a line, with every Accent, keeps 4.5:1.
+    func testInkHoldsOverRasterLinesWithEveryAccent() {
+        var worst = Double.infinity
+        for accent in AccentChoice.allCases {
+            let theme = ResolvedTheme.resolve(pack: pack, overrides: ThemeOverrides(accent: accent))
+            let pal = theme.palette
+            let line = ThemePalette.mix(ThemePalette.mix(pal.ground, pal.aliveFill, ThemePack.phosphorRasterLevel), pal.aliveFill, 0.03) // plus the refresh bar
+            for ink in [pal.inkPrimary, pal.inkSecondary, pal.inkDimText, pal.aliveInk] {
+                worst = min(worst, ThemePalette.contrastRatio(ink, line))
+            }
+        }
+        XCTAssertGreaterThanOrEqual(worst, 4.5)
+    }
+
     func testResolvesWithGlowRevealGate() {
         XCTAssertTrue(CreatureSignature.revealsGlow(.resolve(pack: pack, overrides: ThemeOverrides())))
     }

@@ -106,7 +106,7 @@ struct SessionRowView: View {
             .onHover { isTrashHovered = $0 }
         }
         .padding(.horizontal, 8 * panelScale)
-        .padding(.vertical, 4 * panelScale)
+        .padding(.vertical, 3 * panelScale)
         .background(isSelected || isHovered ? TerminalColors.hoverBackground : Color.clear)
         .cornerRadius(themedRadius(6))
         .onHover(perform: onHover)

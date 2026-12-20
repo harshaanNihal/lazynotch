@@ -16,6 +16,8 @@ final class SessionStore {
     private var displaySessionNumbersById: [String: Int] = [:]
     private(set) var dependencies = SessionStoreDependencies.live
     private var refreshGenerations: [RefreshKey: Int] = [:]
+    // Sessions whose name was already looked up by session id; the scan reads every registry, so it runs once.
+    private var claudeSessionNamesLookedUpBySessionId: Set<ProviderSessionKey> = []
     /// A session's SessionStart arrives before it has any visible content. The start time is kept for its first real event.
     private(set) var pendingSessionStartTimes: [ProviderSessionKey: Date] = [:]
     private static let pendingSessionStartMaxAge: TimeInterval = 10 * 60
@@ -251,6 +253,13 @@ final class SessionStore {
         }
         session.apply(next)
         noteT3Delegation(from: observation, parent: session)
+        // A session already running at launch reports its process id only on its next prompt, so find its name by id.
+        if session.capabilities.namesSessionsByProcess,
+           next.runtime.processId == nil,
+           session.claudeSessionName == nil,
+           claudeSessionNamesLookedUpBySessionId.insert(sessionKey).inserted {
+            refreshClaudeSessionNameBySessionId(for: session, sessionKey: sessionKey)
+        }
 
         var effects = reduced.filter { !perform($0, for: session, observation: observation) }
         switch observation.kind {
@@ -521,6 +530,21 @@ final class SessionStore {
         }
     }
 
+    private func refreshClaudeSessionNameBySessionId(for session: SessionData, sessionKey: ProviderSessionKey) {
+        let resolve = dependencies.resolveClaudeSessionNameBySessionId
+        let sessionId = session.rawSessionId
+        let configDirectory = session.claudeConfigDirectory
+        refreshLatest(.sessionName, session: session, sessionKey: sessionKey) {
+            resolve(sessionId, configDirectory)
+        } apply: { name in
+            guard session.claudeSessionName == nil else { return }
+            session.updateClaudeSessionName(name)
+            if session.claudeSessionName != nil {
+                self.recomputeDisplaySessionNumbers()
+            }
+        }
+    }
+
     private func refreshCodexPermissionMode(
         for session: SessionData,
         sessionKey: ProviderSessionKey,
@@ -538,6 +562,7 @@ final class SessionStore {
     private func removeSession(_ sessionKey: ProviderSessionKey) {
         if let threadId = sessions[sessionKey]?.t3ThreadId { t3ThreadsLookedUp.remove(threadId) }
         sessions.removeValue(forKey: sessionKey)
+        claudeSessionNamesLookedUpBySessionId.remove(sessionKey)
         for kind in [RefreshKind.gitBranch, .sessionName, .permissionMode] {
             refreshGenerations.removeValue(forKey: RefreshKey(session: sessionKey, kind: kind))
         }
@@ -750,6 +775,10 @@ final class SessionStore {
         dependencies.resolveClaudeSessionName = resolver
     }
 
+    func setClaudeSessionNameBySessionIdResolverForTesting(_ resolver: @escaping @Sendable (String, URL?) -> String?) {
+        dependencies.resolveClaudeSessionNameBySessionId = resolver
+    }
+
     func setHostBundleIdentifierResolverForTesting(_ resolver: @escaping @MainActor (pid_t) -> String?) {
         dependencies.resolveHostBundleIdentifier = resolver
     }
@@ -770,6 +799,7 @@ final class SessionStore {
 
     func resetTestingHooks() {
         dependencies = .live
+        claudeSessionNamesLookedUpBySessionId = []
         hooklessInputs = { .live }
         rosterCache = nil
         gitRefreshTask?.cancel()
@@ -859,6 +889,9 @@ struct SessionStoreDependencies {
     }
     var resolveClaudeSessionName: @Sendable (Int, String, URL?) -> String? = { processId, sessionId, directory in
         ClaudeSessionNameReader.name(forProcessId: processId, sessionId: sessionId, in: directory)
+    }
+    var resolveClaudeSessionNameBySessionId: @Sendable (String, URL?) -> String? = { sessionId, directory in
+        ClaudeSessionNameReader.name(forSessionId: sessionId, in: directory)
     }
     var invalidateGitPullRequestCache: @Sendable (String) -> Void = { cwd in
         GitPullRequestResolver.shared.invalidate(repositoryAt: cwd)

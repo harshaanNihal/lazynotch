@@ -68,7 +68,12 @@ SIGNING_ARGS=(
 
 CI_ARGS=()
 if [[ -n "${CI:-}" ]]; then
-    CI_ARGS=()
+    # Nothing on CI reads coverage, the index store or the system-log diagnostics, and they cost build and upload time.
+    CI_ARGS=(
+        "-enableCodeCoverage" "NO"
+        "-collect-test-diagnostics" "never"
+        "COMPILER_INDEX_STORE_ENABLE=NO"
+    )
 fi
 
 should_retry_for_known_xcode_junk() {

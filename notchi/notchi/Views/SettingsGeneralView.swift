@@ -15,6 +15,7 @@ struct SettingsGeneralView: View {
     @AppStorage(AppSettings.keepAwakeWhileAgentsWorkKey) private var keepAwakeWhileAgentsWork = false
     @AppStorage(AppSettings.advanceToNextWaitingKey) private var advanceToNextWaiting = true
     @AppStorage(AppSettings.showKeysOnRequestCardsKey) private var showKeysOnRequestCards = true
+    @AppStorage(AppSettings.isHapticFeedbackEnabledKey) private var isHapticFeedbackEnabled = true
     @AppStorage(AppSettings.showMenuBarItemKey) private var showMenuBarItem = false
     @AppStorage(AppSettings.doubleTapOpenEnabledKey) private var doubleTapOpen = false
     @AppStorage(AppSettings.keyboardFocusKey) private var keyboardFocus = KeyboardFocusMode.whenIOpenIt.rawValue
@@ -67,6 +68,8 @@ struct SettingsGeneralView: View {
             SettingsToggleRow(icon: "arrow.right.circle", title: "After answering, go to the next waiting agent", hint: "Only when Next agent waiting opened the panel.", isOn: advanceToNextWaiting, action: { advanceToNextWaiting.toggle() })
 
             SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show key hints on permission requests", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
+
+            SettingsToggleRow(icon: "waveform.path", title: "Haptic Feedback", hint: "A light tap on the trackpad when you toggle, select or press things in the panel.", isOn: isHapticFeedbackEnabled, action: { isHapticFeedbackEnabled.toggle() })
 
             SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: "Double-tap a modifier key to open the next waiting agent, or the panel. Needs Accessibility access.", isOn: doubleTapOpen, action: toggleDoubleTap)
             if doubleTapOpen {

@@ -595,7 +595,7 @@ struct UsageDetailView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             // Fades at both edges: rows scrolled under the pinned tabs, and the last row at the panel's foot, dissolve instead of being sliced flat.
-            .panelScrollFade(scale: panelScale)
+            .panelScrollFade(scale: panelScale, bottomClearance: 16 * panelScale)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .onAppear { antigravity?.startPolling() }
@@ -609,7 +609,8 @@ struct UsageDetailView: View {
 
     /// Sits on the header line, so switching accounts never changes the page's height.
     private var claudeAccountPicker: some View {
-        HStack(spacing: 6) {
+        // The name and the All chip use different font sizes, so centring them leaves their bottoms uneven.
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             // The highlighted All chip already says it, so no label then.
             if !isShowingAllClaudeAccounts, let selected = selectedClaudeAccount {
                 Text(selected.name)

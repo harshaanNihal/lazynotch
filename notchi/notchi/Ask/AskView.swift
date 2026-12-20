@@ -31,16 +31,15 @@ struct AskView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
             masthead
+            // The one prompt line sits right under the headline in both modes, so switching Text and Agent never moves it.
+            composer
             // Rewrite off (or switched to > agent) hides the clipboard workspace so one task owns the panel.
             if showRewrite && !isAgentLine {
                 AskSourceCard(store: store)
                 AskActionChips(store: store, isLastChipFlying: flight != nil, onLastChipFrame: lastChipFrameChanged)
                 AskResultArea(store: store, onSaveChip: saveChip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                composer
             } else {
-                // Dispatch has no workspace, so the composer sits right under the headline.
-                composer
                 Spacer(minLength: 0)
             }
         }
@@ -65,7 +64,7 @@ struct AskView: View {
         }
     }
 
-    /// At the bottom of Rewrite, like a chat, so a follow-up goes right under the reply it changes.
+    /// The shared prompt line: under the headline in Rewrite and Dispatch alike (the result or the agent's controls follow it).
     private var composer: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
             instructionField
@@ -95,17 +94,19 @@ struct AskView: View {
                 PanelHeadline(isAgentLine ? String(localized: "Dispatch an agent") : String(localized: "Rewrite the clipboard"))
             }
             Spacer(minLength: 0)
-            if canDispatch, showRewrite {
-                QuietTabs(
-                    items: [
-                        QuietTabItem(id: false, title: String(localized: "Text")),
-                        QuietTabItem(id: true, title: String(localized: "Agent")),
-                    ],
-                    selection: Binding(get: { isAgentLine }, set: setAgentMode),
-                    size: .compact
-                )
-                .fixedSize()
-            }
+            // Hidden, not removed, when only one mode exists: the row keeps its height, so the prompt line stays put.
+            QuietTabs(
+                items: [
+                    QuietTabItem(id: false, title: String(localized: "Text")),
+                    QuietTabItem(id: true, title: String(localized: "Agent")),
+                ],
+                selection: Binding(get: { isAgentLine }, set: setAgentMode),
+                size: .compact
+            )
+            .fixedSize()
+            .opacity(canDispatch && showRewrite ? 1 : 0)
+            .allowsHitTesting(canDispatch && showRewrite)
+            .accessibilityHidden(!(canDispatch && showRewrite))
         }
     }
 

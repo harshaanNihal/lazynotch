@@ -25,7 +25,10 @@ enum NormalizedAgentEvent: String, CaseIterable, Codable, Sendable {
     }
 
     nonisolated static func claudeEvent(named rawValue: String) -> Self? {
-        Self(rawValue: rawValue)
+        // A failed tool call fires PostToolUseFailure instead of PostToolUse; the turn goes on, so it ends the tool
+        // like a normal finish and never reads as a failed turn (that comes from the transcript at Stop).
+        if rawValue == "PostToolUseFailure" { return .postToolUse }
+        return Self(rawValue: rawValue)
     }
 
     nonisolated static func codexEvent(named rawValue: String) -> Self? {

@@ -8,6 +8,10 @@
 	<string>Notchfly shows today's events in Day. It never changes your calendar.</string>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>Notchfly shows recent screenshots from your screenshot folder in Screens.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Notchfly shows recent screenshots in Screens when your screenshot folder is in Documents, and reads the git branch of agent projects kept there. It opens no other files.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Notchfly shows recent screenshots in Screens when your screenshot folder is in Downloads, and reads the git branch of agent projects kept there. It opens no other files.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Notchfly shows, adds and completes your Reminders in Day.</string>
 </dict>

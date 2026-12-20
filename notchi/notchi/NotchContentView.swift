@@ -93,16 +93,17 @@ struct NotchContentView: View {
             : 0
     }
 
-    private var earGrowthLeft: CGFloat {
-        isExpanded || isIsland ? 0 : panelManager.earGrowthLeft
-    }
-
-    private var earGrowthRight: CGFloat {
-        isExpanded || isIsland ? 0 : panelManager.earGrowthRight
-    }
+    /// Signed: negative when an empty ear gave its width back (see `earShrinkLeft`).
+    private var signedGrowthLeft: CGFloat { isExpanded || isIsland ? 0 : panelManager.earGrowthLeft }
+    private var signedGrowthRight: CGFloat { isExpanded || isIsland ? 0 : panelManager.earGrowthRight }
+    private var earGrowthLeft: CGFloat { max(0, signedGrowthLeft) }
+    private var earGrowthRight: CGFloat { max(0, signedGrowthRight) }
+    /// How much narrower the row draws an empty ear's slot.
+    private var earShrinkLeft: CGFloat { max(0, -signedGrowthLeft) }
+    private var earShrinkRight: CGFloat { max(0, -signedGrowthRight) }
 
     /// Unequal growth would slide the notch off the camera by half the difference; this slides it back.
-    private var earCentering: CGFloat { (earGrowthRight - earGrowthLeft) / 2 }
+    private var earCentering: CGFloat { (signedGrowthRight - signedGrowthLeft) / 2 }
 
     private var earAnimation: Animation? {
         Motion.pop(ThemeStore.shared.resolved.motion, reduceMotion: accessibilityReduceMotion)
@@ -364,6 +365,16 @@ struct NotchContentView: View {
         ))
     }
 
+    /// True when a side's slot draws nothing at all (no creature, no ring, no label), so it can give its width back.
+    private func earIsEmpty(side: EarModel.Side, ring: EarRingModel) -> Bool {
+        guard !isExpanded, !isIsland, shownIsland == nil else { return false }
+        if side == .left && (ears.leftIsTemporary || ears.showsSetupPlaceholder) { return false }
+        return EarLayout.slotIsEmpty(
+            side == .left ? leftContent : rightContent,
+            hasCreature: (side == .left ? ears.left : ears.right) != nil, hasRing: ring.content != nil
+        )
+    }
+
     /// The labels' growth per side, as one value so a change on either side reports once.
     private func earLabelGrowths(_ ring: EarRingModel) -> [CGFloat] { [earLabelGrowth(side: .left, ring: ring), earLabelGrowth(side: .right, ring: ring)] }
 
@@ -476,8 +487,10 @@ struct NotchContentView: View {
     var body: some View {
         let ring = ring
         let growths = earLabelGrowths(ring)
+        let emptyEars = [earIsEmpty(side: .left, ring: ring), earIsEmpty(side: .right, ring: ring)]
         let ringIsVisible = ring.isVisible
         chrome(ring: ring, growths: growths)
+        .onChange(of: emptyEars, initial: true) { _, empty in panelManager.setEmptyEars(left: empty[0], right: empty[1]) }
         .task { await playWakeGlow() }
         .task { settleLeakIfNeeded() }
         .onChange(of: ears.needsYouCount) { old, new in leakNeedsYouChanged(from: old, to: new) }
@@ -657,7 +670,7 @@ struct NotchContentView: View {
             isExpanded: isExpanded, isCollapsedHovered: panelManager.isCollapsedHovered,
             isStill: isStill, motionOff: motionOff,
             isIsland: isIsland, isCompactIdle: isCompactIdle, showsIslandEars: shownIsland != nil,
-            compactContentWidth: compactContentWidth, headerSpritesPaused: isCollapsedHeaderSpriteAnimationPaused
+            compactContentWidth: compactContentWidth, leftShrink: earShrinkLeft, rightShrink: earShrinkRight, headerSpritesPaused: isCollapsedHeaderSpriteAnimationPaused
         )
     }
 
