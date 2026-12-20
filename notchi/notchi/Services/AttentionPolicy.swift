@@ -16,7 +16,7 @@ struct AttentionContext {
     var isInteractive = true
     var soundSelected = true            // notificationSoundSelection != .none
     var isMuted = false
-    var terminalFocused = false         // TerminalFocusDetector, synchronous
+    var terminalFocused = false         // a terminal is in front and the setting keeps sound quiet then
     var focusHoldsFinishes = false      // QuietFocus.shouldHold(phase:settingOn:)
     var glow = EdgeGlowSettings()
     var liveEars = true
@@ -140,7 +140,10 @@ enum AttentionDelivery {
             isInteractive: session?.isInteractive ?? true,
             soundSelected: soundSelected,
             isMuted: AppSettings.isMuted || !soundSelected,
-            terminalFocused: TerminalFocusDetector.isTerminalFocused(),
+            terminalFocused: SoundService.isSilencedByTerminal(
+                quietWhenTerminalFocused: AppSettings.quietWhenTerminalFocused,
+                isTerminalFocused: TerminalFocusDetector.isTerminalFocused
+            ),
             focusHoldsFinishes: QuietFocus.shouldHold(
                 phase: FocusTimer.shared.phase, settingOn: forReminder || AppSettings.holdSoundsDuringFocus
             ),

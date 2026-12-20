@@ -23,6 +23,11 @@ final class SoundService {
         return finishedChoice
     }
 
+    /// Only asks which app is in front when the setting could silence the sound.
+    static func isSilencedByTerminal(quietWhenTerminalFocused: Bool, isTerminalFocused: () -> Bool) -> Bool {
+        quietWhenTerminalFocused && isTerminalFocused()
+    }
+
     /// Whether to play is `AttentionPolicy`'s call; this keeps only the per-session repeat cooldown.
     func playNotificationSound(sessionKey: ProviderSessionKey, finished: Bool = false) {
         let selection = Self.selection(

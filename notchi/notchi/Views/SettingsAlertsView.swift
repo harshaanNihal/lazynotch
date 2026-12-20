@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsAlertsView: View {
     @AppStorage(AppSettings.holdSoundsDuringFocusKey) private var holdSoundsDuringFocus = true
+    @AppStorage(AppSettings.quietWhenTerminalFocusedKey) private var quietWhenTerminalFocused = true
     @AppStorage(AppSettings.liveEarsKey) private var liveEars = false
     @AppStorage(AppSettings.stayQuietInPaneKey) private var stayQuietInPane = true
     @AppStorage(AppSettings.waitReminderEnabledKey) private var waitReminderEnabled = false
@@ -20,6 +21,8 @@ struct SettingsAlertsView: View {
             SoundPickerView(role: .finished)
 
             SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
+
+            SettingsToggleRow(icon: "terminal", title: "Quiet When Terminal Is Focused", hint: "Skips the sound while a terminal app is in front. Turn off to hear every finished reply.", isOn: quietWhenTerminalFocused, action: { quietWhenTerminalFocused.toggle() })
 
             SettingsToggleRow(icon: "eye.slash", title: "Stay quiet when you're already in that agent's pane", hint: "Skips the glow and sound when its terminal pane is in front.", isOn: stayQuietInPane, action: { stayQuietInPane.toggle() })
 

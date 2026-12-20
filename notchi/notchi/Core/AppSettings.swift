@@ -26,6 +26,7 @@ struct AppSettings {
     static let edgeGlowAllScreensKey = "edgeGlowAllScreens"
     static let keepAwakeWhileAgentsWorkKey = "keepAwakeWhileAgentsWork"
     static let holdSoundsDuringFocusKey = "holdSoundsDuringFocus"
+    static let quietWhenTerminalFocusedKey = "quietWhenTerminalFocused"
     static let liveEarsKey = "liveEars"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
@@ -266,6 +267,7 @@ struct AppSettings {
             showNowPlayingInNotchKey: true,
             showFocusInNotchKey: true,
             holdSoundsDuringFocusKey: true,
+            quietWhenTerminalFocusedKey: true,
             quietWatchMinutesKey: QuietWatchDelay.five.rawValue,
         ])
     }
@@ -307,6 +309,12 @@ struct AppSettings {
 
     static var liveEars: Bool {
         UserDefaults.standard.bool(forKey: liveEarsKey)
+    }
+
+    /// On by default: a finished reply stays silent while a terminal is in front, on the guess that you're
+    /// already looking at it. People with several sessions in one terminal's tabs turn it off to hear every one.
+    static var quietWhenTerminalFocused: Bool {
+        UserDefaults.standard.bool(forKey: quietWhenTerminalFocusedKey)
     }
 
     static var holdSoundsDuringFocus: Bool {
