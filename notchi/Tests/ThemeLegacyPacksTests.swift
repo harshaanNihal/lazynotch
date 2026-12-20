@@ -44,7 +44,7 @@ final class ThemeLegacyPacksTests: XCTestCase {
         Row(id: "minimal-mono", aliases: ["minimalmono", "mono"], accent: "Lime", moments: "Morphing dot", twin: nil,
             glowReveal: false, leak: false, rakes: false, lift: false, rail: false, grain: false, digest: "8e2d234a0b3bfeb2ff9bf67feaa960f967245c5e854ae7d75782cc3e7ae5d818"),
         Row(id: "neo-mirai", aliases: ["neomirai"], accent: "Gold", moments: "Horizon · sunrise · agenda rail", twin: nil,
-            glowReveal: false, leak: false, rakes: false, lift: false, rail: true, grain: false, digest: "f03946802ca722423529fd76ea8c1363272217e4a4466dfe6ccd031379d0f72c"),
+            glowReveal: false, leak: false, rakes: false, lift: false, rail: true, grain: false, digest: "b4f092edbdb17bbd4716953a5725ca6f604292cdfce107e5148f8513c2634150"),
         Row(id: "lab", aliases: ["research-lab"], accent: "Sky", moments: "Split-flap · scan line", twin: nil,
             glowReveal: false, leak: false, rakes: false, lift: false, rail: false, grain: false, digest: "ed77355d703e8531711f964e8fb653b1cf80ec7fcb8957ada4ea1a3154ddb0c2"),
         Row(id: "fern", aliases: ["garden", "paperman"], accent: "Sage", moments: "Leaf light · raked arcs", twin: nil,
