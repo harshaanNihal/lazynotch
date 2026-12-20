@@ -795,7 +795,7 @@ struct QuestionPromptView: View {
                     Text(description)
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
-                        .lineLimit(3)
+                        .lineLimit(2)
                 }
             }
         }

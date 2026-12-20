@@ -166,28 +166,68 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
         }
     }
 
-    /// True when remembering this rule would allow something the danger list flags, or could grow into it
-    /// (`Bash(git push:*)` covers `git push --force`). Non-Bash rules are not judged here.
+    /// Conservative gate for the "allowed N times" hint: true means never offer it. Only `Bash(<prefix>)` and
+    /// `WebFetch(domain:<host>)` can pass, and a Bash prefix fails if it, or any word-boundary tail of it, is
+    /// a danger pattern or a prefix of one (`rtk git *` fails because `git` begins `git push --force`).
     static func isDangerousRule(_ rule: String) -> Bool {
-        // Several suggested rules arrive joined ("Bash(a), Bash(b)"); each must pass on its own.
-        let parts = rule.components(separatedBy: "), ")
-        if parts.count > 1 {
-            return parts.enumerated().contains { index, part in
-                isDangerousRule(index == parts.count - 1 ? part : part + ")")
+        splitRules(rule).contains(where: isDangerousSingleRule)
+    }
+
+    /// Splits "Read, Bash(a:*)" on ", " outside parentheses.
+    private static func splitRules(_ text: String) -> [String] {
+        var parts: [String] = []
+        var current = ""
+        var depth = 0
+        let chars = Array(text)
+        var i = 0
+        while i < chars.count {
+            let c = chars[i]
+            if c == "(" { depth += 1 } else if c == ")" { depth = max(0, depth - 1) }
+            if depth == 0, c == ",", i + 1 < chars.count, chars[i + 1] == " " {
+                parts.append(current)
+                current = ""
+                i += 2
+                continue
+            }
+            current.append(c)
+            i += 1
+        }
+        parts.append(current)
+        return parts.map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    private static func isDangerousSingleRule(_ rule: String) -> Bool {
+        if rule.hasPrefix("WebFetch(domain:"), rule.hasSuffix(")") {
+            return rule.dropFirst(16).dropLast().trimmingCharacters(in: .whitespaces).isEmpty
+        }
+        guard rule.hasPrefix("Bash("), rule.hasSuffix(")") else { return true }
+        let content = String(rule.dropFirst(5).dropLast())
+        let operators = ["&", ";", "|", "`", "$(", ">", "<", "\n"]
+        if operators.contains(where: content.contains) { return true }
+
+        // Anything after a wildcard is unknown, so judge only what precedes it.
+        var prefix = content.prefix { $0 != "*" }.trimmingCharacters(in: .whitespacesAndNewlines)
+        if prefix.hasSuffix(":") { prefix.removeLast() }
+        var tokens = prefix.split(whereSeparator: \.isWhitespace).map { token -> String in
+            token.contains("/") ? String(token.split(separator: "/").last ?? "") : String(token)
+        }
+        while let first = tokens.first, first.contains("="), !first.hasPrefix("=") { tokens.removeFirst() }
+        if tokens.isEmpty || tokens.contains(where: { commandCarriers.contains($0) }) { return true }
+
+        let patterns = bashDangerSubstrings.map(\.pattern) + bashDangerPhrasesCaseInsensitive.map(\.pattern)
+        return tokens.indices.contains { k in
+            let tail = tokens[k...].joined(separator: " ")
+            return bashDangerReason(for: tail) != nil || patterns.contains {
+                $0.lowercased().hasPrefix(tail.lowercased()) || tail.lowercased().hasPrefix($0.lowercased())
             }
         }
-        guard rule == "Bash" || rule.hasPrefix("Bash(") else { return false }
-        guard rule.hasPrefix("Bash("), rule.hasSuffix(")") else { return true }
-        var prefix = String(rule.dropFirst(5).dropLast())
-        for wildcard in [":*", " *", "*"] where prefix.hasSuffix(wildcard) {
-            prefix = String(prefix.dropLast(wildcard.count))
-            break
-        }
-        prefix = prefix.trimmingCharacters(in: .whitespaces)
-        if prefix.isEmpty || bashDangerReason(for: prefix) != nil { return true }
-        let patterns = bashDangerSubstrings.map(\.pattern) + bashDangerPhrasesCaseInsensitive.map(\.pattern)
-        return patterns.contains { $0.hasPrefix(prefix) || prefix.hasPrefix($0) }
     }
+
+    /// Commands that run other commands, so a prefix rule on them would allow anything.
+    private static let commandCarriers: Set<String> = [
+        "sh", "bash", "zsh", "fish", "env", "sudo", "doas", "eval", "exec", "xargs", "nohup", "time",
+        "command", "builtin", "osascript", "python", "python3", "node", "ruby", "perl", "php", "deno", "bun",
+    ]
 
     private static func bashDangerReason(for command: String) -> String? {
         for entry in bashDangerSubstrings {

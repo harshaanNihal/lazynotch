@@ -53,7 +53,7 @@ struct QuestionActionRow: View {
                 Text(description)
                     .panelFont(size: 10)
                     .foregroundColor(TerminalColors.secondaryText)
-                    .lineLimit(2)
+                    .lineLimit(3)
                     .padding(.leading, number == nil ? 0 : 16 * panelScale)
             }
         }
