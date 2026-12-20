@@ -24,6 +24,8 @@ struct AgentObservation {
         case turnEnded(reply: AssistantMessage?, runningHelpers: [RunningSubagent]? = nil)  // reply: Devin's last_assistant_message
         case helperStarted(id: String)                  // anonymous ids are made at normalisation, not in the reducer
         case helperStopped(id: String?)
+        /// These tool calls, recorded as the parent's, were really the observation's helper's (Devin reports them so).
+        case helperClaimedTools(Set<String>)
         case ended                                      // SessionEnd, pid gone, Codex thread archived or deleted
         // Lifecycle signals from non-hook sources
         case transcriptSynced(TranscriptSync)           // messages appended, interrupted, watcher active
@@ -52,7 +54,7 @@ struct AgentObservation {
         /// The kinds that used to go through `SessionStore.process`: they record the provider as last used.
         var isActivity: Bool {
             switch self {
-            case .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored: false
+            case .helperClaimedTools, .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored: false
             default: true
             }
         }
@@ -66,7 +68,7 @@ struct AgentObservation {
                 true
             case .sessionStarted, .permissionRequested, .turnEnded, .helperStopped, .ended:
                 false
-            case .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored:
+            case .helperClaimedTools, .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered, .interactionExpired, .dismissed, .restored:
                 false
             }
         }

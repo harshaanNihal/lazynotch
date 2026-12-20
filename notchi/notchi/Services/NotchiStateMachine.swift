@@ -36,6 +36,21 @@ final class NotchiStateMachine {
     }
     /// Codex helpers whose transcripts are followed, by the helper's own thread.
     private var followedCodexHelpers: [ProviderSessionKey: FollowedCodexHelper] = [:]
+    private struct FollowedDevinSession {
+        let startedAt = Date()
+        /// Checks in a row that found nothing new.
+        var quietChecks = 0
+        var finishedIds: Set<String> = []
+        /// Names the session itself can lose: on Stop, or by being dismissed.
+        var spawnsById: [String: SubagentSpawn] = [:]
+        var task: Task<Void, Never>?
+    }
+    /// Devin sessions whose database rows are read while a helper call is in flight.
+    private var followedDevinSessions: [ProviderSessionKey: FollowedDevinSession] = [:]
+    /// A helper takes a moment to reach Devin's database after it's asked for.
+    private static let maxQuietDevinChecksWithNoneRunning = 5
+    /// A helper's next tool call or its end comes with a hook event, which starts the checks again.
+    private static let maxQuietDevinChecksWhileRunning = 60
     struct Dependencies {
         var handleClaudeUsageResumeTrigger: (ClaudeUsageResumeTrigger) -> Void = { trigger in
             ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
@@ -44,6 +59,10 @@ final class NotchiStateMachine {
         var sleepDelay: Duration = .seconds(300)
         var isProcessAlive: (Int) -> Bool = NotchiStateMachine.defaultProcessAlive
         var sleepRetirementAge: () -> TimeInterval? = { AppSettings.sleepRetirement.duration }
+        var readDevinHelpers: @Sendable (String, Date) -> [DevinHelper] = {
+            DevinHelperReader.helpers(ofSession: $0, activeSince: $1)
+        }
+        var devinHelperCheckInterval: Duration = .seconds(1)
         var onCodexSessionsEnded: () -> Void = {
             Task { await CodexUsageService.shared.refreshFromAPI() }
         }
@@ -130,6 +149,7 @@ final class NotchiStateMachine {
 
         run(result.effects, session: session, observation: observation)
         if isNewSession { resumeFollowingCodexHelpers(of: sessionKey) }
+        if sessionKey.provider == .devin, !ended { noteDevinHelpers(observation) }
 
         if !ended { armSleepTimer(sessionKey) }
     }
@@ -290,6 +310,91 @@ final class NotchiStateMachine {
         }
     }
 
+    /// Devin's helper calls start database checks; a result that names its helper keeps that name for it.
+    private func noteDevinHelpers(_ observation: AgentObservation) {
+        let key = observation.sessionKey
+        var follow = followedDevinSessions[key].map { $0.task == nil } ?? false
+        switch observation.kind {
+        case .toolStarted(let call, _):
+            if let name = call.name, SessionEvent.subagentSpawnTools.contains(name) { follow = true }
+        case .toolFinished(let call, _):
+            if let id = call.spawnedAgentId {
+                if followedDevinSessions[key] == nil { followedDevinSessions[key] = FollowedDevinSession() }
+                followedDevinSessions[key]?.spawnsById[id] = SubagentSpawn(
+                    toolUseId: call.id, type: nil, description: SessionEvent.spawnDescription(call.input?.mapValues(\.value))
+                )
+                follow = true
+            }
+        default:
+            break
+        }
+        if follow { followDevinHelpers(of: key) }
+    }
+
+    private func followDevinHelpers(of key: ProviderSessionKey) {
+        var followed = followedDevinSessions[key] ?? FollowedDevinSession()
+        followed.quietChecks = 0
+        if followed.task == nil {
+            let startedAt = followed.startedAt
+            followed.task = Task { await checkDevinHelpers(of: key, activeSince: startedAt) }
+        }
+        followedDevinSessions[key] = followed
+    }
+
+    private func checkDevinHelpers(of key: ProviderSessionKey, activeSince startedAt: Date) async {
+        let read = dependencies.readDevinHelpers
+        var previous: [DevinHelper] = []
+        while true {
+            let helpers = await Task.detached { read(key.rawSessionId, startedAt) }.value
+            guard !Task.isCancelled else { return }
+            guard let session = sessionStore.session(for: key) else {
+                followedDevinSessions.removeValue(forKey: key)
+                return
+            }
+            for helper in helpers { updateDevinHelper(helper, in: session) }
+
+            let quietChecks = helpers == previous ? (followedDevinSessions[key]?.quietChecks ?? 0) + 1 : 0
+            followedDevinSessions[key]?.quietChecks = quietChecks
+            previous = helpers
+            if session.runningHelpers.isEmpty, quietChecks >= Self.maxQuietDevinChecksWithNoneRunning {
+                followedDevinSessions.removeValue(forKey: key)
+                return
+            }
+            if quietChecks >= Self.maxQuietDevinChecksWhileRunning {
+                followedDevinSessions[key]?.task = nil
+                return
+            }
+            try? await Task.sleep(for: dependencies.devinHelperCheckInterval)
+            guard !Task.isCancelled else { return }
+        }
+    }
+
+    private func updateDevinHelper(_ helper: DevinHelper, in session: SessionData) {
+        let key = session.sessionKey
+        guard var followed = followedDevinSessions[key] else { return }
+        let spawn = followed.spawnsById[helper.id]
+        let ref = HelperRef(id: helper.id, type: spawn?.type, description: spawn?.description)
+        func apply(_ kind: AgentObservation.Kind) {
+            sessionStore.apply(AgentObservation(sessionKey: key, context: nil, kind: kind, helper: ref))
+        }
+
+        let isNewlyFinished = helper.isFinished && !followed.finishedIds.contains(helper.id)
+        if session.lifecycle.helpers[helper.id] == nil, !helper.isFinished || isNewlyFinished {
+            apply(.helperStarted(id: helper.id))
+        }
+        if let running = session.lifecycle.helpers[helper.id] {
+            followed.spawnsById[helper.id] = SubagentSpawn(toolUseId: running.spawnToolUseId, type: running.type, description: running.description)
+        }
+        if !helper.toolUseIds.isEmpty { apply(.helperClaimedTools(helper.toolUseIds)) }
+        if isNewlyFinished {
+            followed.finishedIds.insert(helper.id)
+            apply(.helperStopped(id: helper.id))
+        } else if !helper.isFinished {
+            followed.finishedIds.remove(helper.id)
+        }
+        followedDevinSessions[key] = followed
+    }
+
     /// A cancelled task that was mid-parse must not drop the newer task's handle.
     func finishFileSync(sessionKey: ProviderSessionKey, token: UUID) {
         guard pendingSyncTokens[sessionKey] == token else { return }
@@ -401,6 +506,7 @@ final class NotchiStateMachine {
             // A dismissed session's helpers are followed again if it comes back.
             if !keepingTranscriptPosition { followedCodexHelpers.removeValue(forKey: helperKey) }
         }
+        if !keepingTranscriptPosition { followedDevinSessions.removeValue(forKey: sessionKey)?.task?.cancel() }
         sleepTimers.removeValue(forKey: sessionKey)?.cancel()
         codexThreadMetadataImmediateRefreshKeys.remove(sessionKey)
         stopFileWatcher(sessionKey: sessionKey)
@@ -672,6 +778,8 @@ final class NotchiStateMachine {
         codexThreadMetadataAutoRefreshEnabled = true
         processMissCounts.removeAll()
         followedCodexHelpers.removeAll()
+        followedDevinSessions.values.forEach { $0.task?.cancel() }
+        followedDevinSessions.removeAll()
         pendingSyncTasks.values.forEach { $0.cancel() }
         pendingSyncTasks.removeAll()
         pendingSyncTokens.removeAll()

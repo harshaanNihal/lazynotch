@@ -37,6 +37,11 @@ extension SessionEvent {
     // Claude Code renamed its helper tool from Task to Agent; Devin's run_subagent arrives as Task.
     static let subagentSpawnTools: Set<String> = ["Agent", "Task"]
 
+    /// What a helper was asked to do: Claude describes its helpers, Devin titles them.
+    static func spawnDescription(_ input: [String: Any]?) -> String? {
+        [input?["description"], input?["title"]].lazy.compactMap { $0 as? String }.first { !$0.isEmpty }
+    }
+
     static func deriveDescription(tool: String?, toolInput: [String: Any]?) -> String? {
         guard let tool, let input = toolInput else { return nil }
 
@@ -60,7 +65,7 @@ extension SessionEvent {
                 return String(localized: "Finding: \(pattern)", comment: "Tool activity finding files by name; the argument is a glob pattern.")
             }
         case _ where subagentSpawnTools.contains(tool):
-            if let desc = input["description"] as? String {
+            if let desc = spawnDescription(input) {
                 return desc
             }
         default:

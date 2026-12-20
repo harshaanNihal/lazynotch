@@ -88,6 +88,8 @@ Pick one of 17 themes (including 5 dark and light twin pairs) in Settings, then 
 | No hooks | Processes named claude, codex, gemini, opencode, aider, cursor-agent, amp, goose or qwen | Reads the process list, names and folders only. On by default, under **Show agents without hooks**. | Presence. With **Agent activity** on, also the last prompt and reply, for Claude only. |
 | Herdr | Any agent Herdr reports in a pane | Runs `herdr agent list`, only when Herdr is installed. | The pane's state: working, needs you or idle. |
 
+A session's helpers (subagents) show as rows in that session's feed, not as sessions of their own. Claude Code reports them through its hooks. For Codex, Notchfly follows each helper's own session file in the same `~/.codex/sessions` folder. For Devin, while a helper call is in flight, it reads Devin's local database `~/.local/share/devin/cli/sessions.db` about once a second, which it also reads for Devin's usage and cost.
+
 Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link, which Settings, then **Providers**, shows when the folder `~/.gemini/antigravity-cli` exists. Turning the link on copies `settings.json` to a backup, changes the `statusLine` command in `~/.gemini/antigravity-cli/settings.json`, and writes a relay script to `~/.notchdeck/`. Turning it off restores the old value.
 
 ## How it works

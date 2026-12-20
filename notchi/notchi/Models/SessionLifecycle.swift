@@ -384,6 +384,24 @@ struct SessionLifecycle {
         lastActivity = now
     }
 
+    /// Moves tool calls that turned out to be a helper's out of the session's own feed.
+    mutating func moveToolCalls(_ toolUseIds: Set<String>, toHelper helperId: String) {
+        let moved = recentEvents.filter { $0.toolUseId.map(toolUseIds.contains) ?? false }
+        guard !moved.isEmpty, helpers[helperId] != nil || finishedHelpers[helperId] != nil else { return }
+        let movedIds = Set(moved.map(\.id))
+        recentEvents.removeAll { movedIds.contains($0.id) }
+        updateEvents(ofHelper: helperId) { events in
+            for event in moved {
+                // The call itself may have moved before its result arrived.
+                if let index = events.firstIndex(where: { $0.toolUseId == event.toolUseId }) {
+                    events[index].status = event.status
+                } else {
+                    events.append(event)
+                }
+            }
+        }
+    }
+
     /// Keeps only the helpers the provider still reports running, adding any we never saw start.
     mutating func reconcileHelpers(running: [RunningSubagent], now: Date) {
         let runningIds = Set(running.map(\.id))

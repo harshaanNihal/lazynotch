@@ -33,6 +33,7 @@ func hookObservation(
     lastAssistantMessage: String? = nil,
     agentId: String? = nil,
     agentType: String? = nil,
+    spawnedAgentId: String? = nil,
     interactionRequestId: String? = nil
 ) -> AgentObservation {
     let envelope = AgentHookEnvelope(
@@ -58,7 +59,8 @@ func hookObservation(
         hasAttachments: userPromptHasAttachments ? true : nil,
         lastAssistantMessage: lastAssistantMessage,
         agentId: agentId,
-        agentType: agentType
+        agentType: agentType,
+        spawnedAgentId: spawnedAgentId
     )
     let adapter = provider.integration
     let observation = adapter.normalize(envelope) ?? fallbackObservation(

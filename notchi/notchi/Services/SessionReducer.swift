@@ -38,6 +38,9 @@ enum SessionReducer {
         var rearm = false
 
         switch observation.kind {
+        case .helperClaimedTools(let toolUseIds):
+            if let helper = observation.helper { next.moveToolCalls(toolUseIds, toHelper: helper.id) }
+
         case .transcriptSynced(let sync):
             next.recordAssistantMessagesIfAny(sync.messages, now: now)
             if !sync.messages.isEmpty, next.isInteractive, sync.watcherActive,
@@ -335,7 +338,7 @@ enum SessionReducer {
                 next.recordHelperSpawn(
                     toolUseId: call.id,
                     type: rawInput?["subagent_type"] as? String,
-                    description: rawInput?["description"] as? String
+                    description: SessionEvent.spawnDescription(rawInput)
                 )
             }
             next.recordPreToolUse(tool: call.name, toolInput: rawInput, toolUseId: call.id, helperId: helper?.id, now: now)
@@ -392,7 +395,7 @@ enum SessionReducer {
                     toolUseId: call.id,
                     helperId: spawned,
                     type: rawInput?["subagent_type"] as? String,
-                    description: rawInput?["description"] as? String
+                    description: SessionEvent.spawnDescription(rawInput)
                 )
             }
             next.recordPostToolUse(tool: call.name, toolUseId: call.id, success: succeeded, helperId: helper?.id, now: now)
