@@ -5,12 +5,15 @@ enum ActivityItem: Identifiable {
     case tool(SessionEvent)
     case assistant(AssistantMessage)
     case answer(SessionAnswer)
+    /// A helper (subagent), shown in place of the Agent call that started it.
+    case helper(Subagent)
 
     var id: String {
         switch self {
         case .tool(let event): return "tool-\(event.id.uuidString)"
         case .assistant(let msg): return "assistant-\(msg.id)"
         case .answer(let answer): return answer.id
+        case .helper(let helper): return "helper-\(helper.id)"
         }
     }
 
@@ -19,8 +22,11 @@ enum ActivityItem: Identifiable {
         case .tool(let event): return event.timestamp
         case .assistant(let msg): return msg.timestamp
         case .answer(let answer): return answer.timestamp
+        case .helper(let helper): return helper.startedAt
         }
     }
+
+    var isHelper: Bool { if case .helper = self { true } else { false } }
 
     var neoRailEntry: NeoRailFeedEntry {
         let isFinished: Bool
@@ -56,17 +62,27 @@ struct SessionFeedView: View {
     }
 
     private var unifiedActivityItems: [ActivityItem] {
-        let toolItems = session.recentEvents.map { ActivityItem.tool($0) }
+        Self.activityItems(for: session)
+    }
+
+    /// The feed in time order. A helper's row replaces the parent's Agent call that started it.
+    static func activityItems(for session: SessionData) -> [ActivityItem] {
+        let helpers = session.feedHelpers
+        let spawnCalls = Set(helpers.compactMap(\.spawnToolUseId))
+        let toolItems = session.recentEvents
+            .filter { event in event.toolUseId.map { !spawnCalls.contains($0) } ?? true }
+            .map { ActivityItem.tool($0) }
         let messageItems = session.recentAssistantMessages.map { ActivityItem.assistant($0) }
         let answerItems = session.recentAnswers.map { ActivityItem.answer($0) }
-        return (toolItems + messageItems + answerItems).sorted { $0.timestamp < $1.timestamp }
+        let helperItems = helpers.map { ActivityItem.helper($0) }
+        return (toolItems + messageItems + answerItems + helperItems).sorted { $0.timestamp < $1.timestamp }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let activityItems = unifiedActivityItems
             // Neo Mirai's rail needs each row's neighbours, which only the whole list knows.
-            let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.map(\.neoRailEntry)) : nil
+            let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.filter { !$0.isHelper }.map(\.neoRailEntry)) : nil
             VStack(alignment: .leading, spacing: 0) {
                 SessionFeedHeader(session: session, sessionStore: sessionStore)
                     .padding(.top, 8 * panelScale)
@@ -104,6 +120,9 @@ struct SessionFeedView: View {
                                 case .answer(let answer):
                                     AnswerRowView(answer: answer, neoRail: rail)
                                         .modifier(MatchedLanding(id: answer.id, namespace: answerNamespace))
+                                        .id(item.id)
+                                case .helper(let helper):
+                                    HelperRowView(helper: helper)
                                         .id(item.id)
                                 }
                             }
@@ -211,7 +230,7 @@ struct SessionFeedView: View {
         let hasContext = session.pendingQuestionResponseContext != nil
         let submitAnswers: (([Int: Int], [Int: String]) -> Bool)? = hasContext ? { send($0, $1, nil) } : nil
         QuestionPromptView(
-            questions: questions,
+            questions: Self.headed(questions, by: session.pendingQuestionHelper),
             provider: questionProvider,
             responseHint: ExpandedPanelView.questionResponseHint(for: session),
             permissionRisk: permissionRisk,
@@ -226,6 +245,18 @@ struct SessionFeedView: View {
             onOpenTerminal: { TerminalJumpService.shared.jump(to: session) },
             onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil
         )
+    }
+
+    /// A helper's card is headed by the helper's name, so you know which part of the work is asking.
+    static func headed(_ questions: [PendingQuestion], by helper: Subagent?) -> [PendingQuestion] {
+        guard let helper else { return questions }
+        return questions.map { question in
+            var headed = PendingQuestion(question: question.question, header: helper.label, options: question.options)
+            headed.planPreview = question.planPreview
+            headed.diffPreview = question.diffPreview
+            headed.decisions = question.decisions
+            return headed
+        }
     }
 
     private var waitingIds: [String] {

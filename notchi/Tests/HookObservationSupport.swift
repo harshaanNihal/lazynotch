@@ -84,7 +84,7 @@ func hookObservation(
     default:
         kind = observation.kind
     }
-    return AgentObservation(sessionKey: observation.sessionKey, context: observation.context, kind: kind)
+    return AgentObservation(sessionKey: observation.sessionKey, context: observation.context, kind: kind, helper: observation.helper)
 }
 
 private func fallbackObservation(
@@ -139,7 +139,7 @@ extension AgentObservation {
     var userPromptImageAttachments: [UserPromptImageAttachment]? { prompt?.imageAttachments }
     var toolCall: ToolCall? { kind.toolCall }
     var tool: String? { toolCall?.name }
-    var lastAssistantMessage: String? { if case .turnEnded(let reply) = kind { reply?.text } else { nil } }
+    var lastAssistantMessage: String? { if case .turnEnded(let reply, _) = kind { reply?.text } else { nil } }
     var hookEvent: NormalizedAgentEvent? { kind.hookEvent }
 }
 

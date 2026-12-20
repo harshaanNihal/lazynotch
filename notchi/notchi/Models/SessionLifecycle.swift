@@ -53,8 +53,20 @@ struct SessionLifecycle {
     var permissionMode = "default"
     var pendingQuestions: [PendingQuestion] = []
     var pendingQuestionResponseContext: PendingQuestionResponseContext?
-    var runningHelpers: Set<String> = []
-    var helperLastSeen: [String: Date] = [:]
+    /// The helper whose card is pending; nil when the card is the session's own.
+    var pendingQuestionHelperId: String?
+    /// Helpers (subagents) running inside this session.
+    var helpers: [String: Subagent] = [:]
+    /// Helpers that finished since the last prompt, kept for the feed.
+    var finishedHelpers: [String: Subagent] = [:]
+    /// Every helper that finished, with the call that started it. Hooks run as separate processes, so a finished
+    /// helper's last tool event can land after its stop; being listed here keeps it from coming back, and gives
+    /// it its name again if it is continued after the feed was cleared.
+    var finishedHelperSpawns: [String: SubagentSpawn] = [:]
+    /// The parent's Agent calls whose helper hasn't reported in yet.
+    var pendingHelperSpawns: [SubagentSpawn] = []
+    /// Agent calls whose result named their helper before its start event arrived.
+    var linkedHelperSpawns: [String: SubagentSpawn] = [:]
     var plan = PlanTracker()
     var touchedFiles: [String: Date] = [:]
     var runtime = SessionRuntime()
@@ -77,11 +89,16 @@ struct SessionLifecycle {
     private static let maxTouchedFiles = 200
     private static let maxAssistantMessages = 10
     private static let maxAnswers = 5
+    /// A denied or failed Agent call starts no helper, so only Stop would otherwise drain it.
+    static let maxPendingHelperSpawns = 32
+    private static let maxFinishedHelpers = 32
     static let anonymousHelperPrefix = "anon:"
     /// A helper silent this long is assumed gone when the parent stops; any later event re-adds it.
     static let staleHelperInterval: TimeInterval = 10 * 60
 
     var isWaitingOnUser: Bool { task == .waiting || !pendingQuestions.isEmpty }
+
+    var runningHelpers: Set<String> { Set(helpers.keys) }
 
     // MARK: Task and turn
 
@@ -156,18 +173,18 @@ struct SessionLifecycle {
 
     // MARK: Tools and feed
 
-    mutating func recordPreToolUse(tool: String?, toolInput: [String: Any]?, toolUseId: String?, now: Date) {
-        plan.apply(tool: tool, input: toolInput)
-        let description = SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
-        recentEvents.append(SessionEvent(
+    /// Records a tool call in the feed of the helper that made it, or in the session's own (nil).
+    mutating func recordPreToolUse(tool: String?, toolInput: [String: Any]?, toolUseId: String?, helperId: String? = nil, now: Date) {
+        if helperId == nil { plan.apply(tool: tool, input: toolInput) }
+        let event = SessionEvent(
             timestamp: now,
             type: "PreToolUse",
             tool: tool,
             status: .running,
             toolUseId: toolUseId,
-            description: description
-        ))
-        trimEvents()
+            description: SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
+        )
+        updateEvents(ofHelper: helperId) { $0.append(event) }
         lastActivity = now
     }
 
@@ -182,22 +199,32 @@ struct SessionLifecycle {
         }
     }
 
-    mutating func recordPostToolUse(tool: String?, toolUseId: String?, success: Bool, now: Date) {
-        if let toolUseId,
-           let index = recentEvents.lastIndex(where: { $0.toolUseId == toolUseId && $0.status == .running }) {
-            recentEvents[index].status = success ? .success : .error
-        } else {
-            recentEvents.append(SessionEvent(
-                timestamp: now,
-                type: "PostToolUse",
-                tool: tool,
-                status: success ? .success : .error,
-                toolUseId: toolUseId,
-                description: nil
-            ))
-            trimEvents()
+    mutating func recordPostToolUse(tool: String?, toolUseId: String?, success: Bool, helperId: String? = nil, now: Date) {
+        let status: ToolStatus = success ? .success : .error
+        updateEvents(ofHelper: helperId) { events in
+            if let toolUseId, let index = events.lastIndex(where: { $0.toolUseId == toolUseId && $0.status == .running }) {
+                events[index].status = status
+            } else {
+                events.append(SessionEvent(
+                    timestamp: now, type: "PostToolUse", tool: tool, status: status, toolUseId: toolUseId, description: nil
+                ))
+            }
         }
         lastActivity = now
+    }
+
+    /// A finished helper's late events still land in its feed row; an unknown helper's are dropped.
+    private mutating func updateEvents(ofHelper helperId: String?, _ update: (inout [SessionEvent]) -> Void) {
+        func updateAndTrim(_ events: inout [SessionEvent]) {
+            update(&events)
+            events.removeFirst(max(0, events.count - Self.maxEvents))
+        }
+        guard let helperId else { return updateAndTrim(&recentEvents) }
+        if helpers[helperId] != nil {
+            updateAndTrim(&helpers[helperId]!.events)
+        } else if finishedHelpers[helperId] != nil {
+            updateAndTrim(&finishedHelpers[helperId]!.events)
+        }
     }
 
     mutating func recordAssistantMessages(_ messages: [AssistantMessage], now: Date) {
@@ -215,6 +242,7 @@ struct SessionLifecycle {
     mutating func clearRecentEvents() {
         recentEvents = []
         recentAnswers = []
+        finishedHelpers = [:]
     }
 
     mutating func recordAnswer(_ answer: SessionAnswer) {
@@ -224,21 +252,17 @@ struct SessionLifecycle {
         }
     }
 
-    private mutating func trimEvents() {
-        while recentEvents.count > Self.maxEvents {
-            recentEvents.removeFirst()
-        }
-    }
-
     // MARK: Cards
 
     mutating func setPendingQuestions(
         _ questions: [PendingQuestion],
         responseContext: PendingQuestionResponseContext? = nil,
+        helperId: String? = nil,
         now: Date
     ) {
         pendingQuestions = questions
         pendingQuestionResponseContext = responseContext
+        pendingQuestionHelperId = helperId
         lastActivity = now
     }
 
@@ -248,34 +272,148 @@ struct SessionLifecycle {
         let hadQuestions = !pendingQuestions.isEmpty
         pendingQuestions = []
         pendingQuestionResponseContext = nil
+        pendingQuestionHelperId = nil
         return hadQuestions
+    }
+
+    /// The helper whose card is pending, while it is still running; a card left by a vanished one counts as the session's own.
+    var pendingQuestionLiveHelperId: String? {
+        pendingQuestionHelperId.flatMap { helpers[$0] == nil ? nil : $0 }
+    }
+
+    /// True while a card is pending that `helperId` raised (nil: the session's own agent).
+    func isPendingQuestion(ownedBy helperId: String?) -> Bool {
+        !pendingQuestions.isEmpty && pendingQuestionLiveHelperId == helperId
     }
 
     // MARK: Helpers
 
+    /// The running helpers and those that finished since the last prompt, in start order.
+    var feedHelpers: [Subagent] {
+        (Array(helpers.values) + finishedHelpers.values).sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }
+    }
+
+    /// Tracks a helper without the revival check: tests and the anonymous fallback use it.
     mutating func insertRunningHelper(_ id: String, now: Date, seenAt: Date? = nil) {
-        runningHelpers.insert(id)
-        helperLastSeen[id] = seenAt ?? now
+        if helpers[id] == nil { helpers[id] = Subagent(id: id, now: now) }
+        helpers[id]?.lastSeen = seenAt ?? now
         lastActivity = now
     }
 
-    mutating func removeRunningHelper(_ id: String, now: Date) {
-        runningHelpers.remove(id)
-        helperLastSeen[id] = nil
-        lastActivity = now
-    }
-
+    /// Drops the running helpers without counting them as finished, so any still alive can reappear.
     mutating func clearRunningHelpers() {
-        runningHelpers.removeAll()
-        helperLastSeen.removeAll()
+        helpers = [:]
+        clearHelperSpawns()
     }
 
-    /// Background helpers outlive the parent's turn, so Stop only drops ones silent for `staleAfter`.
+    /// Spawns still unmatched when the parent stops never started a helper.
+    mutating func clearHelperSpawns() {
+        pendingHelperSpawns = []
+        linkedHelperSpawns = [:]
+    }
+
+    /// Background helpers outlive the parent's turn, so a Stop that doesn't list them only drops ones silent for `staleAfter`.
     mutating func pruneStaleHelpers(now: Date, staleAfter: TimeInterval) {
-        for id in runningHelpers where now.timeIntervalSince(helperLastSeen[id] ?? .distantPast) > staleAfter {
-            runningHelpers.remove(id)
-            helperLastSeen[id] = nil
+        for (id, helper) in helpers where now.timeIntervalSince(helper.lastSeen) > staleAfter {
+            finishHelper(id, now: now)
         }
+    }
+
+    mutating func recordHelperSpawn(toolUseId: String?, type: String?, description: String?) {
+        pendingHelperSpawns.append(SubagentSpawn(toolUseId: toolUseId, type: type, description: description))
+        pendingHelperSpawns.removeFirst(max(0, pendingHelperSpawns.count - Self.maxPendingHelperSpawns))
+    }
+
+    /// Links a parent's Agent call to the helper its result names, fixing a name matched by call order.
+    mutating func linkHelperSpawn(toolUseId: String?, helperId: String, type: String?, description: String?) {
+        let spawn = SubagentSpawn(toolUseId: toolUseId, type: type, description: description)
+        if let toolUseId { pendingHelperSpawns.removeAll { $0.toolUseId == toolUseId } }
+        if helpers[helperId] != nil {
+            helpers[helperId]?.adopt(spawn)
+        } else if finishedHelperSpawns[helperId] != nil {
+            // A foreground helper's result lands after it ended.
+            finishedHelperSpawns[helperId] = spawn
+            finishedHelpers[helperId]?.adopt(spawn)
+        } else {
+            linkedHelperSpawns[helperId] = spawn
+        }
+    }
+
+    /// A start event is authoritative, so it also resumes a helper continued under an id that finished before.
+    mutating func startHelper(_ id: String, type: String?, now: Date) {
+        let finishedSpawn = finishedHelperSpawns.removeValue(forKey: id)
+        if var resumed = finishedHelpers.removeValue(forKey: id) {
+            resumed.task = .working
+            resumed.startedAt = now
+            resumed.lastSeen = now
+            resumed.finishedAt = nil
+            helpers[id] = resumed
+            lastActivity = now
+            return
+        }
+        if let finishedSpawn { linkedHelperSpawns[id] = finishedSpawn }
+        trackHelper(id, type: type, now: now)
+    }
+
+    /// A helper's own event: it is alive and doing `task`. A finished helper stays finished.
+    mutating func touchHelper(_ id: String, type: String?, task: NotchiTask, now: Date) {
+        trackHelper(id, type: type, now: now)
+        helpers[id]?.task = task
+        helpers[id]?.lastSeen = now
+        lastActivity = now
+    }
+
+    mutating func finishHelper(_ id: String, now: Date) {
+        linkedHelperSpawns.removeValue(forKey: id)
+        guard var helper = helpers.removeValue(forKey: id) else {
+            // A repeated stop, or the first we hear of it.
+            if finishedHelperSpawns[id] == nil {
+                finishedHelperSpawns[id] = SubagentSpawn(toolUseId: nil, type: nil, description: nil)
+            }
+            return
+        }
+        finishedHelperSpawns[id] = SubagentSpawn(toolUseId: helper.spawnToolUseId, type: helper.type, description: helper.description)
+        helper.finishedAt = now
+        finishedHelpers[id] = helper
+        if finishedHelpers.count > Self.maxFinishedHelpers,
+           let oldest = finishedHelpers.values.min(by: { ($0.finishedAt ?? .distantPast) < ($1.finishedAt ?? .distantPast) }) {
+            finishedHelpers.removeValue(forKey: oldest.id)
+        }
+        lastActivity = now
+    }
+
+    /// Keeps only the helpers the provider still reports running, adding any we never saw start.
+    mutating func reconcileHelpers(running: [RunningSubagent], now: Date) {
+        let runningIds = Set(running.map(\.id))
+        for id in helpers.keys where !runningIds.contains(id) {
+            finishHelper(id, now: now)
+        }
+        // The running list can be a moment behind a SubagentStop already handled.
+        for reported in running where finishedHelperSpawns[reported.id] == nil {
+            if helpers[reported.id] == nil {
+                helpers[reported.id] = Subagent(id: reported.id, type: reported.agentType, description: reported.description, now: now)
+            } else if helpers[reported.id]?.description == nil {
+                helpers[reported.id]?.description = reported.description
+            }
+        }
+    }
+
+    private mutating func trackHelper(_ id: String, type: String?, now: Date) {
+        guard helpers[id] == nil, finishedHelperSpawns[id] == nil else { return }
+        var helper = Subagent(id: id, type: type, now: now)
+        if let spawn = linkedHelperSpawns.removeValue(forKey: id) ?? takePendingHelperSpawn(type: type) {
+            helper.adopt(spawn)
+        }
+        helpers[id] = helper
+        lastActivity = now
+    }
+
+    /// Takes the oldest spawn of the same type, since parallel spawns of one type start in call order;
+    /// a spawn that named no type matches whatever default its helper reports.
+    private mutating func takePendingHelperSpawn(type: String?) -> SubagentSpawn? {
+        guard let index = pendingHelperSpawns.firstIndex(where: { $0.type == type })
+            ?? pendingHelperSpawns.firstIndex(where: { $0.type == nil }) else { return nil }
+        return pendingHelperSpawns.remove(at: index)
     }
 
     // MARK: Runtime
@@ -314,5 +452,7 @@ struct SessionLifecycle {
         isProcessing = false
         plan = PlanTracker()
         clearRunningHelpers()
+        finishedHelpers = [:]
+        finishedHelperSpawns = [:]
     }
 }

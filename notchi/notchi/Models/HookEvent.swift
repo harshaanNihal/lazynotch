@@ -90,6 +90,10 @@ struct AgentHookEnvelope: Decodable, Sendable {
     let lastAssistantMessage: String?
     let agentId: String?
     let agentType: String?
+    /// The helper a parent's Agent call started, read from that call's result.
+    let spawnedAgentId: String?
+    /// Helpers still running when the parent stopped; nil when the provider doesn't report them.
+    let runningSubagents: [RunningSubagent]?
 
     enum CodingKeys: String, CodingKey {
         case provider
@@ -113,6 +117,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         case lastAssistantMessage = "last_assistant_message"
         case agentId = "agent_id"
         case agentType = "agent_type"
+        case spawnedAgentId = "spawned_agent_id"
+        case runningSubagents = "running_subagents"
     }
 
     nonisolated init(
@@ -138,7 +144,9 @@ struct AgentHookEnvelope: Decodable, Sendable {
         hasAttachments: Bool? = nil,
         lastAssistantMessage: String? = nil,
         agentId: String? = nil,
-        agentType: String? = nil
+        agentType: String? = nil,
+        spawnedAgentId: String? = nil,
+        runningSubagents: [RunningSubagent]? = nil
     ) {
         self.provider = provider
         self.sessionId = sessionId
@@ -163,6 +171,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         self.lastAssistantMessage = lastAssistantMessage
         self.agentId = agentId
         self.agentType = agentType
+        self.spawnedAgentId = spawnedAgentId
+        self.runningSubagents = runningSubagents
     }
 
     nonisolated init(from decoder: Decoder) throws {
@@ -191,6 +201,8 @@ struct AgentHookEnvelope: Decodable, Sendable {
         lastAssistantMessage = (try? container.decodeIfPresent(String.self, forKey: .lastAssistantMessage)) ?? nil
         agentId = (try? container.decodeIfPresent(String.self, forKey: .agentId)) ?? nil
         agentType = (try? container.decodeIfPresent(String.self, forKey: .agentType)) ?? nil
+        spawnedAgentId = (try? container.decodeIfPresent(String.self, forKey: .spawnedAgentId)) ?? nil
+        runningSubagents = (try? container.decodeIfPresent([RunningSubagent].self, forKey: .runningSubagents)) ?? nil
     }
 }
 

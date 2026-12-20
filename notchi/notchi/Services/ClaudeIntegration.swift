@@ -76,7 +76,8 @@ struct ClaudeIntegration: ProviderIntegration {
             prompt: prompt,
             permissionSuggestions: envelope.permissionSuggestions,
             requestId: HookInteractionRequest.id(for: envelope),
-            helperAgentId: envelope.agentId
+            helperAgentId: envelope.agentId,
+            helperAgentType: envelope.agentType
         )
     }
 }

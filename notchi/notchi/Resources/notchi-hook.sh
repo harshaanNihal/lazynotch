@@ -177,13 +177,37 @@ tool_id = input_data.get('tool_use_id', '')
 if tool_id:
     output['tool_use_id'] = tool_id
 
-agent_id = input_data.get('agent_id', '')
+def text_or_none(value):
+    return value if isinstance(value, str) and value else None
+
+# Helper (subagent) events share the parent's session_id; agent_id is what tells them apart. agent_type
+# alone also appears when the main session runs as an --agent, so it only travels with an id.
+agent_id = text_or_none(input_data.get('agent_id'))
 if agent_id:
     output['agent_id'] = agent_id
+    agent_type = text_or_none(input_data.get('agent_type'))
+    if agent_type:
+        output['agent_type'] = agent_type
 
-agent_type = input_data.get('agent_type', '')
-if agent_type:
-    output['agent_type'] = agent_type
+# A parent's Agent call names the helper it started in its result, so the helper gets the call's description.
+if hook_event == 'PostToolUse' and tool in ('Agent', 'Task'):
+    tool_response = input_data.get('tool_response')
+    spawned_agent_id = text_or_none(tool_response.get('agentId')) if isinstance(tool_response, dict) else None
+    if spawned_agent_id:
+        output['spawned_agent_id'] = spawned_agent_id
+
+# Stop lists the helpers still running, so notchi can drop any whose SubagentStop it missed.
+background_tasks = input_data.get('background_tasks')
+if hook_event == 'Stop' and isinstance(background_tasks, list):
+    output['running_subagents'] = [
+        {
+            'id': task['id'],
+            'agent_type': text_or_none(task.get('agent_type')),
+            'description': text_or_none(task.get('description')),
+        }
+        for task in background_tasks
+        if isinstance(task, dict) and task.get('type') == 'subagent' and text_or_none(task.get('id'))
+    ]
 
 def trimmed_tool_input(value):
     if isinstance(value, str):

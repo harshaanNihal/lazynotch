@@ -394,27 +394,170 @@ final class SessionReducerTests: XCTestCase {
 
     // MARK: Helpers
 
-    func testHelperActiveLeavesProcessingAndTheRestAlone() {
+    private func helperHook(_ kind: AgentObservation.Kind, id: String = "h1", type: String? = "Explore", context: ObservedContext? = nil) -> AgentObservation {
+        var observation = hook(kind, context: context)
+        observation.helper = HelperRef(id: id, type: type)
+        return observation
+    }
+
+    func testHelperToolEventLeavesProcessingTaskAndRuntimeAlone() {
         var state = working()
         state.updateTask(.waiting, now: t0)
 
-        let (next, effects) = reduce(state, hook(.helperActive(id: "h1"), context: hookContext(processId: 99)))
+        let (next, effects) = reduce(state, helperHook(.toolStarted(call("Read"), requestId: nil), context: hookContext(processId: 99)))
 
         XCTAssertEqual(next.runningHelpers, ["h1"])
         XCTAssertTrue(next.isProcessing)
         XCTAssertEqual(next.task, .waiting)
         XCTAssertNil(next.runtime.processId, "a helper event skips the runtime merge")
         XCTAssertTrue(effects.isEmpty)
+        XCTAssertTrue(next.recentEvents.isEmpty, "a helper's tool calls stay out of the parent's feed")
+        XCTAssertEqual(next.helpers["h1"]?.events.map(\.tool), ["Read"])
     }
 
-    func testHelperStartedBusiesTheParentAndHelperStoppedDoesNotIdleIt() {
-        let (started, _) = reduce(fresh(), hook(.helperStarted(id: "h1")))
-        XCTAssertTrue(started.isProcessing)
+    func testHelperStartAndStopLeaveTheParentsProcessingAlone() {
+        let (started, _) = reduce(fresh(), helperHook(.helperStarted(id: "h1")))
+        XCTAssertFalse(started.isProcessing, "a helper starting says nothing about its parent")
         XCTAssertEqual(started.runningHelpers, ["h1"])
+        XCTAssertEqual(started.helpers["h1"]?.type, "Explore")
 
-        let (stopped, _) = reduce(started, hook(.helperStopped(id: "h1")), after: 2)
+        let (stopped, _) = reduce(working(), helperHook(.helperStopped(id: "h1")), after: 2)
         XCTAssertTrue(stopped.isProcessing, "a helper stopping never flips the parent")
         XCTAssertTrue(stopped.runningHelpers.isEmpty)
+    }
+
+    func testHelperGetsTheDescriptionOfTheParentsAgentCall() {
+        let agentCall = call("Agent", id: "spawn-1", input: [
+            "subagent_type": AnyCodable("Explore"), "description": AnyCodable("Find auth handlers"),
+        ])
+        let (spawned, _) = reduce(working(), hook(.toolStarted(agentCall, requestId: nil)))
+        let (started, _) = reduce(spawned, helperHook(.helperStarted(id: "h1")), after: 2)
+
+        XCTAssertEqual(started.helpers["h1"]?.title, "Find auth handlers")
+        XCTAssertEqual(started.helpers["h1"]?.label, "Explore · Find auth handlers")
+        XCTAssertEqual(started.helpers["h1"]?.spawnToolUseId, "spawn-1")
+    }
+
+    func testAgentResultLinksTheExactHelperOverCallOrder() {
+        var state = working()
+        for (id, description) in [("spawn-1", "First"), ("spawn-2", "Second")] {
+            state = reduce(state, hook(.toolStarted(call("Agent", id: id, input: [
+                "subagent_type": AnyCodable("Explore"), "description": AnyCodable(description),
+            ]), requestId: nil))).0
+        }
+        // The second call's result names h1 before h1 reports in.
+        var result = call("Agent", id: "spawn-2", input: ["subagent_type": AnyCodable("Explore"), "description": AnyCodable("Second")])
+        result.spawnedAgentId = "h1"
+        state = reduce(state, hook(.toolFinished(result, succeeded: true))).0
+        state = reduce(state, helperHook(.helperStarted(id: "h1"))).0
+
+        XCTAssertEqual(state.helpers["h1"]?.title, "Second")
+    }
+
+    func testFinishedHelperIsNotRevivedByALateToolEventButStartResumesIt() {
+        var state = reduce(working(), helperHook(.helperStarted(id: "h1"))).0
+        state = reduce(state, helperHook(.helperStopped(id: "h1"))).0
+        state = reduce(state, helperHook(.toolFinished(call("Read"), succeeded: true))).0
+        XCTAssertTrue(state.runningHelpers.isEmpty)
+        XCTAssertNotNil(state.finishedHelpers["h1"]?.finishedAt)
+
+        state = reduce(state, helperHook(.helperStarted(id: "h1"))).0
+        XCTAssertEqual(state.runningHelpers, ["h1"])
+        XCTAssertNil(state.helpers["h1"]?.finishedAt)
+    }
+
+    func testHelpersCardSurvivesTheParentsToolCallsAndStop() {
+        var state = reduce(working(), helperHook(.helperStarted(id: "h1"))).0
+        state = reduce(state, helperHook(.permissionRequested(call("Bash"), suggestions: nil, requestId: "req-h"))).0
+        XCTAssertEqual(state.task, .waiting)
+        XCTAssertEqual(state.pendingQuestionLiveHelperId, "h1")
+        XCTAssertEqual(state.helpers["h1"]?.task, .waiting)
+        XCTAssertTrue(state.isProcessing, "a helper's request doesn't end the parent's turn")
+
+        let (afterTool, toolEffects) = reduce(state, hook(.toolStarted(call("Read", id: "t2"), requestId: nil)))
+        XCTAssertEqual(afterTool.task, .waiting)
+        XCTAssertEqual(afterTool.pendingQuestionResponseContext?.requestId, "req-h")
+        XCTAssertFalse(toolEffects.contains(.abandonInteraction(requestId: "req-h")))
+
+        let (afterStop, stopEffects) = reduce(afterTool, hook(.turnEnded(reply: nil, runningHelpers: [RunningSubagent(id: "h1")])))
+        XCTAssertEqual(afterStop.task, .waiting)
+        XCTAssertFalse(afterStop.pendingQuestions.isEmpty)
+        XCTAssertFalse(stopEffects.contains { if case .attention(.finished) = $0 { true } else { false } })
+    }
+
+    func testAnsweringAHelpersCardLeavesAFinishedParentIdle() {
+        var state = reduce(working(), helperHook(.helperStarted(id: "h1"))).0
+        state = reduce(state, helperHook(.permissionRequested(call("Bash"), suggestions: nil, requestId: "req-h"))).0
+        state = reduce(state, hook(.turnEnded(reply: nil, runningHelpers: [RunningSubagent(id: "h1")]))).0
+
+        let (answered, _) = reduce(state, bare(.answered(nil, delivered: true)))
+
+        XCTAssertEqual(answered.task, .idle)
+        XCTAssertTrue(answered.pendingQuestions.isEmpty)
+        XCTAssertEqual(answered.helpers["h1"]?.task, .working)
+    }
+
+    func testHelperStoppingClearsItsOwnCard() {
+        var state = reduce(working(), helperHook(.helperStarted(id: "h1"))).0
+        state = reduce(state, helperHook(.permissionRequested(call("Bash"), suggestions: nil, requestId: "req-h"))).0
+
+        let (next, effects) = reduce(state, helperHook(.helperStopped(id: "h1")))
+
+        XCTAssertTrue(next.pendingQuestions.isEmpty)
+        XCTAssertEqual(next.task, .working)
+        XCTAssertTrue(effects.contains(.abandonInteraction(requestId: "req-h")))
+    }
+
+    func testStopFinishesHelpersClaudeNoLongerListsAndAddsOnesItDoes() {
+        var state = reduce(working(), helperHook(.helperStarted(id: "gone"))).0
+        state = reduce(state, hook(.turnEnded(reply: nil, runningHelpers: [
+            RunningSubagent(id: "bg", agentType: "general-purpose", description: "Watch the build"),
+        ]))).0
+
+        XCTAssertEqual(state.runningHelpers, ["bg"])
+        XCTAssertEqual(state.helpers["bg"]?.title, "Watch the build")
+        XCTAssertNotNil(state.finishedHelpers["gone"])
+    }
+
+    func testASleepingParentWakesWhenAHelperActs() {
+        var state = fresh()
+        state.updateTask(.sleeping, now: t0)
+
+        let (next, _) = reduce(state, helperHook(.toolStarted(call("Read"), requestId: nil)))
+
+        XCTAssertEqual(next.task, .idle)
+    }
+
+    func testATaskNotificationKeepsTheFeedAndAHelpersCard() {
+        var state = reduce(working(), hook(.toolStarted(call("Bash", id: "own"), requestId: nil))).0
+        state = reduce(state, helperHook(.helperStarted(id: "h1"))).0
+        state = reduce(state, helperHook(.permissionRequested(call("Bash"), suggestions: nil, requestId: "req-h"))).0
+
+        let (next, _) = reduce(state, hook(.promptSubmitted(PromptRecord(text: "<task-notification>done</task-notification>"))))
+
+        XCTAssertEqual(next.recentEvents.count, 1)
+        XCTAssertFalse(next.pendingQuestions.isEmpty)
+        XCTAssertEqual(next.task, .waiting)
+    }
+
+    func testANewPromptClearsFinishedHelpersFromTheFeed() {
+        var state = reduce(working(), helperHook(.helperStarted(id: "h1"))).0
+        state = reduce(state, helperHook(.helperStopped(id: "h1"))).0
+        XCTAssertEqual(state.feedHelpers.map(\.id), ["h1"])
+
+        state = reduce(state, hook(.promptSubmitted(PromptRecord(text: "next")))).0
+
+        XCTAssertTrue(state.feedHelpers.isEmpty)
+    }
+
+    func testTranscriptInterruptDropsHelpersEvenWhileWaiting() {
+        var state = waiting()
+        state.insertRunningHelper("h", now: t0)
+
+        let (next, _) = reduce(state, bare(sync(interrupted: true)))
+
+        XCTAssertEqual(next.task, .waiting)
+        XCTAssertTrue(next.runningHelpers.isEmpty)
     }
 
     func testHelperStoppedWithoutAnIdRemovesOneAnonymousHelper() {

@@ -103,6 +103,10 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     var pendingQuestionResponseContext: PendingQuestionResponseContext? { lifecycle.pendingQuestionResponseContext }
     var touchedFiles: [String: Date] { lifecycle.touchedFiles }
     var runningHelpers: Set<String> { lifecycle.runningHelpers }
+    /// Running helpers and those finished since the last prompt, in start order.
+    var feedHelpers: [Subagent] { lifecycle.feedHelpers }
+    /// The running helper whose card is pending, if the card is a helper's.
+    var pendingQuestionHelper: Subagent? { lifecycle.pendingQuestionLiveHelperId.flatMap { lifecycle.helpers[$0] } }
     var plan: PlanTracker { lifecycle.plan }
     var planProgress: PlanProgress? { lifecycle.plan.progress }
     var codexCompactionSignal: CodexCompactionSignal? { lifecycle.compactionSignal }
@@ -254,12 +258,18 @@ var unseen: UnseenFinish? { lifecycle.unseen }
         lifecycle = next
     }
 
+    private nonisolated static let taskNotificationMarker = "<task-notification>"
     private nonisolated static let harnessInjectedPromptMarkers = [
-        "<task-notification>",
+        taskNotificationMarker,
         "<system-reminder>",
         "[SYSTEM NOTIFICATION",
         "<agent-message",
     ]
+
+    /// Claude's wake-up when background work, like a helper, finishes.
+    nonisolated static func isTaskNotificationPrompt(_ prompt: String?) -> Bool {
+        prompt?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(taskNotificationMarker) == true
+    }
 
     nonisolated static func isHarnessInjectedPrompt(_ prompt: String?) -> Bool {
         guard let trimmed = prompt?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }

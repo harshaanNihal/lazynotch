@@ -281,14 +281,14 @@ final class SubagentHelpersTests: XCTestCase {
         XCTAssertEqual(id, "a123")
     }
 
-    func testClaudeToolEventsWithAnAgentIdBecomeHelperActivity() throws {
+    func testClaudeToolEventsWithAnAgentIdAreMarkedAsTheHelpers() throws {
         for event in [NormalizedAgentEvent.preToolUse, .postToolUse] {
             let observation = hookObservation(
                 rawSessionId: "helper-tools", transcriptPath: nil, cwd: "/tmp",
                 event: event, tool: "Read", agentId: "a123"
             )
-            guard case .helperActive(let id) = observation.kind else { return XCTFail("\(event) should be helper activity") }
-            XCTAssertEqual(id, "a123")
+            XCTAssertEqual(observation.hookEvent, event)
+            XCTAssertEqual(observation.helper, HelperRef(id: "a123", type: nil))
         }
     }
 
@@ -304,6 +304,54 @@ final class SubagentHelpersTests: XCTestCase {
         XCTAssertEqual(prompt.hookEvent, .userPromptSubmitted)
         XCTAssertEqual(prompt.userPrompt, "hi")
         XCTAssertEqual(start.hookEvent, .sessionStarted)
+    }
+
+    func testClaudeAdapterCarriesTheHelperFieldsIntoTheObservation() throws {
+        let data = try JSONSerialization.data(withJSONObject: [
+            "session_id": "claude-session",
+            "cwd": "/tmp",
+            "event": "Stop",
+            "running_subagents": [["id": "agent-2", "agent_type": "Explore", "description": "Count md files"]],
+        ])
+        let stop = ClaudeIntegration().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: data))
+        guard case .turnEnded(_, let running)? = stop?.kind else { return XCTFail("expected turnEnded") }
+        XCTAssertEqual(running, [RunningSubagent(id: "agent-2", agentType: "Explore", description: "Count md files")])
+
+        let result = try JSONSerialization.data(withJSONObject: [
+            "session_id": "claude-session", "cwd": "/tmp", "event": "PostToolUse",
+            "tool": "Agent", "tool_use_id": "t1", "spawned_agent_id": "agent-3",
+        ])
+        let finished = ClaudeIntegration().normalize(try JSONDecoder().decode(AgentHookEnvelope.self, from: result))
+        XCTAssertEqual(finished?.toolCall?.spawnedAgentId, "agent-3")
+        XCTAssertNil(finished?.helper, "the parent's own Agent call is not a helper event")
+    }
+
+    func testAgentAndTaskCallsAreDescribedByTheirTask() {
+        for tool in ["Agent", "Task"] {
+            XCTAssertEqual(
+                SessionEvent.deriveDescription(tool: tool, toolInput: ["description": "Find auth handlers", "prompt": "Look in src"]),
+                "Find auth handlers"
+            )
+        }
+    }
+
+    func testAHelpersRowStaysOutOfTheParentsFeedAndKeepsItsName() {
+        let store = SessionStore.shared
+        let sessionId = "helpers-feed-\(UUID().uuidString)"
+        let session = store.process(makeEvent(sessionId: sessionId, event: .userPromptSubmitted))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .preToolUse, tool: "Agent", toolUseId: "spawn-1",
+            toolInput: ["subagent_type": AnyCodable("Explore"), "description": AnyCodable("Find auth handlers")]))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .subagentStarted, agentId: "agent-1", agentType: "Explore"))
+        _ = store.process(makeEvent(sessionId: sessionId, event: .preToolUse, tool: "Grep", toolUseId: "t1",
+            toolInput: ["pattern": AnyCodable("login")], agentId: "agent-1", agentType: "Explore"))
+
+        XCTAssertEqual(session.recentEvents.map(\.tool), ["Agent"])
+        let helper = try? XCTUnwrap(session.feedHelpers.first)
+        XCTAssertEqual(helper?.title, "Find auth handlers")
+        XCTAssertEqual(helper?.spawnToolUseId, "spawn-1")
+        XCTAssertEqual(helper?.events.map(\.tool), ["Grep"])
+        XCTAssertEqual(session.task, .working)
+        XCTAssertEqual(store.sessions.count, 1, "a helper is never a session of its own, so the flock and the ears don't see it")
     }
 
     func testMalformedAgentIdAndTypeStillDecodeEnvelope() throws {

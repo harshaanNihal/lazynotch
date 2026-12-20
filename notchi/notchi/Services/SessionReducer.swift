@@ -38,10 +38,6 @@ enum SessionReducer {
         var rearm = false
 
         switch observation.kind {
-        case .helperActive(let id):
-            next.insertRunningHelper(id, now: now)
-            return (next, [])
-
         case .transcriptSynced(let sync):
             next.recordAssistantMessagesIfAny(sync.messages, now: now)
             if !sync.messages.isEmpty, next.isInteractive, sync.watcherActive,
@@ -50,8 +46,10 @@ enum SessionReducer {
                 next.updateProcessingState(isProcessing: true, now: now)
                 rearm = true
             }
+            // An interrupt may stop helpers without a SubagentStop, whatever the parent shows (a helper's card
+            // keeps it waiting); live ones reappear on their next event.
+            if sync.interrupted { next.clearRunningHelpers() }
             if sync.interrupted && next.task == .working {
-                next.clearRunningHelpers()
                 next.updateTask(.idle, now: now)
                 next.updateProcessingState(isProcessing: false, now: now)
             } else if next.task == .waiting,
@@ -90,8 +88,15 @@ enum SessionReducer {
 
         case .answered(let answer, let delivered):
             if delivered, let answer { next.recordAnswer(answer) }
+            let owner = next.pendingQuestionLiveHelperId
             rearm = next.clearPendingQuestions()
-            rearm = next.updateTask(delivered ? .working : .idle, now: now) || rearm
+            if let owner {
+                // A helper's answer doesn't wake a parent whose own turn already ended.
+                if delivered { next.helpers[owner]?.task = .working }
+                rearm = next.updateTask(next.isProcessing ? .working : .idle, now: now) || rearm
+            } else {
+                rearm = next.updateTask(delivered ? .working : .idle, now: now) || rearm
+            }
 
         case .interactionExpired(let requestId):
             // The hook stopped waiting, so nothing can answer the card. The agent is still blocked on the user: keep `.waiting`.
@@ -213,9 +218,11 @@ enum SessionReducer {
         let rawInput = tool?.input?.mapValues { $0.value }
         var isPrompt = false
         if case .promptSubmitted = kind { isPrompt = true }
+        let helper = observation.helper
+        let isHelperLifecycle: Bool = switch kind { case .helperStarted, .helperStopped: true; default: false }
 
-        // A helper finishing must not flip a still-working parent's processing state to idle.
-        if case .helperStopped = kind {} else {
+        // A helper's events say nothing about whether its parent is still working.
+        if helper == nil, !isHelperLifecycle {
             next.updateProcessingState(isProcessing: kind.marksBusy, now: now)
         }
 
@@ -230,8 +237,7 @@ enum SessionReducer {
             if let path = context?.reportedTranscriptPath ?? previous.runtime.transcriptPath, !path.isEmpty {
                 effects.append(.refreshPermissionMode(transcriptPath: path))
             }
-        } else if case .helperStarted = kind {
-        } else if let mode = context?.permissionMode {
+        } else if helper == nil, !isHelperLifecycle, let mode = context?.permissionMode {
             next.permissionMode = mode
         }
 
@@ -248,25 +254,28 @@ enum SessionReducer {
         default:
             break
         }
-        effects.append(.refreshGitBranch(cwd: cwd))
+        // A helper's events run in its parent's process and folder: the parent's own events keep those current.
+        if helper == nil {
+            effects.append(.refreshGitBranch(cwd: cwd))
 
-        let previousHostProcessId = next.runtime.processId
-        if let context { next.mergeRuntime(context, capabilities: capabilities) }
-        if capabilities.accounts { effects.append(.noteClaudeAccount) }
-        if capabilities.namesSessionsByProcess, let processId = next.runtime.processId {
-            if context?.processId != nil {
-                effects.append(.refreshSessionName(processId: processId, recheck: false))
-            } else if case .turnEnded = kind {
-                effects.append(.refreshSessionName(processId: processId, recheck: true))
+            let previousHostProcessId = next.runtime.processId
+            if let context { next.mergeRuntime(context, capabilities: capabilities) }
+            if capabilities.accounts { effects.append(.noteClaudeAccount) }
+            if capabilities.namesSessionsByProcess, let processId = next.runtime.processId {
+                if context?.processId != nil {
+                    effects.append(.refreshSessionName(processId: processId, recheck: false))
+                } else if case .turnEnded = kind {
+                    effects.append(.refreshSessionName(processId: processId, recheck: true))
+                }
             }
-        }
-        if let hostProcessId = next.runtime.processId,
-           hostProcessId != previousHostProcessId,
-           pid_t(exactly: hostProcessId) != nil {
-            effects.append(.resolveHostBundle(processId: hostProcessId))
-        }
-        if fromHook, capabilities.threadMetadata, context?.reportedTranscriptPath != nil {
-            effects.append(.refreshThreadMetadata)
+            if let hostProcessId = next.runtime.processId,
+               hostProcessId != previousHostProcessId,
+               pid_t(exactly: hostProcessId) != nil {
+                effects.append(.resolveHostBundle(processId: hostProcessId))
+            }
+            if fromHook, capabilities.threadMetadata, context?.reportedTranscriptPath != nil {
+                effects.append(.refreshThreadMetadata)
+            }
         }
 
         let previousTask = previous.task
@@ -275,15 +284,22 @@ enum SessionReducer {
             if record.text != nil || record.hasAttachments {
                 next.recordUserPrompt(record, now: now)
             }
-            next.clearRecentEvents()
-            next.clearAssistantMessages()
-            rearm = next.clearPendingQuestions() || rearm
+            // A finished helper's notification continues the conversation: its feed stays, and so does a card
+            // a still-running helper is waiting on.
+            let isTaskNotification = SessionData.isTaskNotificationPrompt(record.text)
+            if !isTaskNotification {
+                next.clearRecentEvents()
+                next.clearAssistantMessages()
+            }
+            if !isTaskNotification || next.pendingQuestionLiveHelperId == nil {
+                rearm = next.clearPendingQuestions() || rearm
+            }
             let isSlashCommand = SessionStore.isLocalSlashCommand(record.text)
             if isSlashCommand {
                 rearm = next.updateTask(.idle, now: now) || rearm
             } else {
                 effects.append(.advanceSpinnerVerb)
-                rearm = next.updateTask(.working, now: now) || rearm
+                rearm = next.updateTask(next.pendingQuestions.isEmpty ? .working : .waiting, now: now) || rearm
             }
             if fromHook {
                 if let transcriptPath {
@@ -312,11 +328,21 @@ enum SessionReducer {
             }
 
         case .toolStarted(let call, let requestId):
-            next.recordPreToolUse(tool: call.name, toolInput: rawInput, toolUseId: call.id, now: now)
+            let isQuestion = call.name == "AskUserQuestion"
+            if let helper {
+                next.touchHelper(helper.id, type: helper.type, task: isQuestion ? .waiting : .working, now: now)
+            } else if let name = call.name, SessionEvent.subagentSpawnTools.contains(name) {
+                next.recordHelperSpawn(
+                    toolUseId: call.id,
+                    type: rawInput?["subagent_type"] as? String,
+                    description: rawInput?["description"] as? String
+                )
+            }
+            next.recordPreToolUse(tool: call.name, toolInput: rawInput, toolUseId: call.id, helperId: helper?.id, now: now)
             if let path = MergeGuard.touchedFilePath(tool: call.name, toolInput: rawInput, cwd: next.cwd) {
                 next.noteTouchedFile(path, at: now)
             }
-            if call.name == "AskUserQuestion" {
+            if isQuestion {
                 rearm = next.updateTask(.waiting, now: now) || rearm
                 next.setPendingQuestions(
                     SessionStore.parseQuestions(from: call.input),
@@ -324,14 +350,15 @@ enum SessionReducer {
                         capabilities: capabilities, requestId: requestId, event: .preToolUse, call: call,
                         suggestions: nil, cwd: cwd, kind: .askUserQuestion
                     ),
+                    helperId: helper?.id,
                     now: now
                 )
             } else {
-                rearm = next.clearPendingQuestions() || rearm
-                rearm = next.updateTask(.working, now: now) || rearm
+                rearm = settlePendingQuestion(&next, afterToolEventFrom: helper?.id, now: now) || rearm
             }
 
         case .permissionRequested(let call, let suggestions, let requestId):
+            if let helper { next.touchHelper(helper.id, type: helper.type, task: .waiting, now: now) }
             rearm = next.updateTask(.waiting, now: now) || rearm
             if call.name == "AskUserQuestion" {
                 next.setPendingQuestions(
@@ -340,6 +367,7 @@ enum SessionReducer {
                         capabilities: capabilities, requestId: requestId, event: .permissionRequest, call: call,
                         suggestions: suggestions, cwd: cwd, kind: .askUserQuestion
                     ),
+                    helperId: helper?.id,
                     now: now
                 )
             } else {
@@ -351,32 +379,53 @@ enum SessionReducer {
                         capabilities: capabilities, requestId: requestId, event: .permissionRequest, call: call,
                         suggestions: suggestions, cwd: cwd, kind: .permissionRequest
                     ),
+                    helperId: helper?.id,
                     now: now
                 )
             }
 
         case .toolFinished(let call, let succeeded):
-            next.recordPostToolUse(tool: call.name, toolUseId: call.id, success: succeeded, now: now)
-            rearm = next.clearPendingQuestions() || rearm
-            rearm = next.updateTask(.working, now: now) || rearm
-            if fromHook, let transcriptPath { effects.append(.syncTranscript(path: transcriptPath)) }
+            if let helper {
+                next.touchHelper(helper.id, type: helper.type, task: .working, now: now)
+            } else if let name = call.name, SessionEvent.subagentSpawnTools.contains(name), let spawned = call.spawnedAgentId {
+                next.linkHelperSpawn(
+                    toolUseId: call.id,
+                    helperId: spawned,
+                    type: rawInput?["subagent_type"] as? String,
+                    description: rawInput?["description"] as? String
+                )
+            }
+            next.recordPostToolUse(tool: call.name, toolUseId: call.id, success: succeeded, helperId: helper?.id, now: now)
+            rearm = settlePendingQuestion(&next, afterToolEventFrom: helper?.id, now: now) || rearm
+            if helper == nil, fromHook, let transcriptPath { effects.append(.syncTranscript(path: transcriptPath)) }
 
-        case .turnEnded(let reply):
-            rearm = next.clearPendingQuestions() || rearm
-            next.pruneStaleHelpers(now: now, staleAfter: SessionLifecycle.staleHelperInterval)
+        case .turnEnded(let reply, let running):
+            if let running {
+                next.reconcileHelpers(running: running, now: now)
+            } else {
+                next.pruneStaleHelpers(now: now, staleAfter: SessionLifecycle.staleHelperInterval)
+            }
+            next.clearHelperSpawns()
             if next.task != .idle { effects.append(.refreshDiff) }
-            rearm = next.updateTask(.idle, now: now) || rearm
-            let failed = endedOnError(
-                lastFinished: next.recentEvents.last { $0.status != .running },
-                lastReplyAt: next.recentAssistantMessages.last?.timestamp,
-                since: next.promptSubmitTime ?? .distantPast
-            )
-            // Unseen unless it isn't interactive, or its terminal is in front: the user watched it finish.
-            next.unseen = next.isInteractive && !terminalFocused ? (failed ? .failed : .finished) : nil
-            effects.append(.attention(.finished(
-                failed: failed,
-                wasBusy: previousTask == .working || previousTask == .compacting
-            )))
+            // A background helper can still be waiting on its card after the parent's turn ends: the parent keeps
+            // waiting, and the finish is not announced over the open card.
+            if next.pendingQuestionLiveHelperId != nil, !next.pendingQuestions.isEmpty {
+                rearm = next.updateTask(.waiting, now: now) || rearm
+            } else {
+                rearm = next.clearPendingQuestions() || rearm
+                rearm = next.updateTask(.idle, now: now) || rearm
+                let failed = endedOnError(
+                    lastFinished: next.recentEvents.last { $0.status != .running },
+                    lastReplyAt: next.recentAssistantMessages.last?.timestamp,
+                    since: next.promptSubmitTime ?? .distantPast
+                )
+                // Unseen unless it isn't interactive, or its terminal is in front: the user watched it finish.
+                next.unseen = next.isInteractive && !terminalFocused ? (failed ? .failed : .finished) : nil
+                effects.append(.attention(.finished(
+                    failed: failed,
+                    wasBusy: previousTask == .working || previousTask == .compacting
+                )))
+            }
             if fromHook {
                 effects.append(.stopWatchingTranscript)
                 if let transcriptPath {
@@ -388,17 +437,26 @@ enum SessionReducer {
             }
 
         case .helperStarted(let id):
-            next.insertRunningHelper(id, now: now)
+            next.startHelper(id, type: helper?.type, now: now)
 
         case .helperStopped(let id):
-            if let id {
-                next.removeRunningHelper(id, now: now)
-            } else if let anonymousId = next.runningHelpers.first(where: { $0.hasPrefix(SessionLifecycle.anonymousHelperPrefix) }) {
-                next.removeRunningHelper(anonymousId, now: now)
+            let stopped = id ?? next.runningHelpers.sorted().first { $0.hasPrefix(SessionLifecycle.anonymousHelperPrefix) }
+            if let stopped {
+                next.finishHelper(stopped, now: now)
+                if next.pendingQuestionHelperId == stopped, !next.pendingQuestions.isEmpty {
+                    rearm = next.clearPendingQuestions() || rearm
+                    rearm = next.updateTask(next.isProcessing ? .working : .idle, now: now) || rearm
+                }
             }
 
         default:
             break
+        }
+
+        // A sleeping parent wakes when one of its helpers does something: to waiting when it has an open question.
+        if helper != nil || isHelperLifecycle, next.task == .sleeping {
+            let awake: NotchiTask = next.isProcessing ? .working : .idle
+            next.updateTask(next.pendingQuestions.isEmpty ? awake : .waiting, now: now)
         }
 
         // Once its card is cleared or replaced, nothing can answer that request, so free its waiting hook.
@@ -415,6 +473,20 @@ enum SessionReducer {
                 effects.append(.attention(.anotherRequest))
             }
         }
+    }
+
+    /// A tool event means its agent moved past any card it raised. The parent keeps waiting while another
+    /// agent's card is open; otherwise its own events mean it is working. Returns true when the timer must re-arm.
+    private static func settlePendingQuestion(_ next: inout SessionLifecycle, afterToolEventFrom helperId: String?, now: Date) -> Bool {
+        var rearm = false
+        let settledOwnCard = next.isPendingQuestion(ownedBy: helperId)
+        if settledOwnCard { rearm = next.clearPendingQuestions() }
+        if helperId == nil {
+            rearm = next.updateTask(next.pendingQuestions.isEmpty ? .working : .waiting, now: now) || rearm
+        } else if settledOwnCard {
+            rearm = next.updateTask(next.isProcessing ? .working : .idle, now: now) || rearm
+        }
+        return rearm
     }
 
     private static func responseContext(
