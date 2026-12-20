@@ -28,6 +28,14 @@ final class NotchiStateMachine {
     private var codexThreadMetadataAutoRefreshEnabled = true
     private var processMissCounts: [ProviderSessionKey: Int] = [:]
     private var fileWatchers: [ProviderSessionKey: (source: DispatchSourceFileSystemObject, fd: Int32)] = [:]
+    private struct FollowedCodexHelper {
+        let parentKey: ProviderSessionKey
+        let name: String?
+        let transcriptPath: String
+        var isRunning = true
+    }
+    /// Codex helpers whose transcripts are followed, by the helper's own thread.
+    private var followedCodexHelpers: [ProviderSessionKey: FollowedCodexHelper] = [:]
     struct Dependencies {
         var handleClaudeUsageResumeTrigger: (ClaudeUsageResumeTrigger) -> Void = { trigger in
             ClaudeUsageServices.shared.handleClaudeResumeTrigger(trigger)
@@ -48,6 +56,8 @@ final class NotchiStateMachine {
     @ObservationIgnored var onObservation: ((AgentObservation) -> Void)?
 
     private static let syncDebounce: Duration = .milliseconds(100)
+    private static let codexHelperLookupAttempts = 10
+    private static let codexHelperLookupInterval: Duration = .milliseconds(250)
     private static let processMonitorInterval: Duration = .seconds(2)
     private static let codexThreadMetadataActiveMonitorInterval: Duration = .seconds(5)
     // Each poll spawns sqlite3; archive, delete and title changes on idle threads can wait longer.
@@ -101,6 +111,7 @@ final class NotchiStateMachine {
         startSleepRetirementTimerIfNeeded()
 
         let sessionKey = observation.sessionKey
+        let isNewSession = sessionStore.session(for: sessionKey) == nil
         let result = sessionStore.apply(observation, runEffects: false)
         guard let session = result.session else {
             // A SessionStart for a session with nothing to show yet: its transcript and usage effects still run.
@@ -118,6 +129,7 @@ final class NotchiStateMachine {
         }
 
         run(result.effects, session: session, observation: observation)
+        if isNewSession { resumeFollowingCodexHelpers(of: sessionKey) }
 
         if !ended { armSleepTimer(sessionKey) }
     }
@@ -200,6 +212,16 @@ final class NotchiStateMachine {
                 transcriptPath: transcriptPath
             )
 
+            let followed = followedCodexHelpers[sessionKey]
+            for helper in result.helpers {
+                followCodexHelper(helper, of: followed?.parentKey ?? sessionKey, transcriptPath: transcriptPath)
+            }
+            if let followed {
+                applyCodexHelperSync(result, helperKey: sessionKey, followed: followed)
+                finishFileSync(sessionKey: sessionKey, token: token)
+                return
+            }
+
             QuietWatch.shared.stamp(sessionKey.stableId)
             for kind in result.events {
                 sessionStore.apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: kind, isCatchUp: result.isCatchUp))
@@ -214,6 +236,57 @@ final class NotchiStateMachine {
             refreshCodexThreadMetadataMonitoring()
 
             finishFileSync(sessionKey: sessionKey, token: token)
+        }
+    }
+
+    /// A helper's transcript speaks for its parent: its turns and tool calls land on the parent's session as the helper's.
+    /// Named every time, because a dismissed session comes back without its helpers.
+    private func applyCodexHelperSync(_ result: ParseResult, helperKey: ProviderSessionKey, followed: FollowedCodexHelper) {
+        let helper = HelperRef(id: helperKey.rawSessionId, type: nil, description: followed.name)
+        for kind in result.events {
+            sessionStore.apply(AgentObservation(
+                sessionKey: followed.parentKey, context: nil, kind: kind, isCatchUp: result.isCatchUp, helper: helper
+            ))
+        }
+        let lastTurn = result.events.last { kind in
+            switch kind { case .helperStarted, .helperStopped: true; default: false }
+        }
+        if case .helperStopped? = lastTurn {
+            followedCodexHelpers[helperKey]?.isRunning = false
+            stopFileWatcher(sessionKey: helperKey)
+        }
+    }
+
+    /// Codex sends no helper hooks, but each helper writes its own transcript. A helper's helpers belong to the same session.
+    private func followCodexHelper(
+        _ helper: CodexSubagent,
+        of parentKey: ProviderSessionKey,
+        transcriptPath: String,
+        attempts: Int = codexHelperLookupAttempts
+    ) {
+        guard sessionStore.session(for: parentKey) != nil else { return }
+        guard let helperPath = ConversationParser.codexTranscriptPath(threadId: helper.threadId, inSessionsOf: transcriptPath) else {
+            // The parent can name a helper just before its transcript exists.
+            guard attempts > 1 else {
+                logger.warning("No transcript found for a Codex helper")
+                return
+            }
+            Task {
+                try? await Task.sleep(for: Self.codexHelperLookupInterval)
+                followCodexHelper(helper, of: parentKey, transcriptPath: transcriptPath, attempts: attempts - 1)
+            }
+            return
+        }
+        let helperKey = ProviderSessionKey(provider: .codex, rawSessionId: helper.threadId)
+        followedCodexHelpers[helperKey] = FollowedCodexHelper(parentKey: parentKey, name: helper.name, transcriptPath: helperPath)
+        startFileWatcher(sessionKey: helperKey, transcriptPath: helperPath)
+        scheduleFileSync(sessionKey: helperKey, transcriptPath: helperPath)
+    }
+
+    private func resumeFollowingCodexHelpers(of parentKey: ProviderSessionKey) {
+        for (helperKey, followed) in followedCodexHelpers where followed.parentKey == parentKey && followed.isRunning {
+            startFileWatcher(sessionKey: helperKey, transcriptPath: followed.transcriptPath)
+            scheduleFileSync(sessionKey: helperKey, transcriptPath: followed.transcriptPath)
         }
     }
 
@@ -323,6 +396,11 @@ final class NotchiStateMachine {
     }
 
     private func stopTrackingSession(_ sessionKey: ProviderSessionKey, keepingTranscriptPosition: Bool = false) {
+        for (helperKey, followed) in followedCodexHelpers where followed.parentKey == sessionKey {
+            stopTrackingSession(helperKey, keepingTranscriptPosition: keepingTranscriptPosition)
+            // A dismissed session's helpers are followed again if it comes back.
+            if !keepingTranscriptPosition { followedCodexHelpers.removeValue(forKey: helperKey) }
+        }
         sleepTimers.removeValue(forKey: sessionKey)?.cancel()
         codexThreadMetadataImmediateRefreshKeys.remove(sessionKey)
         stopFileWatcher(sessionKey: sessionKey)
@@ -593,6 +671,7 @@ final class NotchiStateMachine {
         codexThreadMetadataImmediateRefreshKeys.removeAll()
         codexThreadMetadataAutoRefreshEnabled = true
         processMissCounts.removeAll()
+        followedCodexHelpers.removeAll()
         pendingSyncTasks.values.forEach { $0.cancel() }
         pendingSyncTasks.removeAll()
         pendingSyncTokens.removeAll()

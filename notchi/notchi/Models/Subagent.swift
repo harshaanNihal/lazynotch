@@ -76,8 +76,10 @@ nonisolated struct RunningSubagent: Decodable, Equatable, Sendable {
     }
 }
 
-/// The helper an event came from, as the hook reports it.
+/// The helper an event came from, as the hook or transcript reports it.
 nonisolated struct HelperRef: Equatable, Sendable {
     let id: String
     let type: String?
+    /// A name the source gives the helper itself (Codex names its helpers); nil when only the parent's call names it.
+    var description: String? = nil
 }

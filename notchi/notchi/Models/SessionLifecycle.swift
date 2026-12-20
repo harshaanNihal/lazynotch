@@ -340,7 +340,8 @@ struct SessionLifecycle {
     }
 
     /// A start event is authoritative, so it also resumes a helper continued under an id that finished before.
-    mutating func startHelper(_ id: String, type: String?, now: Date) {
+    mutating func startHelper(_ id: String, type: String?, description: String? = nil, now: Date) {
+        defer { nameHelper(id, description) }
         let finishedSpawn = finishedHelperSpawns.removeValue(forKey: id)
         if var resumed = finishedHelpers.removeValue(forKey: id) {
             resumed.task = .working
@@ -356,8 +357,9 @@ struct SessionLifecycle {
     }
 
     /// A helper's own event: it is alive and doing `task`. A finished helper stays finished.
-    mutating func touchHelper(_ id: String, type: String?, task: NotchiTask, now: Date) {
+    mutating func touchHelper(_ id: String, type: String?, description: String? = nil, task: NotchiTask, now: Date) {
         trackHelper(id, type: type, now: now)
+        nameHelper(id, description)
         helpers[id]?.task = task
         helpers[id]?.lastSeen = now
         lastActivity = now
@@ -396,6 +398,12 @@ struct SessionLifecycle {
                 helpers[reported.id]?.description = reported.description
             }
         }
+    }
+
+    /// A name the helper's own source gives it, for when no Agent call named it.
+    private mutating func nameHelper(_ id: String, _ description: String?) {
+        guard let description, helpers[id] != nil, helpers[id]?.description == nil else { return }
+        helpers[id]?.description = description
     }
 
     private mutating func trackHelper(_ id: String, type: String?, now: Date) {

@@ -46,9 +46,9 @@ enum SessionReducer {
                 next.updateProcessingState(isProcessing: true, now: now)
                 rearm = true
             }
-            // An interrupt may stop helpers without a SubagentStop, whatever the parent shows (a helper's card
-            // keeps it waiting); live ones reappear on their next event.
-            if sync.interrupted { next.clearRunningHelpers() }
+            // An interrupt may stop Claude's helpers without a SubagentStop, whatever the parent shows (a helper's card
+            // keeps it waiting); live ones reappear on their next event. Codex's helpers record their own end.
+            if sync.interrupted, observation.sessionKey.provider == .claude { next.clearRunningHelpers() }
             if sync.interrupted && next.task == .working {
                 next.updateTask(.idle, now: now)
                 next.updateProcessingState(isProcessing: false, now: now)
@@ -330,7 +330,7 @@ enum SessionReducer {
         case .toolStarted(let call, let requestId):
             let isQuestion = call.name == "AskUserQuestion"
             if let helper {
-                next.touchHelper(helper.id, type: helper.type, task: isQuestion ? .waiting : .working, now: now)
+                next.touchHelper(helper.id, type: helper.type, description: helper.description, task: isQuestion ? .waiting : .working, now: now)
             } else if let name = call.name, SessionEvent.subagentSpawnTools.contains(name) {
                 next.recordHelperSpawn(
                     toolUseId: call.id,
@@ -358,7 +358,7 @@ enum SessionReducer {
             }
 
         case .permissionRequested(let call, let suggestions, let requestId):
-            if let helper { next.touchHelper(helper.id, type: helper.type, task: .waiting, now: now) }
+            if let helper { next.touchHelper(helper.id, type: helper.type, description: helper.description, task: .waiting, now: now) }
             rearm = next.updateTask(.waiting, now: now) || rearm
             if call.name == "AskUserQuestion" {
                 next.setPendingQuestions(
@@ -386,7 +386,7 @@ enum SessionReducer {
 
         case .toolFinished(let call, let succeeded):
             if let helper {
-                next.touchHelper(helper.id, type: helper.type, task: .working, now: now)
+                next.touchHelper(helper.id, type: helper.type, description: helper.description, task: .working, now: now)
             } else if let name = call.name, SessionEvent.subagentSpawnTools.contains(name), let spawned = call.spawnedAgentId {
                 next.linkHelperSpawn(
                     toolUseId: call.id,
@@ -437,7 +437,7 @@ enum SessionReducer {
             }
 
         case .helperStarted(let id):
-            next.startHelper(id, type: helper?.type, now: now)
+            next.startHelper(id, type: helper?.type, description: helper?.description, now: now)
 
         case .helperStopped(let id):
             let stopped = id ?? next.runningHelpers.sorted().first { $0.hasPrefix(SessionLifecycle.anonymousHelperPrefix) }
