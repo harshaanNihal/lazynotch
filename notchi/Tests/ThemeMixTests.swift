@@ -55,6 +55,21 @@ final class ThemeMixTests: XCTestCase {
         XCTAssertNil(defaults.data(forKey: AppSettings.themeMixesKey))
     }
 
+    func testDeleteCanBeUndoneInPlace() throws {
+        let (store, defaults) = makeStore()
+        let a = try XCTUnwrap(store.save(pack: .night, overrides: ThemeOverrides(corners: .square)))
+        let b = try XCTUnwrap(store.save(pack: .lab, overrides: ThemeOverrides(motion: .still)))
+        let gone = try XCTUnwrap(store.delete(id: a.id))
+        XCTAssertEqual(store.mixes, [b])
+        XCTAssertNil(store.delete(id: a.id), "a second delete finds nothing")
+        store.restore(gone.mix, at: gone.index)
+        XCTAssertEqual(store.mixes, [a, b])
+        XCTAssertEqual(store.mix(pack: .night, overrides: a.overrides), a, "the selection matches the card again")
+        store.restore(gone.mix, at: gone.index)
+        XCTAssertEqual(store.mixes.count, 2, "restoring twice adds nothing")
+        XCTAssertEqual(ThemeMixStore(defaults: defaults).mixes, [a, b])
+    }
+
     func testUnknownPackIsDroppedOnLoad() {
         let (store, defaults) = makeStore()
         defaults.setEncoded([

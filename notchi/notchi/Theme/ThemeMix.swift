@@ -62,8 +62,19 @@ final class ThemeMixStore {
         return mix
     }
 
-    func delete(id: String) {
-        mixes.removeAll { $0.id == id }
+    /// Removes the mix and returns it with its place, so an Undo can put it back.
+    @discardableResult
+    func delete(id: String) -> (mix: ThemeMix, index: Int)? {
+        guard let index = mixes.firstIndex(where: { $0.id == id }) else { return nil }
+        let mix = mixes.remove(at: index)
+        persist()
+        return (mix, index)
+    }
+
+    /// Puts a deleted mix back where it was. A mix that is already there is left alone.
+    func restore(_ mix: ThemeMix, at index: Int) {
+        guard !mixes.contains(where: { $0.id == mix.id }) else { return }
+        mixes.insert(mix, at: min(index, mixes.count))
         persist()
     }
 
