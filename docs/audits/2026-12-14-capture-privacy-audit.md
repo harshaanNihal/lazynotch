@@ -12,7 +12,7 @@ Scope: every place the app reads machine or user state, and whether `CaptureMode
 | Antigravity usage (statusline relay files) | Services/Antigravity/AntigravityUsageStore.swift:151,164,180 | fixed here | Not connected; nothing read |
 | Cost scans of ~/.claude/projects, ~/.codex sessions, devin db, cost caches and ledgers, pricing fetch | Services/Cost/CostHistoryStore.swift:284 | fixed here | Deterministic 60-day sample history, in memory, no cache/ledger/network |
 | Agent Hours (transcript scan) | Views/UsageDetailView.swift:589 | fixed here | Sample 7-day grid via `AgentHoursReport` |
-| Claude account list | Services/ClaudeAccountStore.swift:76,91 | yes | `~/.claude` and `~/.claude-work` sample profiles; cost stores now get sample data |
+| Claude account list | Services/ClaudeAccountStore.swift:76,91 | yes | `~/.claude` and `~/.claude-team` sample profiles; cost stores now get sample data |
 | Screens / screenshot folder (Spotlight query) | Clips/ClipStore.swift:104 | yes (never started before) | Six generated gradients; now started in capture mode via Services/SectionServices.swift:19 |
 | Focus run restored from preferences, Live ears setting | Services/AttentionPolicy.swift (context), Core/CaptureMode.swift (neutral) | fixed here | Focus never holds finishes, live ears off, unless `NOTCHDECK_FOCUS=1` / `NOTCHDECK_LIVE_EARS=1` |
 | Hook health probes (hook files, python3, xcode-select) | Services/HookHealthService.swift:109,125 | fixed here | No hook health rows; no process spawned |

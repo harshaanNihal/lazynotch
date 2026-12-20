@@ -49,6 +49,9 @@ struct EarRowLayout {
     /// The island ears are drawn over the whole band and the slots step aside.
     var showsIslandEars: Bool
     var compactContentWidth: CGFloat
+    /// How much narrower an empty side's slot is drawn (`NotchPanelManager.emptyEarShrink`); zero when it shows something.
+    var leftShrink: CGFloat = 0
+    var rightShrink: CGFloat = 0
     /// The faded-out header sprite stays in the tree, so its timelines are paused once the panel has settled open.
     var headerSpritesPaused: Bool
 }
@@ -120,12 +123,12 @@ struct CollapsedEarsRow: View {
             Color.clear.frame(width: layout.notchSize.width - closed.top + sideWidth)
         } else {
             HStack(spacing: 0) {
-                slotView(layout.left, side: .left)
+                if layout.leftShrink > 0 { Color.clear.frame(width: sideWidth - layout.leftShrink) } else { slotView(layout.left, side: .left) }
 
                 Color.clear
                     .frame(width: layout.notchSize.width - closed.top - sideWidth)
 
-                slotView(layout.right, side: .right)
+                if layout.rightShrink > 0 { Color.clear.frame(width: sideWidth - layout.rightShrink) } else { slotView(layout.right, side: .right) }
             }
         }
     }

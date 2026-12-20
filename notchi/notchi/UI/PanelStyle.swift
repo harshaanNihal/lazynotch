@@ -122,8 +122,10 @@ extension View {
 
     /// On a scroll view: a short fade at the top and a longer one at the bottom, each only while content runs past that
     /// edge, so a scrolled page dissolves instead of being sliced flat and a page at rest keeps its first row crisp.
-    func panelScrollFade(scale: CGFloat) -> some View {
-        modifier(PanelScrollFade(scale: scale))
+    /// `bottomClearance` is blank space the content keeps under its last row so the fade never dissolves it; it doesn't
+    /// count as content below, so a page whose last row already shows in full at rest gets no bottom fade.
+    func panelScrollFade(scale: CGFloat, bottomClearance: CGFloat = 0) -> some View {
+        modifier(PanelScrollFade(scale: scale, bottomClearance: bottomClearance))
     }
 
     /// Grows the click area by `h`/`v` on each side without shifting layout.
@@ -176,11 +178,12 @@ extension Notification.Name {
 
 private struct PanelScrollFade: ViewModifier {
     let scale: CGFloat
+    let bottomClearance: CGFloat
     @State private var edges = ScrollFadeEdges()
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: ScrollFadeEdges.self) { ScrollFadeEdges($0) } action: { _, new in edges = new }
+            .onScrollGeometryChange(for: ScrollFadeEdges.self) { ScrollFadeEdges($0, bottomClearance: bottomClearance) } action: { _, new in edges = new }
             .mask(
                 VStack(spacing: 0) {
                     LinearGradient(colors: [edges.top ? .clear : .black, .black], startPoint: .top, endPoint: .bottom)
@@ -200,8 +203,8 @@ struct ScrollFadeEdges: Equatable {
 
     init() {}
 
-    init(_ geo: ScrollGeometry) {
+    init(_ geo: ScrollGeometry, bottomClearance: CGFloat = 0) {
         top = geo.contentOffset.y + geo.contentInsets.top > 1
-        bottom = geo.contentOffset.y + geo.containerSize.height < geo.contentSize.height + geo.contentInsets.bottom - 1
+        bottom = geo.contentOffset.y + geo.containerSize.height < geo.contentSize.height + geo.contentInsets.bottom - bottomClearance - 1
     }
 }

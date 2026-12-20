@@ -16,6 +16,16 @@ extension EarLayout {
     static let percentSize: CGFloat = 10
     static let countSize: CGFloat = percentSize
 
+    /// A slot that draws nothing: no creature to stand in it, no ring to show, and no agenda label.
+    static func slotIsEmpty(_ content: NotchSlotContent, hasCreature: Bool, hasRing: Bool) -> Bool {
+        switch content {
+        case .nothing, .line: true
+        case .ring: !hasRing
+        case .agenda: false
+        case .latest, .claude, .codex, .devin: !hasCreature
+        }
+    }
+
     /// Digits are drawn tabular, so every digit is measured as the widest one.
     @MainActor
     static func labelWidth(_ text: String, size: CGFloat) -> CGFloat {

@@ -544,6 +544,27 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertTrue(manager.isExpanded)
     }
 
+    func testAnEmptyEarGivesItsWidthBackUntilItHasSomethingToShow() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        let manager = makeManager(sessionCount: SessionCountBox(1), defaults: defaults)
+        configureGeometry(for: manager)
+        let base = manager.activeCollapsedRect
+        let shrink = manager.emptyEarShrink
+        XCTAssertGreaterThan(shrink, 0)
+        manager.setEmptyEars(left: false, right: true)
+        XCTAssertEqual(manager.visibleCollapsedRect.minX, base.minX)
+        XCTAssertEqual(manager.visibleCollapsedRect.maxX, base.maxX - shrink)
+        // A label or readout on that side keeps it open; two empty ears leave the notch as it is.
+        manager.setLabelGrowth(left: 0, right: 12)
+        XCTAssertEqual(manager.earGrowthRight, 12)
+        manager.setLabelGrowth(left: 0, right: 0)
+        manager.setEmptyEars(left: true, right: true)
+        XCTAssertEqual(manager.visibleCollapsedRect, base)
+        manager.setEmptyEars(left: false, right: false)
+        XCTAssertEqual(manager.visibleCollapsedRect, base)
+    }
+
     func testHoverFollowsTheGrownEarsSoAReadoutCanBeReachedFor() async {
         let defaults = makeDefaults()
         defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)

@@ -84,12 +84,28 @@ final class NotchPanelManager {
     /// Extra width on each side of the closed notch. A readout's lines and an ear's labels stack outward on their own side
     /// (the percentage steps aside while a readout shows, so only a count or the roll call share a side with one); the
     /// agenda label and the island stand alone.
-    var earGrowthLeft: CGFloat { sideGrowth(readout: readoutGrowth, label: labelGrowthLeft) }
-    var earGrowthRight: CGFloat { sideGrowth(readout: readoutNameOnly ? 0 : readoutGrowth, label: labelGrowthRight) }
+    /// An ear with nothing to show gives its width back, so the growth is negative (`emptyEarShrink`).
+    var earGrowthLeft: CGFloat { sideGrowth(readout: readoutGrowth, label: labelGrowthLeft, empty: emptyEarLeft && !emptyEarRight) }
+    var earGrowthRight: CGFloat { sideGrowth(readout: readoutNameOnly ? 0 : readoutGrowth, label: labelGrowthRight, empty: emptyEarRight && !emptyEarLeft) }
     var earGrowth: CGFloat { max(earGrowthLeft, earGrowthRight) }
 
-    private func sideGrowth(readout: CGFloat, label: CGFloat) -> CGFloat {
-        islandGrowth > 0 ? islandGrowth : max(agendaGrowth, readout + label)
+    private func sideGrowth(readout: CGFloat, label: CGFloat, empty: Bool) -> CGFloat {
+        let growth = islandGrowth > 0 ? islandGrowth : max(agendaGrowth, readout + label)
+        return growth == 0 && empty && collapsedMode == .normalCollapsed ? -emptyEarShrink : growth
+    }
+
+    /// What an empty ear gives back: the slot's width past the camera's edge, leaving the black ending where the glass does.
+    var emptyEarShrink: CGFloat { (NotchConstants.sideWidth(notchHeight: notchSize.height) + Self.earExtraWidth) / 2 }
+    /// Set by the notch view: that ear draws nothing. Both empty keeps the notch as it is (a bare band reads as the notch).
+    private var emptyEarLeft = false
+    private var emptyEarRight = false
+
+    func setEmptyEars(left: Bool, right: Bool) {
+        guard emptyEarLeft != left || emptyEarRight != right else { return }
+        trackingGrowthChange {
+            emptyEarLeft = left
+            emptyEarRight = right
+        }
     }
 
     private var readoutGrowth: CGFloat = 0

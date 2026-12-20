@@ -106,6 +106,15 @@ final class EarReadoutTests: XCTestCase {
         XCTAssertEqual(manager.earGrowthRight, 84)
     }
 
+    func testOnlyASlotWithNothingToDrawIsEmpty() {
+        XCTAssertTrue(EarLayout.slotIsEmpty(.ring, hasCreature: true, hasRing: false))
+        XCTAssertFalse(EarLayout.slotIsEmpty(.ring, hasCreature: false, hasRing: true))
+        XCTAssertTrue(EarLayout.slotIsEmpty(.nothing, hasCreature: true, hasRing: true))
+        XCTAssertTrue(EarLayout.slotIsEmpty(.latest, hasCreature: false, hasRing: true))
+        XCTAssertFalse(EarLayout.slotIsEmpty(.latest, hasCreature: true, hasRing: false))
+        XCTAssertFalse(EarLayout.slotIsEmpty(.agenda, hasCreature: false, hasRing: false))
+    }
+
     func testTheWaitReminderIsATextReadoutAndKeepsItsMarkWhenRestamped() {
         let reminder = EarReadout(sessionId: "a", name: "a", status: .needsYou, ask: "waiting 5m", isReminder: true, now: now.addingTimeInterval(5))
         XCTAssertTrue(reminder.isReminder)
