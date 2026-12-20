@@ -46,7 +46,7 @@ Use **awesome-readme** as the process, as a full run with `--offline`, and load 
 
 | Step | Who | What |
 |---|---|---|
-| 1 | writer | Read `SKILL.md`, `references/readme-skeleton.md`, `references/fact-check-checklist.md` under `~/.claude/skills/awesome-readme/`, then `technical-writing/SKILL.md` and `unslop/SKILL.md` under `~/.claude/plugins/marketplaces/open-pstack/plugins/pstack/skills/`. `references/readme-patterns.md` is the research. Do not refresh it. |
+| 1 | writer | Read `SKILL.md`, `references/readme-skeleton.md`, `references/fact-check-checklist.md` under `~/.claude-personal/skills/awesome-readme/`, then `technical-writing/SKILL.md` and `unslop/SKILL.md` under `~/.claude-personal/plugins/marketplaces/open-pstack/plugins/pstack/skills/`. `references/readme-patterns.md` is the research. Do not refresh it. |
 | 2 | writer | Stage 2 through the harness (section 4). |
 | 3 | writer | Stage 3: draft to the outline in section 2, each claim against the file named in section 3. End with the unslop scan and the self-check in section 6. Deliver the "Claims I could not confirm" list in its two parts. |
 | 4 | writer | Stage 4 with `--offline`. Helper packages go in a scratch folder outside the repo. The `npm i` there is the one network step and carries no project data. If Chrome or the packages are missing, skip stage 4, say so, and rely on section 6. |

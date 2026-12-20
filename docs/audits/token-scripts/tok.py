@@ -1,5 +1,5 @@
 import json, os, sys, glob, collections
-P = os.path.expanduser(os.environ.get("CLAUDE_PROJECTS", "~/.claude/projects"))
+P = os.path.expanduser(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"), "projects"))
 def usage(path):
     seen=set(); by=collections.defaultdict(lambda:[0,0,0,0,0]); t0=t1=None
     for line in open(path, errors="ignore"):

@@ -1,6 +1,6 @@
 import os, sys; sys.path.insert(0,'.')
 from sub import scan
-P = os.path.expanduser(os.environ.get("CLAUDE_PROJECT_LOGS", "~/.claude/projects/-Users-you-workspace-notchi"))
+P = os.path.expanduser(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"), "projects/-Users-you-workspace-notchi"))
 for sid,lo,hi,name in [("060d045f-b277-44a5-b74e-0fd8a625e60e","2026-12-11T12:40","2026-12-11T17:45","main 12-11 polish"),
  ("8466e281-75a7-4dcc-b039-c4b35e90ba69","2026-12-12T10:30","2026-12-12T12:30","main 0.18 critique/audit"),
  ("8466e281-75a7-4dcc-b039-c4b35e90ba69","2026-12-13T07:30","2026-12-13T09:40","main 0.18 polish build"),
