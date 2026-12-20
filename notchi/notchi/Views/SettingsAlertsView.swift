@@ -22,7 +22,7 @@ struct SettingsAlertsView: View {
 
             SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
 
-            SettingsToggleRow(icon: "terminal", title: "Quiet When Terminal Is Focused", hint: "Skips the sound while a terminal app is in front. Turn off to hear every finished reply.", isOn: quietWhenTerminalFocused, action: { quietWhenTerminalFocused.toggle() })
+            SettingsToggleRow(icon: "terminal", title: "Quiet while a terminal is in front", hint: "Skips the sound while a terminal app is in front. Turn off to hear every finished reply.", isOn: quietWhenTerminalFocused, action: { quietWhenTerminalFocused.toggle() })
 
             SettingsToggleRow(icon: "eye.slash", title: "Stay quiet when you're already in that agent's pane", hint: "Skips the glow and sound when its terminal pane is in front.", isOn: stayQuietInPane, action: { stayQuietInPane.toggle() })
 

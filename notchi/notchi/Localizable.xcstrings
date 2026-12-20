@@ -17366,7 +17366,7 @@
         }
       }
     },
-    "Haptic Feedback": {
+    "Haptic feedback": {
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -28677,7 +28677,7 @@
         }
       }
     },
-    "Quiet When Terminal Is Focused": {
+    "Quiet while a terminal is in front": {
       "localizations": {
         "ja": {
           "stringUnit": {

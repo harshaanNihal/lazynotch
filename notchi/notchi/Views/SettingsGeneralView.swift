@@ -69,7 +69,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "keyboard.badge.ellipsis", title: "Show key hints on permission requests", isOn: showKeysOnRequestCards, action: { showKeysOnRequestCards.toggle() })
 
-            SettingsToggleRow(icon: "waveform.path", title: "Haptic Feedback", hint: "A light tap on the trackpad when you toggle, select or press things in the panel.", isOn: isHapticFeedbackEnabled, action: { isHapticFeedbackEnabled.toggle() })
+            SettingsToggleRow(icon: "waveform.path", title: "Haptic feedback", hint: "A light tap on the trackpad when you toggle, select or press things in the panel.", isOn: isHapticFeedbackEnabled, action: { isHapticFeedbackEnabled.toggle() })
 
             SettingsToggleRow(icon: "hand.tap", title: "Open with a double-tap", hint: "Double-tap a modifier key to open the next waiting agent, or the panel. Needs Accessibility access.", isOn: doubleTapOpen, action: toggleDoubleTap)
             if doubleTapOpen {

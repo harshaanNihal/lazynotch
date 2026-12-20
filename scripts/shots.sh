@@ -24,6 +24,9 @@ APP=$ROOT/build/Build/Products/Debug/notchi.app
 # Default root is the main checkout, so captures survive deleting a worktree.
 [[ -n $OUT ]] || OUT=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/design/shots
 [[ -d $APP ]] || { echo "missing $APP (build the Debug app first)" >&2; exit 1; }
+# A Debug build older than the last commit captures an old app; refuse rather than shoot stale screens.
+(( $(stat -f %m "$APP/Contents/MacOS/notchi") >= $(git log -1 --format=%ct) )) || {
+  echo "Debug build is older than HEAD; rebuild it (Debug, -derivedDataPath build, ENABLE_DEBUG_DYLIB=NO) first" >&2; exit 1; }
 APP_SHOT=$ROOT/build/tools/app-shot
 if [[ ! -x $APP_SHOT || $ROOT/scripts/app-shot.swift -nt $APP_SHOT ]]; then
   mkdir -p "${APP_SHOT:h}" && swiftc -O "$ROOT/scripts/app-shot.swift" -o "$APP_SHOT" || exit 1

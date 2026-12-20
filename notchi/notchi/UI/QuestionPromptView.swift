@@ -334,73 +334,76 @@ struct QuestionPromptView: View {
     }
 
     private var optionsList: some View {
-        optionsLayout {
-            ForEach(Array(current.options.enumerated()), id: \.offset) { index, option in
-                let isInteractive = onSubmitAnswers != nil
-                let isFreeTextOption = PendingQuestion.isFreeTextOptionLabel(option.label)
+        VStack(alignment: .leading, spacing: 8 * panelScale) {
+            optionsLayout {
+                ForEach(Array(current.options.enumerated()), id: \.offset) { index, option in
+                    let isInteractive = onSubmitAnswers != nil
+                    let isFreeTextOption = PendingQuestion.isFreeTextOptionLabel(option.label)
 
-                if isInteractive, !isFreeTextOption {
-                    let isGuarded = isGuardedAllow(current.decision(at: index))
-                    Button {
-                        let aborted = didAbortHold
-                        didAbortHold = false
-                        // A held row answers when its sweep fills; keyboard activation or a quick tap falls back to two-step confirm.
-                        if !isGuarded {
-                            selectOption(index: index)
-                        } else if confirmsTwice || !aborted {
-                            confirmTwice(index)
-                        }
-                    } label: {
-                        highlightedOptionRow(
-                            index: index,
-                            option: option,
-                            isSelected: answers.selectedOption(for: clampedIndex) == index,
-                            isPressed: pressedOptionIndex == index
-                        )
-                        .modifier(MatchedLanding(
-                            id: hasMultipleQuestions ? nil : answerLanding.map { SessionAnswer.landingId(requestId: $0.requestId, optionIndex: index) },
-                            namespace: answerLanding?.namespace
-                        ))
-                    }
-                    .buttonStyle(PressableButtonStyle())
-                    .disabled(isSubmitting)
-                    .simultaneousGesture(pressGesture(for: index))
-                    .accessibilityHint(isGuarded ? String(localized: "Needs a second click to allow") : "")
-                    .accessibilityAddTraits(answers.selectedOption(for: clampedIndex) == index ? .isSelected : [])
-                    // Voice Control and Switch Control can't hold, so their press takes the two-step path.
-                    .accessibilityAction {
-                        if isGuarded { confirmTwice(index) } else { selectOption(index: index) }
-                    }
-                } else if isInteractive {
-                    if editingFreeTextQuestionIndex == clampedIndex {
-                        freeTextInputRow(index: index, option: option)
-                    } else {
+                    if isInteractive, !isFreeTextOption {
+                        let isGuarded = isGuardedAllow(current.decision(at: index))
                         Button {
-                            beginFreeTextEntry()
+                            let aborted = didAbortHold
+                            didAbortHold = false
+                            // A held row answers when its sweep fills; keyboard activation or a quick tap falls back to two-step confirm.
+                            if !isGuarded {
+                                selectOption(index: index)
+                            } else if confirmsTwice || !aborted {
+                                confirmTwice(index)
+                            }
                         } label: {
                             highlightedOptionRow(
                                 index: index,
-                                option: (
-                                    label: option.label,
-                                    description: freeTextDescription(for: clampedIndex)
-                                ),
-                                isSelected: answers.custom(for: clampedIndex)?.isEmpty == false,
+                                option: option,
+                                isSelected: answers.selectedOption(for: clampedIndex) == index,
                                 isPressed: pressedOptionIndex == index
                             )
+                            .modifier(MatchedLanding(
+                                id: hasMultipleQuestions ? nil : answerLanding.map { SessionAnswer.landingId(requestId: $0.requestId, optionIndex: index) },
+                                namespace: answerLanding?.namespace
+                            ))
                         }
                         .buttonStyle(PressableButtonStyle())
+                        .disabled(isSubmitting)
                         .simultaneousGesture(pressGesture(for: index))
-                    }
-                } else {
-                    optionRow(index: index, option: option)
-                        .onTapGesture {
-                            wiggleResponseHint()
+                        .accessibilityHint(isGuarded ? String(localized: "Needs a second click to allow") : "")
+                        .accessibilityAddTraits(answers.selectedOption(for: clampedIndex) == index ? .isSelected : [])
+                        // Voice Control and Switch Control can't hold, so their press takes the two-step path.
+                        .accessibilityAction {
+                            if isGuarded { confirmTwice(index) } else { selectOption(index: index) }
                         }
+                    } else if isInteractive {
+                        if editingFreeTextQuestionIndex == clampedIndex {
+                            freeTextInputRow(index: index, option: option)
+                        } else {
+                            Button {
+                                beginFreeTextEntry()
+                            } label: {
+                                highlightedOptionRow(
+                                    index: index,
+                                    option: (
+                                        label: option.label,
+                                        description: freeTextDescription(for: clampedIndex)
+                                    ),
+                                    isSelected: answers.custom(for: clampedIndex)?.isEmpty == false,
+                                    isPressed: pressedOptionIndex == index
+                                )
+                            }
+                            .buttonStyle(PressableButtonStyle())
+                            .simultaneousGesture(pressGesture(for: index))
+                        }
+                    } else {
+                        optionRow(index: index, option: option)
+                            .onTapGesture {
+                                wiggleResponseHint()
+                            }
+                    }
+                }
+                if isPermissionRequest, let onOpenTerminal {
+                    PanelTextAction(title: "Open terminal", role: .quiet, size: .small, trailing: { KeyCap(text: "⌘J") }, action: onOpenTerminal)
                 }
             }
-            if isPermissionRequest, let onOpenTerminal {
-                PanelTextAction(title: "Open terminal", role: .quiet, size: .small, trailing: { KeyCap(text: "⌘J") }, action: onOpenTerminal)
-            }
+            // Its own line, under the answers: beside Yes, No and Open terminal it doesn't fit the card.
             if isPermissionRequest, onDenyWithReason != nil {
                 if isEnteringDenyReason {
                     denyReasonRow
@@ -423,7 +426,12 @@ struct QuestionPromptView: View {
     private func optionsLayout<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         Group {
             if Self.usesHorizontalOptionsLayout(isPermissionRequest: isPermissionRequest, options: current.options) {
-                HStack(alignment: .firstTextBaseline, spacing: 24 * panelScale) { content() }
+                // Yes, No and Open terminal don't fit one line in every language; stack them rather than let the row
+                // widen the card past the panel.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 24 * panelScale) { content() }
+                    VStack(alignment: .leading, spacing: 8 * panelScale) { content() }
+                }
             } else {
                 VStack(alignment: .leading, spacing: 8 * panelScale) { content() }
             }
