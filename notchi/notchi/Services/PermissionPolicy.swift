@@ -166,6 +166,69 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
         }
     }
 
+    /// Conservative gate for the "allowed N times" hint: true means never offer it. Only `Bash(<prefix>)` and
+    /// `WebFetch(domain:<host>)` can pass, and a Bash prefix fails if it, or any word-boundary tail of it, is
+    /// a danger pattern or a prefix of one (`rtk git *` fails because `git` begins `git push --force`).
+    static func isDangerousRule(_ rule: String) -> Bool {
+        splitRules(rule).contains(where: isDangerousSingleRule)
+    }
+
+    /// Splits "Read, Bash(a:*)" on ", " outside parentheses.
+    private static func splitRules(_ text: String) -> [String] {
+        var parts: [String] = []
+        var current = ""
+        var depth = 0
+        let chars = Array(text)
+        var i = 0
+        while i < chars.count {
+            let c = chars[i]
+            if c == "(" { depth += 1 } else if c == ")" { depth = max(0, depth - 1) }
+            if depth == 0, c == ",", i + 1 < chars.count, chars[i + 1] == " " {
+                parts.append(current)
+                current = ""
+                i += 2
+                continue
+            }
+            current.append(c)
+            i += 1
+        }
+        parts.append(current)
+        return parts.map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    private static func isDangerousSingleRule(_ rule: String) -> Bool {
+        if rule.hasPrefix("WebFetch(domain:"), rule.hasSuffix(")") {
+            return rule.dropFirst(16).dropLast().trimmingCharacters(in: .whitespaces).isEmpty
+        }
+        guard rule.hasPrefix("Bash("), rule.hasSuffix(")") else { return true }
+        let content = String(rule.dropFirst(5).dropLast())
+        let operators = ["&", ";", "|", "`", "$(", ">", "<", "\n"]
+        if operators.contains(where: content.contains) { return true }
+
+        // Anything after a wildcard is unknown, so judge only what precedes it.
+        var prefix = content.prefix { $0 != "*" }.trimmingCharacters(in: .whitespacesAndNewlines)
+        if prefix.hasSuffix(":") { prefix.removeLast() }
+        var tokens = prefix.split(whereSeparator: \.isWhitespace).map { token -> String in
+            token.contains("/") ? String(token.split(separator: "/").last ?? "") : String(token)
+        }
+        while let first = tokens.first, first.contains("="), !first.hasPrefix("=") { tokens.removeFirst() }
+        if tokens.isEmpty || tokens.contains(where: { commandCarriers.contains($0) }) { return true }
+
+        let patterns = bashDangerSubstrings.map(\.pattern) + bashDangerPhrasesCaseInsensitive.map(\.pattern)
+        return tokens.indices.contains { k in
+            let tail = tokens[k...].joined(separator: " ")
+            return bashDangerReason(for: tail) != nil || patterns.contains {
+                $0.lowercased().hasPrefix(tail.lowercased()) || tail.lowercased().hasPrefix($0.lowercased())
+            }
+        }
+    }
+
+    /// Commands that run other commands, so a prefix rule on them would allow anything.
+    private static let commandCarriers: Set<String> = [
+        "sh", "bash", "zsh", "fish", "env", "sudo", "doas", "eval", "exec", "xargs", "nohup", "time",
+        "command", "builtin", "osascript", "python", "python3", "node", "ruby", "perl", "php", "deno", "bun",
+    ]
+
     private static func bashDangerReason(for command: String) -> String? {
         for entry in bashDangerSubstrings {
             if command.contains(entry.pattern) {
@@ -394,6 +457,10 @@ nonisolated struct ApprovalRecord: Codable, Sendable, Equatable {
     let decision: ApprovalDecision
     let by: ApprovalActor
     let summary: String
+    /// The rule Claude Code would remember for this request, e.g. `Bash(npm test:*)`. Nil in older lines.
+    var rule: String? = nil
+    /// Where that rule would be saved (`localSettings`, `projectSettings`, ...).
+    var ruleDestination: String? = nil
 }
 
 nonisolated final class ApprovalLog: @unchecked Sendable {
@@ -411,6 +478,9 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
     let fileURL: URL?
     let maxFileSizeBytes: UInt64
     private let queue = DispatchQueue(label: "com.ruban.notchi.approvals-log")
+    /// Tallies of the newest records, seeded off-main once and kept current by `append`. Nil until seeded.
+    private let tallies = OSAllocatedUnfairLock<ApprovalHistory?>(initialState: nil)
+    static let tallyRecordLimit = 1000
 
     init(
         fileURL: URL?,
@@ -418,6 +488,22 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
     ) {
         self.fileURL = fileURL
         self.maxFileSizeBytes = maxFileSizeBytes
+        if fileURL != nil { seedTallies() }
+    }
+
+    /// How often the user allowed this remembered rule from the notch in this folder, when it is worth offering
+    /// "Don't ask again". Memory only; nil until the first read of the log has finished.
+    func standing(rule: String, cwd: String) -> Int? {
+        guard fileURL != nil else { return nil }
+        return tallies.withLock { $0?.standing(rule: rule, cwd: cwd) }
+    }
+
+    private func seedTallies() {
+        queue.async { [self] in
+            guard tallies.withLock({ $0 == nil }) else { return }
+            let history = ApprovalHistory(records: readRecentLocked(limit: Self.tallyRecordLimit))
+            tallies.withLock { $0 = history }
+        }
     }
 
     static func defaultFileURL(
@@ -470,6 +556,7 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
                 } else {
                     try lineData.write(to: fileURL, options: .atomic)
                 }
+                tallies.withLock { $0?.add(record) }
             } catch {
                 approvalLogLogger.error("Failed to append approval log: \(error.localizedDescription, privacy: .public)")
             }
@@ -479,15 +566,19 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
     func recent(limit: Int = ApprovalLog.defaultRecentLimit) -> [ApprovalRecord] {
         guard let fileURL, limit > 0 else { return [] }
 
-        return queue.sync {
-            var records = readRecordsNewestFirst(from: fileURL, limit: limit)
-            if records.count < limit {
-                let backupURL = Self.backupURL(for: fileURL)
-                let remaining = limit - records.count
-                records.append(contentsOf: readRecordsNewestFirst(from: backupURL, limit: remaining))
-            }
-            return records
+        return queue.sync { readRecentLocked(limit: limit) }
+    }
+
+    /// Call only on `queue`.
+    private func readRecentLocked(limit: Int) -> [ApprovalRecord] {
+        guard let fileURL, limit > 0 else { return [] }
+        var records = readRecordsNewestFirst(from: fileURL, limit: limit)
+        if records.count < limit {
+            let backupURL = Self.backupURL(for: fileURL)
+            let remaining = limit - records.count
+            records.append(contentsOf: readRecordsNewestFirst(from: backupURL, limit: remaining))
         }
+        return records
     }
 
     private func rotateIfNeeded(

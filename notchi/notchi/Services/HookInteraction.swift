@@ -256,8 +256,8 @@ nonisolated enum HookInteractionResponse {
         preferredPermissionUpdate(from: suggestions) != nil
     }
 
-    /// What "don't ask again" will remember, for the option's secondary line.
-    static func rememberedRuleDescription(_ suggestions: [AnyCodable]?) -> String? {
+    /// The rule "don't ask again" would save, in Claude Code's own text (`Bash(npm test:*)`), and where it is saved.
+    static func rememberedRule(_ suggestions: [AnyCodable]?) -> (key: String, destination: String?)? {
         guard let update = preferredPermissionUpdate(from: suggestions) else { return nil }
         let rules = (update["rules"] as? [[String: Any]] ?? []).compactMap { rule -> String? in
             guard let tool = rule["toolName"] as? String else { return nil }
@@ -265,7 +265,13 @@ nonisolated enum HookInteractionResponse {
             return "\(tool)(\(content))"
         }.joined(separator: ", ")
         guard !rules.isEmpty else { return nil }
-        switch update["destination"] as? String {
+        return (rules, update["destination"] as? String)
+    }
+
+    /// What "don't ask again" will remember, for the option's secondary line.
+    static func rememberedRuleDescription(_ suggestions: [AnyCodable]?) -> String? {
+        guard let (rules, destination) = rememberedRule(suggestions) else { return nil }
+        switch destination {
         case "localSettings": return String(localized: "Allows \(rules) in this project, for you only", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
         case "projectSettings": return String(localized: "Allows \(rules) in this project, for everyone", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")
         case "userSettings": return String(localized: "Allows \(rules) in every project", comment: "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).")

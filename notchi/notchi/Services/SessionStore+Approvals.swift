@@ -236,6 +236,9 @@ extension SessionStore {
             cwd: effectiveCwd
         ).risk
         let summary = ApprovalLog.makeSummary(tool: context.tool, toolInput: rawInput)
+        // Long inline commands stay out of the log; a rule too long to show is not worth counting.
+        let remembered = HookInteractionResponse.rememberedRule(context.permissionSuggestions)
+            .flatMap { $0.key.count <= 200 ? $0 : nil }
         dependencies.approvalLog.append(ApprovalRecord(
             time: Date(),
             provider: session.provider,
@@ -245,7 +248,9 @@ extension SessionStore {
             risk: risk,
             decision: decision,
             by: actor,
-            summary: summary
+            summary: summary,
+            rule: remembered?.key,
+            ruleDestination: remembered?.destination
         ))
         return answer
     }

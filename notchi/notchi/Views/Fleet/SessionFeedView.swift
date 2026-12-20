@@ -215,6 +215,7 @@ struct SessionFeedView: View {
             provider: questionProvider,
             responseHint: ExpandedPanelView.questionResponseHint(for: session),
             permissionRisk: permissionRisk,
+            rememberHint: rememberHint(risk: permissionRisk?.risk),
             isPermissionRequest: session.pendingQuestionResponseContext?.kind == .permissionRequest,
             answerLanding: answerNamespace.flatMap { namespace in
                 session.pendingQuestionResponseContext.map { ($0.requestId, namespace) }
@@ -226,6 +227,20 @@ struct SessionFeedView: View {
             onOpenTerminal: { TerminalJumpService.shared.jump(to: session) },
             onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil
         )
+    }
+
+    /// "Allowed N times from the notch" for a project-local rule the user keeps allowing; nil for danger or no history.
+    private func rememberHint(risk: PermissionRisk?) -> String? {
+        guard let context = session.pendingQuestionResponseContext,
+              context.kind == .permissionRequest,
+              risk != .danger,
+              let rule = HookInteractionResponse.rememberedRule(context.permissionSuggestions),
+              rule.destination == "localSettings",
+              let count = sessionStore.dependencies.approvalLog.standing(
+                  rule: rule.key,
+                  cwd: context.effectiveCwd(fallback: session.cwd)
+              ) else { return nil }
+        return String(localized: "Allowed \(count) times from the notch", comment: "Under Don't ask again on an approval card; the argument is how many times the user allowed this rule.")
     }
 
     private var waitingIds: [String] {

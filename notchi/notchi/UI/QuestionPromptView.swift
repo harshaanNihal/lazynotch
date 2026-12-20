@@ -8,6 +8,8 @@ struct QuestionPromptView: View {
     let provider: AgentProvider
     let responseHint: String?
     let permissionRisk: (risk: PermissionRisk, reason: String)?
+    /// Shown under the "Don't ask again" option: how often this rule was allowed from the notch.
+    let rememberHint: String?
     /// The request and namespace the chosen option morphs into its feed row through; nil without full motion.
     let answerLanding: (requestId: String, namespace: Namespace.ID)?
     let onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)?
@@ -48,6 +50,7 @@ struct QuestionPromptView: View {
         provider: AgentProvider = .claude,
         responseHint: String? = nil,
         permissionRisk: (risk: PermissionRisk, reason: String)? = nil,
+        rememberHint: String? = nil,
         isPermissionRequest: Bool = false,
         answerLanding: (requestId: String, namespace: Namespace.ID)? = nil,
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
@@ -59,6 +62,7 @@ struct QuestionPromptView: View {
         self.provider = provider
         self.responseHint = responseHint
         self.permissionRisk = permissionRisk
+        self.rememberHint = rememberHint
         self.answerLanding = answerLanding
         self.onSubmitAnswers = onSubmitAnswers
         self.isPermissionRequest = isPermissionRequest && onSubmitAnswers != nil
@@ -539,7 +543,7 @@ struct QuestionPromptView: View {
             number: isPermissionRequest ? nil : index + 1,
             // Display only: answers follow the option's decision, not its label.
             title: armedIndex == index ? String(localized: "Click again to allow") : option.label,
-            description: option.description,
+            description: description(at: index, option),
             hint: actionHint(for: current.decision(at: index)),
             role: current.decision(at: index) == .allowOnce ? .needsYou : .normal,
             holdProgress: holdingIndex == index ? holdProgress : nil,
@@ -767,6 +771,12 @@ struct QuestionPromptView: View {
         didAbortHold = false
     }
 
+    /// The option's own line; the remember option gets the history hint on a line of its own.
+    private func description(at index: Int, _ option: (label: String, description: String?)) -> String? {
+        guard let rememberHint, current.decision(at: index) == .allowAndRemember else { return option.description }
+        return [option.description, rememberHint].compactMap { $0 }.joined(separator: "\n")
+    }
+
     private func optionRow(
         index: Int,
         option: (label: String, description: String?)
@@ -781,7 +791,7 @@ struct QuestionPromptView: View {
                 Text(option.label)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.primaryText)
-                if let description = option.description {
+                if let description = description(at: index, option) {
                     Text(description)
                         .panelFont(size: 10)
                         .foregroundColor(TerminalColors.dimmedText)
