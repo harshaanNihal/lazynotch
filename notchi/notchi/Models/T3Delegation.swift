@@ -71,7 +71,9 @@ extension T3Delegation {
         }
 
         return !sessions.contains { other in
+            // A delegate silent long enough to be marked sleeping mid-turn is still at work.
             let isUnfinished = other.task == .working || other.task == .compacting || other.task == .waiting
+                || (other.task == .sleeping && other.isProcessing)
             return isUnfinished && other.t3ThreadId.map(descendsFromChat) == true
         }
     }
@@ -138,7 +140,8 @@ extension SessionStore {
     func t3DelegateHelpers(of session: SessionData) -> [Subagent] {
         (t3DelegatesByParentSession[session.id] ?? []).map { delegate in
             let delegation = delegate.t3ThreadId.flatMap { t3Delegations[$0] }
-            let isDone = delegate.task == .idle || delegate.task == .sleeping
+            // Done is the delegate's own turn ending; silence marks it sleeping while it is still processing.
+            let isDone = (delegate.task == .idle || delegate.task == .sleeping) && !delegate.isProcessing
             var helper = Subagent(
                 id: delegate.id,
                 description: delegation?.title ?? shortLabel(for: delegate),

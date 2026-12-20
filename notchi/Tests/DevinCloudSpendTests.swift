@@ -330,6 +330,42 @@ final class DevinCloudSpendTests: XCTestCase {
         XCTAssertEqual(store.buckets[today]?["fusion"]?.costNanos, Self.twelveFiftyNanos)
     }
 
+    @MainActor
+    func testCloudSpendIsNeitherKeptByTheCostLedgerNorCountedAgainOnReconnect() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let calendar = Calendar.current
+        let now = Date()
+        func daysAgo(_ days: Int) -> Int {
+            Int((calendar.date(byAdding: .day, value: -days, to: now) ?? now).timeIntervalSince1970)
+        }
+        let listed = [
+            DevinCloudSession(id: "a", status: "running", createdAt: daysAgo(2), mode: "fusion", onDemandUsage: 2),
+            DevinCloudSession(id: "b", status: "running", createdAt: daysAgo(1), mode: "fusion", onDemandUsage: 3),
+        ]
+        let spend = DevinCloudSpendStore(url: temporaryLedgerURL())
+        let store = CostHistoryStore(
+            windowDays: 30, calendar: calendar, provider: .devin,
+            pricing: PricingCatalog(fallbackBundle: .main, fetchCatalog: { nil }),
+            projectsRoots: [root], cacheURL: root.appendingPathComponent("cache.json"),
+            ledgerURL: root.appendingPathComponent("ledger.json"),
+            additionalBuckets: { spend.buckets }
+        )
+        func total() -> Int { store.buckets.values.flatMap(\.values).reduce(0) { $0 + $1.costNanos } }
+
+        spend.record(listed, isCatchUp: true, now: now, calendar: calendar, windowDays: 30)
+        await store.refresh()
+        XCTAssertEqual(total(), 5_000_000_000)
+
+        spend.clear()
+        await store.refresh()
+        XCTAssertEqual(total(), 0, "disconnecting removes the cloud spend from the history")
+
+        spend.record(listed, isCatchUp: true, now: now, calendar: calendar, windowDays: 30)
+        await store.refresh()
+        XCTAssertEqual(total(), 5_000_000_000, "reconnecting must not add the spend to a copy the ledger kept")
+    }
+
     func testClearingTheStoreRemovesItsSpend() {
         let expectedBuckets: DayModelBuckets = [:]
         let store = DevinCloudSpendStore(url: temporaryLedgerURL())

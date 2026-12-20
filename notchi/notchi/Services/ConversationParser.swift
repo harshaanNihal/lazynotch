@@ -221,6 +221,12 @@ actor ConversationParser {
                         events.append(kind)
                     }
                 }
+                // The parent's own record that a helper finished ends it, whether or not its transcript is followed.
+                if !isCatchUp, let finished = Self.parseCodexHelperCompletion(from: json),
+                   !cursor.seenEvents.contains("helper-done-\(finished)") {
+                    cursor.seenEvents.insert("helper-done-\(finished)")
+                    events.append(.helperStopped(id: finished))
+                }
                 // Catching up on a session we never saw start would replay every helper it ever had.
                 if !isCatchUp || cursor.codexHelperHistoryStart != nil,
                    let helper = Self.parseCodexHelperActivity(from: json) {
@@ -444,7 +450,10 @@ actor ConversationParser {
     private static func codexHelperHistoryStart(from json: [String: Any]) -> Int? {
         // The copied history has its parent's session_meta too; only the first record is the helper's.
         guard json["type"] as? String == "session_meta", json["ordinal"] as? Int == 0 else { return nil }
-        return (json["payload"] as? [String: Any])?["subagent_history_start_ordinal"] as? Int
+        let payload = json["payload"] as? [String: Any]
+        if let start = payload?["subagent_history_start_ordinal"] as? Int { return start }
+        // Codex 0.167 and later write no start ordinal: a transcript that says it is a subagent's holds only its own records.
+        return (payload?["source"] as? [String: Any])?["subagent"] != nil ? 0 : nil
     }
 
     /// A helper's turn starting or ending, from its own transcript.
@@ -456,6 +465,16 @@ actor ConversationParser {
         case "task_complete", "turn_aborted": return ("helper-stop-\(turn)", .helperStopped(id: helperId))
         default: return nil
         }
+    }
+
+    /// The thread of a helper the parent recorded as completed.
+    private static func parseCodexHelperCompletion(from json: [String: Any]) -> String? {
+        guard let payload = json["payload"] as? [String: Any],
+              payload["type"] as? String == "item_completed",
+              let item = payload["item"] as? [String: Any],
+              item["type"] as? String == "SubAgentActivity",
+              item["kind"] as? String == "completed" else { return nil }
+        return item["agent_thread_id"] as? String
     }
 
     private static func parseCodexHelperActivity(from json: [String: Any]) -> CodexSubagent? {

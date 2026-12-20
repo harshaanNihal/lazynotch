@@ -71,8 +71,10 @@ final class SessionStore {
     }
 
     /// Sessions that need the user come first; the rest keep the stable `stableSessions` order.
+    /// T3 Code delegates that sit in their chat's feed are left out, as they are of the flock.
     var needsYouFirstSessions: [SessionData] {
-        Self.needsYouFirst(stableSessions)
+        let grouped = groupedT3DelegateIds
+        return Self.needsYouFirst(grouped.isEmpty ? stableSessions : stableSessions.filter { !grouped.contains($0.id) })
     }
 
     static func needsYouFirst(_ sessions: [SessionData]) -> [SessionData] {
@@ -80,8 +82,9 @@ final class SessionStore {
         return sessions.filter(needsYou) + sessions.filter { !needsYou($0) }
     }
 
+    /// The sessions the picker and Fleet show: a delegate that sits in its chat's feed isn't one more.
     var activeSessionCount: Int {
-        sessions.count
+        t3Delegations.isEmpty ? sessions.count : fleetSessions.count
     }
 
     var selectedSession: SessionData? {
@@ -409,7 +412,7 @@ final class SessionStore {
         postActiveSessionCountChange()
 
         if activeSessionCount == 1 {
-            selectedSessionKey = session.sessionKey
+            selectedSessionKey = fleetSessions.first?.sessionKey ?? session.sessionKey
             selectedAt = Date()
         } else {
             selectedSessionKey = nil
@@ -576,7 +579,7 @@ final class SessionStore {
         }
 
         if selectedSessionKey == nil, activeSessionCount == 1 {
-            selectedSessionKey = sessions.keys.first
+            selectedSessionKey = fleetSessions.first?.sessionKey
             selectedAt = Date()
         }
     }

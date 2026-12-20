@@ -8,6 +8,7 @@ final class DevinCloudServiceTests: XCTestCase {
     private var savedTokens: [String?] = []
     private var keychainAcceptsChanges = true
     private var spendChangeCount = 0
+    private var stamped: [ProviderSessionKey] = []
     private var spendStore = DevinCloudSpendStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("unused.json"))
 
     override func setUp() async throws {
@@ -18,6 +19,7 @@ final class DevinCloudServiceTests: XCTestCase {
         savedTokens = []
         keychainAcceptsChanges = true
         spendChangeCount = 0
+        stamped = []
         // Keep the real spend history, and the real cost store, out of tests.
         let spendURL = FileManager.default.temporaryDirectory.appendingPathComponent("DevinCloudServiceSpend-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: spendURL) }
@@ -203,6 +205,57 @@ final class DevinCloudServiceTests: XCTestCase {
         service.show(makeTurn(prompt: "Fix the icon", replies: ["On it."]), ofSession: "a")
 
         XCTAssertTrue(delivered.isEmpty, "heartbeats and conversation reads skip the runner's activity path")
+    }
+
+    func testProgressDevinReportsStampsTheQuietWatchAndAnUnchangedPollDoesNot() {
+        let service = makeService()
+        service.apply([makeSession("a", detail: "working", updatedAt: 100)], isFirstPoll: true)
+        stamped = []
+
+        service.apply([makeSession("a", detail: "working", updatedAt: 100)], isFirstPoll: false)
+        XCTAssertTrue(stamped.isEmpty, "no progress, no stamp")
+
+        service.apply([makeSession("a", detail: "working", updatedAt: 160)], isFirstPoll: false)
+        XCTAssertEqual(stamped, [sessionKey("a")])
+    }
+
+    func testAChildsProgressStampsItsParent() {
+        let service = makeService()
+        service.apply([makeSession("a", detail: "working"), makeSession("child", detail: "working", parent: "a", updatedAt: 100)], isFirstPoll: true)
+        stamped = []
+
+        service.apply([makeSession("a", detail: "working"), makeSession("child", detail: "working", parent: "a", updatedAt: 200)], isFirstPoll: false)
+
+        XCTAssertEqual(stamped, [sessionKey("a")])
+    }
+
+    func testAHeartbeatKeepsAWorkingChildFromAgingOut() {
+        let service = makeService()
+        let sessions = [makeSession("a", detail: "working"), makeSession("child", detail: "working", parent: "a")]
+        service.apply(sessions, isFirstPoll: true)
+        guard let before = shownSession("a")?.lifecycle.helpers["child"]?.lastSeen else { return XCTFail("precondition: helper shown") }
+
+        Thread.sleep(forTimeInterval: 0.01)
+        service.apply(sessions, isFirstPoll: false)
+
+        XCTAssertGreaterThan(shownSession("a")?.lifecycle.helpers["child"]?.lastSeen ?? .distantPast, before)
+    }
+
+    func testASessionWaitingForApprovalNeedsTheUserInsteadOfHavingFinished() {
+        let service = makeService()
+        service.apply([makeSession("a", detail: "working")], isFirstPoll: true)
+
+        service.apply([makeSession("a", detail: "waiting_for_approval")], isFirstPoll: false)
+
+        XCTAssertEqual(shownSession("a")?.task, .waiting)
+        XCTAssertNil(shownSession("a")?.unseen)
+        XCTAssertTrue(shownSession("a")?.lifecycle.isWaitingOnUser ?? false)
+    }
+
+    func testASessionAlreadyWaitingForApprovalWhenFirstSeenNeedsTheUser() {
+        makeService().apply([makeSession("a", detail: "waiting_for_approval")], isFirstPoll: true)
+
+        XCTAssertEqual(shownSession("a")?.task, .waiting)
     }
 
     // MARK: - Conversation
@@ -448,7 +501,8 @@ final class DevinCloudServiceTests: XCTestCase {
                 SessionStore.shared.apply(observation, startsPending: false, runEffects: false)
             },
             spendStore: spendStore,
-            onSpendChanged: { [weak self] in self?.spendChangeCount += 1 }
+            onSpendChanged: { [weak self] in self?.spendChangeCount += 1 },
+            stampProgress: { [weak self] key in self?.stamped.append(key) }
         )
     }
 
@@ -459,8 +513,8 @@ final class DevinCloudServiceTests: XCTestCase {
         XCTAssertEqual(shownSession(id)?.task, .sleeping, "precondition: asleep")
     }
 
-    private func makeSession(_ id: String, status: String = "running", detail: String?, title: String? = nil, parent: String? = nil) -> DevinCloudSession {
-        DevinCloudSession(id: id, status: status, statusDetail: detail, title: title, parentSessionId: parent)
+    private func makeSession(_ id: String, status: String = "running", detail: String?, title: String? = nil, parent: String? = nil, updatedAt: Int? = nil) -> DevinCloudSession {
+        DevinCloudSession(id: id, status: status, statusDetail: detail, title: title, parentSessionId: parent, updatedAt: updatedAt)
     }
 
     private func makeTurn(prompt: String, replies: [String]) -> DevinCloudTurn {

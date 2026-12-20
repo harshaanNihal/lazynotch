@@ -26,6 +26,8 @@ struct AgentObservation {
         case helperStopped(id: String?)
         /// These tool calls, recorded as the parent's, were really the observation's helper's (Devin reports them so).
         case helperClaimedTools(Set<String>)
+        /// The agent is blocked on the user with no card to answer here (a Devin cloud session waiting for approval in the web app).
+        case waitingOnUser
         /// A poll found the agent still at work with nothing new to show (Devin cloud): it stays awake.
         case stillWorking
         /// The newest exchange read from a cloud session's conversation: shown as is, without changing what it is doing.
@@ -71,7 +73,7 @@ struct AgentObservation {
             switch self {
             case .promptSubmitted, .toolStarted, .toolFinished, .compacting, .helperStarted:
                 true
-            case .sessionStarted, .permissionRequested, .turnEnded, .helperStopped, .ended:
+            case .sessionStarted, .permissionRequested, .turnEnded, .helperStopped, .ended, .waitingOnUser:
                 false
             case .helperClaimedTools, .stillWorking, .conversationRead, .transcriptSynced, .compactionSignal, .idleTimeout, .seen, .answered,
                  .interactionExpired, .dismissed, .restored:

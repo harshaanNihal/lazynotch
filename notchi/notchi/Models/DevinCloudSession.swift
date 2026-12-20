@@ -92,6 +92,8 @@ nonisolated struct DevinCloudTurn: Equatable, Sendable {
 nonisolated enum DevinCloudActivity: Equatable, Sendable {
     case working
     case waitingForUser
+    /// Blocked on the user's approval in Devin's web app: a turn not over, and one that needs them.
+    case needsApproval
 }
 
 /// What Notchfly shows of a cloud session; a session that carries it has no local process or folder.
@@ -105,7 +107,8 @@ nonisolated struct DevinCloudSessionInfo: Equatable, Sendable {
 nonisolated extension DevinCloudSession {
     private static let startingStatuses: Set<String> = ["new", "claimed", "resuming"]
     private static let runningStatus = "running"
-    private static let userTurnDetails: Set<String> = ["waiting_for_user", "waiting_for_approval", "finished"]
+    private static let userTurnDetails: Set<String> = ["waiting_for_user", "finished"]
+    private static let approvalDetail = "waiting_for_approval"
     private static let openPullRequestState = "open"
 
     /// nil once Devin has suspended or ended the session, or its owner has archived it.
@@ -115,6 +118,7 @@ nonisolated extension DevinCloudSession {
             return .working
         }
         guard status == Self.runningStatus else { return nil }
+        if statusDetail == Self.approvalDetail { return .needsApproval }
         return statusDetail.map(Self.userTurnDetails.contains) == true ? .waitingForUser : .working
     }
 

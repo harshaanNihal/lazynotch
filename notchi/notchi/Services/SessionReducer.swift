@@ -42,7 +42,14 @@ enum SessionReducer {
         case .helperClaimedTools(let toolUseIds):
             if let helper = observation.helper { next.moveToolCalls(toolUseIds, toHelper: helper.id) }
 
+        case .waitingOnUser:
+            rearm = next.updateTask(.waiting, now: now) || rearm
+
         case .stillWorking:
+            // A working cloud child's heartbeat keeps it from aging out as a stale helper when its parent's turn ends.
+            if let helper = observation.helper {
+                next.touchHelper(helper.id, type: helper.type, description: helper.description, task: .working, now: now)
+            }
             if next.task == .sleeping { next.updateTask(next.isProcessing ? .working : .idle, now: now) }
             rearm = true
 

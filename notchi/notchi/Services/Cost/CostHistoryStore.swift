@@ -32,13 +32,18 @@ final class CostHistoryStore {
     private var ledger: CostLedger
     private var savedLedger: CostLedger
     private var needsRescan = false
+    /// Spend no log on this Mac records, such as Devin's cloud sessions. Added after the ledger merge and
+    /// never written to it, so it stops showing when its source is cleared and can't be counted twice.
+    private let additionalBuckets: (@Sendable () -> DayModelBuckets)?
 
     init(windowDays: Int = CostHistoryStore.defaultScanWindowDays,
          calendar: Calendar = .autoupdatingCurrent,
          provider: AgentProvider = .claude,
          ledgerURL: URL? = nil,
          legacyLedgerURL: URL? = nil,
+         additionalBuckets: (@Sendable () -> DayModelBuckets)? = nil,
          scanProvider: @escaping @Sendable (Date) async -> DayModelBuckets) {
+        self.additionalBuckets = additionalBuckets
         self.windowDays = windowDays
         self.calendar = calendar
         self.provider = provider
@@ -70,7 +75,8 @@ final class CostHistoryStore {
         let caches = OSAllocatedUnfairLock<(latest: CostUsageCache, saved: CostUsageCache)?>(initialState: nil)
         let resolvedLedgerURL = ledgerURL ?? CostLedger.legacyLedgerURL(forCacheURL: cacheURL)
         self.init(windowDays: windowDays, calendar: calendar, provider: provider, pricingCatalog: pricing,
-                  pricingClock: pricingClock, ledgerURL: resolvedLedgerURL, legacyLedgerURL: legacyLedgerURL) { now in
+                  pricingClock: pricingClock, ledgerURL: resolvedLedgerURL, legacyLedgerURL: legacyLedgerURL,
+                  additionalBuckets: additionalBuckets) { now in
             await Task.detached(priority: .utility) {
                 let timeZoneID = calendar.timeZone.identifier
                 let (latest, saved) = caches.withLock { $0 } ?? {
@@ -85,9 +91,7 @@ final class CostHistoryStore {
                 let updated = scanned
                 let isSaved = updated == saved || CostUsageCacheStore.save(updated, to: cacheURL)
                 caches.withLock { $0 = (updated, isSaved ? updated : saved) }
-                // Spend no log on this Mac records, such as Devin's cloud sessions; added after the cache, which holds only the scan.
-                guard let additional = additionalBuckets?(), !additional.isEmpty else { return updated.buckets }
-                return DailyCostReport.merged([updated.buckets, additional])
+                return updated.buckets
             }.value
         }
     }
@@ -120,7 +124,9 @@ final class CostHistoryStore {
          pricingClock: PricingRefreshClock = PricingRefreshClock(),
          ledgerURL: URL? = nil,
          legacyLedgerURL: URL? = nil,
+         additionalBuckets: (@Sendable () -> DayModelBuckets)? = nil,
          scanProvider: @escaping @Sendable (Date) async -> DayModelBuckets) {
+        self.additionalBuckets = additionalBuckets
         self.windowDays = windowDays
         self.calendar = calendar
         self.provider = provider
@@ -180,7 +186,8 @@ final class CostHistoryStore {
             scanned = await scanProvider(now)
             let todayKey = DailyCostReport.dayKey(now, calendar: calendar)
             let merged = ledger.mergeAndRecord(scanned: scanned, todayKey: todayKey)
-            publish(merged, now: now)
+            let additional = additionalBuckets?() ?? [:]
+            publish(additional.isEmpty ? merged : DailyCostReport.merged([merged, additional]), now: now)
             await persistLedgerIfNeeded()
         } while needsRescan
         return scanned

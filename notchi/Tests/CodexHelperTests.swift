@@ -79,6 +79,63 @@ final class CodexHelperTests: XCTestCase {
         guard case .helperStarted? = result.events.first else { return XCTFail("expected the helper's turn to start") }
     }
 
+    func testAHelperTranscriptWithoutAStartOrdinalStartsAndFinishesItsHelper() async throws {
+        let threadId = "helper-\(UUID().uuidString)"
+        let key = ProviderSessionKey(provider: .codex, rawSessionId: threadId)
+        let transcript = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: transcript) }
+        // Codex 0.167 and later: the first record names the parent and the subagent source, with no start ordinal.
+        let lines = [
+            #"{"type":"session_meta","ordinal":0,"payload":{"id":"\#(threadId)","parent_thread_id":"parent","source":{"subagent":{"thread_spawn":{}}},"thread_source":"subagent","history_mode":"paginated"}}"#,
+            #"{"type":"event_msg","ordinal":1,"payload":{"type":"task_started","turn_id":"turn-1"}}"#,
+            #"{"type":"response_item","ordinal":2,"payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"ls *.txt\"}","call_id":"own-call"}}"#,
+            #"{"type":"event_msg","ordinal":3,"payload":{"type":"task_complete","turn_id":"turn-1"}}"#,
+        ]
+        try (lines.joined(separator: "\n") + "\n").write(to: transcript, atomically: true, encoding: .utf8)
+
+        let result = await ConversationParser.shared.parseIncremental(sessionKey: key, transcriptPath: transcript.path)
+        await ConversationParser.shared.resetState(for: key)
+
+        guard case .helperStarted(let started)? = result.events.first, case .helperStopped(let stopped)? = result.events.last else {
+            return XCTFail("expected the helper's turn to start and end, got \(result.events)")
+        }
+        XCTAssertEqual(started, threadId)
+        XCTAssertEqual(stopped, threadId)
+    }
+
+    func testAnOrdinarySessionsTurnsAreNotTakenForAHelpers() async throws {
+        let key = ProviderSessionKey(provider: .codex, rawSessionId: "codex-\(UUID().uuidString)")
+        let transcript = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: transcript) }
+        let lines = [
+            #"{"type":"session_meta","ordinal":0,"payload":{"id":"x","source":"cli"}}"#,
+            #"{"type":"event_msg","ordinal":1,"payload":{"type":"task_started","turn_id":"turn-1"}}"#,
+        ]
+        try (lines.joined(separator: "\n") + "\n").write(to: transcript, atomically: true, encoding: .utf8)
+
+        let result = await ConversationParser.shared.parseIncremental(sessionKey: key, transcriptPath: transcript.path)
+        await ConversationParser.shared.resetState(for: key)
+
+        XCTAssertFalse(result.events.contains { if case .helperStarted = $0 { true } else { false } })
+    }
+
+    func testTheParentsOwnCompletedRecordFinishesTheHelper() async throws {
+        let key = ProviderSessionKey(provider: .codex, rawSessionId: "codex-\(UUID().uuidString)")
+        let transcript = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: transcript) }
+        await ConversationParser.shared.markCurrentPosition(sessionKey: key, transcriptPath: transcript.path)
+        try (#"{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"SubAgentActivity","kind":"completed","agent_thread_id":"thread-1","agent_path":"/root/count_txt"}}}"# + "\n")
+            .write(to: transcript, atomically: true, encoding: .utf8)
+
+        let result = await ConversationParser.shared.parseIncremental(sessionKey: key, transcriptPath: transcript.path)
+        await ConversationParser.shared.resetState(for: key)
+
+        guard case .helperStopped(let stopped)? = result.events.first else {
+            return XCTFail("expected the helper to stop, got \(result.events)")
+        }
+        XCTAssertEqual(stopped, "thread-1")
+    }
+
     func testCodexTranscriptPathFindsAThreadInItsCreationDaysFolder() throws {
         let fixture = try makeSessionsFolder()
         try "{}\n".write(to: fixture.helperTranscript, atomically: true, encoding: .utf8)

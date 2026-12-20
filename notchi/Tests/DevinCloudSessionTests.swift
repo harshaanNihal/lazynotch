@@ -49,7 +49,7 @@ final class DevinCloudSessionTests: XCTestCase {
             ("running", nil, .working),
             ("running", "working", .working),
             ("running", "waiting_for_user", .waitingForUser),
-            ("running", "waiting_for_approval", .waitingForUser),
+            ("running", "waiting_for_approval", .needsApproval),
             ("running", "finished", .waitingForUser),
             ("suspended", "inactivity", nil),
             ("suspended", "user_request", nil),

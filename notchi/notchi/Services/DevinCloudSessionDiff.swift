@@ -11,6 +11,7 @@ nonisolated struct DevinCloudTrackedSession: Equatable, Sendable {
 nonisolated enum DevinCloudChange: Equatable, Sendable {
     case working(DevinCloudSession)
     case waitingForUser(DevinCloudSession)
+    case needsApproval(DevinCloudSession)
     case ended(sessionId: String)
     case subagentStarted(DevinCloudSession, parent: DevinCloudSession)
     case subagentStopped(subagentId: String, parent: DevinCloudSession)
@@ -46,6 +47,8 @@ nonisolated enum DevinCloudSessionDiff {
             switch new.activity {
             case .working:
                 changes.append(.working(new.session))
+            case .needsApproval:
+                changes.append(.needsApproval(new.session))
             case .waitingForUser:
                 // A session already waiting when Notchfly first looks didn't just finish.
                 if old != nil || !isFirstPoll {

@@ -44,6 +44,7 @@ final class DevinCloudService {
     private let handleEvent: @MainActor (AgentObservation) -> Void
     private let spendStore: DevinCloudSpendStore
     private let onSpendChanged: @MainActor () -> Void
+    private let stampProgress: @MainActor (ProviderSessionKey) -> Void
     private var pollTask: Task<Void, Never>?
     private var tracked: [String: DevinCloudTrackedSession] = [:]
 
@@ -63,8 +64,10 @@ final class DevinCloudService {
         sessionStore: SessionStore = .shared,
         handleEvent: @escaping @MainActor (AgentObservation) -> Void = { NotchiStateMachine.shared.handleEvent($0) },
         spendStore: DevinCloudSpendStore = .shared,
-        onSpendChanged: @escaping @MainActor () -> Void = { Task { await CostHistoryStore.sharedDevin.refresh() } }
+        onSpendChanged: @escaping @MainActor () -> Void = { Task { await CostHistoryStore.sharedDevin.refresh() } },
+        stampProgress: @escaping @MainActor (ProviderSessionKey) -> Void = { QuietWatch.shared.stamp($0.stableId) }
     ) {
+        self.stampProgress = stampProgress
         self.spendStore = spendStore
         self.onSpendChanged = onSpendChanged
         self.api = api
@@ -186,6 +189,7 @@ final class DevinCloudService {
 
     func apply(_ sessions: [DevinCloudSession], isFirstPoll: Bool) {
         let result = DevinCloudSessionDiff.changes(from: tracked, to: sessions, isFirstPoll: isFirstPoll)
+        let previous = tracked
         tracked = result.tracked
         for change in result.changes {
             deliver(change)
@@ -193,13 +197,17 @@ final class DevinCloudService {
         for (id, entry) in tracked.sorted(by: { $0.key < $1.key }) {
             let sessionId = entry.parentId ?? id
             guard shownCloudSession(id: sessionId) != nil else { continue }
+            // Poll traffic skips the runner's activity path, so progress Devin reports stamps the quiet watch itself.
+            if entry.activity == .working, let old = previous[id], old.session.updatedAt != entry.session.updatedAt {
+                stampProgress(Self.sessionKey(id: sessionId))
+            }
             if entry.parentId == nil {
                 // A title or pull request can change without the session's activity changing.
                 send(.stillWorking, to: entry.session, onlyIf: entry.activity == .working)
                 sessionStore.updateDevinCloudSession(entry.session.info, for: Self.sessionKey(id: id))
             } else if let parent = tracked[sessionId]?.session {
                 // A working helper keeps its parent awake: an unchanged poll sends no other event.
-                send(.stillWorking, to: parent)
+                send(.stillWorking, to: parent, helper: HelperRef(id: id, type: nil, description: entry.session.title))
             }
         }
     }
@@ -229,6 +237,7 @@ final class DevinCloudService {
             return
         }
         try Task.checkCancellation()
+        if !read.messages.isEmpty { stampProgress(Self.sessionKey(id: id)) }
         conversation.turn = .latest(in: read.messages, continuing: conversation.turn, keeping: Self.maxReplies)
         conversation.resumeCursor = read.resumeCursor
         conversation.readAt = read.reachedEnd ? updatedAt : nil
@@ -257,6 +266,8 @@ final class DevinCloudService {
             send(.promptSubmitted(PromptRecord()), to: session, withContext: true)
         case .waitingForUser(let session):
             send(.turnEnded(reply: nil), to: session, withContext: true)
+        case .needsApproval(let session):
+            send(.waitingOnUser, to: session, withContext: true)
         case .ended(let sessionId):
             // Ending a session the user already dismissed would bring it back for a moment.
             guard shownCloudSession(id: sessionId) != nil else { return }

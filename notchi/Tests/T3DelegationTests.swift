@@ -135,6 +135,41 @@ final class T3DelegationTests: XCTestCase {
         XCTAssertEqual(store.fleetSessions.map(\.id), [session("parent").id])
     }
 
+    func testAGroupedDelegateIsNotAnotherSessionInThePickerCountOrKeyboardCycle() {
+        process("parent", .userPromptSubmitted, thread: T3Fixture.parentThreadId)
+        delegate(fromSession: "parent", title: T3Fixture.delegateTitleA)
+        process("delegate", .userPromptSubmitted, thread: T3Fixture.delegateThreadA)
+
+        XCTAssertEqual(store.activeSessionCount, 1)
+        XCTAssertEqual(store.needsYouFirstSessions.map(\.id), [session("parent").id])
+    }
+
+    func testADelegateWaitingOnTheUserCountsAndIsPicked() {
+        process("parent", .userPromptSubmitted, thread: T3Fixture.parentThreadId)
+        delegate(fromSession: "parent", title: T3Fixture.delegateTitleA)
+        let delegate = process("delegate", .permissionRequest, tool: "Bash", thread: T3Fixture.delegateThreadA)
+
+        XCTAssertEqual(store.activeSessionCount, 2)
+        XCTAssertTrue(store.needsYouFirstSessions.contains { $0.id == delegate.id })
+    }
+
+    func testADelegateSilentLongEnoughToSleepMidTurnIsStillAtWork() {
+        process("parent", .userPromptSubmitted, thread: T3Fixture.parentThreadId)
+        delegate(fromSession: "parent", title: T3Fixture.delegateTitleA)
+        process("delegate", .userPromptSubmitted, thread: T3Fixture.delegateThreadA)
+        store.apply(AgentObservation(
+            sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "delegate"), context: nil, kind: .idleTimeout
+        ), runEffects: false)
+        let sleeping = session("delegate")
+        XCTAssertEqual(sleeping.task, .sleeping, "precondition")
+        XCTAssertTrue(sleeping.isProcessing, "precondition")
+
+        XCTAssertNil(store.t3DelegateHelpers(of: session("parent")).first?.finishedAt)
+        XCTAssertFalse(T3Delegation.stopIsFinalResult(
+            ofThread: T3Fixture.parentThreadId, sessions: Array(store.sessions.values), delegations: store.t3Delegations
+        ))
+    }
+
     func testADelegateWaitingOnTheUserStaysInTheFlock() {
         process("parent", .userPromptSubmitted, thread: T3Fixture.parentThreadId)
         delegate(fromSession: "parent", title: T3Fixture.delegateTitleA)

@@ -241,6 +241,8 @@ final class NotchiStateMachine {
                 followCodexHelper(helper, of: followed?.parentKey ?? sessionKey, transcriptPath: transcriptPath)
             }
             if let followed {
+                // The parent is working while its helper is; stamp it before the helper's sync returns.
+                QuietWatch.shared.stamp(followed.parentKey.stableId)
                 applyCodexHelperSync(result, helperKey: sessionKey, followed: followed)
                 finishFileSync(sessionKey: sessionKey, token: token)
                 return
@@ -355,7 +357,10 @@ final class NotchiStateMachine {
                 followedDevinSessions.removeValue(forKey: key)
                 return
             }
-            for helper in helpers { updateDevinHelper(helper, in: session) }
+            // An unchanged read has nothing to apply; re-applying it would only reassign and re-render.
+            if helpers != previous {
+                for helper in helpers { updateDevinHelper(helper, in: session) }
+            }
 
             let quietChecks = helpers == previous ? (followedDevinSessions[key]?.quietChecks ?? 0) + 1 : 0
             followedDevinSessions[key]?.quietChecks = quietChecks

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Connects Notchfly to Devin's API, opened from Devin Cloud's row in Providers. Nothing is sent until a token is saved.
+/// Connects Notchfly to Devin's API, opened from Devin Cloud's row in Providers. Nothing is sent until the user
+/// presses Return on a typed key, which is sent once to check it; Devin's API is asked again only once it's saved.
 struct DevinCloudSettingsView: View {
     private enum ConnectState: Equatable {
         case idle
@@ -24,13 +25,18 @@ struct DevinCloudSettingsView: View {
         service.connection == .connected
     }
 
+    /// A token is in the Keychain from the moment of connecting until it is removed, a rejected one included.
+    private var holdsToken: Bool {
+        service.connection != .disconnected
+    }
+
     private var hasTokenInput: Bool {
         !tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            Text("Shows your sessions running on Devin's servers. Paste a personal access token from Devin's settings. Notchfly keeps it in the Keychain and asks api.devin.ai every 10 to 60 seconds.")
+            Text("Shows the sessions on Devin's servers that the key can see; a service-user key sees the whole organisation. Paste a personal access token from Devin's settings. Notchfly keeps it in the Keychain and asks api.devin.ai every 10 to 60 seconds.")
                 .panelFont(size: 11)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -42,9 +48,10 @@ struct DevinCloudSettingsView: View {
                 }
             }
 
-            if isConnected {
-                PanelTextAction(title: "Disconnect", icon: "xmark.circle", role: .quiet, action: disconnect)
-            } else {
+            if holdsToken {
+                PanelTextAction(title: isConnected ? "Disconnect" : "Forget key", icon: "xmark.circle", role: .quiet, action: disconnect)
+            }
+            if !isConnected {
                 PanelTextAction(title: "Get an API key", icon: "arrow.up.right", role: .quiet) {
                     NSWorkspace.shared.open(DevinCloudService.tokenSettingsURL)
                 }
