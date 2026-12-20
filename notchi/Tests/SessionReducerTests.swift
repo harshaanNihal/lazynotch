@@ -410,7 +410,7 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertTrue(next.isProcessing)
         XCTAssertEqual(next.task, .waiting)
         XCTAssertNil(next.runtime.processId, "a helper event skips the runtime merge")
-        XCTAssertTrue(effects.isEmpty)
+        XCTAssertEqual(effects, [.armSleepTimer], "a helper at work only keeps its parent awake")
         XCTAssertTrue(next.recentEvents.isEmpty, "a helper's tool calls stay out of the parent's feed")
         XCTAssertEqual(next.helpers["h1"]?.events.map(\.tool), ["Read"])
     }
@@ -526,6 +526,14 @@ final class SessionReducerTests: XCTestCase {
         let (next, _) = reduce(state, helperHook(.toolStarted(call("Read"), requestId: nil)))
 
         XCTAssertEqual(next.task, .idle)
+    }
+
+    func testHelperActivityAndTranscriptRepliesKeepTheSleepTimerArmed() {
+        let (_, helperEffects) = reduce(working(), helperHook(.toolStarted(call("Read"), requestId: nil)))
+        XCTAssertTrue(helperEffects.contains(.armSleepTimer))
+
+        let (_, replyEffects) = reduce(working(), bare(sync(messages: 1)))
+        XCTAssertTrue(replyEffects.contains(.armSleepTimer))
     }
 
     func testATaskNotificationKeepsTheFeedAndAHelpersCard() {

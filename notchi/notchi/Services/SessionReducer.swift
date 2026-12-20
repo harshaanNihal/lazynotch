@@ -43,6 +43,8 @@ enum SessionReducer {
 
         case .transcriptSynced(let sync):
             next.recordAssistantMessagesIfAny(sync.messages, now: now)
+            // A reply read from the transcript keeps the session awake, tools or not.
+            if !sync.messages.isEmpty { rearm = true }
             if !sync.messages.isEmpty, next.isInteractive, sync.watcherActive,
                next.task == .idle || next.task == .sleeping {
                 next.updateTask(.working, now: now)
@@ -456,7 +458,9 @@ enum SessionReducer {
             break
         }
 
-        // A sleeping parent wakes when one of its helpers does something: to waiting when it has an open question.
+        // A helper at work keeps its parent awake; a sleeping parent wakes when one does something, to waiting
+        // when it has an open question.
+        if helper != nil || isHelperLifecycle { rearm = true }
         if helper != nil || isHelperLifecycle, next.task == .sleeping {
             let awake: NotchiTask = next.isProcessing ? .working : .idle
             next.updateTask(next.pendingQuestions.isEmpty ? awake : .waiting, now: now)
