@@ -128,6 +128,36 @@
             "state" : "translated",
             "value" : "Notchfly shows recent screenshots in Screens when your screenshot folder is in Documents, and reads the git branch of agent projects kept there. It opens no other files."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly は、スクリーンショットフォルダが書類にある場合、最近のスクリーンショットを「画面」に表示し、そこにあるエージェントのプロジェクトの git ブランチを読み取ります。それ以外のファイルは開きません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly는 스크린샷 폴더가 문서에 있을 때 최근 스크린샷을 화면에 표시하고, 그곳에 있는 에이전트 프로젝트의 git 브랜치를 읽습니다. 다른 파일은 열지 않습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly hiển thị các ảnh chụp màn hình gần đây trong Màn hình khi thư mục ảnh chụp màn hình của bạn nằm trong Tài liệu, và đọc nhánh git của các dự án tác tử được lưu ở đó. Notchfly không mở tệp nào khác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你的截图文件夹位于“文稿”中时，Notchfly 会在“屏幕”中显示最近的截图，并读取存放在那里的智能体项目的 git 分支。它不会打开其他文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你的截圖檔案夾位於「文件」中時，Notchfly 會在「螢幕」中顯示最近的截圖，並讀取存放在那裡的代理專案的 git 分支。它不會開啟其他檔案。"
+          }
         }
       }
     },
@@ -137,6 +167,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notchfly shows recent screenshots in Screens when your screenshot folder is in Downloads, and reads the git branch of agent projects kept there. It opens no other files."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly は、スクリーンショットフォルダがダウンロードにある場合、最近のスクリーンショットを「画面」に表示し、そこにあるエージェントのプロジェクトの git ブランチを読み取ります。それ以外のファイルは開きません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly는 스크린샷 폴더가 다운로드에 있을 때 최근 스크린샷을 화면에 표시하고, 그곳에 있는 에이전트 프로젝트의 git 브랜치를 읽습니다. 다른 파일은 열지 않습니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notchfly hiển thị các ảnh chụp màn hình gần đây trong Màn hình khi thư mục ảnh chụp màn hình của bạn nằm trong Tải về, và đọc nhánh git của các dự án tác tử được lưu ở đó. Notchfly không mở tệp nào khác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你的截图文件夹位于“下载”中时，Notchfly 会在“屏幕”中显示最近的截图，并读取存放在那里的智能体项目的 git 分支。它不会打开其他文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你的截圖檔案夾位於「下載項目」中時，Notchfly 會在「螢幕」中顯示最近的截圖，並讀取存放在那裡的代理專案的 git 分支。它不會開啟其他檔案。"
           }
         }
       }

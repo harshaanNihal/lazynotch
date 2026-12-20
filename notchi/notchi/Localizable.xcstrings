@@ -1326,7 +1326,8 @@
       }
     },
     "%@ ·": {
-      "shouldTranslate": false
+      "shouldTranslate": false,
+      "extractionState": "stale"
     },
     "%@ · ahead of pace": {
       "extractionState": "stale",
@@ -3968,6 +3969,74 @@
         }
       }
     },
+    "A light tap on the trackpad when you toggle, select or press things in the panel.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パネル内で切り替えたり選択したり押したりすると、トラックパッドが軽く振動します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "패널에서 전환하거나 선택하거나 누를 때 트랙패드가 가볍게 진동합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad rung nhẹ khi bạn bật/tắt, chọn hoặc nhấn mục trong bảng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在面板中切换、选择或按下内容时，触控板会轻轻震动一下。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在面板中切換、選取或按下項目時，觸控板會輕輕震動一下。"
+          }
+        }
+      }
+    },
+    "API key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API キー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 金鑰"
+          }
+        }
+      }
+    },
     "Accent": {
       "localizations": {
         "ja": {
@@ -5711,6 +5780,75 @@
         }
       }
     },
+    "Allowed %lld times": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 回許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld회 허용됨"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cho phép %lld lần"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已允许 %lld 次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已允許 %lld 次"
+          }
+        }
+      }
+    },
+    "Allowed %lld times from the notch": {
+      "comment": "Under Don't ask again on an approval card; the argument is how many times the user allowed this rule.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノッチから %lld 回許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노치에서 %lld회 허용됨"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cho phép %lld lần từ notch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从刘海允许 %lld 次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已從瀏海允許 %lld 次"
+          }
+        }
+      }
+    },
     "Allows %@ for this session": {
       "comment": "What a remembered permission covers; the argument is the rule, for example Bash(npm test:*).",
       "localizations": {
@@ -6604,7 +6742,8 @@
             "value": "在 Codex 中批准全部 3 個 Notchfly 掛鉤："
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Approve and answer here": {
       "localizations": {
@@ -6670,6 +6809,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "核准所有唯讀請求"
+          }
+        }
+      }
+    },
+    "Approve the Notchfly hook under each event in Codex:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex の各イベントで Notchfly のフックを承認します:"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex의 각 이벤트에서 Notchfly 훅을 승인하세요:"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duyệt hook của Notchfly ở từng sự kiện trong Codex:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Codex 中，为每个事件批准 Notchfly 钩子："
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Codex 中，為每個事件核准 Notchfly 掛鉤："
           }
         }
       }
@@ -6820,6 +6993,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "提問，或說明要如何修改文字…"
+          }
+        }
+      }
+    },
+    "Asked most often": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認が最も多いもの"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가장 자주 묻는 항목"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Được hỏi nhiều nhất"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最常询问"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最常詢問"
           }
         }
       }
@@ -8413,6 +8620,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "檢查本機網頁服務"
+          }
+        }
+      }
+    },
+    "Choose Don't ask again the next time it asks to stop these prompts in that project.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次に確認が表示されたとき「今後は確認しない」を選ぶと、そのプロジェクトでこの確認が出なくなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음에 확인을 요청할 때 '다시 묻지 않음'을 선택하면 해당 프로젝트에서 이 확인이 더 이상 표시되지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần tới khi được hỏi, hãy chọn \"Không hỏi lại\" để dừng các lời nhắc này trong dự án đó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次询问时选择“不再询问”，即可在该项目中停止这些提示。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次詢問時選擇「不再詢問」，即可在該專案中停止這些提示。"
           }
         }
       }
@@ -11892,6 +12133,40 @@
         }
       }
     },
+    "Couldn't connect": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결할 수 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không kết nối được"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法連線"
+          }
+        }
+      }
+    },
     "Couldn't copy": {
       "localizations": {
         "ja": {
@@ -11956,6 +12231,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法建立 git 工作樹：%@"
+          }
+        }
+      }
+    },
+    "Couldn't disconnect": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続を解除できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결을 해제할 수 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không ngắt kết nối được"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法断开连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法中斷連線"
           }
         }
       }
@@ -13536,6 +13845,74 @@
         }
       }
     },
+    "Devin API key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin API キー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin API 키"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa API Devin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin API 密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin API 金鑰"
+          }
+        }
+      }
+    },
+    "Devin Cloud sessions, only once you connect an API key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin Cloud のセッション（API キーを接続した場合のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin Cloud 세션(API 키를 연결한 경우에만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên Devin Cloud, chỉ khi bạn kết nối khóa API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin Cloud 会话（仅在连接 API 密钥后）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin Cloud 工作階段（僅在連接 API 金鑰後）"
+          }
+        }
+      }
+    },
     "Devin mascot": {
       "localizations": {
         "ja": {
@@ -13702,6 +14079,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 Codex 中已停用"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続を解除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 해제"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngắt kết nối"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断开连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中斷連接"
           }
         }
       }
@@ -16254,6 +16665,40 @@
         }
       }
     },
+    "Forget key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 삭제"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa khóa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除金鑰"
+          }
+        }
+      }
+    },
     "Formal": {
       "localizations": {
         "ja": {
@@ -16507,6 +16952,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "一般"
+          }
+        }
+      }
+    },
+    "Get an API key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API キーを取得"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키 받기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lấy khóa API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取 API 密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得 API 金鑰"
           }
         }
       }
@@ -16887,6 +17366,40 @@
         }
       }
     },
+    "Haptic Feedback": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触覚フィードバック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "햅틱 피드백"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phản hồi xúc giác"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触感反馈"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸覺回饋"
+          }
+        }
+      }
+    },
     "Hard to see on the notch band, which always stays black.": {
       "localizations": {
         "ja": {
@@ -16951,6 +17464,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "薄霧"
+          }
+        }
+      }
+    },
+    "Helper": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルパー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "헬퍼"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình hỗ trợ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手"
           }
         }
       }
@@ -26018,6 +26565,40 @@
         }
       }
     },
+    "Opens this delegate's activity": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この委任先のアクティビティを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 위임 대상의 활동 열기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở hoạt động của tác tử được giao này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开此委派对象的活动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟此委派對象的活動"
+          }
+        }
+      }
+    },
     "Opens usage": {
       "localizations": {
         "en": {
@@ -28096,6 +28677,40 @@
         }
       }
     },
+    "Quiet When Terminal Is Focused": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルが前面のときは静かにする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널이 앞에 있을 때 조용히"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im lặng khi terminal đang ở phía trước"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端在前台时静音"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終端機在前景時靜音"
+          }
+        }
+      }
+    },
     "Quit": {
       "localizations": {
         "ja": {
@@ -29121,6 +29736,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新點亮 · 緩慢顯現"
+          }
+        }
+      }
+    },
+    "Reload usage": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用状況を再読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용량 다시 불러오기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lại mức sử dụng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载用量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入用量"
           }
         }
       }
@@ -32151,6 +32800,40 @@
         }
       }
     },
+    "Sessions on Devin's servers, with an API key": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin のサーバー上のセッション（API キー使用）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin 서버의 세션(API 키 사용)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên trên máy chủ của Devin, dùng khóa API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin 服务器上的会话（使用 API 密钥）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devin 伺服器上的工作階段（使用 API 金鑰）"
+          }
+        }
+      }
+    },
     "Set up": {
       "localizations": {
         "ja": {
@@ -33413,6 +34096,74 @@
         }
       }
     },
+    "Shows the sessions on Devin's servers that the key can see; a service-user key sees the whole organisation. Paste a personal access token from Devin's settings. Notchfly keeps it in the Keychain and asks api.devin.ai every 10 to 60 seconds.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーで見える Devin のサーバー上のセッションを表示します。サービスユーザーのキーでは組織全体が見えます。Devin の設定から個人用アクセストークンを貼り付けてください。Notchfly はそれをキーチェーンに保存し、10〜60 秒ごとに api.devin.ai に問い合わせます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키로 볼 수 있는 Devin 서버의 세션을 표시합니다. 서비스 사용자 키는 조직 전체를 볼 수 있습니다. Devin 설정에서 개인 액세스 토큰을 붙여 넣으세요. Notchfly는 이를 키체인에 보관하고 10~60초마다 api.devin.ai에 요청합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị các phiên trên máy chủ của Devin mà khóa này nhìn thấy; khóa người dùng dịch vụ thấy toàn bộ tổ chức. Dán token truy cập cá nhân từ phần cài đặt của Devin. Notchfly lưu nó trong Keychain và truy vấn api.devin.ai mỗi 10 đến 60 giây."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示该密钥可见的 Devin 服务器上的会话；服务用户密钥可查看整个组织。请从 Devin 设置中粘贴个人访问令牌。Notchfly 会将其保存在钥匙串中，并每隔 10 到 60 秒向 api.devin.ai 查询一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示該金鑰可見的 Devin 伺服器上的工作階段；服務使用者金鑰可查看整個組織。請從 Devin 設定中貼上個人存取權杖。Notchfly 會將其存放在鑰匙圈中，並每隔 10 到 60 秒向 api.devin.ai 查詢一次。"
+          }
+        }
+      }
+    },
+    "Shows this helper's tool calls": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このヘルパーのツール呼び出しを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 헬퍼의 도구 호출 표시"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện các lệnh gọi công cụ của trình hỗ trợ này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示此助手的工具调用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示此助手的工具呼叫"
+          }
+        }
+      }
+    },
     "Shows what agents without hooks are doing (reads their last prompt and reply from their session files on this Mac)": {
       "extractionState": "stale",
       "localizations": {
@@ -33728,6 +34479,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "其終端機窗格在前景時，略過光效和提示音。"
+          }
+        }
+      }
+    },
+    "Skips the sound while a terminal app is in front. Turn off to hear every finished reply.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルアプリが手前にあるときは音を鳴らしません。オフにすると、完了した返信ごとに音が鳴ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널 앱이 앞에 있으면 소리를 건너뜁니다. 끄면 완료된 모든 답변에서 소리가 납니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua âm thanh khi ứng dụng terminal đang ở phía trước. Tắt để nghe mọi phản hồi đã hoàn tất."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端应用在前台时跳过提示音。关闭后，每条完成的回复都会发出声音。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終端機 App 在前景時略過提示音。關閉後，每則完成的回覆都會發出聲音。"
           }
         }
       }
@@ -36068,6 +36853,40 @@
         }
       }
     },
+    "Theme deleted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマを削除しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마를 삭제했습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xóa chủ đề"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主题已删除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主題已刪除"
+          }
+        }
+      }
+    },
     "Then drag it onto an agent on the Fleet tab, or into a terminal, to hand it over.": {
       "localizations": {
         "ja": {
@@ -36650,6 +37469,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "權杖已過期。"
+          }
+        }
+      }
+    },
+    "Token rejected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンが拒否されました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "토큰이 거부되었습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token bị từ chối"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "令牌被拒绝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "權杖遭拒絕"
           }
         }
       }
@@ -40705,6 +41558,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "claude 以狀態 %lld 結束"
+          }
+        }
+      }
+    },
+    "cloud": {
+      "comment": "Caption under a creature whose agent runs on Devin's servers.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đám mây"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端"
           }
         }
       }
