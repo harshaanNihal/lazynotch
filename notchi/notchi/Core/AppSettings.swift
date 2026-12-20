@@ -26,6 +26,8 @@ struct AppSettings {
     static let edgeGlowAllScreensKey = "edgeGlowAllScreens"
     static let keepAwakeWhileAgentsWorkKey = "keepAwakeWhileAgentsWork"
     static let holdSoundsDuringFocusKey = "holdSoundsDuringFocus"
+    static let quietWhenTerminalFocusedKey = "quietWhenTerminalFocused"
+    static let isHapticFeedbackEnabledKey = "isHapticFeedbackEnabled"
     static let liveEarsKey = "liveEars"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
@@ -267,6 +269,8 @@ struct AppSettings {
             showNowPlayingInNotchKey: true,
             showFocusInNotchKey: true,
             holdSoundsDuringFocusKey: true,
+            quietWhenTerminalFocusedKey: true,
+            isHapticFeedbackEnabledKey: true,
             quietWatchMinutesKey: QuietWatchDelay.five.rawValue,
         ])
     }
@@ -309,6 +313,17 @@ struct AppSettings {
     static var liveEars: Bool {
         // Registered default is true; read through register so an explicit off stays off.
         UserDefaults.standard.bool(forKey: liveEarsKey)
+    }
+
+    /// On by default: a finished reply stays silent while a terminal is in front, on the guess that you're
+    /// already looking at it. People with several sessions in one terminal's tabs turn it off to hear every one.
+    static var quietWhenTerminalFocused: Bool {
+        UserDefaults.standard.bool(forKey: quietWhenTerminalFocusedKey)
+    }
+
+    static var isHapticFeedbackEnabled: Bool {
+        get { UserDefaults.standard.bool(forKey: isHapticFeedbackEnabledKey) }
+        set { UserDefaults.standard.set(newValue, forKey: isHapticFeedbackEnabledKey) }
     }
 
     static var holdSoundsDuringFocus: Bool {

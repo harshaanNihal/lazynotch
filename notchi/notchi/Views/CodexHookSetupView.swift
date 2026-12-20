@@ -25,9 +25,11 @@ struct CodexHookSetupView: View {
                     }
                     setupStep(2) {
                         VStack(alignment: .leading, spacing: 2 * panelScale) {
-                            Text("Approve all 3 Notchfly hooks in Codex:")
+                            Text("Approve the Notchfly hook under each event in Codex:")
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(verbatim: "/hooks · notchi-codex-hook.sh")
+                                .panelMachineText()
+                            Text(verbatim: "SessionStart · UserPromptSubmit · Stop")
                                 .panelMachineText()
                         }
                     }

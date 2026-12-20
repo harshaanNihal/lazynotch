@@ -59,7 +59,7 @@ The script signs with a self-signed certificate named "Notchfly Local Dev" when 
 
 1. Setup opens on a new install. It lists Claude Code, Codex and Devin when it finds their config folders. Choose the agents to watch and the sections to show. **Show changes** previews the edit to an agent's config. A Claude profile marked **Never touch** gets no hooks.
 2. Click **Connect**. Notchfly adds its hooks when you click, and not before. If Setup finds no agent, the button reads **Continue**, and you can connect later in Settings, then **Providers**.
-3. If you connected Codex, run `/hooks` in Codex and approve the Notchfly hooks. Codex ignores them until you do.
+3. If you connected Codex, run `/hooks` in Codex and approve `notchi-codex-hook.sh` under **SessionStart**, **UserPromptSubmit** and **Stop**. Codex ignores them until you do.
 4. Under **Check the connection**, click **Send a test**. When the event reaches the app, the step shows a line that starts with "Event received". The test runs one hook, Claude Code's or Devin's. Codex cannot be tested this way, and its creature wakes on its first real event.
 5. Start an agent session and send a prompt. A creature for that session appears in the notch.
 

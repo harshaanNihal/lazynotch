@@ -38,7 +38,7 @@ final class AntigravityProviderTests: XCTestCase {
     func testCostCacheAndLedgerWrittenBeforeTheChangeStillDecode() throws {
         let totals = #"{"input":10,"cacheRead":0,"cacheCreation":0,"cacheCreation1h":0,"output":5,"costNanos":1000000000,"requestCount":1,"pricedCount":1}"#
         let cacheURL = directory.appendingPathComponent("claude.json")
-        try Data(#"{"version":5,"files":{"/p/a.jsonl":{"size":10,"mtime":1.5,"offset":10}},"buckets":{"2026-06-01":{"claude-opus":\#(totals)}},"pricingSignature":"sig","timeZoneIdentifier":"UTC"}"#.utf8).write(to: cacheURL)
+        try Data(#"{"version":\#(CostUsageCache.currentVersion),"files":{"/p/a.jsonl":{"size":10,"mtime":1.5,"offset":10}},"buckets":{"2026-06-01":{"claude-opus":\#(totals)}},"pricingSignature":"sig","timeZoneIdentifier":"UTC"}"#.utf8).write(to: cacheURL)
         let cache = CostUsageCacheStore.load(url: cacheURL)
         XCTAssertEqual(cache.buckets["2026-06-01"]?["claude-opus"]?.input, 10)
         XCTAssertEqual(cache.files["/p/a.jsonl"]?.offset, 10)

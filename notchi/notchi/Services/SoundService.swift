@@ -23,6 +23,11 @@ final class SoundService {
         return finishedChoice
     }
 
+    /// Only asks which app is in front when the setting could silence the sound.
+    static func isSilencedByTerminal(quietWhenTerminalFocused: Bool, isTerminalFocused: () -> Bool) -> Bool {
+        quietWhenTerminalFocused && isTerminalFocused()
+    }
+
     /// Whether to play is `AttentionPolicy`'s call; this keeps only the per-session repeat cooldown.
     func playNotificationSound(sessionKey: ProviderSessionKey, finished: Bool = false) {
         let selection = Self.selection(
@@ -56,7 +61,11 @@ final class SoundService {
         playSound(selection)
     }
 
+    // Tests drive real stop and permission events through the app; they must not chime on the developer's Mac.
+    private static let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
     private func playSound(_ selection: NotificationSoundSelection) {
+        guard !Self.isRunningTests else { return }
         switch selection {
         case .system(let sound):
             guard let soundName = sound.soundName else { return }
