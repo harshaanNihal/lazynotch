@@ -1,0 +1,21 @@
+name: notchfly-themes
+goal: "Finish the theme / design system as discussed (TH.md §10) and add a couple more themes inspired by Refero styles. Sonnet, Haiku, Fable advisory, agy."
+shape: fan-in research -> Fable decision -> parallel build (worktrees) -> Fable review. Opus = lead/harness.
+policies:
+  lead:     {send: ["*"], write: [project]}
+  research: {send: [lead], write: [shared]}
+  advisor:  {send: [lead], write: [shared]}
+  builder:  {send: [lead], write: [own-worktree]}
+swarm:
+  start: [inv, refero, agy-scout]
+  shared: [docs/research/2026-12-18-themes]
+  budget_cost_units: estimated ~2.5M tokens context
+agents:
+  - {id: inv, model: haiku, role: theme-system inventory vs TH.md §10 + pack extension points, writes: inventory.md}
+  - {id: refero, model: sonnet, role: Refero styles research -> candidate directions, writes: refero.md}
+  - {id: agy-scout, model: agy (Gemini CLI), role: independent second research, writes: agy.md}
+  - {id: fable, model: fable, start: asleep, role: decide packs + system items, then final review, writes: decision.md, review.md}
+templates:
+  - {id: pack-builder, model: sonnet, role: one new pack in own worktree}
+  - {id: system-builder, model: sonnet, role: remaining theme-system items}
+  - {id: qa, model: haiku, role: contract tests + l10n}

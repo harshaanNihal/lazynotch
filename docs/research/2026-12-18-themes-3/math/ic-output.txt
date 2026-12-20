@@ -1,0 +1,66 @@
+== night ICwell #272C45
+   aliveInk    #E9F7A1 ICw 11.91
+   needsYouInk #FFB454 ICw 7.75
+   fault       #FF4C4C ICw 4.17  -> #FF5D5D g 6.41 ICw 4.53 hue 0.0 dE 3.1
+   autoMode(base sec) #9EA6C7 ICw 5.67
+   tones under 4.5 on ICwell: 2 planMode #48968C 3.92->#5AA098 4.52; chipWarm #F2617A 4.41->#F3647D 4.50
+== daylight ICwell #C4CBD9
+   aliveInk    #5F690A ICw 3.65  -> #525A09 g 6.58 ICw 4.53 hue 66.2 dE 5.3
+   needsYouInk #8C5902 ICw 3.65  -> #784C02 g 6.58 ICw 4.53 hue 37.8 dE 5.4
+   fault       #C31E25 ICw 3.66  -> #A71A20 g 6.64 ICw 4.57 hue 357.4 dE 5.6
+   autoMode(base sec) #465070 ICw 4.87
+   tones under 4.5 on ICwell: 12 planMode #1C7167 3.58->#186058 4.53; acceptEdits #6E42C2 4.00->#643CB0 4.56; bypass #B82947 3.75->#A2243F 4.52; gitBranch #1D6D88 3.58->#195D73 4.53; pullRequest #18734F 3.57->#146243 4.51; bubbleLink #0B6572 4.13->#0A5E6A 4.57; green #257336 3.59->#1F622E 4.54; chipWarm #B82E47 3.67->#9E273D 4.57; chipBlue #2D60C5 3.59->#2752A7 4.53; chipScript #516E13 3.57->#455E10 4.51; chipGreen #257336 3.59->#1F622E 4.54; chipCyan #186E7F 3.59->#155E6C 4.54
+== minimal-mono ICwell #313233
+   aliveInk    #E9F7A1 ICw 11.24
+   needsYouInk #FFB454 ICw 7.32
+   fault       #FF4C4C ICw 3.93  -> #FF6767 g 6.71 ICw 4.55 hue 0.0 dE 5.3
+   autoMode(base sec) #A9A9A9 ICw 5.49
+   tones under 4.5 on ICwell: 0 
+== neo-mirai ICwell #353C3A
+   aliveInk    #D4AF37 ICw 5.37
+   needsYouInk #FFB454 ICw 6.40
+   fault       #FF5C8A ICw 3.84  -> #FF789E g 6.63 ICw 4.53 hue 343.1 dE 5.2
+   autoMode(base sec) #AA9E8A ICw 4.28
+   tones under 4.5 on ICwell: 2 planMode #62A399 3.89->#75AEA5 4.51; chipWarm #F47689 4.19->#F58193 4.53
+== lab ICwell #353129
+   aliveInk    #9CC4E4 ICw 7.04
+   needsYouInk #FFB454 ICw 7.34
+   fault       #EF5C58 ICw 3.91  -> #F1716E g 6.43 ICw 4.52 hue 1.6 dE 4.8
+   autoMode(base sec) #A79E90 ICw 4.89
+   tones under 4.5 on ICwell: 1 planMode #5EA096 4.27->#64A49A 4.50
+== fern ICwell #2F3A2B
+   aliveInk    #85B57E ICw 5.09
+   needsYouInk #FFB454 ICw 6.81
+   fault       #FF6B6B ICw 4.32  -> #FF7272 g 6.59 ICw 4.53 hue 0.0 dE 1.6
+   autoMode(base sec) #B4C2AB ICw 6.43
+   tones under 4.5 on ICwell: 2 planMode #60A298 4.07->#6EAAA1 4.55; chipWarm #F27489 4.37->#F2798C 4.50
+== velvet ICwell #3B2D40
+   aliveInk    #F5B0EC ICw 7.51
+   needsYouInk #FFB454 ICw 7.27
+   fault       #FF6B6B ICw 4.62
+   autoMode(base sec) #BFAEC3 ICw 6.14
+   tones under 4.5 on ICwell: 1 planMode #60A19A 4.33->#66A59E 4.56
+== linen ICwell #D0C8BE
+   aliveInk    #8F2480 ICw 4.66
+   needsYouInk #784B00 ICw 4.54
+   fault       #A7191F ICw 4.54
+   autoMode(base sec) #594C5E ICw 4.86
+   tones under 4.5 on ICwell: 10 planMode #1F6D66 3.71->#1B5F59 4.52; bypass #A32743 4.35->#9E2641 4.54; gitBranch #1F6680 3.87->#1C5B72 4.56; pullRequest #1B6D4E 3.81->#186045 4.56; green #266B36 3.95->#236131 4.50; chipWarm #A32B43 4.26->#9C2940 4.51; chipBlue #2D57B1 4.10->#2951A4 4.53; chipScript #506917 3.80->#465C14 4.54; chipGreen #266B36 3.95->#236131 4.50; chipCyan #1B6678 3.94->#185C6C 4.56
+== phosphor ICwell #1B3326
+   aliveInk    #33FF7E ICw 10.21
+   needsYouInk #FFB454 ICw 7.72
+   fault       #FF6464 ICw 4.71
+   autoMode(base sec) #86D6A7 ICw 7.90
+   tones under 4.5 on ICwell: 0 
+== constellation ICwell #2A2646
+   aliveInk    #C48AFF ICw 5.77
+   needsYouInk #FFB454 ICw 8.15
+   fault       #FF6B6B ICw 5.18
+   autoMode(base sec) #B4ADD0 ICw 6.73
+   tones under 4.5 on ICwell: 0 
+== sticker ICwell #C1C2CE
+   aliveInk    #8C107B ICw 4.79
+   needsYouInk #6E4400 ICw 4.77
+   fault       #98151A ICw 4.83
+   autoMode(base sec) #473C6B ICw 5.58
+   tones under 4.5 on ICwell: 12 planMode #1E6C68 3.51->#195956 4.54; acceptEdits #623BAE 4.30->#5E39A7 4.54; bypass #A22545 4.12->#962340 4.54; gitBranch #1E6582 3.67->#1A5770 4.51; pullRequest #1A6C50 3.62->#165B44 4.52; bubbleLink #0D5969 4.47->#0D5868 4.53; green #256937 3.75->#205C30 4.53; chipWarm #A22A45 4.04->#95263F 4.52; chipBlue #2B56B2 3.87->#264C9F 4.53; chipScript #4E6719 3.61->#425815 4.51; chipGreen #256937 3.75->#205C30 4.53; chipCyan #1A6579 3.73->#165869 4.51

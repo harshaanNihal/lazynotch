@@ -1,0 +1,18 @@
+name: themes2-d696
+goal: "Plug-and-play design system (a theme = one file + one registry line) and 2-3 new overdriven themes from Refero styles. The 8 existing themes stay untouched."
+base: planner a1da0b3 (0.21.0)
+policies:
+  advisor: {send: [lead], write: [docs/research/2026-12-18-themes-2]}
+  builder: {send: [lead], write: [own worktree only]}
+agents:
+  - {id: architect,   model: fable,  start: true,  job: "spec the ThemeDefinition plug-in shape -> plug-spec.md"}
+  - {id: refero-bold, model: sonnet, start: true,  job: "Refero research, bold style families not yet used -> refero-bold.md"}
+  - {id: agy-bold,    model: agy,    start: true,  job: "independent research lane -> agy-bold.md"}
+  - {id: plug,        model: sonnet, start: false, job: "implement plug-spec on branch theme/plug; 8 packs one file each; previews pixel-identical"}
+  - {id: director,    model: fable,  start: false, job: "pick + spec 2-3 overdriven themes -> themes-spec.md"}
+  - {id: t1..t3,      model: sonnet, start: false, job: "one new theme each, touching only its pack file + registry line + its test"}
+  - {id: docs,        model: haiku,  start: false, job: "l10n keys, DESIGN.md/PRODUCT.md, shots.sh subsets"}
+  - {id: reviewer,    model: fable,  start: false, job: "review rendered previews + code -> review.md"}
+  - {id: fixer,       model: sonnet, start: false, job: "apply review fixes"}
+flow: "A: architect | refero-bold | agy-bold  ->  B: plug (after architect) | director (after research)  ->  C: t1..t3 + docs  ->  D: reviewer -> fixer"
+budget: {fable: 2.0M cost units cap, swarm: 6M cost units}
