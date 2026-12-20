@@ -236,6 +236,7 @@ extension SessionStore {
             cwd: effectiveCwd
         ).risk
         let summary = ApprovalLog.makeSummary(tool: context.tool, toolInput: rawInput)
+        let remembered = HookInteractionResponse.rememberedRule(context.permissionSuggestions)
         dependencies.approvalLog.append(ApprovalRecord(
             time: Date(),
             provider: session.provider,
@@ -245,7 +246,9 @@ extension SessionStore {
             risk: risk,
             decision: decision,
             by: actor,
-            summary: summary
+            summary: summary,
+            rule: remembered?.key,
+            ruleDestination: remembered?.destination
         ))
         return answer
     }

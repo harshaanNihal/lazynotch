@@ -166,6 +166,29 @@ nonisolated enum PermissionRisk: String, Codable, Sendable, Equatable {
         }
     }
 
+    /// True when remembering this rule would allow something the danger list flags, or could grow into it
+    /// (`Bash(git push:*)` covers `git push --force`). Non-Bash rules are not judged here.
+    static func isDangerousRule(_ rule: String) -> Bool {
+        // Several suggested rules arrive joined ("Bash(a), Bash(b)"); each must pass on its own.
+        let parts = rule.components(separatedBy: "), ")
+        if parts.count > 1 {
+            return parts.enumerated().contains { index, part in
+                isDangerousRule(index == parts.count - 1 ? part : part + ")")
+            }
+        }
+        guard rule == "Bash" || rule.hasPrefix("Bash(") else { return false }
+        guard rule.hasPrefix("Bash("), rule.hasSuffix(")") else { return true }
+        var prefix = String(rule.dropFirst(5).dropLast())
+        for wildcard in [":*", " *", "*"] where prefix.hasSuffix(wildcard) {
+            prefix = String(prefix.dropLast(wildcard.count))
+            break
+        }
+        prefix = prefix.trimmingCharacters(in: .whitespaces)
+        if prefix.isEmpty || bashDangerReason(for: prefix) != nil { return true }
+        let patterns = bashDangerSubstrings.map(\.pattern) + bashDangerPhrasesCaseInsensitive.map(\.pattern)
+        return patterns.contains { $0.hasPrefix(prefix) || prefix.hasPrefix($0) }
+    }
+
     private static func bashDangerReason(for command: String) -> String? {
         for entry in bashDangerSubstrings {
             if command.contains(entry.pattern) {
@@ -394,6 +417,10 @@ nonisolated struct ApprovalRecord: Codable, Sendable, Equatable {
     let decision: ApprovalDecision
     let by: ApprovalActor
     let summary: String
+    /// The rule Claude Code would remember for this request, e.g. `Bash(npm test:*)`. Nil in older lines.
+    var rule: String? = nil
+    /// Where that rule would be saved (`localSettings`, `projectSettings`, ...).
+    var ruleDestination: String? = nil
 }
 
 nonisolated final class ApprovalLog: @unchecked Sendable {
@@ -411,6 +438,9 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
     let fileURL: URL?
     let maxFileSizeBytes: UInt64
     private let queue = DispatchQueue(label: "com.ruban.notchi.approvals-log")
+    /// Tallies of the newest records, seeded off-main once and kept current by `append`. Nil until seeded.
+    private let tallies = OSAllocatedUnfairLock<ApprovalHistory?>(initialState: nil)
+    static let tallyRecordLimit = 1000
 
     init(
         fileURL: URL?,
@@ -418,6 +448,22 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
     ) {
         self.fileURL = fileURL
         self.maxFileSizeBytes = maxFileSizeBytes
+        if fileURL != nil { seedTallies() }
+    }
+
+    /// How often the user allowed this remembered rule from the notch in this folder, when it is worth offering
+    /// "Don't ask again". Memory only; nil until the first read of the log has finished.
+    func standing(rule: String, cwd: String) -> Int? {
+        guard fileURL != nil else { return nil }
+        return tallies.withLock { $0?.standing(rule: rule, cwd: cwd) }
+    }
+
+    private func seedTallies() {
+        queue.async { [self] in
+            guard tallies.withLock({ $0 == nil }) else { return }
+            let history = ApprovalHistory(records: readRecentLocked(limit: Self.tallyRecordLimit))
+            tallies.withLock { $0 = history }
+        }
     }
 
     static func defaultFileURL(
@@ -470,6 +516,7 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
                 } else {
                     try lineData.write(to: fileURL, options: .atomic)
                 }
+                tallies.withLock { $0?.add(record) }
             } catch {
                 approvalLogLogger.error("Failed to append approval log: \(error.localizedDescription, privacy: .public)")
             }
@@ -479,15 +526,19 @@ nonisolated final class ApprovalLog: @unchecked Sendable {
     func recent(limit: Int = ApprovalLog.defaultRecentLimit) -> [ApprovalRecord] {
         guard let fileURL, limit > 0 else { return [] }
 
-        return queue.sync {
-            var records = readRecordsNewestFirst(from: fileURL, limit: limit)
-            if records.count < limit {
-                let backupURL = Self.backupURL(for: fileURL)
-                let remaining = limit - records.count
-                records.append(contentsOf: readRecordsNewestFirst(from: backupURL, limit: remaining))
-            }
-            return records
+        return queue.sync { readRecentLocked(limit: limit) }
+    }
+
+    /// Call only on `queue`.
+    private func readRecentLocked(limit: Int) -> [ApprovalRecord] {
+        guard let fileURL, limit > 0 else { return [] }
+        var records = readRecordsNewestFirst(from: fileURL, limit: limit)
+        if records.count < limit {
+            let backupURL = Self.backupURL(for: fileURL)
+            let remaining = limit - records.count
+            records.append(contentsOf: readRecordsNewestFirst(from: backupURL, limit: remaining))
         }
+        return records
     }
 
     private func rotateIfNeeded(

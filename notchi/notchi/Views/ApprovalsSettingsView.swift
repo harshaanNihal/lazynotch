@@ -5,6 +5,7 @@ struct ApprovalsSettingsView: View {
     private let log: ApprovalLog
     /// Enough history to fill the 24-hour strip; the list shows the newest `defaultRecentLimit`.
     @State private var records: [ApprovalRecord] = []
+    @State private var frequent: [ApprovalHistory.Entry] = []
     @State private var expanded: Set<String> = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -16,6 +17,10 @@ struct ApprovalsSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            if !frequent.isEmpty {
+                askedMostOften
+            }
+
             HStack(spacing: 8) {
                 Text("Recent permission decisions")
                     .panelKicker()
@@ -53,12 +58,44 @@ struct ApprovalsSettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reload() }
     }
 
+    private var askedMostOften: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Asked most often")
+                .panelKicker()
+                .accessibilityAddTraits(.isHeader)
+            ForEach(frequent, id: \.id) { entry in
+                HStack(spacing: 6) {
+                    Text(verbatim: entry.rule)
+                        .panelMachineText()
+                        .foregroundColor(TerminalColors.primaryText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text(verbatim: URL(fileURLWithPath: entry.cwd).lastPathComponent)
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("Allowed \(entry.allows) times")
+                        .panelFont(size: 10)
+                        .foregroundColor(TerminalColors.secondaryText)
+                }
+            }
+            Text("Choose Don't ask again the next time it asks to stop these prompts in that project.")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
+        }
+    }
+
     /// The log can hold 2,000 records in up to 5 MB; read and decode off the main thread.
     private func reload() {
         let log = log
         Task {
-            let loaded = await Task.detached(priority: .userInitiated) { log.recent(limit: Self.stripRecordLimit) }.value
+            let (loaded, asked) = await Task.detached(priority: .userInitiated) {
+                let loaded = log.recent(limit: Self.stripRecordLimit)
+                return (loaded, ApprovalHistory(records: loaded).frequent(limit: 5))
+            }.value
             records = loaded
+            frequent = asked
         }
     }
 

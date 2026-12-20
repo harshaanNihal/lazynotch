@@ -359,3 +359,66 @@ final class ApprovalTimestampTests: XCTestCase {
         XCTAssertFalse(ApprovalLogRow.timestamp(for: now, now: now, calendar: calendar).contains(":ss"))
     }
 }
+
+final class ApprovalLogStandingTests: XCTestCase {
+    private func record(_ decision: ApprovalDecision = .allow, rule: String = "Bash(npm test:*)", seconds: TimeInterval = 0) -> ApprovalRecord {
+        ApprovalRecord(
+            time: Date(timeIntervalSince1970: 1_700_000_000 + seconds),
+            provider: .claude, sessionId: "s", cwd: "/tmp/project", tool: "Bash",
+            risk: .review, decision: decision, by: .user, summary: "Bash: npm test",
+            rule: rule, ruleDestination: "localSettings"
+        )
+    }
+
+    func testAppendUpdatesStandingWithoutRereadingTheFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ApprovalStanding-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let log = ApprovalLog(fileURL: dir.appendingPathComponent("approvals.jsonl"))
+        XCTAssertNil(log.standing(rule: "Bash(npm test:*)", cwd: "/tmp/project"))
+        for index in 0..<3 { log.append(record(seconds: TimeInterval(index))) }
+        XCTAssertEqual(log.standing(rule: "Bash(npm test:*)", cwd: "/tmp/project"), 3)
+        // The file is gone; the answer comes from memory.
+        try FileManager.default.removeItem(at: dir)
+        XCTAssertEqual(log.standing(rule: "Bash(npm test:*)", cwd: "/tmp/project"), 3)
+    }
+
+    func testStandingSeedsFromTheFileOnInit() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ApprovalStanding-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("approvals.jsonl")
+        let first = ApprovalLog(fileURL: url)
+        for index in 0..<4 { first.append(record(seconds: TimeInterval(index))) }
+        let second = ApprovalLog(fileURL: url)
+        // `recent` runs behind the seeding on the log's queue, so the tallies are ready after it.
+        _ = second.recent(limit: 1)
+        XCTAssertEqual(second.standing(rule: "Bash(npm test:*)", cwd: "/tmp/project"), 4)
+    }
+
+    func testNilFileURLHasNoStanding() {
+        let log = ApprovalLog(fileURL: nil)
+        for index in 0..<3 { log.append(record(seconds: TimeInterval(index))) }
+        XCTAssertNil(log.standing(rule: "Bash(npm test:*)", cwd: "/tmp/project"))
+    }
+
+    func testOldLineWithoutRuleDecodes() throws {
+        let json = #"{"time":"2026-01-01T00:00:00Z","provider":"claude","sessionId":"s","cwd":"/tmp","tool":"Bash","risk":"safe","decision":"allow","by":"user","summary":"Bash: ls"}"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let decoded = try decoder.decode(ApprovalRecord.self, from: Data(json.utf8))
+        XCTAssertNil(decoded.rule)
+        XCTAssertNil(decoded.ruleDestination)
+    }
+
+    func testRememberedRulePicksTheLocalSettingsSuggestion() {
+        func suggestion(_ destination: String, _ content: String) -> AnyCodable {
+            AnyCodable([
+                "type": "addRules", "behavior": "allow", "destination": destination,
+                "rules": [["toolName": "Bash", "ruleContent": content]],
+            ] as [String: Any])
+        }
+        let picked = HookInteractionResponse.rememberedRule([suggestion("userSettings", "git:*"), suggestion("localSettings", "npm test:*")])
+        XCTAssertEqual(picked?.key, "Bash(npm test:*)")
+        XCTAssertEqual(picked?.destination, "localSettings")
+        XCTAssertNil(HookInteractionResponse.rememberedRule(nil))
+    }
+}
