@@ -12,7 +12,7 @@ struct SessionListView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
-                VStack(spacing: 2 * panelScale) {
+                VStack(spacing: 1 * panelScale) {
                     let leadId = sessions.first { PetMood(task: $0.state.task, isProcessing: $0.isProcessing) == .needsYou }?.id
                     ForEach(sessions) { session in
                         SessionRowView(
@@ -35,9 +35,10 @@ struct SessionListView: View {
                     }
                 }
             }
-            // Past 200 pt the list scrolls, and the row cut by the edge dissolves ("more below").
+            // Past 208 pt the list scrolls, and the row cut by the edge dissolves ("more below"). Three agents, one of them
+            // needing you, fill 204 pt, so the third row's second line clears the fade; with music on Fleet the footer sits ~17 pt below.
             .panelScrollFade(scale: panelScale)
-            .frame(maxHeight: 200 * panelScale)
+            .frame(maxHeight: 208 * panelScale)
         }
         // The row's own 8pt inset puts its text on the page margin; the hover well bleeds into the gutter.
         .padding(.horizontal, -8 * panelScale)
