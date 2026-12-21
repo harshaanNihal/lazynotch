@@ -9,6 +9,7 @@ struct PlannerTodayView: View {
     @State private var addFailure: String?
     @State private var confirmationTask: Task<Void, Never>?
     @State private var rolledCount: Int?
+    @State private var rolledLeftRepeating = false
     @State private var undoDismissTask: Task<Void, Never>?
     @Environment(\.panelScale) private var panelScale
 
@@ -315,7 +316,7 @@ struct PlannerTodayView: View {
     @ViewBuilder
     private var wrapUpRow: some View {
         if let count = rolledCount {
-            UndoToast(text: "Moved \(count) to tomorrow", textWeight: .regular, undoLabel: String(localized: "Undo move to tomorrow")) {
+            UndoToast(text: rolledLeftRepeating ? "Moved \(count) to tomorrow. Repeating ones stay." : "Moved \(count) to tomorrow", textWeight: .regular, undoLabel: String(localized: "Undo move to tomorrow")) {
                 undoDismissTask?.cancel()
                 rolledCount = nil
                 store.undoRoll()
@@ -362,6 +363,7 @@ struct PlannerTodayView: View {
 
     private func wrapUp() {
         let count: Int
+        let leftRepeating = PlannerStore.hasRepeatingToStay(store.tasks)
         switch store.rollUnfinishedToTomorrow() {
         case .moved(let moved):
             addFailure = nil
@@ -376,7 +378,11 @@ struct PlannerTodayView: View {
             return
         }
         rolledCount = count
-        AccessibilityNotification.Announcement(String(localized: "Moved \(count) to tomorrow")).post()
+        rolledLeftRepeating = leftRepeating
+        let moved = leftRepeating
+            ? String(localized: "Moved \(count) to tomorrow. Repeating ones stay.")
+            : String(localized: "Moved \(count) to tomorrow")
+        AccessibilityNotification.Announcement(moved).post()
         undoDismissTask?.cancel()
         undoDismissTask = Task {
             try? await Task.sleep(for: .seconds(5))

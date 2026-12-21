@@ -155,6 +155,14 @@ final class ExtensionsTests: XCTestCase {
         XCTAssertNil(defaults.data(forKey: "plannerFocusActiveRun"))
     }
 
+    func testTurningDayOffEndsAPausedFocusSessionToo() {
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: NotificationCenter())
+        timer.start(.focus)
+        timer.pause()
+        timer.stopSilently()
+        XCTAssertEqual(timer.phase, .idle)
+    }
+
     func testTurningDayOffBuildsNothing() {
         let timer = FocusTimer.isCreated, planner = PlannerStore.isCreated
         Extensions.feature(.day)?.deactivate()

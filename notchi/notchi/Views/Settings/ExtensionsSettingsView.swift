@@ -31,7 +31,7 @@ struct ExtensionsSettingsView: View {
             SettingsToggleRow(
                 icon: feature.symbol,
                 title: LocalizedStringKey(feature.name),
-                hint: LocalizedStringKey(blocked ? feature.requirement ?? feature.summary : feature.summary),
+                hint: LocalizedStringKey(blocked ? feature.requirement ?? feature.summary : (on ? feature.offWarning() : nil) ?? feature.summary),
                 isOn: on,
                 action: { Extensions.set(feature.id, on: !on) }
             )

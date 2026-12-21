@@ -12,6 +12,8 @@ struct FeatureExtension: Identifiable {
     var isAvailable: () -> Bool = { true }
     /// Why it can't be turned on, shown under its row.
     var requirement: String?
+    /// What turning it off would cost, shown under its row while it is on and that would happen.
+    var offWarning: () -> String? = { nil }
     /// A settings screen that already exists for it; the row opens it while the extension is on.
     var settings: SettingsScreen?
     var activate: @MainActor () -> Void = {}
@@ -26,7 +28,12 @@ enum Extensions {
         FeatureExtension(
             id: .day, name: String(localized: "Day"),
             summary: String(localized: "Calendar, reminders, notes and a focus timer."),
-            symbol: "calendar", page: .planner, settings: .extension(.day),
+            symbol: "calendar", page: .planner,
+            offWarning: {
+                guard FocusTimer.isCreated, FocusTimer.shared.phase != .idle else { return nil }
+                return String(localized: "A Focus session is running. Turning Day off ends it.")
+            },
+            settings: .extension(.day),
             activate: { PlannerStore.resumeIfCreated() },
             deactivate: {
                 FocusTimer.stopIfCreated()

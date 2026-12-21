@@ -276,6 +276,11 @@ final class PlannerStore {
         tasks.filter { !$0.isCompleted && $0.due != nil && !$0.isRecurring }
     }
 
+    /// True when a roll would leave a dated, open, repeating reminder where it is.
+    nonisolated static func hasRepeatingToStay(_ tasks: [PlannerTask]) -> Bool {
+        tasks.contains { !$0.isCompleted && $0.due != nil && $0.isRecurring }
+    }
+
     private func rollCandidatesToTomorrow() throws -> Int {
         let now = Date()
         let calendar = Calendar.current
