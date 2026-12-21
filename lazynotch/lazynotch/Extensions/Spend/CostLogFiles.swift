@@ -78,39 +78,46 @@ nonisolated extension CostLogFiles {
         var carry = Data()
         // Bytes of an over-long line dropped so far; the line counts as read once its newline arrives.
         var skipped: Int64?
-        while let chunk = try? handle.read(upToCount: readChunkSize), !chunk.isEmpty {
-            let buffer = carry.isEmpty ? chunk : carry + chunk
-            var stillSkipping = false
-            let used = buffer.withUnsafeBytes { bytes -> Int in
-                guard let base = bytes.baseAddress else { return 0 }
-                var lineStart = 0
-                if let droppedSoFar = skipped {
-                    guard let newline = memchr(base, Int32(UInt8(ascii: "\n")), bytes.count) else {
-                        stillSkipping = true
-                        skipped = droppedSoFar + Int64(bytes.count)
-                        return bytes.count
+        // A scan is one synchronous loop on a background thread, where no pool drains until it returns. Without
+        // these, every chunk read and every line's parsed JSON stay alive for the whole scan.
+        var hasMore = true
+        while hasMore {
+            hasMore = autoreleasepool { () -> Bool in
+                guard let chunk = try? handle.read(upToCount: readChunkSize), !chunk.isEmpty else { return false }
+                let buffer = carry.isEmpty ? chunk : carry + chunk
+                var stillSkipping = false
+                let used = buffer.withUnsafeBytes { bytes -> Int in
+                    guard let base = bytes.baseAddress else { return 0 }
+                    var lineStart = 0
+                    if let droppedSoFar = skipped {
+                        guard let newline = memchr(base, Int32(UInt8(ascii: "\n")), bytes.count) else {
+                            stillSkipping = true
+                            skipped = droppedSoFar + Int64(bytes.count)
+                            return bytes.count
+                        }
+                        lineStart = base.distance(to: UnsafeRawPointer(newline)) + 1
+                        consumed += droppedSoFar
+                        skipped = nil
                     }
-                    lineStart = base.distance(to: UnsafeRawPointer(newline)) + 1
-                    consumed += droppedSoFar
-                    skipped = nil
+                    while lineStart < bytes.count,
+                          let newline = memchr(base + lineStart, Int32(UInt8(ascii: "\n")), bytes.count - lineStart) {
+                        let lineEnd = base.distance(to: UnsafeRawPointer(newline))
+                        autoreleasepool { body(UnsafeRawBufferPointer(rebasing: bytes[lineStart..<lineEnd])) }
+                        lineStart = lineEnd + 1
+                    }
+                    return lineStart
                 }
-                while lineStart < bytes.count,
-                      let newline = memchr(base + lineStart, Int32(UInt8(ascii: "\n")), bytes.count - lineStart) {
-                    let lineEnd = base.distance(to: UnsafeRawPointer(newline))
-                    body(UnsafeRawBufferPointer(rebasing: bytes[lineStart..<lineEnd]))
-                    lineStart = lineEnd + 1
+                if stillSkipping {
+                    carry = Data()
+                    return true
                 }
-                return lineStart
-            }
-            if stillSkipping {
-                carry = Data()
-                continue
-            }
-            consumed += Int64(used)
-            carry = used < buffer.count ? buffer.subdata(in: used..<buffer.count) : Data()
-            if carry.count > maxLineBytes {
-                skipped = Int64(carry.count)
-                carry = Data()
+                consumed += Int64(used)
+                carry = used < buffer.count ? buffer.subdata(in: used..<buffer.count) : Data()
+                if carry.count > maxLineBytes {
+                    skipped = Int64(carry.count)
+                    carry = Data()
+                }
+                return true
             }
         }
         return consumed
