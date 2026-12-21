@@ -105,3 +105,23 @@ final class ClipStoreTests: XCTestCase {
         XCTAssertNotEqual(ClipsView.headline(total: 0, today: 0, problem: .missing), ClipsView.headline(total: 0, today: 0, problem: .unreadable))
     }
 }
+
+@MainActor
+final class ClipStoreFolderChangeTests: XCTestCase {
+    func testPageOpeningPicksUpAChangedScreenshotFolder() {
+        var folder = URL(fileURLWithPath: NSTemporaryDirectory() + "clip-a", isDirectory: true)
+        let store = ClipStore()
+        store.folderSource = { folder }
+        store.restartIfFolderChanged()
+        XCTAssertNil(store.watchedFolder, "an off store stays off")
+
+        store.start()
+        defer { store.stop() }
+        store.restartIfFolderChanged()
+        XCTAssertEqual(store.watchedFolder, folder)
+
+        folder = URL(fileURLWithPath: NSTemporaryDirectory() + "clip-b", isDirectory: true)
+        store.restartIfFolderChanged()
+        XCTAssertEqual(store.watchedFolder, folder)
+    }
+}
