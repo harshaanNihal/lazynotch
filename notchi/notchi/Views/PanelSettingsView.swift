@@ -131,7 +131,7 @@ struct PanelSettingsView: View {
     private func subScreenTitle(_ screen: SettingsScreen) -> String? {
         switch screen {
         case .general: String(localized: "General")
-        case .sections: String(localized: "Sections")
+        case .extensions: String(localized: "Extensions")
         case .providers: String(localized: "Providers")
         case .appearance: String(localized: "Appearance")
         case .alerts: String(localized: "Alerts")
@@ -147,7 +147,7 @@ struct PanelSettingsView: View {
     /// The index group a page lives under; sub-pages repeat it above their headline.
     private static func groupName(_ screen: SettingsScreen) -> LocalizedStringKey? {
         switch screen {
-        case .general, .sections, .appearance, .alerts: "App"
+        case .general, .extensions, .appearance, .alerts: "App"
         case .providers: "Connections"
         case .themes: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
@@ -161,8 +161,8 @@ struct PanelSettingsView: View {
         switch screen {
         case .general:
             SettingsGeneralView()
-        case .sections:
-            SectionsSettingsView()
+        case .extensions:
+            ExtensionsSettingsView(path: $path)
         case .providers:
             providersScreen
         case .appearance:
@@ -196,7 +196,7 @@ struct PanelSettingsView: View {
                     navigationRow(icon: "gearshape", title: "General", screen: .general)
                     navigationRow(icon: "paintbrush", title: "Appearance", screen: .appearance)
                     navigationRow(icon: "bell.badge", title: "Alerts", screen: .alerts)
-                    navigationRow(icon: "square.grid.2x2", title: "Sections", screen: .sections)
+                    navigationRow(icon: "square.grid.2x2", title: "Extensions", screen: .extensions)
                     SettingsKicker("Connections")
                     integrationsSection
                     SettingsKicker("Agents & data")

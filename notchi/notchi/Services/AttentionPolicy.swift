@@ -144,7 +144,7 @@ enum AttentionDelivery {
                 quietWhenTerminalFocused: AppSettings.quietWhenTerminalFocused,
                 isTerminalFocused: TerminalFocusDetector.isTerminalFocused
             ),
-            focusHoldsFinishes: QuietFocus.shouldHold(
+            focusHoldsFinishes: ExtensionID.day.isOn() && QuietFocus.shouldHold(
                 phase: FocusTimer.shared.phase, settingOn: forReminder || AppSettings.holdSoundsDuringFocus
             ),
             glow: EdgeGlowSettings.load(),

@@ -50,7 +50,7 @@ final class ClaudeAccountStore {
         addHooks: @escaping (URL) -> Bool = { HookInstaller.addHooks(toAccount: $0) },
         removeHooks: @escaping (URL) -> Void = { HookInstaller.removeHooks(fromAccount: $0) },
         accountsDidChange: @escaping @MainActor ([ClaudeUsageAccount]) -> Void = { ClaudeUsageServices.shared.sync(with: $0) },
-        costAccountsDidChange: @escaping @MainActor ([ClaudeAccount]) -> Void = { ClaudeCostStores.shared.sync(with: $0) }
+        costAccountsDidChange: @escaping @MainActor ([ClaudeAccount]) -> Void = { if ExtensionID.spend.isOn() { ClaudeCostStores.shared.sync(with: $0) } }
     ) {
         self.home = home
         self.defaultDirectory = defaultDirectory

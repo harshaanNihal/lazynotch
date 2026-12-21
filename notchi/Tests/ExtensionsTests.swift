@@ -1,0 +1,145 @@
+import XCTest
+@testable import notchi
+
+@MainActor
+final class ExtensionsTests: XCTestCase {
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "com.ruban.notchi.tests.extensions.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    // MARK: Migration
+
+    func testNewInstallTurnsEverythingOffAndMarksIt() {
+        XCTAssertTrue(SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName))
+
+        for id in ExtensionID.allCases { XCTAssertFalse(id.isOn(in: defaults), "\(id)") }
+        for ext in ThemeExtension.all { XCTAssertFalse(ext.isOn(in: defaults), ext.id) }
+        XCTAssertTrue(defaults.bool(forKey: ExtensionMigration.markerKey))
+    }
+
+    func testExistingInstallWithNothingStoredKeepsTodaysBehaviour() {
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+
+        XCTAssertFalse(SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName))
+        AppSettings.registerDefaults(in: defaults, domainName: suiteName)
+
+        for id: ExtensionID in [.day, .music, .dispatch, .mascots, .spend] { XCTAssertTrue(id.isOn(in: defaults), "\(id)") }
+        for id: ExtensionID in [.rewrite, .screens, .edgeGlow, .agentTools, .localServices] { XCTAssertFalse(id.isOn(in: defaults), "\(id)") }
+        for ext in ThemeExtension.all { XCTAssertTrue(ext.isOn(in: defaults), ext.id) }
+        XCTAssertTrue(defaults.bool(forKey: ExtensionMigration.markerKey))
+    }
+
+    func testExistingInstallKeepsWhatItStoredAndKeepsItsLocalServices() throws {
+        defaults.set(false, forKey: AppSettings.showDaySectionKey)
+        defaults.set(true, forKey: AppSettings.showRewriteSectionKey)
+        defaults.set(false, forKey: AppSettings.mascotsEnabledKey)
+        defaults.set(true, forKey: AppSettings.edgeGlowEnabledKey)
+        let url = try XCTUnwrap(URL(string: "http://localhost:3000"))
+        defaults.setEncoded([LocalService(name: "web", url: url)], forKey: AppSettings.localServicesKey)
+
+        ExtensionMigration.migrateExistingInstall(in: defaults)
+
+        XCTAssertFalse(ExtensionID.day.isOn(in: defaults))
+        XCTAssertTrue(ExtensionID.rewrite.isOn(in: defaults))
+        XCTAssertFalse(ExtensionID.mascots.isOn(in: defaults))
+        XCTAssertTrue(ExtensionID.edgeGlow.isOn(in: defaults))
+        XCTAssertTrue(ExtensionID.localServices.isOn(in: defaults))
+    }
+
+    func testMigrationRunsOnceAndNeverUndoesALaterChoice() {
+        ExtensionMigration.migrateExistingInstall(in: defaults)
+        defaults.set(false, forKey: ExtensionID.music.key)
+
+        ExtensionMigration.migrateExistingInstall(in: defaults)
+
+        XCTAssertFalse(ExtensionID.music.isOn(in: defaults))
+    }
+
+    func testExtensionsAreOffByDefaultOnceDefaultsAreRegistered() {
+        AppSettings.registerDefaults(in: defaults, domainName: suiteName)
+
+        for id in ExtensionID.allCases { XCTAssertFalse(id.isOn(in: defaults), "\(id)") }
+        XCTAssertFalse(MascotSettings.isEnabled(in: defaults))
+    }
+
+    // MARK: Capture override
+
+    func testCaptureModeTurnsEverythingOnUnlessTheEnvironmentListsIds() {
+        ExtensionMigration.applyCaptureOverride(environment: [:], in: defaults)
+        for id in ExtensionID.allCases { XCTAssertTrue(id.isOn(in: defaults), "\(id)") }
+        for ext in ThemeExtension.all { XCTAssertTrue(ext.isOn(in: defaults), ext.id) }
+
+        ExtensionMigration.applyCaptureOverride(environment: ["NOTCHDECK_EXTENSIONS": "none"], in: defaults)
+        for id in ExtensionID.allCases { XCTAssertFalse(id.isOn(in: defaults), "\(id)") }
+        for ext in ThemeExtension.all { XCTAssertFalse(ext.isOn(in: defaults), ext.id) }
+
+        ExtensionMigration.applyCaptureOverride(environment: ["NOTCHDECK_EXTENSIONS": "day, music,themes"], in: defaults)
+        XCTAssertEqual(ExtensionID.allCases.filter { $0.isOn(in: defaults) }, [.day, .music])
+        for ext in ThemeExtension.all { XCTAssertTrue(ext.isOn(in: defaults), ext.id) }
+    }
+
+    // MARK: Switch
+
+    func testSetActivatesOnceAndDeactivatesOnceHoweverOftenItIsCalled() {
+        var activations = 0
+        var deactivations = 0
+        let catalog = [FeatureExtension(
+            id: .screens, name: "Screens", summary: "", symbol: "photo",
+            activate: { activations += 1 }, deactivate: { deactivations += 1 }
+        )]
+
+        Extensions.set(.screens, on: true, in: defaults, catalog: catalog)
+        Extensions.set(.screens, on: true, in: defaults, catalog: catalog)
+        XCTAssertEqual(activations, 1)
+        XCTAssertTrue(ExtensionID.screens.isOn(in: defaults))
+
+        Extensions.set(.screens, on: false, in: defaults, catalog: catalog)
+        Extensions.set(.screens, on: false, in: defaults, catalog: catalog)
+        XCTAssertEqual(deactivations, 1)
+        XCTAssertFalse(ExtensionID.screens.isOn(in: defaults))
+    }
+
+    func testActivateEnabledStartsOnlyWhatIsOn() {
+        var started: [ExtensionID] = []
+        let catalog = [ExtensionID.day, .screens, .rewrite].map { id in
+            FeatureExtension(id: id, name: "", summary: "", symbol: "", activate: { started.append(id) })
+        }
+        defaults.set(true, forKey: ExtensionID.screens.key)
+
+        Extensions.activateEnabled(in: defaults, catalog: catalog)
+
+        XCTAssertEqual(started, [.screens])
+    }
+
+    func testCatalogListsEveryExtensionOnceInSettingsOrder() {
+        XCTAssertEqual(Extensions.all.map(\.id), ExtensionID.allCases)
+    }
+
+    func testTurningRewriteOffReleasesItsHotkey() {
+        let ask = GlobalShortcut(keyCode: 40, modifiers: 256)
+        defaults.set(ask.rawValue, forKey: AppSettings.askShortcutKey)
+
+        XCTAssertNil(GlobalShortcutService.Hotkey.ask.registeredShortcut(in: defaults))
+        defaults.set(true, forKey: ExtensionID.rewrite.key)
+        XCTAssertEqual(GlobalShortcutService.Hotkey.ask.registeredShortcut(in: defaults), ask)
+    }
+
+    func testDispatchBackendIsNotBuiltWhileDispatchIsOff() {
+        let wasOn = ExtensionID.dispatch.isOn()
+        defer { UserDefaults.standard.set(wasOn, forKey: ExtensionID.dispatch.key) }
+        UserDefaults.standard.set(false, forKey: ExtensionID.dispatch.key)
+        // Herdr may be installed here; with it absent the tmux service is the only other source, and it must stay unbuilt.
+        if !HerdrService.isAvailable { XCTAssertNil(DispatchBackend.current) }
+    }
+}

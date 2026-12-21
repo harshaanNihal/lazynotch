@@ -22,14 +22,16 @@ final class SetupStateTests: XCTestCase {
         super.tearDown()
     }
 
-    func testCleanInstallShowsSetupAndSetsLeanDefaults() {
+    func testCleanInstallShowsSetupAndTurnsEveryExtensionOff() {
         let shouldShow = SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
 
         XCTAssertTrue(shouldShow)
         XCTAssertFalse(defaults.bool(forKey: AppSettings.setupCompletedKey))
-        XCTAssertTrue(defaults.bool(forKey: AppSettings.showDaySectionKey))
-        XCTAssertFalse(defaults.bool(forKey: AppSettings.showRewriteSectionKey))
-        XCTAssertFalse(defaults.bool(forKey: AppSettings.showDispatchSectionKey))
+        for id in ExtensionID.allCases {
+            XCTAssertNotNil(defaults.object(forKey: id.key), "\(id) is written, not left to a default")
+            XCTAssertFalse(id.isOn(in: defaults), "\(id)")
+        }
+        XCTAssertTrue(defaults.bool(forKey: ExtensionMigration.markerKey))
         XCTAssertFalse(SetupState.shouldInstallHooksAtLaunch(in: defaults))
     }
 

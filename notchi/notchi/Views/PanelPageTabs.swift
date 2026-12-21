@@ -90,11 +90,11 @@ struct PanelPageTabs: View {
         return tabs
     }
 
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = false
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var tabRowFocused: Bool
@@ -187,11 +187,11 @@ struct PanelPageTabs: View {
 struct PanelPageShortcuts: View {
     let onJump: (AuxPage?) -> Void
 
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = false
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
 
     private var visiblePages: [AuxPage?] {
         PanelPageTabs.visibleTabs(

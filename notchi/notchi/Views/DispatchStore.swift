@@ -20,8 +20,15 @@ nonisolated enum DispatchStep: Int, Sendable, CaseIterable {
 nonisolated enum DispatchBackend: Sendable {
     case herdr, tmux
 
+    /// Herdr or tmux is installed, running or not: enough to offer Dispatch. Starts nothing.
+    nonisolated static var isInstalled: Bool {
+        HerdrService.executablePath != nil || TerminalBackends.resolveExecutable(named: "tmux") != nil
+    }
+
+    /// The tmux service is only built while Dispatch is on, so it never polls for a feature that is off.
     @MainActor static var current: DispatchBackend? {
-        HerdrService.isAvailable ? .herdr : TmuxService.shared.isAvailable ? .tmux : nil
+        if HerdrService.isAvailable { return .herdr }
+        return ExtensionID.dispatch.isOn() && TmuxService.shared.isAvailable ? .tmux : nil
     }
 
     var opensNote: String {
@@ -207,7 +214,7 @@ final class DispatchStore {
     func startFromNotes(_ line: String) -> String? {
         refreshOptions()
         if let reason = Self.lineBlockReason(
-            showDispatch: UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true,
+            showDispatch: ExtensionID.dispatch.isOn(),
             backendAvailable: DispatchBackend.current != nil,
             accountKey: accountKey, excludedKeys: ClaudeAccountStore.excludedKeys(),
             hasDirectory: directory != nil, isSending: isSending

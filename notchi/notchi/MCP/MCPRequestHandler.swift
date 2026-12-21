@@ -43,7 +43,11 @@ final class MCPRequestHandler {
     nonisolated static let rateLimitWindow: TimeInterval = 60
     nonisolated static let maxAddTaskTitleLength = 200
 
+    /// The planner tools read Day's calendar, reminders and focus timer, so they answer only while Day is on.
+    nonisolated static let plannerTools: Set<String> = ["add_task", "today", "focus_status"]
+
     private let isEnabled: () -> Bool
+    private let isDayOn: () -> Bool
     private let now: () -> Date
     private let receiveSignal: (Signal) -> Void
     private let addTask: (String) -> TaskPhrase?
@@ -58,6 +62,7 @@ final class MCPRequestHandler {
 
     init(
         isEnabled: @escaping () -> Bool = { AppSettings.agentToolsEnabled() },
+        isDayOn: @escaping () -> Bool = { ExtensionID.day.isOn() },
         now: @escaping () -> Date = Date.init,
         receiveSignal: @escaping (Signal) -> Void = { SignalStore.shared.receive($0) },
         addTask: @escaping (String) -> TaskPhrase? = { PlannerStore.shared.addTask(title: $0) },
@@ -74,6 +79,7 @@ final class MCPRequestHandler {
         excludedAccountKeys: @escaping () -> Set<String> = { ClaudeAccountStore.excludedKeys() }
     ) {
         self.isEnabled = isEnabled
+        self.isDayOn = isDayOn
         self.now = now
         self.receiveSignal = receiveSignal
         self.addTask = addTask
@@ -97,6 +103,10 @@ final class MCPRequestHandler {
 
         guard MCPTools.knownToolNames.contains(tool) else {
             return Self.errorData("Unknown tool: \(tool)")
+        }
+
+        if Self.plannerTools.contains(tool), !isDayOn() {
+            return Self.errorData("Day is off. Turn on Day in Notchfly Extensions")
         }
 
         let currentNow = now()

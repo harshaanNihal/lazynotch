@@ -48,6 +48,6 @@ final class PollBackoff {
     static func resetAll() {
         HerdrService.shared.backoff.reset()
         ProcessDiscoveryService.shared.backoff.reset()
-        TmuxService.shared.backoff.reset()
+        if ExtensionID.dispatch.isOn() { TmuxService.shared.backoff.reset() }
     }
 }

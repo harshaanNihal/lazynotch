@@ -518,7 +518,7 @@ struct FlockStrip: View {
                     .frame(width: 22 * 1.3 * panelScale * petScale, height: 22 * 1.2 * panelScale * petScale, alignment: .bottom)
                     .modifier(MatchedLanding(id: landsJar ? Self.jarLandingId : nil, namespace: jarNamespace))
                     .modifier(MatchedLanding(
-                        id: DispatchStore.shared.flightActive && DispatchStore.shared.hatchedSession?.id == member.id ? DispatchStore.hatchLandingId : nil,
+                        id: ExtensionID.dispatch.isOn() && DispatchStore.shared.flightActive && DispatchStore.shared.hatchedSession?.id == member.id ? DispatchStore.hatchLandingId : nil,
                         namespace: hatchNamespace
                     ))
                     .padding(.bottom, (raised ? 6 : 0) * panelScale)

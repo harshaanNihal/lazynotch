@@ -76,6 +76,11 @@ final class LocalServiceMonitor {
         }
     }
 
+    func stop() {
+        pollTask?.cancel()
+        pollTask = nil
+    }
+
     // ponytail: probes run one after another, so a full poll takes up to 2s per down service; fine for a short list.
     func pollOnce() async {
         var anyWentDown = false

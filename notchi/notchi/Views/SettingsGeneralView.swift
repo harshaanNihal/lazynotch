@@ -242,39 +242,6 @@ struct SettingsGeneralView: View {
     }
 }
 
-/// Which sections the panel shows: one page, because it is a product choice and not a panel preference.
-struct SectionsSettingsView: View {
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
-    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            SectionDeckPreview()
-
-            SettingsToggleRow(icon: "calendar", title: "Day section", isOn: showDay, action: { showDay.toggle() })
-
-            SettingsToggleRow(icon: "music.note", title: "Music section", isOn: showMusic, action: { showMusic.toggle() })
-
-            SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screens section", isOn: showClips, action: {
-                showClips.toggle()
-                SectionServices.clipsChanged()
-            })
-
-            SettingsToggleRow(icon: "text.redaction", title: "Rewrite section", isOn: showRewrite, action: {
-                showRewrite.toggle()
-                SectionServices.rewriteChanged()
-            })
-
-            if DispatchBackend.current != nil {
-                SettingsToggleRow(icon: "paperplane", title: "Dispatch section", isOn: showDispatch, action: { showDispatch.toggle() })
-            }
-        }
-    }
-}
-
 private struct SleepRetirementSettingsView: View {
     @AppStorage(AppSettings.sleepRetirementKey) private var retirement = SleepRetirement.fiveHours
 

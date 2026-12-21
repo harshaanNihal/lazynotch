@@ -1,6 +1,6 @@
 enum SettingsScreen: Hashable {
     case general
-    case sections
+    case extensions
     case providers
     case appearance
     case alerts

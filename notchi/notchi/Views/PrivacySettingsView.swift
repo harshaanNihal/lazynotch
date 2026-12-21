@@ -50,7 +50,7 @@ struct PrivacySettingsView: View {
     @State private var pendingQuotaConfirmation: AgentProvider?
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = false
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
@@ -68,7 +68,7 @@ struct PrivacySettingsView: View {
     @Environment(\.panelScale) private var panelScale
 
     private var localServiceCount: Int {
-        LocalServiceMonitor.shared.services.count
+        ExtensionID.localServices.isOn() ? LocalServiceMonitor.shared.services.count : 0
     }
 
     var body: some View {
@@ -278,7 +278,7 @@ struct PrivacySettingsView: View {
     }
 
     private var agentToolsRow: some View {
-        SettingsToggleRow(icon: "wrench.and.screwdriver", title: "Agent tools", hint: "Lets agents add reminders and read today's agenda. Any program running as you can use this.", isOn: agentToolsEnabled, action: { agentToolsEnabled.toggle() })
+        SettingsToggleRow(icon: "wrench.and.screwdriver", title: "Agent tools", hint: "Lets agents add reminders and read today's agenda. Any program running as you can use this.", isOn: agentToolsEnabled, action: { Extensions.set(.agentTools, on: !agentToolsEnabled) })
     }
 
     private func infoRow(icon: String, title: LocalizedStringKey, value: String) -> some View {
@@ -359,9 +359,9 @@ struct PrivacySettingsView: View {
 
     /// A quiet count under a read row of what that read currently holds; nothing while the read is off.
     @ViewBuilder
-    private func readReceipt(_ isOn: Bool, _ text: String) -> some View {
+    private func readReceipt(_ isOn: Bool, _ text: @autoclosure () -> String) -> some View {
         if isOn {
-            Text(text)
+            Text(text())
                 .panelFont(size: 10, tabular: true)
                 .foregroundColor(TerminalColors.dimmedText)
                 .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
@@ -517,13 +517,11 @@ struct PrivacySettingsView: View {
     }
 
     private func toggleClipboard() {
-        showRewrite.toggle()
-        SectionServices.rewriteChanged()
+        Extensions.set(.rewrite, on: !showRewrite)
     }
 
     private func toggleClips() {
-        showClips.toggle()
-        SectionServices.clipsChanged()
+        Extensions.set(.screens, on: !showClips)
     }
 
     private func performUninstall() {

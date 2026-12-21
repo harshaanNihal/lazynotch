@@ -6,11 +6,11 @@ struct SetupView: View {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = true
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = true
+    @AppStorage(AppSettings.showDaySectionKey) private var showDaySection = false
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = false
 
     private var accountStore: ClaudeAccountStore { .shared }
 
@@ -70,12 +70,6 @@ struct SetupView: View {
         }
         .onChange(of: accountStore.accounts) { _, _ in
             seedSelections(isRerun: isRerun)
-        }
-        .onChange(of: showRewriteSection) {
-            SectionServices.rewriteChanged()
-        }
-        .onChange(of: showClipsSection) {
-            SectionServices.clipsChanged()
         }
         .onDisappear {
             // An abandoned test can't finish without its timeout task; the rest of the progress stays in SetupState.
@@ -299,21 +293,25 @@ struct SetupView: View {
 
     private var extrasSection: some View {
         VStack(alignment: .leading, spacing: 6 * panelScale) {
-            SettingsKicker("Sections")
-            Text("Choose what the panel shows. Change it later in Settings › Sections.")
+            SettingsKicker("Extensions")
+            Text("Choose what the panel adds to Fleet. Change it later in Settings › Extensions.")
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 6 * panelScale) {
-                extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: $showDaySection)
-                extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: $showMusicSection)
-                extraToggle(String(localized: "Screens · screenshots"), name: String(localized: "Screens"), isOn: $showClipsSection)
-                extraToggle(String(localized: "Rewrite · clipboard"), name: String(localized: "Rewrite"), isOn: $showRewriteSection)
-                if DispatchBackend.current != nil {
-                    extraToggle(String(localized: "Dispatch · start agents"), name: String(localized: "Dispatch"), isOn: $showDispatchSection)
+                extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: switchFor(.day, showDaySection))
+                extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: switchFor(.music, showMusicSection))
+                extraToggle(String(localized: "Screens · screenshots"), name: String(localized: "Screens"), isOn: switchFor(.screens, showClipsSection))
+                extraToggle(String(localized: "Rewrite · clipboard"), name: String(localized: "Rewrite"), isOn: switchFor(.rewrite, showRewriteSection))
+                if DispatchBackend.isInstalled {
+                    extraToggle(String(localized: "Dispatch · start agents"), name: String(localized: "Dispatch"), isOn: switchFor(.dispatch, showDispatchSection))
                 }
             }
         }
+    }
+
+    private func switchFor(_ id: ExtensionID, _ current: Bool) -> Binding<Bool> {
+        Binding(get: { current }, set: { Extensions.set(id, on: $0) })
     }
 
     /// A real `Toggle` for VoiceOver and the keyboard; `name` is the section's plain name, read without the detail after the dot.

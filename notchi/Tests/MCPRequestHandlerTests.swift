@@ -38,10 +38,40 @@ final class MCPRequestHandlerTests: XCTestCase {
         XCTAssertFalse(reloaded)
     }
 
+    func testPlannerToolsAreRefusedWhileDayIsOff() async throws {
+        var taskAdded = false
+        var reloaded = false
+        var focusRead = false
+        let handler = MCPRequestHandler(
+            isEnabled: { true },
+            isDayOn: { false },
+            addTask: { _ in
+                taskAdded = true
+                return nil
+            },
+            reloadPlanner: { reloaded = true },
+            focusState: { _ in
+                focusRead = true
+                return (.idle, 0)
+            }
+        )
+
+        for tool in ["add_task", "today", "focus_status"] {
+            let json = try decodeJSON(await handler.handle(tool: tool, arguments: ["title": "Hello"]))
+            XCTAssertEqual(json["error"] as? String, "Day is off. Turn on Day in Notchfly Extensions", tool)
+        }
+        XCTAssertFalse(taskAdded)
+        XCTAssertFalse(reloaded)
+        XCTAssertFalse(focusRead)
+
+        let notify = try decodeJSON(await handler.handle(tool: "notify", arguments: ["title": "Hello"]))
+        XCTAssertEqual(notify["ok"] as? Bool, true, "notify is not a planner tool")
+    }
+
     func testNotifyValidationMatchesSignalDecodeBehaviour() async throws {
         var receivedSignals: [Signal] = []
         let handler = MCPRequestHandler(
-            isEnabled: { true },
+            isEnabled: { true }, isDayOn: { true },
             receiveSignal: { receivedSignals.append($0) }
         )
 
@@ -79,7 +109,7 @@ final class MCPRequestHandlerTests: XCTestCase {
         let dueComponents = DateComponents(year: 2026, month: 12, day: 4)
 
         let handler = MCPRequestHandler(
-            isEnabled: { true },
+            isEnabled: { true }, isDayOn: { true },
             addTask: { title in
                 addedTitles.append(title)
                 if returnNilTask { return nil }
@@ -107,7 +137,7 @@ final class MCPRequestHandlerTests: XCTestCase {
     func testRateLimitIsTenPerMinutePerTool() async throws {
         var currentNow = Date(timeIntervalSince1970: 1_000)
         let handler = MCPRequestHandler(
-            isEnabled: { true },
+            isEnabled: { true }, isDayOn: { true },
             now: { currentNow },
             receiveSignal: { _ in },
             addTask: { TaskPhrase(title: $0, due: nil, hasTime: false) }
@@ -132,7 +162,7 @@ final class MCPRequestHandlerTests: XCTestCase {
     }
 
     func testUnknownToolRejected() async throws {
-        let handler = MCPRequestHandler(isEnabled: { true })
+        let handler = MCPRequestHandler(isEnabled: { true }, isDayOn: { true })
         let reply = try decodeJSON(await handler.handle(tool: "start_focus", arguments: [:]))
         XCTAssertNotNil(reply["error"] as? String)
     }
@@ -143,7 +173,7 @@ final class MCPRequestHandlerTests: XCTestCase {
         var remaining: TimeInterval = 14 * 60 + 10
 
         let handler = MCPRequestHandler(
-            isEnabled: { true },
+            isEnabled: { true }, isDayOn: { true },
             reloadPlanner: { events.append("reload") },
             todaySummary: {
                 events.append("summary")
@@ -204,7 +234,7 @@ final class MCPRequestHandlerTests: XCTestCase {
         t3.seed { $0.updateTask(.idle, now: start) }
 
         let handler = MCPRequestHandler(
-            isEnabled: { true },
+            isEnabled: { true }, isDayOn: { true },
             now: { start.addingTimeInterval(7 * 60 + 30) },
             fleetEntries: { [waiting, working, t3].map { self.hookedEntry($0) } },
             showHooklessAgents: { true },
@@ -244,7 +274,7 @@ final class MCPRequestHandlerTests: XCTestCase {
         allowed.seed { $0.updateTask(.working, now: Date()) }
 
         let handler = MCPRequestHandler(
-            isEnabled: { true },
+            isEnabled: { true }, isDayOn: { true },
             fleetEntries: { [excluded, allowed].map { self.hookedEntry($0) } },
             excludedAccountKeys: { [ClaudeAccountStore.key(for: workDir)] }
         )
@@ -267,7 +297,7 @@ final class MCPRequestHandlerTests: XCTestCase {
 
         func projects(showHookless: Bool) async throws -> [String] {
             let handler = MCPRequestHandler(
-                isEnabled: { true },
+                isEnabled: { true }, isDayOn: { true },
                 fleetEntries: { entries },
                 showHooklessAgents: { showHookless }
             )
