@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// One drawable mascot. Everything under `Mascots/` is self-contained so it can become an add-on later.
+/// One drawable mascot. Everything under `Extensions/Mascots/` is self-contained so it can become an add-on later.
 enum MascotKind: String, CaseIterable, Identifiable, Sendable {
     case claude, codex, devin, gopherPixel, gopher2bit, ferris, bot, owl
 

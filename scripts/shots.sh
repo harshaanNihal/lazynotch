@@ -238,9 +238,15 @@ panel_shot() {
     session) extra+=(NOTCHDECK_DEMO=permissions NOTCHDECK_DEMO_SELECT=db-tools) ;;
     usage) extra+=(NOTCHDECK_USAGE_TAB=claude) ;;   # one tab, so usage shots compare
   esac
-  # Rewrite is off by default; its own shot turns it on for that launch only.
-  if [[ $route == rewrite ]]; then defaults write com.ruban.notchi showRewriteSection -bool true
-  else defaults delete com.ruban.notchi showRewriteSection 2>/dev/null; fi
+  # Capture mode turns every extension on unless NOTCHDECK_EXTENSIONS lists them. Shoot today's default tab row;
+  # Rewrite, Screens and Local services are off by default, so only their own shots turn them on.
+  local exts=day,music,dispatch,spend,mascots,themes
+  case $route in
+    rewrite) exts+=,rewrite ;;
+    clips) exts+=,screens ;;
+    settings-services) exts+=,localServices ;;
+  esac
+  extra+=(NOTCHDECK_EXTENSIONS=$exts)
   if AGENTS=1 open_route "$route" "${TA[@]}" NOTCHDECK_OPEN=$route "${extra[@]}"; then
     shot "$dir/panel-$route.png" $PANEL
   else
@@ -287,10 +293,12 @@ fi
 # Pack ids in gallery order, read from the registry and the pack files, so a new pack needs no edit here.
 # Relies on the registry being one pack per line and on pack files being named ThemePack+<registry name>.swift.
 pack_ids() {
-  local theme="$ROOT/notchi/notchi/Theme" name file
+  local theme="$ROOT/notchi/notchi/Theme" name file dir
   for name in $(sed -n '/static let allPacks/,/\]/p' "$theme/ThemePacks.swift" | grep -oE '^[[:space:]]*\.[A-Za-z0-9]+' | tr -d '. \t'); do
-    file=$(ls "$theme/Packs" | grep -ix "ThemePack+$name\.swift") || { echo "no pack file for .$name" >&2; return 1; }
-    tr '\n' ' ' < "$theme/Packs/$file" | grep -oE 'ThemePack\( *id: "[^"]+"' | head -1 | cut -d'"' -f2
+    # Night and Daylight are core; every other pack lives with its theme extension.
+    dir="$theme/Packs"; [[ -n $(ls "$dir" | grep -ix "ThemePack+$name\.swift") ]] || dir="$ROOT/notchi/notchi/Extensions/Themes"
+    file=$(ls "$dir" | grep -ix "ThemePack+$name\.swift") || { echo "no pack file for .$name" >&2; return 1; }
+    tr '\n' ' ' < "$dir/$file" | grep -oE 'ThemePack\( *id: "[^"]+"' | head -1 | cut -d'"' -f2
   done
 }
 

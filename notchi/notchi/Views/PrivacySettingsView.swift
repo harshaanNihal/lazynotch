@@ -48,12 +48,8 @@ struct PrivacySettingsView: View {
     @State private var isClaudeUsageEnabled = AppSettings.isUsageEnabled
     @State private var isCodexUsageEnabled = AppSettings.isCodexUsageEnabled
     @State private var pendingQuotaConfirmation: AgentProvider?
-    @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
-    @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = false
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
-    @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsEnabled = false
     @AppStorage(AppSettings.controlTerminalTabsKey) private var controlTerminalTabs = true
     @AppStorage(AppSettings.showClaudeAccountKey) private var showClaudeAccount = false
     /// Agents found by the process scan that no hook or Herdr pane already covers.
@@ -108,14 +104,9 @@ struct PrivacySettingsView: View {
                 )
             }
 
-            SettingsHint("Panel tabs with these reads on")
-            SectionDeckPreview()
             clipboardRow
-            readReceipt(showRewrite, String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
-            clipsRow
-            readReceipt(showClips, String(localized: "\(ClipStore.shared.clips.count) listed"))
+            screenshotsRow
             calendarRow
-            readReceipt(showDay, String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
             processDiscoveryRow
             readReceipt(showHooklessAgents, String(localized: "\(hooklessFoundCount) found"))
             hooklessAgentActivityRow
@@ -238,16 +229,33 @@ struct PrivacySettingsView: View {
         SettingsToggleRow(icon: "gauge.with.dots.needle.33percent", title: "Codex live quota", hint: "Reads your Codex login for ChatGPT quota.", isOn: isCodexUsageEnabled, action: toggleCodexUsage)
     }
 
-    private var clipboardRow: some View {
-        SettingsToggleRow(icon: "doc.on.clipboard", title: "Clipboard · Rewrite section", hint: "Reads the clipboard every second (memory only, skips password managers). Turning it off hides the Rewrite section.", isOn: showRewrite, action: toggleClipboard)
+    /// What an ON extension reads: a line here, never a switch. Switches live on the Extensions screen.
+    @ViewBuilder
+    private func extensionRead(_ id: ExtensionID, icon: String, title: LocalizedStringKey, hint: LocalizedStringKey, receipt: @autoclosure () -> String? = nil) -> some View {
+        if id.isOn() {
+            VStack(alignment: .leading, spacing: 4) {
+                SettingsRowView(icon: icon, title: title) { EmptyView() }
+                SettingsHint(hint)
+                if let receipt = receipt() {
+                    Text(receipt)
+                        .panelFont(size: 10, tabular: true)
+                        .foregroundColor(TerminalColors.dimmedText)
+                        .padding(.leading, titleInset)
+                }
+            }
+        }
     }
 
-    private var clipsRow: some View {
-        SettingsToggleRow(icon: "photo.on.rectangle.angled", title: "Screenshots · Screens section", hint: "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Screens section.", isOn: showClips, action: toggleClips)
+    private var clipboardRow: some View {
+        extensionRead(.rewrite, icon: "doc.on.clipboard", title: "Clipboard · Rewrite", hint: "Reads the clipboard every second (memory only, skips password managers).", receipt: String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
+    }
+
+    private var screenshotsRow: some View {
+        extensionRead(.screens, icon: "photo.on.rectangle.angled", title: "Screenshots · Screens", hint: "Reads your screenshot folder (names and thumbnails, memory only).", receipt: String(localized: "\(ClipStore.shared.clips.count) listed"))
     }
 
     private var calendarRow: some View {
-        SettingsToggleRow(icon: "calendar", title: "Calendar · Day section", hint: "Reads Calendar and Reminders. Turning it off hides the Day section.", isOn: showDay, action: { showDay.toggle() })
+        extensionRead(.day, icon: "calendar", title: "Calendar · Day", hint: "Reads Calendar and Reminders.", receipt: String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
     }
 
     private var processDiscoveryRow: some View {
@@ -278,7 +286,7 @@ struct PrivacySettingsView: View {
     }
 
     private var agentToolsRow: some View {
-        SettingsToggleRow(icon: "wrench.and.screwdriver", title: "Agent tools", hint: "Lets agents add reminders and read today's agenda. Any program running as you can use this.", isOn: agentToolsEnabled, action: { Extensions.set(.agentTools, on: !agentToolsEnabled) })
+        extensionRead(.agentTools, icon: "wrench.and.screwdriver", title: "Agent tools", hint: "Lets agents add reminders and read today's agenda. Any program running as you can use this.")
     }
 
     private func infoRow(icon: String, title: LocalizedStringKey, value: String) -> some View {
@@ -514,14 +522,6 @@ struct PrivacySettingsView: View {
         pendingQuotaConfirmation = nil
         CodexUsageService.shared.connectAndStartPolling()
         isCodexUsageEnabled = AppSettings.isCodexUsageEnabled
-    }
-
-    private func toggleClipboard() {
-        Extensions.set(.rewrite, on: !showRewrite)
-    }
-
-    private func toggleClips() {
-        Extensions.set(.screens, on: !showClips)
     }
 
     private func performUninstall() {

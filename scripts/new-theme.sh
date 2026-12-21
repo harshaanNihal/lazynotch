@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scaffolds a new plug-and-play theme pack: one Swift file in Theme/Packs/ and one line in ThemePacks.swift.
+# Scaffolds a new plug-and-play theme pack: one Swift file in Extensions/Themes/ and one line in ThemePacks.swift.
 # Usage: scripts/new-theme.sh [--dry-run] <id> "<Display Name>" <dark|light>
 set -euo pipefail
 
@@ -36,7 +36,8 @@ if [[ "$mode" != "dark" && "$mode" != "light" ]]; then
 fi
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-packs_dir="$repo_root/notchi/notchi/Theme/Packs"
+packs_dir="$repo_root/notchi/notchi/Extensions/Themes"
+core_packs_dir="$repo_root/notchi/notchi/Theme/Packs"
 registry_file="$repo_root/notchi/notchi/Theme/ThemePacks.swift"
 
 if [[ ! -d "$packs_dir" || ! -f "$registry_file" ]]; then
@@ -58,7 +59,7 @@ PY
 )"
 
 pack_file="$packs_dir/ThemePack+${pascal_name}.swift"
-rel_pack_file="notchi/notchi/Theme/Packs/ThemePack+${pascal_name}.swift"
+rel_pack_file="notchi/notchi/Extensions/Themes/ThemePack+${pascal_name}.swift"
 rel_registry_file="notchi/notchi/Theme/ThemePacks.swift"
 registry_line="        .${camel_name},"
 
@@ -67,7 +68,7 @@ if [[ -e "$pack_file" ]]; then
   echo "error: pack file already exists: $rel_pack_file" >&2
   exit 1
 fi
-existing_ci="$(find "$packs_dir" -maxdepth 1 -iname "ThemePack+${pascal_name}.swift" -print -quit)"
+existing_ci="$(find "$packs_dir" "$core_packs_dir" -maxdepth 1 -iname "ThemePack+${pascal_name}.swift" -print -quit)"
 if [[ -n "$existing_ci" ]]; then
   echo "error: pack file collides (case-insensitive) with: ${existing_ci#$repo_root/}" >&2
   exit 1

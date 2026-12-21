@@ -1,16 +1,16 @@
 # Adding a theme
 
-Start with the scaffolder (one file in this folder plus one line in the registry; no Xcode project edit because the folders are synchronised):
+Start with the scaffolder (one file in `Extensions/Themes/` plus one line in the registry; no Xcode project edit because the folders are synchronised):
 
 ```bash
 scripts/new-theme.sh [--dry-run] <id> "<Display Name>" <dark|light>
 ```
 
-It validates lowercase kebab-case `id`, refuses collisions, generates `Theme/Packs/ThemePack+<PascalName>.swift` from the `ThemePalette.dark`/`light` seed template (with hue-clear defaults and commented `backdrop`, `creature`, and `twinId` stubs), inserts `.<camelName>,` into `ThemePack.allPacks`, and prints the remaining checklist.
+It validates lowercase kebab-case `id`, refuses collisions, generates `Extensions/Themes/ThemePack+<PascalName>.swift` from the `ThemePalette.dark`/`light` seed template (with hue-clear defaults and commented `backdrop`, `creature`, and `twinId` stubs), inserts `.<camelName>,` into `ThemePack.allPacks`, and prints the remaining checklist.
 
 | # | Touch point | Needed | Note |
 |---|---|---|---|
-| 1 | `Theme/Packs/ThemePack+<Name>.swift` | always | the template below. The file name must be `ThemePack+<static name>.swift` |
+| 1 | `Extensions/Themes/ThemePack+<Name>.swift` | always | the template below. The file name must be `ThemePack+<static name>.swift` |
 | 2 | one line in `ThemePack.allPacks` (`Theme/ThemePacks.swift`) | always | `ThemePackRegistryTests` fails without it |
 | 3 | `Tests/ThemePack<Name>Tests.swift` | optional | exact hexes and style, as `ThemePackVelvetTests`. The contract is already covered by every test that loops `allPacks` |
 | 4 | `Localizable.xcstrings`: the `momentsLabel` key, and the `accentLabel` key if the colour name is new, and the creature's `label` key if the pack has one, in ja, zh-Hans, zh-Hant, ko, vi | always | `ThemePackRegistryTests` and `LocalizationCoverageTests` stay red until they exist |
