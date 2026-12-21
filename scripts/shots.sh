@@ -289,6 +289,11 @@ if want night island; then
   launch "${TA[@]}" NOTCHDECK_ISLAND=1 NOTCHDECK_MEDIA_SAMPLE=1
   shot night/island.png -R356,0,800,220
 fi
+if want night floating; then
+  theme_args night ""
+  SETTLE=6 launch "${TA[@]}" NOTCHDECK_FLOAT=1
+  shot night/floating.png -R156,0,1000,620
+fi
 if want night glow-needsyou; then
   theme_args night ""
   SETTLE=4.5 launch "${TA[@]}" NOTCHDECK_GLOW=needsYou

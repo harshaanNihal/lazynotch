@@ -69,6 +69,8 @@ Notchfly has no Dock icon. Click the notch to open the panel, or open Notchfly a
 
 The core is **Fleet** (each session's activity; you answer Claude Code permission requests here) and two themes, **Night** and **Daylight**. Everything else is an extension you switch on.
 
+Pin the panel to keep it open, then use **Float panel** in its header to detach it from the notch and drag it anywhere, across displays. **Dock panel** puts it back.
+
 | Extension | What it adds |
 |---|---|
 | **Day** | A Day tab: today's Calendar events (read only), Reminders you can add and complete, a focus timer, and notes. |
