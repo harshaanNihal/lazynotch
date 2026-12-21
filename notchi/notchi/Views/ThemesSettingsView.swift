@@ -84,7 +84,8 @@ struct ThemesSettingsView: View {
     }
 
     private var mixStore: ThemeMixStore { ThemeMixStore.shared }
-    private var cardIds: [String] { ThemePack.allPacks.map(\.id) + mixStore.mixes.map(\.id) }
+    private func shownMixes(_ store: ThemeStore) -> [ThemeMix] { store.galleryMixes(mixStore.mixes) }
+    private func cardIds(_ store: ThemeStore) -> [String] { store.galleryPacks.map(\.id) + shownMixes(store).map(\.id) }
 
     /// The saved mix the shown pack and overrides amount to, so one card carries the selection, not two.
     private func activeMix(_ store: ThemeStore) -> ThemeMix? {
@@ -108,7 +109,7 @@ struct ThemesSettingsView: View {
                 theme: .resolve(pack: pack, overrides: isSelected ? pending ?? mix.overrides : mix.overrides),
                 isSelected: isSelected,
                 modeNote: isHiddenPick ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
-                minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds, heights: cardBodyHeights),
+                minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds(store), heights: cardBodyHeights),
                 onBodyHeight: { cardBodyHeights[mix.id] = $0 }
             )
         }
@@ -123,7 +124,7 @@ struct ThemesSettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             followToggle(store)
             LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(Array(ThemePack.allPacks.enumerated()), id: \.element.id) { index, pack in
+                ForEach(Array(store.galleryPacks.enumerated()), id: \.element.id) { index, pack in
                     let isPair = store.followsSystem && (pack.id == store.packId || pack.id == ThemeTwins.twin(of: store.pickedPack)?.id)
                     Button {
                         // While following, either card of the shown pair is already in play: nothing to pick.
@@ -139,7 +140,7 @@ struct ThemesSettingsView: View {
                             isSelected: isSelected,
                             isCustomized: isSelected && !store.overrides.isEmpty,
                             modeNote: isPair && !isSelected ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil,
-                            minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds, heights: cardBodyHeights),
+                            minBodyHeight: Self.rowBodyHeight(index: index, ids: cardIds(store), heights: cardBodyHeights),
                             onBodyHeight: { cardBodyHeights[pack.id] = $0 }
                         )
                             .animation(isSelected ? Motion.select(store.resolved.motion, reduceMotion: reduceMotion) : nil, value: pending)
@@ -149,10 +150,14 @@ struct ThemesSettingsView: View {
                     .accessibilityValue(Self.cardValue(modeNote: isPair && store.currentPack.id != pack.id ? (ThemeTwins.isLight(pack) ? "In light mode" : "In dark mode") : nil, customized: store.currentPack.id == pack.id && !store.overrides.isEmpty))
                     .accessibilityAddTraits(store.currentPack.id == pack.id && activeMix(store) == nil ? .isSelected : [])
                 }
-                ForEach(Array(mixStore.mixes.enumerated()), id: \.element.id) { offset, mix in
-                    mixCard(mix, index: ThemePack.allPacks.count + offset, store: store)
+                ForEach(Array(shownMixes(store).enumerated()), id: \.element.id) { offset, mix in
+                    mixCard(mix, index: store.galleryPacks.count + offset, store: store)
                 }
             }
+
+            Text("More themes in Extensions")
+                .panelFont(size: 10)
+                .foregroundColor(TerminalColors.dimmedText)
 
             if let previous = undo {
                 HStack(spacing: 6) {
