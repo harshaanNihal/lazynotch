@@ -60,7 +60,7 @@
     <h1>Build a theme</h1>
     <p class="lede">Add a theme pack to Notchfly: scaffold it, fill in its look, register it as a theme extension and prove it with tests and stills.</p>
     <dl class="glance">
-      <div><dt>What you touch</dt><dd>One new pack file, one line in <code>ThemeExtension.all</code>, string keys. The scaffolder adds the pack to <code>ThemePack.allPacks</code>.</dd></div>
+      <div><dt>What you touch</dt><dd>One new pack file, string keys. The scaffolder adds the pack to <code>ThemePack.allPacks</code> and its entry to <code>ThemeExtension.all</code>.</dd></div>
       <div><dt>Rebuild</dt><dd>Required. Themes are compiled in; there is no runtime loading.</dd></div>
       <div><dt>Default</dt><dd>Off, for new and existing users. Users switch it on in Settings &rsaquo; Extensions &rsaquo; Themes.</dd></div>
       <div><dt>Easy to miss</dt><dd>Register the theme extension (step 3 of the path). The scaffolder does not, and the pack never appears without it.</dd></div>
@@ -90,7 +90,7 @@
     <ol class="steps">
       <li><a href="#scaffold">Scaffold the pack</a> with <code>scripts/new-theme.sh</code>.</li>
       <li><a href="#fields">Fill in</a> palette, type, avatar, corners, motion and glow, and add <a href="#code-backed">code-backed parts</a> if you want them.</li>
-      <li><a href="#register">Register the theme extension.</a> Do not skip this.</li>
+      <li><a href="#register">Check the theme extension entry</a>, and merge a pair into one entry.</li>
       <li class="optional"><span class="tag">Optional</span> Make a light and dark pair: <a href="#twins">twins</a>.</li>
       <li>Check <a href="#contrast">contrast</a>, add <a href="#strings-fonts">strings</a> (and a font if you need one).</li>
       <li>Run the <a href="#tests">tests</a>, then <a href="#stills">capture stills</a>.</li>
@@ -101,9 +101,9 @@
 <pre tabindex="0"><code>scripts/new-theme.sh [--dry-run] &lt;id&gt; "&lt;Display Name&gt;" &lt;dark|light&gt;
 scripts/new-theme.sh --dry-run ember "Ember" dark</code></pre>
     <p>The <code>id</code> must be lowercase kebab-case (<code>^[a-z][a-z0-9]*(-[a-z0-9]+)*$</code>). The script refuses an id, alias, name, registry entry or file name (case-insensitive) that already exists. <code>--dry-run</code> shows what it would do.</p>
-    <p>It writes <code>Extensions/Themes/ThemePack+&lt;PascalName&gt;.swift</code> from a dark or light seed template and inserts <code>.&lt;camelName&gt;,</code> into <code>ThemePack.allPacks</code> in <code>Theme/ThemePacks.swift</code>. No Xcode project edit is needed.</p>
+    <p>It writes <code>Extensions/Themes/ThemePack+&lt;PascalName&gt;.swift</code> from a dark or light seed template and inserts <code>.&lt;camelName&gt;,</code> into <code>ThemePack.allPacks</code> in <code>Theme/ThemePacks.swift</code> and a <code>ThemeExtension</code> entry into <code>ThemeExtension.all</code>. No Xcode project edit is needed.</p>
     <p>The file must be named <code>ThemePack+&lt;static name&gt;.swift</code> and hold exactly one <code>static let &lt;name&gt;: ThemePack</code> with one <code>ThemePack(id:)</code>. Every pack file must be in <code>allPacks</code> and the other way round; <code>ThemePackRegistryTests</code> checks both.</p>
-    <div class="callout warning"><span class="callout-title">Warning</span><p>The scaffolder does not register the theme extension, and its printed checklist does not mention it. Do <a href="#register">that step</a>, or the pack never appears in the gallery.</p></div>
+    <div class="callout note"><span class="callout-title">Note</span><p>The scaffolder adds the <code>ThemeExtension</code> entry and its printed checklist has a Gallery step. Without that entry the pack never appears in the gallery. See <a href="#register">the entry</a>.</p></div>
     <details class="more">
       <summary>Details: the seed templates</summary>
       <p>The dark seed has Square corners and <code>colorScheme: nil</code>. The light seed has Round corners and <code>colorScheme: .light</code> with <code>band: ThemePack.night.palette</code>. Both start with Mono type, the Dot avatar, Calm motion, Soft glow, the <code>.glowReveal</code> moment, and commented-out <code>twinId</code>, <code>backdrop</code> and <code>creature</code> stubs.</p>
@@ -212,7 +212,7 @@ scripts/new-theme.sh --dry-run ember "Ember" dark</code></pre>
     </details>
 
     <h2 id="register">Register the theme extension</h2>
-    <p>Add one entry to <code>ThemeExtension.all</code> in <code>Extensions/Host/ThemeExtension.swift</code>. The extension id equals the pack id, and both halves of a twin pair go in one entry.</p>
+    <p><code>scripts/new-theme.sh</code> adds one entry to <code>ThemeExtension.all</code> in <code>Extensions/Host/ThemeExtension.swift</code>. The extension id equals the pack id. For a twin pair, merge both ids into one entry.</p>
     <div class="code-label">Extensions/Host/ThemeExtension.swift</div>
 <pre tabindex="0"><code>ThemeExtension(id: "ember", packIds: ["ember"]),
 ThemeExtension(id: "velvet-linen", packIds: ["velvet", "linen"]),</code></pre>
@@ -240,7 +240,7 @@ ThemeExtension(id: "velvet-linen", packIds: ["velvet", "linen"]),</code></pre>
     <p><span class="tag">Optional</span> For a custom font, drop the <code>.ttf</code> into <code>Resources/Fonts/</code> with its licence file (the existing ones are <code>OFL-ChakraPetch.txt</code> and <code>OFL-AzeretMono.txt</code>). Every <code>.ttf</code> is registered at launch, so no code is needed. Name the family in <code>ThemeTypography(customFamily:)</code>.</p>
 
     <h2 id="tests">Tests</h2>
-    <p>Optionally add <code>Tests/ThemePack&lt;Name&gt;Tests.swift</code> with exact hexes and style, like <code>ThemePackVelvetTests</code>. Then run the registry, contract, extension and localization suites, and the full suite. The default <code>scripts/test.sh</code> does not run these suites, so use <code>all</code>.</p>
+    <p>Optionally add <code>Tests/ThemePack&lt;Name&gt;Tests.swift</code> with exact hexes and style, like <code>ThemePackVelvetTests</code>. Then run the registry, contract, extension and localization suites, and the full suite. The default <code>scripts/test.sh</code> runs these suites too, and <code>all</code> runs the rest.</p>
     <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \
@@ -273,7 +273,7 @@ scripts/shots.sh --only ember</code></pre>
     <h2 id="checklist">Checklist</h2>
     <ul>
       <li>Scaffolded with <code>scripts/new-theme.sh</code>; file named <code>ThemePack+&lt;Name&gt;.swift</code>; entry in <code>ThemePack.allPacks</code>.</li>
-      <li><code>ThemeExtension(id:packIds:)</code> added to <code>ThemeExtension.all</code>, both twins in one entry.</li>
+      <li><code>ThemeExtension(id:packIds:)</code> in <code>ThemeExtension.all</code> (added by the scaffolder), both twins in one entry.</li>
       <li>Palette, typography, avatar, corners, motion and glow filled in; placeholder hexes replaced.</li>
       <li><code>twinId</code> on both halves for a pair; light pack has <code>colorScheme: .light</code>.</li>
       <li>Backdrop and creature follow their rules; a creature pack names <code>avatar: .dot</code>.</li>

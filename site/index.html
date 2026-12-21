@@ -399,7 +399,7 @@ footer p + p { margin-top: 4px; }
             <li><b>Your screenshot folder</b><span>Names and thumbnails, in memory only, while Screens is on.</span><span class="when">Off until you turn it on.</span></li>
             <li><b>Your Claude Code login, from the Keychain</b><span>Only for live Claude quota, which is off until you turn it on. Live Codex quota reads your Codex login, and is off on a fresh install.</span><span class="when">Cost from local logs works without either.</span></li>
             <li><b>Running agent processes</b><span>Names and folders only, to show agents that have no hooks. Reading their last prompt and reply from session files is a separate switch.</span><span class="when">Listing is on by default. Reading activity is off until you turn it on.</span></li>
-            <li><b>Runs a few local commands</b><span><code>ps</code> inside hooks to find the terminal, Herdr commands when Herdr is installed, AppleScript to jump to an iTerm2 or Terminal tab (macOS asks first), and <code>lsof</code> to suggest local services while you have none.</span></li>
+            <li><b>Runs a few local commands</b><span><code>ps</code> inside hooks to find the terminal, Herdr commands when Herdr is installed, AppleScript to jump to an iTerm2 or Terminal tab (macOS asks first), and <code>lsof</code> to suggest local services when you open their settings.</span></li>
           </ul>
         </div>
         <div class="col">
@@ -417,7 +417,7 @@ footer p + p { margin-top: 4px; }
           <ul class="hosts">
             <li><code>api.anthropic.com/api/oauth/usage</code><span>Live Claude quota, only when you turn it on. <code>api.anthropic.com/v1/messages</code> is its fallback.</span></li>
             <li><code>chatgpt.com/backend-api/wham/usage</code><span>Live Codex quota, only while it is on.</span></li>
-            <li><code>models.dev/api.json</code><span>The public model pricing catalog, for cost estimates. Fetched at launch.</span></li>
+            <li><code>models.dev/api.json</code><span>The public model pricing catalog, for cost estimates. Fetched only while Spend is on, and again for a model with no known price.</span></li>
             <li><code>lrclib.net</code><span>Synced lyrics, only when Show lyrics is on.</span></li>
             <li><b>Text you rewrite</b><span>Goes to Anthropic through your own Claude CLI, when you use Rewrite.</span></li>
             <li><b>GitHub, through your gh CLI</b><span>To show a session's branch and pull request. On by default; turn off Show Git branch &amp; PR to stop it.</span></li>
