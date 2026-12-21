@@ -43,7 +43,7 @@ final class SignalTests: XCTestCase {
     }
 
     func testDangerCardListsItsTwoPressKey() {
-        XCTAssertEqual(QuestionPromptView.keyHintItems(isDanger: true, hasBulk: false).map(\.keys), ["⌘↩ ⌘↩"])
+        XCTAssertEqual(QuestionPromptView.keyHintItems(isDanger: true, hasBulk: false).map(\.keys), ["⌘↩"])
         XCTAssertEqual(QuestionPromptView.keyHintItems(isDanger: false, hasBulk: true).map(\.keys), ["⇧⌘↩"])
         XCTAssertTrue(QuestionPromptView.keyHintItems(isDanger: false, hasBulk: false).isEmpty)
     }

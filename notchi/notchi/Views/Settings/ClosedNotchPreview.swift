@@ -12,7 +12,7 @@ struct ClosedNotchPreview: View {
     @AppStorage(AppSettings.notchLeftContentKey) private var leftRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightRaw = NotchSlotContent.ring.rawValue
     @AppStorage(AppSettings.usePillOnNotchlessScreensKey) private var usePill = false
-    @AppStorage(AppSettings.isUsageEnabledKey) private var usageOn = false
+    @AppStorage(AppSettings.isUsageEnabledKey) private var claudeUsageOn = false
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
     @AppStorage(AppSettings.showFocusInNotchKey) private var showFocus = true
@@ -24,6 +24,11 @@ struct ClosedNotchPreview: View {
 
     private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .latest }
     private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .ring }
+
+    /// The real ring also shows for Codex or Devin usage alone.
+    private var usageOn: Bool {
+        claudeUsageOn || UsageWindow.tightest(defaultClaude: .shared, codex: .shared, devin: .shared, preferring: .claude) != nil
+    }
 
     var body: some View {
         VStack(spacing: 0) {

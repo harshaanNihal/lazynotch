@@ -352,7 +352,7 @@ When a session window's pace projection runs out before it resets, the label bes
 When an agent keeps a todo list, its flock caption reads "2/4 · 12m" instead of "busy · 12m" and the feed's working line shows the current step. A plan-mode approval shows the plan itself in a 110pt scroll box above the options.
 
 ### Quiet Focus
-While a Focus run is going (running or paused), "agent finished" sounds are held only while a focus run is running (not on a break, and not while paused; a pause keeps what was held), and the finished agents stack as small resting creatures in a line under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the line reads "3 finished while you focused" until clicked. A General setting turns it off. The wait reminder is the exception: a running Focus drops it rather than holding it (see Wait Reminder).
+"Agent finished" sounds are held while a focus run is running (not on a break or while paused; a pause keeps what was already held). The finished agents stack as small resting creatures in a line under the flock ("Focus · 3 finished"). Needs-you and permission requests always break through. When Focus ends, one sound plays and the line reads "3 finished while you focused" until clicked. A General setting turns it off. The wait reminder is the exception: a running Focus drops it rather than holding it (see Wait Reminder).
 
 ### Focus Page
 The Focus page (`Planner/PlannerFocusView.swift`, `Planner/FocusTimer.swift`) has two parts.

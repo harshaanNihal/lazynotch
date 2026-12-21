@@ -63,7 +63,7 @@ struct ScreenDropTarget: ViewModifier {
         content
             .offset(y: isHopping ? -7 * panelScale : 0)
             .dropDestination(for: URL.self) { urls, _ in
-                guard let url = urls.first, url.isFileURL, ScreenHandoff.target(for: member) != nil else { return false }
+                guard ExtensionID.screens.isOn(), let url = urls.first, url.isFileURL, ScreenHandoff.target(for: member) != nil else { return false }
                 targetId = nil
                 // The creature only hops once the terminal has taken the path.
                 Task { @MainActor in
@@ -71,7 +71,7 @@ struct ScreenDropTarget: ViewModifier {
                 }
                 return true
             } isTargeted: { isOver in
-                if isOver, ScreenHandoff.target(for: member) != nil {
+                if isOver, ExtensionID.screens.isOn(), ScreenHandoff.target(for: member) != nil {
                     targetId = member.id
                 } else if targetId == member.id {
                     targetId = nil
