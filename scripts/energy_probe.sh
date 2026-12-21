@@ -26,7 +26,7 @@ median_cpu_power() {
 rss_mb() { ps -o rss= -p $1 | awk '{printf "%.0f", $1/1024}' }
 
 stop_all
-open -n --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a "$APP"
+open -n --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" -a "$APP"
 for i in {1..40}; do PID=$(app_pid); [ -n "$PID" ] && break; sleep 0.25; done
 [ -n "${PID:-}" ] || { echo "app did not start" >&2; exit 1; }
 
@@ -61,10 +61,10 @@ done
 print "rss_after_mb\t$(rss_mb $PID)" >> $TSV
 
 stop_all
-open -n --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" --env NOTCHDECK_OPEN=fleet -a "$APP"
+open -n --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" --env NOTCHDECK_OPEN=fleet -a "$APP"
 sleep 6; scripts/fire_state.sh working 1 1; scripts/fire_state.sh waiting 1 2; sleep 3
 screencapture -x -R0,0,1800,700 $OUT/$LABEL.expanded.png
 scripts/fire_state.sh end 5 >/dev/null 2>&1
 stop_all
-open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchfly.app
+open --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" -a /Applications/Notchfly.app
 cat $TSV
