@@ -25,8 +25,7 @@ enum ThemeColourRole: String, CaseIterable, Sendable {
     }
 
     /// The roles Customize offers. Needs you is amber in every pack, so it has no row and a stored pick is ignored.
-    /// Prompt bubble has no row either: the prompt is secondary text beside a rule, and no view reads the bubble roles.
-    // ponytail: promptBubbleFill and promptBubbleInk stay in the palette; delete them when every digest next moves.
+    /// Prompt bubble has no row either: the user's messages take each pack's own contrast-checked bubble.
     static let editable: [ThemeColourRole] = allCases.filter { $0 != .needsYou && $0 != .promptBubble }
 
     /// How a clash message names the role, so "Alive (working)" reads as "Busy" beside "Failed".

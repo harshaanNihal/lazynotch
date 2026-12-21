@@ -129,6 +129,11 @@ struct ExpandedPanelView: View {
                session.lastUserPromptHasAttachments
     }
 
+    /// A session's conversation fills the page, chosen from the strip or the only one there is.
+    private var showsFeed: Bool {
+        auxPage == nil && !isShowingUsageDetail && selectedHooklessTarget == nil && !shouldShowSessionPicker && hasActivity
+    }
+
     static func shouldShowWorkingIndicator(task: LazyNotchTask, hasPendingQuestions: Bool) -> Bool {
         switch task {
         case .working, .compacting:
@@ -214,6 +219,8 @@ struct ExpandedPanelView: View {
         #endif
         let banners = MergeGuard.bannerCollisions(from: collisions, mutedRepoRoots: mutedRepoRoots)
         let fleetHeadline = members.isEmpty ? nil : FleetHeadline(moods: members.map(\.mood))
+        // An open conversation gets the height: the headline yields to the tab row's guide words and the strip to one line.
+        let showsFeed = self.showsFeed
         return GeometryReader { geometry in
             ZStack {
                 if !nav.route.isSettings && SetupState.shared.isSetupShowing {
@@ -226,7 +233,7 @@ struct ExpandedPanelView: View {
                             pageTabsHeader(
                                 members: members,
                                 roster: roster,
-                                hasFleetHeadline: fleetHeadline != nil
+                                hasFleetHeadline: fleetHeadline != nil && !showsFeed
                             )
                             .transition(.opacity)
                         }
@@ -235,13 +242,13 @@ struct ExpandedPanelView: View {
                            let fleetHeadline,
                            PanelPageTabs.showsFleetMasthead(selection: auxPage, headline: fleetHeadline.text) {
                             FleetMasthead(
-                                headline: fleetHeadline.text,
+                                headline: showsFeed ? nil : fleetHeadline.text,
                                 isNeedsYou: fleetHeadline.isNeedsYou,
                                 sessionStore: sessionStore,
                                 onOpenProviders: openProviders
                             )
                             .panelContentInset()
-                            .padding(.top, 8)
+                            .padding(.top, showsFeed ? 0 : 8)
                             .transition(.opacity)
                         }
 
@@ -252,13 +259,14 @@ struct ExpandedPanelView: View {
                                 onSelect: selectFlockMember,
                                 jarNamespace: morphs ? jarNamespace : nil,
                                 tether: banners.first.flatMap { $0.severity == .file ? $0.sessionIds : nil } ?? [],
-                                hop: tetherHop
+                                hop: tetherHop,
+                                compact: showsFeed
                             )
                             .modifier(GlowRevealModifier(progress: flockGlowRevealed || !revealsFlockGlow ? 1 : 0))
                             .onAppear(perform: revealFlockGlow)
                             .padding(.horizontal, 12)
                             // The needs-you masthead (headline, Approve chip) sits right above; the "!" badges need air under it.
-                            .padding(.top, fleetHeadline?.isNeedsYou == true ? 8 : 0)
+                            .padding(.top, fleetHeadline?.isNeedsYou == true && !showsFeed ? 8 : 0)
                             .transition(.opacity)
 
                             if dayOn, !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
@@ -397,6 +405,7 @@ struct ExpandedPanelView: View {
         .animation(dispatchOn && DispatchStore.shared.flightActive ? jarAnimation : Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: nav.route.auxPage)
         .environment(\.hatchNamespace, morphs ? hatchNamespace : nil)
         .animation(layoutEase, value: shouldShowSessionPicker)
+        .animation(layoutEase, value: showsFeed)
         .animation(layoutEase, value: selectedHooklessTarget?.memberId)
         .animation(layoutEase, value: nav.route.showsPageTabs)
         // Control-1...5 work on every page, Usage and Settings included, so they live outside the tab row.

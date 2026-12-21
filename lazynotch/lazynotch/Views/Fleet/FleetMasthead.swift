@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The Fleet page's masthead: serif flock-state headline and bulk read-only approval action.
+/// Over an open conversation the headline is nil, so the masthead takes room only for an approval or a hook problem.
 struct FleetMasthead: View {
-    let headline: String
+    let headline: String?
     let isNeedsYou: Bool
     let sessionStore: SessionStore
     let onOpenProviders: () -> Void
@@ -16,21 +17,23 @@ struct FleetMasthead: View {
         let brokenHooks = sessionStore.sortedSessions.isEmpty ? [] : HookHealthService.shared.brokenItems
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 0) {
-                Text(headline)
-                    .panelHeadline(isNeedsYou: isNeedsYou)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .layoutPriority(-1)
-                    .accessibilityAddTraits(.isHeader)
-                    .contentTransition(.numericText())
-                    .animation(selectAnimation, value: headline)
+                if let headline {
+                    Text(headline)
+                        .panelHeadline(isNeedsYou: isNeedsYou)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .layoutPriority(-1)
+                        .accessibilityAddTraits(.isHeader)
+                        .contentTransition(.numericText())
+                        .animation(selectAnimation, value: headline)
+                }
                 if safeCount > 0 {
                     Spacer(minLength: 10 * panelScale)
                     ApproveAllSafeButton(sessionStore: sessionStore)
                         .transition(.opacity)
                 }
             }
-            .frame(minHeight: PanelPageTabs.height * panelScale)
+            .frame(minHeight: headline != nil || safeCount > 0 ? PanelPageTabs.height * panelScale : 0)
             .animation(selectAnimation, value: safeCount > 0)
 
             // Live sessions that will never report: say so once, above the list, instead of a silent feed.

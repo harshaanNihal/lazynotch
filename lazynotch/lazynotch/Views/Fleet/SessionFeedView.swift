@@ -7,6 +7,8 @@ enum ActivityItem: Identifiable {
     case answer(SessionAnswer)
     /// A helper (subagent), shown in place of the Agent call that started it.
     case helper(Subagent)
+    /// The older calls of a long run of tools, folded to one line.
+    case earlierTools([SessionEvent])
 
     var id: String {
         switch self {
@@ -14,6 +16,7 @@ enum ActivityItem: Identifiable {
         case .assistant(let msg): return "assistant-\(msg.id)"
         case .answer(let answer): return answer.id
         case .helper(let helper): return "helper-\(helper.id)"
+        case .earlierTools(let events): return "earlier-\(events.first?.id.uuidString ?? "")"
         }
     }
 
@@ -23,10 +26,17 @@ enum ActivityItem: Identifiable {
         case .assistant(let msg): return msg.timestamp
         case .answer(let answer): return answer.timestamp
         case .helper(let helper): return helper.startedAt
+        case .earlierTools(let events): return events.first?.timestamp ?? .distantPast
         }
     }
 
-    var isHelper: Bool { if case .helper = self { true } else { false } }
+    /// Helpers and folded runs draw no marker on Neo Mirai's rail.
+    var isOffRail: Bool {
+        switch self {
+        case .helper, .earlierTools: true
+        case .tool, .assistant, .answer: false
+        }
+    }
 
     var neoRailEntry: NeoRailFeedEntry {
         let isFinished: Bool
@@ -79,6 +89,35 @@ struct SessionFeedView: View {
         return (toolItems + messageItems + answerItems + helperItems).sorted { $0.timestamp < $1.timestamp }
     }
 
+    /// How many of a run's newest calls stay in view, and the fewest older ones worth folding.
+    private static let shownToolCalls = 2
+
+    /// Folds all but the newest calls of each unbroken run of tools, so the messages carry the feed. A call still running never folds.
+    static func foldingToolRuns(_ items: [ActivityItem]) -> [ActivityItem] {
+        var result: [ActivityItem] = []
+        var run: [SessionEvent] = []
+        func closeRun() {
+            let older = run.dropLast(shownToolCalls).filter { $0.status != .running }
+            if older.count >= shownToolCalls {
+                result.append(.earlierTools(older))
+                let folded = Set(older.map(\.id))
+                run.removeAll { folded.contains($0.id) }
+            }
+            result += run.map(ActivityItem.tool)
+            run = []
+        }
+        for item in items {
+            if case .tool(let event) = item {
+                run.append(event)
+            } else {
+                closeRun()
+                result.append(item)
+            }
+        }
+        closeRun()
+        return result
+    }
+
     /// A T3 Code delegate's row opens its own feed; a helper's row has none to open.
     private func openDelegate(_ id: String) -> (() -> Void)? {
         guard sessionStore.sessions.values.contains(where: { $0.id == id }) else { return nil }
@@ -87,13 +126,13 @@ struct SessionFeedView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            let activityItems = unifiedActivityItems
+            let activityItems = Self.foldingToolRuns(unifiedActivityItems)
             // Neo Mirai's rail needs each row's neighbours, which only the whole list knows.
-            let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.filter { !$0.isHelper }.map(\.neoRailEntry)) : nil
+            let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.filter { !$0.isOffRail }.map(\.neoRailEntry)) : nil
             VStack(alignment: .leading, spacing: 0) {
                 SessionFeedHeader(session: session, sessionStore: sessionStore)
-                    .padding(.top, 8 * panelScale)
-                    .padding(.bottom, 10 * panelScale)
+                    .padding(.top, 4 * panelScale)
+                    .padding(.bottom, 6 * panelScale)
 
                 // An empty feed has nothing to scroll: no view, so a pending request follows the title instead of a void.
                 if hasFeedRows(activityItems) {
@@ -130,6 +169,9 @@ struct SessionFeedView: View {
                                         .id(item.id)
                                 case .helper(let helper):
                                     HelperRowView(helper: helper, onOpen: openDelegate(helper.id))
+                                        .id(item.id)
+                                case .earlierTools(let events):
+                                    EarlierToolsRowView(events: events)
                                         .id(item.id)
                                 }
                             }
@@ -351,21 +393,47 @@ private struct SessionFeedHeader: View {
     @State private var isDiffHovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4 * panelScale) {
-            kicker
-            Text(sessionStore.displaySessionLabel(for: session))
-                .panelSessionTitle()
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 2 * panelScale) {
+            HStack(alignment: .firstTextBaseline, spacing: 8 * panelScale) {
+                Text(sessionStore.displaySessionLabel(for: session))
+                    .panelSessionTitle()
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .accessibilityAddTraits(.isHeader)
+                    .layoutPriority(1)
+                // A long title keeps its words; the kicker beside it gives up its own, then goes.
+                ViewThatFits(in: .horizontal) {
+                    kicker(head: kickerHead)
+                    kicker(head: session.provider.displayName)
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                Spacer(minLength: 0)
+                if let contextTokens = session.contextTokens {
+                    ContextUsageRing(
+                        usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens)
+                    )
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 * panelScale }
+                    .layoutPriority(2)
+                }
+                if let mode = session.currentModeDisplay {
+                    ModeBadgeView(mode: mode, rawMode: session.permissionMode)
+                        .layoutPriority(2)
+                }
+            }
             if let line = finishedLine {
                 Text(line)
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.secondaryText)
                     .lineLimit(1)
             }
-            meta
+            if hasDetails { details }
         }
+    }
+
+    /// The second line exists only when git or helpers have something to say, or the prompt cache is about to cool.
+    private var hasDetails: Bool {
+        (showGitBranchAndPullRequest && (session.gitBranch != nil || session.devinCloudSession?.pullRequest != nil))
+            || !session.runningHelpers.isEmpty || session.diffSummary != nil || finishedLine != nil
     }
 
     /// "Finished 14:02 · 6 files · 2 failed" once a turn has ended and the agent is not working again. Files are the ones
@@ -383,12 +451,12 @@ private struct SessionFeedHeader: View {
     }
 
     /// Provider · project · elapsed, minute by minute.
-    private var kicker: some View {
+    private func kicker(head: String) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let minutes = max(0, Int(context.date.timeIntervalSince(session.sessionStartTime) / 60))
             let elapsed = Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, zeroValueUnits: .hide))
             let shown = minutes > 0 ? elapsed : Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .narrow))
-            PanelKickerLine(head: kickerHead, detail: " · " + shown)
+            PanelKickerLine(head: head, detail: " · " + shown)
                 .lineLimit(1)
         }
     }
@@ -402,7 +470,7 @@ private struct SessionFeedHeader: View {
         return [session.provider.displayName, session.projectName].joined(separator: " · ")
     }
 
-    private var meta: some View {
+    private var details: some View {
         HStack(spacing: 8 * panelScale) {
             if showGitBranchAndPullRequest, let branch = session.gitBranch {
                 GitBranchLabel(branch: branch)
@@ -426,16 +494,6 @@ private struct SessionFeedHeader: View {
                     .lineLimit(1)
                     .fixedSize()
                     .accessibilityLabel(label)
-            }
-
-            if let contextTokens = session.contextTokens {
-                ContextUsageRing(
-                    usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens)
-                )
-            }
-
-            if let mode = session.currentModeDisplay {
-                ModeBadgeView(mode: mode, rawMode: session.permissionMode)
             }
 
             if let diffSummary = session.diffSummary {

@@ -4,10 +4,13 @@ import SwiftUI
 /// Prompts sit on the panel ground, never on a bubble fill, so chips read in the pack's own ink (white on Daylight is 1.1:1).
 enum ChipSurface {
     case panel
+    /// The user's own message, on the pack's bubble fill.
+    case bubble
 
     var chipForeground: Color {
         switch self {
         case .panel: NightPalette.ink.opacity(0.92)
+        case .bubble: ThemeStore.shared.resolved.palette.promptBubbleInk
         }
     }
 }
@@ -302,10 +305,9 @@ enum FileChipText {
             switch segment {
             case .plain(var sub):
                 sub.foregroundColor = nil
-                if let hoveredLink {
-                    for run in sub.runs where run.link == hoveredLink {
-                        sub[run.range].underlineStyle = .single
-                    }
+                // A link in the bubble shares the text's ink, so its underline is what marks it.
+                for run in sub.runs where run.link != nil && (surface == .bubble || run.link == hoveredLink) {
+                    sub[run.range].underlineStyle = .single
                 }
                 output = output + SwiftUI.Text(sub).foregroundColor(baseColor)
             case .code(let code):
@@ -315,7 +317,7 @@ enum FileChipText {
                    let image = sizedIcon(icon.assetName, pointSize: scaledSize - 2) {
                     output = output
                         + SwiftUI.Text(image)
-                            .foregroundColor(icon.tint)
+                            .foregroundColor(surface == .bubble ? surface.chipForeground : icon.tint)
                             .baselineOffset(-scaledSize * 0.1)
                         + SwiftUI.Text(verbatim: "\u{202F}")
                 }
@@ -323,12 +325,12 @@ enum FileChipText {
             case .image(let name, let link):
                 var label = AttributedString(name)
                 label.link = link
-                if link == hoveredLink { label.underlineStyle = .single }
+                if surface == .bubble || link == hoveredLink { label.underlineStyle = .single }
                 output = output + SwiftUI.Text(label)
             case .imageSize(let size):
                 output = output + SwiftUI.Text(verbatim: size)
                     .font(PanelTypography.font(size: scaledSize * imageSizeFontRatio, design: .default))
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .foregroundColor(surface == .bubble ? surface.chipForeground : TerminalColors.dimmedText)
             }
         }
         return output

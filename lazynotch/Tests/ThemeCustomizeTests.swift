@@ -216,5 +216,5 @@ final class ThemeColourOverrideTests: XCTestCase {
         XCTAssertTrue(ThemePalette.warnings(overrides: o, pack: .night)[.ground]?.contains(.lowContrast) ?? false)
     }
 
-    func testPromptBubbleHasNoRowWhileNothingDrawsIt() { XCTAssertFalse(ThemeColourRole.editable.contains(.promptBubble)) }
+    func testPromptBubbleHasNoRow() { XCTAssertFalse(ThemeColourRole.editable.contains(.promptBubble)) }
 }

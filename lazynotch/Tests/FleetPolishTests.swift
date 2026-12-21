@@ -24,4 +24,20 @@ final class FleetPolishTests: XCTestCase {
         XCTAssertEqual(session.activityPreview, String(repeating: "a", count: 50) + "…")
         XCTAssertTrue(session.activityPreviewIsProse)
     }
+
+    func testLongToolRunsFoldBetweenMessagesAndRunningCallsStay() {
+        func call(_ status: ToolStatus) -> ActivityItem {
+            .tool(SessionEvent(timestamp: Date(), type: "PreToolUse", tool: "Bash", status: status, toolUseId: nil, description: nil))
+        }
+        let message = ActivityItem.assistant(AssistantMessage(id: "m", text: "hi", timestamp: Date()))
+        let running = call(.running)
+        let items = [call(.success), running, call(.error), call(.success), call(.success), message, call(.success), call(.success), call(.success)]
+
+        let folded = SessionFeedView.foldingToolRuns(items)
+
+        guard case .earlierTools(let older) = folded.first else { return XCTFail("the long run did not fold") }
+        XCTAssertEqual(older.map(\.status), [.success, .error])
+        // The running call and the run's two newest stay; three calls are too few to fold.
+        XCTAssertEqual(folded.dropFirst().map(\.id), [items[1], items[3], items[4], message, items[6], items[7], items[8]].map(\.id))
+    }
 }

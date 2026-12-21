@@ -21,7 +21,6 @@ struct TerminalColors {
         Color(red: 0.66, green: 0.88, blue: 0.92),
     ]
     static var iMessageBlue: Color { ThemeStore.shared.resolved.palette.iMessageBlue }
-    static var bubbleLink: Color { ThemeStore.shared.resolved.palette.bubbleLink }
     static var planMode: Color { ThemeStore.shared.resolved.palette.planMode }
     static var acceptEdits: Color { ThemeStore.shared.resolved.palette.acceptEdits }
     // Amber is reserved for "needs you", so Auto mode reads in secondary ink.

@@ -182,6 +182,8 @@ struct FlockStrip: View {
     var tether: [String] = []
     /// Bumped when the pointer enters the collision banner; tethered creatures hop once.
     var hop = 0
+    /// One line of small creatures with their names, for a page whose height belongs to a conversation.
+    var compact = false
 
     static let jarLandingId = "sleeping-jar"
 
@@ -236,13 +238,17 @@ struct FlockStrip: View {
     var body: some View {
         // Captions count minutes from `Date()`, so the strip redraws once a minute to keep them true on a pinned panel.
         TimelineView(.periodic(from: .now, by: 60)) { _ in
-            ViewThatFits(in: .horizontal) {
-                centredRow
-                overflowRow
+            if compact {
+                compactRow
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    centredRow
+                    overflowRow
+                }
             }
         }
-        .padding(.top, (6 + Self.headroom(for: members)) * panelScale)
-        .padding(.bottom, 4 * panelScale)
+        .padding(.top, (6 + (compact ? 0 : Self.headroom(for: members))) * panelScale)
+        .padding(.bottom, (compact ? 2 : 4) * panelScale)
         .onAppear { seen = moods }
         .onDisappear(perform: cancelMomentTasks)
         .onChange(of: moods) { old, new in moodsChanged(from: old, to: new) }
@@ -327,6 +333,91 @@ struct FlockStrip: View {
     private func revealRank(_ member: FlockMember) -> Int {
         guard member.mood != .needsYou else { return 0 }
         return members.prefix { $0.id != member.id }.filter { $0.mood != .needsYou }.count + 1
+    }
+
+    private var compactRow: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 2 * panelScale) {
+                    ForEach(members) { member in
+                        chip(member).id(member.id)
+                    }
+                }
+                // With the strip's own 12pt, the first creature lands on the shared content inset.
+                .padding(.horizontal, 4 * panelScale)
+            }
+            .scrollIndicators(.never)
+            // A badge or a mascot's bubble stands above its creature, and the mask below leaves it that room.
+            .scrollClipDisabled()
+            .onScrollGeometryChange(for: ScrollState.self) { geo in
+                ScrollState(
+                    canScrollLeft: geo.contentOffset.x > 5,
+                    canScrollRight: geo.contentOffset.x + geo.containerSize.width < geo.contentSize.width - 5
+                )
+            } action: { _, new in
+                if scrollState != new { scrollState = new }
+            }
+            .mask {
+                GeometryReader { geo in
+                    LinearGradient(
+                        // With no bleed the outermost pair sits on the edge stops and would darken an open edge.
+                        stops: Array(Self.maskStops(
+                            width: geo.size.width, bleed: 0, fade: min(Self.edgeFadeWidth * panelScale, geo.size.width / 4),
+                            canScrollLeft: scrollState.canScrollLeft, canScrollRight: scrollState.canScrollRight
+                        ).dropFirst().dropLast()),
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                    .padding(.vertical, -10 * panelScale)
+                }
+            }
+            .onAppear { if let selectedId { proxy.scrollTo(selectedId, anchor: .center) } }
+            .onChange(of: selectedId) { _, id in
+                guard let id else { return }
+                withAnimation(playsMoments ? .easeInOut(duration: 0.25) : nil) { proxy.scrollTo(id, anchor: .center) }
+            }
+        }
+    }
+
+    private func chip(_ member: FlockMember) -> some View {
+        let isSelected = member.id == selectedId
+        let since = member.mood == .needsYou ? member.waitingSince : member.startedAt
+        return Button(action: { onSelect(member.id) }) {
+            HStack(spacing: 5 * panelScale) {
+                GlowPet(
+                    mood: member.mood, size: 14 * panelScale, label: member.title, labelNumber: monogramNumber(for: member),
+                    waitingSince: member.waitingSince,
+                    mascotSlot: member.mascotSlot, emotion: member.emotion, compacting: member.compacting
+                )
+                .modifier(MatchedLanding(id: members.count == 1 ? Self.jarLandingId : nil, namespace: jarNamespace))
+                .overlay(alignment: .topTrailing) {
+                    if let unseen = member.unseen {
+                        UnseenMark(finish: unseen, color: unseen == .failed ? TerminalColors.red : NightPalette.slate)
+                    }
+                }
+                if showsNames {
+                    Text(member.title)
+                        .panelFont(size: 11, weight: isSelected ? .heavy : .semibold)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .foregroundColor(nameColor(tint: member.mood, isSelected: isSelected, resolved: ThemeStore.shared.resolved))
+                        .frame(maxWidth: Self.columnMaxWidth * panelScale)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+            .padding(.horizontal, 6 * panelScale)
+            .frame(height: 24 * panelScale)
+            .background(
+                RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous)
+                    .fill((isSelected && showsNames) || screenDropId == member.id ? NightPalette.well : .clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .modifier(ScreenDropTarget(member: member, targetId: $screenDropId))
+        .accessibilityLabel(Self.creatureAccessibilityLabel(
+            member: member, mood: member.mood, captionMinutes: since.map { Date().timeIntervalSince($0) / 60 } ?? 0
+        ))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var centredRow: some View {

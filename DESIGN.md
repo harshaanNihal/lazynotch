@@ -145,7 +145,7 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Night Field** (night-field): the panel ground; also the ink of creature eyes and of the "!" glyph.
 - **Night Lift** (night-lift): the faint lift under the notch where the black band gives way (20% down the panel gradient).
 - **Night Well** (night-well): selected flock name, hover rows, the `well` hover of a text action; at 50% opacity, subtle row backgrounds.
-- **Dusk Slate** (dusk-slate): idle creatures, completed-tool bullets, assistant-message bullets, overflow count. Decoration only; it is below 4.5:1 on the field.
+- **Dusk Slate** (dusk-slate): idle creatures, completed-tool bullets, overflow count. Decoration only; it is below 4.5:1 on the field.
 - **Dusk Slate Text** (dusk-slate-text): the same hue lifted to 4.5:1 or more on both the field and the wells. Dimmed small text, hints, chevrons. Other packs carry their own equivalent; `ThemeTests` checks every pack.
 - **Deep Slate** (deep-slate): asleep creatures; the flock baseline at 50% opacity.
 - **Moon Ink** (moon-ink): primary text.
@@ -181,8 +181,8 @@ A night palette: near-black blues for ground, two light sources (lime and amber)
 - **Icon** (`panelIcon(size:weight:)`): every SF Symbol takes its size from this role, scaled by the panel scale, in the system face rather than the pack's font.
 - **Machine** (SF Mono 400, 12pt): paths, commands, branches and file names (`panelMachineText()`), Mist Ink.
 - **Kicker** (rounded 600, 10pt, uppercase, tracked about 0.09em): small section labels (`panelKicker()`), Mist Ink, or amber only when it means "needs you". Data-bearing kickers use `PanelKickerLine`: the word part is uppercase, the detail ("0m", "13h", "6d ago") keeps its case, semibold 10, tracked 0.9pt, tabular.
-- **Title** (600, 13pt): tool names and row heads in the activity feed.
-- **Body** (400, 13pt): assistant message text, two lines when collapsed.
+- **Title** (600, 13pt): helper names and row heads in the activity feed.
+- **Body** (400, 13pt): message text, yours and the agent's.
 - **Body Secondary** (400, 12pt): tool descriptions (italic, dimmed), status words such as Completed and Failed.
 - **Label** (600, 11pt; summary at 500): tab labels (12pt when regular), creature names, overflow count, guide-word summary.
 - **Caption** (400, 10pt, tabular numerals): creature status line ("busy · 12m").
@@ -201,6 +201,8 @@ All sizes scale by 1.125 when the panel is enlarged. Counts are digits, never sp
 The expanded panel is 450 by 450pt with a 48pt content inset, sitting under a roughly 185pt notch; the closed state has only the two ears beside the notch, each holding one creature or the usage ring at 15pt and each growing outward on its own side for what it carries (see Ear Creature); the hardware notch itself never moves. Inside the panel the order is fixed: header buttons around the notch, then one tab row (`PanelPageTabs`: a single top-size `QuietTabs` row of Fleet, Day, Music, Screens and Rewrite at left; Rewrite is named Dispatch when only Dispatch is on), then on Fleet the Fleet masthead, then the flock strip, then the selected agent's feed or permission request. The tab row is always first and sits at the same position and size on every page. The Fleet masthead sits under the tabs at the top of the Fleet content: the serif headline on the left ("N agents need you", amber only while agents need you) and, when read-only requests wait, `ApproveAllSafeButton` ("Approve N read-only" with its ⇧⌘↩ key chip) on the right. The tab row's trailing slot holds the guide words on every page, amber only while something needs you, and hides on Fleet while the Fleet headline shows.
 
 The flock strip places up to five creatures on one shared baseline, each in a column up to 96pt wide, and pages beyond that: pagination dots appear under the strip, the active page is a capsule that stretches between dots, and a hidden page holding a needs-you creature gets an amber ring on its dot. Names appear only when there is more than one session; a single session's name already heads the feed. Panels separate by space and kickers: no cards, wells or card grids. The one allowed card grid is the theme gallery in Settings, because each card is a live preview of its pack. Every hit target is at least 24pt (`24 * panelScale`) in its short side; small glyphs widen their hit area to reach it. Spacing steps are small: 2, 4, 6, 8, 10, 12pt, scaled by the panel scale.
+
+**Open conversation.** While a session's feed shows (one picked from the strip, or the only session there is), the feed gets the height: about 240pt of the 450pt panel. The masthead headline steps aside and the tab row's guide words say who needs you; the masthead keeps only "Approve N read-only" and the hook banner, when there is one. The flock strip becomes one 24pt line of 14pt creatures with their names (`FlockStrip(compact:)`), needs-you first, scrolled to the selected one, with its edges faded where more are hidden. The session header is one line: serif title, kicker, context ring, mode. A second line holds the branch, pull request, helpers and uncommitted changes, and exists only when one of them does. The Fleet overview keeps the headline and the full strip.
 
 **Shared left edge.** Fleet, Music and the page tab labels start at one content inset: 22pt, `PanelMetrics.contentInset`, scaled by the panel scale (`.panelContentInset()` applies it to any view). The tab labels already sat there (12pt shell padding plus 10pt top-tab padding), so the tab row did not move. The flock strip, banners and usage footer keep their own 12pt padding; the other pages adopt the inset in their own passes.
 
@@ -252,7 +254,7 @@ One agent as a creature. Four moods:
 - **Finished, not seen:** an interactive session whose turn ended while you were elsewhere keeps its creature awake and carries a 4pt tick (its feed's own tick, Mist Ink; the fault red cross if the turn failed) at the creature's top-right corner, on the closed notch's lead creature and roll-call dots and on the flock strip. Static, never amber, no sound. It clears when you open that session's feed, jump to its terminal, focus its Herdr pane or send a new prompt.
 
 ### Flock Strip
-- Creatures on a shared 1pt baseline (Deep Slate, 50%) with their time capsule.
+- Creatures on a shared 1pt baseline (Deep Slate, 50%) with their time capsule. Over an open conversation the strip is one compact line instead (see Layout).
 - Under each: name (Label, Moon Ink, or amber when it needs you) and status caption (Mist Ink). The name is the project, numbered only when two sessions share it, and long names lose their middle.
 - Clicking a creature selects its session; the selected one's name sits in a Night Well.
 
@@ -275,8 +277,13 @@ A direct click on the closed notch while music shows opens the compact island pl
 A pinned, open panel can detach from the notch (`NotchPanelManager.float()`): Float sits right of the pin, the three buttons 3pt apart from 4pt inside the panel's edge so Float clears the camera housing, and while floating the pin's slot becomes Dock (SF Symbols in `PanelHeaderButton`, no new colour). The panel keeps its size and draws as an evenly rounded rectangle, the opened shape's bottom radius on all four corners and no wider than the docked body (`FloatingPanelShape`), with the same shadow. The header and the black band sit 6pt lower than docked (`floatingHeadroom`), since no screen edge is above them. The window stops being a screen-wide strip: it is the panel plus 8pt above for the shadow (`windowTopInset`, the one top inset docked and floating), and it sits at the `.floating` level, above windows and below menus. The header's empty area drags it, across displays; `panelRect` stays the single truth in screen coordinates, clamped so its header stays in reach on a visible screen while the rest may hang off the edge (`DisplayPolicy.clampedFloatingRect`), after a drag, a display change or a scale change, and remembered under `floatingPanelOrigin`. The first float sits 24pt below the notch. The notch shows plain meanwhile (no ears; the edge glow treats it as closed). Outside clicks and hover never close it, Esc steps back but does not close it, and Close, Cmd-W and the toggle shortcut do; the next open is docked. Floating shrinks the window in place and slides it 0.3s; Reduce Motion and Still switch instantly.
 
 ### Feed Rows
-- **Bullet:** a 5pt lime circle while a tool runs. On success it becomes a slate tick, on failure a red cross, each drawing itself in over 0.25s when the change happens live (instant under Reduce Motion), so status reads by shape as well as colour. Assistant messages keep a slate circle.
-- **Text:** Title for tool name, Body Secondary italic in Dusk Slate Text for description (paths show the home folder as ~ and truncate in the middle), Mist Ink for "Completed", Fault Red for "Failed".
+The feed reads as a chat: you on the right, the agent on the left, tools quieter than both.
+- **Your message** (`UserPromptBubbleView`): a right-aligned bubble in the pack's `promptBubbleFill` with `promptBubbleInk` text (Body, 13pt), 12pt continuous corners, always 40pt clear of the left edge. It wraps, shows five lines, and opens to the full text. Code, file names and links inside it take the bubble ink; links are underlined. Colours are the pack's own and are not in Customize.
+- **Your answer** (`AnswerRowView`): an answer sent from the question card sits on the same side in a smaller Night Well bubble.
+- **Agent reply** (`AssistantTextRowView`): plain Moon Ink text on the left, no bubble and no bullet (Neo Mirai keeps its rail marker), formatted the same closed and open. A closed reply shows about eight lines and fades out where it is cut.
+- **Tool call** (`ActivityRowView`): one line, the name in 12pt medium Mist Ink and the command or path in SF Mono, dimmed. Read, Write, Edit, Grep and Glob drop the name because their text already says it. In an unbroken run of calls the newest two stay and the older ones fold into "N earlier tool calls", with failures counted in Fault Red; it opens on click. A running call never folds.
+- **Bullet:** a 5pt lime circle while a tool runs. On success it becomes a slate tick, on failure a red cross, each drawing itself in over 0.25s when the change happens live (instant under Reduce Motion), so status reads by shape as well as colour.
+- **Text:** paths show the home folder as ~ and truncate in the middle; "Failed" is Fault Red.
 - **Expand:** truncated messages show a Mist Ink chevron that rotates 90 degrees (0.2s ease-in-out).
 
 ## Motion
@@ -310,7 +317,7 @@ Each token resolves from the pack's motion style. **Lively** (Night) overshoots 
 - **Don't** use amber, or any near-amber, for anything other than an agent that needs you.
 - **Don't** draw glow as a halo ring or outline; it is an offset soft shadow in the creature's colour.
 - **Don't** use pure white or neutral grey text; use Moon Ink and Mist Ink.
-- **Don't** separate panel content with borders, cards, wells or card grids; separate by space, kickers and tone. The theme gallery cards are the one allowed card grid, because they are live previews.
+- **Don't** separate panel content with borders, cards, wells or card grids; separate by space, kickers and tone. The message bubbles are the one filled shape in the feed, because the side and the fill are what say who is speaking. The theme gallery cards are the one allowed card grid, because they are live previews.
 - **Don't** add an eyebrow that only restates its headline; the waiver covers data-bearing kickers only.
 - **Don't** uppercase a duration or unit inside a kicker.
 - **Don't** colour a status within 25 degrees of amber, in any pack or Customize pick.

@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// One tool call on one quiet line, so the calls between two messages never outweigh the messages.
 struct ActivityRowView: View {
     let event: SessionEvent
     /// Where the row sits on Neo Mirai's spine; nil in every other pack.
@@ -9,8 +10,9 @@ struct ActivityRowView: View {
 
     var body: some View {
         rowContent(isNeoMirai: neoRail != nil)
-            .padding(.vertical, 4 * panelScale)
+            .padding(.vertical, 2 * panelScale)
             .accessibilityElement(children: .combine)
+            .accessibilityValue(toolStatusAccessibilityValue)
             .neoRailRow(
                 position: neoRail,
                 isFinished: event.status != .running,
@@ -20,22 +22,21 @@ struct ActivityRowView: View {
     }
 
     private func rowContent(isNeoMirai: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2 * panelScale) {
-            HStack(spacing: isNeoMirai ? NeoRail.spacing : 8 * panelScale) {
-                bullet(isNeoMirai: isNeoMirai)
+        HStack(spacing: isNeoMirai ? NeoRail.spacing : 8 * panelScale) {
+            bullet(isNeoMirai: isNeoMirai)
+            if event.description == nil || !SessionEvent.selfDescribingTools.contains(event.tool ?? "") {
                 toolName
-                if event.status == .error {
-                    statusLabel
-                }
+                    .layoutPriority(1)
             }
-
+            if event.status == .error {
+                statusLabel
+                    .layoutPriority(1)
+            }
             if let description = event.description {
                 Text(SetupState.abbreviatingHomeInText(description))
-                    .panelMachineText()
-                    .foregroundColor(TerminalColors.dimmedText)
+                    .panelMachineText(ink: TerminalColors.dimmedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .padding(.leading, isNeoMirai ? NeoRail.gutterWidth + NeoRail.spacing : (5 + 8) * panelScale)
             }
         }
     }
@@ -66,9 +67,10 @@ struct ActivityRowView: View {
 
     private var toolName: some View {
         Text(event.tool ?? event.type)
-            .panelFont(size: 13, weight: .semibold)
+            .panelFont(size: 12, weight: .medium)
             .foregroundColor(TerminalColors.secondaryText)
-            .accessibilityValue(toolStatusAccessibilityValue)
+            .lineLimit(1)
+            .truncationMode(.middle)
     }
 
     private var toolStatusAccessibilityValue: String {
@@ -86,7 +88,44 @@ struct ActivityRowView: View {
     }
 }
 
-/// An answer sent from the question card, kept on record as one line in the feed.
+/// The older calls of a long run of tools, folded to one line that opens to show them.
+struct EarlierToolsRowView: View {
+    let events: [SessionEvent]
+    @Environment(\.panelScale) private var panelScale
+    @State private var isExpanded = false
+
+    var body: some View {
+        let failed = events.filter { $0.status == .error }.count
+        VStack(alignment: .leading, spacing: 0) {
+            Button { isExpanded.toggle() } label: {
+                HStack(spacing: 8 * panelScale) {
+                    Image(systemName: "chevron.right")
+                        .panelIcon(size: 8, weight: .semibold)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: 5)
+                        .accessibilityHidden(true)
+                    Text("\(events.count) earlier tool calls")
+                    if failed > 0 {
+                        Text("\(failed) failed").foregroundColor(TerminalColors.red)
+                    }
+                }
+                .panelFont(size: 12)
+                .foregroundColor(TerminalColors.dimmedText)
+                .frame(minHeight: 24 * panelScale)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+
+            if isExpanded {
+                ForEach(events) { ActivityRowView(event: $0, neoRail: nil) }
+            }
+        }
+    }
+}
+
+/// An answer sent from the question card, kept in the feed on the user's side.
 struct AnswerRowView: View {
     let answer: SessionAnswer
     let neoRail: NeoRailPosition?
@@ -95,20 +134,20 @@ struct AnswerRowView: View {
 
     var body: some View {
         let isNeoMirai = neoRail != nil
-        HStack(spacing: isNeoMirai ? NeoRail.spacing : 8 * panelScale) {
+        HStack(spacing: NeoRail.spacing) {
             if isNeoMirai {
                 marker
                     .frame(width: NeoRail.gutterWidth)
                     .trackNeoRailMarkerCenter($markerCenterY)
-            } else {
-                marker
-                    .frame(width: 5)
             }
+            Spacer(minLength: 40)
             Text(answer.text)
                 .panelFont(size: 12, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
-                .lineLimit(1)
-                .truncationMode(.middle)
+                .foregroundColor(TerminalColors.primaryText)
+                .lineLimit(3)
+                .padding(.horizontal, 10 * panelScale)
+                .padding(.vertical, 5 * panelScale)
+                .background(NightPalette.well, in: RoundedRectangle(cornerRadius: themedRadius(12 * panelScale), style: .continuous))
         }
         .padding(.vertical, 4 * panelScale)
         .accessibilityElement(children: .combine)

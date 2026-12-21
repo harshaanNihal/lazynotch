@@ -2,7 +2,7 @@
 //  AssistantTextRowView.swift
 //  lazynotch
 //
-//  Displays assistant text messages as bullet-pointed items in the activity panel.
+//  The agent's side of the conversation: plain text on the left, cut to a few lines until it is opened.
 //
 
 import SwiftUI
@@ -17,11 +17,15 @@ struct AssistantTextRowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
     @State private var markerCenterY: CGFloat = 12.5
-    private static let maxDisplayLength = 120
+    @State private var fullHeight: CGFloat = 0
+    /// About eight lines of body text.
+    private static let collapsedHeight: CGFloat = 130
+    /// More than fits the collapsed height at any width, so a very long reply isn't laid out whole while closed.
+    private static let collapsedLength = 1200
 
     var body: some View {
         rowContent(isNeoMirai: neoRail != nil)
-            .padding(.vertical, 4 * panelScale)
+            .padding(.vertical, 6 * panelScale)
             .contentShape(Rectangle())
             .onTapGesture(perform: toggleExpansion)
             // A Button would take the clicks that select text; focus plus Space or Return keeps the row reachable from the keyboard.
@@ -62,12 +66,6 @@ struct AssistantTextRowView: View {
                     .frame(width: NeoRail.gutterWidth)
                     .trackNeoRailMarkerCenter($markerCenterY)
                     .padding(.top, 6 * panelScale)
-            } else {
-                Circle()
-                    .fill(NightPalette.slate)
-                    .frame(width: 5 * panelScale, height: 5 * panelScale)
-                    .padding(.top, 6 * panelScale)
-                    .accessibilityHidden(true)
             }
 
             // Swap instantly: both views start with the same text, so the default crossfade shows it doubled.
@@ -76,7 +74,7 @@ struct AssistantTextRowView: View {
                     .textSelection(.enabled)
                     .transition(.identity)
             } else {
-                inlineMarkdownText
+                collapsedText
                     .transition(.identity)
             }
 
@@ -91,37 +89,29 @@ struct AssistantTextRowView: View {
         }
     }
 
-    private var inlineMarkdownText: some View {
-        Text(FileChipText.inlineAttributed(truncatedText))
-            .panelFont(size: 13)
-            .lineSpacing(2)
-            .foregroundColor(TerminalColors.primaryText)
-            .lineLimit(2)
-            .multilineTextAlignment(.leading)
+    private var collapsedText: some View {
+        MarkdownText(String(cleanedText.prefix(Self.collapsedLength)))
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+            .frame(maxHeight: collapsedHeight, alignment: .top)
+            .clipped()
+            .mask {
+                LinearGradient(
+                    stops: [.init(color: .black, location: 0.7), .init(color: isTruncatable ? .clear : .black, location: 1)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+    }
+
+    private var collapsedHeight: CGFloat {
+        Self.collapsedHeight * PanelTypography.fontScale(panelScale: panelScale)
     }
 
     private var isTruncatable: Bool {
-        cleanedText.count > Self.maxDisplayLength || cleanedText.contains("\n")
+        isExpanded || fullHeight > collapsedHeight + 1 || cleanedText.count > Self.collapsedLength
     }
 
     private var cleanedText: String {
         message.text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var truncatedText: String {
-        var text = cleanedText
-
-        // Truncate at first newline if present
-        if let newlineIndex = text.firstIndex(of: "\n") {
-            text = String(text[..<newlineIndex])
-        }
-
-        // Truncate at max length if still too long
-        if text.count > Self.maxDisplayLength {
-            let index = text.index(text.startIndex, offsetBy: Self.maxDisplayLength)
-            text = String(text[..<index]) + "…"
-        }
-
-        return text
     }
 }

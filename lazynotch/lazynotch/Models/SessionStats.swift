@@ -42,6 +42,9 @@ extension SessionEvent {
         [input?["description"], input?["title"]].lazy.compactMap { $0 as? String }.first { !$0.isEmpty }
     }
 
+    /// Tools whose description already says what they do ("Reading …"), so a row that shows it needs no name beside it.
+    static let selfDescribingTools: Set<String> = ["Read", "Write", "Edit", "Grep", "Glob"]
+
     static func deriveDescription(tool: String?, toolInput: [String: Any]?) -> String? {
         guard let tool, let input = toolInput else { return nil }
 

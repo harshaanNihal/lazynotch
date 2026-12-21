@@ -2,6 +2,7 @@ import AppKit
 import ImageIO
 import SwiftUI
 
+/// The user's own message: a filled bubble on the right, so it never reads as something the agent said.
 struct UserPromptBubbleView: View {
     let text: String?
     let hasOtherAttachments: Bool
@@ -18,9 +19,12 @@ struct UserPromptBubbleView: View {
     @State private var previewedImage: UserPromptImageAttachment?
     @State private var previewAnchor: CGPoint = .zero
 
-    private static let collapsedLineLimit = 3
+    private static let collapsedLineLimit = 5
     private static let fontSize: CGFloat = 13
     private static let horizontalPadding: CGFloat = 12
+    /// What the bubble always leaves free on its left, so a long one still sits on the user's side.
+    private static let leadingRoom: CGFloat = 40
+    private static let chevronRoom: CGFloat = 16
     private static let previewPadding: CGFloat = 8
 
     var body: some View {
@@ -28,6 +32,8 @@ struct UserPromptBubbleView: View {
         let displayedPrompt = prompt.map { isExpanded ? $0 : collapsedPrompt($0) }
         let isTruncated = prompt.map { collapsedPrompt($0) != $0 } ?? false
         let renderedPrompt = displayedPrompt.map(promptText)
+        let showsChevron = isExpanded || isTruncated
+        let ink = ThemeStore.shared.resolved.palette.promptBubbleInk
 
         return VStack(alignment: .leading, spacing: renderedPrompt == nil ? 0 : 10 * panelScale) {
             imagePreviews
@@ -78,23 +84,27 @@ struct UserPromptBubbleView: View {
             }
         }
         .panelFont(size: Self.fontSize)
-        .foregroundColor(TerminalColors.secondaryText)
-        .tint(TerminalColors.bubbleLink)
-        .padding(.leading, Self.horizontalPadding)
-        .padding(.vertical, 2)
-        .overlay(alignment: .leading) {
-            Rectangle().fill(NightPalette.slateDeep).frame(width: 2).accessibilityHidden(true)
-        }
-        // Sits in the 12pt the collapse width leaves free on the right.
+        .foregroundColor(ink)
+        .tint(ink)
+        .padding(.horizontal, Self.horizontalPadding)
+        .padding(.trailing, showsChevron ? Self.chevronRoom : 0)
+        .padding(.vertical, 7 * panelScale)
+        // Sits in the room the collapse width leaves free on the right.
         .overlay(alignment: .topTrailing) {
-            if isExpanded || isTruncated {
+            if showsChevron {
                 Image(systemName: "chevron.right")
-                    .panelIcon(size: 12, weight: .semibold)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelIcon(size: 11, weight: .semibold)
+                    .foregroundColor(ink)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .padding(.top, 9 * panelScale)
+                    .padding(.trailing, 9)
                     .accessibilityHidden(true)
             }
         }
+        .background(
+            ThemeStore.shared.resolved.palette.promptBubbleFill,
+            in: RoundedRectangle(cornerRadius: themedRadius(12 * panelScale), style: .continuous)
+        )
         // lineLimit isn't animatable: the text jumps to full height while the frame animates,
         // so clip to the animating frame to keep the overflow from painting outside the row.
         .clipped()
@@ -108,7 +118,8 @@ struct UserPromptBubbleView: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
         .accessibilityAction(named: isExpanded ? String(localized: "Collapse") : String(localized: "Expand"), toggleExpansion)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, Self.leadingRoom)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
@@ -145,8 +156,8 @@ struct UserPromptBubbleView: View {
     private func promptText(_ attributed: AttributedString) -> Text {
         FileChipText.render(
             attributed: attributed,
-            surface: .panel,
-            baseColor: TerminalColors.secondaryText,
+            surface: .bubble,
+            baseColor: ThemeStore.shared.resolved.palette.promptBubbleInk,
             fontSize: Self.fontSize,
             fontScale: fontScale,
             hoveredLink: hoveredLink
@@ -176,7 +187,7 @@ struct UserPromptBubbleView: View {
     }
 
     private func collapsedPrompt(_ attributed: AttributedString) -> AttributedString {
-        let textWidth = availableWidth - 2 * Self.horizontalPadding
+        let textWidth = availableWidth - Self.leadingRoom - 2 * Self.horizontalPadding - Self.chevronRoom
         let typography = ThemeStore.shared.resolved.typography
         let key = PromptBubbleCache.CollapsedKey(prompt: attributed, width: textWidth, fontScale: fontScale, typography: typography)
         return cache.collapsedPrompt(for: key) {
