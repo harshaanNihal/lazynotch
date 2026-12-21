@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>What Notchfly reads and sends · Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html" aria-current="page">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>What Notchfly reads and sends</h1>
+    <p class="lede">Every read and every network destination, when it happens and where the data goes.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Every read and every network destination, with when it happens</dd></div>
+      <div><dt>Where it lives</dt><dd>Settings &rsaquo; What Notchfly touches</dd></div>
+      <div><dt>Defaults</dt><dd>Only your <code>gh</code> CLI is asked, for Git branch and pull request. No update check.</dd></div>
+      <div><dt>Needs</dt><dd>Nothing. Keychain, Calendar, Automation and folder access are asked for only when you switch a feature on.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#summary">The short version</a></li>
+        <li><a href="#reads">What Notchfly reads</a></li>
+        <li><a href="#network">What goes over the network</a></li>
+        <li><a href="#writes">What it writes and runs</a></li>
+        <li><a href="#ledger">The What Notchfly touches screen</a></li>
+        <li><a href="#control">Turn things off or remove them</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="summary">The short version</h2>
+    <p>Most of what Notchfly shows is read on this Mac and stays here. Agent hook events go to a local socket only. A new install, with no setting changed, only asks your <code>gh</code> CLI about the branch of any session in a Git repository. Everything else on the network is opt-in or comes from an extension you switch on.</p>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Notchfly has no update check. Every host it can contact is listed on this page and on the <strong>What Notchfly touches</strong> screen.</p></div>
+
+    <h2 id="reads">What Notchfly reads</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>What</th><th>When</th><th>Where it stays</th></tr></thead>
+  <tbody>
+    <tr><td>Agent hook events</td><td>After you click <strong>Connect</strong> in Setup, or switch a provider on</td><td>The local socket only.</td></tr>
+    <tr><td>Running agent processes, names and folders</td><td><strong>Show agents without hooks</strong> is on (default)</td><td>Stays on this Mac. It runs <code>ps</code> inside hooks to find the terminal.</td></tr>
+    <tr><td>Agent session files</td><td><strong>Agent activity</strong> is on (default off)</td><td>Stays on this Mac. Read for the last prompt and reply of agents without hooks.</td></tr>
+    <tr><td>Calendar and Reminders</td><td><a href="extensions/day.html">Day</a> is on (default off)</td><td>Stays on this Mac. macOS asks for access from the buttons on the Day page.</td></tr>
+    <tr><td>The playing track</td><td><a href="extensions/music.html">Music</a> is on (default off)</td><td>Stays on this Mac. macOS asks for Automation permission the first time Notchfly queries a running Music or Spotify app.</td></tr>
+    <tr><td>Screenshot folder (names and thumbnails)</td><td><a href="extensions/screens.html">Screens</a> is on (default off)</td><td>Stays on this Mac, in memory. macOS asks for folder access if the folder is in Desktop, Documents or Downloads.</td></tr>
+    <tr><td>Clipboard text</td><td><a href="extensions/rewrite.html">Rewrite</a> is on (default off)</td><td>Read into memory on this Mac. It skips password managers.</td></tr>
+    <tr><td>Your terminal tabs</td><td><strong>Terminal tabs</strong> is on (default)</td><td>AppleScript asks iTerm2 and Terminal for the exact tab. It never reads or types into your terminal. macOS asks for Automation permission once.</td></tr>
+    <tr><td>Listening localhost ports</td><td><a href="extensions/local-services.html">Local services</a> is on and the watch list is empty</td><td>Runs <code>lsof</code> to suggest services. Stays on this Mac.</td></tr>
+    <tr><td>Claude Code login from the Keychain</td><td><strong>Claude live quota</strong> is on (default off)</td><td>Sent to Anthropic, see below.</td></tr>
+    <tr><td>Codex login from <code>~/.codex/auth.json</code></td><td><strong>Codex live quota</strong> is on (default off on a new install)</td><td>Sent to ChatGPT, see below.</td></tr>
+  </tbody>
+</table></div>
+    <p>With <a href="extensions/agent-tools.html">Agent tools</a> on, any program that runs as your user can read today's agenda and add reminders through those tools.</p>
+
+    <h2 id="network">What goes over the network</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Where</th><th>When</th><th>What is sent</th></tr></thead>
+  <tbody>
+    <tr><td><code>models.dev</code></td><td>Spend is on (default off): when it starts, and again when a session uses a model with no known price</td><td>A GET of one fixed address for the model price list.</td></tr>
+    <tr><td>GitHub, through your <code>gh</code> CLI</td><td><strong>Show Git branch &amp; PR</strong> is on (default)</td><td>Pull request lookups.</td></tr>
+    <tr><td><code>lrclib.net</code></td><td><strong>Show lyrics</strong> is on (default off, in <strong>Settings &rsaquo; Extensions &rsaquo; Music</strong>)</td><td>The song title, artist and album, plus the track length when known. Sent once per song, only for Music and Spotify tracks that have a title and an artist. Browser tracks are never sent.</td></tr>
+    <tr><td>The image address Spotify reports</td><td>Spotify plays and Notchfly asks Spotify directly</td><td>Album artwork is downloaded from that address.</td></tr>
+    <tr><td><code>api.anthropic.com</code>, usage and Messages</td><td><strong>Claude live quota</strong> is on (default off)</td><td>Your Claude Code login asks the usage endpoint. A fallback sends a one-token request to the Messages API.</td></tr>
+    <tr><td><code>api.anthropic.com</code>, profile</td><td><strong>Show Claude account</strong> is on (default off)</td><td>Once per login, to show who is signed in.</td></tr>
+    <tr><td><code>chatgpt.com</code></td><td><strong>Codex live quota</strong> is on (default off on a new install, on after an upgrade that already had preferences)</td><td>Your Codex login asks the ChatGPT usage endpoint.</td></tr>
+    <tr><td><code>api.devin.ai</code></td><td>You connect <strong>Devin Cloud</strong> with an API key (default off)</td><td>The key, and your Devin Cloud sessions' titles, pull requests, messages and spend.</td></tr>
+    <tr><td>Anthropic, through your <code>claude</code> CLI</td><td>You run a rewrite</td><td>The text you rewrite.</td></tr>
+    <tr><td>The URLs you add</td><td>You add them under Local services</td><td>Each URL is checked. Only http and https URLs are kept.</td></tr>
+  </tbody>
+</table></div>
+    <div class="callout warning"><span class="callout-title">Warning</span><p>The live quota switches use your subscription logins. Anthropic restricts third-party use of subscription logins, so use <strong>Claude live quota</strong> at your own risk. Cost and token totals from local logs work without it.</p></div>
+    <details class="more">
+      <summary>Details: timings and retries</summary>
+      <ul>
+        <li>Rewrite reads the clipboard every second.</li>
+        <li>Devin Cloud is asked every 10 to 60 seconds.</li>
+        <li>Local services checks each URL every 30 seconds.</li>
+        <li>Lyrics: a &ldquo;no lyrics&rdquo; answer is remembered, and a failed request is retried the next time the track shows.</li>
+      </ul>
+    </details>
+    <p>Screens sends nothing over the network. Sending a screenshot to an agent types its file path into a terminal. Notchfly does not upload the image.</p>
+
+    <h2 id="writes">What it writes and runs</h2>
+    <p>Folders it writes in your home folder, and commands it may run.</p>
+    <ul>
+      <li><code>~/Library/Application Support/Notchi/</code>: notes, the approvals log, the socket, Rewrite chips and your custom sounds.</li>
+      <li><code>~/Library/Application Support/NotchDeck/</code>: per-provider cost ledgers.</li>
+      <li><code>~/Library/Caches/CostUsage/</code>: the cost cache and price snapshots.</li>
+      <li><code>~/.notchdeck/</code>: the Antigravity relay and token log, only if you connect Antigravity.</li>
+      <li><code>~/Library/Caches/Notchfly/</code>: a link to the bundled media helper, while Music is on.</li>
+    </ul>
+    <p>Notchi and NotchDeck are Notchfly's older names, and the folders keep them. Hooks are added to your agents' config files only after you connect them. Notchfly can also run Herdr commands, when Herdr is available, to find and control panes.</p>
+
+    <h2 id="ledger">The What Notchfly touches screen</h2>
+    <p>Open <strong>Settings &rsaquo; What Notchfly touches</strong>. It lists, in order:</p>
+    <ul>
+      <li><strong>Adds hooks to</strong>: the config files that hold Notchfly hooks, or <strong>None</strong>.</li>
+      <li><strong>Reads</strong>: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots and Calendar appear only while Rewrite, Screens or Day is on.</li>
+      <li><strong>Runs</strong>: the commands Notchfly runs, including how many URLs Local services checks.</li>
+      <li><strong>Writes and network</strong>: the folders above and every host Notchfly sends data to. Beside each host, a receipt shows when it last reached that host since launch, so you can see that a host you never use was never contacted.</li>
+    </ul>
+
+    <h2 id="control">Turn things off or remove them</h2>
+    <p>Switch the opt-ins off on the same screen, or switch an extension off in <strong>Settings &rsaquo; Extensions</strong>, which stops what it runs. <strong>Remove all hooks</strong> takes Notchfly's hooks out of your agents' config files. <strong>Uninstall Notchfly&hellip;</strong> removes the hooks, Notchfly's Keychain entries, its folders, caches and preferences, and turns both live quota switches off. See <a href="install.html#uninstall">Install and first run</a> for what it does to a shared bundle ID.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="settings.html" rel="prev"><span>Previous</span>Settings reference</a><a class="next" href="troubleshooting.html" rel="next"><span>Next</span>Troubleshooting</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

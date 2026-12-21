@@ -1,5 +1,7 @@
 # Adding a theme
 
+The step-by-step guide with the full checklist is [Build a theme](../../../../site/docs/develop/theme.html). This file is the short reference.
+
 Start with the scaffolder (one file in `Extensions/Themes/` plus one line in the registry; no Xcode project edit because the folders are synchronised):
 
 ```bash
@@ -71,7 +73,7 @@ extension ThemePack {
             inkDimText: hex(110, 172, 137),     // small text, 4.5:1 on ground and well
             slateDeep: hex(31, 58, 44),         // #1F3A2C
             alive: hex(61, 245, 160),           // #3DF5A0
-            fault: hex(255, 107, 107)           // #FF6B6B, red, 25 degrees or more from amber
+            fault: hex(255, 107, 107)           // #FF6B6B, red, within 25 degrees of pure red
         )
         // A light pack calls ThemePalette.light(..., band: <its dark twin's palette, or ThemePack.night.palette>)
         // and sets colorScheme: .light.

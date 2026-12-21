@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Install and first run · Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html" aria-current="page">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Install and first run</h1>
+    <p class="lede">Build Notchfly from source, connect your agents, and choose which extensions to switch on.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>A source build. There is no signed release and no auto-update.</dd></div>
+      <div><dt>Needs</dt><dd>macOS 15 or later, Xcode, git, and one of Claude Code, Codex or Devin</dd></div>
+      <div><dt>Defaults</dt><dd>No hooks installed and every extension off until you finish Setup</dd></div>
+      <div><dt>Settings</dt><dd>Settings &rsaquo; Providers to reconnect, Settings &rsaquo; Extensions to add features</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#requirements">Requirements</a></li>
+        <li><a href="#build">Build and install</a></li>
+        <li><a href="#signing">Signing and permissions</a></li>
+        <li><a href="#first-run">First run</a></li>
+        <li><a href="#presets">Minimal and Everything presets</a></li>
+        <li><a href="#extend">Add features later</a></li>
+        <li><a href="#update">Update</a></li>
+        <li><a href="#uninstall">Uninstall</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="quick-start">Quick start</h2>
+    <ol class="steps">
+      <li><strong>Build and install.</strong> Run <code>scripts/build-local.sh --install</code> (<a href="#build">details</a>).</li>
+      <li><strong>Open.</strong> Setup opens by itself about two seconds after launch.</li>
+      <li><strong>Pick agents and a preset.</strong> Leave the agent switches on, then choose <strong>Minimal</strong> or <strong>Everything</strong> (<a href="#presets">presets</a>).</li>
+      <li><strong>Connect.</strong> Click <strong>Connect</strong>, then send a prompt in an agent. A creature appears in the notch.</li>
+    </ol>
+
+    <h2 id="requirements">Requirements</h2>
+    <ul>
+      <li>macOS 15 or later.</li>
+      <li>Xcode and git. The project was created with Xcode 26.0. The build script reads the commit count from git, so a ZIP download does not build.</li>
+      <li>At least one of Claude Code, Codex or Devin.</li>
+      <li>Optional: Herdr or tmux, only for <a href="extensions/dispatch.html">Dispatch</a>.</li>
+    </ul>
+    <p>A notch is not required. On a screen without one, Notchfly draws a notch-shaped band, or a pill if you choose <strong>Pill</strong> under <strong>On screens without a notch</strong> in <strong>Settings &rsaquo; Appearance</strong>.</p>
+
+    <h2 id="build">Build and install</h2>
+    <div class="callout warning"><span class="callout-title">Warning: upstream Notchi</span><p>The install step deletes <code>/Applications/Notchi.app</code> and <code>/Applications/NotchDeck.app</code>. Notchfly uses the same bundle ID (<code>com.ruban.notchi</code>) and Application Support folder as upstream Notchi, so you cannot keep the two side by side, and uninstalling Notchfly also removes upstream Notchi's settings.</p></div>
+    <div class="code-label">Terminal</div>
+<pre tabindex="0"><code>git clone &lt;repository-url&gt;
+cd notchfly
+scripts/build-local.sh --install</code></pre>
+    <p>With <code>--install</code>, the script quits the running app, replaces <code>/Applications/Notchfly.app</code>, deletes the two old app names above, and launches the new app. Without it, the script only builds a Release app into <code>build/Build/Products/Release/notchi.app</code>.</p>
+    <details class="more">
+      <summary>Details: logs, environment and build number</summary>
+      <p>The log goes to <code>build.log</code>. If the build fails, the script prints up to 20 <code>error:</code> lines. With <code>--install</code>, the script waits until the running app exits before replacing it.</p>
+      <p>If the <code>CLAUDE_CONFIG_DIR</code> environment variable is set, the script passes it to the launched app. Otherwise the app finds your Claude folder itself. The build number is the git commit count.</p>
+    </details>
+
+    <h2 id="signing">Signing and permissions</h2>
+    <p>The script signs with a self-signed certificate named <strong>Notchfly Local Dev</strong> when your login keychain has one. It also accepts the older name <strong>NotchDeck Local Dev</strong>. A stable identity lets macOS recognise each rebuild as the same app, so the Calendar, Reminders and Keychain permissions you granted survive a rebuild.</p>
+    <p>Without one of those certificates, the script signs ad hoc. macOS then asks again for Calendar, Reminders and Keychain access after each rebuild. The hardened runtime is off in both cases.</p>
+    <div class="callout note"><span class="callout-title">Note</span><p>Notchfly has no Dock icon. Click the notch to open the panel, or open Notchfly again from Spotlight or Finder. You can also turn on <strong>Show in the menu bar</strong> in <strong>Settings &rsaquo; General</strong>.</p></div>
+
+    <h2 id="first-run">First run</h2>
+    <p>Setup opens by itself about two seconds after launch on a new install. It does not take keyboard focus. Notchfly installs no hooks until you finish Setup. On an existing install, Setup is marked complete and does not show.</p>
+    <figure>
+      <img src="img/setup.png" width="800" height="880" alt="The first-run Setup panel with a list of detected agents, extension switches and a Connect button.">
+      <figcaption>First-run Setup. The list scrolls, and <strong>Connect</strong> stays pinned at the bottom. Each agent row has a switch, and <strong>Show changes</strong> previews the edit. Sample data.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>Read <strong>Connect your agents</strong>. Setup lists Claude Code, Codex and Devin when it finds them. Claude Code gets one row per Claude config folder, titled <strong>Claude Code &middot; &lt;account name&gt;</strong> for a non-default account.</li>
+      <li>Choose the agents to watch with each row's switch. On a first run the default Claude account, Codex and Devin start on. Click <strong>Show changes</strong> to preview the files and the JSON that Notchfly will write. A Claude profile marked <strong>Never touch</strong> shows only its title and path and cannot be selected.</li>
+      <li>Under <strong>Extensions</strong>, switch on what you want in the panel: <strong>Day</strong>, <strong>Music</strong>, <strong>Screens</strong>, <strong>Rewrite</strong>, and <strong>Dispatch</strong> (shown only when Herdr or tmux is installed). All start off. Or use a <a href="#presets">preset</a>.</li>
+      <li>Click <strong>Connect</strong>. Notchfly adds its hooks for the agents you chose, and only then. If Setup finds no supported agent, the button reads <strong>Continue</strong>, and you connect later in <strong>Settings &rsaquo; Providers</strong>.</li>
+      <li class="optional"><span class="tag">Codex only</span> Step <strong>Approve Codex hooks</strong> appears. In Codex run <code>/hooks</code> and approve the Notchfly hook under <strong>SessionStart</strong>, <strong>UserPromptSubmit</strong> and <strong>Stop</strong>, then send a message in a new Codex chat. Codex ignores the hooks until you do. The buttons <strong>Open in Terminal</strong>, <strong>Copy command</strong> and <strong>Check again</strong> help.</li>
+      <li>Under <strong>Check the connection</strong>, click <strong>Send a test</strong>. The button reads <strong>Testing&hellip;</strong> while it waits for up to five seconds. A pass shows that the provider's hook reached Notchfly, and leaves no card in Fleet. The test runs one hook, the first connected one that is not Codex. Codex cannot be tested from here, and its creature wakes on its first real event.</li>
+      <li>Click <strong>Done</strong>. While the test has not passed, the button reads <strong>Skip test</strong>. Start an agent session and send a prompt. A creature for that session appears in the notch.</li>
+    </ol>
+    <p>The second button is <strong>Skip for now</strong> on a first run. It turns every hook off, marks Setup complete, and Setup does not return by itself. To run it again, open <strong>Settings &rsaquo; Providers</strong> and click <strong>Run setup again</strong>. On a re-run each agent starts from what is connected now, and the second button reads <strong>Close</strong>.</p>
+
+    <h2 id="presets">Minimal and Everything presets</h2>
+    <p>Setup and the top of <strong>Settings &rsaquo; Extensions</strong> both show two actions. Pick one, then adjust single switches.</p>
+    <dl class="glance">
+      <div><dt>Minimal</dt><dd>Turns every extension off. You keep Fleet with the Night and Daylight themes.</dd></div>
+      <div><dt>Everything</dt><dd>Turns on every feature extension and every theme extension. <strong>Dispatch</strong> turns on only when Herdr or tmux is installed.</dd></div>
+    </dl>
+    <p>A preset only flips extension switches. It never changes an opt-in such as <strong>Show lyrics</strong> or <strong>Claude live quota</strong>. The hint under the buttons says that <strong>Everything</strong> may ask for Music and Desktop folder access, because turning on <strong>Music</strong> and <strong>Screens</strong> can lead macOS to ask. See <a href="privacy.html">What Notchfly reads and sends</a>.</p>
+
+    <h2 id="extend">Add features later</h2>
+    <p>Open <strong>Settings &rsaquo; Extensions</strong>. Each feature has one switch, and a <strong>&lt;Name&gt; settings</strong> link appears under it while it is on. Theme extensions are under the <strong>Themes</strong> heading. Switching an extension off stops everything it runs. See <a href="extensions/index.html">Extensions overview</a>.</p>
+    <p>A feature that was on before version 0.26 stays on after an upgrade. A new install starts with everything off.</p>
+
+    <h2 id="update">Update</h2>
+    <p>There is no update feed. Pull the repository, then run <code>scripts/build-local.sh --install</code> again. The Settings footer shows the installed version.</p>
+
+    <h2 id="uninstall">Uninstall</h2>
+    <p>Uninstall also removes upstream Notchi's settings if both were installed. See the <a href="#build">warning under Build and install</a>.</p>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; What Notchfly touches</strong> and scroll to the bottom.</li>
+      <li>Click <strong>Uninstall Notchfly&hellip;</strong>. A card lists what goes: Notchfly's hooks in your Claude, Codex and Devin configs (never your profiles or Claude Code logins), Notchfly's own Keychain entries, its Application Support folders, <code>~/Library/Caches/CostUsage/</code>, <code>~/.notchi/</code> and <code>~/.notchdeck/</code> if present, and the app preferences.</li>
+      <li>Click <strong>Uninstall everything</strong>, or <strong>Cancel</strong>. The result screen reads <strong>Notchfly data removed</strong>, or <strong>Uninstall finished with errors</strong> with the errors listed.</li>
+      <li>Click <strong>Quit</strong>, then drag Notchfly to the Trash. Uninstall does not delete the app itself.</li>
+    </ol>
+    <p>If you turned on <strong>Agent tools</strong>, run the remove command from the Agent tools settings in a terminal as well, because uninstall does not remove it. To remove only the hooks, use <strong>Remove all hooks</strong> on the same screen. Agents then stop reporting until you add the hooks again.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="index.html" rel="prev"><span>Previous</span>Overview</a><a class="next" href="notch.html" rel="next"><span>Next</span>The notch</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Extensions overview &middot; Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html" aria-current="page">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Extensions overview</h1>
+    <p class="lede">Extensions add features to Fleet. Each is off until you switch it on.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Optional features for Fleet, each with one switch.</dd></div>
+      <div><dt>Where it lives</dt><dd>Settings &rsaquo; Extensions</dd></div>
+      <div><dt>Defaults</dt><dd>Everything beyond the core (Fleet, Night, Daylight) is off on a new install.</dd></div>
+      <div><dt>Needs</dt><dd>Nothing until you use a feature. Dispatch needs Herdr or tmux.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#all-extensions">All feature extensions</a></li>
+        <li><a href="#what-an-extension-is">What an extension is</a></li>
+        <li><a href="#core-and-extensions">Core and extensions</a></li>
+        <li><a href="#turn-one-on-or-off">Turn one on or off</a></li>
+        <li><a href="#presets">Presets</a></li>
+        <li><a href="#when-its-off">When an extension is off</a></li>
+        <li><a href="#themes">Themes are extensions too</a></li>
+        <li><a href="#related">Related</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="all-extensions">All feature extensions</h2>
+    <p>Every feature starts off on a new install.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Extension</th><th>What it does</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td><a href="day.html">Day</a></td><td>Calendar, reminders, notes and a focus timer.</td><td>Off</td></tr>
+    <tr><td><a href="music.html">Music</a></td><td>Now playing in the panel and the closed notch.</td><td>Off</td></tr>
+    <tr><td><a href="screens.html">Screens</a></td><td>Your latest screenshots, one tap away.</td><td>Off</td></tr>
+    <tr><td><a href="rewrite.html">Rewrite</a></td><td>Rewrite what you copied, with a shortcut.</td><td>Off</td></tr>
+    <tr><td><a href="dispatch.html">Dispatch</a></td><td>Start an agent in Herdr or tmux from the panel. Needs Herdr or tmux.</td><td>Off</td></tr>
+    <tr><td><a href="spend.html">Spend</a></td><td>What your agents cost, by day and by model.</td><td>Off</td></tr>
+    <tr><td><a href="local-services.html">Local services</a></td><td>Lights for the dev servers you run.</td><td>Off</td></tr>
+    <tr><td><a href="agent-tools.html">Agent tools</a></td><td>Let agents add reminders and show you a note.</td><td>Off</td></tr>
+    <tr><td><a href="edge-glow.html">Edge glow</a></td><td>A soft glow at the screen edge when an agent needs you.</td><td>Off</td></tr>
+    <tr><td><a href="mascots.html">Mascots</a></td><td>Give each agent its own character.</td><td>Off</td></tr>
+  </tbody>
+</table></div>
+
+    <h2 id="what-an-extension-is">What an extension is</h2>
+    <p>An extension is one feature with one switch. It can add a tab to the panel, a setting, a light in the notch or a background watcher. Each has its own page in this section, and they follow the same outline: what it does, how to turn it on, what you see, how to use it, its settings, permissions, and what stops when it is off.</p>
+
+    <h2 id="core-and-extensions">Core and extensions</h2>
+    <p>The core is always there: Fleet, and the two themes Night and Daylight. Everything else is an extension. A new install starts with the core only, so every extension is off until you switch it on.</p>
+    <p>If you upgraded from a build before extensions existed, your features keep the state they had, and every theme extension is switched on once. An extension added in a later version starts off for everyone.</p>
+
+    <h2 id="turn-one-on-or-off">Turn one on or off</h2>
+    <figure>
+  <img src="../img/settings-extensions.png" alt="The Extensions screen in Settings, with Minimal and Everything actions above two lists, Features and Themes, each row with a switch.">
+  <figcaption>Settings &rsaquo; Extensions. Notice the two lists and the settings link under a switched-on feature. Sample data.</figcaption>
+</figure>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; Extensions</strong>.</li>
+      <li>Find the extension under <strong>Features</strong> or <strong>Themes</strong>. Each row has an icon, a name, a one-line hint and a switch.</li>
+      <li>Flip the switch. The change applies at once.</li>
+    </ol>
+    <p>While a feature is on and has its own settings, a quiet link such as <strong>Day settings</strong> shows under its row. Day, Music, Rewrite, Mascots, Edge glow and Agent tools have one, and Local services has its own settings screen. Screens, Dispatch and Spend have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.</p>
+    <p><strong>Dispatch</strong> needs Herdr or tmux. If neither is installed, its row is greyed out and the hint reads <strong>Needs Herdr or tmux</strong>.</p>
+    <p>First-run Setup offers <strong>Day</strong>, <strong>Music</strong>, <strong>Screens</strong> and <strong>Rewrite</strong>, and <strong>Dispatch</strong> when Herdr or tmux is installed, all off by default. It offers no theme switches. Everything else is reached from this screen later.</p>
+
+    <h2 id="presets">Presets</h2>
+    <p>Two actions at the top of <strong>Settings &rsaquo; Extensions</strong>, and in first-run Setup, set every switch at once.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Preset</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Minimal</td><td>Switches every feature and every theme extension off.</td></tr>
+    <tr><td>Everything</td><td>Switches every feature and every theme extension on, except Dispatch when neither Herdr nor tmux is installed. The hint says it also turns on 11 theme extensions, and that it may ask for Music and Desktop folder access.</td></tr>
+  </tbody>
+</table></div>
+    <p>A preset flips switches only. It never changes a setting inside an extension, such as <strong>Show lyrics</strong>.</p>
+
+    <h2 id="when-its-off">When an extension is off</h2>
+    <p>An extension that is off costs nothing. It starts no timers, watchers or helper processes, holds nothing in memory, makes no requests, and has not asked macOS for any permission. Turning it off stops what it was doing. Turning it back on starts it again.</p>
+    <p>Your settings and saved data for it are kept. Each extension page lists what stops, under <strong>When it&rsquo;s off</strong>.</p>
+    <p>Notchfly raises permission prompts only when you use the feature, not when you switch it on. Each page names the permission it needs.</p>
+
+    <h2 id="themes">Themes are extensions too</h2>
+    <p>Night and Daylight are core. The other 15 themes come as 11 theme extensions under <strong>Themes</strong>, and a dark and light pair is one switch, for example <strong>Velvet &amp; Linen</strong>. A theme extension that is off is missing from the gallery in <strong>Settings &rsaquo; Theme</strong>, which also has a <strong>More themes in Extensions</strong> link.</p>
+    <p>If you switch off the extension that owns the theme you are using, Notchfly saves your tweaks as saved themes and moves you to Night, or to Daylight if the theme was light. Switching an unrelated theme extension off leaves your theme alone. Switching it back on brings its saved themes back. <a href="../themes.html">Themes</a> covers the gallery and how to customise one.</p>
+
+    <h2 id="related">Related</h2>
+    <ul>
+      <li><a href="../themes.html">Themes</a></li>
+      <li><a href="../settings.html">Settings reference</a></li>
+      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+      <li><a href="../develop/extension.html">Build an extension</a></li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../troubleshooting.html" rel="prev"><span>Previous</span>Troubleshooting</a><a class="next" href="../extensions/day.html" rel="next"><span>Next</span>Day</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Dispatch &middot; Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html" aria-current="page">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Dispatch</h1>
+    <p class="lede">Dispatch starts a new Claude Code session on a task in Herdr or tmux straight from the panel.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Panel tab (or switch inside Rewrite) to launch Claude Code agents in a folder or worktree.</dd></div>
+      <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Dispatch</dd></div>
+      <div><dt>Defaults</dt><dd>Off; no settings screen</dd></div>
+      <div><dt>Needs</dt><dd>Herdr or tmux 3.0+ (active session), local <code>claude</code> CLI</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#what-it-does">What it does</a></li>
+        <li><a href="#turn-it-on">Turn it on</a></li>
+        <li><a href="#what-you-see">What you see</a></li>
+        <li><a href="#how-to-use-it">How to use it</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#permissions">Permissions and network</a></li>
+        <li><a href="#when-its-off">When it&rsquo;s off</a></li>
+        <li><a href="#related">Related</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="what-it-does">What it does</h2>
+    <p>Dispatch launches a new Claude Code agent in a Herdr tab or tmux window for any folder you pick, optionally creating a fresh git worktree first. It adds a <strong>Dispatch</strong> tab, or shares the <strong>Rewrite</strong> tab behind an <strong>Agent</strong> switch when Rewrite is on.</p>
+    <figure>
+      <img src="../img/dispatch.png" width="808" height="880" alt="The Dispatch tab with the headline Dispatch an agent, a prompt field prefixed with > agent, Folder and Profile chips, Start agent button, and the Use a new git worktree checkbox.">
+      <figcaption>The Dispatch tab when Rewrite is off. Sample data.</figcaption>
+    </figure>
+
+    <h2 id="turn-it-on">Turn it on</h2>
+    <p>Dispatch requires <strong>Herdr</strong> or <strong>tmux</strong> (3.0 or newer with an active session); otherwise the Extensions row is disabled and reads <strong>Needs Herdr or tmux</strong>.</p>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; Extensions</strong> and switch on <strong>Dispatch</strong>.</li>
+      <li>Open the panel. A <strong>Dispatch</strong> tab appears (or an <strong>Agent</strong> switch inside <strong>Rewrite</strong> if Rewrite is on).</li>
+    </ol>
+    <details class="more">
+      <summary>Details: install defaults and hint text</summary>
+      <p>Dispatch is off on a new install; upgrades from builds without extensions keep it on. First-run Setup offers it as <strong>Dispatch &middot; start agents</strong> when Herdr or tmux is installed, and its Extensions hint reads &ldquo;Start an agent in Herdr or tmux from the panel.&rdquo;</p>
+    </details>
+
+    <h2 id="what-you-see">What you see</h2>
+    <p>The headline reads <strong>Dispatch an agent</strong> (with a <strong>Text</strong> / <strong>Agent</strong> switch on the right when <a href="rewrite.html">Rewrite</a> is also on).</p>
+    <ul>
+      <li><strong>Task field.</strong> Prompt box prefixed with <code>&gt; agent</code>.</li>
+      <li><strong>Folder &amp; Profile chips.</strong> Pick your target folder and Claude account (<strong>Profile</strong> is hidden when no eligible profile exists).</li>
+      <li><strong>Use a new git worktree.</strong> Checkbox inside git repos that previews the new folder and branch name.</li>
+      <li><strong>Start agent &amp; progress.</strong> Launches the session and tracks <strong>Worktree</strong> (if ticked), <strong>Tab</strong>, <strong>Claude</strong>, and <strong>Task</strong>.</li>
+      <li><strong>Hatched creature.</strong> Appears asleep in slate on launch and wakes up on the new session&rsquo;s first hook event.</li>
+    </ul>
+
+    <h3>Failure messages</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Context</th><th>Messages</th></tr></thead>
+      <tbody>
+        <tr><td>Herdr</td><td>&ldquo;Herdr isn&rsquo;t installed.&rdquo;, &ldquo;Herdr couldn&rsquo;t open a tab there.&rdquo;, &ldquo;Claude didn&rsquo;t start in the new tab.&rdquo;, &ldquo;This Claude profile is excluded.&rdquo;, &ldquo;Claude started, but the task wasn&rsquo;t sent. It is still in the box.&rdquo;</td></tr>
+        <tr><td>tmux</td><td>&ldquo;tmux isn&rsquo;t installed.&rdquo;, &ldquo;tmux 3.0 or newer is required.&rdquo;, &ldquo;No running tmux session was found.&rdquo;, &ldquo;This Claude profile is excluded.&rdquo;, &ldquo;Enter a task to start an agent.&rdquo;, &ldquo;Claude CLI wasn&rsquo;t found.&rdquo;, &ldquo;tmux couldn&rsquo;t open a window there.&rdquo;</td></tr>
+        <tr><td>Worktree</td><td>&ldquo;Selected folder is not inside a git repository.&rdquo;, &ldquo;Could not derive a valid worktree name from the task.&rdquo;, &ldquo;Worktree folder already exists: &lt;name&gt;&rdquo;, &ldquo;Couldn&rsquo;t create git worktree: &lt;name&gt;&rdquo;. If launch fails after creating a worktree, &ldquo;The worktree was left at &lt;path&gt;.&rdquo; is appended.</td></tr>
+        <tr><td>Day Notes shortcut</td><td>&ldquo;Sending a line to an agent needs Dispatch on, with Herdr or tmux running.&rdquo;, &ldquo;Start an agent from Dispatch once to choose a folder.&rdquo;, &ldquo;An agent is already starting.&rdquo;</td></tr>
+      </tbody>
+    </table></div>
+    <details class="more">
+      <summary>Details: UI labels and progress indicators</summary>
+      <ul>
+        <li><strong>Task &amp; chips:</strong> Placeholder reads &ldquo;What should the new agent do?&rdquo;. Folder chip shows the folder name (or <code>parent/name</code> when two listed folders share a name), or <strong>Choose folder&hellip;</strong>.</li>
+        <li><strong>Start agent:</strong> Changes to <strong>Starting&hellip;</strong> while launching, or prompts beneath what is missing (&ldquo;Type what the agent should do&rdquo;, &ldquo;Choose a folder&rdquo;, &ldquo;Choose a profile&rdquo;, or &ldquo;Turn a Claude profile on in Settings to dispatch.&rdquo;).</li>
+        <li><strong>Worktree &amp; backend note:</strong> Outside git repos, the checkbox reads &ldquo;This folder isn&rsquo;t in a git repository.&rdquo;; inside one, ticking it shows <strong>New folder &lt;repo&gt;-&lt;slug&gt; &middot; branch notchdeck/&lt;slug&gt;</strong>. Before launch, the backend note reads &ldquo;Opens a Herdr tab in the folder and starts Claude with your task.&rdquo; or &ldquo;Opens a tmux window in the folder and starts Claude with your task.&rdquo;</li>
+        <li><strong>Progress &amp; launch:</strong> Step icons show pending rings, running lime dots, done checkmarks, or failed crosses. Success reads &ldquo;Started in a new Herdr tab. It joins the flock on its first event.&rdquo; or &ldquo;Started in a new tmux window. It joins the flock on its first event.&rdquo;</li>
+      </ul>
+    </details>
+
+    <h2 id="how-to-use-it">How to use it</h2>
+    <ul>
+      <li><strong>Pick a folder and profile.</strong> Choose from live Claude sessions (which sets both folder and profile), up to 8 recent folders, or <strong>Choose folder&hellip;</strong>, then pick any enabled Claude account not marked <strong>Never touch</strong>.</li>
+      <li><strong>Use a git worktree.</strong> Tick <strong>Use a new git worktree</strong> to create <code>&lt;parent&gt;/&lt;repo&gt;-&lt;slug&gt;</code> on branch <code>notchdeck/&lt;slug&gt;</code> before launching.</li>
+      <li><strong>Launch and follow.</strong> Click <strong>Start agent</strong> or press <kbd>Return</kbd>; once the hatched creature wakes, click it to jump to <a href="../fleet.html">Fleet</a>.</li>
+      <li><strong>Send from Day &rsaquo; Notes or Rewrite.</strong> Press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> in <a href="day.html">Day</a> <strong>Notes</strong> to dispatch the current line using Dispatch&rsquo;s folder and profile, or type <code>&gt; agent [task]</code> in <a href="rewrite.html">Rewrite</a>.</li>
+    </ul>
+
+    <h3>Keyboard shortcuts</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><span class="keys"><kbd>Ctrl</kbd>+<kbd>5</kbd></span></td><td>Switches to Dispatch (or Rewrite when both are on).</td></tr>
+        <tr><td><kbd>Return</kbd></td><td>Starts the agent when task, folder, and profile are set.</td></tr>
+        <tr><td><span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span></td><td>In <strong>Day &rsaquo; Notes</strong>, dispatches the current line as a task.</td></tr>
+      </tbody>
+    </table></div>
+
+    <details class="more">
+      <summary>Details: backend detection, worktree slugs, and creature matching</summary>
+      <ul>
+        <li><strong>Claude Code only:</strong> Dispatch launches Claude Code agents only (not Codex or Devin); non-default profiles run with <code>CLAUDE_CONFIG_DIR</code> set to that profile&rsquo;s directory.</li>
+        <li><strong>Backend selection:</strong> If <code>herdr</code> exists at <code>/opt/homebrew/bin/herdr</code>, <code>/usr/local/bin/herdr</code>, <code>~/.local/bin/herdr</code>, or <code>~/.cargo/bin/herdr</code>, Notchfly always uses Herdr. It uses tmux only when <code>herdr</code> is absent and a tmux 3.0+ server has running sessions.</li>
+        <li><strong>Worktree slugs &amp; failures:</strong> Slugs use lowercase letters, numbers, and hyphens up to 40 characters (falling back to <code>task-&lt;epoch&gt;</code>). If launch fails after creating a worktree, Notchfly leaves it in place.</li>
+        <li><strong>Day Notes &amp; creature pairing:</strong> When Day is on, Notes shows <code>&#8679;&#8984;&#8617; sends to an agent</code>, and dispatching a line leaves the draft in Dispatch untouched. Hatched creature matching pairs the first Claude session matching the target folder whose start time is within 1 second before clicking <strong>Start agent</strong> onward.</li>
+      </ul>
+    </details>
+
+    <h2 id="settings">Settings</h2>
+    <p>Dispatch has no settings screen; its switch lives in <strong>Settings &rsaquo; Extensions</strong>.</p>
+    <div class="table-wrap"><table class="settings">
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Dispatch</td><td>Off</td><td>Adds Dispatch to the panel and starts tmux session polling.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="permissions">Permissions and network</h2>
+    <p>Dispatch requests only standard macOS file-picker access when you browse with <strong>Choose folder&hellip;</strong>.</p>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Dispatch runs local <code>herdr</code>, <code>tmux</code>, <code>git</code>, and <code>claude</code> commands and makes no network requests of its own.</p></div>
+    <details class="more">
+      <summary>Details: polling intervals</summary>
+      <p>Turning Dispatch on starts tmux polling on a 30-second base interval with backoff up to 120 seconds, reset on hook events. Herdr polling runs whenever <code>herdr</code> is installed, even with Dispatch off.</p>
+    </details>
+
+    <h2 id="when-its-off">When it&rsquo;s off</h2>
+    <ul>
+      <li>Stops tmux polling (when started by Dispatch).</li>
+      <li>Removes the <strong>Dispatch</strong> tab, or removes the <strong>Agent</strong> switch from <strong>Rewrite</strong>.</li>
+      <li>Disables <code>&gt; agent</code> in Rewrite and <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> dispatch in <strong>Day &rsaquo; Notes</strong>.</li>
+      <li>Up to 8 recent dispatched folders stay saved in preferences.</li>
+    </ul>
+
+    <h2 id="related">Related</h2>
+    <ul>
+      <li><a href="rewrite.html">Rewrite</a>, which shares the tab when both are on</li>
+      <li><a href="day.html">Day</a>, for dispatching a line from Notes</li>
+      <li><a href="../fleet.html">Fleet and agents</a></li>
+      <li><a href="../settings.html">Settings reference</a></li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../extensions/rewrite.html" rel="prev"><span>Previous</span>Rewrite</a><a class="next" href="../extensions/spend.html" rel="next"><span>Next</span>Spend</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

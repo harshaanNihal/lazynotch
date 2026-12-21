@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Music &middot; Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html" aria-current="page">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Music</h1>
+    <p class="lede">Music shows what is playing on your Mac in the panel and beside the notch, and lets you control it.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Now playing in a Music tab, a Fleet strip and the closed notch, with controls and optional synced lyrics.</dd></div>
+      <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Music</dd></div>
+      <div><dt>Defaults</dt><dd>Off. Once on, notch art and bars are on, lyrics are off.</dd></div>
+      <div><dt>Needs</dt><dd>Automation permission for Music and Spotify. Network only for lyrics and Spotify artwork.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#what-it-does">What it does</a></li>
+        <li><a href="#turn-it-on">Turn it on</a></li>
+        <li><a href="#what-you-see">What you see</a></li>
+        <li><a href="#how-to-use-it">How to use it</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#permissions">Permissions and network</a></li>
+        <li><a href="#when-its-off">When it&rsquo;s off</a></li>
+        <li><a href="#related">Related</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="what-it-does">What it does</h2>
+    <p>Music shows what is playing on your Mac in a tab, in a one-line strip on Fleet and beside the closed notch, with controls to pause, skip and seek. A compact player opens under the notch, and synced lyrics are available if you opt in.</p>
+    <figure>
+  <img src="../img/music.png" alt="The Music tab with album art over a blurred copy of the cover, the title and artist, a scrubber with elapsed and remaining time, Previous, Pause and Next buttons, and two lines of lyrics.">
+  <figcaption>The Music tab with lyrics on. Notice the current lyric line with the next line dimmed below it. Sample data.</figcaption>
+</figure>
+
+    <h2 id="turn-it-on">Turn it on</h2>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; Extensions</strong>.</li>
+      <li>Under <strong>Features</strong>, switch on <strong>Music</strong>. Its hint reads &ldquo;Now playing in the panel and the closed notch.&rdquo;</li>
+      <li>Play something. A <strong>Music</strong> tab is next to <strong>Day</strong> or <strong>Fleet</strong>, and the closed notch grows while a track plays.</li>
+    </ol>
+    <p>First-run Setup also offers it as <strong>Music &middot; now playing</strong>. If you upgraded from a build that had no extensions, Music stays on unless you had turned it off. Turning Music on does not raise a permission prompt.</p>
+
+    <h2 id="what-you-see">What you see</h2>
+    <h3>Sources</h3>
+    <p>Music follows whatever plays anywhere on the Mac. It uses the first of two sources that reports a track:</p>
+    <ol>
+      <li>The system-wide media stream, which covers browsers and any app that reports what it plays.</li>
+      <li>AppleScript for the Music and Spotify apps. It starts only when the system stream is unavailable or has nothing playing, and it never launches Music or Spotify.</li>
+    </ol>
+    <p>Artwork comes from the stream, from Music, or from Spotify&rsquo;s artwork address over https. A track with no title is ignored.</p>
+    <details class="more">
+      <summary>Details: helper, polling and retry timings</summary>
+      <ul>
+        <li>The system stream runs through a helper bundled with Notchfly, which runs under <code>/usr/bin/perl</code>. It leaves a link under <code>~/Library/Caches/Notchfly</code>.</li>
+        <li>AppleScript polls once a second while a track plays, every 5 seconds while a player is open but paused, and every 8 seconds when neither is running.</li>
+        <li>If the helper keeps exiting, Notchfly retries after 2, 4, 8, 16 and 32 seconds, then skips it for 10 minutes while AppleScript covers Music and Spotify, and then tries again.</li>
+        <li>Music artwork comes from a temporary file written by AppleScript. Spotify artwork is 5 MB at most.</li>
+      </ul>
+    </details>
+
+    <h3>Switching source</h3>
+    <p>When more than one source is possible, the bottom of the Music page reads <strong>Playing in &lt;app&gt;</strong> with a text action. <strong>Switch to &lt;player&gt;</strong>, for example <strong>Switch to Spotify</strong>, shows while the system source is current and Music or Spotify is running. <strong>Switch to system audio</strong> shows when you chose a source by hand and system audio is available.</p>
+    <p>The chosen source is tried first. If it has nothing playing, the normal order applies. The choice is held in memory only, so it is forgotten when you quit.</p>
+
+    <h3>The Music page</h3>
+    <ul>
+      <li>Album art over a blurred copy of the cover, a kicker that reads <strong>Now Playing &middot; &lt;app&gt;</strong> or <strong>Paused &middot; &lt;app&gt;</strong>, the title in a large serif, and the artist.</li>
+      <li>A scrubber with elapsed time on the left and remaining time, such as <code>-2:30</code>, on the right. Unknown times show <code>--:--</code>, and times past an hour read like <code>1:02:03</code>.</li>
+      <li><strong>Prev</strong>, <strong>Play</strong> (or <strong>Pause</strong>) and <strong>Next</strong> text buttons.</li>
+      <li>With <strong>Show lyrics</strong> on and synced lyrics found, the current line (up to two lines) and the next line dimmed. In an instrumental gap, it shows a &#9834; instead.</li>
+    </ul>
+    <p>If nothing is playing, the page says <strong>Nothing playing</strong> and &ldquo;Start audio in Music, Spotify, or a browser to control it here.&rdquo; If macOS refused Automation, it says <strong>Music needs permission</strong>, &ldquo;Allow Notchfly to control Music and Spotify under Privacy &amp; Security &rsaquo; Automation, then play something.&rdquo; and an <strong>Open System Settings</strong> action.</p>
+
+    <h3>Fleet music strip</h3>
+    <p>On <strong>Fleet</strong>, one line sits above the session feed: small art, <strong>Title &middot; Artist</strong> (the title alone if there is no artist), and a play/pause action. A paused track reads dimmer. Click the line to open the Music tab, or the action to toggle playback.</p>
+    <p>The strip shows only on the Fleet overview, only with Music on, and only while a track is loaded. It is hidden on a selected creature&rsquo;s detail and when exactly one session is shown.</p>
+
+    <h3>Closed notch and compact player</h3>
+    <figure>
+  <img src="../img/island.png" alt="The compact music player under the closed notch, with album art, title, artist, a scrubber and Previous, Pause and Next buttons.">
+  <figcaption>The compact player under the notch. Notice the lyric line that stands in for the artist when Show lyrics is on. Sample data.</figcaption>
+</figure>
+    <p>With <strong>Show Now Playing in the notch</strong> on and a track playing, the closed notch grows: album art in the left ear, five animated bars in the right ear, and a thin progress line in the art&rsquo;s colour (never warm or amber). Paused music shows no ears, and with an unknown track length the progress line stays empty. VoiceOver reads &ldquo;Now playing: &lt;title&gt; by &lt;artist&gt;&rdquo;.</p>
+    <p>The closed notch shows one thing at a time, in this order: an agent that needs you, a done or failed readout, a Focus session, then music.</p>
+    <p>The compact player opens under the notch with art, title, artist (or the lyric line), animated bars, a scrubber with times, <strong>Prev</strong>, play or pause, <strong>Next</strong>, and an <strong>Open Music</strong> action that opens the full panel on the Music tab. It opens in two ways while music shows in the closed notch:</p>
+    <ul>
+      <li>Click the notch. This opens the compact player instead of the full panel.</li>
+      <li>With <strong>Expand on hover</strong> on in <strong>Settings &rsaquo; General</strong>, rest the pointer on the music band, ears included.</li>
+    </ul>
+    <p>A click on a hover-opened player keeps it open, and a second click on the notch closes it. Otherwise it closes when the pointer has been off it for a moment, when you press <kbd>Esc</kbd>, or when an agent starts needing you. Keyboard shortcuts and automatic opens never open it. Without music, a click or hover opens the full panel.</p>
+    <p>A click-opened player takes the keyboard under the default <strong>Keyboard focus when the panel opens</strong> setting, <strong>When I open it</strong>. A hover-opened one takes it only with <strong>Always</strong>.</p>
+    <details class="more">
+      <summary>Details: sizes and delays</summary>
+      <ul>
+        <li>Music page art is 96 pt. The Fleet strip art is 18 pt, the ear art 16 pt and the compact player art 48 pt.</li>
+        <li>The compact player is 360 pt wide and as tall as the notch plus 96 pt.</li>
+        <li>Hover opens after the pointer rests for 300 ms. The player closes after the pointer has been off it for 1 second.</li>
+      </ul>
+    </details>
+
+    <h2 id="how-to-use-it">How to use it</h2>
+    <ul>
+      <li>Click <strong>Prev</strong>, <strong>Play</strong> or <strong>Pause</strong>, or <strong>Next</strong> on the Music page or in the compact player. The command goes to whichever source is supplying the track.</li>
+      <li>Drag or click the scrubber to seek. Seeking is off when the track length is unknown.</li>
+    </ul>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Space</kbd></td><td>Plays or pauses on the Music page, and while the compact player has keyboard focus. Needs no modifier key.</td></tr>
+    <tr><td><kbd>Left</kbd> / <kbd>Right</kbd></td><td>Seek back or forward 10 seconds, with the Music page scrubber focused (press <kbd>Tab</kbd> to reach it). VoiceOver increment and decrement also seek 10 seconds. The compact player&rsquo;s scrubber has no arrow-key seeking.</td></tr>
+    <tr><td><kbd>Up</kbd> / <kbd>Down</kbd></td><td>Move the Fleet selection, not the music.</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Closes the compact player.</td></tr>
+  </tbody>
+</table></div>
+    <h3>Show lyrics</h3>
+    <p><strong>Show lyrics</strong> is off by default. Turn it on in <strong>Music settings</strong>. Notchfly then looks up synced lyrics at lrclib.net for tracks from Music and Spotify that have a title and an artist. Browser tracks are never sent.</p>
+    <ul>
+      <li>On the Music page, you see the current line and the next line dimmed.</li>
+      <li>In the compact player, the current line replaces the artist, and the artist comes back in gaps.</li>
+      <li>Instrumental gaps show a &#9834;.</li>
+      <li>Lyrics do not appear in the closed-notch ears or in the Fleet strip.</li>
+    </ul>
+    <p>Notchfly looks a track up once. A &ldquo;no lyrics&rdquo; answer is remembered, and a failed request is tried again the next time the track shows. Only synced lyrics are used.</p>
+    <details class="more">
+      <summary>Details: lyrics cache</summary>
+      <p>The cache holds 50 tracks and is then emptied.</p>
+    </details>
+
+    <h2 id="settings">Settings</h2>
+    <p>Open <strong>Settings &rsaquo; Extensions</strong> and choose <strong>Music settings</strong>, which shows while Music is on. <strong>Expand on hover</strong> and <strong>Keyboard focus when the panel opens</strong> are in <strong>Settings &rsaquo; General</strong>.</p>
+    <div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Show Now Playing in the notch</td><td>On</td><td>Shows album art and bars beside the notch while music plays.</td></tr>
+    <tr><td>Show lyrics</td><td>Off</td><td>Synced lyrics for Music and Spotify. Sends the song&rsquo;s title, artist and album to lrclib.net.</td></tr>
+    <tr><td>Expand on hover (General)</td><td>Off</td><td>Resting the pointer on the music band opens the compact player.</td></tr>
+    <tr><td>Keyboard focus when the panel opens (General)</td><td>When I open it</td><td>Choices are When I open it, Never and Always. Decides whether a newly opened compact player takes the keyboard.</td></tr>
+  </tbody>
+</table></div>
+
+    <h2 id="permissions">Permissions and network</h2>
+    <p>The system stream needs no permission. AppleScript does: the first time Notchfly asks a running Music or Spotify what is playing, macOS asks whether Notchfly may control it. <span class="perm">Requires permission: Automation</span></p>
+    <p>macOS shows one shared Automation message for every app Notchfly controls, so it also names iTerm2 and Terminal, which Notchfly uses to select an agent&rsquo;s tab. The part for Music reads: &ldquo;asks Music and Spotify which track is playing so it can show and control it.&rdquo;</p>
+    <p>If you deny it, the page shows <strong>Music needs permission</strong>, but only when no source gave a track. A timeout or other AppleScript error is not treated as a permission problem. Grant it under <strong>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Automation</strong>.</p>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Music downloads Spotify artwork from Spotify&rsquo;s artwork address. With <strong>Show lyrics</strong> on, it also sends the song&rsquo;s title, artist, album (if any) and length (if known) to lrclib.net, with the client name Notchfly and its version. Both appear in the network receipts under <strong>Settings &rsaquo; Privacy</strong>. Nothing else leaves the Mac.</p></div>
+    <details class="more">
+      <summary>Details: request timeout</summary>
+      <p>Lyrics requests time out after 10 seconds.</p>
+    </details>
+
+    <h2 id="when-its-off">When it&rsquo;s off</h2>
+    <ul>
+      <li>The Music tab, the Fleet strip, the closed-notch ears and the compact player are gone. A click on the notch opens the full panel again, and <kbd>Space</kbd> no longer controls playback.</li>
+      <li>Once nothing needs it, the helper process stops, polling stops and the current track is cleared.</li>
+      <li>Lyrics requests stop.</li>
+      <li>Your <strong>Show Now Playing in the notch</strong> and <strong>Show lyrics</strong> choices are kept.</li>
+    </ul>
+    <p>While Music is on, the source runs only while something needs it: the Music page open, the Fleet strip showing, or the closed notch able to show music. With the panel closed and <strong>Show Now Playing in the notch</strong> on, it runs in the background so the ears can appear. It stops while a higher-priority notch state, such as a waiting agent or a Focus session, holds the ears and the panel is closed.</p>
+
+    <h2 id="related">Related</h2>
+    <ul>
+      <li><a href="index.html">Extensions overview</a></li>
+      <li><a href="../notch.html">The notch</a></li>
+      <li><a href="day.html">Day</a>, whose Focus timer outranks music in the notch</li>
+      <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../extensions/day.html" rel="prev"><span>Previous</span>Day</a><a class="next" href="../extensions/screens.html" rel="next"><span>Next</span>Screens</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

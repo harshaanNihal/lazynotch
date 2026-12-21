@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notchfly</title>
-<meta name="description" content="Notchfly lives in your MacBook's notch and shows which coding agent needs you. Each Claude Code, Codex or Devin session is a small glowing creature you can answer from the notch.">
+<meta name="description" content="Notchfly lives in your MacBook's notch and shows which coding agent needs you. Each Claude Code, Codex or Devin session is a small glowing creature. Fleet is the core; Day, Music, Screens and more are extensions you switch on.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="Notchfly">
 <meta property="og:description" content="Know the moment a coding agent needs you, right from your MacBook's notch.">
-<meta property="og:image" content="img/panel.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='5' y='8' width='22' height='19' rx='10' fill='%23e9f7a1'/%3E%3Crect x='11' y='14' width='3' height='6' rx='1.5' fill='%230a0d1a'/%3E%3Crect x='18' y='14' width='3' height='6' rx='1.5' fill='%230a0d1a'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -224,8 +223,10 @@ footer p + p { margin-top: 4px; }
     <a class="mark" href="#top" aria-label="Notchfly home"><span class="critter" aria-hidden="true"></span>Notchfly</a>
     <nav class="nav" aria-label="Sections">
       <a href="#start">Start</a>
+      <a href="#core">Core</a>
       <a href="#glance">Features</a>
-      <a href="#privacy" class="keep">Privacy</a>
+      <a href="#privacy">Privacy</a>
+      <a href="docs/index.html" class="keep">Docs</a>
     </nav>
   </div>
 </header>
@@ -243,16 +244,16 @@ footer p + p { margin-top: 4px; }
     <div class="wrap">
       <div class="hero-copy">
         <h1>Know the moment an agent needs you.</h1>
-        <p class="lede">Notchfly lives in your MacBook's notch. Every Claude Code, Codex or Devin session is a small creature that glows <span class="lime">lime</span> while it works and turns <span class="amber">amber</span> when it needs you. Answer it from the notch, without hunting for the terminal.</p>
+        <p class="lede">Notchfly lives in your MacBook's notch. Every Claude Code, Codex or Devin session is a small creature that glows <span class="lime">lime</span> while it works and turns <span class="amber">amber</span> when it needs you. Approve it from the notch, without hunting for the terminal. Everything beyond that is an extension you switch on.</p>
         <div class="actions">
-          <a class="btn btn-go" href="https://github.com/harshaanNihal/notchfly#install">Build from source</a>
-          <span class="btn btn-soon" aria-label="Signed download coming soon">Download <b>coming soon</b></span>
+          <a class="btn btn-go" href="docs/install.html">Build from source</a>
+          <a class="btn btn-soon" href="docs/index.html" style="cursor:pointer"><b>Read the docs</b></a>
         </div>
-        <p class="meta">Version <span class="num">0.9.0</span>, pre-release · not yet signed or notarized · free under GPL-3.0</p>
+        <p class="meta">Version <span class="num">0.28</span>, pre-release · no signed download or self-update, so you build it from source · free under GPL-3.0</p>
       </div>
       <figure class="panel-shot">
-        <img src="img/panel.png" width="1004" height="880" alt="The Notchfly panel open under the notch. Four agent creatures, web-app, api-server, billing and db-tools, glow amber because each needs you. Below them, billing's permission request to run npm test, with Yes and No options.">
-        <figcaption>The real panel, with demo sessions.</figcaption>
+        <img src="docs/img/permission.png" width="808" height="880" alt="The Notchfly panel open under the notch, with a permission request from an agent and Yes and No options.">
+        <figcaption>The real panel, with sample data.</figcaption>
       </figure>
     </div>
   </div>
@@ -264,70 +265,119 @@ footer p + p { margin-top: 4px; }
       <ul class="reqs">
         <li><strong>macOS 15 Sequoia or later</strong><span>Sequoia is the oldest it supports.</span></li>
         <li><strong>A MacBook with a notch</strong><span>No notch, or on an external display? Notchfly draws its own notch there, or a pill if you prefer.</span></li>
-        <li><strong>At least one agent CLI</strong><span>Claude Code, Codex or Devin.</span></li>
+        <li><strong>At least one agent CLI</strong><span>Claude Code, Codex or Devin. Others show as present.</span></li>
       </ul>
       <ol class="steps">
         <li>
           <div>
             <h3>Get it</h3>
-            <p>There's no signed download yet, so build it with Xcode. From the repository, run the build script. It builds the app, puts it in Applications and opens it.</p>
+            <p>There's no signed download yet, so build it with Xcode. From the repository, run the build script. It builds the app, puts it in Applications and opens it. <a href="docs/install.html">Full install guide</a>.</p>
             <div class="cmd"><code id="cmd">scripts/build-local.sh --install</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
           </div>
         </li>
         <li>
           <div>
             <h3>Connect your agents</h3>
-            <p>On first launch, Setup lists the agent CLIs it finds. You can see the exact change to each config file before it adds its hooks. Mark any Claude profile <b>Never touch</b> and it stays untouched.</p>
+            <p>On first launch, Setup lists the agent CLIs it finds and offers a <b>Minimal</b> or <b>Everything</b> preset for extensions. You can see the exact change to each config file before it adds its hooks. Mark any Claude profile <b>Never touch</b> and it stays untouched.</p>
           </div>
         </li>
         <li>
           <div>
             <h3>Answer from the notch</h3>
-            <p>When an agent asks permission, its creature turns amber, even with the notch closed. Open it and choose Yes or No, or press <kbd>⌘↩</kbd> to allow. Risky commands need a deliberate hold.</p>
+            <p>When an agent asks permission, its creature turns amber, even with the notch closed. Open it and choose Yes or No, or press <kbd>⌘↩</kbd> to allow. Approvals from the notch work for Claude Code. Risky commands need a deliberate hold.</p>
           </div>
         </li>
       </ol>
     </div>
   </section>
 
+  <section class="start" id="core" aria-labelledby="core-h">
+    <div class="wrap">
+      <h2 id="core-h">Core and extensions</h2>
+      <p class="sub">A new install starts small. Switch on only what you want in Settings › Extensions, or pick the Minimal or Everything preset in Setup. An extension that is off starts nothing, holds no data and makes no requests.</p>
+      <div class="cols">
+        <div class="col">
+          <h3>Core, always there</h3>
+          <ul class="ledger">
+            <li><b>Fleet</b><span>One creature per agent session, what each is doing, and approvals you answer from the notch.</span></li>
+            <li><b>Night and Daylight</b><span>The two built-in themes.</span></li>
+            <li><b>Agents it sees</b><span>Claude Code, Codex and Devin through hooks. Others, such as opencode, aider or Gemini, show as present without hooks, or by pane state through Herdr.</span></li>
+          </ul>
+        </div>
+        <div class="col">
+          <h3>Extensions, off until you switch them on</h3>
+          <ul class="ledger">
+            <li><b>Day, Music, Screens, Rewrite, Dispatch</b><span>Each adds a tab or a prompt line to the panel.</span></li>
+            <li><b>Spend, Local services, Agent tools, Edge glow, Mascots</b><span>Cost history, lights for your dev servers, tools agents can call, a glow at the screen edge, and a character per agent.</span></li>
+            <li><b>15 more themes</b><span>Eleven theme extensions, some a dark and light pair. See <a href="docs/themes.html">Themes</a>.</span></li>
+          </ul>
+        </div>
+        <div class="col wide">
+          <h3>Permissions each extension may ask for</h3>
+          <ul class="ledger">
+            <li><b>Day</b><span>Calendar and Reminders access, each asked separately from a button on the Day page. Notes and Focus need none.</span></li>
+            <li><b>Music</b><span>Automation permission to ask Music and Spotify what is playing, the first time one is running.</span></li>
+            <li><b>Screens</b><span>Folder access to Desktop, Documents or Downloads, if your screenshot folder is in one of them.</span></li>
+            <li><b>Core: jump to a terminal tab</b><span>Automation permission for iTerm2 or Terminal, asked once. The optional double-tap shortcut asks for Accessibility.</span></li>
+            <li><b>The rest</b><span>Rewrite, Dispatch, Spend, Local services, Agent tools, Edge glow, Mascots and the theme packs raise no macOS permission prompt of their own that we could find.</span></li>
+          </ul>
+          <p class="fine">Nothing asks until you use the feature. Learn more in <a href="docs/extensions/index.html">Extensions</a>, <a href="docs/themes.html">Themes</a> and <a href="docs/develop/extension.html">Write an extension</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="glance" id="glance" aria-labelledby="glance-h">
     <div class="wrap">
       <h2 id="glance-h">At a glance</h2>
-      <p class="sub">Each part is a section you can turn off in Settings. Off means gone from the panel.</p>
+      <p class="sub">Fleet is core. The rest are extensions: off means gone from the panel, and costs nothing.</p>
       <div class="cards">
         <figure class="card">
-          <div class="shot"><img src="img/fleet.png" width="720" height="172" loading="lazy" alt="Four creatures on a shared baseline, each named for its project, all amber with a needs-you badge."></div>
-          <figcaption><h3>Fleet and moods</h3><p>One creature per session: lime while it works, slate when it rests, amber and raised when it needs you.</p></figcaption>
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/fleet.png" width="808" height="880" loading="lazy" alt="The Fleet panel with one creature per agent session."></div>
+          <figcaption><h3>Fleet and moods</h3><p>One creature per session: lime while it works, slate when it rests, amber and raised when it needs you.</p><p class="note">Core.</p></figcaption>
         </figure>
         <figure class="card">
-          <div class="shot"><img src="img/hold.png" width="720" height="218" loading="lazy" alt="A permission request to run psql DROP TABLE, tagged Drops SQL table, whose Yes option reads Hold to allow."></div>
-          <figcaption><h3>Hold to allow</h3><p>A destructive command, like dropping a table, can't be allowed with one keystroke. Hold Yes, or click it twice.</p></figcaption>
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/permission.png" width="808" height="880" loading="lazy" alt="A permission request from an agent, with Yes and No options."></div>
+          <figcaption><h3>Approve from the notch</h3><p>Answer a Claude Code permission request without finding its terminal. Risky commands need a hold, not one keystroke.</p><p class="note">Core.</p></figcaption>
         </figure>
         <figure class="card">
-          <div class="shot"><img src="img/usage.png" width="720" height="386" loading="lazy" alt="Thirty days of daily usage bars, then Session and Weekly limit meters with their reset times."></div>
-          <figcaption><h3>Usage and cost</h3><p>Daily cost and tokens from your local logs, and live Claude or Codex quota if you turn it on.</p></figcaption>
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/music.png" width="808" height="880" loading="lazy" alt="The compact Music player."></div>
+          <figcaption><h3>Music</h3><p>Now playing in the closed notch. Hover over it to open a compact player. Synced lyrics are optional and off by default.</p><p class="note">Extension.</p></figcaption>
         </figure>
         <figure class="card">
-          <div class="shot"><img src="img/day.png" width="720" height="382" loading="lazy" alt="The Day section's Focus tab: a 25 minute timer under a lime creature, with a Start button."></div>
-          <figcaption><h3>Day</h3><p>Today's calendar and reminders, notes, and a focus timer that holds finished-agent sounds until you're done.</p></figcaption>
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/day.png" width="808" height="880" loading="lazy" alt="The Day tab."></div>
+          <figcaption><h3>Day</h3><p>Today's calendar and reminders, notes, and a focus timer that holds finished-agent sounds until you're done.</p><p class="note">Extension.</p></figcaption>
         </figure>
         <figure class="card">
-          <div class="shot"><img src="img/screens.png" width="720" height="364" loading="lazy" alt="A grid of recent screenshot thumbnails with their times. The thumbnails are pixelated on this page."></div>
-          <figcaption><h3>Screens</h3><p>Your recent screenshots. Click one to copy it, or drag it onto a creature to type its path into that agent's prompt.</p><p class="note">Off until you turn it on. Thumbnails pixelated here.</p></figcaption>
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/screens.png" width="808" height="880" loading="lazy" alt="The Screens tab with recent screenshot thumbnails."></div>
+          <figcaption><h3>Screens</h3><p>Your recent screenshots. Click one to copy it, or drag it onto a creature to type its path into that agent's prompt.</p><p class="note">Extension.</p></figcaption>
         </figure>
         <figure class="card">
-          <div class="shot"><img src="img/rewrite.png" width="720" height="162" loading="lazy" alt="Rewrite chips: Fix grammar, Clearer, Shorter, Formal, Bullets, Markdown."><img src="img/dispatch.png" width="720" height="99" loading="lazy" alt="The shared prompt line with an Agent chip, and hints for > agent, > task, > focus and > open."></div>
-          <figcaption><h3>Rewrite and Dispatch</h3><p>Rewrite clipboard text with one chip, or type <code>&gt; agent</code> to start Claude in a Herdr tab or tmux window.</p></figcaption>
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/rewrite.png" width="808" height="880" loading="lazy" alt="Rewrite chips for clipboard text."></div>
+          <figcaption><h3>Rewrite</h3><p>Rewrite clipboard text with one chip, through your own Claude CLI.</p><p class="note">Extension.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/dispatch.png" width="808" height="880" loading="lazy" alt="The Dispatch prompt line."></div>
+          <figcaption><h3>Dispatch</h3><p>Type <code>&gt; agent</code> to start Claude on a task in a Herdr tab or tmux window.</p><p class="note">Extension. Needs Herdr or tmux.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/usage.png" width="808" height="880" loading="lazy" alt="Daily usage bars and quota meters."></div>
+          <figcaption><h3>Spend</h3><p>Daily cost and tokens from your local logs, and live Claude or Codex quota if you turn it on.</p><p class="note">Extension.</p></figcaption>
+        </figure>
+        <figure class="card">
+          <div class="shot" style="aspect-ratio:auto"><img src="docs/img/settings-themes.png" width="808" height="880" loading="lazy" alt="The theme picker in Settings."></div>
+          <figcaption><h3>Themes</h3><p>Night and Daylight are built in. Fifteen more come as theme extensions you switch on.</p><p class="note">Extensions.</p></figcaption>
         </figure>
       </div>
 
       <div class="cta">
         <div>
           <h2>Put your agents in the notch</h2>
-          <p>Free and open source. Before you install it, read exactly what it reads, and what it never touches.</p>
+          <p>Free and open source. Read the <a href="docs/index.html">docs</a>, and see exactly what it reads and what it never touches before you install it.</p>
         </div>
         <div class="actions">
-          <a class="btn btn-go" href="https://github.com/harshaanNihal/notchfly#install">Build from source</a>
+          <a class="btn btn-go" href="docs/install.html">Build from source</a>
+          <a class="btn btn-soon" href="docs/index.html" style="cursor:pointer"><b>Read the docs</b></a>
           <a class="btn btn-soon" href="#privacy" style="cursor:pointer"><b>What it touches</b></a>
         </div>
       </div>
@@ -337,13 +387,14 @@ footer p + p { margin-top: 4px; }
   <section class="privacy" id="privacy" aria-labelledby="privacy-h">
     <div class="wrap">
       <h2 id="privacy-h">What it reads, and what it never touches</h2>
-      <p class="sub">Notchfly runs on your Mac. This is a summary of the app's own Settings › Privacy page, which has every switch and shows when each host was last contacted.</p>
+      <p class="sub">Notchfly runs on your Mac. This is a summary of the app's own page, Settings › What Notchfly touches, which lists every host and shows when each was last contacted. More in <a href="docs/privacy.html">the docs</a>.</p>
       <div class="cols">
         <div class="col">
           <h3>Reads</h3>
           <ul class="ledger">
             <li><b>Agent events from its own hooks</b><span>Your agents report to Notchfly through local hook scripts and a Unix socket on your Mac.</span></li>
-            <li><b>Calendar and Reminders</b><span>Only while Day is on, and only after macOS asks you.</span><span class="when">Off on a fresh install. Setup offers to turn it on.</span></li>
+            <li><b>Calendar and Reminders</b><span>Only while the Day extension is on, and only after macOS asks you.</span><span class="when">Off on a fresh install. Setup offers to turn it on.</span></li>
+            <li><b>The playing track</b><span>Only while the Music extension is on. It stays on this Mac. When Notchfly asks Spotify directly, it downloads the artwork from the address Spotify reports.</span><span class="when">Off on a fresh install.</span></li>
             <li><b>The clipboard, every second</b><span>Kept in memory only, and skips password managers. Only while Rewrite is on.</span><span class="when">Off on a fresh install. Turning Rewrite off stops it.</span></li>
             <li><b>Your screenshot folder</b><span>Names and thumbnails, in memory only, while Screens is on.</span><span class="when">Off until you turn it on.</span></li>
             <li><b>Your Claude Code login, from the Keychain</b><span>Only for live Claude quota, which is off until you turn it on. Live Codex quota reads your Codex login, and is off on a fresh install.</span><span class="when">Cost from local logs works without either.</span></li>
@@ -358,7 +409,7 @@ footer p + p { margin-top: 4px; }
             <li><b>Your agent logins</b><span>It reads a login only for live quota and never changes it. Uninstall deletes only Notchfly's own Keychain items.</span></li>
             <li><b>Config files, without showing you</b><span>Setup shows each change before it adds a hook. Privacy lists every file it changed, with Remove all hooks.</span></li>
             <li><b>Analytics or crash reporting</b><span>No analytics or crash-reporting SDK, and no third-party packages. It connects only to the places below.</span></li>
-            <li><b>Your agenda, from other programs</b><span>Agent tools, which let agents add reminders and read today's agenda, are off until you turn them on.</span></li>
+            <li><b>Your agenda, from other programs</b><span>Agent tools, which let agents add reminders and read today's agenda, are an extension that is off until you turn it on.</span></li>
           </ul>
         </div>
         <div class="col wide">
@@ -366,12 +417,16 @@ footer p + p { margin-top: 4px; }
           <ul class="hosts">
             <li><code>api.anthropic.com/api/oauth/usage</code><span>Live Claude quota, only when you turn it on. <code>api.anthropic.com/v1/messages</code> is its fallback.</span></li>
             <li><code>chatgpt.com/backend-api/wham/usage</code><span>Live Codex quota, only while it is on.</span></li>
-            <li><code>models.dev/api.json</code><span>The public model pricing catalog, for cost estimates.</span></li>
+            <li><code>models.dev/api.json</code><span>The public model pricing catalog, for cost estimates. Fetched at launch.</span></li>
+            <li><code>lrclib.net</code><span>Synced lyrics, only when Show lyrics is on.</span></li>
             <li><b>Text you rewrite</b><span>Goes to Anthropic through your own Claude CLI, when you use Rewrite.</span></li>
             <li><b>GitHub, through your gh CLI</b><span>To show a session's branch and pull request. On by default; turn off Show Git branch &amp; PR to stop it.</span></li>
+            <li><b>Song title, artist and album</b><span>To <code>lrclib.net</code>, once per song and only for Music and Spotify, when you turn on Show lyrics.</span><span class="when">Off by default (Settings › Extensions › Music).</span></li>
+            <li><b>Devin Cloud</b><span>Your Devin API key and cloud sessions go to <code>api.devin.ai</code>, every 10 to 60 seconds, once you connect it in Settings › Providers.</span><span class="when">Off by default.</span></li>
+            <li><b>Claude account name</b><span>To <code>api.anthropic.com</code>, when you turn on Show Claude account.</span><span class="when">Off by default.</span></li>
             <li><b>Local services you add</b><span>The URLs you list in Local Services, to check they're up.</span></li>
           </ul>
-          <p class="fine">Apart from reminders you add yourself, it writes only to its own folders in Application Support and Caches (and <code>~/.notchdeck</code> if you connect Antigravity), plus the hooks you approved. Uninstall, in Settings › Privacy, removes all of it.</p>
+          <p class="fine">Apart from reminders you add yourself, it writes only to its own folders in Application Support and Caches (and <code>~/.notchdeck</code> if you connect Antigravity), plus the hooks you approved. Uninstall, in Settings › What Notchfly touches, removes all of it.</p>
         </div>
       </div>
     </div>
@@ -381,8 +436,8 @@ footer p + p { margin-top: 4px; }
 <footer>
   <div class="wrap">
     <div>
-      <p><a href="https://github.com/harshaanNihal/notchfly">Notchfly</a> · GPL-3.0</p>
-      <p>Started as a fork of <a href="https://github.com/sk-ruban/notchi">Notchi</a> by sk-ruban.</p>
+      <p>Notchfly · GPL-3.0 · <a href="docs/index.html">Docs</a> · <a href="docs/extensions/index.html">Extensions</a> · <a href="docs/themes.html">Themes</a> · <a href="docs/develop/extension.html">Write an extension</a></p>
+      <p>Started as a fork of the open-source Notchi by sk-ruban, GPL-3.0.</p>
     </div>
     <p>Claude Code, Codex and Devin belong to their owners.<br>Notchfly isn't affiliated with any of them.</p>
   </div>

@@ -1,0 +1,302 @@
+<!doctype html>
+<!--
+  NOTCHFLY DOCS PAGE TEMPLATE. Copy this file, do not edit it in place.
+
+  1. Relative prefix. Every href/src that starts with {P} below is written for a page in
+     site/docs/ (prefix is empty). For a page in extensions/ or develop/, put "../" in front of
+     every asset, nav, pager and brand link (assets/docs.css -> ../assets/docs.css,
+     install.html -> ../install.html, extensions/day.html -> ../extensions/day.html).
+     The "Notchfly home" link is ../index.html from root pages and ../../index.html from subfolders.
+  2. Current page: move to this page's nav link (exactly one link has it).
+  3. Replace title, H1, lede, "On this page" (anchor ids must match your H2 ids), content,
+     and the previous/next links (follow nav order; drop prev on the first page, next on the last).
+  4. Components to use in the content are in _components.html. Do not add new classes or inline styles.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Fleet and agents &middot; Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html" aria-current="page">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Fleet and agents</h1>
+    <p class="lede">See every agent session, answer permission requests and questions, and read your usage from the Fleet tab.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>The first panel tab. Every agent session, your answers to permission requests, and your usage.</dd></div>
+      <div><dt>Where it lives</dt><dd>Click the notch. Fleet is always the first tab.</dd></div>
+      <div><dt>Defaults</dt><dd>Sleeping sessions retire after 5 hours. Live quota is off. Hookless agents are listed.</dd></div>
+      <div><dt>Needs</dt><dd>Hooks for Claude Code, Codex and Devin. Command Line Tools for the hook script.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#creatures">Creatures and their states</a></li>
+        <li><a href="#top-to-bottom">The Fleet tab</a></li>
+        <li><a href="#sessions">Session rows and the feed</a></li>
+        <li><a href="#permissions">Permission requests and questions</a></li>
+        <li><a href="#answering">How to answer</a></li>
+        <li><a href="#alerts">Alerts, sounds and haptics</a></li>
+        <li><a href="#agents">Agents Notchfly sees</a></li>
+        <li><a href="#hooks">Connecting hooks</a></li>
+        <li><a href="#usage-footer">The usage footer and quota</a></li>
+        <li><a href="#signals">Signals from scripts</a></li>
+        <li><a href="#settings">Settings</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="creatures">Creatures and their states</h2>
+    <p>A creature stands for one agent session. Its colour is its mood.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>What you see</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>A glowing amber creature</td><td>Needs you. The agent is waiting on a permission request or a question.</td></tr>
+    <tr><td>A lively creature</td><td>Busy. The agent is working.</td></tr>
+    <tr><td>A dim creature</td><td>Resting. The agent is idle.</td></tr>
+    <tr><td>A dark creature</td><td>Asleep. Quiet for 5 minutes.</td></tr>
+    <tr><td>A small tick or cross under it</td><td>An unseen finish. The turn ended and you have not looked yet. A tick means it finished, a cross means it failed.</td></tr>
+    <tr><td>Up to three small dots, then <strong>+N</strong></td><td>A roll call of its running helpers.</td></tr>
+  </tbody>
+</table></div>
+    <p>Underneath, each session is in one of five states: idle, working, sleeping, compacting or waiting. A quiet session goes to sleep, unless it is waiting on you or has an unseen finish. A sleeping session leaves the flock after <strong>Retire sleeping sessions</strong> (5 hours by default) and returns the moment it sends its next event.</p>
+    <p>A finished turn stays marked as unseen if it was an interactive session and its terminal was not in front when it finished.</p>
+
+    <h2 id="top-to-bottom">The Fleet tab</h2>
+    <p>Fleet lists every agent session Notchfly knows about and lets you answer them.</p>
+    <figure>
+  <img src="img/fleet.png" alt="The Fleet tab: a headline, a row of creatures, the session feed for the selected agent and the usage footer.">
+  <figcaption>The Fleet tab. Notice the headline, the flock of creatures, the feed below and the usage footer. Sample data.</figcaption>
+</figure>
+    <p>From the top down:</p>
+    <ol>
+      <li><strong>The header bar.</strong> A <strong>Back</strong> button on subpages, a bell to <strong>Mute</strong> or <strong>Unmute</strong> sounds, a pin to <strong>Pin panel</strong> or <strong>Unpin panel</strong>, <strong>Settings</strong> and <strong>Close</strong>.</li>
+      <li><strong>The page tabs.</strong> <strong>Fleet</strong>, then a tab for each extension you have on.</li>
+      <li><strong>Signal pills</strong>, if a script has sent any. See <a href="#signals">Signals from scripts</a>.</li>
+      <li><strong>The headline.</strong> <strong>All quiet</strong>, <strong>N agents at work</strong> or <strong>N agents need you</strong>. It turns amber while any agent needs you.</li>
+      <li><strong>The flock.</strong> A strip of creatures, one for each session.</li>
+      <li><strong>The music strip</strong>, if the Music extension is on and a track is loaded. It is hidden when you select a creature or only one session shows.</li>
+      <li><strong>Banners</strong> for hook problems and file collisions, and a Focus pill if the Day extension is holding finished-agent sounds.</li>
+      <li><strong>The session feed</strong> for the selected creature, including any permission request or question.</li>
+      <li><strong>The usage footer.</strong></li>
+    </ol>
+    <p>With no sessions, Fleet says <strong>No agents yet</strong> and <strong>Start one in a terminal and it shows up here.</strong> If no hooks are connected it says <strong>Notchfly needs its hooks to see your agents.</strong> See <a href="#hooks">Connecting hooks</a>.</p>
+
+    <h2 id="sessions">Session rows and the feed</h2>
+    <p>Click a creature, or press <kbd>Up</kbd> or <kbd>Down</kbd>, to see that session.</p>
+    <h3>Session rows</h3>
+    <p>A row shows the session&rsquo;s label and, in smaller type, your latest prompt. It also shows a preview of the latest tool or reply. With two or more Claude accounts enabled, a coloured badge shows which account it belongs to. The dismiss button reads <strong>Dismiss from Notchfly (the agent keeps running)</strong>. It removes the row and nothing else.</p>
+    <h3>The feed</h3>
+    <p>The selected session&rsquo;s feed shows, as they apply:</p>
+    <ul>
+      <li>The session&rsquo;s mode, where it has one: <strong>Plan Mode</strong>, <strong>Accept Edits</strong>, <strong>Auto</strong>, <strong>Don&rsquo;t Ask</strong>, <strong>Bypass</strong>, <strong>Read Only</strong>, <strong>Default</strong> or <strong>Full Access</strong>.</li>
+      <li>The Git branch and pull request badge, when <strong>Show Git branch &amp; PR</strong> is on. A diff summary badge opens the repository in Finder when you click it.</li>
+      <li>A <strong>Finished</strong> line with the time and a file or failure count.</li>
+      <li>A <strong>Cache cools in m:ss</strong> countdown for an idle Claude session, in the last minute of its prompt cache.</li>
+      <li>Running helpers (subagents), and delegates from T3 Code.</li>
+      <li>Your latest prompt, up to three lines.</li>
+      <li>Recent replies, tool calls and answers you gave.</li>
+    </ul>
+    <p>When two agents edit the same file, a collision banner appears with <strong>More options</strong> and <strong>Mute for this repo</strong>. When a hook stops reporting, a banner names the agent. If the Command Line Tools are missing, it reads <strong>Command Line Tools missing: hooks can&rsquo;t run</strong>. Run <code>xcode-select --install</code> in Terminal, then choose <strong>Reconnect</strong> in <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>.</p>
+    <h3>Reply and jump</h3>
+    <p>Type in <strong>Reply to this agent&hellip;</strong> and press the arrow button (<strong>Send to agent</strong>), or press <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> to focus the field. Replies reach a session running in Herdr, tmux or WezTerm. While a request is blocking, the field says <strong>Answer the request above first</strong>. If delivery fails you see <strong>Couldn&rsquo;t send. Open the terminal (&#8984;J).</strong> Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> to jump to the agent&rsquo;s terminal tab or pane.</p>
+    <details class="more">
+      <summary>Details: row and feed limits</summary>
+      <p>A reply preview on a row is cut at 50 characters. The feed keeps the last 10 replies, last 20 tool calls and last 5 answers you gave. The prompt cache lasts 5 minutes.</p>
+    </details>
+
+    <h2 id="permissions">Permission requests and questions</h2>
+    <p>When a Claude Code session needs a decision, a card appears in its feed. There are two kinds: a permission request (allow a tool call) and a question with options.</p>
+    <figure>
+  <img src="img/permission.png" alt="The Fleet tab with a permission request card showing a risk badge, the command and the Allow and Deny choices.">
+  <figcaption>A permission request. Notice the risk badge and the key hints. Sample data.</figcaption>
+</figure>
+    <p>Every permission request is rated. A card labels Read-only, and labels Danger with its reason. A Review request has no label on the card. The three ratings:</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Rating</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>Read-only</td><td>The request only reads. It can be approved in a batch.</td></tr>
+    <tr><td>Review</td><td>Worth a look first. Reasons include <strong>Shell command</strong>, <strong>Unknown workspace</strong>, <strong>Missing file path</strong> and <strong>Accesses files outside workspace</strong>.</td></tr>
+    <tr><td>Danger</td><td>Needs a deliberate answer. Reasons include <strong>Touches .env</strong>, <strong>Touches ~/.ssh</strong>, <strong>Runs as root (sudo)</strong>, <strong>Deletes files recursively</strong>, <strong>Writes outside workspace</strong> and <strong>Drops SQL table</strong>.</td></tr>
+  </tbody>
+</table></div>
+    <p>A <code>Write</code> or <code>Edit</code> request shows an inline diff. A plan request shows the plan in a scrollable box. Long commands scroll. A question shows numbered options from <strong>1.</strong> to <strong>9.</strong>, a <strong>Type something</strong> field for your own answer, and arrows with a count such as <strong>(1/3)</strong> when it asks several questions. If several agents wait, the feed says <strong>1 of 3 waiting</strong>.</p>
+    <p>Notchfly sorts risk on your Mac and sends nothing anywhere to do it.</p>
+
+    <h2 id="answering">How to answer</h2>
+    <ul>
+      <li><strong>Allow or deny.</strong> Click an option, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> to allow once and <span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span> to deny. With <strong>Show key hints on permission requests</strong> on, the keys show on the card. Holding a key down answers once only.</li>
+      <li><strong>Always allow.</strong> Where the card offers it, the choice remembers the rule. The card then says <strong>Allowed N times from the notch</strong>.</li>
+      <li><strong>Deny with a reason.</strong> Type in <strong>Reason for the agent</strong>, then deny. The agent receives your note.</li>
+      <li><strong>Danger requests.</strong> A one-click allow is blocked. Press and hold the allow button until it fills, and it allows when it completes. Let go early and nothing happens. With Reduce Motion, a Still theme, VoiceOver, or from the keyboard, click or press twice instead. The button then reads <strong>Click again to allow</strong>. Deny is always one press.</li>
+      <li><strong>Approve read-only.</strong> When two or more permission requests are waiting and at least one is read-only, a button reads <strong>Approve N read-only</strong>. Click it, or press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span>, to allow all the read-only ones at once. Requests rated Review or Danger stay waiting. Requests from Claude accounts you excluded are skipped. One read-only request on its own has no batch button and the shortcut does nothing.</li>
+      <li><strong>Questions.</strong> Click an option, or press its number <kbd>1</kbd> to <kbd>9</kbd>. Numbers do not answer permission cards, do not answer when the panel opened by hover, and ignore key repeat.</li>
+      <li><strong>Answer in the terminal.</strong> Choose <strong>Answer in Claude</strong>, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, to answer where the agent runs.</li>
+    </ul>
+    <p>If <strong>After answering, go to the next waiting agent</strong> is on (default), the panel moves on to the next waiting agent, but only when the <strong>Next agent waiting</strong> shortcut or double-tap opened it.</p>
+    <p>If the answer cannot reach the agent, the card says <strong>Couldn&rsquo;t send. Answer in the terminal (&#8984;J).</strong></p>
+    <p><strong>Settings &rsaquo; Agents &amp; data &rsaquo; Approval history</strong> lists recent decisions with who made them (<strong>you</strong>, <strong>via Approve all read-only</strong> or <strong>on collapse</strong>) and the rules you are asked about most. See <a href="settings.html#approvals">Approval history</a>.</p>
+    <details class="more">
+      <summary>Details: timings and limits</summary>
+      <ul>
+        <li>The danger allow button fills over 0.6 seconds. In the double-press fallback, press twice within 3 seconds.</li>
+        <li>A request the agent stopped waiting for clears from the card after about 285 seconds, and the session stays waiting.</li>
+        <li>Approval history keeps the 50 most recent decisions.</li>
+      </ul>
+    </details>
+
+    <h2 id="alerts">Alerts, sounds and haptics</h2>
+    <p>Set these in <strong>Settings &rsaquo; Alerts</strong>. The bell in the panel header mutes and unmutes sounds.</p>
+    <ul>
+      <li><strong>Sound.</strong> <strong>Notification sound</strong> plays when an agent needs you. The default is Purr. You can choose another built-in sound, <strong>None</strong>, or add your own audio file. <strong>When an agent finishes</strong> can use a different sound. Its default is <strong>Same sound</strong>.</li>
+      <li><strong>Stay quiet.</strong> <strong>Quiet while a terminal is in front</strong> skips the sound while a terminal app is in front, for needs-you as well as finished replies. <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> skips the glow when you are looking at that pane.</li>
+      <li><strong>Wait reminder.</strong> <strong>Remind me once if an agent is still waiting</strong> adds one reminder after 3, 5 (default) or 10 minutes. It shows as <strong>waiting 5m</strong> in the ears. It is dropped during a running Focus session.</li>
+      <li><strong>Quiet watch.</strong> A working agent that says nothing for 5 minutes (default; or Off, 10, 15) is marked <strong>quiet 5m</strong> in the ears and flock. No sound.</li>
+      <li><strong>Live ears.</strong> The readouts described on <a href="notch.html#live-ears">The notch</a>.</li>
+      <li><strong>Haptics.</strong> <strong>Haptic feedback</strong> in <strong>Settings &rsaquo; General</strong> gives a light trackpad tap when you toggle, select or press things in the panel.</li>
+    </ul>
+    <div class="callout note"><span class="callout-title">Note</span><p>The hint on <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> says it skips the glow and the sound. In this version it only skips the edge glow. The sound is controlled by <strong>Quiet while a terminal is in front</strong>.</p></div>
+    <details class="more">
+      <summary>Details: sound and VoiceOver limits</summary>
+      <ul>
+        <li>One session never plays a sound twice within 2 seconds.</li>
+        <li>VoiceOver announces attention events at most once per 10 seconds for each session. Three or more arriving within 2 seconds are grouped.</li>
+      </ul>
+    </details>
+
+    <h2 id="agents">Agents Notchfly sees</h2>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Agent</th><th>What Notchfly gets</th></tr></thead>
+  <tbody>
+    <tr><td>Claude Code</td><td>The full set: states, permission and question cards, helpers, transcripts, and one badge per Claude account when you use several config folders (colours Orange, Blue, Green, Purple, Pink, Teal).</td></tr>
+    <tr><td>Codex</td><td>States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Permission requests do not appear in the notch. Answer them in Codex.</td></tr>
+    <tr><td>Devin</td><td>States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>. No permission cards. Cloud polling talks to <code>api.devin.ai</code> and the key is kept in your Keychain.</td></tr>
+    <tr><td>Hookless agents</td><td>Agents without hooks that Notchfly finds running on this Mac: <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, <code>aider</code>, <code>cursor-agent</code>, <code>amp</code>, <code>goose</code> and <code>qwen</code>.</td></tr>
+    <tr><td>Antigravity</td><td>No hooks. Its usage and quota arrive through a local statusline file.</td></tr>
+  </tbody>
+</table></div>
+    <p>A hookless agent has no permission cards and cannot be answered from the notch. Click it to see its folder and mood. If <strong>Agent activity</strong> is on, you also see its last prompt and reply, read from its session files on this Mac. That setting is off by default. <strong>Show agents without hooks</strong> is on by default. A process that belongs to a hooked session is listed once, under the hooked session.</p>
+    <p>Jumping works with 22 terminal and editor apps, and reaches the exact pane in Herdr, tmux, WezTerm and Kitty. <strong>Terminal tabs</strong> (on by default) lets Notchfly pick the exact iTerm2 or Terminal tab, and macOS asks for Automation permission once.</p>
+    <details class="more">
+      <summary>Details: how hookless agents are found</summary>
+      <p>Notchfly reads the process list every 10 seconds, slowing to every 30 while it finds nothing. A process using more than 2% CPU counts as working, otherwise idle.</p>
+    </details>
+
+    <h2 id="hooks">Connecting hooks</h2>
+    <p>Notchfly sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. Setup adds the hooks on first run: choose agents and click <strong>Connect selected agents</strong>. To add or remove them later, use <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>.</p>
+    <p>Each provider row shows a state: <strong>Installed</strong>, <strong>Install</strong>, <strong>Not found</strong>, <strong>Error</strong>, <strong>Off</strong>, <strong>Needs approval</strong> and so on, with a health line (<strong>Last event</strong> and a time, or <strong>No events yet</strong>) and <strong>Reconnect</strong> and <strong>Copy diagnostics</strong> actions. Codex needs a second approval inside Codex. Notchfly turns on the <code>hooks</code> feature in the Codex config and will not write to a <code>hooks.json</code> it cannot parse. A Claude account marked <strong>Never touch</strong> is skipped.</p>
+    <p>Hooks need the Command Line Tools for their Python. See <a href="install.html">Install and first run</a> for Setup and <a href="privacy.html">What Notchfly reads and sends</a> for exactly which files are edited. <a href="troubleshooting.html">Troubleshooting</a> covers agents that do not show up.</p>
+
+    <h2 id="usage-footer">The usage footer and quota</h2>
+    <p>The footer at the bottom of the panel shows how much of your limit you have used.</p>
+    <figure>
+  <img src="img/usage.png" alt="The usage detail view with limits for Claude, Codex and Devin.">
+  <figcaption>The usage detail. Notice the percent used and the reset time. Sample data.</figcaption>
+</figure>
+    <ul>
+      <li>A bar for the provider, such as <strong>Claude Usage</strong>, with the percentage used and <strong>Resets in</strong> a time. Before the first reply it says the figure appears after the first reply.</li>
+      <li>A pace tick: <strong>On pace for 60% by reset</strong>, or <strong>On pace to run out before reset</strong>, with a time-to-exhaustion.</li>
+      <li><strong>Fast</strong> and <strong>Extra usage</strong> badges when they apply.</li>
+      <li>Buttons for the other limits, such as weekly.</li>
+      <li>For Devin, <strong>No daily or weekly quota</strong> or <strong>No spending cap</strong> when there is no limit.</li>
+    </ul>
+    <p>Click the bar or the closed-notch ring to open the usage detail. <strong>Reload usage</strong> refreshes it. On failure an action appears, such as <strong>Retry</strong>, <strong>Reconnect</strong> or <strong>Open Claude Code</strong>. <strong>Main usage bar</strong> in <strong>Settings &rsaquo; Appearance</strong> picks Session (default) or Weekly.</p>
+    <p>If a refresh fails, the last numbers stay visible, dimmed, until their window resets.</p>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Live quota is opt-in. <strong>Claude live quota</strong> reads your Claude Code login from the Keychain and asks <code>api.anthropic.com</code>. <strong>Codex live quota</strong> reads <code>~/.codex/auth.json</code> and asks <code>chatgpt.com</code>. Both are off on a fresh install and carry a use-at-your-own-risk notice in the app. Token and cost charts from local files work without either. See <a href="settings.html#quota">Live Claude quota</a>.</p></div>
+    <details class="more">
+      <summary>Details: refresh rate</summary>
+      <p>Usage figures refresh about every 60 seconds and again when the Mac wakes.</p>
+    </details>
+
+    <h2 id="signals">Signals from scripts</h2>
+    <p>Any script can put a small pill at the top of Fleet. A pill has a title, an optional detail and link, and a level of <strong>info</strong> or <strong>alert</strong>. Clicking a pill with a link opens it in your browser, and the cross dismisses it. A signal plays the alert sound.</p>
+    <p>This needs the <strong>Agent tools</strong> extension, which is off by default. With it off, signals are refused. The message format and a worked example are on <a href="extensions/agent-tools.html">Agent tools</a>.</p>
+    <details class="more">
+      <summary>Details: pill limits</summary>
+      <p>Notchfly keeps up to 4 pills and drops any older than 30 minutes.</p>
+    </details>
+
+
+    <h2 id="settings">Settings</h2>
+    <div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Show agents without hooks (<strong>General</strong>)</td><td>On</td><td>Lists agents Notchfly finds running that it is not connected to.</td></tr>
+    <tr><td>Agent activity (<strong>Agents &amp; data</strong>)</td><td>Off</td><td>Shows what hookless agents are doing, from their session files.</td></tr>
+    <tr><td>Terminal tabs (<strong>Agents &amp; data</strong>)</td><td>On</td><td>Jumps to the exact iTerm2 or Terminal tab. Asks for Automation permission once.</td></tr>
+    <tr><td>Retire sleeping sessions (<strong>General</strong>)</td><td>5 hours</td><td>30 minutes, 1, 2, 5, 12 or 24 hours, or Off. Removes a sleeping agent from the flock after that long.</td></tr>
+    <tr><td>Show key hints on permission requests (<strong>General</strong>)</td><td>On</td><td>Shows the key caps on request cards.</td></tr>
+    <tr><td>After answering, go to the next waiting agent (<strong>General</strong>)</td><td>On</td><td>Only when <strong>Next agent waiting</strong> opened the panel.</td></tr>
+    <tr><td>Haptic feedback (<strong>General</strong>)</td><td>On</td><td>A light trackpad tap in the panel.</td></tr>
+    <tr><td>Show Git branch &amp; PR (<strong>Appearance</strong>)</td><td>On</td><td>Shows the branch and pull request. Uses your <code>gh</code> command to ask GitHub.</td></tr>
+    <tr><td>Main usage bar (<strong>Appearance</strong>)</td><td>Session</td><td>Session or Weekly.</td></tr>
+    <tr><td>Notification sound (<strong>Alerts</strong>)</td><td>Purr</td><td>The sound when an agent needs you.</td></tr>
+    <tr><td>When an agent finishes (<strong>Alerts</strong>)</td><td>Same sound</td><td>A separate sound for a finished turn.</td></tr>
+    <tr><td>Quiet while a terminal is in front (<strong>Alerts</strong>)</td><td>On</td><td>Skips the sound while a terminal is in front.</td></tr>
+    <tr><td>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane (<strong>Alerts</strong>)</td><td>On</td><td>Skips the edge glow when that pane is in front.</td></tr>
+    <tr><td>Remind me once if an agent is still waiting (<strong>Alerts</strong>)</td><td>Off</td><td>One reminder after 3, 5 or 10 minutes. 5 is the default delay.</td></tr>
+    <tr><td>Mark a working agent quiet after (<strong>Alerts</strong>)</td><td>5 min</td><td>Off, 5, 10 or 15 minutes.</td></tr>
+    <tr><td>Claude live quota, Codex live quota (<strong>Connections</strong>)</td><td>Off</td><td>Opt in to live limits. An upgrade from an earlier build keeps Codex on.</td></tr>
+  </tbody>
+</table></div>
+    <p>Every setting, with its screen, is in the <a href="settings.html">Settings reference</a>.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="notch.html" rel="prev"><span>Previous</span>The notch</a><a class="next" href="keyboard.html" rel="next"><span>Next</span>Keyboard and mouse</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

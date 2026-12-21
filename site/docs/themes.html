@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Themes · Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html" aria-current="page">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Themes</h1>
+    <p class="lede">Choose a look for the panel and the notch, follow the system light and dark setting, and fine-tune any theme.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>A whole look for the panel and the notch. Notchfly ships 17.</dd></div>
+      <div><dt>Where it lives</dt><dd>Settings &rsaquo; Appearance &rsaquo; Theme</dd></div>
+      <div><dt>Defaults</dt><dd>Night. New installs show only Night and Daylight until you switch theme extensions on.</dd></div>
+      <div><dt>Needs</dt><dd>No permissions or network.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#list">The themes</a></li>
+        <li><a href="#what-a-theme-is">What a theme is</a></li>
+        <li><a href="#choose">Choose a theme</a></li>
+        <li><a href="#match">Match system appearance and twins</a></li>
+        <li><a href="#customize">Customize</a></li>
+        <li><a href="#saved">Saved themes</a></li>
+        <li><a href="#switched-off">When the theme in use is switched off</a></li>
+        <li><a href="#settings">Settings</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="list">The themes</h2>
+    <p>Core themes are always on. Every other theme appears in the gallery only while its extension is on.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Theme</th><th>Look</th><th>Twin</th><th>Its own accent</th><th>Switched on by</th><th>Tagline on its card</th></tr></thead>
+  <tbody>
+    <tr><td>Night</td><td>Dark</td><td>Daylight</td><td>Lime</td><td>Core</td><td>Relit · light under the door</td></tr>
+    <tr><td>Daylight</td><td>Light</td><td>Night</td><td>Lime</td><td>Core</td><td>Lift and shadow</td></tr>
+    <tr><td>Minimal Mono</td><td>Dark</td><td>None</td><td>Lime</td><td>Minimal Mono</td><td>Morphing dot</td></tr>
+    <tr><td>Neo Mirai</td><td>Dark</td><td>None</td><td>Gold</td><td>Neo Mirai</td><td>Horizon · sunrise · agenda rail</td></tr>
+    <tr><td>Lab</td><td>Dark</td><td>None</td><td>Sky</td><td>Lab</td><td>Split-flap · scan line</td></tr>
+    <tr><td>Fern</td><td>Dark ground, paper look</td><td>None</td><td>Sage</td><td>Fern</td><td>Leaf light · raked arcs</td></tr>
+    <tr><td>Velvet</td><td>Dark</td><td>Linen</td><td>Orchid</td><td>Velvet &amp; Linen</td><td>Relit · slow reveal</td></tr>
+    <tr><td>Linen</td><td>Light</td><td>Velvet</td><td>Orchid</td><td>Velvet &amp; Linen</td><td>Leaf light · linen grain</td></tr>
+    <tr><td>Phosphor</td><td>Dark</td><td>None</td><td>Green</td><td>Phosphor</td><td>Raster · warm-up</td></tr>
+    <tr><td>Constellation</td><td>Dark</td><td>None</td><td>Violet</td><td>Constellation</td><td>Slow drift · starlight</td></tr>
+    <tr><td>Sticker</td><td>Light</td><td>None</td><td>Pink</td><td>Sticker</td><td>Die-cut · halftone</td></tr>
+    <tr><td>Volt Brutal</td><td>Dark</td><td>Volt Paper</td><td>Chartreuse</td><td>Volt Brutal &amp; Volt Paper</td><td>Signal block · grid</td></tr>
+    <tr><td>Volt Paper</td><td>Light</td><td>Volt Brutal</td><td>Chartreuse</td><td>Volt Brutal &amp; Volt Paper</td><td>Signal block · grid</td></tr>
+    <tr><td>Swiss Signal</td><td>Light</td><td>Swiss Carbon</td><td>Emerald</td><td>Swiss Signal &amp; Swiss Carbon</td><td>Crosshair · drafting grid</td></tr>
+    <tr><td>Swiss Carbon</td><td>Dark</td><td>Swiss Signal</td><td>Emerald</td><td>Swiss Signal &amp; Swiss Carbon</td><td>Crosshair · drafting grid</td></tr>
+    <tr><td>Prism</td><td>Dark</td><td>Quartz</td><td>Ultraviolet</td><td>Prism &amp; Quartz</td><td>Caustic facets · reveal</td></tr>
+    <tr><td>Quartz</td><td>Light</td><td>Prism</td><td>Ultraviolet</td><td>Prism &amp; Quartz</td><td>Caustic facets · reveal</td></tr>
+    </tbody>
+</table></div>
+    <p>Neo Mirai uses two bundled fonts, Chakra Petch and Azeret Mono. Phosphor, Constellation, Sticker, Volt Brutal, Swiss Signal and Prism also bring a character of their own, shown as <strong>Default (<em>name</em>)</strong> on the <strong>Avatar</strong> row: Sprite, Triangle, Flower, Signal block, Swiss mark and Facet. Volt Paper, Swiss Carbon and Quartz reuse their twin&rsquo;s character.</p>
+
+    <h2 id="what-a-theme-is">What a theme is</h2>
+    <p>A theme, also called a pack, is a whole look for the panel and the notch: colours, type, avatar style, corners, motion and glow. Some add a backdrop texture, a character of their own, or a card border style.</p>
+    <p><strong>Night</strong> and <strong>Daylight</strong> are core and never listed in <strong>Settings › Extensions</strong>. The other 15 ship as 11 theme extensions, each switched on or off as one unit. A dark and light pair is always one extension. Night is the default when nothing is stored.</p>
+
+    <h2 id="choose">Choose a theme</h2>
+    <ol class="steps">
+      <li>Open the panel and choose <strong>Settings › Appearance › Theme</strong>.</li>
+      <li>Click a card in the gallery. The selected card shows a check mark.</li>
+      <li>To add themes, click <strong>More themes in Extensions</strong>. It opens <strong>Settings › Extensions</strong>, where each theme extension has a switch in the <strong>Themes</strong> section. Rows use the pack names joined with &amp;, for example <strong>Velvet &amp; Linen</strong>.</li>
+    </ol>
+    <figure>
+      <img src="img/settings-themes.png" width="800" height="880" alt="The Theme screen with the Match system appearance row, the gallery of theme cards and the Customize section.">
+      <figcaption>The Theme screen on Night. Notice the check mark on the selected card and the Customize section below the gallery. Sample data.</figcaption>
+    </figure>
+    <p>Each card is a live preview: three creatures (working, needs you, idle), a sample row, the theme name and its tagline. Hovering a Customize option previews it without saving. Only a click saves.</p>
+    <p>Selecting a different theme keeps your <strong>Font</strong>, <strong>Corners</strong>, <strong>Motion</strong> and <strong>Glow</strong> picks. It clears your <strong>Avatar</strong>, <strong>Accent</strong> and colour picks, because those are tuned to one theme. When that clears something, a line <strong>Customizations reset</strong> appears under the gallery with an <strong>Undo</strong> button that restores the previous theme and picks.</p>
+    <details class="more">
+      <summary>Details: previews and accessibility</summary>
+      <p>Card animation is paused until you select or hover the card. It stays paused when Motion is <strong>Still</strong> or <strong>Reduce Motion</strong> is on in System Settings.</p>
+      <p>Once the gallery scrolls out of view, a slim preview strip pins to the top of the screen so you can see changes while you scroll through Customize.</p>
+      <p>If macOS <strong>Increase contrast</strong> is on, a theme&rsquo;s backdrop texture is not drawn.</p>
+    </details>
+
+
+    <h2 id="match">Match system appearance and twins</h2>
+    <p>Five themes come in pairs: Night and Daylight, Velvet and Linen, Volt Brutal and Volt Paper, Swiss Signal and Swiss Carbon, Prism and Quartz. Each names the other as its twin. Minimal Mono, Neo Mirai, Lab, Fern, Phosphor, Constellation and Sticker have no twin.</p>
+    <p>The <strong>Match system appearance</strong> row is off by default. When it is on, Notchfly follows macOS: your picked theme is used when its lightness matches the system, and its twin is shown when it does not. The twin shows only if its extension is on. Changes in macOS appearance are picked up live.</p>
+    <p>The hint under the row says what will happen for the theme you picked:</p>
+    <ul>
+      <li>With a twin: &ldquo;<em>Dark theme</em> in dark mode, <em>Light theme</em> in light mode.&rdquo;</li>
+      <li>Dark theme without a twin: &ldquo;<em>Theme</em> has no light twin, so it stays.&rdquo;</li>
+      <li>Light theme without a twin: &ldquo;<em>Theme</em> has no dark twin, so it stays.&rdquo;</li>
+    </ul>
+    <p>While Match is on, the card of the pair that is not on screen carries a note, <strong>In dark mode</strong> or <strong>In light mode</strong>. Clicking either card of the shown pair does nothing, because both are already in play.</p>
+    <p>Each half of a pair has its own Customize picks. The twin starts with your picks the first time it shows, without colours. After that, edits to one half never reach the other. While the twin is on screen, Customize edits the twin. Turning Match off keeps what is on screen: the twin you were seeing becomes your pick.</p>
+
+    <h2 id="customize">Customize</h2>
+    <p>The <strong>Customize</strong> section changes the selected theme without leaving it. Every row is a segmented choice whose first segment is <strong>Default (<em>the theme&rsquo;s own value</em>)</strong>. The theme&rsquo;s own value is not offered a second time, and a pick equal to it counts as the default.</p>
+    <div class="table-wrap"><table class="settings">
+  <thead><tr><th>Row</th><th>Choices</th><th>Default</th><th>What it changes</th></tr></thead>
+  <tbody>
+    <tr><td>Avatar</td><td>Glow, Orb, Monogram, Dot, Sun disc</td><td>The theme&rsquo;s own avatar (or its own character)</td><td>The character that stands for each agent. A pick replaces a theme&rsquo;s own character. Dimmed with the hint &ldquo;Agent mascots are on, so live sessions show mascots.&rdquo; and a <strong>Mascots settings</strong> action while Agent mascots are on.</td></tr>
+    <tr><td>Accent</td><td>Lime, Mint, Glacier, Lilac, Orchid</td><td>The theme&rsquo;s own accent</td><td>Creatures, meters and the notch ring. On a light theme the accent keeps its bright fill and its text is darkened to stay readable. The hint reads &ldquo;Custom colour set under Colours&rdquo; when you set a custom Alive colour.</td></tr>
+    <tr><td>Font</td><td>Rounded, System, Serif, Mono</td><td>The theme&rsquo;s own type</td><td>Body text, kickers and headlines.</td></tr>
+    <tr><td>Corners</td><td>Round, Soft, Square</td><td>The theme&rsquo;s own corners</td><td>Wells, cards and monogram tiles. Round is fully round, Soft is 75 percent of that, Square is at most 2 pt.</td></tr>
+    <tr><td>Motion</td><td>Lively, Calm, Still</td><td>The theme&rsquo;s own motion</td><td>How much moves. <strong>Reduce Motion</strong> in System Settings always holds everything still.</td></tr>
+    <tr><td>Glow</td><td>Off, Soft, Bright</td><td>The theme&rsquo;s own glow</td><td>The halo around creatures. Bright is about 40 percent stronger than Soft.</td></tr>
+    <tr><td>Colours</td><td>A collapsed block</td><td>No overrides</td><td>Per-role colours, below.</td></tr>
+    </tbody>
+</table></div>
+    <p>The Accent and your Alive colour share one slot: choosing one clears the other.</p>
+    <h3>Colours</h3>
+    <p>The <strong>Colours</strong> block opens with <strong>Show colours</strong> and closes with <strong>Hide colours</strong>. Its heading says <strong>Custom</strong> when any colour is overridden, and it opens by default in that case. You can set: Alive (working), Needs you, Resting, Asleep, Failed or error, Background, Well and selection, Primary text, Secondary text, Dim text and Prompt bubble. The black notch band is deliberately not recolourable. <strong>Reset all colours</strong> appears once any colour is overridden.</p>
+    <p>Notchfly warns under a colour when it will be hard to use:</p>
+    <ul>
+      <li>&ldquo;Low contrast: text should reach 4.5:1 on the background.&rdquo;</li>
+      <li>&ldquo;Close to <em>other</em>. <em>Role</em> and <em>other</em> may look the same.&rdquo;</li>
+      <li>&ldquo;Hard to see on the notch band, which always stays black.&rdquo;</li>
+      <li>&ldquo;Reserved for Needs you&rdquo;: a pick near amber is refused for every role except Needs you.</li>
+    </ul>
+    <h3>Save and reset</h3>
+    <p>Once you have any pick, the Customize header shows <strong>Save as theme</strong> and <strong>Reset to <em>Theme</em> defaults</strong>. If your picks already match a saved theme, it shows <strong>Saved as <em>name</em></strong> instead. The selected card shows <strong>Customized</strong> under its tagline while picks exist.</p>
+    <h3>Chart colours</h3>
+    <p>Below Customize, <strong>Chart colours</strong> has a <strong>Series colours</strong> choice for charts only. Provider dots and prompts keep the theme&rsquo;s colours. Choose Custom to get a picker for each series.</p>
+
+    <h2 id="saved">Saved themes</h2>
+    <p>A saved theme is a theme plus a set of Customize picks, shown as a card after the packs. Its tagline reads <strong>From <em>Theme</em></strong>.</p>
+    <ul>
+      <li><strong>Save:</strong> choose <strong>Save as theme</strong>. It is named <strong>My <em>Theme</em></strong>, then <strong>My <em>Theme</em> 2</strong>, <strong>My <em>Theme</em> 3</strong> and so on. Nothing is saved when you have no picks, or when the same theme and picks are already saved.</li>
+      <li><strong>Apply:</strong> click the card. If that replaces unsaved edits, an <strong>Undo</strong> offer appears under <strong>Customizations reset</strong>.</li>
+      <li><strong>Delete:</strong> right-click the card and choose <strong>Delete theme</strong>. A line <strong>Theme deleted</strong> with <strong>Undo</strong> appears, and Undo puts it back in its old position.</li>
+    </ul>
+    <p>Saved themes of a theme whose extension is off are hidden but stay stored. They return when you switch the extension back on.</p>
+
+    <h2 id="switched-off">When the theme in use is switched off</h2>
+    <p>Switch off the extension that owns the theme you are using, and Notchfly never leaves you on a theme the gallery no longer offers:</p>
+    <ul>
+      <li>Your Customize picks are saved as <strong>My <em>Theme</em></strong> saved themes, including the twin&rsquo;s picks if the twin was showing.</li>
+      <li>The app moves to Night, or to Daylight if the theme on screen was light.</li>
+      <li>Switching the extension back on brings the saved themes back.</li>
+    </ul>
+    <p>Switching off a theme extension you are not using leaves your theme alone. If a stored pick belongs to an extension that was switched off elsewhere, it still renders, and the gallery shows no selected card.</p>
+    <div class="callout note"><span class="callout-title">Note</span><p>Match system appearance never swaps to a twin whose extension is off. The <strong>Minimal</strong> preset in <strong>Settings › Extensions</strong> switches every theme extension off, so you land on Night or Daylight.</p></div>
+    <p>An install from before extensions existed kept every theme on, once. A theme extension added later starts off for everyone.</p>
+
+    <h2 id="settings">Settings</h2>
+    <div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Match system appearance</td><td>Off</td><td>Follows macOS light and dark using the picked theme&rsquo;s twin.</td></tr>
+    <tr><td>Theme gallery</td><td>Night</td><td>Picks the theme.</td></tr>
+    <tr><td>Avatar</td><td>Default (theme)</td><td>Character for each agent.</td></tr>
+    <tr><td>Accent</td><td>Default (theme)</td><td>Colour for creatures, meters and the notch ring.</td></tr>
+    <tr><td>Font</td><td>Default (theme)</td><td>Body, kicker and headline type.</td></tr>
+    <tr><td>Corners</td><td>Default (theme)</td><td>Round, Soft or Square.</td></tr>
+    <tr><td>Motion</td><td>Default (theme)</td><td>Lively, Calm or Still.</td></tr>
+    <tr><td>Glow</td><td>Default (theme)</td><td>Off, Soft or Bright.</td></tr>
+    <tr><td>Colours</td><td>No overrides</td><td>Per-role colours.</td></tr>
+    <tr><td>Series colours</td><td>Brand</td><td>Brand, Moon &amp; teal or Custom. Chart colours only.</td></tr>
+    <tr><td>Theme extensions (Settings › Extensions)</td><td>Off on a new install</td><td>One switch per theme extension.</td></tr>
+    </tbody>
+</table></div>
+    <p>To build your own theme, see <a href="develop/theme.html">Build a theme</a>.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="extensions/mascots.html" rel="prev"><span>Previous</span>Mascots</a><a class="next" href="develop/index.html" rel="next"><span>Next</span>How Notchfly is put together</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

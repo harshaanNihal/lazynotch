@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Settings reference · Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html" aria-current="page">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Settings reference</h1>
+    <p class="lede">Every screen in Settings, with each row and its default.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>One reference for every Settings screen, with each row and its default</dd></div>
+      <div><dt>Where it lives</dt><dd>The gear in the panel header, or <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span></dd></div>
+      <div><dt>Defaults</dt><dd>Hooks and extensions off until Setup; sounds and key hints on</dd></div>
+      <div><dt>Needs</dt><dd>Accessibility for the double-tap, Keychain for live quota</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#open">Open Settings</a></li>
+        <li><a href="#general">General</a></li>
+        <li><a href="#appearance">Appearance</a></li>
+        <li><a href="#theme">Theme</a></li>
+        <li><a href="#alerts">Alerts</a></li>
+        <li><a href="#extensions">Extensions</a></li>
+        <li><a href="#providers">Providers</a></li>
+        <li><a href="#quota">Live Claude quota</a></li>
+        <li><a href="#approvals">Approval history</a></li>
+        <li><a href="#touches">What Notchfly touches</a></li>
+        <li><a href="#panel-keys">Panel keys</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="open">Open Settings</h2>
+    <p>Click the gear in the panel header, press <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span> in the panel, or choose <strong>Settings&hellip;</strong> from the menu-bar item. <span class="keys"><kbd>Cmd</kbd>+<kbd>[</kbd></span> goes back one screen, and at the root it leaves Settings. <span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> and <kbd>Esc</kbd> close the panel.</p>
+    <p>The root list has three groups.</p>
+    <ul>
+      <li><strong>App</strong>: <strong>General</strong>, <strong>Appearance</strong>, <strong>Alerts</strong>, <strong>Extensions</strong>.</li>
+      <li><strong>Connections</strong>: <strong>Providers</strong> and <strong>Live Claude quota</strong>.</li>
+      <li><strong>Agents &amp; data</strong>: <strong>Approval history</strong> and <strong>What Notchfly touches</strong>.</li>
+    </ul>
+    <p>The footer shows <strong>Notchfly &lt;version&gt;</strong> and a quiet <strong>Quit Notchfly</strong> button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.</p>
+    <figure>
+      <img src="img/settings-general.png" width="800" height="880" alt="The General settings screen with keyboard shortcut, panel and system rows.">
+      <figcaption>Settings &rsaquo; General. Sample data.</figcaption>
+    </figure>
+
+    <h2 id="general">General</h2>
+    <p>Shortcuts, how the panel opens and behaves, and system options.</p>
+    <h3>Keyboard shortcuts</h3>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Toggle panel</td><td>Not set</td><td>Opens or closes the panel from anywhere.</td></tr>
+    <tr><td>Next agent waiting</td><td>Not set</td><td>Opens the next agent that needs you.</td></tr>
+  </tbody>
+</table></div>
+    <p>Every global shortcut is off until you record one. Click the button, then press the keys. <kbd>Esc</kbd> cancels, and a bare <kbd>Delete</kbd> clears the shortcut. A shortcut needs at least one of <kbd>Cmd</kbd>, <kbd>Opt</kbd> or <kbd>Ctrl</kbd>. <kbd>Shift</kbd> alone is not enough, and a modifier key alone is rejected. A key already used by another action beeps and shows <strong>That shortcut is already used by another action.</strong> A third shortcut, <strong>Rewrite</strong>, lives with the <a href="extensions/rewrite.html">Rewrite extension</a>.</p>
+    <h3>Panel</h3>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>After answering, go to the next waiting agent</td><td>On</td><td>Moves to the next waiting agent after you answer. Only when <strong>Next agent waiting</strong> or the double-tap opened the panel.</td></tr>
+    <tr><td>Show key hints on permission requests</td><td>On</td><td>Shows the key caps, such as <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span>, on request cards.</td></tr>
+    <tr><td>Haptic feedback</td><td>On</td><td>A light tap on the trackpad when you toggle, select or press things in the panel.</td></tr>
+    <tr><td>Open with a double-tap</td><td>Off</td><td>Double-tap a modifier key to open the next waiting agent, or the panel. A chooser sets <kbd>Ctrl</kbd> (default) or <kbd>Opt</kbd>. Turning it on asks macOS for Accessibility access. The row then reads <strong>Accessibility is on.</strong>, or offers <strong>Needs Accessibility &mdash; Open System Settings</strong>.</td></tr>
+    <tr><td>Keyboard focus when the panel opens</td><td>When I open it</td><td><strong>When I open it</strong>: a click, shortcut or double-tap open takes your typing, a hover open does not. <strong>Never</strong>: the panel never takes your typing on its own, so click a text field to type. <strong>Always</strong>: takes your typing whenever the panel opens, even on hover. A panel opened automatically, such as by first-run Setup, never takes focus.</td></tr>
+    <tr><td>Screen</td><td>Automatic</td><td>Which display holds the notch. <strong>Automatic</strong> picks the built-in or main display. <strong>Follow active display</strong> uses the display under the pointer. Each connected display is also listed.</td></tr>
+    <tr><td>Expand on hover</td><td>Off</td><td>Resting the pointer on the middle of the notch for 300 ms opens the panel. Leaving the open panel closes it after 500 ms, unless it is pinned. While music plays, hovering the closed band opens the compact player instead. Hover does nothing while the notch is hidden for a fullscreen app.</td></tr>
+    <tr><td>Show agents without hooks</td><td>On</td><td>Lists agents Notchfly finds running that it is not connected to.</td></tr>
+  </tbody>
+</table></div>
+    <h3>System</h3>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Launch at login</td><td>Off</td><td>Registers Notchfly as a macOS login item. If macOS refuses, the error shows under the row.</td></tr>
+    <tr><td>Show in the menu bar</td><td>Off</td><td>Adds a bolt item with <strong>Open Notchfly</strong>, <strong>Settings&hellip;</strong> and <strong>Quit Notchfly</strong>.</td></tr>
+    <tr><td>Keep Mac awake while agents work</td><td>Off</td><td>Stops the Mac from sleeping while an agent is working.</td></tr>
+    <tr><td>Retire sleeping sessions</td><td>5h</td><td>Removes a sleeping agent from the flock after 30m, 1h, 2h, 5h, 12h or 24h. <strong>Off</strong> keeps them forever. A retired session returns when it sends its next event.</td></tr>
+    <tr><td>Panel keys</td><td>Collapsed</td><td>An expandable list of the panel shortcuts. See <a href="#panel-keys">Panel keys</a>.</td></tr>
+  </tbody>
+</table></div>
+
+    <h2 id="appearance">Appearance</h2>
+    <p>Theme, panel size and what the closed notch shows.</p>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Theme</td><td>Night</td><td>Shows the current pack and opens the <a href="#theme">Theme</a> screen.</td></tr>
+    <tr><td>Panel size</td><td>Automatic</td><td><strong>Standard</strong>, <strong>Large</strong> or <strong>Automatic</strong>. Large is 1.25 times the panel and 1.125 times the text. Automatic picks Large when the visible screen height is at least 1100 points.</td></tr>
+    <tr><td>Main usage bar</td><td>Session</td><td><strong>Session</strong> or <strong>Weekly</strong>, for the usage bar at the foot of the panel. For Devin, Session shows as <strong>Daily</strong>.</td></tr>
+    <tr><td>Show Git branch &amp; PR</td><td>On</td><td>Shows the branch and pull request for a session. The pull request lookup uses GitHub through your <code>gh</code> CLI.</td></tr>
+    <tr><td>Hide in fullscreen apps</td><td>Off</td><td>Hides the closed notch and hover while a fullscreen window is on the notch screen and Notchfly is not frontmost. The notch comes back while any agent needs you.</td></tr>
+    <tr><td>Notch left</td><td>Latest agent</td><td>What the left ear shows. Options: Latest agent, Usage ring, Usage line, Focus &amp; next meeting (listed only while Day is on), Claude, Codex, Devin, Nothing.</td></tr>
+    <tr><td>Notch right</td><td>Usage ring</td><td>What the right ear shows. Same options. Picking one the other side uses offers <strong>Swap</strong>, and the two sides trade places. Picking one that conflicts, such as two agent creatures, offers <strong>Replace</strong>, and the other side falls back to Usage ring.</td></tr>
+    <tr><td>On screens without a notch</td><td>Notch</td><td><strong>Notch</strong> draws a notch-shaped band. <strong>Pill</strong> draws a pill.</td></tr>
+    <tr><td>Show ears when no agent is running</td><td>On</td><td>Keeps the ears visible when nothing runs.</td></tr>
+  </tbody>
+</table></div>
+    <p>A live preview of the closed notch sits above <strong>Notch left</strong> and <strong>Notch right</strong>. While music plays or a Focus session runs, the notch shows that instead, and the preview says so. The slots return when it stops.</p>
+
+    <h2 id="theme">Theme</h2>
+    <p>Reached from <strong>Appearance &rsaquo; Theme</strong>. A gallery of cards shows the packs you have, then your saved themes. Night and Daylight are always there. Other packs appear while their theme extension is on, and <strong>More themes in Extensions</strong> opens that screen. <a href="themes.html">Themes</a> describes each pack.</p>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Match system appearance</td><td>Off</td><td>Uses the dark pack in dark mode and the light pack in light mode. A pack with no twin stays as it is.</td></tr>
+    <tr><td>Avatar</td><td>Pack default</td><td>Glow, Orb, Monogram, Dot or Sun disc. Dimmed while mascots are on.</td></tr>
+    <tr><td>Accent</td><td>Pack default</td><td>Lime, Mint, Glacier, Lilac or Orchid.</td></tr>
+    <tr><td>Font</td><td>Pack default</td><td>Rounded, System, Serif or Mono.</td></tr>
+    <tr><td>Corners</td><td>Pack default</td><td>Round, Soft or Square.</td></tr>
+    <tr><td>Motion</td><td>Pack default</td><td>Lively, Calm or Still. Reduce Motion in System Settings always holds everything still.</td></tr>
+    <tr><td>Glow</td><td>Pack default</td><td>Off, Soft or Bright.</td></tr>
+    <tr><td>Colours</td><td>Pack colours</td><td>Per-role colour pickers behind <strong>Show colours</strong>, with <strong>Reset all colours</strong>. The amber of <strong>Needs you</strong> is reserved and cannot be set. The screen warns about low contrast and colours that are close together.</td></tr>
+    <tr><td>Series colours</td><td>Brand</td><td>Chart colours: <strong>Brand</strong>, <strong>Moon &amp; teal</strong> or <strong>Custom</strong>, with <strong>Reset chart colours</strong>. Charts only.</td></tr>
+  </tbody>
+</table></div>
+    <p>Once you change anything, <strong>Save as theme</strong> and <strong>Reset to &lt;Pack&gt; defaults</strong> appear. Picking a pack that clears your changes shows <strong>Customizations reset</strong> with <strong>Undo</strong>. Deleting a saved theme shows <strong>Theme deleted</strong> with <strong>Undo</strong>. Hovering an option previews it without saving.</p>
+
+    <h2 id="alerts">Alerts</h2>
+    <p>Sounds, reminders and the live readout beside the notch.</p>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Notification sound</td><td>Purr</td><td>Pick a built-in sound, or <strong>None</strong> to mute. <strong>Add</strong> imports your own audio file. Custom sounds can be renamed, and deleting one asks twice.</td></tr>
+    <tr><td>When an agent finishes</td><td>Same sound</td><td>Plays a different sound when a turn finishes.</td></tr>
+    <tr><td>Quiet while a terminal is in front</td><td>On</td><td>Skips the sound while a terminal app is in front. Turn off to hear every finished reply.</td></tr>
+    <tr><td>Stay quiet when you're already in that agent's pane</td><td>On</td><td>Skips the glow and sound when its terminal pane is in front.</td></tr>
+    <tr><td>Remind me once if an agent is still waiting</td><td>Off</td><td>Reminds you once. <strong>Remind after</strong> then appears: 3 min, 5 min (default) or 10 min.</td></tr>
+    <tr><td>Mark a working agent quiet after</td><td>5 min</td><td>Off, 5, 10 or 15 min. Shows a word like &ldquo;quiet 5m&rdquo; in the ears and flock. No sound.</td></tr>
+    <tr><td>Live ears</td><td>On</td><td>Shows agent name and status beside the notch.</td></tr>
+    <tr><td>Preview ears</td><td>&mdash;</td><td>A <strong>Preview</strong> button that plays a sample readout.</td></tr>
+  </tbody>
+</table></div>
+    <p>The bell button in the panel header mutes and unmutes sounds. With Day on, <strong>Hold finished-agent sounds during Focus</strong> also holds them.</p>
+
+    <h2 id="extensions">Extensions</h2>
+    <p>The screen opens with the <strong>Minimal</strong> and <strong>Everything</strong> presets (see <a href="install.html#presets">Install and first run</a>), then a <strong>Features</strong> list and a <strong>Themes</strong> list. Every switch starts off on a new install. Each feature's settings are on its own page.</p>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Day</td><td>Off</td><td>Calendar, reminders, notes and a focus timer. See <a href="extensions/day.html">Day</a>.</td></tr>
+    <tr><td>Music</td><td>Off</td><td>Now playing in the panel and the closed notch. See <a href="extensions/music.html">Music</a>.</td></tr>
+    <tr><td>Screens</td><td>Off</td><td>Your latest screenshots, one tap away. See <a href="extensions/screens.html">Screens</a>.</td></tr>
+    <tr><td>Rewrite</td><td>Off</td><td>Rewrite what you copied, with a shortcut. See <a href="extensions/rewrite.html">Rewrite</a>.</td></tr>
+    <tr><td>Dispatch</td><td>Off</td><td>Start an agent in Herdr or tmux from the panel. The row is disabled and reads <strong>Needs Herdr or tmux</strong> when neither is installed. See <a href="extensions/dispatch.html">Dispatch</a>.</td></tr>
+    <tr><td>Spend</td><td>Off</td><td>What your agents cost, by day and by model. See <a href="extensions/spend.html">Spend</a>.</td></tr>
+    <tr><td>Mascots</td><td>Off</td><td>Give each agent its own character. See <a href="extensions/mascots.html">Mascots</a>.</td></tr>
+    <tr><td>Edge glow</td><td>Off</td><td>A soft glow at the screen edge when an agent needs you. See <a href="extensions/edge-glow.html">Edge glow</a>.</td></tr>
+    <tr><td>Agent tools</td><td>Off</td><td>Let agents add reminders and show you a note. See <a href="extensions/agent-tools.html">Agent tools</a>.</td></tr>
+    <tr><td>Local services</td><td>Off</td><td>Lights for the dev servers you run. See <a href="extensions/local-services.html">Local services</a>.</td></tr>
+    <tr><td>Theme extensions</td><td>Off</td><td>Eleven switches: Minimal Mono, Neo Mirai, Lab, Fern, Velvet &amp; Linen, Phosphor, Constellation, Sticker, Volt Brutal &amp; Volt Paper, Swiss Signal &amp; Swiss Carbon, Prism &amp; Quartz. See <a href="themes.html">Themes</a>. Switching off the theme in use moves you to Night, or Daylight for a light theme, and keeps your changes as a saved theme.</td></tr>
+  </tbody>
+</table></div>
+
+    <h2 id="providers">Providers</h2>
+    <p>One row per Claude account, then Codex and Devin. A <strong>Devin Cloud</strong> row appears too, and an Antigravity row appears only when its statusline is available. Each row has a status badge and a switch, except Devin Cloud, which has a status badge and opens its own screen. On installs the hook in the agent's config, and off removes it. If the install fails, the switch stays off and the badge shows <strong>Error</strong>. A provider whose CLI is missing shows <strong>Not found</strong> and is disabled.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Provider</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td>Claude</td><td>Approve and answer here.</td></tr>
+    <tr><td>Codex</td><td>Activity and some waits. Answer in Codex.</td></tr>
+    <tr><td>Devin</td><td>Activity only. Waits are not seen.</td></tr>
+    <tr><td>Antigravity</td><td>Usage only. An opt-in that points the Antigravity CLI statusline at Notchfly. Turning it off restores it.</td></tr>
+    <tr><td>Devin Cloud</td><td>Sessions on Devin's servers, with an API key. Paste a personal access token on its screen. Notchfly keeps it in the Keychain and asks <code>api.devin.ai</code>. Buttons: <strong>Get an API key</strong>, and <strong>Disconnect</strong> or <strong>Forget key</strong>.</td></tr>
+  </tbody>
+</table></div>
+    <p>A Claude row's chevron opens the account screen with <strong>Name</strong>, <strong>Colour</strong> (Orange, Blue, Green, Purple, Pink or Teal), <strong>Folder</strong> and <strong>Never touch</strong> (default off). With <strong>Never touch</strong> on, Notchfly adds no hooks to that account and runs no Rewrite with it.</p>
+    <p>Under each provider, a health row shows <strong>Last event &lt;time&gt;</strong> or <strong>No events yet</strong>, a red reason when broken, and a <strong>Reconnect</strong> button. <strong>Copy diagnostics</strong> copies a report. <strong>Run setup again</strong> reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See <a href="troubleshooting.html">Troubleshooting</a>.</p>
+    <details class="more">
+      <summary>Details: Devin Cloud polling</summary>
+      <p>Notchfly asks <code>api.devin.ai</code> every 10 to 60 seconds.</p>
+    </details>
+
+    <h2 id="quota">Live Claude quota</h2>
+    <p>This row opens <strong>What Notchfly touches</strong>. Its badge reads <strong>Connected</strong> when a Claude account is connected, <strong>Not connected</strong> when the switch is on but you are not signed in, and <strong>Set up</strong> when the switch is off. The switch itself is described below.</p>
+
+    <h2 id="approvals">Approval history</h2>
+    <p>Lists recent permission decisions: the newest 50, each expandable, with a 24-hour strip and a <strong>Reveal in Finder</strong> button for the log file. An optional <strong>Asked most often</strong> block shows the top five repeated rules. When empty, the screen reads <strong>No permission decisions recorded yet.</strong> Each row is <strong>Allowed</strong>, <strong>Remembered</strong> or <strong>&#10005; Denied</strong>, with a risk of <strong>Read-only</strong> or <strong>Danger</strong>, and shows who decided: you, <strong>via Approve all read-only</strong>, or <strong>on collapse</strong>.</p>
+    <details class="more">
+      <summary>Details: log limits</summary>
+      <p>The log keeps up to 2,000 records and 5 MB. Only the first 120 characters of a command are recorded.</p>
+    </details>
+
+    <h2 id="touches">What Notchfly touches</h2>
+    <p>Lists the config files Notchfly adds hooks to, what it reads, what it runs, what it writes and every host it contacts. See <a href="privacy.html">What Notchfly reads and sends</a> for the full list. The switches on this screen:</p>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Claude live quota</td><td>Off</td><td>Reads your Claude Code login from the Keychain and asks Anthropic's usage endpoint. A confirmation card warns that Anthropic restricts third-party use of subscription logins. Cost and token totals from local logs work without it.</td></tr>
+    <tr><td>Show Claude account</td><td>Off</td><td>Asks Anthropic's profile endpoint who is signed in, only while on.</td></tr>
+    <tr><td>Codex live quota</td><td>Off on a new install, on after an upgrade that already had preferences</td><td>Reads your Codex login and asks ChatGPT's usage endpoint.</td></tr>
+    <tr><td>Show agents without hooks</td><td>On</td><td>Lists running agent processes on this Mac (names and folders only), with a count.</td></tr>
+    <tr><td>Agent activity</td><td>Off</td><td>Shows what agents without hooks are doing, from their last prompt and reply in session files on this Mac.</td></tr>
+    <tr><td>Terminal tabs</td><td>On</td><td>Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.</td></tr>
+  </tbody>
+</table></div>
+    <p>The screen also has <strong>Remove all hooks</strong>, which appears only when hooks are installed, and <strong>Uninstall Notchfly&hellip;</strong>. See <a href="install.html#uninstall">Install and first run</a>.</p>
+
+    <h2 id="panel-keys">Panel keys</h2>
+    <p>The <strong>Panel keys</strong> row under <strong>General &rsaquo; System</strong> expands to this list.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Keys</th><th>What they do</th></tr></thead>
+  <tbody>
+    <tr><td><span class="keys"><kbd>Up</kbd> <kbd>Down</kbd></span></td><td>Move between agents</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span></td><td>Approve a permission request</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span></td><td>Deny a permission request</td></tr>
+    <tr><td><span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span></td><td>Approve every read-only request</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span></td><td>Jump to the agent's terminal</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span></td><td>Reply to the agent</td></tr>
+    <tr><td><span class="keys"><kbd>1</kbd> to <kbd>9</kbd></span></td><td>Answer a question with option 1 to 9</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>9</kbd></span></td><td>Load a clipboard entry in Rewrite</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>3</kbd></span></td><td>Switch between Day sections</td></tr>
+    <tr><td><span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd></span></td><td>Jump to Fleet, Day, Music, Screens or Rewrite</td></tr>
+    <tr><td><span class="keys"><kbd>Left</kbd> <kbd>Right</kbd></span></td><td>Move along the page tabs while they have focus</td></tr>
+    <tr><td><span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>C</kbd></span></td><td>Copy the latest Rewrite reply</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> in Notes</td><td>Turn the current line into a task</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Play or pause on Music; start or pause on Focus</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>[</kbd></span></td><td>Go back one screen</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span></td><td>Open Settings</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> or <kbd>Esc</kbd></td><td>Close the panel</td></tr>
+  </tbody>
+</table></div>
+    <p>See <a href="keyboard.html">Keyboard and mouse</a> for how these fit together.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="keyboard.html" rel="prev"><span>Previous</span>Keyboard and mouse</a><a class="next" href="privacy.html" rel="next"><span>Next</span>What Notchfly reads and sends</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

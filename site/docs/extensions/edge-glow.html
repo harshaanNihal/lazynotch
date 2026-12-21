@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Edge glow &middot; Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html" aria-current="page">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Edge glow</h1>
+    <p class="lede">Edge glow draws a soft animated glow around the notch, top bar, or screen edges when an agent needs you, finishes, or fails.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Soft peripheral glow burst along screen edges on agent events.</dd></div>
+      <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Edge glow</dd></div>
+      <div><dt>Defaults</dt><dd>Off; when on: Needs you, Whole screen, Mood, Short &middot; 2s</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#what-it-does">What it does</a></li>
+        <li><a href="#turn-it-on">Turn it on</a></li>
+        <li><a href="#what-you-see">What you see</a></li>
+        <li><a href="#how-to-use-it">How to use it</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#permissions">Permissions and network</a></li>
+        <li><a href="#when-its-off">When it&rsquo;s off</a></li>
+        <li><a href="#related">Related</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="what-it-does">What it does</h2>
+    <p>Edge glow plays a brief visual burst along the edges of your screen so you spot waiting, finished, or failed agents even when you are not looking at the notch or when sounds are muted.</p>
+
+    <h2 id="turn-it-on">Turn it on</h2>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; Extensions</strong> and switch on <strong>Edge glow</strong>.</li>
+      <li class="optional"><span class="tag">Optional</span> Click <strong>Edge glow settings</strong> to pick triggers, placement, color, size, and screens.</li>
+    </ol>
+    <details class="more">
+      <summary>Details: install defaults, upgrades, and hint text</summary>
+      <p>Edge glow is off on a new install. Pre-extension installs that had the older muted-only edge flash enabled keep Edge glow on with only <strong>When an agent needs you</strong> and <strong>Only when sounds are muted</strong> switched on. Its Extensions hint reads &ldquo;A soft glow at the screen edge when an agent needs you.&rdquo;</p>
+    </details>
+
+    <h2 id="what-you-see">What you see</h2>
+    <p>Glow bursts pour outward from the notch along your chosen edges and fade out (or fade in place under macOS Reduce Motion or the <strong>Still</strong> theme motion style). Glow windows ignore clicks and never take keyboard focus.</p>
+    <ul>
+      <li><strong>Where:</strong> Combine <strong>Notch only</strong>, <strong>Top bar</strong>, and <strong>Whole screen</strong> (at least one stays checked).</li>
+      <li><strong>Colors:</strong> <strong>Needs you</strong> always glows amber; <strong>Failed</strong> always glows fault red; <strong>Finished</strong> uses your chosen <strong>Colour</strong> preset.</li>
+    </ul>
+    <details class="more">
+      <summary>Details: geometry and Night sky sparkles</summary>
+      <p>Each burst stacks four stroked layers. <strong>Notch only</strong> traces the visible notch band or hardware cutout, fading 48 pt past the corners (or draws along the menu bar from top center on non-notch screens), while <strong>Top bar</strong> runs along the bottom edge of the menu bar toward the screen corners. The <strong>Night sky</strong> preset adds sparse white twinkling dots after the pour when motion is active. No text or error messages appear during a burst.</p>
+    </details>
+
+    <h2 id="how-to-use-it">How to use it</h2>
+    <ul>
+      <li><strong>Pick triggers and placement.</strong> In <strong>Edge glow settings</strong>, enable any combination of <strong>When an agent needs you</strong>, <strong>When an agent finishes</strong>, and <strong>When an agent fails</strong>, optionally check <strong>Only when sounds are muted</strong>, and select one or more areas under <strong>Where</strong>.</li>
+      <li><strong>Preview changes.</strong> Adjusting any option plays a preview burst automatically, or pick a status under <strong>Preview as</strong> and click <strong>Preview</strong>.</li>
+      <li><strong>Priority, Focus, and fullscreen.</strong> Higher-priority events interrupt lower ones (<strong>Needs you</strong> &gt; <strong>Failed</strong> &gt; <strong>Finished</strong>). <strong>Finished</strong> and <strong>Failed</strong> glows are held during Focus or fullscreen apps, while <strong>Needs you</strong> still glows.</li>
+    </ul>
+    <details class="more">
+      <summary>Details: timings, quiet rules, Focus, and fullscreen</summary>
+      <ul>
+        <li><strong>Preview &amp; rate limit:</strong> Adjusting an option plays a preview after 0.35 seconds (picking a <strong>Colour</strong> preset switches <strong>Preview as</strong> to <strong>Finished</strong>). Bursts are limited to one every 3 seconds (or burst length + 0.3 seconds if longer), unless interrupted by higher priority.</li>
+        <li><strong>Sleep &amp; focused pane:</strong> Bursts are skipped while the display sleeps, and replaced by a subtle quiet dip when <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> is on in <strong>Settings &rsaquo; Alerts</strong> and that pane is in front.</li>
+        <li><strong>Focus &amp; fullscreen:</strong> <strong>Finished</strong> and <strong>Failed</strong> glows are suppressed while a <a href="day.html">Day</a> Focus session runs with <strong>Hold finished-agent sounds during Focus</strong> on. When the notch is hidden in a fullscreen app, they wait up to 600 seconds and replay on exit unless you opened the panel or the session moved on.</li>
+      </ul>
+    </details>
+
+    <h2 id="settings">Settings</h2>
+    <p>Open <strong>Settings &rsaquo; Extensions &rsaquo; Edge glow settings</strong> while Edge glow is on. (<strong>Preview as</strong> and <strong>Preview</strong> are for testing only and are not saved.)</p>
+    <div class="table-wrap"><table class="settings">
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Edge glow</td><td>Off</td><td>Enables edge glow bursts on agent state events.</td></tr>
+        <tr><td>When an agent needs you</td><td>On</td><td>Glows amber when an agent asks for permission or input.</td></tr>
+        <tr><td>When an agent finishes</td><td>Off</td><td>Glows in your chosen Colour preset when an agent completes a turn.</td></tr>
+        <tr><td>When an agent fails</td><td>Off</td><td>Glows fault red when an agent run fails.</td></tr>
+        <tr><td>Only when sounds are muted</td><td>Off</td><td>Plays edge glows only while Notchfly&rsquo;s sounds are muted.</td></tr>
+        <tr><td>Where</td><td>Whole screen</td><td>Multi-select of <strong>Notch only</strong>, <strong>Top bar</strong>, and <strong>Whole screen</strong> (last remaining area stays on).</td></tr>
+        <tr><td>Colour</td><td>Mood</td><td>Preset for finished glows: <strong>Mood</strong>, <strong>Firefly</strong>, <strong>Accent spectrum</strong>, <strong>Intelligence</strong>, <strong>Aurora</strong>, <strong>Ocean</strong>, <strong>Glacier</strong>, <strong>Orchid</strong>, <strong>Mono</strong>, or <strong>Night sky</strong>.</td></tr>
+        <tr><td>Intensity</td><td>Normal</td><td><strong>Subtle</strong>, <strong>Normal</strong>, or <strong>Bright</strong>.</td></tr>
+        <tr><td>Thickness</td><td>Thin</td><td><strong>Thin</strong> or <strong>Medium</strong> stroke width and blur.</td></tr>
+        <tr><td>Duration</td><td>Short &middot; 2s</td><td><strong>Short &middot; 2s</strong> or <strong>Long &middot; 3s</strong>.</td></tr>
+        <tr><td>Screens</td><td>Notch screen</td><td><strong>Notch screen</strong> or <strong>All screens</strong>.</td></tr>
+      </tbody>
+    </table></div>
+    <details class="more">
+      <summary>Details: exact intensity, thickness, and duration values</summary>
+      <p><strong>Intensity:</strong> <strong>Subtle</strong> (0.62&times;), <strong>Normal</strong> (1.0&times;), <strong>Bright</strong> (1.35&times;, capped at full opacity). <strong>Thickness:</strong> <strong>Thin</strong> (1&times;), <strong>Medium</strong> (2&times; stroke width and blur). <strong>Duration:</strong> <strong>Short &middot; 2s</strong> (2.25 s normal, 1.75 s Still), <strong>Long &middot; 3s</strong> (3.3 s normal, 2.6 s Still).</p>
+    </details>
+
+    <h2 id="permissions">Permissions and network</h2>
+    <p>Edge glow requires no macOS permissions and makes no network requests; it renders locally using Core Animation.</p>
+
+    <h2 id="when-its-off">When it&rsquo;s off</h2>
+    <ul>
+      <li>Event-triggered glow bursts stop at once, and <strong>Edge glow settings</strong> is hidden.</li>
+      <li>No background timers or overlay windows remain active.</li>
+      <li>All your Edge glow preferences stay saved.</li>
+    </ul>
+
+    <h2 id="related">Related</h2>
+    <ul>
+      <li><a href="day.html">Day</a>, whose Focus mode holds finished and failed glows</li>
+      <li><a href="../settings.html">Settings reference</a></li>
+      <li><a href="../notch.html">The notch</a></li>
+      <li><a href="../themes.html">Themes</a></li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../extensions/agent-tools.html" rel="prev"><span>Previous</span>Agent tools</a><a class="next" href="../extensions/mascots.html" rel="next"><span>Next</span>Mascots</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

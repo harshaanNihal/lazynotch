@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Build an extension · Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html" aria-current="page">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Build an extension</h1>
+    <p class="lede">Add a feature extension to Notchfly: its folder, switch, catalog entry, settings, tab, strings and tests.</p>
+    <dl class="glance">
+      <div><dt>What you touch</dt><dd>One new folder and 4 existing files. A tab adds 3 more; optional wiring adds a few.</dd></div>
+      <div><dt>Boundary rule</dt><dd>Core code may not name your types. Route through <code>Extensions/Host/</code>, or add one allowlist line.</dd></div>
+      <div><dt>Rebuild</dt><dd>Required. Extensions are compiled in.</dd></div>
+      <div><dt>Default</dt><dd>Off. Users switch it on in Settings &rsaquo; Extensions.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#before">Before you start</a></li>
+        <li><a href="#steps">Steps</a></li>
+        <li><a href="#checklist">Checklist</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="before">Before you start</h2>
+    <p>Extensions are compiled into the app. There is no runtime plugin loading. You add one by building Notchfly from source, and users then switch it on in <strong>Settings › Extensions</strong>. See <a href="index.html#where-they-live">Where extensions and themes live</a> for why.</p>
+    <p>The recipe builds an example feature called Weather with a panel tab, a settings screen and a background store. Replace the name as you go. You need a working build; see <a href="index.html#build-test">Build, test and capture</a>. Paths are relative to <code>notchi/notchi/</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>File</th><th>Change</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td><code>Extensions/Weather/</code></td><td>New folder: views, store, settings view</td><td>Always</td></tr>
+        <tr><td><code>Extensions/Host/ExtensionID.swift</code></td><td>New enum case and key</td><td>Always</td></tr>
+        <tr><td><code>Extensions/Host/Extensions.swift</code></td><td>New catalog entry</td><td>Always</td></tr>
+        <tr><td><code>Extensions/Host/ExtensionSettingsView.swift</code></td><td>New case (or <code>EmptyView()</code>)</td><td>Always</td></tr>
+        <tr><td><code>Models/AuxPage.swift</code></td><td>New page case</td><td>Tab only</td></tr>
+        <tr><td><code>Views/PanelPageTabs.swift</code></td><td>Tab, <code>@AppStorage</code>, shortcut</td><td>Tab only</td></tr>
+        <tr><td><code>Views/ExpandedPanelView.swift</code></td><td>Page branch, allowlist line</td><td>Tab only</td></tr>
+        <tr><td><code>Localizable.xcstrings</code></td><td>Name, summary, tab title, view strings</td><td>Always</td></tr>
+        <tr><td><code>Views/SetupView.swift</code>, <code>Views/PrivacySettingsView.swift</code>, <code>Services/Uninstaller.swift</code>, <code>scripts/shots.sh</code></td><td>Setup row, privacy line, stop call, capture list</td><td>Optional</td></tr>
+      </tbody>
+    </table></div>
+    <p>If your extension has no tab or no settings, skip those steps. Spend has neither.</p>
+
+    <h2 id="steps">Steps</h2>
+    <ol class="steps">
+      <li><strong>Create the folder.</strong> Create <code>Extensions/Weather/</code> and put its views, stores and settings view there. The folder name is what the boundary test treats as the extension&rsquo;s name. Do not edit the Xcode project: app folders are synchronised groups, so new Swift files are picked up.</li>
+
+      <li><strong>Add an ExtensionID.</strong> In <code>Extensions/Host/ExtensionID.swift</code>, append a case at the end (enum order is Settings order) and give it a key. New features use <code>extension.&lt;id&gt;</code>. The <code>key</code> switch and the switch in <code>ExtensionSettingsView</code> are exhaustive, so the compiler lists what you missed. Do not register a default for the key: a missing key must read as off.
+<div class="code-label">Extensions/Host/ExtensionID.swift</div>
+<pre tabindex="0"><code>case day, music, screens, rewrite, dispatch, spend, mascots, edgeGlow, agentTools, localServices, weather
+
+var key: String {
+    switch self {
+    // ...
+    case .localServices: "extension.localServices"
+    case .weather: "extension.weather"
+    }
+}</code></pre></li>
+
+      <li><strong>Add the catalog entry.</strong> In <code>Extensions/Host/Extensions.swift</code>, add a <code>FeatureExtension</code> to <code>Extensions.all</code> at the position that matches the enum. <code>ExtensionsTests</code> requires every <code>ExtensionID</code> once, in <code>allCases</code> order.
+<div class="code-label">Extensions/Host/Extensions.swift</div>
+<pre tabindex="0"><code>FeatureExtension(
+    id: .weather, name: String(localized: "Weather"),
+    summary: String(localized: "The forecast, next to your agents."),
+    symbol: "cloud.sun", page: .weather, settings: .extension(.weather),
+    activate: { WeatherStore.resumeIfCreated() },
+    deactivate: { WeatherStore.stopIfCreated() }
+),</code></pre>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code>, <code>summary</code></td><td>What the row shows</td></tr>
+            <tr><td><code>symbol</code></td><td>An SF Symbol</td></tr>
+            <tr><td><code>page</code></td><td>The tab (see Add a tab)</td></tr>
+            <tr><td><code>settings</code></td><td>The settings screen (see Add a settings screen)</td></tr>
+            <tr><td><code>isAvailable</code>, <code>requirement</code></td><td>Add both if the extension cannot run on every Mac, as Dispatch does. The row is disabled and shows the requirement in place of the summary.</td></tr>
+          </tbody>
+        </table></div></li>
+
+      <li><strong>Make it free when off.</strong> Create the store lazily, start work in <code>activate</code>, stop it in <code>deactivate</code>, and make <code>deactivate</code> unable to build anything. Copy the pattern from <code>PlannerStore</code>.
+<div class="code-label">Extensions/Weather/WeatherStore.swift</div>
+<pre tabindex="0"><code>static let shared: WeatherStore = {
+    isCreated = true
+    return WeatherStore()
+}()
+private(set) static var isCreated = false
+
+static func stopIfCreated() {
+    guard isCreated else { return }
+    shared.stop()
+}
+
+static func resumeIfCreated() {
+    guard isCreated else { return }
+    shared.start()
+}</code></pre>
+        Read the switch anywhere with <code>ExtensionID.weather.isOn()</code>; it is safe from any thread.
+        <details class="more">
+          <summary>Details: activation order</summary>
+          <p>A store first used while the extension is on starts itself on first use. <code>resumeIfCreated</code> covers the user switching the extension off and on again. At launch and when first-run setup finishes, <code>Extensions.activateEnabled()</code> calls <code>activate</code> for every extension that is on.</p>
+        </details></li>
+
+      <li><strong>Add a settings screen.</strong> Write <code>WeatherSettingsView</code> in <code>Extensions/Weather/</code>, set <code>settings: .extension(.weather)</code> in the catalog entry, then add a case to <code>ExtensionSettingsView</code> in <code>Extensions/Host/ExtensionSettingsView.swift</code>. It is an exhaustive switch; use <code>EmptyView()</code> for an extension without settings.
+<div class="code-label">Extensions/Host/ExtensionSettingsView.swift</div>
+<pre tabindex="0"><code>switch id {
+case .day: DaySettingsView()
+// ...
+case .weather: WeatherSettingsView()
+case .screens, .dispatch, .spend: EmptyView() // no settings
+}</code></pre>
+        Nothing else is needed. <strong>Settings › Extensions</strong> reads the catalog, so the row, its switch, the quiet <strong>Weather settings</strong> row and the screen title all appear on their own. For an entirely separate screen, add a <code>SettingsScreen</code> case instead, as Local services does (<code>settings: .localServices</code>), and handle it in <code>PanelSettingsView</code>.</li>
+
+      <li><strong>Check migration.</strong> A default-off extension needs no migration: a new install turns every <code>ExtensionID</code> off, and an existing install that already ran the migration reads an unset key as off. Add a <code>keep(.weather, whenUnset: ...)</code> line in <code>migrateExistingInstall</code> only when existing users must keep an older behaviour on.</li>
+
+      <li class="optional"><span class="tag">Optional</span> <strong>Add a tab.</strong> Skip this if your extension adds no page. Nothing is generated, so each part is hand-written.
+        <ol>
+          <li>Add a case to <code>AuxPage</code> in <code>Models/AuxPage.swift</code>: <code>case planner, clips, media, ask, weather</code>.</li>
+          <li>In <code>Views/PanelPageTabs.swift</code>, add a parameter and a tab to <code>visibleTabs(...)</code>, with a localized title.</li>
+          <li>Add <code>@AppStorage(ExtensionID.weather.key)</code> in both <code>PanelPageTabs</code> and <code>PanelPageShortcuts</code>, and pass it in both <code>visibleTabs</code> calls.</li>
+          <li>Add a branch for the page in the page <code>ZStack</code> of <code>Views/ExpandedPanelView.swift</code>.</li>
+          <li>Optionally add the page to <code>PanelPageTabs.shortcutPages</code> for a Control-number shortcut. There are five slots (Fleet, Day, Music, Screens, Ask), so a sixth page has none unless the array grows.</li>
+        </ol>
+<div class="code-label">Views/PanelPageTabs.swift</div>
+<pre tabindex="0"><code>static func visibleTabs(
+    showDay: Bool, showMusic: Bool = true,
+    showClips: Bool, showRewrite: Bool,
+    showDispatch: Bool, canDispatch: Bool,
+    showWeather: Bool = false
+) -&gt; [(page: AuxPage?, title: String)] {
+    var tabs: [(page: AuxPage?, title: String)] =
+        [(nil, String(localized: "Fleet"))]
+    // ...
+    if showWeather {
+        tabs.append((.weather, String(localized: "Weather")))
+    }
+    return tabs
+}</code></pre>
+        <div class="callout warning"><span class="callout-title">Warning</span><p>Naming <code>WeatherView</code> in <code>ExpandedPanelView</code> is a new core-to-extension reference, and the allowlist sits at its ceiling. Either route the view through a type in <code>Extensions/Host/</code>, or add the line <code>Views/ExpandedPanelView.swift: WeatherView</code> and raise <code>allowlistCeiling</code> in <code>ExtensionBoundaryTests.swift</code> by one, deliberately. Keep the file sorted.</p></div></li>
+
+      <li class="optional"><span class="tag">Optional</span> <strong>Add a capture route.</strong> <code>PanelRoute</code> already handles any <code>AuxPage</code>, but capture routes are a fixed list of strings. <code>NOTCHDECK_OPEN=weather</code> does nothing until you add a case in the <code>.notchDeckOpenPage</code> handler and in <code>auxPage(forRoute:)</code> in <code>NotchContentView.swift</code>. Debug-only extras go in <code>openDebugRoute</code>.</li>
+
+      <li><strong>Presets: nothing to write.</strong> The <strong>Minimal</strong> and <strong>Everything</strong> presets loop over <code>Extensions.all</code>, so Minimal turns your extension off and Everything turns it on (if <code>isAvailable</code> allows). They sit in <strong>Settings › Extensions</strong> and in first-run setup. Check by switching your extension on, then choosing each preset.</li>
+
+      <li><strong>Localize.</strong> Add these to <code>Localizable.xcstrings</code>, each with <code>ja</code>, <code>ko</code>, <code>vi</code>, <code>zh-Hans</code> and <code>zh-Hant</code> in state <code>translated</code> and the same placeholders:
+        <ul>
+          <li>the extension&rsquo;s name and summary, and the <code>requirement</code> if you set one;</li>
+          <li>the tab title;</li>
+          <li>every user-visible string in its views.</li>
+        </ul>
+        The <strong>Weather settings</strong> row text is built from a catalog key that already exists. <code>LocalizationCoverageTests</code> catches missing translations for keys that are in the catalog, but nothing catches a missing name or summary, so check those by hand.</li>
+
+      <li class="optional"><span class="tag">Optional</span> <strong>Wire the hand-written lists.</strong> A new extension usually also needs a look at:
+        <ul>
+          <li><code>Views/SetupView.swift</code>: the first-run toggle list (five hard-coded rows: Day, Music, Screens, Rewrite and Dispatch).</li>
+          <li><code>Views/PrivacySettingsView.swift</code>: the per-extension read line.</li>
+          <li><code>Services/Uninstaller.swift</code>: the stop calls.</li>
+          <li><code>scripts/shots.sh</code>: the <code>exts</code> list, so captures turn your extension on.</li>
+          <li>User docs: a page under <code>site/docs/extensions/</code>, and <code>README.md</code> if the change is user-visible.</li>
+        </ul></li>
+
+      <li><strong>Test it.</strong> Copy the <code>ExtensionsTests</code> pattern. Create a private <code>UserDefaults</code> suite per test, pass <code>in: defaults</code> and a stub <code>catalog:</code> to <code>Extensions.set</code> and <code>activateEnabled</code>, and assert that activation happens once and deactivation once.
+<div class="code-label">Tests/ExtensionsTests.swift</div>
+<pre tabindex="0"><code>func testWeatherActivatesOnceAndDeactivatesOnce() {
+    var activations = 0
+    var deactivations = 0
+    let catalog = [FeatureExtension(
+        id: .weather, name: "Weather", summary: "", symbol: "cloud",
+        activate: { activations += 1 },
+        deactivate: { deactivations += 1 }
+    )]
+
+    Extensions.set(.weather, on: true, in: defaults, catalog: catalog)
+    Extensions.set(.weather, on: true, in: defaults, catalog: catalog)
+    XCTAssertEqual(activations, 1)
+
+    Extensions.set(.weather, on: false, in: defaults, catalog: catalog)
+    Extensions.set(.weather, on: false, in: defaults, catalog: catalog)
+    XCTAssertEqual(deactivations, 1)
+}</code></pre>
+        Never write <code>UserDefaults.standard</code> from a test. Also add a test that deactivating without ever activating builds nothing, as <code>ExtensionsTests</code> does for Day and Dispatch.</li>
+
+      <li><strong>Run the boundary test.</strong> Run <code>ExtensionBoundaryTests</code>, then the whole suite.
+<div class="code-label">Terminal</div>
+<pre tabindex="0"><code>scripts/test.sh all</code></pre>
+        Fix every &ldquo;New references&rdquo; failure by routing through <code>Extensions/Host/</code> rather than adding lines. If you do add or delete lines, keep <code>ExtensionBoundaryAllowlist.txt</code> sorted and unique and set <code>allowlistCeiling</code> to the new line count.</li>
+    </ol>
+
+    <h2 id="checklist">Checklist</h2>
+    <ul>
+      <li>Folder <code>Extensions/&lt;Name&gt;/</code> with its views, store and settings view.</li>
+      <li>New <code>ExtensionID</code> case at the end of the enum, with its <code>extension.&lt;id&gt;</code> key; no registered default.</li>
+      <li>Entry in <code>Extensions.all</code> in the matching position.</li>
+      <li>Lazy singleton with <code>resumeIfCreated</code> and <code>stopIfCreated</code>; <code>deactivate</code> never builds anything.</li>
+      <li>Case in <code>ExtensionSettingsView</code> (or <code>EmptyView()</code>).</li>
+      <li>If it has a tab: <code>AuxPage</code> case, <code>visibleTabs</code> and <code>@AppStorage</code> in both places, <code>ExpandedPanelView</code> branch, optional shortcut.</li>
+      <li>Allowlist line and ceiling, or a route through <code>Extensions/Host/</code>.</li>
+      <li>Strings translated in <code>ja</code>, <code>ko</code>, <code>vi</code>, <code>zh-Hans</code> and <code>zh-Hant</code>, including name and summary.</li>
+      <li>Setup, privacy screen, uninstaller and <code>shots.sh</code> checked.</li>
+      <li>Tests with a private defaults suite; <code>scripts/test.sh all</code> passes.</li>
+      <li>Docs page and <code>README.md</code> updated.</li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../develop/index.html" rel="prev"><span>Previous</span>How Notchfly is put together</a><a class="next" href="../develop/theme.html" rel="next"><span>Next</span>Build a theme</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>
