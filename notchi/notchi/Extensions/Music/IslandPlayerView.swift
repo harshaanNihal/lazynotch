@@ -15,7 +15,7 @@ struct IslandPlayerView: View {
         let snapshot = service.current
         let palette = ThemeStore.shared.resolved.palette
         let tint = IslandTint.color(for: snapshot)
-        // Rows: art + title + bars, then the scrubber, then transport + Open Music.
+        // Rows: art + title + bars, then the scrubber, then Open Fleet + transport + Open Music.
         // The art reaches up beside the hardware notch; the words start just below it, where they can be seen.
         VStack(spacing: 5) {
             HStack(alignment: .top, spacing: 12) {
@@ -97,17 +97,27 @@ struct IslandPlayerView: View {
                 }
                 control("forward.fill", String(localized: "Next track"), palette) { service.send(.next) }
             }
-            Button(action: openMusic) {
-                Text("Open Music")
-                    .panelFont(size: 11)
-                    .foregroundColor(palette.bandInkSecondary)
-                    .frame(minHeight: 24)
-                    .contentShape(Rectangle())
+            HStack {
+                pageLink("Open Fleet", route: "fleet", palette)
+                Spacer()
+                pageLink("Open Music", route: "media", palette)
             }
-            .buttonStyle(PressableButtonStyle())
-            .accessibilityLabel(String(localized: "Open Music"))
-            .frame(maxWidth: .infinity, alignment: .trailing)
         }
+    }
+
+    /// Leaves the player for the full panel on `route`.
+    private func pageLink(_ title: LocalizedStringKey, route: String, _ palette: ThemePalette) -> some View {
+        Button {
+            NotchPanelManager.shared.expand(reason: .user)
+            NotificationCenter.default.post(name: .notchDeckOpenPage, object: route)
+        } label: {
+            Text(title)
+                .panelFont(size: 11)
+                .foregroundColor(palette.bandInkSecondary)
+                .frame(minHeight: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func control(_ symbol: String, _ label: String, _ palette: ThemePalette, action: @escaping () -> Void) -> some View {
@@ -120,12 +130,6 @@ struct IslandPlayerView: View {
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(label)
-    }
-
-    /// Opens the full panel on the Music tab. Until that tab exists the open-page route falls back to Fleet.
-    private func openMusic() {
-        NotchPanelManager.shared.expand(reason: .user)
-        NotificationCenter.default.post(name: .notchDeckOpenPage, object: "media")
     }
 
     private func scrubber(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette, tint: Color) -> some View {

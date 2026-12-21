@@ -109,6 +109,15 @@ final class NotchPanel: NSPanel {
             return
         }
 
+        // Return goes on from the island player to the full panel, like its Open Fleet link.
+        if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter),
+           NotchPanelManager.shared.isIsland, !event.isARepeat,
+           event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty {
+            NotchPanelManager.shared.expand(reason: .user)
+            NotificationCenter.default.post(name: .notchDeckOpenPage, object: "fleet")
+            return
+        }
+
         if event.keyCode == UInt16(kVK_Escape) {
             NotificationCenter.default.post(name: .notchiShouldCollapse, object: nil)
             return
