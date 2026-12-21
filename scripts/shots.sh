@@ -120,6 +120,7 @@ route_name() {
     rewrite|dispatch) echo ask ;;
     settings-services) echo settings-localServices ;;
     settings-themes) echo settings-appearance-themes ;;
+    fleet-core) echo fleet ;;
     *) echo "$1" ;;   # fleet usage session media clips settings settings-general settings-appearance settings-alerts settings-approvals settings-privacy
   esac
 }
@@ -245,9 +246,10 @@ panel_shot() {
     rewrite) exts+=,rewrite ;;
     clips) exts+=,screens ;;
     settings-services) exts+=,localServices ;;
+    fleet-core) exts=none ;;   # a new install: Fleet with nothing turned on
   esac
   extra+=(NOTCHDECK_EXTENSIONS=$exts)
-  if AGENTS=1 open_route "$route" "${TA[@]}" NOTCHDECK_OPEN=$route "${extra[@]}"; then
+  if AGENTS=1 open_route "$route" "${TA[@]}" NOTCHDECK_OPEN=${route/fleet-core/fleet} "${extra[@]}"; then
     shot "$dir/panel-$route.png" $PANEL
   else
     echo "skipped $dir/panel-$route.png: the panel never opened" >&2
@@ -269,7 +271,7 @@ collapsed_shots night night "" empty:0 idle:1 idle:3 idle:5 working:1 working:3 
 CS_ENV=NOTCHDECK_LIVE_EARS=1 collapsed_shots night night "" done:1 done:3 done:5
 failed_shots night night "" 1   # the forced readout draws one creature whatever the count
 for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips \
-  settings settings-general settings-appearance settings-alerts settings-themes \
+  fleet-core settings settings-general settings-extensions settings-appearance settings-alerts settings-themes \
   settings-services settings-approvals settings-privacy; do
   panel_shot night night "" "$r"
 done

@@ -692,7 +692,7 @@ struct NotchContentView: View {
             nav.openUsage(.init(provider: .claude))
         case "settings":
             nav.openSettings(keepingSession: true)
-        case "settings-general", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
+        case "settings-general", "settings-extensions", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
             nav.openSettings(keepingSession: true)
             nav.setSettingsPath([Self.debugSettingsScreen(route)])
         case "settings-themes":
@@ -712,6 +712,7 @@ struct NotchContentView: View {
 
     private static func debugSettingsScreen(_ route: String) -> SettingsScreen {
         switch route {
+        case "settings-extensions": .extensions
         case "settings-appearance": .appearance
         case "settings-alerts": .alerts
         case "settings-services": .localServices
