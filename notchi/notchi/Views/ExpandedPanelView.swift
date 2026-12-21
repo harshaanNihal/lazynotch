@@ -14,7 +14,7 @@ struct ExpandedPanelView: View {
     @AppStorage(AppSettings.showDaySectionKey) private var dayOn = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var dispatchOn = false
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsOn = false
-    @AppStorage("extension.spend") private var spendOn = false
+    @AppStorage(ExtensionID.spend.key) private var spendOn = false
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
