@@ -172,7 +172,7 @@ struct PanelSettingsView: View {
         case .alerts:
             SettingsAlertsView()
         case .themes:
-            ThemesSettingsView()
+            ThemesSettingsView(path: $path)
         case .localServices:
             LocalServicesSettingsView()
         case .extension(let id):

@@ -10,11 +10,12 @@ struct ThemeCustomizeSection: View {
         let live = store.resolved
         let avatarOptions = AvatarStyle.allCases.filter { pack.creature != nil || $0 != pack.avatar }
 
+        let mascotsOn = MascotSettings.shared.showsMascots
+
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Customize")
-                    .panelFont(size: 11, weight: .semibold)
-                    .foregroundColor(TerminalColors.secondaryText)
+                    .panelKicker()
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if !store.overrides.isEmpty {
@@ -36,7 +37,8 @@ struct ThemeCustomizeSection: View {
             CustomizeRow(
                 title: "Avatar", defaultName: pack.creature?.label ?? pack.avatar.label, options: avatarOptions,
                 field: \.avatar, pending: $pending, name: { $0.label },
-                hint: MascotSettings.shared.showsMascots ? "Agent mascots are on, so live sessions show mascots. Change in Settings > Extensions > Mascots." : nil,
+                hint: mascotsOn ? "Agent mascots are on, so live sessions show mascots. Change in Settings > Extensions > Mascots." : nil,
+                dimmed: mascotsOn,
                 leading: { style in
                     AnyView(GlowPet(mood: .working, size: 16, theme: live.withAvatar(style), label: "A"))
                 },
@@ -104,6 +106,7 @@ struct CustomizeRow<Option: Hashable>: View {
     var design: ((Option) -> Font.Design?)? = nil
     var hint: LocalizedStringKey? = nil
     var noSelection = false
+    var dimmed = false
     var leading: ((Option) -> AnyView)? = nil
     var defaultLeading: AnyView? = nil
 
@@ -117,7 +120,7 @@ struct CustomizeRow<Option: Hashable>: View {
                 options: options,
                 selection: Binding(get: { store.overrides[keyPath: field] }, set: { store.overrides[keyPath: field] = $0 }),
                 name: name, defaultName: defaultName,
-                title: title, hint: hint, design: design, leading: leading,
+                title: title, hint: dimmed ? nil : hint, design: design, leading: leading,
                 defaultLeading: defaultLeading, noSelection: noSelection,
                 onHover: { option, isInside in
                     let trial = ThemeCustomizeSection.trial(store.overrides, setting: field, to: option)
@@ -129,6 +132,12 @@ struct CustomizeRow<Option: Hashable>: View {
                     }
                 }
             )
+            .opacity(dimmed ? 0.5 : 1)
+            if dimmed, let hint {
+                Text(hint)
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+            }
         }
     }
 }

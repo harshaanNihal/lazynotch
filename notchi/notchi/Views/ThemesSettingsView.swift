@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ThemesSettingsView: View {
+    @Binding var path: [SettingsScreen]
     /// What the last pack pick replaced, so it can be undone.
     @State private var undo: ThemeStore.Snapshot?
     /// The saved theme the last delete removed, so it can be put back. The selection needs no restoring: it is the
@@ -155,9 +156,12 @@ struct ThemesSettingsView: View {
                 }
             }
 
-            Text("More themes in Extensions")
-                .panelFont(size: 10)
-                .foregroundColor(TerminalColors.dimmedText)
+            PanelTextAction(
+                title: "More themes in Extensions", role: .quiet, size: .small, accessibilityLabel: String(localized: "More themes in Extensions"),
+                trailing: { Image(systemName: "chevron.right").panelIcon(size: 8, weight: .semibold) },
+                action: { path.append(.extensions) }
+            )
+            .frame(minHeight: 24 * panelScale, alignment: .leading)
 
             if let previous = undo {
                 HStack(spacing: 6) {
