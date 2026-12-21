@@ -218,6 +218,11 @@ enum AttentionDelivery {
         }
     }
 
+    /// A signal arrived: one chime unless muted, in front of the terminal, or Focus is holding sounds.
+    static func signalArrived() {
+        if AttentionPolicy.decide(.signal, context(for: nil)).sound { SoundService.shared.playAlertSound() }
+    }
+
     /// Focus ended with finishes held: one chime, no session to name.
     static func focusReleased(sessionKey: ProviderSessionKey) {
         if AttentionPolicy.decide(.focusReleased, context(for: nil)).sound {
