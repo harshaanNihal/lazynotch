@@ -15667,6 +15667,74 @@
         }
       }
     },
+    "Everything": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전부"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        }
+      }
+    },
+    "Everything also turns on %lld theme extensions. It may ask for Music and Desktop folder access.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「すべて」はテーマ拡張 %lld 件もオンにします。ミュージックとデスクトップフォルダへのアクセスを求められる場合があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「전부」는 테마 확장 %lld개도 켭니다. 음악 및 데스크탑 폴더 접근 권한을 요청할 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Tất cả” cũng bật %lld tiện ích giao diện. Có thể hỏi quyền truy cập Nhạc và thư mục Desktop."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“全部”还会开启 %lld 个主题扩展。可能会请求音乐和桌面文件夹的访问权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「全部」還會開啟 %lld 個主題擴充功能。可能會要求音樂與桌面資料夾的存取權限。"
+          }
+        }
+      }
+    },
     "Expand": {
       "localizations": {
         "ja": {
@@ -21226,6 +21294,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "午夜藍"
+          }
+        }
+      }
+    },
+    "Minimal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミニマル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최소"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối giản"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精简"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精簡"
           }
         }
       }
