@@ -34,7 +34,7 @@ final class NowPlayingTests: XCTestCase {
 
     func testFallsBackToSecondBackendWhenFirstSilentOrUnavailable() {
         let mr = FakeBackend(), script = FakeBackend()
-        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)])
+        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)], defaults: scratchDefaults())
         service.retain()
         XCTAssertEqual(mr.startCount, 1)
         XCTAssertEqual(script.startCount, 0, "fallback waits for the first backend to report")
@@ -48,7 +48,7 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertEqual(script.stopCount, 1, "lower priority backend stops once the first has a track")
 
         let down = FakeBackend(available: false), up = FakeBackend()
-        let s2 = NowPlayingService(backends: [(.mediaRemote, down), (.appleScript, up)])
+        let s2 = NowPlayingService(backends: [(.mediaRemote, down), (.appleScript, up)], defaults: scratchDefaults())
         s2.retain()
         XCTAssertEqual(down.startCount, 0)
         XCTAssertEqual(up.startCount, 1)
@@ -57,7 +57,7 @@ final class NowPlayingTests: XCTestCase {
 
     func testRetainReleaseStartsAndStops() {
         let b = FakeBackend()
-        let service = NowPlayingService(backends: [(.mediaRemote, b)])
+        let service = NowPlayingService(backends: [(.mediaRemote, b)], defaults: scratchDefaults())
         service.retain(); service.retain()
         XCTAssertEqual(b.startCount, 1)
         b.push?(snap("t"))
@@ -72,7 +72,7 @@ final class NowPlayingTests: XCTestCase {
 
     func testSendRoutesToSupplyingBackend() {
         let mr = FakeBackend(), script = FakeBackend()
-        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)])
+        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)], defaults: scratchDefaults())
         service.retain()
         mr.push?(nil)
         script.push?(snap("s"))
@@ -158,7 +158,7 @@ final class NowPlayingTests: XCTestCase {
 
     func testPreferredSourceIsTriedFirstThenFallsBack() {
         let mr = FakeBackend(), script = FakeBackend()
-        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)])
+        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)], defaults: scratchDefaults())
         service.retain()
         mr.push?(snap("mr"))
         XCTAssertEqual(service.currentSource, .mediaRemote)
@@ -176,6 +176,24 @@ final class NowPlayingTests: XCTestCase {
 
         service.prefer(nil)
         XCTAssertNil(service.preferred)
+    }
+
+    private func scratchDefaults() -> UserDefaults {
+        let name = "NowPlayingTests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        return UserDefaults(suiteName: name)!
+    }
+
+    func testPreferredSourceIsRememberedAcrossRelaunch() {
+        let defaults = scratchDefaults()
+        let first = NowPlayingService(backends: [(.mediaRemote, FakeBackend()), (.appleScript, FakeBackend())], defaults: defaults)
+        first.prefer(.appleScript)
+
+        let second = NowPlayingService(backends: [(.mediaRemote, FakeBackend()), (.appleScript, FakeBackend())], defaults: defaults)
+        XCTAssertEqual(second.preferred, .appleScript)
+        second.prefer(nil)
+        let third = NowPlayingService(backends: [(.mediaRemote, FakeBackend())], defaults: defaults)
+        XCTAssertNil(third.preferred)
     }
 
     // MARK: - Automation denied
@@ -204,7 +222,7 @@ final class NowPlayingTests: XCTestCase {
 
     func testPermissionIsAStateSeparateFromNothingPlaying() {
         let mr = FakeBackend(), script = FakeBackend()
-        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)])
+        let service = NowPlayingService(backends: [(.mediaRemote, mr), (.appleScript, script)], defaults: scratchDefaults())
         service.retain()
         mr.push?(nil)
         XCTAssertFalse(service.needsAutomationPermission, "stopped is not a permission problem")

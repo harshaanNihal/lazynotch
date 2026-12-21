@@ -84,6 +84,7 @@ struct ClipsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
+            store.restartIfFolderChanged()
             store.isPageVisible = true
             store.markSeen()
             quickLook.syncClips(store.clips)

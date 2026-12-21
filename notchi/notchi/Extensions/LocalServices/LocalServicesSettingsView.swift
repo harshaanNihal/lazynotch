@@ -45,7 +45,7 @@ struct LocalServicesSettingsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Listed in the Privacy ledger: lsof runs only while the watch list is empty.
+        // Listed in the Privacy ledger: lsof runs each time this screen opens, to suggest ports not yet watched.
         .task {
             suggestions = await Task.detached(priority: .utility) { ListeningPorts.scan() }.value
         }

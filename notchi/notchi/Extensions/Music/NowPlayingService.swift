@@ -19,13 +19,18 @@ final class NowPlayingService {
     /// The source the user asked for with `prefer(_:)`. It is tried first; if it has nothing playing, the usual order applies.
     private(set) var preferred: NowPlayingSource?
 
+    @ObservationIgnored private let defaults: UserDefaults
+    nonisolated static let preferredKey = "nowPlayingPreferredSource"
     @ObservationIgnored private var entries: [(source: NowPlayingSource, backend: NowPlayingBackend)]
     @ObservationIgnored private var consumers = 0
     @ObservationIgnored private var started: Set<Int> = []
     @ObservationIgnored private var reported: Set<Int> = []
     @ObservationIgnored private var latest: [Int: NowPlayingSnapshot] = [:]
 
-    init(backends: [(NowPlayingSource, NowPlayingBackend)]? = nil) {
+    init(backends: [(NowPlayingSource, NowPlayingBackend)]? = nil, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        // The "Switch to" choice survives a relaunch. If that player isn't playing, reconcile falls back to the usual order.
+        preferred = defaults.string(forKey: Self.preferredKey).flatMap(NowPlayingSource.init(rawValue:))
         if let backends {
             entries = backends
         } else {
@@ -62,6 +67,7 @@ final class NowPlayingService {
     func prefer(_ source: NowPlayingSource?) {
         guard source != preferred else { return }
         preferred = source
+        defaults.set(source?.rawValue, forKey: Self.preferredKey)
         reconcile()
     }
 

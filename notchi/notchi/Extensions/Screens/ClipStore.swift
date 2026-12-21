@@ -17,6 +17,8 @@ final class ClipStore {
     static let shared = ClipStore()
 
     nonisolated static let limit = 12
+    /// Where the screenshot folder comes from; a test swaps it.
+    @ObservationIgnored var folderSource: () -> URL = ClipStore.currentFolder
 
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
@@ -96,14 +98,9 @@ final class ClipStore {
         return Duration.seconds(seconds / perUnit * perUnit).formatted(.units(allowed: [unit], width: .narrow))
     }
 
-    /// Starts the live Spotlight query on the main thread. Safe to call repeatedly.
-    func start() {
-        guard query == nil else { return }
-        #if DEBUG
-        // Capture mode never reads the owner's screenshot folder: generated neutral gradients stand in.
-        if CaptureMode.isOn { return startCaptureSample() }
-        #endif
-        var folder = Self.screenshotFolder(
+    /// The folder macOS saves screenshots to right now (re-read from its preferences on each call).
+    nonisolated static func currentFolder() -> URL {
+        var folder = screenshotFolder(
             defaultsLocation: UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location"),
             home: NSHomeDirectory()
         )
@@ -113,7 +110,25 @@ final class ClipStore {
             folder = URL(fileURLWithPath: override, isDirectory: true)
         }
         #endif
+        return folder
+    }
 
+    /// Called when the Screens page opens: if the screenshot folder was changed in macOS, watch the new one.
+    /// A stopped store stays stopped, so an off Screens still costs nothing.
+    func restartIfFolderChanged() {
+        guard query != nil, let watched = watchedFolder, watched != folderSource() else { return }
+        stop()
+        start()
+    }
+
+    /// Starts the live Spotlight query on the main thread. Safe to call repeatedly.
+    func start() {
+        guard query == nil else { return }
+        #if DEBUG
+        // Capture mode never reads the owner's screenshot folder: generated neutral gradients stand in.
+        if CaptureMode.isOn { return startCaptureSample() }
+        #endif
+        let folder = folderSource()
         watchedFolder = folder
         folderProblem = Self.folderProblem(for: folder)
 

@@ -576,9 +576,6 @@ final class TmuxService {
 
     private init() {
         Self.isCreated = true
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            startPolling()
-        }
     }
 
     /// Stops the poller only if one was ever created, so turning Dispatch off never builds the service.

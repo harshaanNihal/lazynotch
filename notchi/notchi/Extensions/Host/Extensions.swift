@@ -12,8 +12,12 @@ struct FeatureExtension: Identifiable {
     var isAvailable: () -> Bool = { true }
     /// Why it can't be turned on, shown under its row.
     var requirement: String?
+    /// What turning it off would cost, shown under its row while it is on and that would happen.
+    var offWarning: () -> String? = { nil }
     /// A settings screen that already exists for it; the row opens it while the extension is on.
     var settings: SettingsScreen?
+    /// True when its settings hold something needed after it is off (Agent tools' remove command).
+    var settingsWhenOff = false
     var activate: @MainActor () -> Void = {}
     var deactivate: @MainActor () -> Void = {}
 }
@@ -26,7 +30,12 @@ enum Extensions {
         FeatureExtension(
             id: .day, name: String(localized: "Day"),
             summary: String(localized: "Calendar, reminders, notes and a focus timer."),
-            symbol: "calendar", page: .planner, settings: .extension(.day),
+            symbol: "calendar", page: .planner,
+            offWarning: {
+                guard FocusTimer.isCreated, FocusTimer.shared.phase != .idle else { return nil }
+                return String(localized: "A Focus session is running. Turning Day off ends it.")
+            },
+            settings: .extension(.day),
             activate: { PlannerStore.resumeIfCreated() },
             deactivate: {
                 FocusTimer.stopIfCreated()
@@ -64,7 +73,8 @@ enum Extensions {
             symbol: "paperplane", page: .ask,
             isAvailable: { DispatchBackend.isInstalled },
             requirement: String(localized: "Needs Herdr or tmux"),
-            activate: { TmuxService.shared.startPolling() },
+            settings: .extension(.dispatch),
+            activate: { DispatchBackend.syncPolling() },
             deactivate: { TmuxService.stopIfCreated() }
         ),
         FeatureExtension(
@@ -89,7 +99,7 @@ enum Extensions {
         FeatureExtension(
             id: .agentTools, name: String(localized: "Agent tools"),
             summary: String(localized: "Let agents add reminders and show you a note."),
-            symbol: "wrench.and.screwdriver", settings: .extension(.agentTools)
+            symbol: "wrench.and.screwdriver", settings: .extension(.agentTools), settingsWhenOff: true
         ),
         FeatureExtension(
             id: .localServices, name: String(localized: "Local services"),
