@@ -38486,6 +38486,40 @@
         }
       }
     },
+    "This can't be answered here anymore. Answer in the terminal.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここではもう回答できません。ターミナルで回答してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기서는 더 이상 답할 수 없습니다. 터미널에서 답하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể trả lời ở đây nữa. Hãy trả lời trong terminal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已无法在此处回答。请在终端中回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已無法在此處回答。請在終端機中回答。"
+          }
+        }
+      }
+    },
     "This folder isn't in a git repository.": {
       "localizations": {
         "ja": {

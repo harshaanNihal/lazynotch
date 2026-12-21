@@ -58,6 +58,8 @@ enum SessionReducer {
             next.showConversation(prompt: prompt, replies: replies, now: now)
 
         case .transcriptSynced(let sync):
+            // Read before an interrupt drops the helpers: a helper's card is not the session's own.
+            let ownsCard = next.isPendingQuestion(ownedBy: nil)
             next.recordAssistantMessagesIfAny(sync.messages, now: now)
             // A reply read from the transcript keeps the session awake, tools or not.
             if !sync.messages.isEmpty { rearm = true }
@@ -70,6 +72,15 @@ enum SessionReducer {
             // An interrupt may stop Claude's helpers without a SubagentStop, whatever the parent shows (a helper's card
             // keeps it waiting); live ones reappear on their next event. Codex's helpers record their own end.
             if sync.interrupted, observation.sessionKey.provider == .claude { next.clearRunningHelpers() }
+            // An interrupt or a declined question runs no hook, so nothing else would drop the card. A reply only counts
+            // once the card has expired: text written just before a question can be read just after it.
+            if ownsCard, sync.interrupted || (!sync.messages.isEmpty && next.expiredQuestionRequestId != nil) {
+                if let requestId = next.pendingQuestionResponseContext?.requestId {
+                    effects.append(.abandonInteraction(requestId: requestId))
+                }
+                next.clearPendingQuestions()
+                rearm = next.updateTask(.working, now: now) || rearm
+            }
             if sync.interrupted && next.task == .working {
                 next.updateTask(.idle, now: now)
                 next.updateProcessingState(isProcessing: false, now: now)
@@ -120,10 +131,8 @@ enum SessionReducer {
             }
 
         case .interactionExpired(let requestId):
-            // The hook stopped waiting, so nothing can answer the card. The agent is still blocked on the user: keep `.waiting`.
-            if next.pendingQuestionResponseContext?.requestId == requestId {
-                rearm = next.clearPendingQuestions()
-            }
+            // The agent is still blocked on the user, who needs the questions to answer in the terminal: keep both.
+            if next.pendingQuestionResponseContext?.requestId == requestId { next.expirePendingQuestions() }
 
         case .dismissed:
             if let requestId = state.pendingQuestionResponseContext?.requestId {

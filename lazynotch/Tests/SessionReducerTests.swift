@@ -558,9 +558,10 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertTrue(state.feedHelpers.isEmpty)
     }
 
-    func testTranscriptInterruptDropsHelpersEvenWhileWaiting() {
+    func testTranscriptInterruptDropsHelpersEvenWhileOneIsWaiting() {
         var state = waiting()
         state.insertRunningHelper("h", now: t0)
+        state.pendingQuestionHelperId = "h"
 
         let (next, _) = reduce(state, bare(sync(interrupted: true)))
 
@@ -792,10 +793,20 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertTrue(next.runningHelpers.isEmpty)
     }
 
-    func testTranscriptInterruptLeavesANonWorkingSessionAlone() {
-        let (next, _) = reduce(waiting(), bare(sync(interrupted: true)))
+    func testTranscriptInterruptDropsTheSessionsOwnCardAndFreesItsHook() {
+        let (next, effects) = reduce(waiting(), bare(sync(interrupted: true)))
+
+        XCTAssertEqual(next.task, .idle)
+        XCTAssertTrue(next.pendingQuestions.isEmpty)
+        XCTAssertTrue(effects.contains(.abandonInteraction(requestId: "req-1")))
+    }
+
+    func testTranscriptMessagesLeaveAnAnswerableCardOpen() {
+        // The text written just before a question can reach the transcript after the question's hook.
+        let (next, _) = reduce(waiting(), bare(sync(messages: 1)))
 
         XCTAssertEqual(next.task, .waiting)
+        XCTAssertEqual(next.pendingQuestions.count, 1)
     }
 
     func testWaitingWithoutACardResumesWorkingOnlyAfterTheTwoSecondGuard() {
@@ -856,13 +867,51 @@ final class SessionReducerTests: XCTestCase {
 
     // MARK: Expiry
 
-    func testAnExpiredInteractionClearsTheCardButKeepsWaiting() {
+    private func expired() -> SessionLifecycle {
+        reduce(waiting(requestId: "r1"), bare(.interactionExpired(requestId: "r1"))).0
+    }
+
+    func testAnExpiredInteractionKeepsTheQuestionsReadableButNotAnswerable() {
         let (next, effects) = reduce(waiting(requestId: "r1"), bare(.interactionExpired(requestId: "r1")))
 
-        XCTAssertTrue(next.pendingQuestions.isEmpty)
+        XCTAssertEqual(next.pendingQuestions.map(\.question), ["Run it?"])
         XCTAssertNil(next.pendingQuestionResponseContext)
+        XCTAssertEqual(next.expiredQuestionRequestId, "r1")
         XCTAssertEqual(next.task, .waiting)
-        XCTAssertEqual(effects, [.armSleepTimer])
+        XCTAssertTrue(effects.isEmpty)
+    }
+
+    func testAnExpiredCardGoesAwayOnceTheAgentMovesOn() {
+        let movedOn: [(String, AgentObservation, LazyNotchTask)] = [
+            ("answered in the terminal", hook(.toolFinished(call(), succeeded: true)), .working),
+            ("tool failed", hook(.toolFinished(call(), succeeded: false)), .working),
+            ("next tool", hook(.toolStarted(call("Read"), requestId: nil)), .working),
+            ("declined, and the agent replied", bare(sync(messages: 1)), .working),
+            ("interrupted", bare(sync(interrupted: true)), .idle),
+            ("new prompt", hook(.promptSubmitted(PromptRecord(text: "go"))), .working),
+            ("turn ended", hook(.turnEnded(reply: nil)), .idle),
+        ]
+        for (name, observation, task) in movedOn {
+            let (next, effects) = reduce(expired(), observation)
+            XCTAssertTrue(next.pendingQuestions.isEmpty, name)
+            XCTAssertNil(next.expiredQuestionRequestId, name)
+            XCTAssertEqual(next.task, task, name)
+            XCTAssertTrue(effects.contains(.needsYouResolved), name)
+        }
+    }
+
+    func testAnExpiredCardSurvivesATranscriptSyncThatSaysNothingNew() {
+        let (next, _) = reduce(expired(), bare(sync()), after: 600)
+
+        XCTAssertEqual(next.pendingQuestions.count, 1)
+        XCTAssertEqual(next.task, .waiting)
+    }
+
+    func testANewRequestReplacesAnExpiredCardWithAnAnswerableOne() {
+        let (next, _) = reduce(expired(), hook(.permissionRequested(call(), suggestions: nil, requestId: "r2")))
+
+        XCTAssertEqual(next.pendingQuestionResponseContext?.requestId, "r2")
+        XCTAssertNil(next.expiredQuestionRequestId)
     }
 
     func testAnExpiryForAnotherRequestChangesNothing() {

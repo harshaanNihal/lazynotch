@@ -15,6 +15,8 @@ struct QuestionPromptView: View {
     let onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)?
     /// The agent asked for a tool permission, not an ordinary question. Only answerable in place.
     private let isPermissionRequest: Bool
+    /// The hook stopped waiting, so the card is for reading: it says to answer in the terminal and offers no answers.
+    private let isExpired: Bool
     let onAnswerInAgent: (() -> Void)?
     /// Jumps to the agent's terminal (⌘J); shown on permission requests so the context can be inspected.
     let onOpenTerminal: (() -> Void)?
@@ -52,6 +54,7 @@ struct QuestionPromptView: View {
         permissionRisk: (risk: PermissionRisk, reason: String)? = nil,
         rememberHint: String? = nil,
         isPermissionRequest: Bool = false,
+        isExpired: Bool = false,
         answerLanding: (requestId: String, namespace: Namespace.ID)? = nil,
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
         onAnswerInAgent: (() -> Void)? = nil,
@@ -66,6 +69,7 @@ struct QuestionPromptView: View {
         self.answerLanding = answerLanding
         self.onSubmitAnswers = onSubmitAnswers
         self.isPermissionRequest = isPermissionRequest && onSubmitAnswers != nil
+        self.isExpired = isExpired
         self.onAnswerInAgent = onAnswerInAgent
         self.onOpenTerminal = onOpenTerminal
         self.onDenyWithReason = onDenyWithReason
@@ -85,19 +89,19 @@ struct QuestionPromptView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            questionHeader
-                .padding(.bottom, 4 * panelScale)
-            questionText
-                .padding(.bottom, 6 * panelScale)
-            if let plan = current.planPreview {
-                planPreview(plan)
-                    .padding(.bottom, 6 * panelScale)
+            // First, so a card taller than its space still opens on it.
+            if isExpired {
+                expiredNotice
+                    .padding(.bottom, 10 * panelScale)
             }
-            if let diff = current.diffPreview {
-                diffPeek(diff)
-                    .padding(.bottom, 6 * panelScale)
+            if onSubmitAnswers == nil, hasMultipleQuestions {
+                // Nothing to step through when the card only reads, so every question shows at once.
+                VStack(alignment: .leading, spacing: 16 * panelScale) {
+                    ForEach(questions.indices, id: \.self) { questionBlock(at: $0) }
+                }
+            } else {
+                questionBlock(at: clampedIndex)
             }
-            optionsList
             if showsKeyHints {
                 keyHints
                     .padding(.top, 6 * panelScale)
@@ -119,7 +123,7 @@ struct QuestionPromptView: View {
                     .padding(.top, 4 * panelScale)
                 }
             }
-            if submitFailed {
+            if submitFailed, !isExpired {
                 Text("Couldn't send. Answer in the terminal (⌘J).")
                     .panelFont(size: 10, weight: .medium)
                     .foregroundColor(TerminalColors.secondaryText)
@@ -204,15 +208,52 @@ struct QuestionPromptView: View {
         .accessibilityHidden(true)
     }
 
-    private var questionHeader: some View {
+    private var expiredNotice: some View {
+        VStack(alignment: .leading, spacing: 6 * panelScale) {
+            Text("This can't be answered here anymore. Answer in the terminal.")
+                .panelFont(size: 11, weight: .semibold)
+                .foregroundColor(TerminalColors.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .modifier(QuestionHintShake(animatableData: responseHintShakePhase))
+            if let onOpenTerminal {
+                PanelTextAction(title: "Open terminal", role: .needsYou, size: .small, trailing: { KeyCap(text: "⌘J") }, action: onOpenTerminal)
+            }
+        }
+    }
+
+    private func questionBlock(at index: Int) -> some View {
+        let question = questions[index]
+        return VStack(alignment: .leading, spacing: 0) {
+            questionHeader(question, at: index)
+                .padding(.bottom, 4 * panelScale)
+            questionText(question)
+                .padding(.bottom, 6 * panelScale)
+            if let plan = question.planPreview {
+                planPreview(plan)
+                    .padding(.bottom, 6 * panelScale)
+            }
+            if let diff = question.diffPreview {
+                diffPeek(diff)
+                    .padding(.bottom, 6 * panelScale)
+            }
+            if onSubmitAnswers != nil {
+                optionsList
+            } else if !isExpired || question.decisions == nil {
+                // An expired permission's bare Yes and No would only look like buttons.
+                readOnlyOptions(question)
+            }
+        }
+    }
+
+    private func questionHeader(_ question: PendingQuestion, at index: Int) -> some View {
         HStack(spacing: 6 * panelScale) {
-            if let header = current.header {
+            if let header = question.header {
                 Text(header)
                     .panelKicker(isNeedsYou: true)
             }
 
             if hasMultipleQuestions {
-                Text("(\(clampedIndex + 1)/\(questions.count))")
+                Text("(\(index + 1)/\(questions.count))")
                     .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
                     .foregroundColor(TerminalColors.secondaryText)
             }
@@ -221,7 +262,7 @@ struct QuestionPromptView: View {
 
             riskLabelView
 
-            if hasMultipleQuestions {
+            if hasMultipleQuestions, onSubmitAnswers != nil {
                 paginationControls
             }
         }
@@ -318,12 +359,12 @@ struct QuestionPromptView: View {
     }
 
     @ViewBuilder
-    private var questionText: some View {
-        let text = Text(SetupState.abbreviatingHomeInText(current.question))
+    private func questionText(_ question: PendingQuestion) -> some View {
+        let text = Text(SetupState.abbreviatingHomeInText(question.question))
             .modifier(QuestionTextRole(isCommand: isPermissionRequest))
             .foregroundColor(TerminalColors.primaryText)
             .fixedSize(horizontal: false, vertical: true)
-        if isPermissionRequest && current.question.count > 180 {
+        if isPermissionRequest && question.question.count > 180 {
             ScrollView {
                 text.frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -337,10 +378,9 @@ struct QuestionPromptView: View {
         VStack(alignment: .leading, spacing: 8 * panelScale) {
             optionsLayout {
                 ForEach(Array(current.options.enumerated()), id: \.offset) { index, option in
-                    let isInteractive = onSubmitAnswers != nil
                     let isFreeTextOption = PendingQuestion.isFreeTextOptionLabel(option.label)
 
-                    if isInteractive, !isFreeTextOption {
+                    if !isFreeTextOption {
                         let isGuarded = isGuardedAllow(current.decision(at: index))
                         Button {
                             let aborted = didAbortHold
@@ -372,7 +412,7 @@ struct QuestionPromptView: View {
                         .accessibilityAction {
                             if isGuarded { confirmTwice(index) } else { selectOption(index: index) }
                         }
-                    } else if isInteractive {
+                    } else {
                         if editingFreeTextQuestionIndex == clampedIndex {
                             freeTextInputRow(index: index, option: option)
                         } else {
@@ -392,11 +432,6 @@ struct QuestionPromptView: View {
                             .buttonStyle(PressableButtonStyle())
                             .simultaneousGesture(pressGesture(for: index))
                         }
-                    } else {
-                        optionRow(index: index, option: option)
-                            .onTapGesture {
-                                wiggleResponseHint()
-                            }
                     }
                 }
                 if isPermissionRequest, let onOpenTerminal {
@@ -749,7 +784,7 @@ struct QuestionPromptView: View {
     }
 
     private func wiggleResponseHint() {
-        guard responseHint != nil || submitFailed else { return }
+        guard responseHint != nil || submitFailed || isExpired else { return }
         withAnimation(motionOff ? nil : .easeInOut(duration: 0.28)) {
             responseHintShakePhase += 1
         }
@@ -785,25 +820,43 @@ struct QuestionPromptView: View {
         return [option.description, rememberHint].compactMap { $0 }.joined(separator: "\n")
     }
 
+    /// The options as text. "Type something" is left out: it only means something where you can type.
+    private func readOnlyOptions(_ question: PendingQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 8 * panelScale) {
+            ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
+                if !PendingQuestion.isFreeTextOptionLabel(option.label) {
+                    // A remembered permission rule can be a whole command, so only a question's text runs free.
+                    optionRow(index: index, option: option, descriptionLines: question.decisions == nil ? nil : 3)
+                        .onTapGesture { wiggleResponseHint() }
+                }
+            }
+        }
+        .padding(.top, 8 * panelScale)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func optionRow(
         index: Int,
-        option: (label: String, description: String?)
+        option: (label: String, description: String?),
+        descriptionLines: Int?
     ) -> some View {
         HStack(alignment: .top, spacing: 6 * panelScale) {
             Text("\(index + 1).")
                 .panelFont(size: 11, weight: .semibold) { $0.monospacedDigit() }
-                .foregroundColor(accentColor)
+                .foregroundColor(TerminalColors.dimmedText)
                 .frame(width: 16 * panelScale, alignment: .trailing)
 
             VStack(alignment: .leading, spacing: 2 * panelScale) {
                 Text(option.label)
                     .panelFont(size: 11, weight: .medium)
                     .foregroundColor(TerminalColors.primaryText)
-                if let description = description(at: index, option) {
+                    .fixedSize(horizontal: false, vertical: true)
+                if let description = option.description {
                     Text(description)
-                        .panelFont(size: 10)
-                        .foregroundColor(TerminalColors.dimmedText)
-                        .lineLimit(2)
+                        .panelFont(size: 11)
+                        .foregroundColor(TerminalColors.secondaryText)
+                        .lineLimit(descriptionLines)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

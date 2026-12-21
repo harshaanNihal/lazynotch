@@ -519,6 +519,38 @@ final class HookScriptImportIsolationTests: XCTestCase {
         XCTAssertEqual(questions?.first?["question"] as? String, longQuestion)
     }
 
+    func testTwoLongQuestionsReachTheCardWholeFromBothHookEvents() async throws {
+        try skipUnlessStdlibPythonRuns()
+        let description = String(repeating: "what this choice means in detail ", count: 20)
+        let questions: [[String: Any]] = ["Where should it go?", "When should it ship?"].map { question in
+            [
+                "question": question, "header": "Choice", "multiSelect": false,
+                "options": ["First", "Second", "Third"].map { ["label": $0, "description": description] },
+            ]
+        }
+
+        for event in ["PreToolUse", "PermissionRequest"] {
+            let sessionId = "claude-two-questions-\(event)"
+            let payload: [String: Any] = [
+                "hook_event_name": event, "session_id": sessionId, "tool_name": "AskUserQuestion",
+                "tool_use_id": "t3", "tool_input": ["questions": questions],
+            ]
+            let envelope = try await deliver(
+                scriptName: "lazynotch-hook",
+                sessionId: sessionId,
+                payload: String(decoding: try JSONSerialization.data(withJSONObject: payload), as: UTF8.self),
+                agentArgument: "--print"
+            )
+
+            let parsed = SessionStore.parseQuestions(from: envelope.toolInput)
+            XCTAssertEqual(parsed.map(\.question), ["Where should it go?", "When should it ship?"], event)
+            for question in parsed {
+                XCTAssertEqual(question.options.map(\.label), ["First", "Second", "Third", PendingQuestion.freeTextOptionLabel], event)
+                XCTAssertEqual(question.options.prefix(3).map(\.description), Array(repeating: description, count: 3), event)
+            }
+        }
+    }
+
     func testClaudeHookKeepsPermissionRequestInputWhole() async throws {
         try skipUnlessStdlibPythonRuns()
         let longContent = String(repeating: "x", count: Self.maxToolInputTextLength * 3)

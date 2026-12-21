@@ -285,6 +285,7 @@ struct SessionFeedView: View {
             permissionRisk: permissionRisk,
             rememberHint: rememberHint(risk: permissionRisk?.risk),
             isPermissionRequest: session.pendingQuestionResponseContext?.kind == .permissionRequest,
+            isExpired: session.expiredQuestionRequestId != nil,
             answerLanding: answerNamespace.flatMap { namespace in
                 session.pendingQuestionResponseContext.map { ($0.requestId, namespace) }
             },
@@ -296,7 +297,7 @@ struct SessionFeedView: View {
             onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil
         )
         // A new request is a new card: an armed "press again" must never carry over to another agent's request.
-        .id([session.id, session.pendingQuestionResponseContext?.requestId ?? ""])
+        .id([session.id, session.pendingQuestionResponseContext?.requestId ?? session.expiredQuestionRequestId ?? ""])
     }
 
     /// "Allowed N times from the notch" for a project-local rule the user keeps allowing; nil for danger or no history.
