@@ -68,6 +68,35 @@ final class LocalizationCoverageTests: XCTestCase {
         XCTAssertEqual(problems.sorted(), [])
     }
 
+    /// The UI falls back to English silently, so a feature extension's name, summary or requirement missing from the catalog fails here.
+    /// Theme extensions have no text of their own: their row shows the pack names, which are proper nouns.
+    @MainActor
+    func testEveryFeatureExtensionTextIsInTheCatalogInAllLanguages() throws {
+        let catalogURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("notchi/Localizable.xcstrings")
+        let catalog = try JSONDecoder().decode(StringCatalog.self, from: Data(contentsOf: catalogURL))
+        var problems: [String] = []
+
+        for feature in Extensions.all {
+            for text in [feature.name, feature.summary, feature.requirement].compactMap({ $0 }) {
+                guard let entry = catalog.strings[text] else {
+                    problems.append("\(feature.id) text \"\(text)\" is not in the catalog")
+                    continue
+                }
+                for locale in targetLocales {
+                    let units = entry.localizations?[locale]?.allStringUnits ?? []
+                    if units.isEmpty || !units.allSatisfy({ $0.state == "translated" }) {
+                        problems.append("\(locale) has no translation for \"\(text)\" (\(feature.id))")
+                    }
+                }
+            }
+        }
+
+        XCTAssertEqual(problems.sorted(), [])
+    }
+
     func testEnglishModelCountUsesTheSingularForOneModel() throws {
         let english = try localeBundle("en")
 
