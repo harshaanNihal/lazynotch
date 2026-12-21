@@ -35,6 +35,8 @@ struct AppSettings {
     static let hideInFullscreenKey = "hideInFullscreen"
     static let showMenuBarItemKey = "showMenuBarItem"
     static let showNowPlayingInNotchKey = "showNowPlayingInNotch"
+    /// Off unless the user turns it on: it sends the playing track's title, artist and album to lrclib.net.
+    static let showLyricsKey = "showMusicLyrics"
     static let showFocusInNotchKey = "showFocusInNotch"
     static let expandedPanelScaleKey = "expandedPanelScale"
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"

@@ -31,6 +31,7 @@ Models/AgentHours.swift: LogLineMarker
 NotchContentView.swift: AskStore
 NotchContentView.swift: DispatchStore
 NotchContentView.swift: FocusTimer
+NotchContentView.swift: IslandPlayerView
 NotchContentView.swift: MascotEmotion
 NotchContentView.swift: MascotSettings
 NotchContentView.swift: NowPlayingService
@@ -101,10 +102,6 @@ Views/Island/IslandEars.swift: FocusCreature
 Views/Island/IslandEars.swift: FocusTimer
 Views/Island/IslandEars.swift: NowPlayingService
 Views/Island/IslandEars.swift: NowPlayingSnapshot
-Views/Island/IslandPlayerView.swift: ArtworkCache
-Views/Island/IslandPlayerView.swift: MusicTime
-Views/Island/IslandPlayerView.swift: NowPlayingService
-Views/Island/IslandPlayerView.swift: NowPlayingSnapshot
 Views/Island/IslandProgressLine.swift: ArtworkTint
 Views/Island/IslandProgressLine.swift: FocusTimer
 Views/Island/IslandProgressLine.swift: NowPlayingService

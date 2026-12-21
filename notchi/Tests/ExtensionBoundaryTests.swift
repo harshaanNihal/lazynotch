@@ -84,7 +84,7 @@ final class ExtensionBoundaryTests: XCTestCase {
     }
 
     /// Lower this when lines are removed from the allowlist, so growing the list takes a deliberate edit here too.
-    private static let allowlistCeiling = 137
+    private static let allowlistCeiling = 134
 
     func testAllowlistDoesNotGrow() throws {
         XCTAssertLessThanOrEqual(try Self.allowlist().count, Self.allowlistCeiling, "The allowlist grew. Route the reference through Extensions/Host instead; if you removed lines, lower allowlistCeiling.")

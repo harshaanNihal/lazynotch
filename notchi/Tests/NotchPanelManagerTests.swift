@@ -544,6 +544,79 @@ final class NotchPanelManagerTests: XCTestCase {
         XCTAssertTrue(manager.isExpanded)
     }
 
+    /// A notch at the top of the panel, as on screen, so the island's rect covers the notch row.
+    private func configureTopNotchGeometry(for manager: NotchPanelManager) {
+        manager.setGeometryForTesting(
+            notchSize: CGSize(width: 224, height: 38),
+            notchRect: CGRect(x: 100, y: 412, width: 274, height: 38),
+            panelRect: CGRect(x: 12, y: 0, width: 450, height: 450)
+        )
+    }
+
+    func testHoverOverMusicOpensTheCompactPlayerEvenFromAnEar() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.expandOnHoverKey)
+        let mouseLocation = MouseLocationBox(.zero)
+        let manager = makeManager(sessionCount: SessionCountBox(1), defaults: defaults, mouseLocation: mouseLocation)
+        configureTopNotchGeometry(for: manager)
+        manager.setClosedMode(.music)
+
+        // Beside the hardware notch, where the art sits: outside the zone that opens the full panel.
+        let earPoint = CGPoint(x: manager.notchRect.minX + 4, y: manager.notchRect.midY)
+        mouseLocation.value = earPoint
+        manager.handleMouseLocationChanged(earPoint)
+
+        XCTAssertEqual(manager.presentation, .island)
+        XCTAssertTrue(manager.openedByHover)
+    }
+
+    func testHoverOutsideMusicStillOpensTheFullPanel() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.expandOnHoverKey)
+        let mouseLocation = MouseLocationBox(.zero)
+        let manager = makeManager(sessionCount: SessionCountBox(1), defaults: defaults, mouseLocation: mouseLocation)
+        configureTopNotchGeometry(for: manager)
+        manager.setClosedMode(.focus)
+
+        let point = CGPoint(x: manager.notchRect.midX, y: manager.notchRect.midY)
+        mouseLocation.value = point
+        manager.handleMouseLocationChanged(point)
+
+        XCTAssertEqual(manager.presentation, .full)
+    }
+
+    func testAClickOnAHoveredPlayerKeepsItAndASecondClickOnTheNotchClosesIt() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: AppSettings.expandOnHoverKey)
+        let mouseLocation = MouseLocationBox(.zero)
+        let manager = makeManager(sessionCount: SessionCountBox(1), defaults: defaults, mouseLocation: mouseLocation)
+        configureTopNotchGeometry(for: manager)
+        manager.setClosedMode(.music)
+        let notchPoint = CGPoint(x: manager.notchRect.midX, y: manager.notchRect.midY)
+        mouseLocation.value = notchPoint
+        manager.handleMouseLocationChanged(notchPoint)
+        XCTAssertEqual(manager.presentation, .island)
+
+        manager.handleMouseDownForTesting(at: notchPoint)
+        XCTAssertEqual(manager.presentation, .island)
+        XCTAssertFalse(manager.openedByHover)
+
+        manager.handleMouseDownForTesting(at: notchPoint)
+        XCTAssertEqual(manager.presentation, .closed)
+
+        // The pointer is still on the band: hover must not pop the player straight back.
+        manager.handleMouseLocationChanged(CGPoint(x: notchPoint.x + 1, y: notchPoint.y))
+        XCTAssertEqual(manager.presentation, .closed)
+
+        // Once it has left and come back, hover works again.
+        let away = outsideNotchPoint(for: manager)
+        mouseLocation.value = away
+        manager.handleMouseLocationChanged(away)
+        mouseLocation.value = notchPoint
+        manager.handleMouseLocationChanged(notchPoint)
+        XCTAssertEqual(manager.presentation, .island)
+    }
+
     func testAnEmptyEarGivesItsWidthBackUntilItHasSomethingToShow() {
         let defaults = makeDefaults()
         defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
