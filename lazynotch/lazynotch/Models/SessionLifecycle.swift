@@ -57,6 +57,8 @@ struct SessionLifecycle {
     var permissionMode = "default"
     var pendingQuestions: [PendingQuestion] = []
     var pendingQuestionResponseContext: PendingQuestionResponseContext?
+    /// The request the open card belonged to once its hook stopped waiting: still readable, answered only in the terminal.
+    var expiredQuestionRequestId: String?
     /// The helper whose card is pending; nil when the card is the session's own.
     var pendingQuestionHelperId: String?
     /// Helpers (subagents) running inside this session.
@@ -277,6 +279,7 @@ struct SessionLifecycle {
     ) {
         pendingQuestions = questions
         pendingQuestionResponseContext = responseContext
+        expiredQuestionRequestId = nil
         pendingQuestionHelperId = helperId
         lastActivity = now
     }
@@ -287,8 +290,15 @@ struct SessionLifecycle {
         let hadQuestions = !pendingQuestions.isEmpty
         pendingQuestions = []
         pendingQuestionResponseContext = nil
+        expiredQuestionRequestId = nil
         pendingQuestionHelperId = nil
         return hadQuestions
+    }
+
+    /// The hook stopped waiting: the card stays readable, but only the terminal can answer it now.
+    mutating func expirePendingQuestions() {
+        expiredQuestionRequestId = pendingQuestionResponseContext?.requestId
+        pendingQuestionResponseContext = nil
     }
 
     /// The helper whose card is pending, while it is still running; a card left by a vanished one counts as the session's own.

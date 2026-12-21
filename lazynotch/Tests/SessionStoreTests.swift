@@ -986,7 +986,7 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(waiting.task, .sleeping)
     }
 
-    func testExpiredHookWaitClearsThePendingPermissionCard() {
+    func testExpiredHookWaitKeepsThePendingCardWithoutAnAnswerContext() {
         let store = SessionStore.shared
         let sessionId = "expire-\(UUID().uuidString)"
         let requestId = HookInteractionRequest.id(
@@ -1000,7 +1000,8 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertFalse(session.pendingQuestions.isEmpty)
 
         store.expireInteractionRequest(requestId)
-        XCTAssertTrue(session.pendingQuestions.isEmpty)
+        XCTAssertFalse(session.pendingQuestions.isEmpty)
+        XCTAssertEqual(session.expiredQuestionRequestId, requestId)
         XCTAssertNil(session.pendingQuestionResponseContext)
         XCTAssertEqual(session.task, .waiting)
     }
@@ -1740,7 +1741,7 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(decision["interrupt"] as? Bool, false)
     }
 
-    func testAnswerPendingQuestionClearsStaleQuestionWhenBrokerAlreadyTimedOut() {
+    func testAnAnswerSentAfterTheBrokerTimedOutKeepsTheQuestionReadable() {
         let store = SessionStore.shared
         let sessionId = "ask-user-question-stale-\(UUID().uuidString)"
         let session = store.process(makeEvent(
@@ -1770,8 +1771,9 @@ final class SessionStoreTests: XCTestCase {
             in: session.sessionKey,
             selectedOptionIndexesByQuestion: [0: 0]
         ))
-        XCTAssertTrue(session.pendingQuestions.isEmpty)
-        XCTAssertEqual(session.task, .idle)
+        XCTAssertFalse(session.pendingQuestions.isEmpty)
+        XCTAssertNil(session.pendingQuestionResponseContext)
+        XCTAssertEqual(session.task, .waiting)
     }
 
     func testFreeTextPendingQuestionOptionDoesNotSubmitResponse() {

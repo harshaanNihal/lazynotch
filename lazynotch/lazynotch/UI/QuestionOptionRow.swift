@@ -25,7 +25,7 @@ struct QuestionActionRow: View {
                         .foregroundColor(TerminalColors.dimmedText)
                         .frame(width: 10 * panelScale, alignment: .trailing)
                 }
-                PanelTextActionLabel(title: "", role: role, verbatim: title) {
+                PanelTextActionLabel(title: "", role: role, verbatim: title, wraps: number != nil) {
                     if let hint {
                         Group {
                             if hint.hasPrefix("⌘") {
@@ -51,9 +51,12 @@ struct QuestionActionRow: View {
             }
             if let description {
                 Text(description)
-                    .panelFont(size: 10)
+                    .panelFont(size: number == nil ? 10 : 11)
                     .foregroundColor(TerminalColors.secondaryText)
-                    .lineLimit(3)
+                    // A question's options are read before choosing, so they show whole; a permission's rule can be a whole command.
+                    .lineLimit(number == nil ? 3 : nil)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, number == nil ? 0 : 16 * panelScale)
             }
         }

@@ -101,6 +101,7 @@ var unseen: UnseenFinish? { lifecycle.unseen }
     var permissionMode: String { lifecycle.permissionMode }
     var pendingQuestions: [PendingQuestion] { lifecycle.pendingQuestions }
     var pendingQuestionResponseContext: PendingQuestionResponseContext? { lifecycle.pendingQuestionResponseContext }
+    var expiredQuestionRequestId: String? { lifecycle.expiredQuestionRequestId }
     var touchedFiles: [String: Date] { lifecycle.touchedFiles }
     var runningHelpers: Set<String> { lifecycle.runningHelpers }
     /// Running helpers and those finished since the last prompt, in start order.

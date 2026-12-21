@@ -70,6 +70,8 @@ struct PanelTextActionLabel<Trailing: View>: View {
     var machine = false
     /// Set for text that must not run through Markdown or the string catalogue, such as an agent's option label.
     var verbatim: String? = nil
+    /// Takes the width it is given and wraps, for text of any length.
+    var wraps = false
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.panelScale) private var panelScale
@@ -102,8 +104,9 @@ struct PanelTextActionLabel<Trailing: View>: View {
         }
         .underline(lit && hover == .underline)
         .foregroundColor(color)
-        .lineLimit(1)
-        .fixedSize()
+        .lineLimit(wraps ? nil : 1)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: !wraps, vertical: true)
         .padding(.horizontal, hover == .well ? 8 * panelScale : 0)
         .frame(minHeight: hover == .well ? 24 * panelScale : nil)
         .background(

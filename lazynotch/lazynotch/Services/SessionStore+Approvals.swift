@@ -59,7 +59,7 @@ extension SessionStore {
             responseData,
             for: context.requestId
         ) else {
-            apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: .answered(nil, delivered: false)))
+            expireInteractionRequest(context.requestId)
             return false
         }
 
@@ -100,7 +100,7 @@ extension SessionStore {
             responseData,
             for: context.requestId
         ) else {
-            apply(AgentObservation(sessionKey: session.sessionKey, context: nil, kind: .answered(nil, delivered: false)))
+            expireInteractionRequest(context.requestId)
             return false
         }
 
@@ -170,9 +170,8 @@ extension SessionStore {
         return approvedCount
     }
 
-    /// The hook stopped waiting without an answer (its wait timed out), so the notch can no longer answer
-    /// this card. Drop it, but keep the task `.waiting`: Claude asks in the terminal now, so the agent is
-    /// still blocked on the user. The next real event moves the session on.
+    /// The hook stopped waiting without an answer (its wait timed out), so the notch can no longer answer this card.
+    /// Claude still asks in the terminal, so the card stays readable until the next real event moves the session on.
     func expireInteractionRequest(_ requestId: String) {
         guard let session = sessions.values.first(where: { $0.pendingQuestionResponseContext?.requestId == requestId }) else {
             return
