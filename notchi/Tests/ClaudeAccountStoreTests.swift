@@ -590,4 +590,18 @@ final class ClaudeAccountStoreTests: XCTestCase {
 
         XCTAssertTrue(makeStore().showsAccountBadges)
     }
+
+    func testHookEventsInTestsLeaveTheRealPreferencesAlone() throws {
+        let key = ClaudeAccountStore.preferencesKey
+        let before = UserDefaults.standard.data(forKey: key)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        SessionStoreDependencies.live.noteClaudeAccountSession(folder, folder.path)
+
+        XCTAssertEqual(UserDefaults.standard.data(forKey: key), before)
+        let scratch = try XCTUnwrap(UserDefaults(suiteName: ClaudeAccountStore.testHostDomain))
+        XCTAssertNotNil(ClaudeAccountStore.preferences(in: scratch)[ClaudeAccountStore.key(for: folder)])
+    }
 }

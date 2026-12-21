@@ -7,7 +7,18 @@ import Observation
 @MainActor @Observable
 final class ClaudeAccountStore {
     // Empty until the launch refresh after the hooks install; until then views show the default account.
-    static let shared = ClaudeAccountStore()
+    // Tests run inside the app, so `.standard` is the user's real preferences; every hook event a test feeds
+    // through SessionStore would record its temp config folder there. The test host gets a scratch domain.
+    static let shared = ClaudeAccountStore(defaults: testHostDefaults ?? .standard)
+
+    nonisolated static let testHostDomain = "com.ruban.notchi.tests.claudeAccounts"
+
+    private static var testHostDefaults: UserDefaults? {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil,
+              let defaults = UserDefaults(suiteName: testHostDomain) else { return nil }
+        defaults.removePersistentDomain(forName: testHostDomain)
+        return defaults
+    }
 
     private(set) var accounts: [ClaudeAccount] = []
     var notchiAccounts: [ClaudeAccount] { accounts.filter(\.isNotchiEnabled) }
