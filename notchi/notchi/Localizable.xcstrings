@@ -4003,6 +4003,40 @@
         }
       }
     },
+    "A soft glow at the screen edge when an agent needs you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントが呼んでいるとき、画面の端がやわらかく光ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 부를 때 화면 가장자리가 은은하게 빛납니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viền màn hình sáng nhẹ khi một tác tử cần bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体需要你时，屏幕边缘会柔和发光。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理需要你時，螢幕邊緣會柔和發光。"
+          }
+        }
+      }
+    },
     "API key": {
       "localizations": {
         "ja": {
@@ -7965,7 +7999,42 @@
         }
       }
     },
+    "Calendar · Day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カレンダー · 日"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더 · 일"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch · Ngày"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日历 · 日"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行事曆 · 日"
+          }
+        }
+      }
+    },
     "Calendar · Day section": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -7995,6 +8064,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "行事曆 · 日區段"
+          }
+        }
+      }
+    },
+    "Calendar, reminders, notes and a focus timer.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カレンダー、リマインダー、メモ、集中タイマー。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더, 미리 알림, 메모, 집중 타이머."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch, lời nhắc, ghi chú và hẹn giờ tập trung."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日历、提醒事项、笔记和专注计时器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行事曆、提醒事項、筆記和專注計時器。"
           }
         }
       }
@@ -8760,6 +8863,40 @@
         }
       }
     },
+    "Choose what the panel adds to Fleet. Change it later in Settings › Extensions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フリートに加えるものを選びます。あとで「設定 › 拡張機能」で変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플릿에 더할 항목을 고르세요. 나중에 설정 › 확장 기능에서 바꿀 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn những gì bảng thêm vào Đội tác tử. Đổi sau trong Cài đặt › Tiện ích mở rộng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择面板要在舰队之外添加的内容。之后可在“设置 › 扩展”中更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇面板要在艦隊之外加入的內容。之後可在「設定 › 延伸功能」中更改。"
+          }
+        }
+      }
+    },
     "Choose what the panel shows. Change it later in Settings › General.": {
       "extractionState": "stale",
       "localizations": {
@@ -8796,6 +8933,7 @@
       }
     },
     "Choose what the panel shows. Change it later in Settings › Sections.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -8901,6 +9039,7 @@
       "shouldTranslate": false
     },
     "Claude Code tools": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -9902,7 +10041,42 @@
         }
       }
     },
+    "Clipboard · Rewrite": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボード · リライト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클립보드 · 리라이트"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng nhớ tạm · Viết lại"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板 · 改写"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿 · 改寫"
+          }
+        }
+      }
+    },
     "Clipboard · Rewrite section": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -13299,6 +13473,40 @@
         }
       }
     },
+    "Day is off. Turn on Day in Notchfly Extensions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日はオフです。Notchfly の拡張機能で日をオンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일이 꺼져 있습니다. Notchfly 확장 기능에서 일을 켜세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày đang tắt. Hãy bật Ngày trong Tiện ích mở rộng của Notchfly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日已关闭。请在 Notchfly 扩展中打开日。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日已關閉。請在 Notchfly 延伸功能中開啟日。"
+          }
+        }
+      }
+    },
     "Day section": {
       "localizations": {
         "ja": {
@@ -14288,6 +14496,7 @@
       }
     },
     "Dispatch section": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -15456,6 +15665,40 @@
         }
       }
     },
+    "Extensions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡張機能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확장 기능"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiện ích mở rộng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扩展"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延伸功能"
+          }
+        }
+      }
+    },
     "Extra Usage": {
       "comment": "A label displayed next to a red circle in the usage bar, indicating that the user has used more data than their plan allows.",
       "extractionState": "stale",
@@ -15705,6 +15948,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "快速"
+          }
+        }
+      }
+    },
+    "Features": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기능"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "功能"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "功能"
           }
         }
       }
@@ -16986,6 +17263,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "取得 API 金鑰"
+          }
+        }
+      }
+    },
+    "Give each agent its own character.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントごとにキャラクターを付けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트마다 고유한 캐릭터를 줍니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho mỗi tác tử một nhân vật riêng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为每个智能体配一个专属角色。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為每個代理配一個專屬角色。"
           }
         }
       }
@@ -19310,6 +19621,40 @@
         }
       }
     },
+    "Let agents add reminders and show you a note.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントがリマインダーを追加し、メモを表示できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 미리 알림을 추가하고 메모를 보여 줄 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép tác tử thêm lời nhắc và hiện ghi chú cho bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让智能体添加提醒事项并向你显示便条。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓代理加入提醒事項並向你顯示便條。"
+          }
+        }
+      }
+    },
     "Let the panel close": {
       "localizations": {
         "ja": {
@@ -19477,6 +19822,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "抬升與陰影"
+          }
+        }
+      }
+    },
+    "Lights for the dev servers you run.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行中の開発サーバーのランプ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중인 개발 서버의 표시등."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đèn báo cho các máy chủ dev bạn đang chạy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为你运行的开发服务器显示指示灯。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為你執行的開發伺服器顯示指示燈。"
           }
         }
       }
@@ -20543,6 +20922,40 @@
         }
       }
     },
+    "Mascots": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスコット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마스코트"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linh vật"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吉祥物"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吉祥物"
+          }
+        }
+      }
+    },
     "Match system appearance": {
       "localizations": {
         "ja": {
@@ -21088,6 +21501,40 @@
         }
       }
     },
+    "More themes in Extensions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのテーマは拡張機能にあります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "더 많은 테마는 확장 기능에 있습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm chủ đề trong Tiện ích mở rộng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多主题见扩展"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多主題見延伸功能"
+          }
+        }
+      }
+    },
     "Morphing dot": {
       "localizations": {
         "ja": {
@@ -21566,6 +22013,7 @@
       }
     },
     "Music section": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -21972,6 +22420,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要輔助使用 — 開啟系統設定"
+          }
+        }
+      }
+    },
+    "Needs Herdr or tmux": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herdr または tmux が必要です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herdr 또는 tmux가 필요합니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần Herdr hoặc tmux"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要 Herdr 或 tmux"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要 Herdr 或 tmux"
           }
         }
       }
@@ -24908,6 +25390,40 @@
         }
       }
     },
+    "Now playing in the panel and the closed notch.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生中の曲をパネルと閉じたノッチに表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재생 중인 항목을 패널과 닫힌 노치에 표시합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang phát trong bảng và trên notch khi thu gọn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在面板和收起的刘海中显示正在播放。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在面板和收起的瀏海中顯示正在播放。"
+          }
+        }
+      }
+    },
     "Now playing: %@": {
       "localizations": {
         "ja": {
@@ -26988,6 +27504,7 @@
       }
     },
     "Panel tabs with these reads on": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -28985,7 +29502,42 @@
         }
       }
     },
+    "Reads Calendar and Reminders.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カレンダーとリマインダーを読み取ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더와 미리 알림을 읽습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc Lịch và Lời nhắc."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取日历和提醒事项。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取行事曆和提醒事項。"
+          }
+        }
+      }
+    },
     "Reads Calendar and Reminders. Turning it off hides the Day section.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -29054,7 +29606,42 @@
         }
       }
     },
+    "Reads the clipboard every second (memory only, skips password managers).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボードを毎秒読み取ります（メモリのみ、パスワード管理アプリは除外）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클립보드를 매초 읽습니다(메모리에만 보관, 암호 관리자는 제외)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc bảng nhớ tạm mỗi giây (chỉ trong bộ nhớ, bỏ qua trình quản lý mật khẩu)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每秒读取剪贴板（仅存于内存，跳过密码管理器）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每秒讀取剪貼簿（僅存於記憶體，略過密碼管理工具）。"
+          }
+        }
+      }
+    },
     "Reads the clipboard every second (memory only, skips password managers). Turning it off hides the Rewrite section.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -29261,6 +29848,40 @@
         }
       }
     },
+    "Reads your screenshot folder (names and thumbnails, memory only).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショットのフォルダを読み取ります（名前とサムネイル、メモリのみ）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷 폴더를 읽습니다(이름과 썸네일, 메모리에만 보관)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc thư mục ảnh chụp màn hình (tên và hình thu nhỏ, chỉ trong bộ nhớ)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取你的截图文件夹（名称和缩略图，仅存于内存）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取你的截圖資料夾（名稱和縮圖，僅存於記憶體）。"
+          }
+        }
+      }
+    },
     "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Clips section.": {
       "extractionState": "stale",
       "localizations": {
@@ -29297,6 +29918,7 @@
       }
     },
     "Reads your screenshot folder (names and thumbnails, memory only). Turning it off hides the Screens section.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -31076,6 +31698,7 @@
       }
     },
     "Rewrite section": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -31139,6 +31762,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "改寫剪貼簿內容"
+          }
+        }
+      }
+    },
+    "Rewrite what you copied, with a shortcut.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしたテキストをショートカットでリライトします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사한 내용을 단축키로 리라이트합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viết lại nội dung bạn đã sao chép bằng một phím tắt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用快捷键改写你复制的内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用快速鍵改寫你複製的內容。"
           }
         }
       }
@@ -31901,6 +32558,7 @@
       }
     },
     "Screens section": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -32147,7 +32805,42 @@
         }
       }
     },
+    "Screenshots · Screens": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショット · 画面"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷 · 화면"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chụp màn hình · Màn hình"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截图 · 屏幕"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截圖 · 螢幕"
+          }
+        }
+      }
+    },
     "Screenshots · Screens section": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -32251,6 +32944,7 @@
       }
     },
     "Sections": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -34861,6 +35555,40 @@
         }
       }
     },
+    "Spend": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "費用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지출"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi phí"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花费"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花費"
+          }
+        }
+      }
+    },
     "Split-flap · scan line": {
       "localizations": {
         "ja": {
@@ -35267,6 +35995,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先在 Dispatch 中啟動一次代理以選擇資料夾。"
+          }
+        }
+      }
+    },
+    "Start an agent in Herdr or tmux from the panel.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パネルから Herdr または tmux でエージェントを開始します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "패널에서 Herdr 또는 tmux로 에이전트를 시작합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi chạy tác tử trong Herdr hoặc tmux ngay từ bảng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从面板在 Herdr 或 tmux 中启动智能体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從面板在 Herdr 或 tmux 中啟動代理。"
           }
         }
       }
@@ -36887,6 +37649,40 @@
         }
       }
     },
+    "Themes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chủ đề"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主題"
+          }
+        }
+      }
+    },
     "Then drag it onto an agent on the Fleet tab, or into a terminal, to hand it over.": {
       "localizations": {
         "ja": {
@@ -38117,6 +38913,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "請在「系統設定 → 隱私權與安全性」中開啟行事曆存取權限。"
+          }
+        }
+      }
+    },
+    "Turn on Day in Extensions to use this.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使うには拡張機能で日をオンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용하려면 확장 기능에서 일을 켜세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật Ngày trong Tiện ích mở rộng để dùng tính năng này."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在扩展中打开日以使用此功能。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在延伸功能中開啟日以使用此功能。"
           }
         }
       }
@@ -39849,6 +40679,40 @@
         }
       }
     },
+    "What your agents cost, by day and by model.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントの費用を日別・モデル別に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 비용을 날짜별, 모델별로 보여 줍니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi phí của các tác tử theo ngày và theo mô hình."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按天和模型查看智能体的花费。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按天和模型查看代理的花費。"
+          }
+        }
+      }
+    },
     "What's on Today": {
       "localizations": {
         "ja": {
@@ -40767,6 +41631,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "你已拒絕 %@"
+          }
+        }
+      }
+    },
+    "Your latest screenshots, one tap away.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新のスクリーンショットにすぐアクセス。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 스크린샷을 한 번에 엽니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chụp màn hình mới nhất, chỉ một chạm."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新截图，一点即得。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新截圖，一點即得。"
           }
         }
       }
