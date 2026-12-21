@@ -86,10 +86,13 @@ struct Uninstaller {
                     CodexUsageService.shared.stopPolling()
                     DevinUsageService.shared.stopPolling()
                     DevinCloudService.shared.stopPolling()
-                    ClipboardHistory.shared.stop()
-                    CostHistoryStore.shared.stop()
-                    CostHistoryStore.sharedCodex.stop()
-                    CostHistoryStore.sharedDevin.stop()
+                    // Off extensions never built their singletons; don't build them just to stop them.
+                    if ExtensionID.rewrite.isOn() { ClipboardHistory.shared.stop() }
+                    if ExtensionID.spend.isOn() {
+                        CostHistoryStore.shared.stop()
+                        CostHistoryStore.sharedCodex.stop()
+                        CostHistoryStore.sharedDevin.stop()
+                    }
                     AntigravityUsageStore.shared.stop()
                 },
                 deleteKeychainItem: { service, account in

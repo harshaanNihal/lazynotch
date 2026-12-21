@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct EdgeGlowSettingsView: View {
-    @AppStorage(AppSettings.edgeGlowEnabledKey) private var enabled = false
     @AppStorage(AppSettings.edgeGlowOnNeedsYouKey) private var onNeedsYou = true
     @AppStorage(AppSettings.edgeGlowOnFinishedKey) private var onFinished = false
     @AppStorage(AppSettings.edgeGlowOnFailedKey) private var onFailed = false
@@ -17,48 +16,31 @@ struct EdgeGlowSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.panelScale) private var panelScale
 
-    private var childInset: CGFloat { SettingsRowView<EmptyView>.titleInset(panelScale: panelScale) }
-
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            SettingsToggleRow(icon: "rays", title: "Edge glow", isOn: enabled, action: {
-                enabled.toggle()
-                if enabled { schedulePreview() }
+            SettingsToggleRow(icon: "hand.raised", title: "When an agent needs you", isOn: onNeedsYou, action: {
+                onNeedsYou.toggle()
+                if onNeedsYou { schedulePreview(.needsYou) }
             })
+            SettingsToggleRow(icon: "checkmark.circle", title: "When an agent finishes", isOn: onFinished, action: {
+                onFinished.toggle()
+                if onFinished { schedulePreview(.done) }
+            })
+            SettingsToggleRow(icon: "exclamationmark.triangle", title: "When an agent fails", isOn: onFailed, action: {
+                onFailed.toggle()
+                if onFailed { schedulePreview(.failed) }
+            })
+            SettingsToggleRow(icon: "speaker.slash", title: "Only when sounds are muted", isOn: onlyWhenMuted, action: { onlyWhenMuted.toggle() })
 
-            if enabled {
-                SettingsToggleRow(icon: "hand.raised", title: "When an agent needs you", isOn: onNeedsYou, action: {
-                    onNeedsYou.toggle()
-                    if onNeedsYou { schedulePreview(.needsYou) }
-                })
-                .padding(.leading, childInset)
-                SettingsToggleRow(icon: "checkmark.circle", title: "When an agent finishes", isOn: onFinished, action: {
-                    onFinished.toggle()
-                    if onFinished { schedulePreview(.done) }
-                })
-                .padding(.leading, childInset)
-                SettingsToggleRow(icon: "exclamationmark.triangle", title: "When an agent fails", isOn: onFailed, action: {
-                    onFailed.toggle()
-                    if onFailed { schedulePreview(.failed) }
-                })
-                .padding(.leading, childInset)
-                SettingsToggleRow(icon: "speaker.slash", title: "Only when sounds are muted", isOn: onlyWhenMuted, action: { onlyWhenMuted.toggle() })
-                    .padding(.leading, childInset)
-
-                areaPicker
-                presetGrid
-                SettingsChoiceRow("Intensity", icon: "sun.max", $intensity, name: \.label)
-                    .padding(.leading, childInset)
-                SettingsChoiceRow("Thickness", icon: "lineweight", $thickness, name: \.label)
-                    .padding(.leading, childInset)
-                SettingsChoiceRow("Duration", icon: "timer", $duration, name: \.label)
-                    .padding(.leading, childInset)
-                SettingsChoiceRow(title: "Screens", icon: "display.2", selection: $allScreens, options: [false, true]) {
-                    $0 ? String(localized: "All screens") : String(localized: "Notch screen")
-                }
-                .padding(.leading, childInset)
-                previewRow
+            areaPicker
+            presetGrid
+            SettingsChoiceRow("Intensity", icon: "sun.max", $intensity, name: \.label)
+            SettingsChoiceRow("Thickness", icon: "lineweight", $thickness, name: \.label)
+            SettingsChoiceRow("Duration", icon: "timer", $duration, name: \.label)
+            SettingsChoiceRow(title: "Screens", icon: "display.2", selection: $allScreens, options: [false, true]) {
+                $0 ? String(localized: "All screens") : String(localized: "Notch screen")
             }
+            previewRow
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: areas)
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: preset)

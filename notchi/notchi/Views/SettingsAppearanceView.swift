@@ -5,8 +5,6 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
-    @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
-    @AppStorage(AppSettings.showFocusInNotchKey) private var showFocus = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -24,8 +22,6 @@ struct SettingsAppearanceView: View {
 
             MainUsageBarSettingsView()
 
-            MascotSettingsView()
-
             SettingsKicker("Visibility")
 
             SettingsToggleRow(icon: "arrow.triangle.branch", title: "Show Git branch & PR", isOn: showGitBranchAndPullRequest, action: { showGitBranchAndPullRequest.toggle() })
@@ -41,10 +37,6 @@ struct SettingsAppearanceView: View {
             NotchlessShapeSettingsView()
 
             SettingsToggleRow(icon: "pip.exit", title: "Show ears when no agent is running", isOn: showSpriteWhenIdle, action: { showSpriteWhenIdle.toggle() })
-
-            SettingsToggleRow(icon: "waveform", title: "Show Now Playing in the notch", isOn: showNowPlaying, action: { showNowPlaying.toggle() })
-
-            SettingsToggleRow(icon: "timer", title: "Show Focus in the notch", isOn: showFocus, action: { showFocus.toggle() })
         }
     }
 }

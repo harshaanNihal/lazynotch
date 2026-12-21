@@ -39,17 +39,6 @@ struct SettingsGeneralView: View {
                 )
             }
 
-            SettingsRowView(icon: "sparkles", title: "Rewrite") {
-                ShortcutRecorderView(
-                    title: "Rewrite",
-                    shortcut: askShortcut,
-                    onBeginRecording: beginPanelShortcutRecording,
-                    onCancelRecording: endPanelShortcutRecording,
-                    onClear: clearAskShortcut,
-                    onShortcutChange: updateAskShortcut
-                )
-            }
-
             SettingsRowView(icon: "bell.badge", title: "Next agent waiting") {
                 ShortcutRecorderView(
                     title: "Next agent waiting",
@@ -213,24 +202,10 @@ struct SettingsGeneralView: View {
         GlobalShortcutService.shared.reloadShortcut()
     }
 
-    private func clearAskShortcut() {
-        askShortcut = nil
-        AppSettings.askShortcut = nil
-        shortcutConflict = nil
-        GlobalShortcutService.shared.reloadShortcut()
-    }
-
     private func clearNextBlockedShortcut() {
         nextBlockedShortcut = nil
         AppSettings.nextBlockedShortcut = nil
         shortcutConflict = nil
-        GlobalShortcutService.shared.reloadShortcut()
-    }
-
-    private func updateAskShortcut(_ shortcut: GlobalShortcut) {
-        guard !conflicts(shortcut, with: [panelToggleShortcut, nextBlockedShortcut]) else { return }
-        askShortcut = shortcut
-        AppSettings.askShortcut = shortcut
         GlobalShortcutService.shared.reloadShortcut()
     }
 

@@ -26,12 +26,12 @@ enum Extensions {
         FeatureExtension(
             id: .day, name: String(localized: "Day"),
             summary: String(localized: "Calendar, reminders, notes and a focus timer."),
-            symbol: "calendar", page: .planner
+            symbol: "calendar", page: .planner, settings: .extension(.day)
         ),
         FeatureExtension(
             id: .music, name: String(localized: "Music"),
             summary: String(localized: "Now playing in the panel and the closed notch."),
-            symbol: "music.note", page: .media
+            symbol: "music.note", page: .media, settings: .extension(.music)
         ),
         FeatureExtension(
             id: .screens, name: String(localized: "Screens"),
@@ -43,7 +43,7 @@ enum Extensions {
         FeatureExtension(
             id: .rewrite, name: String(localized: "Rewrite"),
             summary: String(localized: "Rewrite what you copied, with a shortcut."),
-            symbol: "text.redaction", page: .ask,
+            symbol: "text.redaction", page: .ask, settings: .extension(.rewrite),
             activate: {
                 ClipboardHistory.shared.start()
                 GlobalShortcutService.shared.reloadShortcut()
@@ -72,19 +72,19 @@ enum Extensions {
         FeatureExtension(
             id: .mascots, name: String(localized: "Mascots"),
             summary: String(localized: "Give each agent its own character."),
-            symbol: "face.smiling",
+            symbol: "face.smiling", settings: .extension(.mascots),
             activate: { MascotSettings.shared.setEnabled(true) },
             deactivate: { MascotSettings.shared.setEnabled(false) }
         ),
         FeatureExtension(
             id: .edgeGlow, name: String(localized: "Edge glow"),
             summary: String(localized: "A soft glow at the screen edge when an agent needs you."),
-            symbol: "sparkles.rectangle.stack"
+            symbol: "sparkles.rectangle.stack", settings: .extension(.edgeGlow)
         ),
         FeatureExtension(
             id: .agentTools, name: String(localized: "Agent tools"),
             summary: String(localized: "Let agents add reminders and show you a note."),
-            symbol: "wrench.and.screwdriver"
+            symbol: "wrench.and.screwdriver", settings: .extension(.agentTools)
         ),
         FeatureExtension(
             id: .localServices, name: String(localized: "Local services"),

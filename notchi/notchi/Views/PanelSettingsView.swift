@@ -137,6 +137,7 @@ struct PanelSettingsView: View {
         case .alerts: String(localized: "Alerts")
         case .themes: String(localized: "Theme")
         case .localServices: String(localized: "Local services")
+        case .extension(let id): Extensions.feature(id)?.name
         case .approvals: String(localized: "Approval history")
         case .privacy: String(localized: "What Notchfly touches")
         case .devinCloud: DevinCloudSessionInfo.providerName
@@ -147,7 +148,7 @@ struct PanelSettingsView: View {
     /// The index group a page lives under; sub-pages repeat it above their headline.
     private static func groupName(_ screen: SettingsScreen) -> LocalizedStringKey? {
         switch screen {
-        case .general, .extensions, .appearance, .alerts: "App"
+        case .general, .extensions, .extension, .appearance, .alerts: "App"
         case .providers: "Connections"
         case .themes: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
@@ -173,6 +174,8 @@ struct PanelSettingsView: View {
             ThemesSettingsView()
         case .localServices:
             LocalServicesSettingsView()
+        case .extension(let id):
+            ExtensionSettingsView(id: id)
         case .claudeAccount(let id):
             ClaudeAccountSettingsView(accountId: id)
         case .approvals:
@@ -200,7 +203,6 @@ struct PanelSettingsView: View {
                     SettingsKicker("Connections")
                     integrationsSection
                     SettingsKicker("Agents & data")
-                    navigationRow(icon: "network", title: "Local services", screen: .localServices)
                     navigationRow(icon: "checkmark.shield", title: "Approval history", screen: .approvals)
                     navigationRow(icon: "lock.shield", title: "What Notchfly touches", screen: .privacy)
                 }

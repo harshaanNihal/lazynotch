@@ -586,20 +586,20 @@ struct UsageDetailView: View {
                     }
 
                     if showsSpend {
-                    AgentHoursView(
-                        claudeProjectsRoots: agentHoursClaudeRoots,
-                        calendar: costStore.calendar,
-                        earliestLedgerDayInWindow: earliestLedgerDayInLastWeek,
-                        refreshToken: [
-                            Self.dataSignature(costStore),
-                            Self.dataSignature(codexCostStore),
-                            Self.dataSignature(devinCostStore),
-                            antigravity.map { Self.dataSignature($0.costStore) } ?? 0,
-                        ] + claudeAccounts.compactMap(\.cost).map { Self.dataSignature($0) },
-                        // Capture mode draws a sample week; the live view would scan the owner's transcripts.
-                        report: CaptureMode.isOn ? CaptureUsageSample.agentHours(calendar: costStore.calendar) : nil
-                    )
-                    .padding(.top, 2)
+                        AgentHoursView(
+                            claudeProjectsRoots: agentHoursClaudeRoots,
+                            calendar: costStore.calendar,
+                            earliestLedgerDayInWindow: earliestLedgerDayInLastWeek,
+                            refreshToken: [
+                                Self.dataSignature(costStore),
+                                Self.dataSignature(codexCostStore),
+                                Self.dataSignature(devinCostStore),
+                                antigravity.map { Self.dataSignature($0.costStore) } ?? 0,
+                            ] + claudeAccounts.compactMap(\.cost).map { Self.dataSignature($0) },
+                            // Capture mode draws a sample week; the live view would scan the owner's transcripts.
+                            report: CaptureMode.isOn ? CaptureUsageSample.agentHours(calendar: costStore.calendar) : nil
+                        )
+                        .padding(.top, 2)
                     }
                 }
                 // Clears the bottom fade, so the last line (the cost disclaimer on a short page) is never dissolved.

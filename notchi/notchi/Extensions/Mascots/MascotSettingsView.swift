@@ -1,44 +1,34 @@
 import SwiftUI
 
-/// Settings › Appearance › Mascots: one switch, and a picker per agent with a live 22pt preview of each option.
+/// The Mascots extension's settings: a picker per agent with a live 22pt preview of each option.
 struct MascotSettingsView: View {
     private var settings: MascotSettings { .shared }
     @State private var expanded: MascotSlot?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             SettingsToggleRow(
-                icon: "face.smiling", title: "Agent mascots", isOn: settings.enabled,
-                action: { settings.setEnabled(!settings.enabled) }
+                icon: "menubar.rectangle", title: "Use in the notch",
+                hint: "Shows mascots in the closed notch too. Off keeps the theme's creature there, whose mood reads at a glance.", isOn: settings.inNotch,
+                action: { settings.setInNotch(!settings.inNotch) }
             )
-            if settings.enabled {
-                SettingsToggleRow(
-                    icon: "menubar.rectangle", title: "Use in the notch",
-                    hint: "Shows mascots in the closed notch too. Off keeps the theme's creature there, whose mood reads at a glance.", isOn: settings.inNotch,
-                    action: { settings.setInNotch(!settings.inNotch) }
-                )
-                .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
-                ForEach(MascotSlot.allCases, id: \.self) { slot in
-                    VStack(alignment: .leading, spacing: 0) {
-                        SettingsPickerHeader(
-                            icon: "pawprint",
-                            leading: preview(for: settings.choice(for: slot), size: 15),
-                            title: LocalizedStringKey(slot.displayName),
-                            value: choiceName(for: slot),
-                            isExpanded: expanded == slot
-                        ) {
-                            expanded = expanded == slot ? nil : slot
-                        }
-                        if expanded == slot { picker(for: slot) }
+            ForEach(MascotSlot.allCases, id: \.self) { slot in
+                VStack(alignment: .leading, spacing: 0) {
+                    SettingsPickerHeader(
+                        icon: "pawprint",
+                        leading: preview(for: settings.choice(for: slot), size: 15),
+                        title: LocalizedStringKey(slot.displayName),
+                        value: choiceName(for: slot),
+                        isExpanded: expanded == slot
+                    ) {
+                        expanded = expanded == slot ? nil : slot
                     }
-                    .padding(.leading, SettingsRowView<EmptyView>.titleInset(panelScale: panelScale))
+                    if expanded == slot { picker(for: slot) }
                 }
             }
         }
         .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: expanded)
-        .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: settings.enabled)
     }
 
     /// The slot's current creature, shown in the icon column in place of a pawprint every row shares.

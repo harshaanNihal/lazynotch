@@ -181,7 +181,7 @@ Notchfly was called NotchDeck and began as a fork of Notchi, so older names rema
 - Ferris the Rustacean by Karen Rustad Tölva, CC0.
 - Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0.
 - Neo Mirai theme inspired by the Impeccable Neo Mirai world.
-- Every mascot asset with its source and licence: [notchi/notchi/Mascots/CREDITS.md](notchi/notchi/Mascots/CREDITS.md).
+- Every mascot asset with its source and licence: [notchi/notchi/Extensions/Mascots/CREDITS.md](notchi/notchi/Extensions/Mascots/CREDITS.md).
 - Music uses the BSD 3-Clause mediaremote-adapter. See [THIRD_PARTY.md](THIRD_PARTY.md).
 - Icon licences: [docs/third-party-licenses.md](docs/third-party-licenses.md). The bundled Azeret Mono and Chakra Petch fonts are under the SIL Open Font License.
 

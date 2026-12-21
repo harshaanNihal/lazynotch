@@ -9,12 +9,15 @@ import XCTest
 final class ThemePackRegistryTests: XCTestCase {
     private static let appDir = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("notchi")
-    private static let packsDir = appDir.appendingPathComponent("Theme/Packs")
+    /// Night and Daylight are core; every other pack lives with its theme extension.
+    private static let packsDirs = [appDir.appendingPathComponent("Theme/Packs"), appDir.appendingPathComponent("Extensions/Themes")]
 
     private func packFiles() throws -> [(name: String, text: String)] {
-        let names = try FileManager.default.contentsOfDirectory(atPath: Self.packsDir.path)
-            .filter { $0.hasPrefix("ThemePack+") && $0.hasSuffix(".swift") }.sorted()
-        return try names.map { ($0, try String(contentsOf: Self.packsDir.appendingPathComponent($0), encoding: .utf8)) }
+        try Self.packsDirs.flatMap { dir in
+            try FileManager.default.contentsOfDirectory(atPath: dir.path)
+                .filter { $0.hasPrefix("ThemePack+") && $0.hasSuffix(".swift") }
+                .map { ($0, try String(contentsOf: dir.appendingPathComponent($0), encoding: .utf8)) }
+        }.sorted { $0.0 < $1.0 }
     }
 
     private func matches(_ pattern: String, in text: String) -> [String] {
