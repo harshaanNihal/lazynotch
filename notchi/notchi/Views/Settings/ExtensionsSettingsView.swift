@@ -36,7 +36,7 @@ struct ExtensionsSettingsView: View {
                 action: { Extensions.set(feature.id, on: !on) }
             )
             .disabled(blocked)
-            if on, let screen = feature.settings {
+            if on || feature.settingsWhenOff, let screen = feature.settings {
                 let label = String(localized: "\(feature.name) settings")
                 PanelTextAction(
                     title: LocalizedStringKey(label), role: .quiet, size: .small, accessibilityLabel: label,

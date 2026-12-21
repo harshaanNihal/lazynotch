@@ -16,6 +16,8 @@ struct FeatureExtension: Identifiable {
     var offWarning: () -> String? = { nil }
     /// A settings screen that already exists for it; the row opens it while the extension is on.
     var settings: SettingsScreen?
+    /// True when its settings hold something needed after it is off (Agent tools' remove command).
+    var settingsWhenOff = false
     var activate: @MainActor () -> Void = {}
     var deactivate: @MainActor () -> Void = {}
 }
@@ -97,7 +99,7 @@ enum Extensions {
         FeatureExtension(
             id: .agentTools, name: String(localized: "Agent tools"),
             summary: String(localized: "Let agents add reminders and show you a note."),
-            symbol: "wrench.and.screwdriver", settings: .extension(.agentTools)
+            symbol: "wrench.and.screwdriver", settings: .extension(.agentTools), settingsWhenOff: true
         ),
         FeatureExtension(
             id: .localServices, name: String(localized: "Local services"),

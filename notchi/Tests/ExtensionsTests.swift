@@ -187,6 +187,12 @@ final class ExtensionsTests: XCTestCase {
         XCTAssertTrue(DispatchBackend.usesTmux(herdrInstalled: false, tmuxInstalled: true, choice: nil))
     }
 
+    func testAgentToolsSettingsStayReachableWhenOff() {
+        let agentTools = Extensions.feature(.agentTools)
+        XCTAssertEqual(agentTools?.settings, .extension(.agentTools))
+        XCTAssertEqual(agentTools?.settingsWhenOff, true, "the remove command must stay findable when it is off")
+    }
+
     func testNoTestWritesTheRealExtensionPreferences() throws {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
