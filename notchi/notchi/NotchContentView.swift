@@ -695,9 +695,12 @@ struct NotchContentView: View {
         case "settings-general", "settings-extensions", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
             nav.openSettings(keepingSession: true)
             nav.setSettingsPath([Self.debugSettingsScreen(route)])
-        case "settings-themes":
+        case "settings-themes", "settings-themes-core":
             nav.openSettings(keepingSession: true)
             nav.setSettingsPath([.appearance, .themes])
+        case "settings-ext-day":
+            nav.openSettings(keepingSession: true)
+            nav.setSettingsPath([.extensions, .extension(.day)])
         case "session":
             // With NOTCHDECK_DEMO_SELECT: the selected session's feed, where its request card lives.
             nav.showSession()
