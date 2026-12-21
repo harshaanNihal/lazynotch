@@ -292,6 +292,7 @@ fi
 if want night floating; then
   theme_args night ""
   SETTLE=6 launch "${TA[@]}" NOTCHDECK_FLOAT=1
+  fire working 1 1; fire waiting 1 2; fire done 1 3; sleep 2
   shot night/floating.png -R156,0,1000,620
 fi
 if want night glow-needsyou; then

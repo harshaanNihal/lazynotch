@@ -254,6 +254,9 @@ struct NotchContentView: View {
 
     /// Space above (and below) the header buttons: they sit centred in the 36 pt black band.
     static let expandedHeaderTopPadding: CGFloat = 2
+    /// Extra air above a floating panel's header, which no longer hangs from the screen edge; the page below gives it up.
+    static let floatingHeadroom: CGFloat = 6
+    private var headroom: CGFloat { panelManager.isFloating ? Self.floatingHeadroom : 0 }
 
     static var expandedHeaderRowHeight: CGFloat {
         PanelHeaderButton.baseSize + 2 * expandedHeaderTopPadding
@@ -607,7 +610,7 @@ struct NotchContentView: View {
 
                 if isExpanded {
                     Spacer()
-                        .frame(height: notchSize.height * (panelScale - 1))
+                        .frame(height: notchSize.height * (panelScale - 1) + headroom * panelScale)
 
                     ExpandedPanelView(
                         sessionStore: sessionStore,
@@ -620,7 +623,7 @@ struct NotchContentView: View {
                     .environment(\.panelScale, panelScale)
                     .frame(
                         width: NotchConstants.expandedPanelContentWidth * panelScale,
-                        height: expandedPanelHeight * panelScale
+                        height: (expandedPanelHeight - headroom) * panelScale
                     )
                     .transition(expandedChromeTransition)
                 }
@@ -645,6 +648,7 @@ struct NotchContentView: View {
                     },
                     onClose: { panelManager.collapse() }
                 )
+                .padding(.top, headroom * panelScale)
                 .transition(expandedHeaderTransition)
                 // The bar is the last sibling, so VoiceOver would reach it after the whole panel body; it leads instead.
                 .accessibilitySortPriority(1)

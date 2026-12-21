@@ -67,7 +67,7 @@ struct PanelHeaderBar: View {
         }
         .padding(.top, NotchContentView.expandedHeaderTopPadding * panelScale)
         .padding(.horizontal, 8 * panelScale)
-        .background { if isFloating { HeaderDragArea() } }
+        .background { if isFloating { HeaderDragArea().padding(.top, -NotchContentView.floatingHeadroom * panelScale) } }
         .environment(\.panelScale, panelScale)
         .environment(\.onBand, true)
         .frame(
