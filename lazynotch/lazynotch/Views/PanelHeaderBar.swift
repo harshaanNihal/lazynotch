@@ -15,6 +15,9 @@ struct PanelHeaderBar: View {
     let onDock: () -> Void
     let onGear: () -> Void
     let onClose: () -> Void
+    /// Bell, pin and Float share the room left of the camera housing, which hides whatever runs into it.
+    static let leadingInset: CGFloat = 4
+    static let leadingGap: CGFloat = 3
     @FocusState private var isPinSlotFocused: Bool
     @FocusState private var isFloatFocused: Bool
 
@@ -22,12 +25,16 @@ struct PanelHeaderBar: View {
         isPinned ? String(localized: "Unpin panel") : String(localized: "Pin panel")
     }
 
+    /// Where the left group ends, from the panel's left edge at standard scale.
+    static func leadingGroupEnd(buttons: Int) -> CGFloat {
+        leadingInset + CGFloat(buttons) * PanelHeaderButton.baseSize + CGFloat(buttons - 1) * leadingGap
+    }
+
     var body: some View {
         HStack {
-            HStack(spacing: 8 * panelScale) {
+            HStack(spacing: Self.leadingGap * panelScale) {
                 if showsBack {
                     PanelHeaderButton(sfSymbol: "chevron.left", label: String(localized: "Back"), help: String(localized: "Back (⌘[)"), action: onBack)
-                        .padding(.leading, 12 * panelScale)
                 } else {
                     PanelHeaderButton(
                         sfSymbol: isMuted ? "bell.slash" : "bell",
@@ -36,7 +43,6 @@ struct PanelHeaderBar: View {
                         isOn: isMuted,
                         action: onMute
                     )
-                    .padding(.leading, 12 * panelScale)
                 }
                 // Pin keeps one slot, right of the bell or back button, on every screen; a floating panel shows Dock there.
                 // One button for both, so keyboard focus stays on the slot.
@@ -63,11 +69,12 @@ struct PanelHeaderBar: View {
                     .focused($isFloatFocused)
                 }
             }
+            .padding(.leading, Self.leadingInset * panelScale)
             Spacer()
             headerButtons
         }
         .padding(.top, NotchContentView.expandedHeaderTopPadding * panelScale)
-        .padding(.horizontal, 8 * panelScale)
+        .padding(.trailing, 8 * panelScale)
         .background { if isFloating { HeaderDragArea().padding(.top, -NotchContentView.floatingHeadroom * panelScale) } }
         .environment(\.panelScale, panelScale)
         .environment(\.onBand, true)

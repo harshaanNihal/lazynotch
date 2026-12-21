@@ -474,6 +474,13 @@ final class NotchContentViewTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(NotchContentView.expandedHeaderRowHeight, PanelHeaderButton.baseSize)
     }
 
+    func testBellPinAndFloatStayClearOfTheCameraHousing() {
+        // The 14-inch MacBook Pro's housing at its default 1512 pt resolution.
+        let housingWidth: CGFloat = 185
+        let room = (NotchConstants.expandedPanelContentWidth - housingWidth) / 2
+        XCTAssertLessThanOrEqual(PanelHeaderBar.leadingGroupEnd(buttons: 3), room)
+    }
+
     func testHeaderButtonsAreCentredInTheBlackBand() {
         XCTAssertEqual(NotchContentView.headerButtonsBottom(scale: 1), ThemePalette.defaultBandHeight)
         XCTAssertEqual(
