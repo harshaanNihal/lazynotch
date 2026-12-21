@@ -30,7 +30,7 @@ Scope: every place the app reads machine or user state, and whether `CaptureMode
 | Hook, Codex and Devin installers (~/.claude*, ~/.codex, ~/.config) | Services/HookInstaller.swift:38,63,72,79; CodexHookInstaller.swift:37; DevinHookInstaller.swift:45; AppDelegate.swift:156 | yes | Nothing read or written |
 | Setup first-run detection | AppDelegate.swift:28 | yes | Skipped; `NOTCHDECK_SETUP=1` shows setup |
 | Hook socket | Services/SocketServer.swift (`NOTCHDECK_SOCKET`) | yes (by script) | Private capture socket; only fixtures reach it |
-| Session transcript readers (name, last prompt, conversation parser, file watchers) | Services/ClaudeSessionNameReader.swift, ClaudeLastPromptReader.swift, ConversationParser.swift:44, NotchiStateMachine.swift:345 | not by mode | Keyed by fixture session id and cwd; fixtures use `/Users/sample/projects/...`, so nothing real matches |
+| Session transcript readers (name, last prompt, conversation parser, file watchers) | Services/ClaudeSessionNameReader.swift, ClaudeLastPromptReader.swift, ConversationParser.swift:44, LazyNotchStateMachine.swift:345 | not by mode | Keyed by fixture session id and cwd; fixtures use `/Users/sample/projects/...`, so nothing real matches |
 | Git branch / PR lookups (git, gh) | Services/GitBranchReader.swift, GitPullRequestResolver.swift:209 | not by mode | Run in the fixture cwd, which does not exist |
 | Frontmost app (NSWorkspace) | Services/TerminalFocusDetector.swift:31, NotchPanelManager.swift:225 | not by mode | Used only for sound/fullscreen logic, never displayed |
 | Fullscreen detection (CGWindowList) | Services/DisplayPolicy.swift:93 | not by mode | Used only to hide the notch; never displayed |

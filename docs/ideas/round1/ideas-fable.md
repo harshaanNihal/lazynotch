@@ -1,6 +1,6 @@
 # Ideas from Fable
 
-Paths are relative to `/Users/you/workspace/notchi/notchi/notchi/` unless they start with `scripts/`.
+Paths are relative to `/Users/you/workspace/lazynotch/lazynotch/lazynotch/` unless they start with `scripts/`.
 
 ## 1. Herdr pane link
 
@@ -8,7 +8,7 @@ Paths are relative to `/Users/you/workspace/notchi/notchi/notchi/` unless they s
 
 **Why.** You run many agents in Herdr panes. Today `TerminalJumpService.jump` at best activates the host app with `app.activate()`, so you still hunt for the pane.
 
-**How.** A Herdr pane's environment has `HERDR_PANE_ID` (for example `w7:p1`). Add it to the JSON that `Resources/notchi-hook.sh` sends, decode it in `AgentHookEnvelope` (`Models/HookEvent.swift`) and store it on `SessionData`. `TerminalJumpService` keeps its app activation and then runs `herdr agent focus <target>`. The reply box runs `herdr agent prompt <target> <text>`. The app is not sandboxed, so running the CLI needs no TCC permission.
+**How.** A Herdr pane's environment has `HERDR_PANE_ID` (for example `w7:p1`). Add it to the JSON that `Resources/lazynotch-hook.sh` sends, decode it in `AgentHookEnvelope` (`Models/HookEvent.swift`) and store it on `SessionData`. `TerminalJumpService` keeps its app activation and then runs `herdr agent focus <target>`. The reply box runs `herdr agent prompt <target> <text>`. The app is not sandboxed, so running the CLI needs no TCC permission.
 
 **Effort.** M. Risk: I confirmed both commands exist, but not that `<target>` accepts a pane ID. The Codex and Devin hook scripts need the same field.
 
@@ -58,7 +58,7 @@ Paths are relative to `/Users/you/workspace/notchi/notchi/notchi/` unless they s
 
 **Why.** You asked for the rename, and the Planner tab loses its permissions on each build today. A new bundle ID resets TCC once, so you pay that cost a single time.
 
-**How.** `scripts/build-local.sh` passes `CODE_SIGN_IDENTITY=-`. Point it at a self-signed code-signing identity in the login keychain. The app then has a stable designated requirement, where ad-hoc signing gives a new hash per build. The rename touches `SocketServer.resolvedSocketPath`, `HookFile.bundledSocketAssignment`, `HookInstaller.sharedHookScriptRelativePath`, the hook scripts in `Resources/`, `PlannerNotes.defaultFileURL` and the `com.ruban.notchi` identifiers.
+**How.** `scripts/build-local.sh` passes `CODE_SIGN_IDENTITY=-`. Point it at a self-signed code-signing identity in the login keychain. The app then has a stable designated requirement, where ad-hoc signing gives a new hash per build. The rename touches `SocketServer.resolvedSocketPath`, `HookFile.bundledSocketAssignment`, `HookInstaller.sharedHookScriptRelativePath`, the hook scripts in `Resources/`, `PlannerNotes.defaultFileURL` and the `com.lazynotch.app` identifiers.
 
 **Effort.** S for signing alone, M with the rename. Risk: I could not build, so the TCC result is untested. A new bundle ID also starts an empty `UserDefaults` domain, which resets shortcuts, slot choices and per-account switches. Each hooked profile's settings still point at the old script path, so migrate the personal profiles in `HookInstaller` and leave `~/.claude` alone.
 

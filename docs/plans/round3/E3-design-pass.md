@@ -14,7 +14,7 @@ Source: `docs/plans/round3/audit-gemini.md` section 2 (rows "Near-amber…" and 
 The files the audit lists for these rows, nothing in `Planner/`, `Clips/`, `Intents/`, `MCP/`.
 
 ## Acceptance
-- `rg -n "Color\.white|\.foregroundColor\(\.white\)|Color\(red: 0\.13" notchi/notchi` returns only intentional exceptions you list in the report.
+- `rg -n "Color\.white|\.foregroundColor\(\.white\)|Color\(red: 0\.13" lazynotch/lazynotch` returns only intentional exceptions you list in the report.
 - `TerminalColorsTests` and any colour tests updated; build passes; full suite passes. Attach no screenshots (you can't run the app); list every visual change in the report so the planner can check it.
 
 ## Planner corrections (binding: these override anything above that conflicts)

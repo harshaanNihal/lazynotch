@@ -19,13 +19,13 @@ done
 cd "$(dirname "${0:A}")/.."
 ROOT=$PWD
 # Captures run against a private capture socket (the app gets NOTCHDECK_CAPTURE=1), so the owner's agents never show up.
-export NOTCHDECK_SOCKET="$HOME/Library/Application Support/Notchi/capture.sock"
-APP=$ROOT/build/Build/Products/Debug/notchi.app
+export NOTCHDECK_SOCKET="$HOME/Library/Application Support/lazyNotch/capture.sock"
+APP=$ROOT/build/Build/Products/Debug/lazynotch.app
 # Default root is the main checkout, so captures survive deleting a worktree.
 [[ -n $OUT ]] || OUT=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/design/shots
 [[ -d $APP ]] || { echo "missing $APP (build the Debug app first)" >&2; exit 1; }
 # A Debug build older than the last commit captures an old app; refuse rather than shoot stale screens.
-(( $(stat -f %m "$APP/Contents/MacOS/notchi") >= $(git log -1 --format=%ct) )) || {
+(( $(stat -f %m "$APP/Contents/MacOS/lazynotch") >= $(git log -1 --format=%ct) )) || {
   echo "Debug build is older than HEAD; rebuild it (Debug, -derivedDataPath build, ENABLE_DEBUG_DYLIB=NO) first" >&2; exit 1; }
 APP_SHOT=$ROOT/build/tools/app-shot
 if [[ ! -x $APP_SHOT || $ROOT/scripts/app-shot.swift -nt $APP_SHOT ]]; then
@@ -52,7 +52,7 @@ mkdir -p "$MAIN/design/shots-state"
 BACKUP=$MAIN/design/shots-state/defaults-backup.plist
 if [[ -e $BACKUP ]]; then
   echo "found $BACKUP from an earlier run that did not finish." >&2
-  echo "restore it with: defaults import com.ruban.notchi $BACKUP && mv $BACKUP $BACKUP.restored" >&2
+  echo "restore it with: defaults import com.lazynotch.app $BACKUP && mv $BACKUP $BACKUP.restored" >&2
   rm -f "$LOCK/owner"; rmdir "$LOCK" 2>/dev/null
   exit 1
 fi
@@ -63,7 +63,7 @@ cleanup() {
   trap - EXIT INT TERM
   pkill -f "$APP/Contents/MacOS"; sleep 1
   # Captures ran from default preferences; the owner's come back from the durable backup.
-  if [[ -s $BACKUP ]]; then defaults import com.ruban.notchi "$BACKUP"; fi
+  if [[ -s $BACKUP ]]; then defaults import com.lazynotch.app "$BACKUP"; fi
   # Restore the backed-up state files; a file that appeared during the run (not from the backup) is set aside.
   local f; for f in $STATE_FILES; do
     if [[ -e $STATE_BACKUP/$f ]]; then cp -p "$STATE_BACKUP/$f" "$STATE_DIR/$f"
@@ -82,10 +82,10 @@ trap 'exit 143' TERM
 
 pkill -f "lazyNotch.app/Contents/MacOS"; sleep 2
 # Back up the preferences after the installed app quits (its last save is what comes back), then start from none.
-defaults export com.ruban.notchi "$BACKUP" && defaults delete com.ruban.notchi 2>/dev/null
+defaults export com.lazynotch.app "$BACKUP" && defaults delete com.lazynotch.app 2>/dev/null
 # Back up after the installed app quits, so its own last save is what comes back. The live files stay in place: capture mode
 # never restores or saves sessions (AppDelegate.swift: restoreSessions and startPersisting are skipped when CaptureMode.isOn).
-STATE_DIR="$HOME/Library/Application Support/Notchi"; STATE_FILES=(sessions.json approvals.jsonl)
+STATE_DIR="$HOME/Library/Application Support/lazyNotch"; STATE_FILES=(sessions.json approvals.jsonl)
 STATE_BACKUP=$(mktemp -d -t notchfly-shots-state)
 for f in $STATE_FILES; do [[ -e $STATE_DIR/$f ]] && cp -p "$STATE_DIR/$f" "$STATE_BACKUP/$f"; done
 
@@ -305,10 +305,10 @@ fi
 # Pack ids in gallery order, read from the registry and the pack files, so a new pack needs no edit here.
 # Relies on the registry being one pack per line and on pack files being named ThemePack+<registry name>.swift.
 pack_ids() {
-  local theme="$ROOT/notchi/notchi/Theme" name file dir
+  local theme="$ROOT/lazynotch/lazynotch/Theme" name file dir
   for name in $(sed -n '/static let allPacks/,/\]/p' "$theme/ThemePacks.swift" | grep -oE '^[[:space:]]*\.[A-Za-z0-9]+' | tr -d '. \t'); do
     # Night and Daylight are core; every other pack lives with its theme extension.
-    dir="$theme/Packs"; [[ -n $(ls "$dir" | grep -ix "ThemePack+$name\.swift") ]] || dir="$ROOT/notchi/notchi/Extensions/Themes"
+    dir="$theme/Packs"; [[ -n $(ls "$dir" | grep -ix "ThemePack+$name\.swift") ]] || dir="$ROOT/lazynotch/lazynotch/Extensions/Themes"
     file=$(ls "$dir" | grep -ix "ThemePack+$name\.swift") || { echo "no pack file for .$name" >&2; return 1; }
     tr '\n' ' ' < "$dir/$file" | grep -oE 'ThemePack\( *id: "[^"]+"' | head -1 | cut -d'"' -f2
   done

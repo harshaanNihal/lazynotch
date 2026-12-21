@@ -176,7 +176,7 @@
       <ul>
         <li><strong>Automatic clipboard load:</strong> Switching directly to Rewrite loads the clipboard only when not in agent mode, Source, chat, and composer are empty, and no run is active. Reopening the panel when Rewrite is already active does not read the clipboard. Your global shortcut loads the clipboard unless a conversation or run is active. Pasting text with a newline or over 200 characters into an empty idle composer (when Source and chat are empty and text does not start with <code>&gt;</code>) moves it into Source automatically.</li>
         <li><strong>Follow-ups &amp; diffs:</strong> Follow-up messages carry Source and all prior turns. Word diff compares against Source on the first turn or the previous reply on follow-ups, and is disabled if either text exceeds 3,000 tokens.</li>
-        <li><strong>Custom chips file:</strong> Lives at <code>~/Library/Application Support/Notchi/rewrite-actions.json</code> (creates a starter file if missing, or reveals it in Finder if no app handles <code>.json</code>). Titles saved via <strong>Save as chip</strong> longer than 24 characters are clipped with <code>&hellip;</code> (<kbd>Return</kbd> saves, <kbd>Esc</kbd> cancels).</li>
+        <li><strong>Custom chips file:</strong> Lives at <code>~/Library/Application Support/lazyNotch/rewrite-actions.json</code> (creates a starter file if missing, or reveals it in Finder if no app handles <code>.json</code>). Titles saved via <strong>Save as chip</strong> longer than 24 characters are clipped with <code>&hellip;</code> (<kbd>Return</kbd> saves, <kbd>Esc</kbd> cancels).</li>
         <li><strong>Caps &amp; CLI execution:</strong> Source text and clipboard entries cap at 20,000 characters; clipboard history holds at most 9 unique non-whitespace entries in memory (copying an existing entry moves it to the top). Each Claude run executes <code>claude -p --model haiku</code> inside an empty temporary directory with tools, slash commands, MCP servers, and session persistence disabled, timing out after 90 seconds (5-second grace period before force-kill).</li>
       </ul>
     </details>
@@ -201,7 +201,7 @@
       <li>Clipboard polling stops at once and all in-memory history entries are erased.</li>
       <li>The global shortcut is unregistered (your saved shortcut stays stored).</li>
       <li>The <strong>Rewrite</strong> tab disappears (or switches to <strong>Dispatch</strong> if <a href="dispatch.html">Dispatch</a> is on).</li>
-      <li>Your custom chips file at <code>~/Library/Application Support/Notchi/rewrite-actions.json</code> stays on disk.</li>
+      <li>Your custom chips file at <code>~/Library/Application Support/lazyNotch/rewrite-actions.json</code> stays on disk.</li>
     </ul>
 
     <h2 id="related">Related</h2>

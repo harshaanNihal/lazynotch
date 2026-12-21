@@ -1,6 +1,6 @@
 # Round 3 plan review (Fable)
 
-Scope: D1 to D5 checked against `notchi/notchi` on branch `planner`. Read-only: no builds or tests were run. E1 to E3 are reviewed at the end of this file, under "Cleanup plans E1-E3".
+Scope: D1 to D5 checked against `lazynotch/lazynotch` on branch `planner`. Read-only: no builds or tests were run. E1 to E3 are reviewed at the end of this file, under "Cleanup plans E1-E3".
 
 How to read this file:
 
@@ -53,7 +53,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 
 **(c) Security and privacy**
 
-- c1 The default screenshot folder is `~/Desktop`, which is protected for a non-sandboxed app (`notchi.entitlements`: sandbox off). `[platform]` The first file access (thumbnail, existence check, drag) raises the Desktop-folder consent prompt, and an ad-hoc signature re-prompts after each rebuild. `Info.plist:5-8` has no `NSDesktopFolderUsageDescription`. With default `true` and a start at launch, every upgrader would get that prompt without having asked for Clips.
+- c1 The default screenshot folder is `~/Desktop`, which is protected for a non-sandboxed app (`lazynotch.entitlements`: sandbox off). `[platform]` The first file access (thumbnail, existence check, drag) raises the Desktop-folder consent prompt, and an ad-hoc signature re-prompts after each rebuild. `Info.plist:5-8` has no `NSDesktopFolderUsageDescription`. With default `true` and a start at launch, every upgrader would get that prompt without having asked for Clips.
 - c2 `[code]` "What NotchDeck touches" lists each data source with its own toggle (`PrivacySettingsView.swift:117-119`). Clips needs a row there, and the file is not in the owned list.
 - c3 Good as planned: references only, nothing copied or moved, "Remove" never deletes.
 
@@ -65,7 +65,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 ### Planner corrections (D1)
 
 1. **Default off.** `showClipsSectionKey` gets no registered default; use `@AppStorage(AppSettings.showClipsSectionKey) = false`. Do not edit `registerDefaults`, `SetupState` or `SetupView`. Start `ClipStore` at launch only when the key is true, right after the ClipboardHistory block (`AppDelegate.swift:66-69`). Start and stop it from the toggle action (G3). Drop the "setup is completed" condition.
-2. **Privacy row and usage string.** Add a toggle row "Reads your screenshot folder (names and thumbnails, memory only)" after `clipboardRow` (`PrivacySettingsView.swift:117`), shaped like `clipboardRow` (`:231-245`) with start/stop like `toggleClipboard` (`:534-541`). Add `NSDesktopFolderUsageDescription` to `notchi/Info.plist`. Both files join the owned list. `[platform]` Planner confirms the consent prompt appears only after Clips is switched on.
+2. **Privacy row and usage string.** Add a toggle row "Reads your screenshot folder (names and thumbnails, memory only)" after `clipboardRow` (`PrivacySettingsView.swift:117`), shaped like `clipboardRow` (`:231-245`) with start/stop like `toggleClipboard` (`:534-541`). Add `NSDesktopFolderUsageDescription` to `lazynotch/Info.plist`. Both files join the owned list. `[platform]` Planner confirms the consent prompt appears only after Clips is switched on.
 3. **Cut behaviour 2.** No `add(urls:)`, no drop target. The helper becomes `merged(found:hidden:limit:)` and the "dropped first" test goes.
 4. **Grid.** `LazyVGrid` with three `.flexible()` columns (spacing 8) in a `ScrollView`, cell aspect ratio 140:88, sizes multiplied by `panelScale`. No fixed 140 pt width.
 5. **Drag payload.** `.onDrag { NSItemProvider(object: url as NSURL) }`. `[platform]` Planner drag-tests Terminal, Ghostty, iTerm, Finder, Slack and a browser; fall back to `.draggable(url)` if a target rejects it.
@@ -98,7 +98,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 - b4 `[code]` The ear's `label` helper takes only a string and uses a fixed system font, not `panelFont` (`AgendaEar.swift:51-59`).
 - b5 The sleep test needs an injectable notification centre, as `NotchPanelManager` does (`NotchPanelManager.swift:106`). The observer cannot be removed in deinit (G2).
 - b6 `[code]` KeepAwake has no trigger. The only session notification fires when the session count changes (`NotchPanelManager.swift:393-404`), not when a session starts or stops working. The 2-minute tail also needs a later re-check.
-- b7 `[code]` Stuck sessions. `isProcessing` is plain state set by hook events (`SessionData.swift:39`, `:275-278`). A session with a known agent pid is ended when that process dies (`monitoredProcessId`, `SessionData.swift:137-139`; `reconcileProcessLiveness`, `NotchiStateMachine.swift:320-361`). A session without one (no host pid, or an unmonitored Codex session) can stay "working" forever, and an unbounded assertion then keeps the Mac awake all night.
+- b7 `[code]` Stuck sessions. `isProcessing` is plain state set by hook events (`SessionData.swift:39`, `:275-278`). A session with a known agent pid is ended when that process dies (`monitoredProcessId`, `SessionData.swift:137-139`; `reconcileProcessLiveness`, `LazyNotchStateMachine.swift:320-361`). A session without one (no host pid, or an unmonitored Codex session) can stay "working" forever, and an unbounded assertion then keeps the Mac awake all night.
 - b8 The kernel releases power assertions when the process exits. No quit code is needed.
 
 **(c) Security and privacy**
@@ -186,7 +186,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 
 **(a) Factual errors**
 
-- a1 `[code]` "Sessions from those profiles are never created, so just use `SessionStore`" is not something the code relies on. Approve-all filters sessions by excluded account key (`SessionStore.swift:755-761`), which only makes sense if such sessions can be in `sortedSessions`. `NotchiStateMachine` has no exclusion check.
+- a1 `[code]` "Sessions from those profiles are never created, so just use `SessionStore`" is not something the code relies on. Approve-all filters sessions by excluded account key (`SessionStore.swift:755-761`), which only makes sense if such sessions can be in `sortedSessions`. `LazyNotchStateMachine` has no exclusion check.
 - a2 `[code]` `addTask` reports nothing (`PlannerStore.swift:109-126`). The intent has to check `remindersAccess` itself (`PlannerStore.swift:57`, set in `init` at `:69`).
 - a3 "The user's focus length" does not exist yet; D2 adds it.
 - a4 `[code]` The other APIs exist: `NotchPanelManager.expand()` (`NotchPanelManager.swift:283`), `FocusTimer.start(_:duration:)` and `reset()` (`FocusTimer.swift:56`, `:73`).
@@ -197,7 +197,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 - b2 `[code]` Stale data. `events` and `tasks` are filled only by a reload, and reloads are triggered by the Day page and the agenda ear (`PlannerView.swift:26`, `AgendaEar.swift:42-48`). An intent that launches the app would answer "nothing today".
 - b3 `[code]` `tasks` includes undated reminders, overdue ones and ones just ticked off (`PlannerStore.swift:259-264`). "Open tasks due today" needs a filter.
 - b4 `[code]` `displayTitle` appends the user's last prompt (`SessionStore.swift:353-359`).
-- b5 `[platform]` Extraction and registration cannot be verified here. NotchDeck shares its bundle ID with upstream Notchi (`PrivacySettingsView.swift:360`) and with every DerivedData copy, so Shortcuts may bind to another copy. `\(.applicationName)` resolves to "NotchDeck" (`project.pbxproj:361`). An intent launches the app if it is not running (`LSUIElement`, `:363`), which runs the normal launch.
+- b5 `[platform]` Extraction and registration cannot be verified here. NotchDeck shares its bundle ID with upstream lazyNotch (`PrivacySettingsView.swift:360`) and with every DerivedData copy, so Shortcuts may bind to another copy. `\(.applicationName)` resolves to "NotchDeck" (`project.pbxproj:361`). An intent launches the app if it is not running (`LSUIElement`, `:363`), which runs the normal launch.
 
 **(c) Security and privacy**
 
@@ -236,7 +236,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 - a2 `[code]` "Rate-limit per connection" never triggers. A connection carries one request: the server reads to EOF, replies and closes (`SocketServer.swift:315-332`).
 - a3 `[code]` The reply pattern is synchronous. The hook handler blocks the client thread until the main actor posts a response (`IntegrationCoordinator.swift:94-116`; `HookInteractionResponseBroker.waitForResponse`, `SessionStore.swift:1343-1360`), then `handleClient` writes and its `defer` closes the socket (`SocketServer.swift:316`, `:330-331`). An `async` handoff as written returns first, and the socket is closed before the reply exists.
 - a4 `[code]` "Same validation as `Signal.decode`" disagrees with the planned tests. `decode` truncates the title to 80 characters and silently drops a non-http(s) URL (`SignalStore.swift:33-35`). It rejects neither.
-- a5 `[code]` Names. The built product is `notchi.app` (`PRODUCT_NAME`, `project.pbxproj:371`; `TEST_HOST`, `:444`), not `NotchDeck.app`. "Settings → Agents" is Settings → Providers → an account (`PanelSettingsView.swift:173`, `:265-282`). The "Privacy page" is titled "What NotchDeck touches" (`:143`).
+- a5 `[code]` Names. The built product is `lazynotch.app` (`PRODUCT_NAME`, `project.pbxproj:371`; `TEST_HOST`, `:444`), not `NotchDeck.app`. "Settings → Agents" is Settings → Providers → an account (`PanelSettingsView.swift:173`, `:265-282`). The "Privacy page" is titled "What NotchDeck touches" (`:143`).
 - a6 `[code]` `runProcessWithTimeout` cannot "show the command's result": it discards stderr and returns no exit status (`ProcessRunner.swift:17`, `:40-45`). `ClaudeAskRunner.run(_:input:timeout:)` returns stdout or throws with stderr and status (`ClaudeAskRunner.swift:96-110`, `:184-194`).
 - a7 `[code]` D5 does not need D2. `focus_status` uses the existing `phase` and `remaining(at:)` (`FocusTimer.swift:29`, `:78-84`). It does need D3's `addTask` result.
 
@@ -252,7 +252,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 
 **(c) Security and privacy**
 
-- c1 **The socket becomes a way around Calendar and Reminders consent.** The socket is same-user only (directory 0700, socket 0600: `SocketServer.swift:19`, `:128`, `:174-200`), which is right against other users. But Calendar and Reminders are consent-protected, NotchDeck holds the grant, and `today` and `add_task` hand it to any process running as the user: any script, and any agent in any profile, Never-touch included, because the app cannot tell callers apart. The plan's risk note compares this to signals, which expose nothing. Peer checks do not help, since anyone can run `notchi --mcp`. What is left is opt-in and plain disclosure.
+- c1 **The socket becomes a way around Calendar and Reminders consent.** The socket is same-user only (directory 0700, socket 0600: `SocketServer.swift:19`, `:128`, `:174-200`), which is right against other users. But Calendar and Reminders are consent-protected, NotchDeck holds the grant, and `today` and `add_task` hand it to any process running as the user: any script, and any agent in any profile, Never-touch included, because the app cannot tell callers apart. The plan's risk note compares this to signals, which expose nothing. Peer checks do not help, since anyone can run `lazynotch --mcp`. What is left is opt-in and plain disclosure.
 - c2 `[code]` Never touch. `setExcluded` removes hooks before excluding (`ClaudeAccountStore.swift:277-284`) but would leave an MCP entry in a profile the app may no longer write to.
 - c3 `[code]` Uninstall. `Uninstaller` has no MCP step (`Uninstaller.swift:121-129`). "Uninstall everything" (`PrivacySettingsView.swift:351`) would leave a dead `notchdeck` server in each profile's config.
 - c4 `add_task` writes to synced Reminders with alarms, so the rate limit has to be real (a2).
@@ -264,13 +264,13 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 
 ### Planner corrections (D5)
 
-1. **Entry point, `notchiApp.swift` only.** Remove `@main` from `notchiApp` and add:
+1. **Entry point, `lazyNotchApp.swift` only.** Remove `@main` from `lazyNotchApp` and add:
    ```swift
    @main
    enum NotchDeckMain {
        static func main() {
            if CommandLine.arguments.contains("--mcp") { MCPBridge.run(); exit(0) }
-           notchiApp.main()
+           lazyNotchApp.main()
        }
    }
    ```
@@ -286,7 +286,7 @@ Nothing is cut outright. Cuts inside plans: D1 dropped files, D3 note-line-to-ta
 10. **Connect UI, replacing behaviour 4.** In `ClaudeAccountSettingsView`, after the Never touch row (`:48-55`), shown only when `agentToolsEnabled` is on and the account is NotchDeck-enabled and not excluded (`HerdrService.dispatchAccounts`, `HerdrService.swift:155-157`): the add command as selectable monospaced text with a Copy button, and the remove command below it. The command is `claude mcp add --scope user notchdeck -- '<Bundle.main.executablePath>' --mcp`. When `configDirEnvironment(for:home:)` is non-nil, prefix it with `CLAUDE_CONFIG_DIR='<dir>' `. When it is nil (the `~/.claude` account), prefix it with `env -u CLAUDE_CONFIG_DIR ` so a shell that exports the variable cannot send the entry to another profile. The remove command gets the same prefix. If the executable path contains `/AppTranslocation/`, show "Move NotchDeck to Applications first" instead of a command. A pure builder with `MCPInstallTests` (exact strings for both prefixes; an excluded account yields nothing; a translocated path yields nothing). The app runs nothing and writes no Claude config.
 11. **If the planner keeps a run button instead of 10**, all of these apply: run off the main actor through `ClaudeAskRunner.run(_:input:timeout:)`; build the environment like `ClaudeAskRunner.environment` (`ClaudeAskRunner.swift:67-77`) and leave `CLAUDE_CONFIG_DIR` out when it is nil, never inherited; remove then add; the same `/AppTranslocation/` refusal; remove the entry before `setExcluded(true)` (`ClaudeAccountSettingsView.swift:49`); add removal for non-excluded accounts to `Uninstaller` (`Uninstaller.swift:121-129`).
 12. **Uninstall.** With 10, add one line to the uninstall list (`PrivacySettingsView.swift:350-355`) telling the user to run the remove command.
-13. **Owned files.** `MCP/*`, `Services/SocketServer.swift`, `notchiApp.swift`, `Views/ClaudeAccountSettingsView.swift`, `Views/PrivacySettingsView.swift`, `Core/AppSettings.swift` (one key). Not `AppDelegate.swift`.
+13. **Owned files.** `MCP/*`, `Services/SocketServer.swift`, `lazyNotchApp.swift`, `Views/ClaudeAccountSettingsView.swift`, `Views/PrivacySettingsView.swift`, `Core/AppSettings.swift` (one key). Not `AppDelegate.swift`.
 
 **Verdict: go-with-corrections.** It ships only with the gate in 6.
 
@@ -321,7 +321,7 @@ The last table in this file extends this order to E1, E2 and E3 and records what
 
 # Cleanup plans E1-E3
 
-Scope: `E1-remove-upstream-visuals.md`, `E2-dedupe.md` and `E3-design-pass.md`, checked against `notchi/notchi` on `planner` and against `audit-gemini.md`. Same method and tags as above. G1 to G4 apply to these plans too. No builds or tests were run.
+Scope: `E1-remove-upstream-visuals.md`, `E2-dedupe.md` and `E3-design-pass.md`, checked against `lazynotch/lazynotch` on `planner` and against `audit-gemini.md`. Same method and tags as above. G1 to G4 apply to these plans too. No builds or tests were run.
 
 **The tree moved during this review.** `.git/logs/HEAD` shows four merges into `planner` after the D corrections were bound, in this order: `gem/d3`, `gem/d2`, `gem/d4`, `gem/e1`. D1, D5, E2 and E3 are not in the tree yet. That changes three things:
 
@@ -346,7 +346,7 @@ Scope: `E1-remove-upstream-visuals.md`, `E2-dedupe.md` and `E3-design-pass.md`, 
 Checked in the merged tree, so none of these needs a correction:
 
 - `[code]` The two upgrade markers survive as literals (`AppSettings.swift:43-44`). The plan called them "literal strings", but they were constants, and deleting the constants alone would have broken the build.
-- `[code]` `.waving` is gone everywhere, `PetMood` included, and `NotchiState` is `task` plus `.idle` (`NotchiState.swift:3-11`).
+- `[code]` `.waving` is gone everywhere, `PetMood` included, and `LazyNotchState` is `task` plus `.idle` (`LazyNotchState.swift:3-11`).
 - `[code]` The settle timer kept its generation guard and its 220 ms delay (`updateHeaderSpriteSettledState`, `NotchContentView.swift:668-679`), and the live fade timings moved to `HeaderSpriteFadeTiming` (`:8-14`).
 - `[code]` `HeaderSpriteContent` no longer depends on the deleted `SpriteAnimationPhase` (`NotchContentView.swift:21-29`).
 - `[code]` `GitBranch` and `GitPullRequest` image sets survived. Both are live (`GitBranchLabel.swift:27`, `GitPullRequestLabel.swift:14`) and both were missing from the plan's KEEP list.
@@ -457,7 +457,7 @@ Follow-ups on the merged code. All are small enough for the planner or the E2 wo
 **(a) Factual errors**
 
 - a1 `[code]` Half of item 4 is already true. `panelFont` defaults to `.rounded` (`PanelStyle.swift:54-61`). The audit's `PanelStyle.swift:70` is `PanelIconModifier`, which sizes SF Symbols. `[platform]` A rounded design there changes the shape of every icon.
-- a2 `[code]` "Owned files: the files the audit lists" does not match the acceptance grep, which runs over all of `notchi/notchi`. The audit rows omit `PrivacySettingsView.swift` (dividers at `:97`, `:121`, `:144`), `PanelSettingsView.swift` (`:143`, `:145`) and `LocalServicesSettingsView.swift`. They also list `PlannerView.swift`, which the plan then excludes.
+- a2 `[code]` "Owned files: the files the audit lists" does not match the acceptance grep, which runs over all of `lazynotch/lazynotch`. The audit rows omit `PrivacySettingsView.swift` (dividers at `:97`, `:121`, `:144`), `PanelSettingsView.swift` (`:143`, `:145`) and `LocalServicesSettingsView.swift`. They also list `PlannerView.swift`, which the plan then excludes.
 - a3 `[code]` The acceptance pattern misses the shorthand forms: `.white.opacity(…)` (`NotchContentView.swift:504`, `PanelHeaderButton.swift:18`, `MarkdownRenderer.swift:67`), a `.white` default argument (`MarkdownRenderer.swift:12`) and AppKit's `textColor = .white` (`QuestionPromptView.swift:34`). The pattern `\.white\b` finds 35 hits in 19 files; the plan's pattern finds 28 in 16.
 - a4 `[code]` The focus bar is already off `claudeOrange`; the D2 merge did it. One upstream green is left in `Planner/`: the `PlannerTaskRow` check colour (`PlannerView.swift:361`). The plan's "nothing in `Planner/`" would leave it behind.
 - a5 `[code]` `DESIGN.md` backs both colour moves. Amber is "reserved for an agent blocked on the owner" (`:109`, `:123`); red is "Errors only" (`:120`).
@@ -515,9 +515,9 @@ Colour values below are `[platform]`: they follow the palette and the existing p
 9. **Rename.** The row title becomes "Show ears when no agent is running" (`SettingsAppearanceView.swift:19-24`), with an accessibility label and value like `:46-47`. Same key, same behaviour, no catalog entry (G4). `NotchPanelManagerTests` are not touched.
 10. **Mascot labels.** Not in E3. Renaming them is the planner's job, with the catalog (a7).
 11. **Acceptance.**
-    - `rg -n "\.white\b|Color\(red: 0\.13" notchi/notchi` returns only the exceptions listed in REPORT.
-    - `rg -n "TerminalColors\.green" notchi/notchi` returns only `ClaudeAccount.swift`.
-    - `rg -n "needsYou" notchi/notchi/Views/HookHealthRow.swift` returns nothing.
+    - `rg -n "\.white\b|Color\(red: 0\.13" lazynotch/lazynotch` returns only the exceptions listed in REPORT.
+    - `rg -n "TerminalColors\.green" lazynotch/lazynotch` returns only `ClaudeAccount.swift`.
+    - `rg -n "needsYou" lazynotch/lazynotch/Views/HookHealthRow.swift` returns nothing.
 12. **REPORT.** List every changed view with the old and new token; that list is the only verification this plan has (b8). The planner then checks on screen: a toggle on and off, a permission card, question options at rest, hovered and selected, the sleep chips, the account swatches, the cost tooltip, the three settings pages, a broken-hook row and the ear dot.
 
 **Verdict: go-with-corrections.** It is last in the merge order.

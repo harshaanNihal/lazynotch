@@ -7,7 +7,7 @@ Finding IDs match `critique.md`. Every fix is polish only:
 
 **Status:** *Safe* means a worker can ship it. *Owner* means the owner decides first, because it is a colour change, a visible layout change, a removal, or it touches the mascot boundary.
 
-Paths are relative to `notchi/notchi/`.
+Paths are relative to `lazynotch/lazynotch/`.
 
 ## Ranked fixes
 

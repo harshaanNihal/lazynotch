@@ -15,7 +15,7 @@ else
   out="$PWD/build/theme-previews/$label"
 fi
 mkdir -p "$out"
-TEST_RUNNER_NOTCHFLY_THEME_PREVIEWS="$out" xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \
+TEST_RUNNER_NOTCHFLY_THEME_PREVIEWS="$out" xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   -only-testing:Tests/ThemePreviewRenderTests 2>&1 | grep -E " error:|TEST (SUCC|FAIL)|' failed" | tail
 echo "$out"

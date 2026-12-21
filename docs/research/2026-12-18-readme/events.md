@@ -4,7 +4,7 @@ t+00:05  readme-scout → lead [sonnet 102k] DONE: awesome-readme --no-images --
 t+00:06  lead → adviser [fable] spawned: readme-brief.md
 t+00:40  adviser died (network) before brief; resumed with owner answers: no sponsor section (no listing), offscreen renders as hero, verify signing
 t+01:00  adviser → lead [fable 222k] DONE: readme-brief.md; slots S1 S6 S7 S8 for lead
-t+01:02  lead decisions: S1 build-local passes CLAUDE_CONFIG_DIR only if set; S6 issues -> harshaanNihal/notchfly; S7 fact-check = resumed scout; S8 git rm both upstream images
+t+01:02  lead decisions: S1 build-local passes CLAUDE_CONFIG_DIR only if set; S6 issues -> harshaanNihal/lazynotch; S7 fact-check = resumed scout; S8 git rm both upstream images
 t+01:04  lead → writer [sonnet] spawned a4695d43c68949920 on docs/readme
 t+01:12  writer → lead [sonnet 200k] DONE: f1fca73 README 177 lines; self-check clean; offline render clean
 t+01:13  lead → readme-scout  stage 5 fact-check (writer unverified list relayed)

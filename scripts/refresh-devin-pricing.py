@@ -8,7 +8,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "notchi/notchi/Resources/devin-pricing-fallback.json"
+OUTPUT = ROOT / "lazynotch/lazynotch/Resources/devin-pricing-fallback.json"
 # The .md export only has the empty table shell; the rows live in the HTML page's compiled MDX.
 SOURCE_URL = "https://docs.devin.ai/desktop/models"
 COST_DATA = re.compile(r"const modelCostData=(\[.*?\]);", re.S)

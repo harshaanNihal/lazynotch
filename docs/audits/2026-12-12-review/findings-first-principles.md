@@ -8,5 +8,5 @@ F5 The three agent sources (hooked, Herdr, process scan) are merged in the view 
 F6 The hooks are bash+python3 and spawn ps. Use `Notchfly --hook <provider>` (the --mcp pattern already exists) and proc_pidinfo instead.
 F7 Claude usage relies on a private OAuth endpoint, sends a claude-code/<ver> User-Agent, and its 429 fallback makes real /v1/messages calls every 60s. Music relies on the private MediaRemote framework.
 F8 62 singletons, 17 ForTesting setters, three ways to read settings. One socket carries three sniffed protocols with no version. Permission decisions are matched by their localized label text, and PermissionPolicy is a hand-rolled bash safety classifier.
-Cut: website/ + appcast (Sparkle is gone), the /v1/messages fallback, Rewrite/Ask, the cost dashboard/AgentHours, Planner except AgendaEar, the NotchiState wrapper, and approve-all-safe unless it is rebuilt on the user's permission rules.
+Cut: website/ + appcast (Sparkle is gone), the /v1/messages fallback, Rewrite/Ask, the cost dashboard/AgentHours, Planner except AgendaEar, the LazyNotchState wrapper, and approve-all-safe unless it is rebuilt on the user's permission rules.
 Keep: ears, needs-you priority, flock, answering from the notch, jump-to-terminal, Signals/MCP notify, Screens as drag-onto-a-creature, Music (default off), themes (frozen).

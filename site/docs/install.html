@@ -100,12 +100,11 @@
     <p>A notch is not required. On a screen without one, lazyNotch draws a notch-shaped band, or a pill if you choose <strong>Pill</strong> under <strong>On screens without a notch</strong> in <strong>Settings &rsaquo; Appearance</strong>.</p>
 
     <h2 id="build">Build and install</h2>
-    <div class="callout warning"><span class="callout-title">Warning: upstream Notchi</span><p>The install step deletes <code>/Applications/Notchi.app</code>. lazyNotch uses the same bundle ID (<code>com.ruban.notchi</code>) and Application Support folder as upstream Notchi, so you cannot keep the two side by side, and uninstalling lazyNotch also removes upstream Notchi's settings.</p></div>
     <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>git clone &lt;repository-url&gt;
-cd notchfly
+cd lazynotch
 scripts/build-local.sh --install</code></pre>
-    <p>With <code>--install</code>, the script quits the running app, replaces <code>/Applications/lazyNotch.app</code>, deletes the old app above, and launches the new app. Without it, the script only builds a Release app into <code>build/Build/Products/Release/notchi.app</code>.</p>
+    <p>With <code>--install</code>, the script quits the running app, replaces <code>/Applications/lazyNotch.app</code>, and launches the new app. Without it, the script only builds a Release app into <code>build/Build/Products/Release/lazynotch.app</code>.</p>
     <details class="more">
       <summary>Details: logs, environment and build number</summary>
       <p>The log goes to <code>build.log</code>. If the build fails, the script prints up to 20 <code>error:</code> lines. With <code>--install</code>, the script waits until the running app exits before replacing it.</p>
@@ -149,7 +148,6 @@ scripts/build-local.sh --install</code></pre>
     <p>There is no update feed. Pull the repository, then run <code>scripts/build-local.sh --install</code> again. The Settings footer shows the installed version.</p>
 
     <h2 id="uninstall">Uninstall</h2>
-    <p>Uninstall also removes upstream Notchi's settings if both were installed. See the <a href="#build">warning under Build and install</a>.</p>
     <ol class="steps">
       <li>Open <strong>Settings &rsaquo; What lazyNotch touches</strong> and scroll to the bottom.</li>
       <li>Click <strong>Uninstall lazyNotch&hellip;</strong>. A card lists what goes: lazyNotch's hooks in your Claude, Codex and Devin configs (never your profiles or Claude Code logins), lazyNotch's own Keychain entries, its Application Support folders, <code>~/Library/Caches/CostUsage/</code>, and the app preferences (older folders are covered under <a href="#legacy">Older names and edge cases</a>).</li>
@@ -161,9 +159,8 @@ scripts/build-local.sh --install</code></pre>
     <details class="more" id="legacy">
       <summary>Older names and edge cases</summary>
       <ul>
-        <li>The install step also deletes <code>/Applications/NotchDeck.app</code> and <code>/Applications/Notchfly.app</code>, the older app names.</li>
         <li>The signing script also accepts the older certificate name <strong>NotchDeck Local Dev</strong>.</li>
-        <li>Uninstall also removes <code>~/.notchi/</code> and <code>~/.notchdeck/</code> if present.</li>
+        <li>Uninstall also removes <code>~/.lazynotch/</code> and <code>~/.notchdeck/</code> if present.</li>
         <li>A feature that was on before version 0.26 stays on after an upgrade. A new install starts with everything off.</li>
       </ul>
     </details>

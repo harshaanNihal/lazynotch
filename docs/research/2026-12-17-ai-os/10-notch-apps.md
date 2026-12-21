@@ -10,7 +10,7 @@ its entry is thin.
 
 Two families. General notch apps (NotchNook, Boring Notch, Alcove, Atoll, NotchDrop, MediaMate, DynamicLake, MewNotch) compete
 on media, shelf, HUD replacement and live activities. Agent notch apps (Claude Island/Vibe Notch, Vibe Island, CodeIsland,
-Open Island, ClaudeNotch, Coucou, Pushary Isle, Agent Island, upstream Notchi) all converge on the same loop: hooks over a
+Open Island, ClaudeNotch, Coucou, Pushary Isle, Agent Island, upstream lazyNotch) all converge on the same loop: hooks over a
 Unix socket, a session list, approve/deny in the notch, jump to the terminal, usage quota, sounds. The agent family is crowded
 (at least 10 products found) and has already commoditised the basic loop. Differentiation is now in approval ergonomics,
 alert suppression, jump precision, remote/phone reach and agent coverage.
@@ -86,7 +86,7 @@ alert suppression, jump precision, remote/phone reach and agent coverage.
 | Coucou | Claude Code, Gemini CLI, Antigravity | MIT | https://alphasignal.ai/news/coucou-puts-claude-code-agent-approvals-inside-your-mac-s-notch (2026-10-01) |
 | Pushary Isle | Claude Code, Codex, Cursor, Gemini, VS Code, OpenCode, Hermes | from $9.99/mo, account needed | https://pushary.com/ar/mac-notch-app |
 | Agent Island | Codex, Claude Code, Gemini CLI, Cursor Agent | $19.99 once, 7-day trial, also Mac App Store build | https://dev.to/lzwglory/i-built-a-macos-notch-workspace-for-local-ai-coding-agents-9h8 |
-| Notchi upstream (sk-ruban) | Claude Code, Codex | GPL-3.0, ~1.1k stars | https://github.com/sk-ruban/notchi |
+| lazyNotch upstream (sk-ruban) | Claude Code, Codex | GPL-3.0, ~1.1k stars | https://github.com/sk-ruban/notchi |
 
 ### Vibe Island (the commercial benchmark)
 - Features: unified session panel, GUI approve (Cmd+Y / Cmd+N), answer agent questions by clicking options, precise terminal
@@ -132,7 +132,7 @@ alert suppression, jump precision, remote/phone reach and agent coverage.
   add it as context, built-in Claude chat panel, optional service pills (Stripe, Vercel, GitHub, n8n...). Keys in Keychain.
   The service pills and chat panel are the scope-creep example to avoid.
 
-### Upstream Notchi
+### Upstream lazyNotch
 - Reacts to thinking/working/permission/compaction/error/completion with sprite animations, optional prompt-sentiment
   emotions (needs the user's own API key, sends prompts to a provider), expandable session time and quota, 30-day cost and
   token dashboard, per-session mascots and mini mascots for subagents, sound effects that mute when terminal is focused,
@@ -143,7 +143,7 @@ alert suppression, jump precision, remote/phone reach and agent coverage.
 Praise
 1. Not leaving flow: approving or answering without switching to the terminal (every agent app's headline).
 2. Zero-config hook install and onboarding (Vibe Island, Open Island).
-3. Sounds and personality (Vibe Island 8-bit packs, CodeIsland/Notchi mascots).
+3. Sounds and personality (Vibe Island 8-bit packs, CodeIsland/lazyNotch mascots).
 4. "Set and forget" polish (MediaMate).
 5. Precise jump-back, including tmux/Herdr panes.
 
@@ -173,7 +173,7 @@ Complaints and failure modes
 - HUD replacement on volume/brightness keys (MediaMate, Boring Notch). Not relevant to agents.
 - Gesture: swipe to dismiss or switch (Boring Notch roadmap).
 - Lock screen widgets and floating bar on external displays (Atoll, Vibe Island).
-- Sound packs and per-event sounds, muted when terminal focused (Vibe Island, Notchi).
+- Sound packs and per-event sounds, muted when terminal focused (Vibe Island, lazyNotch).
 - Quiet hours and smart suppress (CodeIsland).
 - Phone and watch relay (CodeIsland, Pushary).
 
@@ -189,7 +189,7 @@ Format: name; source products; problem; fit; effort; risks.
 
 1. **Smart alert suppression (do not pop for the session you are looking at)**
    - Sources: CodeIsland (https://dev.to/krisying/i-turned-my-macbooks-notch-into-a-control-center-for-ai-coding-agents-2o57),
-     Notchi sound muting when terminal focused.
+     lazyNotch sound muting when terminal focused.
    - Problem: alert noise is the quickest way to make a quiet notch app annoying.
    - Fit: high. Directly serves "quiet until it matters".
    - Effort: S to M. Frontmost-app and window title or pane id check; Herdr/tmux pane focus is the precise case.
@@ -211,7 +211,7 @@ Format: name; source products; problem; fit; effort; risks.
    - Risks: panel height; syntax rendering cost; secrets visible on screen sharing.
 
 4. **Honest per-agent capability indicator ("approvals work / observe only / needs /hooks trust")**
-   - Sources: failure modes in Open Island, CodeIsland, Notchi README (Codex hook trust, PreToolUse bypass, read-only agents).
+   - Sources: failure modes in Open Island, CodeIsland, lazyNotch README (Codex hook trust, PreToolUse bypass, read-only agents).
    - Problem: silent coverage gaps make users believe approvals are handled when they are not.
    - Fit: high. Trust and clarity; cheap differentiator because competitors only document it in READMEs.
    - Effort: S.
@@ -254,9 +254,9 @@ Format: name; source products; problem; fit; effort; risks.
    - Risks: a floating bar for notch-less screens is a design addition; defer unless users ask.
 
 10. **Per-event sound packs (muted when terminal focused)**
-    - Sources: Vibe Island, Notchi, CodeIsland quiet hours.
+    - Sources: Vibe Island, lazyNotch, CodeIsland quiet hours.
     - Problem: eyes-off awareness when an agent finishes or blocks.
-    - Fit: med. Notchi base already has sounds; add per-event and quiet hours.
+    - Fit: med. lazyNotch base already has sounds; add per-event and quiet hours.
     - Effort: S.
     - Risks: sound is polarising, keep default quiet.
 
@@ -289,7 +289,7 @@ Format: name; source products; problem; fit; effort; risks.
     - Risks: credentials, hooks on remote hosts, scope creep.
 
 15. **Activity history and per-session cost/context**
-    - Sources: ClaudeNotch, CodeIsland, Notchi (30-day cost).
+    - Sources: ClaudeNotch, CodeIsland, lazyNotch (30-day cost).
     - Fit: med; Notchfly already has usage/cost. Only add per-session context fill if missing.
     - Effort: S to M.
     - Risks: low.
@@ -301,7 +301,7 @@ Format: name; source products; problem; fit; effort; risks.
 - Cloud account for approvals: Pushary. Conflicts with local-first.
 - HUD replacement, mirror/camera, weather, Bluetooth, battery HUD, CPU temp, terminal tab (Boring Notch, Atoll, NotchNook):
   general notch features unrelated to agents; they are also where the battery and permission complaints come from.
-- Sentiment analysis that sends prompts to a provider (upstream Notchi): keep opt-in or off.
+- Sentiment analysis that sends prompts to a provider (upstream lazyNotch): keep opt-in or off.
 - Lock screen widgets: large effort, private APIs (SkyLight), little agent value.
 
 ## 9. Gaps in this research

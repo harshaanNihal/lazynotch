@@ -6,7 +6,7 @@ Tier: Gemini 4 Hydrogen high. Worktree `.claude/worktrees/gem-d5`, branch `gem/d
 NotchOwl lets Claude add tasks and run the focus timer through a local MCP server. NotchDeck is agent-first: the agent should be able to put a pill in the notch ("tests green, PR ready"), add a follow-up task for the human, and check whether the human is in focus before interrupting.
 
 ## Behaviour
-1. **Bridge executable mode**: the app binary run as `NotchDeck.app/Contents/MacOS/notchi --mcp` must not start the UI. In `notchiApp`/`AppDelegate` startup, detect `CommandLine.arguments.contains("--mcp")` as early as possible and run `MCPBridge.run()` (blocking) instead of the normal launch, then `exit(0)`. The bridge speaks MCP over stdio (JSON-RPC 2.0, newline-delimited, protocol version "2025-06-18"): `initialize`, `notifications/initialized`, `tools/list`, `tools/call`, `ping`. Unknown methods → JSON-RPC error -32601.
+1. **Bridge executable mode**: the app binary run as `NotchDeck.app/Contents/MacOS/lazynotch --mcp` must not start the UI. In `lazyNotchApp`/`AppDelegate` startup, detect `CommandLine.arguments.contains("--mcp")` as early as possible and run `MCPBridge.run()` (blocking) instead of the normal launch, then `exit(0)`. The bridge speaks MCP over stdio (JSON-RPC 2.0, newline-delimited, protocol version "2025-06-18"): `initialize`, `notifications/initialized`, `tools/list`, `tools/call`, `ping`. Unknown methods → JSON-RPC error -32601.
 2. **Tools** (each call is forwarded to the running app over the existing Unix socket as `{"mcp": {"tool": ..., "arguments": {...}}}`, and the app's JSON reply is returned as the tool's text content; if the app isn't running, return an MCP tool error "NotchDeck isn't running"):
    - `notify` (`title` ≤ 80 chars, optional `url` http(s) only, `level` info|alert): shows a signal pill (reuse `SignalStore`, same validation as `Signal.decode`).
    - `add_task` (`title` ≤ 200 chars): `PlannerStore.addTask(title:)` (dates parse). Returns the parsed due date if any.
@@ -18,10 +18,10 @@ NotchOwl lets Claude add tasks and run the focus timer through a local MCP serve
 5. **Consent**: nothing is installed automatically; only the button installs.
 
 ## Design
-New `notchi/notchi/MCP/MCPBridge.swift` (stdio loop + socket client, pure `MCPBridge.response(for request: Data, forward: (ToolCall) -> Data?) -> Data?` for testing), `MCP/MCPRequestHandler.swift` (app side, pure validation helpers), `MCP/MCPTools.swift` (tool schemas). Settings button in `Views/ClaudeAccountSettingsView.swift`.
+New `lazynotch/lazynotch/MCP/MCPBridge.swift` (stdio loop + socket client, pure `MCPBridge.response(for request: Data, forward: (ToolCall) -> Data?) -> Data?` for testing), `MCP/MCPRequestHandler.swift` (app side, pure validation helpers), `MCP/MCPTools.swift` (tool schemas). Settings button in `Views/ClaudeAccountSettingsView.swift`.
 
 ## Owned files
-New `MCP/*`, `Services/SocketServer.swift` (one branch + reply write), `notchiApp.swift` or `AppDelegate.swift` (early `--mcp` exit only), `Views/ClaudeAccountSettingsView.swift` (one button per account), `Views/PrivacySettingsView.swift` (one line).
+New `MCP/*`, `Services/SocketServer.swift` (one branch + reply write), `lazyNotchApp.swift` or `AppDelegate.swift` (early `--mcp` exit only), `Views/ClaudeAccountSettingsView.swift` (one button per account), `Views/PrivacySettingsView.swift` (one line).
 
 ## Acceptance
 - `MCPBridgeTests`: initialize result shape, tools/list lists exactly the four tools with JSON schemas, unknown method error, tools/call forwarding and the "isn't running" error.

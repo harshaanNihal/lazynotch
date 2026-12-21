@@ -1,6 +1,6 @@
 # Existing themes: improvement spec (2026-12-18, swarm themes3, auditor: fable)
 
-Audited `theme/integration2` at `d9dc42d` (worktree `../notchi-theme-int2`) against the renders in `../2026-12-18-themes-2/previews/lead2-b/`. Paths below are relative to that worktree. Match on the quoted text, not on line numbers.
+Audited `theme/integration2` at `d9dc42d` (worktree `../lazynotch-theme-int2`) against the renders in `../2026-12-18-themes-2/previews/lead2-b/`. Paths below are relative to that worktree. Match on the quoted text, not on line numbers.
 
 **Result:** 6 recommends, 1 owner call. One base palette changes (Daylight, two roles, one of them drawn). Increase Contrast gets derived ink changes in 9 packs. Amber, the band, every provider tone and every alive colour stay as they are.
 
@@ -46,7 +46,7 @@ Audited `theme/integration2` at `d9dc42d` (worktree `../notchi-theme-int2`) agai
 
 The parked E2 / S5 / U8, widened. `increasedContrast()` lifts the well to 1.4:1 but leaves the inks that were tuned to 4.5:1 on the old well.
 
-**File** `notchi/notchi/Theme/ThemePalette.swift`
+**File** `lazynotch/lazynotch/Theme/ThemePalette.swift`
 
 1. `let autoMode: Color` becomes `var autoMode: Color`.
 2. In `increasedContrast()`, between `if promptBubbleFill == well { p.promptBubbleFill = p.well }` and `return p`, insert:
@@ -99,12 +99,12 @@ Hue is kept in every case (`lightened` mixes toward white, `darkened` scales the
 
 **Tests**
 
-- New `notchi/Tests/ThemeIncreaseContrastTests.swift`:
+- New `lazynotch/Tests/ThemeIncreaseContrastTests.swift`:
 
 ```swift
 import SwiftUI
 import XCTest
-@testable import notchi
+@testable import lazynotch
 
 /// Increase Contrast lifts the well, so every ink tuned for the pack's own well is held again on the lifted one.
 @MainActor
@@ -155,7 +155,7 @@ final class ThemeIncreaseContrastTests: XCTestCase {
 }
 ```
 
-- `notchi/Tests/ThemeContractTests.swift`, `assertContract`: delete the `bandOnly` parameter, its doc comment line, the `// ponytail:` comment and the `if !bandOnly` guard, so `aliveInk on well` is asserted always. The call site drops `, bandOnly: increase`. This now covers every pack, accent and preset under Increase Contrast.
+- `lazynotch/Tests/ThemeContractTests.swift`, `assertContract`: delete the `bandOnly` parameter, its doc comment line, the `// ponytail:` comment and the `if !bandOnly` guard, so `aliveInk on well` is asserted always. The call site drops `, bandOnly: increase`. This now covers every pack, accent and preset under Increase Contrast.
 
 **Render difference.** `night-ic.png`, `daylight-ic.png`, `minimal-mono-ic.png`, `neo-mirai-ic.png`, `lab-ic.png`, `fern-ic.png`: the Failed line, the 95% figure, and in Daylight also the card outline, check, 42%, chip and the `al` and `ne` swatches. The other five `-ic.png` sheets draw none of the changed roles and stay identical.
 
@@ -165,7 +165,7 @@ final class ThemeIncreaseContrastTests: XCTestCase {
 
 Evidence is in section 1. The row is listed by `ForEach(ThemeColourRole.editable, ...)` in `ThemeColoursSection.swift`; picking a swatch changes only the swatch.
 
-**File** `notchi/notchi/Theme/ThemeColours.swift`: replace
+**File** `lazynotch/lazynotch/Theme/ThemeColours.swift`: replace
 
 ```swift
     static let editable: [ThemeColourRole] = allCases.filter { $0 != .needsYou }
@@ -181,7 +181,7 @@ with
 
 and keep the existing doc comment line above it. In `ThemePalette.swift`, the comment `/// The user prompt bubble. Packs default to ...` gains `Not drawn since the quiet prompt rule; kept for stored picks and the digests.`
 
-**Tests.** `notchi/Tests/ThemeCustomizeTests.swift`: add `func testPromptBubbleHasNoRowWhileNothingDrawsIt() { XCTAssertFalse(ThemeColourRole.editable.contains(.promptBubble)) }`. The three loops over `editable` (two in `ThemeContractTests`, one in `ThemeCustomizeTests`) run one role fewer and still pass. `promptBubble.presets(in:)` keeps working, so line 210 of `ThemeCustomizeTests` still passes.
+**Tests.** `lazynotch/Tests/ThemeCustomizeTests.swift`: add `func testPromptBubbleHasNoRowWhileNothingDrawsIt() { XCTAssertFalse(ThemeColourRole.editable.contains(.promptBubble)) }`. The three loops over `editable` (two in `ThemeContractTests`, one in `ThemeCustomizeTests`) run one role fewer and still pass. `promptBubble.presets(in:)` keeps working, so line 210 of `ThemeCustomizeTests` still passes.
 
 **Colour change:** none. **Render difference:** none in the previews; the Colours list is one row shorter in every pack. **Risk.** Low. A stored bubble pick still counts as "Customized" until Reset; it never showed. Removing the two palette roles outright would move all eleven digests for no visible gain, so it waits.
 
@@ -189,7 +189,7 @@ and keep the existing doc comment line above it. In `ThemePalette.swift`, the co
 
 Sampled from `minimal-mono-moods.png` (`math/asleep.swift`): on the band the asleep dot is 6 by 6pt, 122 lit pixels at a mean 2.06:1, and only 28 of them (23%) reach 3:1. That is the fewest of the eleven packs (Constellation 46, Phosphor 80, Neo Mirai 81, Night 156). Cause: the fill is `bandSlateDeep` at 55% opacity (1.27:1), so the ring is the shape, and the ring is stroked at 1pt and then scaled by 0.6 with the dot.
 
-**File** `notchi/notchi/Views/GlowPetView.swift`, in `face(...)`: inside `if let ring = ringColor ?? asleepRing, !hollow {`, replace `bodyShape.stroke(ring, lineWidth: 1)` with:
+**File** `lazynotch/lazynotch/Views/GlowPetView.swift`, in `face(...)`: inside `if let ring = ringColor ?? asleepRing, !hollow {`, replace `bodyShape.stroke(ring, lineWidth: 1)` with:
 
 ```swift
                     // The dot is scaled after this overlay, so its ring is drawn wider to land at 1pt (asleep it was 0.6pt).
@@ -204,7 +204,7 @@ Leave the badge's `Circle().stroke(ringColor, lineWidth: 1)` in `pet(...)` alone
 
 `onBubble` and `promptBubbleInk` are #FFFFFF, one of the two frozen exemptions to "no pure white or neutral-grey text". `promptBubbleInk` is not drawn (P1). `onBubble` reaches the screen in one place: `onAliveInk`, the knob of a switched-on settings toggle (`SettingsRowViews.swift`, `.fill(isOn ? ...palette.onAliveInk : ...)`).
 
-**File** `notchi/notchi/Theme/Packs/ThemePack+Daylight.swift`: `onBubble: Color(red: 1, green: 1, blue: 1),` becomes `onBubble: ground,` and `promptBubbleInk: Color(red: 1, green: 1, blue: 1),` becomes `promptBubbleInk: ground,`.
+**File** `lazynotch/lazynotch/Theme/Packs/ThemePack+Daylight.swift`: `onBubble: Color(red: 1, green: 1, blue: 1),` becomes `onBubble: ground,` and `promptBubbleInk: Color(red: 1, green: 1, blue: 1),` becomes `promptBubbleInk: ground,`.
 
 | Role | Before | After | Measured |
 |---|---|---|---|
@@ -221,15 +221,15 @@ Why the ground and not Night's Moon ink, which the light seed uses: Moon gives 4
 
 DESIGN.md's Signature Moments section gives Minimal Mono the morphing dot ("a ring fills inward to solid, swells with the badge on needs-you, hollows out on finish"), and its first paragraph says each gallery card names its pack's moments. The card says "No signature moments". Lab's two moments are named on its card and are gated by avatar style in the same way.
 
-- `notchi/notchi/Theme/Packs/ThemePack+MinimalMono.swift`: `String(localized: "No signature moments")` becomes `String(localized: "Morphing dot")`.
-- `notchi/notchi/Localizable.xcstrings`: add the key `Morphing dot` with ja `変形するドット`, ko `변하는 점`, vi `Chấm biến hình`, zh-Hans `变形圆点`, zh-Hant `變形圓點`. Remove the key `No signature moments`; nothing else uses it.
-- `notchi/Tests/ThemeLegacyPacksTests.swift`: the `minimal-mono` row's `moments:` becomes `"Morphing dot"`. The digest does not include the label and stays.
+- `lazynotch/lazynotch/Theme/Packs/ThemePack+MinimalMono.swift`: `String(localized: "No signature moments")` becomes `String(localized: "Morphing dot")`.
+- `lazynotch/lazynotch/Localizable.xcstrings`: add the key `Morphing dot` with ja `変形するドット`, ko `변하는 점`, vi `Chấm biến hình`, zh-Hans `变形圆点`, zh-Hant `變形圓點`. Remove the key `No signature moments`; nothing else uses it.
+- `lazynotch/Tests/ThemeLegacyPacksTests.swift`: the `minimal-mono` row's `moments:` becomes `"Morphing dot"`. The digest does not include the label and stays.
 
 **Colour change:** none. **Render difference.** `minimal-mono.png`, `minimal-mono-ic.png`, `all-cards.png`: the card's last line. **Risk.** Low; it is card copy, so the lead may want the owner to see it.
 
 ### X1. Docs
 
-- `notchi/notchi/Theme/Packs/README.md`: `- The gallery card does not draw the backdrop; the preview harness writes `<id>-ground.png`.` is false since `d3ff6b7`. Replace with `- The gallery card draws the backdrop under its text, paused until the card is selected or hovered; the preview harness also writes `<id>-ground.png`.`
+- `lazynotch/lazynotch/Theme/Packs/README.md`: `- The gallery card does not draw the backdrop; the preview harness writes `<id>-ground.png`.` is false since `d3ff6b7`. Replace with `- The gallery card draws the backdrop under its text, paused until the card is selected or hovered; the preview harness also writes `<id>-ground.png`.`
 - `DESIGN.md`, Theme contract: after `- Reduce Motion and Increase Contrast are honoured.` add a bullet: `- Increase Contrast lifts the well, then holds the status inks, the mode, git, link and chip tones and the Auto-mode ink at 4.5:1 on the lifted well again. Fills and band colours do not change.` (I1)
 - `DESIGN.md`, `### Constellation`: delete `The prompt bubble is a well, so the void keeps one accent.` Nothing draws a bubble. (P1)
 - `DESIGN.md`, `- **Dot** (Minimal Mono):` after `small and dim asleep` add ` with a 1pt ring`. (M1)
@@ -239,7 +239,7 @@ DESIGN.md's Signature Moments section gives Minimal Mono the morphing dot ("a ri
 
 Neo Mirai's label is "Horizon · sunrise · agenda rail", but the horizon exists only inside a working sun disc, and mascots replace that in the panel by default. Its card is the flattest in `all-cards.png`. This adds the pack's own sun, half risen at the foot of the panel and cut by three bands, as a static backdrop. It is taste, not a defect, and a new image in an old pack, so it is the owner's call. Mockups: `math/neo-horizon-mock-panel.png` and `math/neo-horizon-mock-card.png` (CoreGraphics with the same geometry and colour, not the real host). **My view:** do it.
 
-**File** `notchi/notchi/Theme/Packs/ThemePack+NeoMirai.swift`
+**File** `lazynotch/lazynotch/Theme/Packs/ThemePack+NeoMirai.swift`
 
 1. After `moments: [.feedRail]` add `,` and a new line `backdrop: .neoHorizon`.
 2. After the closing brace of `extension ThemePack`, add:
@@ -273,7 +273,7 @@ private extension ThemeEffect {
 
 **Colour.** No palette role changes and the digest stays. The sun is #262622 (computed), 1.09:1 over the ground (Phosphor's raster is 1.14). Worst ink over it, by Accent, always dim text: gold 4.83, glacier 4.80, lilac 4.77, orchid 4.77, mint 4.68, Lime 4.64. A selected well stays visible across it (1.06:1 in lightness, and teal against olive in hue).
 
-**Tests.** New `notchi/Tests/ThemePackNeoMiraiTests.swift` with one `@MainActor` test: `XCTAssertEqual(ThemePack.neoMirai.backdrop?.id, "neo-horizon")` and `XCTAssertNil(ResolvedTheme.resolve(pack: .neoMirai, overrides: ThemeOverrides(), increaseContrast: true).backdrop)`. `testBackdropsLeaveTheBandAloneAndTheInksReadable` picks the pack up by itself. The label string does not change.
+**Tests.** New `lazynotch/Tests/ThemePackNeoMiraiTests.swift` with one `@MainActor` test: `XCTAssertEqual(ThemePack.neoMirai.backdrop?.id, "neo-horizon")` and `XCTAssertNil(ResolvedTheme.resolve(pack: .neoMirai, overrides: ThemeOverrides(), increaseContrast: true).backdrop)`. `testBackdropsLeaveTheBandAloneAndTheInksReadable` picks the pack up by itself. The label string does not change.
 
 **Docs.** `DESIGN.md`, Signature Moments, the `- **Neo Mirai:**` line: append `; horizon ground (the pack's sun, half risen at the foot of the panel in 5% of the alive colour and cut by three bands; static, off under Increase Contrast).` And `### Neo Mirai`: append `The half sun at the foot of its panel is backdrop under content, as Fern's grain is.`
 
@@ -293,7 +293,7 @@ Digests: never compute one by hand. Run `ThemeLegacyPacksTests`, copy the value 
 
 | | |
 |---|---|
-| Files | `notchi/notchi/Theme/ThemePalette.swift`, `notchi/notchi/Theme/ThemeColours.swift`, `notchi/notchi/Views/GlowPetView.swift`, new `notchi/Tests/ThemeIncreaseContrastTests.swift`, `notchi/Tests/ThemeContractTests.swift` (`assertContract` and its call site only), `notchi/Tests/ThemeCustomizeTests.swift` (one new test). Do not commit `Localizable.xcstrings` if the build rewrites it; Unit B owns it. |
+| Files | `lazynotch/lazynotch/Theme/ThemePalette.swift`, `lazynotch/lazynotch/Theme/ThemeColours.swift`, `lazynotch/lazynotch/Views/GlowPetView.swift`, new `lazynotch/Tests/ThemeIncreaseContrastTests.swift`, `lazynotch/Tests/ThemeContractTests.swift` (`assertContract` and its call site only), `lazynotch/Tests/ThemeCustomizeTests.swift` (one new test). Do not commit `Localizable.xcstrings` if the build rewrites it; Unit B owns it. |
 | Tests to run | `ThemeIncreaseContrastTests`, `ThemeContractTests`, `ThemeCustomizeTests`, `ThemeTests`, `ThemePackLinenTests`, `ThemeLegacyPacksTests` (no digest may change), `GlowPetMotionTests`, `ThemeCreatureTests` |
 | Renders that change | `night-ic.png`, `daylight-ic.png`, `minimal-mono-ic.png`, `neo-mirai-ic.png`, `lab-ic.png`, `fern-ic.png`, `minimal-mono-moods.png`, `minimal-mono-ic-moods.png` |
 | Must stay identical | every other file: all eleven `<id>.png`, `-ground.png`, `-notch.png`, `all-cards.png`; every `-moods.png` and `-ic-moods.png` but Minimal Mono's; `-ic.png` for Velvet, Linen, Phosphor, Constellation, Sticker |
@@ -302,7 +302,7 @@ Digests: never compute one by hand. Run `ThemeLegacyPacksTests`, copy the value 
 
 | | |
 |---|---|
-| Files | `ThemePack+Daylight.swift`, `ThemePack+MinimalMono.swift` (both in `notchi/notchi/Theme/Packs/`), `notchi/notchi/Localizable.xcstrings` (one key in, one out), `notchi/Tests/ThemeLegacyPacksTests.swift` (Daylight digest, Minimal Mono `moments:`) |
+| Files | `ThemePack+Daylight.swift`, `ThemePack+MinimalMono.swift` (both in `lazynotch/lazynotch/Theme/Packs/`), `lazynotch/lazynotch/Localizable.xcstrings` (one key in, one out), `lazynotch/Tests/ThemeLegacyPacksTests.swift` (Daylight digest, Minimal Mono `moments:`) |
 | Tests to run | `ThemeLegacyPacksTests`, `ThemeContractTests`, `ThemeTests`, `ThemePackRegistryTests`, `LocalizationCoverageTests`, `ThemePaletteSeedsTests` |
 | Known red on this branch alone | `ThemeContractTests.testNeutralInkPacksStillBreakTheRule` fails for `daylight`. Unit B does not edit `ThemeContractTests.swift`: Unit A owns that file. The lead changes `neutralInkPackIds` to `["minimal-mono"]` in the merge commit. |
 | Renders that change | `daylight.png`, `daylight-ic.png`, `minimal-mono.png`, `minimal-mono-ic.png`, `all-cards.png` |
@@ -311,11 +311,11 @@ Digests: never compute one by hand. Run `ThemeLegacyPacksTests`, copy the value 
 
 ### Unit C: docs (X1). Haiku, after A and B merge.
 
-Files: `notchi/notchi/Theme/Packs/README.md`, `DESIGN.md`. No test and no render changes. `PRODUCT.md` needs nothing.
+Files: `lazynotch/lazynotch/Theme/Packs/README.md`, `DESIGN.md`. No test and no render changes. `PRODUCT.md` needs nothing.
 
 ### Unit N, only on a yes to N1. Sonnet, after C.
 
-Files: `notchi/notchi/Theme/Packs/ThemePack+NeoMirai.swift`, new `notchi/Tests/ThemePackNeoMiraiTests.swift`, `DESIGN.md` (two lines). Tests: `ThemePackNeoMiraiTests`, `ThemeContractTests` (the backdrop test), `ThemeLegacyPacksTests` (no digest may change), `ThemePackRegistryTests`, `NeoRailTests`. Renders that change: `neo-mirai.png`, `neo-mirai-ground.png`, `all-cards.png`. Everything else identical. If the backdrop test reports dim text under 4.5 over the sun, lower 0.05 to 0.04 and say so; do not touch an ink.
+Files: `lazynotch/lazynotch/Theme/Packs/ThemePack+NeoMirai.swift`, new `lazynotch/Tests/ThemePackNeoMiraiTests.swift`, `DESIGN.md` (two lines). Tests: `ThemePackNeoMiraiTests`, `ThemeContractTests` (the backdrop test), `ThemeLegacyPacksTests` (no digest may change), `ThemePackRegistryTests`, `NeoRailTests`. Renders that change: `neo-mirai.png`, `neo-mirai-ground.png`, `all-cards.png`. Everything else identical. If the backdrop test reports dim text under 4.5 over the sun, lower 0.05 to 0.04 and say so; do not touch an ink.
 
 **After A, B and C:** the `DIFF` list is the union of A and B, eleven files (`daylight-ic.png` and `minimal-mono-ic.png` counted once). Render twice and run `pxdiff` between the two runs: 0 files may differ.
 

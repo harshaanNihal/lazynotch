@@ -1,7 +1,7 @@
 # Plug spec: a theme is one file and one registry line
 
 Swarm themes2-d696, author: architect. Base: `planner` at `a1da0b3` (0.21.0). Implementer: `plug`.
-Paths are relative to `../notchi`. App sources are `notchi/notchi/`, tests are `notchi/Tests/`.
+Paths are relative to `../lazynotch`. App sources are `lazynotch/lazynotch/`, tests are `lazynotch/Tests/`.
 Both folders are Xcode synchronized groups, so a new `.swift` file needs no project edit.
 
 Build settings that shape the types below (`project.pbxproj`): `SWIFT_VERSION = 5.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`. The types in section 1 were typechecked standalone under those flags with Swift 6.4.
@@ -23,7 +23,7 @@ What was verified and what was not:
 
 ### 1.1 What one pack file declares
 
-`notchi/notchi/Theme/Packs/ThemePack+<Name>.swift` holds `extension ThemePack { static let <name>: ThemePack }` and nothing shared.
+`lazynotch/lazynotch/Theme/Packs/ThemePack+<Name>.swift` holds `extension ThemePack { static let <name>: ThemePack }` and nothing shared.
 
 | Field | Type | Today it lives in |
 |---|---|---|
@@ -368,11 +368,11 @@ The director should know these before picking:
 
 Three parallel builders will each append a line at the same place, so their merges conflict there. The resolution is always "keep every line". The lead can avoid it by adding the three lines at merge time.
 
-New file `notchi/Tests/ThemePackRegistryTests.swift` (`@MainActor final class ThemePackRegistryTests: XCTestCase`). It reads the repo's own sources through `#filePath`, as `LocalizationCoverageTests` does:
+New file `lazynotch/Tests/ThemePackRegistryTests.swift` (`@MainActor final class ThemePackRegistryTests: XCTestCase`). It reads the repo's own sources through `#filePath`, as `LocalizationCoverageTests` does:
 
 ```swift
 private static let appDir = URL(fileURLWithPath: #filePath)
-    .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("notchi")
+    .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lazynotch")
 private static let packsDir = appDir.appendingPathComponent("Theme/Packs")
 ```
 
@@ -383,7 +383,7 @@ private static let packsDir = appDir.appendingPathComponent("Theme/Packs")
 | `testTwinsNameEachOtherWithOppositeLightness` | For every pack with a `twinId`: the twin exists, its `twinId` is this pack's id, and `ThemeTwins.isLight` differs. Replaces the `ThemeTwins.pairs` loop in `ThemeFollowSystemTests` |
 | `testLightPacksDeclareTheLightScheme` | `colorScheme == .light` exactly when the ground contrasts more with black than with white |
 | `testPackFilesKeepToTheirLane` | No pack file contains `ThemeStore.`, `NightPalette.`, `TerminalColors.`, `repeatForever`, `Timer`, `.blur(` or `.shadow(`. Every line containing `TimelineView(` also contains `paused:` |
-| `testPackStringsAreInTheCatalog` | Every `String\(localized: "([^"]+)"\)` key in a pack file is a key under `strings` in `notchi/notchi/Localizable.xcstrings` (parse with `JSONSerialization`). `LocalizationCoverageTests` then requires its five translations |
+| `testPackStringsAreInTheCatalog` | Every `String\(localized: "([^"]+)"\)` key in a pack file is a key under `strings` in `lazynotch/lazynotch/Localizable.xcstrings` (parse with `JSONSerialization`). `LocalizationCoverageTests` then requires its five translations |
 
 ---
 
@@ -450,7 +450,7 @@ Likely cause, read from the code: the harness sets `isAnimationPaused` at the ro
 
 ### M0b. Freeze the eight legacy packs
 
-Commit: `test(theme): freeze the legacy packs`. New file `notchi/Tests/ThemeLegacyPacksTests.swift`, written against today's API so it is green before the refactor. It holds two things.
+Commit: `test(theme): freeze the legacy packs`. New file `lazynotch/Tests/ThemeLegacyPacksTests.swift`, written against today's API so it is green before the refactor. It holds two things.
 
 **A signature table.** One literal table, one row per legacy pack, asserting section 1.5. It loops its own eight rows, looked up with `ThemePack.pack(id:)`, never `allPacks`, so a ninth pack does not touch it:
 
@@ -534,7 +534,7 @@ Commit: `refactor(theme): paper grain is a pack backdrop`.
 
 Commit: `feat(theme): palette seeds for new packs`. Add `ThemePalette+Seeds.swift` (2.4). No existing pack changes.
 
-Proof, new file `notchi/Tests/ThemePaletteSeedsTests.swift`: `.dark(...)` with Velvet's nine values equals `ThemePack.velvet.palette`; the same for Fern and Neo Mirai; `.light(...)` with Linen's eleven values and `band: ThemePack.velvet.palette` equals `ThemePack.linen.palette`. Compare `rolesByName` (M0b), role by role at 8-bit hex, because Linen writes amber as `180/255` and the seed as `0.706`.
+Proof, new file `lazynotch/Tests/ThemePaletteSeedsTests.swift`: `.dark(...)` with Velvet's nine values equals `ThemePack.velvet.palette`; the same for Fern and Neo Mirai; `.light(...)` with Linen's eleven values and `band: ThemePack.velvet.palette` equals `ThemePack.linen.palette`. Compare `rolesByName` (M0b), role by role at 8-bit hex, because Linen writes amber as `180/255` and the seed as `0.706`.
 
 If a proof fails, fix the seed, never the pack.
 
@@ -549,7 +549,7 @@ Commit: `chore(shots): read pack ids from the registry`. In `scripts/shots.sh`:
 ```bash
 # Pack ids in gallery order, read from the registry and the pack files, so a new pack needs no edit here.
 pack_ids() {
-  local theme="$ROOT/notchi/notchi/Theme" name file
+  local theme="$ROOT/lazynotch/lazynotch/Theme" name file
   for name in $(sed -n '/static let allPacks/,/\]/p' "$theme/ThemePacks.swift" | grep -oE '^[[:space:]]*\.[A-Za-z0-9]+' | tr -d '. \t'); do
     file=$(ls "$theme/Packs" | grep -ix "ThemePack+$name\.swift") || { echo "no pack file for .$name" >&2; return 1; }
     grep -A1 -E 'ThemePack\($' "$theme/Packs/$file" | grep -m1 -oE 'id: "[^"]+"' | cut -d'"' -f2
@@ -570,8 +570,8 @@ pack_ids() {
 
 1. `scripts/test.sh all` passes.
 2. `render after && same baseline after` passes, 33 files.
-3. `grep -rnE '"(night|daylight|minimal-mono|neo-mirai|lab|fern|velvet|linen)"' notchi/notchi --include='*.swift'` finds ids only inside `Theme/Packs/`.
-4. `grep -rnE 'packId ==|pack\.id ==|\.id == ThemePack\.' notchi/notchi/Views/Signatures notchi/notchi/Theme/ThemeLabels.swift notchi/notchi/Theme/ThemeTwins.swift` finds nothing.
+3. `grep -rnE '"(night|daylight|minimal-mono|neo-mirai|lab|fern|velvet|linen)"' lazynotch/lazynotch --include='*.swift'` finds ids only inside `Theme/Packs/`.
+4. `grep -rnE 'packId ==|pack\.id ==|\.id == ThemePack\.' lazynotch/lazynotch/Views/Signatures lazynotch/lazynotch/Theme/ThemeLabels.swift lazynotch/lazynotch/Theme/ThemeTwins.swift` finds nothing.
 
 ---
 

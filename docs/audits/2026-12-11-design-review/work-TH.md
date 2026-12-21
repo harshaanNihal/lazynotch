@@ -5,7 +5,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-01 · P0 · Question
 - What: Daylight prompt quotes render white code/chips (1.12:1) and cyan links (1.15:1) on light ground
 - Fix: Use `ChipSurface.panel` (or resolve `chipForeground` to `palette.inkPrimary`) in `UserPromptBubbleView.swift:140`, and set Daylight's `bubbleLink` (or `UserPromptBubbleView`'s `.tint`) to a dark link ink (e.g., `palette.aliveInk` or darkened `#0052b3` >= 4.5:1 on both `ground` and `well`). - **Suggested command:** `/impeccable colorize` 
-- Source: `notchi/notchi/UI/FileChipText.swift:8-13,349-354`, `notchi/notchi/UI/UserPromptBubbleView.swift:79-85,137-145`, `notchi/notchi/Theme/ThemePacks.swift:216,249`
+- Source: `lazynotch/lazynotch/UI/FileChipText.swift:8-13,349-354`, `lazynotch/lazynotch/UI/UserPromptBubbleView.swift:79-85,137-145`, `lazynotch/lazynotch/Theme/ThemePacks.swift:216,249`
 - Owner decision note (overrides the Fix where they differ): Daylight borrows Night's cyan link, which is invisible on a light ground. Use a dark teal for Daylight only.
 
 ## TH1 · P1 · Polish
@@ -16,7 +16,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-03 · P1 · Question
 - What: `ThemeOverrides` can break the One Amber Rule and collapse contrast via unblocked overrides
 - Fix: Derive `isLight` from `ChartPalette.isLight(self)` *after* applying `ground`/`well` overrides; resolve `overrides.accent` after `ground`/`well` against `min(contrast(ground), contrast(well))`; decouple `bandInk`/`bandInkSecondary` on light `ground` (ensure light ink on `#000000`); enforce or auto-clamp hue distance from `needsYou` for non-`needsYou` status/text roles rather than only warning; expand `warnings()` to check `aliveInk`, `needsYouInk`, `fault`, `promptBubbleInk`, and `well`. - **Sugg
-- Source: `notchi/notchi/Theme/ThemeColours.swift:73-99,112-155`, `notchi/notchi/Theme/ThemePacks.swift:47-55`, `notchi/notchi/Theme/ThemeTypes.swift:119-129`, `notchi/notchi/Views/ThemeColoursSection.swift:10,124-133`
+- Source: `lazynotch/lazynotch/Theme/ThemeColours.swift:73-99,112-155`, `lazynotch/lazynotch/Theme/ThemePacks.swift:47-55`, `lazynotch/lazynotch/Theme/ThemeTypes.swift:119-129`, `lazynotch/lazynotch/Views/ThemeColoursSection.swift:10,124-133`
 - Owner decision note (overrides the Fix where they differ): Same guard as TH38, plus taking light or dark from the picked ground.
 
 ## TH4 · P1 · Question
@@ -28,7 +28,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-08 · P1 · Question
 - What: Complete WCAG contrast audit of all 6 theme packs (`ThemePacks.swift`) flags `codexTone`, `planMode`, and Daylight roles under 4.5:1
 - Fix: Lift `planMode` in Daylight, Neo Mirai, Lab, and Fern (and `gitBranch`/`pullRequest`/`chip*` in Daylight) to clear >= 4.5:1 on `well` as well as `ground`; lift `codexTone` slightly or derive a text-safe variant on `well`/`ground`; darken Daylight `claudeTone`/`codexTone`/`devinTone`/`antigravity` when rendered as UI dots outside charts. - **Suggested command:** `/impeccable colorize` 
-- Source: `notchi/notchi/Theme/ThemePacks.swift:78-621`
+- Source: `lazynotch/lazynotch/Theme/ThemePacks.swift:78-621`
 - Owner decision note (overrides the Fix where they differ): Raise each failing text role to 4.5:1, per pack, at the same hue.
 
 ## TH2 · P2 · Polish
@@ -122,7 +122,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-22 · P2 · Question
 - What: `ThemesSettingsView` `ThemePackCard` uses active theme's `NightPalette.glowInk` as selection border across cross-luminance cards
 - Fix: Use `theme.palette.aliveInk` for the selected card's stroke so the border matches the card's own ground luminance. - **Suggested command:** `/impeccable colorize` 
-- Source: `notchi/notchi/Views/ThemesSettingsView.swift:108`
+- Source: `lazynotch/lazynotch/Views/ThemesSettingsView.swift:108`
 - Owner decision note (overrides the Fix where they differ): The selected card's border should use each card's own pack colours.
 
 ## TH22 · P2 · Question
@@ -134,12 +134,12 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## TH23 · P2 · Polish
 - What: Azeret Mono is bundled and registered but never referenced, although DESIGN promises it for Neo Mirai. Chakra Petch has no tabular figures, so Neo Mirai's body times, counts and costs break the Tabular Time Rule (earlier F3, still open).
 - Fix: Add `dataFamily: String?` to `ThemeTypography`, set it to "Azeret Mono" for Neo Mirai, and use it in `font(...)` whenever the caller applies `.monospacedDigit()`. Otherwise delete AzeretMono.ttf and correct DESIGN's Neo Mirai section.
-- Source: notchi/Resources/Fonts/AzeretMono.ttf; Theme/ThemePacks.swift:439; Theme/ThemeTypes.swift:68-77
+- Source: lazynotch/Resources/Fonts/AzeretMono.ttf; Theme/ThemePacks.swift:439; Theme/ThemeTypes.swift:68-77
 
 ## TH24 · P2 · Polish
 - What: Chakra Petch ships without SemiBold, so every weight-600 role (card names, creature names, Customize titles, kickers) renders as Medium, and Label and Body flatten in Neo Mirai (earlier F4, still open).
 - Fix: Bundle ChakraPetch-SemiBold.ttf (OFL). `registerBundledFonts()` picks it up automatically.
-- Source: notchi/Resources/Fonts (Light, Regular, Medium only); Theme/ThemeTypes.swift:74
+- Source: lazynotch/Resources/Fonts (Light, Regular, Medium only); Theme/ThemeTypes.swift:74
 
 ## TH25 · P2 · Polish
 - What: With a mono face (Lab, or Font: Mono), the empty-state subtitle truncates to "…Click one to jump to its ter…" at `lineLimit: 2`.

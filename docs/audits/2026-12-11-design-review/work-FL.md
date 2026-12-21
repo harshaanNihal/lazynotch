@@ -5,7 +5,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-12 · P1 · Polish
 - What: `FlockStrip` `PageDots` hit targets are 14pt x 20pt (`< 24pt`) and omit focus rings
 - Fix: Increase each dot button's hit target to at least `24 x 24` (`pitch` or `.widenHitArea(h: 5, v: 2)`) and apply `PressableButtonStyle()`. - **Suggested command:** `/impeccable layout` 
-- Source: `notchi/notchi/Views/Fleet/FlockStrip.swift:123-138`
+- Source: `lazynotch/lazynotch/Views/Fleet/FlockStrip.swift:123-138`
 
 ## FL3 · P2 · Polish
 - What: The status line is `PanelKickerLine`: semibold, uppercase, tracked ("BUSY", "RESTING"). DESIGN.md's Caption role for "busy · 12m" is 400, 10pt, tabular and sentence case. The kicker style costs about 15% width in a 63pt column.
@@ -18,7 +18,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: Views/Fleet/FlockStrip.swift:676
 
 ## FL5 · P2 · Polish
-- What: `displaySessionLabel` always appends "#N", so lone sessions read "notchi #1" and "db-tools #1" in the list and headline while the strip says "notchi".
+- What: `displaySessionLabel` always appends "#N", so lone sessions read "lazynotch #1" and "db-tools #1" in the list and headline while the strip says "lazynotch".
 - Fix: Number only when another session shares the name, the rule `shortLabel` already uses (`:331-336`), so the list, headline and strip agree.
 - Source: Services/SessionStore.swift:324
 
@@ -28,7 +28,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: Views/SessionRowView.swift:29
 
 ## FL8 · P2 · Question
-- What: `.foregroundColor(PetMood.needsYou.inkColor)` comes after `.panelMachineText()`, whose inner `foregroundStyle` wins. The needs-you ask ("xcodebuild test -scheme notchi") renders in Mist Ink, not the amber the code intends.
+- What: `.foregroundColor(PetMood.needsYou.inkColor)` comes after `.panelMachineText()`, whose inner `foregroundStyle` wins. The needs-you ask ("xcodebuild test -scheme lazynotch") renders in Mist Ink, not the amber the code intends.
 - Fix: Owner decides: either amber (move the colour inside by giving `panelMachineText` an ink parameter), or delete the dead modifier. Colour change, so this is a Question.
 - Source: Views/SessionRowView.swift:57
 - Owner decision note (overrides the Fix where they differ): The ask line is needs-you, so amber is the honest colour.
@@ -155,7 +155,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: Views/Fleet/FlockStrip.swift:135
 
 ## FL19 · P3 · Polish
-- What: `shortLabel` checks only hooked sessions for a shared name, so the hooked "notchi" and the hookless "notchi" both read "notchi" in the strip.
+- What: `shortLabel` checks only hooked sessions for a shared name, so the hooked "lazynotch" and the hookless "lazynotch" both read "lazynotch" in the strip.
 - Fix: Number the titles across all `FlockMember`s in `FlockRoster` (the same set `MonogramLabel.numbers` uses at `FlockStrip.swift:459`).
 - Source: Services/SessionStore.swift:333
 

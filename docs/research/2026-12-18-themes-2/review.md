@@ -1,7 +1,7 @@
 # Themes 2 review: plug-and-play system and three new packs
 
 Reviewer: `reviewer`, swarm themes2-d696, 2026-12-18.
-Reviewed: `theme/integration2` at 4635d27 (`git diff a1da0b3..HEAD`, 48 files), worktree `../notchi-theme-int2`.
+Reviewed: `theme/integration2` at 4635d27 (`git diff a1da0b3..HEAD`, 48 files), worktree `../lazynotch-theme-int2`.
 
 ## Verdict
 
@@ -104,11 +104,11 @@ Fix 6 writes down the three missing records.
 
 ## Fixes
 
-Paths are relative to `../notchi-theme-int2`. Line numbers are for 4635d27: once a file has been edited they shift, so match on the quoted text. No fix changes a colour, and none changes a legacy pack's pixels.
+Paths are relative to `../lazynotch-theme-int2`. Line numbers are for 4635d27: once a file has been edited they shift, so match on the quoted text. No fix changes a colour, and none changes a legacy pack's pixels.
 
 ### 1. should: Sticker's flower reads as a round blob at notch size
 
-`notchi/notchi/Theme/Packs/ThemePack+Sticker.swift`
+`lazynotch/lazynotch/Theme/Packs/ThemePack+Sticker.swift`
 
 - Line 65, replace `let petal = (outer - edge) / 2` with:
   ```swift
@@ -123,7 +123,7 @@ Colour change: none. Renders that change: `sticker.png`, `sticker-ic.png`, `stic
 
 ### 2. should: the README does not document the creature slot
 
-`notchi/notchi/Theme/Packs/README.md`
+`lazynotch/lazynotch/Theme/Packs/README.md`
 
 - Line 7, append to the note: `No Xcode project edit: the folders are synchronised.`
 - Line 10, after `the `accentLabel` key if the colour name is new` add `, and the creature's `label` key if the pack has one`.
@@ -149,7 +149,7 @@ Colour change: none.
 
 ### 3. should: nothing makes a creature pack name `avatar: .dot`
 
-`notchi/Tests/ThemeCreatureTests.swift`, inside the class, after `testTheUsersAvatarPickWinsOverThePackCreature` (before the closing brace at line 92):
+`lazynotch/Tests/ThemeCreatureTests.swift`, inside the class, after `testTheUsersAvatarPickWinsOverThePackCreature` (before the closing brace at line 92):
 
 ```swift
 
@@ -168,7 +168,7 @@ Colour change: none.
 
 ### 5. should: the preview harness cannot show a creature at ear size, asleep or in the panel
 
-`notchi/Tests/ThemePreviewRenderTests.swift`
+`lazynotch/Tests/ThemePreviewRenderTests.swift`
 
 - After line 29 (`expected.append(name + ".png")`), add:
   ```swift
@@ -213,8 +213,8 @@ Colour change: none.
 
 ### 8. nit: two comments name packs and are already stale
 
-- `notchi/notchi/Theme/ThemeTypes.swift:229`: `needs-you first (Night, Velvet).` becomes `needs-you first. Any pack may use it.`
-- `notchi/notchi/Views/Signatures/CreatureSignature.swift:141`: `Packs with the glow-reveal moment (Night, Velvet) open` becomes `Packs with the glow-reveal moment open`.
+- `lazynotch/lazynotch/Theme/ThemeTypes.swift:229`: `needs-you first (Night, Velvet).` becomes `needs-you first. Any pack may use it.`
+- `lazynotch/lazynotch/Views/Signatures/CreatureSignature.swift:141`: `Packs with the glow-reveal moment (Night, Velvet) open` becomes `Packs with the glow-reveal moment open`.
 
 Colour change: none.
 

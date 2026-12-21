@@ -4,7 +4,7 @@ Worktree `.claude/worktrees/gem-w3`, branch `gem/w3`. Read `docs/plans/round4/00
 
 This wave builds the plumbing only. **Night must look pixel-identical afterwards.** The other packs exist as data behind a DEBUG flag so the plumbing can be proven; their UI comes in W4.
 
-## 1. Model: new folder `notchi/notchi/Theme/`
+## 1. Model: new folder `lazynotch/lazynotch/Theme/`
 - **`ThemePalette`:** a struct of `Color` roles. Fill these exactly from today's values for Night:
   - `bandBlack` (always #000; the hardware band);
   - `ground`, `groundLift`, `well`;
@@ -58,11 +58,11 @@ This wave builds the plumbing only. **Night must look pixel-identical afterwards
 - **`PanelPageTabs` ~L38:** colour amber from a `needsYouCount > 0` input, not by matching the summary text. Pass the count from `ExpandedPanelView.flockSummary`'s source data.
 
 ## 3. Bundled fonts (Neo Mirai only)
-The planner has already added `notchi/notchi/Resources/Fonts/ChakraPetch-{Light,Regular,Medium}.ttf` and `AzeretMono.ttf` (variable font), with their OFL texts. Families: "Chakra Petch" and "Azeret Mono".
+The planner has already added `lazynotch/lazynotch/Resources/Fonts/ChakraPetch-{Light,Regular,Medium}.ttf` and `AzeretMono.ttf` (variable font), with their OFL texts. Families: "Chakra Petch" and "Azeret Mono".
 
 Register them at launch with `CTFontManagerRegisterFontsForURL(url, .process, nil)` for every bundled `.ttf` (Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil)), called first thing in `AppDelegate.applicationDidFinishLaunching`.
 
-## 4. Tests (new `notchi/Tests/ThemeTests.swift`)
+## 4. Tests (new `lazynotch/Tests/ThemeTests.swift`)
 - **Night pinned:** Night's palette values exactly equal the literal RGB values above, comparing components with a 0.002 tolerance via `NSColor(color).usingColorSpace(.sRGB)`.
 - **Resolution:** overrides replace only their slots; ground and ink are never changed by overrides; the accent changes only the alive fill and ink.
 - **Contrast:** a per-pack test. `inkPrimary` and `inkSecondary` on `ground` and `well` ≥ 4.5:1; needs-you ink on ground ≥ 4.5:1; WCAG relative-luminance helper inside the test file.

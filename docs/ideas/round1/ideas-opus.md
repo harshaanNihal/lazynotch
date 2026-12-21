@@ -14,9 +14,9 @@
 
 **What it is.** Clicking a session row lands on the exact Herdr pane that agent runs in, not only the terminal app. Antigravity (`agy`) agents running in Herdr also appear as mascots, with idle, working, blocked and done states, even though `agy` has no hooks.
 
-**Why it matters.** The owner runs Claude Code and `agy` side by side in Herdr. Notchi sees only the Claude half, and a jump only raises the terminal app.
+**Why it matters.** The owner runs Claude Code and `agy` side by side in Herdr. lazyNotch sees only the Claude half, and a jump only raises the terminal app.
 
-**How.** Herdr sets `HERDR_PANE_ID` in every pane it manages, and hook subprocesses inherit it. `Resources/notchi-hook.sh` forwards it the same way it forwards `CLAUDE_CONFIG_DIR`. Add the field to the hook envelope in `Models/HookEvent.swift` and to `SessionData`. `TerminalJumpService.jump(to:)` first tries `herdr agent focus <pane-id>`, then falls back to its current `activateProcess` path. For `agy`, poll `herdr agent list` through `ProcessRunner` every few seconds and map its states to `NotchiState` under a new `AgentProvider` case. Resolve `/opt/homebrew/bin/herdr` the way `ClaudeCLIResolver` finds `claude`, because GUI apps don't get the shell's PATH.
+**How.** Herdr sets `HERDR_PANE_ID` in every pane it manages, and hook subprocesses inherit it. `Resources/lazynotch-hook.sh` forwards it the same way it forwards `CLAUDE_CONFIG_DIR`. Add the field to the hook envelope in `Models/HookEvent.swift` and to `SessionData`. `TerminalJumpService.jump(to:)` first tries `herdr agent focus <pane-id>`, then falls back to its current `activateProcess` path. For `agy`, poll `herdr agent list` through `ProcessRunner` every few seconds and map its states to `LazyNotchState` under a new `AgentProvider` case. Resolve `/opt/homebrew/bin/herdr` the way `ClaudeCLIResolver` finds `claude`, because GUI apps don't get the shell's PATH.
 
 **Effort / risk.** M. I did not check whether the herdr CLI reaches the server from outside a Herdr pane, where there is no inherited socket context. That is the first thing to test. The list output format may also change between Herdr versions.
 
@@ -28,11 +28,11 @@
 
 **How.** Project A has `GET /api/job`, which returns `status`, `request`, `events` and `startedAt`. It also has an SSE stream at `/api/job/events` that sends `{type: "done", runId, order}` or `{type: "failed"}`. Its server accepts the `127.0.0.1:4900` Host header. Poll with `URLSession` every 10 seconds; move to SSE only if stage names matter. Use `GET /api/paper` for equity. For Project B, a request with a 1-second timeout is enough. Read-only GETs only.
 
-**Effort / risk.** M. It depends on a private API the owner can change without noticing that Notchi uses it. I haven't checked the exact shape of `order`.
+**Effort / risk.** M. It depends on a private API the owner can change without noticing that lazyNotch uses it. I haven't checked the exact shape of `order`.
 
 ## 4. Command bar (ambitious bet)
 
-**What it is.** The Option-Cmd-R box becomes the owner's Spotlight for agents. Plain text keeps today's `claude -p` behaviour. `@notchi fix the tooltip delay` opens a new Herdr pane in that repo, starts Claude Code there and sends the prompt. `run RELIANCE` shows a confirmation, then starts an Project A run. `open project-b` opens the tool. Four built-in verbs, no plugin system.
+**What it is.** The Option-Cmd-R box becomes the owner's Spotlight for agents. Plain text keeps today's `claude -p` behaviour. `@lazynotch fix the tooltip delay` opens a new Herdr pane in that repo, starts Claude Code there and sends the prompt. `run RELIANCE` shows a confirmation, then starts an Project A run. `open project-b` opens the tool. Four built-in verbs, no plugin system.
 
 **Why it matters.** Raycast is gone, and "start an agent on repo X with this prompt" is the action the owner repeats most. Today it takes a terminal, a split and a paste.
 

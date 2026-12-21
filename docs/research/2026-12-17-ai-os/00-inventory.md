@@ -1,8 +1,8 @@
 # Notchfly feature inventory (2026-12-17)
 
-Source: `../notchi-shots-island`, branch `polish/shots-island`, v0.20.1 (`MARKETING_VERSION` in `notchi/notchi.xcodeproj/project.pbxproj`), bundle id `com.ruban.notchi`, ~65k lines of Swift in `notchi/notchi`, 187 test files (~41k lines) in `notchi/Tests`. Read alongside `PRODUCT.md`, `DESIGN.md`, `README.md`. All paths below are relative to `notchi/notchi/` unless they start with `/` or name a repo-root doc. Findings come from reading the code; nothing was run. Where I inferred rather than read, it says so.
+Source: `../lazynotch-shots-island`, branch `polish/shots-island`, v0.20.1 (`MARKETING_VERSION` in `lazynotch/lazynotch.xcodeproj/project.pbxproj`), bundle id `com.lazynotch.app`, ~65k lines of Swift in `lazynotch/lazynotch`, 187 test files (~41k lines) in `lazynotch/Tests`. Read alongside `PRODUCT.md`, `DESIGN.md`, `README.md`. All paths below are relative to `lazynotch/lazynotch/` unless they start with `/` or name a repo-root doc. Findings come from reading the code; nothing was run. Where I inferred rather than read, it says so.
 
-Entry point: `notchiApp.swift` (`@main NotchDeckMain`). With `--mcp` on the command line the binary becomes the MCP stdio bridge and exits (`MCP/MCPBridge.swift`); otherwise it starts the SwiftUI app with an `.accessory` activation policy (no Dock icon, `LSUIElement`). There is no Settings window: Settings is a page inside the panel.
+Entry point: `lazyNotchApp.swift` (`@main NotchDeckMain`). With `--mcp` on the command line the binary becomes the MCP stdio bridge and exits (`MCP/MCPBridge.swift`); otherwise it starts the SwiftUI app with an `.accessory` activation policy (no Dock icon, `LSUIElement`). There is no Settings window: Settings is a page inside the panel.
 
 ---
 
@@ -58,7 +58,7 @@ Files: `Views/ExpandedPanelView.swift`, `Views/PanelHeaderBar.swift`, `Views/Pan
 **Day** (`Planner/*`, route `.aux(.planner)`; Day/Focus/Notes switch with Cmd-1/2/3)
 - *Today:* headline (event in progress / up next / clear), all-day line, timeline interleaving timed events and timed reminders, "Anytime" group, tomorrow's events after the day empties, task checkbox, add task with natural-language date (`Planner/TaskPhrase.swift`), "move unfinished to tomorrow" (skips repeating reminders), open in Calendar/Reminders, day strip with hover time (`DayStripView.swift`).
 - *Focus:* start/pause/resume/reset timer, focus and break kinds, firefly dial, session river bar of today's runs, state persisted across relaunch, per-day history (`Planner/FocusTimer.swift`).
-- *Notes:* plain markdown at `~/Library/Application Support/Notchi/planner-notes.md` (`Planner/PlannerNotes.swift`); "→" lines create linked Reminders (tick shows when done); Cmd-Shift-Return turns a line into a new Claude Dispatch task ("⇢").
+- *Notes:* plain markdown at `~/Library/Application Support/lazyNotch/planner-notes.md` (`Planner/PlannerNotes.swift`); "→" lines create linked Reminders (tick shows when done); Cmd-Shift-Return turns a line into a new Claude Dispatch task ("⇢").
 
 **Music** (`Views/Music/MusicView.swift`): artwork backdrop, scrubber, transport, source label ("Playing in Chrome") with a switch between system source and Music/Spotify, permission nudge when Automation is refused.
 
@@ -95,11 +95,11 @@ Root groups: App (General, Appearance, Alerts, Sections), Connections (Providers
 | Devin | yes, 6 events | no | none | reads the Devin desktop app's `state.vscdb` (windsurfAuthStatus proto) | refreshes usage at turn end |
 | Antigravity | none | no | none | statusline relay script samples | usage and cost display only; the app never normalises an envelope for it |
 
-Adding a provider is one `ProviderIntegration` conformance (`Models/AgentProvider.swift` comment). Other CLIs (gemini, opencode, aider, cursor-agent, amp, goose, qwen) appear only through process discovery (below). Hook files: Claude `settings.json` per profile (`Services/HookInstaller.swift`), Codex `~/.codex/hooks.json` plus `features.hooks=true` in `config.toml` (`CodexHookInstaller.swift`), Devin `~/.config/devin/config.json` and a hooks folder (`DevinHookInstaller.swift`). Writes are atomic, symlink-aware, keep a `.notchi-bak` of the first overwritten file, and refuse to touch invalid JSON (`Services/HookFile.swift`, `HookConfigJSON.swift`). Hooks are bundled shell scripts (`Resources/notchi-hook.sh`, `notchi-codex-hook.sh`, `notchi-devin-hook.sh`) that run `/usr/bin/python3 -I`; without Xcode Command Line Tools the hooks cannot run and `HookHealthService` says so.
+Adding a provider is one `ProviderIntegration` conformance (`Models/AgentProvider.swift` comment). Other CLIs (gemini, opencode, aider, cursor-agent, amp, goose, qwen) appear only through process discovery (below). Hook files: Claude `settings.json` per profile (`Services/HookInstaller.swift`), Codex `~/.codex/hooks.json` plus `features.hooks=true` in `config.toml` (`CodexHookInstaller.swift`), Devin `~/.config/devin/config.json` and a hooks folder (`DevinHookInstaller.swift`). Writes are atomic, symlink-aware, keep a `.lazynotch-bak` of the first overwritten file, and refuse to touch invalid JSON (`Services/HookFile.swift`, `HookConfigJSON.swift`). Hooks are bundled shell scripts (`Resources/lazynotch-hook.sh`, `lazynotch-codex-hook.sh`, `lazynotch-devin-hook.sh`) that run `/usr/bin/python3 -I`; without Xcode Command Line Tools the hooks cannot run and `HookHealthService` says so.
 
 ### 2.2 How events arrive
-1. **Hooks to Unix socket (primary).** The hook script builds a JSON envelope (`AgentHookEnvelope`, `Models/HookEvent.swift`: provider, session_id, transcript_path, cwd, event, tool, tool_input trimmed to 2000 chars, tool_use_id, user_prompt, permission_mode, permission_suggestions, interactive flag, claude/codex/devin pid, `claude_config_dir`, `herdr_pane_id`, a `terminal` env map: TERM_PROGRAM, TMUX, TMUX_PANE, ITERM_SESSION_ID, KITTY_*, WEZTERM_*, Terminal.app tty; agent_id/agent_type for subagents) and sends it to `~/Library/Application Support/Notchi/notchi.sock` (fallback `~/.notchi/notchi.sock` if the path is too long). `Services/SocketServer.swift`: mode 0600 in a 0700 folder, 8 MB payload cap, 3 s read deadline, arrival-order gate so events apply in order, stale-socket detection. `IntegrationCoordinator` hands normalised `AgentObservation`s to `NotchiStateMachine`.
-2. **Transcript tailing.** `Services/ConversationParser.swift` incrementally reads the Claude JSONL or Codex rollout, driven by a file-system watcher per session (`NotchiStateMachine.fileWatchers`). It yields assistant messages, interrupts, fast-mode, context-token usage, and plan events.
+1. **Hooks to Unix socket (primary).** The hook script builds a JSON envelope (`AgentHookEnvelope`, `Models/HookEvent.swift`: provider, session_id, transcript_path, cwd, event, tool, tool_input trimmed to 2000 chars, tool_use_id, user_prompt, permission_mode, permission_suggestions, interactive flag, claude/codex/devin pid, `claude_config_dir`, `herdr_pane_id`, a `terminal` env map: TERM_PROGRAM, TMUX, TMUX_PANE, ITERM_SESSION_ID, KITTY_*, WEZTERM_*, Terminal.app tty; agent_id/agent_type for subagents) and sends it to `~/Library/Application Support/lazyNotch/lazynotch.sock` (fallback `~/.lazynotch/lazynotch.sock` if the path is too long). `Services/SocketServer.swift`: mode 0600 in a 0700 folder, 8 MB payload cap, 3 s read deadline, arrival-order gate so events apply in order, stale-socket detection. `IntegrationCoordinator` hands normalised `AgentObservation`s to `LazyNotchStateMachine`.
+2. **Transcript tailing.** `Services/ConversationParser.swift` incrementally reads the Claude JSONL or Codex rollout, driven by a file-system watcher per session (`LazyNotchStateMachine.fileWatchers`). It yields assistant messages, interrupts, fast-mode, context-token usage, and plan events.
 3. **Process discovery (no hooks).** `Services/ProcessDiscoveryService.swift` scans every 10 s (`sysctl`/`ps`, CPU delta for busy/idle, tty required) for `claude, codex, gemini, opencode, aider, cursor-agent, amp, goose, qwen`; also reads only the `CLAUDE_CONFIG_DIR` from a process's args. A tty-less `claude` is accepted under an Orca launcher parent. `AgentRoster` de-duplicates against hooked sessions and Herdr panes. Optional deeper read (`readHooklessAgentActivity`, default off): `<configDir>/sessions/<pid>.json` and the transcript tail (`Services/HooklessAgentActivity.swift`), never `sessions/*.key`.
 4. **Herdr.** `Services/HerdrService.swift` polls `herdr agent list` and exposes pane focus, send-prompt and tab creation; the hook script forwards `HERDR_PANE_ID` so a click focuses the exact pane. Herdr is how Antigravity-type agents surface per PRODUCT.md, but the code just surfaces any Herdr agent kind.
 5. **tmux and other terminals.** `Services/TerminalBackends.swift`: jump and send for Herdr, tmux (`%pane` via socket), kitty (`kitten @`), WezTerm (`wezterm cli`), iTerm2 (AppleScript session id), Terminal.app (AppleScript tty), else app-only activation. `supportsReply` is true only for Herdr, tmux, WezTerm. `TmuxService` also does Dispatch. A fixed list of ~22 terminal and IDE bundle ids (Ghostty, Warp, Alacritty, Hyper, Rio, Tabby, Wave, VS Code, Cursor, Windsurf, Zed, JetBrains, T3 Code, ...) in `Services/TerminalFocusDetector.swift` is used for focus detection and app-level jump.
@@ -154,11 +154,11 @@ Described in 1.5. Backend: Herdr (`tab create`, `agent start --kind claude`, `ag
 
 ## 4. Extension points
 
-- **Unix socket** `~/Library/Application Support/Notchi/notchi.sock` (0600, user-only folder). One JSON object per connection, three shapes:
+- **Unix socket** `~/Library/Application Support/lazyNotch/lazynotch.sock` (0600, user-only folder). One JSON object per connection, three shapes:
   1. Hook envelope (agent events).
-  2. `{"signal":{title, detail, url, level}}` puts a pill in the notch and plays the alert sound (`Services/SignalStore.swift`, documented in `../notchi-shots-island/README.md`). **Not gated by the Agent tools switch.** URL must be http/https.
+  2. `{"signal":{title, detail, url, level}}` puts a pill in the notch and plays the alert sound (`Services/SignalStore.swift`, documented in `../lazynotch-shots-island/README.md`). **Not gated by the Agent tools switch.** URL must be http/https.
   3. `{"mcp":{"tool":..., "arguments":{...}}}`: gated by `agentToolsEnabled` (default off), 10 calls/min per tool for notify and add_task, 5 s response timeout (`MCP/MCPRequestHandler.swift`).
-- **MCP bridge:** `notchfly --mcp` is a JSON-RPC stdio server (protocol 2024-11-05, 2025-03-26, 2025-06-18) forwarding to the socket (`MCP/MCPBridge.swift`). Four tools only (`MCP/MCPTools.swift`): `notify`, `add_task` (Apple Reminders, NL dates), `today` (events and due tasks summary), `focus_status`. Install: Settings > Providers > Claude account shows `claude mcp add --scope user notchdeck -- <app>/Contents/MacOS/notchi --mcp` and the remove command (`MCP/MCPInstallCommand.swift`); only for Claude accounts, not available from a translocated app. Server name still `notchdeck`.
+- **MCP bridge:** `notchfly --mcp` is a JSON-RPC stdio server (protocol 2024-11-05, 2025-03-26, 2025-06-18) forwarding to the socket (`MCP/MCPBridge.swift`). Four tools only (`MCP/MCPTools.swift`): `notify`, `add_task` (Apple Reminders, NL dates), `today` (events and due tasks summary), `focus_status`. Install: Settings > Providers > Claude account shows `claude mcp add --scope user notchdeck -- <app>/Contents/MacOS/lazynotch --mcp` and the remove command (`MCP/MCPInstallCommand.swift`); only for Claude accounts, not available from a translocated app. Server name still `notchdeck`.
 - **App Intents / Shortcuts** (`Intents/NotchDeckIntents.swift`): Add task, Start focus (minutes), End focus, What's on today (returns string), Which agents need me (returns string). Siri phrases registered for each. Nothing for approvals, dispatch, music, or session control.
 - **URL schemes:** none. No `CFBundleURLTypes`, no `onOpenURL`, no `application(_:open:)` handler in the source. (Reopening the app from Finder or Spotlight expands the panel.)
 - **Global shortcuts** (Carbon hot keys, `Services/GlobalShortcutService.swift`): toggle panel, Rewrite (opens Ask with clipboard loaded), next agent waiting. **All unset until the user records one** (`Core/AppSettings.swift`). Optional double-tap of Control or Option (needs Accessibility, `Services/ModifierDoubleTap.swift`). In-panel keys: Esc, Cmd-W, Cmd-[, Cmd-, , Cmd-J, Cmd-R, Cmd-Return, Cmd-Delete, Shift-Cmd-Return, Control-1..5, Up/Down session switch, 1..9 option answers, Cmd-1..9, Cmd-Shift-C, Space on island.
@@ -174,7 +174,7 @@ Described in 1.5. Backend: Herdr (`tab create`, `agent start --kind claude`, `ag
 
 | Source | Used for | Permission or switch |
 |---|---|---|
-| `~/.claude*/settings.json`, `projects/**/*.jsonl`, `sessions/<pid>.json` | hooks install, transcripts, cost scan, account discovery | file access (not sandboxed; `com.apple.security.app-sandbox=false` in `notchi.entitlements`) |
+| `~/.claude*/settings.json`, `projects/**/*.jsonl`, `sessions/<pid>.json` | hooks install, transcripts, cost scan, account discovery | file access (not sandboxed; `com.apple.security.app-sandbox=false` in `lazynotch.entitlements`) |
 | `~/.codex/hooks.json`, `config.toml`, `auth.json`, sessions, thread SQLite (via `sqlite3`) | hooks, usage login, cost, thread metadata | file access |
 | `~/.config/devin/*`, `~/Library/Application Support/Devin/.../state.vscdb` | Devin hooks, quota | file access |
 | `~/.gemini/antigravity-cli/settings.json` (statusLine key only, with backup), `~/.notchdeck/` | Antigravity relay | opt-in connect; needs python3 |
@@ -190,14 +190,14 @@ Described in 1.5. Backend: Herdr (`tab create`, `agent start --kind claude`, `ag
 | Login item | `SMAppService` | user toggle |
 | Screen capture / mic / camera / location | not used | none |
 
-Writes: `Application Support/Notchi/` (socket, sounds, approvals.jsonl, sessions.json, planner-notes.md), `NotchDeck/CostLedger/`, `~/Library/Caches/CostUsage/`, UserDefaults `com.ruban.notchi`, agent hook configs, hook scripts. Uninstaller removes all of it and states that it shares a bundle id and folder with upstream Notchi.
+Writes: `Application Support/lazyNotch/` (socket, sounds, approvals.jsonl, sessions.json, planner-notes.md), `NotchDeck/CostLedger/`, `~/Library/Caches/CostUsage/`, UserDefaults `com.lazynotch.app`, agent hook configs, hook scripts. Uninstaller removes all of it and states that it shares a bundle id and folder with upstream lazyNotch.
 
 ---
 
 ## 6. Notable gaps and half-built features
 
 1. **No default global shortcuts.** PRODUCT.md says Rewrite is "Opt-Cmd-R"; the code registers nothing until the user records one (`Core/AppSettings.swift`, `Services/GlobalShortcutService.swift`). I found no "Opt-Cmd-R" string in the source.
-2. **README.md is stale.** It still lists only Claude Code and Codex, with a "Credits"/Notchi framing; omits Devin, Antigravity, Herdr, tmux, Day, Music, Screens, Rewrite, Dispatch, MCP, mascots, themes. Its Sparkle-era `../notchi-shots-island/docs/appcast.xml` (title "Notchi", `updates.notchi.app`) is still in the repo although Sparkle code is gone.
+2. **README.md is stale.** It still lists only Claude Code and Codex, with a "Credits"/lazyNotch framing; omits Devin, Antigravity, Herdr, tmux, Day, Music, Screens, Rewrite, Dispatch, MCP, mascots, themes. Its Sparkle-era `../lazynotch-shots-island/docs/appcast.xml` (title "lazyNotch", the original update domain) is still in the repo although Sparkle code is gone.
 3. **`site/` still exists** at repo root even though the 2026-12-12 decision (memory) was to remove it; PRODUCT.md calls it a base only.
 4. **Rewrite and Screens are off by default**, so out of the box the visible tabs are Fleet, Day, Music, and Dispatch only when Herdr or tmux exists (`Core/AppSettings.swift` `registerDefaults`; commit `9ed71e2`). PRODUCT.md's capabilities list reads as if all are present.
 5. **Dispatch starts Claude only**, not Codex, Devin or any other agent (`Services/HerdrService.swift` hard-codes `--kind claude`; tmux path likewise). It needs Herdr or tmux; no plain-terminal launch.
@@ -206,7 +206,7 @@ Writes: `Application Support/Notchi/` (socket, sounds, approvals.jsonl, sessions
 8. **Antigravity has no hooks**: it appears only in usage/cost and as a mascot slot (maps to the gopher). Live agy sessions show only if discovered as a process (`agy` is not in `knownAgentNames`, `gemini` is) or via Herdr.
 9. **MCP surface is thin** (4 tools, writes limited to notify and add_task) and is Claude-only to install. Naming is stale: the server is registered as `notchdeck`; migration or rename not done. `MCPRequestHandler` says Agent tools are in "Privacy settings" while the socket's `signal` path bypasses that switch.
 10. **No URL scheme, no CLI, no outbound webhooks, no fleet-state API.** Shortcuts expose only five intents. Nothing exposes approvals, dispatch or session control to other tools.
-11. **Leftover names:** `NOTCHDECK_*` env vars, `notchdeck/` branch prefix, `NotchDeckShortcuts`, `.notchdeck` folder, `notchDeck*` notifications, `com.ruban.notchi` bundle id (intentional per PRODUCT.md), "Notchi" Application Support folder shared with upstream.
+11. **Leftover names:** `NOTCHDECK_*` env vars, `notchdeck/` branch prefix, `NotchDeckShortcuts`, `.notchdeck` folder, `notchDeck*` notifications, `com.lazynotch.app` bundle id (intentional per PRODUCT.md), "lazyNotch" Application Support folder shared with upstream.
 12. **Opt-in or off by default features:** edge glow, Live ears, expand on hover, hide in fullscreen, double-tap open, wait reminder, menu-bar item, keep-awake, hookless activity reading, agent tools (MCP), live Claude and Codex quota (fresh installs), mascots (I did not verify the default). Hover-open and fullscreen settings keep the notch quiet by design.
 13. **Unverified or assumed in code:** the Antigravity statusline command being run directly vs. through a shell is noted "unverified" (`Antigravity/AntigravityStatusline.swift`); Codex hook trust state can be `.unverified` (`Services/CodexHookStatusService.swift`); Claude "headers fallback" sends a real inference request to read rate-limit headers.
 14. **Known `ponytail:` ceilings:** all Claude accounts' dots breathe together (`PanelSettingsView.swift:366`); local-service probes run serially, up to 2 s each (`LocalServiceMonitor.swift:79`); cost log scanning assumes logs only grow (`Models/AgentHours.swift:661`); two Antigravity price tiers only (`AntigravityUsageStore.swift:100`); roster claim dedupes identical (provider, folder) pairs (`AgentRoster.swift:61`).
@@ -218,7 +218,7 @@ Writes: `Application Support/Notchi/` (socket, sounds, approvals.jsonl, sessions
 
 ## 7. One-page summary
 
-State key: shipped, partial, flag-off (off by default or opt-in). Paths relative to `notchi/notchi/`.
+State key: shipped, partial, flag-off (off by default or opt-in). Paths relative to `lazynotch/lazynotch/`.
 
 | Feature | Files | State |
 |---|---|---|
@@ -230,7 +230,7 @@ State key: shipped, partial, flag-off (off by default or opt-in). Paths relative
 | Fleet flock strip and session feed | `Views/Fleet/*`, `GlowPetView.swift` | shipped |
 | Permission and question cards, approve-all-safe | `UI/QuestionPromptView.swift`, `Services/PermissionPolicy.swift`, `SessionStore+Approvals.swift` | shipped (Claude only) |
 | Approval history | `Views/ApprovalsSettingsView.swift` | shipped |
-| Claude hooks, multi-account | `Services/HookInstaller.swift`, `Resources/notchi-hook.sh` | shipped |
+| Claude hooks, multi-account | `Services/HookInstaller.swift`, `Resources/lazynotch-hook.sh` | shipped |
 | Codex hooks and thread metadata | `Services/CodexHookInstaller.swift`, `CodexThreadSQLite.swift` | shipped, partial (3 events, no approvals) |
 | Devin hooks and usage | `Services/DevinHookInstaller.swift`, `DevinUsageReader.swift` | partial (no transcript) |
 | Antigravity usage via statusline relay | `Services/Antigravity/*` | partial (usage only, opt-in) |

@@ -3,7 +3,7 @@
 Implementer: a Claude Sonnet agent in its own worktree. Read `docs/plans/round4/00-rules.md`, `theme-decisions.md`, and look at `design/themes/index.html`, the approved concept board, especially its "Settings › Appearance › Theme" panel.
 
 ## What exists (after W3)
-- `notchi/notchi/Theme/`:
+- `lazynotch/lazynotch/Theme/`:
   - `ThemePack` with `.night`, `.daylight`, `.minimalMono`, `.neoMirai`, each with a `displayName`;
   - `ThemeOverrides`;
   - `ThemeStore.shared`, an observable that persists `packId` and `overrides`.
@@ -23,7 +23,7 @@ Implementer: a Claude Sonnet agent in its own worktree. Read `docs/plans/round4/
    - **Selection:** the selected card has a clear selection mark (alive-ink outline, 2pt) plus a checkmark and an accessibility trait. Tapping a card sets `ThemeStore.shared.packId` and **clears overrides** (with a one-line note: "Customizations reset").
    - **Customize row:** below the grid, a "Customize" row that pushes `.themeCustomize`. It's a placeholder screen for W5 that, for now, shows "Coming next" text, or omit the row until W5. Prefer to omit it.
    - **Neo Mirai credit:** under the grid, a line "Neo Mirai is inspired by the Impeccable Neo Mirai world."
-3. **About:** add the same credit line in Settings → About, next to "Based on Notchi (GPL-3.0)".
+3. **About:** add the same credit line in Settings → About, next to "Based on lazyNotch (GPL-3.0)".
 4. **Live switching:** changing a pack re-colours the whole panel immediately, with no restart and no `.id()` reset. Settings must stay open on the Themes screen while you tap packs.
 5. **Docs:**
    - **PRODUCT.md:** replace the "Night is the only look" / "accent only" lines with the two-layer theming commitment (four packs plus per-element Customize; amber reserved; theme contract).

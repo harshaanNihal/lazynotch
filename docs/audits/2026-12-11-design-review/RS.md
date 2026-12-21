@@ -110,7 +110,7 @@ These two pages are authored for this product, not generic. They use the serif s
 
 1. In the empty state the composer sits about 240pt below everything else (chat-at-the-bottom). Should an empty Rewrite page put the line right under the chips, and move it to the bottom only once a thread exists?
 2. Rewrite already reads the clipboard every second for history. Should opening the tab with text on the clipboard just load it, so "Paste clipboard" disappears and the chips are live on arrival?
-3. Screens is "so a screenshot can be handed to an agent", yet Grid hides the handoff behind hover. Should Grid name the most likely target ("→ notchi #1", the agent that needs you) on every tile?
+3. Screens is "so a screenshot can be handed to an agent", yet Grid hides the handoff behind hover. Should Grid name the most likely target ("→ lazynotch #1", the agent that needs you) on every tile?
 4. Is a 3-column grid of 117pt thumbnails legible enough to pick the right capture, or should Grid be 2 columns, as the stale `gridTile` comment says?
 
 ## Out of scope, noticed

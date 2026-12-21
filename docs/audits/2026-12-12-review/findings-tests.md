@@ -3,7 +3,7 @@
 Scale: ~155 test files, ~35k lines, ~1866 `func test`. CI exists: `.github/workflows/test.yml` (macos-15, Xcode 26.3, runs `./scripts/test.sh all` on PR/push to main, ignores md/docs/website; uploads xcresult) and `release.yml`. The CI posture is good. Gaps are below, ranked.
 
 1. [risk] Tests mutate the real `UserDefaults.standard` domain.
-   - `notchi/Tests/DispatchTests.swift:20-23` writes `ClaudeAccountStore.excludedAccountsKey`, then restores it with `defaults.set(saved, ...)`. If a test crashes before the `defer`, the developer's real exclusion list is left corrupted. Restoring a nil `saved` also writes an explicit nil.
+   - `lazynotch/Tests/DispatchTests.swift:20-23` writes `ClaudeAccountStore.excludedAccountsKey`, then restores it with `defaults.set(saved, ...)`. If a test crashes before the `defer`, the developer's real exclusion list is left corrupted. Restoring a nil `saved` also writes an explicit nil.
    - `GlobalShortcutServiceTests.swift:107-116` and `TerminalBackendsTests.swift:506` touch `AppSettings` keys in the real domain. At 506 the test removes the real key and asserts the default, so it fails on a machine whose setting is overridden by an MDM or `defaults write` value.
    - Consequence: running tests locally changes real app settings, and results depend on the developer's own prefs. Most other suites use `UserDefaults(suiteName:)` (27 files), so these call sites are the odd ones out. Inject a suite instead.
 
@@ -26,14 +26,14 @@ Scale: ~155 test files, ~35k lines, ~1866 `func test`. CI exists: `.github/workf
 
 4. [risk] The `focused` preset (`scripts/test.sh:36-46`) skips the riskiest, most-edited areas.
    - It covers only 9 suites: ClaudeUsageService, ClaudeCLIResolver, KeychainManager, NotchPanelManager, UsageBarView, DailyCostReport, CostHistoryStore, ClaudeModelPricing, HookScriptImportIsolation.
-   - It omits `SessionStoreTests` (2523 lines), `NotchiStateMachineTests`, `SocketServerTests`, `PermissionPolicyTests`, `MergeGuardTests`, `HookInstallerTests`, `ConversationParserTests`, `ClaudeAccountStoreTests`, `TerminalBackendsTests` and `ProcessDiscovery`. These are the approval/permission and hook-socket paths, which are security-sensitive.
+   - It omits `SessionStoreTests` (2523 lines), `LazyNotchStateMachineTests`, `SocketServerTests`, `PermissionPolicyTests`, `MergeGuardTests`, `HookInstallerTests`, `ConversationParserTests`, `ClaudeAccountStoreTests`, `TerminalBackendsTests` and `ProcessDiscovery`. These are the approval/permission and hook-socket paths, which are security-sensitive.
    - Consequence: the default local preset (`focused` is the default) gives false confidence. It is weighted toward usage and cost UI. CI runs `all`, so the gap is local-only.
    - Mitigation: add the approval, socket and session suites to `focused`, or add a `core` preset.
 
 5. [improvement] Over-coupled units, shown by test file size.
    - `SessionStoreTests.swift` is 2523 lines with ~86 `func test` in one class, plus `SessionStore+Approvals.swift` (359 lines) which has no test file of its own.
    - `ClaudeUsageServiceTests` is split into 4 files (+TokenRecovery 1212, +Polling 1011, +HeadersFallback 776, base) against a 1457-line `ClaudeUsageService.swift`, plus a separate `ClaudeUsageServicesTests.swift`.
-   - `NotchPanelManagerTests` (911), `NotchiStateMachineTests` (976), `HookScriptImportIsolationTests` (857).
+   - `NotchPanelManagerTests` (911), `LazyNotchStateMachineTests` (976), `HookScriptImportIsolationTests` (857).
    - Consequence: each source file is a god-object (`ClaudeUsageService` 1457, `NotchContentView` 1290, `SessionStore` 873, `NotchPanelManager` 767). Tests need heavy fixtures and sleeps (finding 2), and the files are hard to review. Splitting the sources is the real fix. Splitting only the tests, which is what has been done for ClaudeUsageService, hides the coupling.
 
 6. [risk] Tests depend on the host machine.
@@ -61,6 +61,6 @@ No outright tautologies (`XCTAssertTrue(true)`) were found by grep.
 ## What I did NOT read
 - I did not open most test bodies (about 150 of 155 files). Findings rely on greps, line counts and spot reads of `ClaudeCLIResolverTests`, `DispatchTests`, `TerminalBackendsTests` and `SessionStoreTests`' sleep sites.
 - The source-to-test mapping is by type-name grep. A file with no hits may be covered indirectly, and a hit does not mean good coverage.
-- I did not read `SessionStoreTests`, `NotchiStateMachineTests`, `SocketServerTests` or the `ClaudeUsageServiceTests+*` files in full, so I cannot say whether they have mocks that return what they assert.
+- I did not read `SessionStoreTests`, `LazyNotchStateMachineTests`, `SocketServerTests` or the `ClaudeUsageServiceTests+*` files in full, so I cannot say whether they have mocks that return what they assert.
 - I did not read `release.yml` closely, the Xcode project test target config, or `scripts/` beyond `test.sh` lines 1-120 (including the retry tail).
 - I did not run tests, build, or measure coverage. No `.xcresult` or coverage data was consulted.

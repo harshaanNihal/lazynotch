@@ -40,7 +40,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/test/DerivedData/SourcePackages
-          key: spm-${{ runner.os }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('notchi/notchi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          key: spm-${{ runner.os }}-${{ env.DEVELOPER_DIR }}-${{ hashFiles('lazynotch/lazynotch.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: |
             spm-${{ runner.os }}-
 

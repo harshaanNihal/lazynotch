@@ -1,6 +1,6 @@
 # Token use across the last three UX rounds, and model hierarchy in the swarm
 
-Written 2026-12-13. Data is read from the session transcripts in `~/.claude-personal/projects/-Users-you-workspace-notchi/` (every assistant call, de-duplicated by message and request id). Scripts: `docs/audits/token-scripts/` (`tok.py` per session, `sub.py` per subagent, `win.py` orchestrator time windows; run with `python3 -I`).
+Written 2026-12-13. Data is read from the session transcripts in `~/.claude-personal/projects/-Users-you-workspace-lazynotch/` (every assistant call, de-duplicated by message and request id). Scripts: `docs/audits/token-scripts/` (`tok.py` per session, `sub.py` per subagent, `win.py` orchestrator time windows; run with `python3 -I`).
 
 ## How to read the numbers
 

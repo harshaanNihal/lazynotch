@@ -5,7 +5,7 @@ not installed). Grok: dropout (CLI not installed). Single-model review — no cr
 (Original report files were lost when /private/tmp was cleared by a macOS update; this is the lead's record of them.)
 
 ## Act on (before merge)
-1. Capture mode reads real Day notes: `PlannerNotes.shared` always uses ~/Library/Application Support/Notchi/planner-notes.md; the
+1. Capture mode reads real Day notes: `PlannerNotes.shared` always uses ~/Library/Application Support/lazyNotch/planner-notes.md; the
    `day-notes` shot would photograph it (Planner/PlannerNotes.swift:36-46,95-98). No notes file exists on this Mac, so nothing leaked.
    Fix: `PlannerNotes(fileURL:)` with a neutral sample file in capture mode.
 2. Uninstall from a capture build edits ~/.codex/hooks.json and the Devin config and deletes App Support:

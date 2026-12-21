@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This document covers how to report bug
 
 ### I found a bug
 
-Search [existing issues](https://github.com/harshaanNihal/notchfly/issues) first. If it hasn't been reported, open an issue with steps to reproduce, your macOS version, and any relevant logs.
+Search [existing issues](https://github.com/harshaanNihal/lazynotch/issues) first. If it hasn't been reported, open an issue with steps to reproduce, your macOS version, and any relevant logs.
 
 ### I have an idea for a feature
 
@@ -23,7 +23,7 @@ Pull requests without a corresponding issue may be closed or sit indefinitely.
 ## Local Development
 
 1. Clone the repo
-2. Open `notchi/notchi.xcodeproj` in Xcode
+2. Open `lazynotch/lazynotch.xcodeproj` in Xcode
 3. Build and run (`⌘R`)
 
 The app adds its Claude Code hooks after Setup completes, so start a Claude Code session to see it in action.
@@ -38,8 +38,8 @@ The app adds its Claude Code hooks after Setup completes, so start a Claude Code
 ## Hook Safety
 
 **Never manually edit `~/.claude/settings.json`.** Hook changes go through:
-- `notchi/notchi/Resources/notchi-hook.sh` (the hook script)
-- `notchi/notchi/Services/HookInstaller.swift` (hook registration)
+- `lazynotch/lazynotch/Resources/lazynotch-hook.sh` (the hook script)
+- `lazynotch/lazynotch/Services/HookInstaller.swift` (hook registration)
 
 Rebuild and relaunch the app to apply hook changes.
 

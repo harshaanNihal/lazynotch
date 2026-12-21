@@ -24,7 +24,6 @@ Use it in these cases:
 Do not use it in these cases:
 
 - You want a signed download or automatic updates.
-- You want to keep upstream Notchi installed. The two share a bundle ID.
 - Your Mac runs a macOS older than 15.
 - You need live activity from an agent other than Claude Code, Codex or Devin. Other agents show as present, or by pane state through Herdr.
 
@@ -41,12 +40,9 @@ You need:
 
 A notch is not required. On a screen without one, lazyNotch draws a notch-shaped band, or a pill if you choose **Pill** under **On screens without a notch** in Settings, then **Appearance**.
 
-> [!WARNING]
-> `--install` deletes `/Applications/Notchi.app`, `/Applications/NotchDeck.app` and `/Applications/Notchfly.app`. lazyNotch uses the same bundle ID (`com.ruban.notchi`) and the same Application Support folder as upstream Notchi, so you cannot keep the two side by side.
-
 ```sh
-git clone https://github.com/harshaanNihal/notchfly.git
-cd notchfly
+git clone https://github.com/harshaanNihal/lazynotch.git
+cd lazynotch
 scripts/build-local.sh --install   # build a Release app into build/, log to build.log,
                                    # replace /Applications/lazyNotch.app, then launch it
 ```
@@ -59,7 +55,7 @@ The script signs with a self-signed certificate named "Notchfly Local Dev" when 
 
 1. Setup opens on a new install. It lists Claude Code, Codex and Devin when it finds their config folders. Choose the agents to watch and the extensions to switch on. **Show changes** previews the edit to an agent's config. A Claude profile marked **Never touch** gets no hooks.
 2. Click **Connect**. lazyNotch adds its hooks when you click, and not before. If Setup finds no agent, the button reads **Continue**, and you can connect later in Settings, then **Providers**.
-3. If you connected Codex, run `/hooks` in Codex and approve `notchi-codex-hook.sh` under **SessionStart**, **UserPromptSubmit** and **Stop**. Codex ignores them until you do.
+3. If you connected Codex, run `/hooks` in Codex and approve `lazynotch-codex-hook.sh` under **SessionStart**, **UserPromptSubmit** and **Stop**. Codex ignores them until you do.
 4. Under **Check the connection**, click **Send a test**. When the event reaches the app, the step shows a line that starts with "Event received". The test runs one hook, Claude Code's or Devin's. Codex cannot be tested this way, and its creature wakes on its first real event.
 5. Start an agent session and send a prompt. A creature for that session appears in the notch.
 
@@ -100,15 +96,15 @@ Extensions and extra themes are add-ons that ship inside the app ([Extensions ov
 
 Extensions are compiled into the app: macOS's hardened runtime does not load code plugins, so a new one is a code change and a rebuild, in this repo.
 
-A **feature extension** lives in its own folder, `notchi/notchi/Extensions/<Name>/`. To add one:
+A **feature extension** lives in its own folder, `lazynotch/lazynotch/Extensions/<Name>/`. To add one:
 
-1. Add a case to `ExtensionID` in [`Extensions/Host/ExtensionID.swift`](notchi/notchi/Extensions/Host/ExtensionID.swift) with its on/off key (`extension.<id>`).
-2. Add a `FeatureExtension` to `Extensions.all` in [`Extensions/Host/Extensions.swift`](notchi/notchi/Extensions/Host/Extensions.swift): name, one-line summary, SF Symbol, and optionally its panel tab (`page`), its settings screen, an availability check with a `requirement` line, and `activate` and `deactivate`. The list order is the order on the Extensions screen.
+1. Add a case to `ExtensionID` in [`Extensions/Host/ExtensionID.swift`](lazynotch/lazynotch/Extensions/Host/ExtensionID.swift) with its on/off key (`extension.<id>`).
+2. Add a `FeatureExtension` to `Extensions.all` in [`Extensions/Host/Extensions.swift`](lazynotch/lazynotch/Extensions/Host/Extensions.swift): name, one-line summary, SF Symbol, and optionally its panel tab (`page`), its settings screen, an availability check with a `requirement` line, and `activate` and `deactivate`. The list order is the order on the Extensions screen.
 3. Keep it free when off. Create its services lazily, start them in `activate`, and stop them in `deactivate`, touching only what was already created.
-4. If it has settings, add its view to [`ExtensionSettingsView`](notchi/notchi/Extensions/Host/ExtensionSettingsView.swift).
-5. Translate its name and summary in `Localizable.xcstrings`, then run `scripts/test.sh all`. `ExtensionBoundaryTests` checks that core code does not reach into extension folders beyond the allowlist in `notchi/Tests/ExtensionBoundaryAllowlist.txt`.
+4. If it has settings, add its view to [`ExtensionSettingsView`](lazynotch/lazynotch/Extensions/Host/ExtensionSettingsView.swift).
+5. Translate its name and summary in `Localizable.xcstrings`, then run `scripts/test.sh all`. `ExtensionBoundaryTests` checks that core code does not reach into extension folders beyond the allowlist in `lazynotch/Tests/ExtensionBoundaryAllowlist.txt`.
 
-A **theme** starts with `scripts/new-theme.sh <id> "<Display Name>" <dark|light>`, which writes the pack into `notchi/notchi/Extensions/Themes/` and registers it. Then add a `ThemeExtension` for it to `ThemeExtension.all` in [`Extensions/Host/ThemeExtension.swift`](notchi/notchi/Extensions/Host/ThemeExtension.swift), with both halves of a twin pair in one entry. [notchi/notchi/Theme/Packs/README.md](notchi/notchi/Theme/Packs/README.md) has the full checklist, and [DESIGN.md](DESIGN.md) holds the theme rules.
+A **theme** starts with `scripts/new-theme.sh <id> "<Display Name>" <dark|light>`, which writes the pack into `lazynotch/lazynotch/Extensions/Themes/` and registers it. Then add a `ThemeExtension` for it to `ThemeExtension.all` in [`Extensions/Host/ThemeExtension.swift`](lazynotch/lazynotch/Extensions/Host/ThemeExtension.swift), with both halves of a twin pair in one entry. [lazynotch/lazynotch/Theme/Packs/README.md](lazynotch/lazynotch/Theme/Packs/README.md) has the full checklist, and [DESIGN.md](DESIGN.md) holds the theme rules.
 
 ## Which agents it sees
 
@@ -133,10 +129,10 @@ An agent runs its hook on each event. The hook script passes the event to a Unix
 ```mermaid
 flowchart TD
   agent["Claude Code, Codex, Devin"] --> hook["Hook script, /usr/bin/python3"]
-  hook --> sock["Socket: Application Support/Notchi/notchi.sock"]
+  hook --> sock["Socket: Application Support/lazyNotch/lazynotch.sock"]
   sock --> server["SocketServer"]
   server --> norm["ProviderIntegration.normalize"]
-  norm --> machine["NotchiStateMachine"]
+  norm --> machine["LazyNotchStateMachine"]
   machine --> store["SessionStore"]
   store --> roster["AgentRoster"]
   herdr["herdr agent list"] --> roster
@@ -154,7 +150,7 @@ lazyNotch accepts signals only while **Agent tools** is on, under Settings, then
 
 ```sh
 printf '{"signal":{"title":"Build finished","url":"http://localhost:3000"}}' \
-  | nc -U "$HOME/Library/Application Support/Notchi/notchi.sock"
+  | nc -U "$HOME/Library/Application Support/lazyNotch/lazynotch.sock"
 ```
 
 - `title` is required, and lazyNotch cuts it at 80 characters.
@@ -189,7 +185,7 @@ The same setting lets Claude Code call lazyNotch's tools: `notify`, `add_task`, 
 
 A new install with no setting changed only asks `gh` about the branch of any session in a Git repository. Turning on **Spend** adds `models.dev`, and turning on **Music** can download Spotify artwork while Spotify plays.
 
-Settings, then **What lazyNotch touches**, lists what lazyNotch reads and the hosts it contacts. Beside each host it shows the time of the last contact since launch. It also has **Uninstall lazyNotch…**. That button removes the lazyNotch hooks, its Keychain entries, its Application Support folders, caches and preferences. Because lazyNotch shares its bundle ID with upstream Notchi, it removes upstream Notchi's settings too.
+Settings, then **What lazyNotch touches**, lists what lazyNotch reads and the hosts it contacts. Beside each host it shows the time of the last contact since launch. It also has **Uninstall lazyNotch…**. That button removes the lazyNotch hooks, its Keychain entries, its Application Support folders, caches and preferences.
 
 ## Development
 
@@ -199,9 +195,9 @@ scripts/test.sh          # run the focused suites, the default preset
 scripts/test.sh all      # run every suite
 ```
 
-The full guide is in [site/docs](site/docs/index.html): how lazyNotch is put together, [build an extension](site/docs/develop/extension.html) and [build a theme](site/docs/develop/theme.html). [CONTRIBUTING.md](CONTRIBUTING.md) covers code style and pull requests. Report bugs and ideas in [the issue tracker](https://github.com/harshaanNihal/notchfly/issues).
+The full guide is in [site/docs](site/docs/index.html): how lazyNotch is put together, [build an extension](site/docs/develop/extension.html) and [build a theme](site/docs/develop/theme.html). [CONTRIBUTING.md](CONTRIBUTING.md) covers code style and pull requests. Report bugs and ideas in [the issue tracker](https://github.com/harshaanNihal/lazynotch/issues).
 
-lazyNotch was called Notchfly, and NotchDeck before that, and began as a fork of Notchi, so older names remain in a few places. The socket folder and the bundle ID `com.ruban.notchi` say Notchi, the MCP server is named `notchdeck`, the repository and the signing certificate say Notchfly, and the source lives in `notchi/`.
+The app had other names during development, so older ones remain in a few places: the MCP server is named `notchdeck`, the cost ledgers sit in a `NotchDeck` folder, and the signing certificate says Notchfly.
 
 ## Credits
 
@@ -212,7 +208,7 @@ lazyNotch was called Notchfly, and NotchDeck before that, and began as a fork of
 - Ferris the Rustacean by Karen Rustad Tölva, CC0.
 - Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0.
 - Neo Mirai theme inspired by the Impeccable Neo Mirai world.
-- Every mascot asset with its source and licence: [notchi/notchi/Extensions/Mascots/CREDITS.md](notchi/notchi/Extensions/Mascots/CREDITS.md).
+- Every mascot asset with its source and licence: [lazynotch/lazynotch/Extensions/Mascots/CREDITS.md](lazynotch/lazynotch/Extensions/Mascots/CREDITS.md).
 - Music uses the BSD 3-Clause mediaremote-adapter. See [THIRD_PARTY.md](THIRD_PARTY.md).
 - Icon licences: [docs/third-party-licenses.md](docs/third-party-licenses.md). The bundled Azeret Mono and Chakra Petch fonts are under the SIL Open Font License.
 

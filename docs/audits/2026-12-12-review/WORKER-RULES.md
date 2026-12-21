@@ -1,12 +1,12 @@
 # Rules for every fix worker (Waves 1-3) (Notchfly repo)
 
-Repo: /Users/you/workspace/notchi (macOS Swift/SwiftUI app; Xcode project notchi/notchi.xcodeproj, scheme `notchi`, sources notchi/notchi/, tests notchi/Tests/). Base branch: `planner`.
+Repo: /Users/you/workspace/lazynotch (macOS Swift/SwiftUI app; Xcode project lazynotch/lazynotch.xcodeproj, scheme `lazynotch`, sources lazynotch/lazynotch/, tests lazynotch/Tests/). Base branch: `planner`.
 
 ## Setup
 - Create your own worktree and branch, then work ONLY in it:
-  `git -C /Users/you/workspace/notchi worktree add .claude/worktrees/<name> -b review/<name> planner`
+  `git -C /Users/you/workspace/lazynotch worktree add .claude/worktrees/<name> -b review/<name> planner`
 - Never touch other worktrees or branches. `review/ear-fps` belongs to separate work.
-- Never edit the main checkout at /Users/you/workspace/notchi itself.
+- Never edit the main checkout at /Users/you/workspace/lazynotch itself.
 
 ## How to fix
 - Read your unit's findings file (path given in your brief) for context, then read the real code. If a finding turns out to be wrong, say so and skip it.
@@ -17,7 +17,7 @@ Repo: /Users/you/workspace/notchi (macOS Swift/SwiftUI app; Xcode project notchi
 
 ## Running tests (from your worktree)
 - Focused while iterating:
-  `xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi -destination platform=macOS -derivedDataPath build/test/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -only-testing:Tests/<SuiteName>`
+  `xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch -destination platform=macOS -derivedDataPath build/test/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -only-testing:Tests/<SuiteName>`
 - Before you finish, run the full suite once: `CI=1 ./scripts/test.sh all`. It must pass. Report the totals.
 - Builds are slow, so batch your changes before rebuilding.
 

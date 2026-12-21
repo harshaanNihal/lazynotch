@@ -15,13 +15,13 @@ General notch apps (NotchNook, Alcove, Boring Notch) compete on media and file s
 ### 1. Relay: approvals across machines and on your phone (ambitious bet)
 - **What it is:** Pair the Mac with a phone and with remote hosts (SSH boxes, dev containers, a second Mac). Agents running anywhere appear as creatures in one notch, and blocked prompts follow you to the phone when the Mac is idle. Traffic is end-to-end encrypted through a relay that is free to self-host and paid when hosted.
 - **Evidence:** A cluster of single-purpose tools exists for exactly this (https://github.com/yuuichieguchi/claude-remote-approver, https://guides.happier.dev/how-to-approve-claude-permissions-from-your-phone). Vibe Island already sells SSH remote. Anthropic's Remote Control only covers Claude.
-- **Fit:** `SocketServer` already sits behind the `AgentHookEventSource` protocol, so add a `RelayEventSource` that feeds the same `AgentHookEnvelope`. Remote hosts run the existing `Resources/notchi-hook.sh` against an SSH-forwarded socket. Use `Network.framework` and `CryptoKit` for pairing; the phone app and relay are separate programs, so GPL does not block charging for them.
+- **Fit:** `SocketServer` already sits behind the `AgentHookEventSource` protocol, so add a `RelayEventSource` that feeds the same `AgentHookEnvelope`. Remote hosts run the existing `Resources/lazynotch-hook.sh` against an SSH-forwarded socket. Use `Network.framework` and `CryptoKit` for pairing; the phone app and relay are separate programs, so GPL does not block charging for them.
 - **Effort:** L. **Risk:** a remote "approve" is a remote code execution button, so one security bug ends trust in the product.
 
 ### 2. Approval policy with an audit trail
 - **What it is:** Local rules answer low-risk requests automatically (read-only tools, allow-listed commands per repo) and queue the rest as one batch card. Every automatic and manual decision goes into a searchable log. A repo can ship a shared policy file.
 - **Evidence:** Permission fatigue is widely written about; one hook author reports about 60% fewer prompts (https://dev.to/codecoincognition/til-one-claude-code-hook-that-auto-approves-safe-commands-and-kills-the-yes-fatigue-5cn8, https://spin.atomicobject.com/permission-fatigue-claude-code/). Claude's auto mode solves this for Claude only (https://www.anthropic.com/engineering/claude-code-auto-mode).
-- **Fit:** The socket handler already returns a reply (`AgentHookEnvelopeHandler` returns `Data?`), and `HookEvent` carries `tool`, `toolInput`, `permissionMode` and `permissionSuggestions`. Add a `PolicyEngine` consulted in `NotchiStateMachine` before a request surfaces.
+- **Fit:** The socket handler already returns a reply (`AgentHookEnvelopeHandler` returns `Data?`), and `HookEvent` carries `tool`, `toolInput`, `permissionMode` and `permissionSuggestions`. Add a `PolicyEngine` consulted in `LazyNotchStateMachine` before a request surfaces.
 - **Effort:** M. **Risk:** one wrong auto-allow of a destructive command; default to deny-on-doubt and no shell wildcards.
 
 ### 3. Hook health check and compatibility feed (quick win)

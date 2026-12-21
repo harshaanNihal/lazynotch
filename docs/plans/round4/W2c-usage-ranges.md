@@ -4,22 +4,22 @@ Worktree `.claude/worktrees/gem-w2c`, branch `gem/w2c`. Read `docs/plans/round4/
 
 ## Problem
 The usage dashboard only shows a fixed rolling 30 days:
-- `CostHistoryStore(windowDays: 30)` in `notchi/notchi/Services/Cost/CostHistoryStore.swift`;
+- `CostHistoryStore(windowDays: 30)` in `lazynotch/lazynotch/Services/Cost/CostHistoryStore.swift`;
 - the scanners `ClaudeCostScanner` and `CodexCostScanner` use `windowDays`;
-- `DailyCostReport.make(provider:buckets:windowStart:today:calendar:)` is in `notchi/notchi/Models/CostUsageModels.swift`.
+- `DailyCostReport.make(provider:buckets:windowStart:today:calendar:)` is in `lazynotch/lazynotch/Models/CostUsageModels.swift`.
 
 Users want yearly and all-time totals and to step through months. Agent CLIs delete old transcripts (Claude Code cleans up after a configurable number of days), so "all time" also needs NotchDeck to keep the daily totals it has already seen.
 
 ## Owned files
-- `notchi/notchi/Services/Cost/CostHistoryStore.swift`
-- `notchi/notchi/Services/Cost/` scanners, only if the window parameter needs widening
-- `notchi/notchi/Models/CostUsageModels.swift`
-- new `notchi/notchi/Services/Cost/CostLedger.swift`
-- `notchi/notchi/Views/Cost/CostDashboardView.swift`
-- `notchi/notchi/Views/UsageDetailView.swift`
-- `notchi/notchi/Core/AppSettings.swift`, for one key
-- `notchi/notchi/Localizable.xcstrings`, for new strings with 5-locale translations (rule 7)
-- new tests `notchi/Tests/CostRangeTests.swift` and `notchi/Tests/CostLedgerTests.swift`
+- `lazynotch/lazynotch/Services/Cost/CostHistoryStore.swift`
+- `lazynotch/lazynotch/Services/Cost/` scanners, only if the window parameter needs widening
+- `lazynotch/lazynotch/Models/CostUsageModels.swift`
+- new `lazynotch/lazynotch/Services/Cost/CostLedger.swift`
+- `lazynotch/lazynotch/Views/Cost/CostDashboardView.swift`
+- `lazynotch/lazynotch/Views/UsageDetailView.swift`
+- `lazynotch/lazynotch/Core/AppSettings.swift`, for one key
+- `lazynotch/lazynotch/Localizable.xcstrings`, for new strings with 5-locale translations (rule 7)
+- new tests `lazynotch/Tests/CostRangeTests.swift` and `lazynotch/Tests/CostLedgerTests.swift`
 
 ## 1. Ledger (keep history after transcripts are deleted)
 - **`CostLedger`:** a Codable `DayModelBuckets` per provider, stored beside the existing cost cache (same cache directory helper `cacheURL` in `CostHistoryStore`, file `<provider>-ledger.json`; Claude accounts use their own cache-file stem).

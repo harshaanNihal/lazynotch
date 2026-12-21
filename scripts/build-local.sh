@@ -8,7 +8,7 @@
 #   scripts/build-local.sh --install  also replace /Applications/lazyNotch.app (removing the app under its older names) and relaunch
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-app="$root/build/Build/Products/Release/notchi.app"
+app="$root/build/Build/Products/Release/lazynotch.app"
 identity=-
 # The build number is the commit count, so every new build installs with a higher number and nothing is committed to bump it.
 build_number="$(git -C "$root" rev-list --count HEAD)"
@@ -17,7 +17,7 @@ for name in "Notchfly Local Dev" "NotchDeck Local Dev"; do
   if security find-certificate -c "$name" >/dev/null 2>&1; then identity="$name"; break; fi
 done
 
-xcodebuild -project "$root/notchi/notchi.xcodeproj" -scheme notchi -configuration Release \
+xcodebuild -project "$root/lazynotch/lazynotch.xcodeproj" -scheme lazynotch -configuration Release \
   -derivedDataPath "$root/build" \
   CODE_SIGN_IDENTITY="$identity" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO \
   CURRENT_PROJECT_VERSION="$build_number" \
@@ -26,12 +26,11 @@ codesign --verify --deep --strict "$app"
 echo "built $app (signed: $identity)"
 
 [ "${1:-}" = --install ] || exit 0
-osascript -e 'tell application id "com.ruban.notchi" to quit' 2>/dev/null || true
-while pgrep -f "/Applications/(Notchi|NotchDeck|Notchfly|lazyNotch).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
-# Replace any previous install, then drop the old names (Notchi.app, NotchDeck.app, then Notchfly.app, before lazyNotch).
+osascript -e 'tell application id "com.lazynotch.app" to quit' 2>/dev/null || true
+while pgrep -f "/Applications/lazyNotch.app/Contents/MacOS" >/dev/null; do sleep 0.5; done
+# Replace any previous install.
 rm -rf /Applications/lazyNotch.app
 ditto "$app" /Applications/lazyNotch.app
-rm -rf /Applications/Notchi.app /Applications/NotchDeck.app /Applications/Notchfly.app
 # lazyNotch hooks the Claude profile named by CLAUDE_CONFIG_DIR; pass it on only when the caller set one.
 if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
   open --env CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR" -a /Applications/lazyNotch.app

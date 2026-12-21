@@ -1,6 +1,6 @@
 # Product-completeness gaps: Notchfly 0.17.2 (planner @ 3e5c858)
 
-Read-only audit. Paths are relative to `notchi/notchi/`. Ranked by how likely a general user hits each gap and how bad it is. Known items from the brief are left out.
+Read-only audit. Paths are relative to `lazynotch/lazynotch/`. Ranked by how likely a general user hits each gap and how bad it is. Known items from the brief are left out.
 
 **Labels**
 - **safe**: new copy in an existing slot, or a fix that changes nothing visible.

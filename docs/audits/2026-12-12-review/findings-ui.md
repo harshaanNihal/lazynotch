@@ -1,6 +1,6 @@
 # UI slice review (NotchContentView, Views, UI, Theme, Mascots)
 
-Paths are relative to `notchi/notchi/`. Read-only review. Nothing was run, so costs below are from code reading, not profiling. I skipped everything in docs/audits/2026-12-11-design-review/.
+Paths are relative to `lazynotch/lazynotch/`. Read-only review. Nothing was run, so costs below are from code reading, not profiling. I skipped everything in docs/audits/2026-12-11-design-review/.
 
 ## 1. Every session event re-runs the whole 1290-line NotchContentView body, and the body repeats the same session work ~15x (risk)
 - `NotchContentView.swift:183, 475, 1038, 1256`; `Services/SessionStore.swift:31`; `NotchContentView.swift:126-139`
