@@ -148,7 +148,8 @@ struct PanelSettingsView: View {
     /// The index group a page lives under; sub-pages repeat it above their headline.
     private static func groupName(_ screen: SettingsScreen) -> LocalizedStringKey? {
         switch screen {
-        case .general, .extensions, .extension, .appearance, .alerts: "App"
+        case .general, .extensions, .appearance, .alerts: "App"
+        case .extension: "Extensions"
         case .providers: "Connections"
         case .themes: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
@@ -171,7 +172,7 @@ struct PanelSettingsView: View {
         case .alerts:
             SettingsAlertsView()
         case .themes:
-            ThemesSettingsView()
+            ThemesSettingsView(path: $path)
         case .localServices:
             LocalServicesSettingsView()
         case .extension(let id):

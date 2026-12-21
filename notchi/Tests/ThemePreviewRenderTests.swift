@@ -56,7 +56,7 @@ final class ThemePreviewRenderTests: XCTestCase {
         for pack in [ThemePack.night, .phosphor, .constellation, .sticker] {
             ThemeStore.shared.apply(ThemeSelection(packId: pack.id, overrides: ThemeOverrides()))
             try render(
-                ThemeCustomizeSection(pending: .constant(nil)).frame(width: 340).padding(8).background(Color.black),
+                ThemeCustomizeSection(path: .constant([]), pending: .constant(nil)).frame(width: 340).padding(8).background(Color.black),
                 to: out.appendingPathComponent(pack.id + "-customize.png")
             )
         }

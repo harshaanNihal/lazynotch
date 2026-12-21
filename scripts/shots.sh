@@ -119,7 +119,8 @@ route_name() {
     day-*) echo planner ;;
     rewrite|dispatch) echo ask ;;
     settings-services) echo settings-localServices ;;
-    settings-themes) echo settings-appearance-themes ;;
+    settings-themes|settings-themes-core) echo settings-appearance-themes ;;
+    settings-ext-day) echo settings-extensions-ext-day ;;
     fleet-core) echo fleet ;;
     *) echo "$1" ;;   # fleet usage session media clips settings settings-general settings-appearance settings-alerts settings-approvals settings-privacy
   esac
@@ -247,6 +248,7 @@ panel_shot() {
     clips) exts+=,screens ;;
     settings-services) exts+=,localServices ;;
     fleet-core) exts=none ;;   # a new install: Fleet with nothing turned on
+    settings-themes-core) exts=day,music,dispatch,spend,mascots ;;   # only Night and Daylight in the gallery
   esac
   extra+=(NOTCHDECK_EXTENSIONS=$exts)
   if AGENTS=1 open_route "$route" "${TA[@]}" NOTCHDECK_OPEN=${route/fleet-core/fleet} "${extra[@]}"; then
@@ -269,9 +271,11 @@ collapsed_shots night night "" empty:0 idle:1 idle:3 idle:5 working:1 working:3 
   question:1 question:3 question:5 leak:1
 # The "done" readout is a live ear (off by default); only these shots turn live ears on, so the others stay as shipped.
 CS_ENV=NOTCHDECK_LIVE_EARS=1 collapsed_shots night night "" done:1 done:3 done:5
+for r in fleet-core settings-extensions; do panel_shot daylight-core daylight "" "$r"; done
 failed_shots night night "" 1   # the forced readout draws one creature whatever the count
 for r in fleet usage session day-today day-focus day-notes rewrite dispatch media clips \
-  fleet-core settings settings-general settings-extensions settings-appearance settings-alerts settings-themes \
+  fleet-core settings settings-general settings-extensions settings-ext-day settings-appearance settings-alerts \
+  settings-themes settings-themes-core \
   settings-services settings-approvals settings-privacy; do
   panel_shot night night "" "$r"
 done

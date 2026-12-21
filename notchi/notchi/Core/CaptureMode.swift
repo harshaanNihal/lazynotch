@@ -48,7 +48,11 @@ extension PanelRoute {
         case .hookless: "hookless"
         case .aux(let page): "\(page)"
         case .usage: "usage"
-        case .settings(let path, _): (["settings"] + path.map { String(describing: $0) }).joined(separator: "-")
+        case .settings(let path, _):
+            (["settings"] + path.map { screen in
+                if case .extension(let id) = screen { return "ext-\(id.rawValue)" }
+                return String(describing: screen)
+            }).joined(separator: "-")
         }
     }
 }

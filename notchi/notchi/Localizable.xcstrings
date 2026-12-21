@@ -1078,6 +1078,40 @@
         }
       }
     },
+    "%@ settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 설정"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@設定"
+          }
+        }
+      }
+    },
     "%@ tokens": {
       "localizations": {
         "ja": {
@@ -5063,6 +5097,40 @@
         }
       }
     },
+    "Agent mascots are on, so live sessions show mascots.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントのマスコットがオンなので、ライブセッションにはマスコットが表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 마스코트가 켜져 있어 라이브 세션에 마스코트가 표시됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linh vật tác tử đang bật, nên các phiên đang chạy hiện linh vật."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体吉祥物已开启，因此进行中的会话会显示吉祥物。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理吉祥物已開啟，因此進行中的工作階段會顯示吉祥物。"
+          }
+        }
+      }
+    },
     "Agent mascots are on, so live sessions show mascots. Change in Appearance > Mascots.": {
       "extractionState": "stale",
       "localizations": {
@@ -5099,6 +5167,7 @@
       }
     },
     "Agent mascots are on, so live sessions show mascots. Change in Settings > Extensions > Mascots.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -16188,6 +16257,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已完成 %@"
+          }
+        }
+      }
+    },
+    "Finished agents stay quiet until your focus session ends.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集中セッションが終わるまで、完了したエージェントの音を鳴らしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "집중 세션이 끝날 때까지 완료된 에이전트는 소리를 내지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tác tử đã xong sẽ im lặng cho đến khi phiên tập trung kết thúc."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注时段结束前，已完成的智能体不会发出提示音。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "專注時段結束前，已完成的代理不會發出提示音。"
           }
         }
       }
@@ -34723,6 +34826,40 @@
         }
       }
     },
+    "Shows album art and bars beside the notch while music plays.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音楽の再生中、ノッチの横にアルバムアートとバーを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악이 재생되는 동안 노치 옆에 앨범 아트와 막대를 표시합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện ảnh album và thanh nhạc cạnh notch khi đang phát nhạc."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放音乐时在刘海旁显示专辑封面和音柱。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放音樂時在瀏海旁顯示專輯封面和音柱。"
+          }
+        }
+      }
+    },
     "Shows it in Fleet": {
       "localizations": {
         "ja": {
@@ -34958,6 +35095,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "根據這部 Mac 上工作階段檔案中的最後一則提示和回覆，顯示沒有掛鉤的代理在做什麼。"
+          }
+        }
+      }
+    },
+    "Shows your Focus timer beside the notch while it runs.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集中タイマーの実行中、ノッチの横に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "집중 타이머가 실행되는 동안 노치 옆에 표시합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện hẹn giờ Tập trung cạnh notch khi đang chạy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注计时器运行时显示在刘海旁边。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "專注計時器執行時顯示在瀏海旁邊。"
           }
         }
       }
