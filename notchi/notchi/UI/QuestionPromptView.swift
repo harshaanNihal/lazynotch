@@ -180,28 +180,15 @@ struct QuestionPromptView: View {
     /// Bare digits answer multi-option questions, where the numbers show. A permission request shows none, so a stray digit must not allow it.
     static func answersNumberKeys(isPermissionRequest: Bool) -> Bool { !isPermissionRequest }
 
-    private var isDanger: Bool { permissionRisk?.risk == .danger }
-
-    /// Real permission requests only. A danger request always has something to say: ⌘↩ arms it and a second press allows.
+    /// Real permission requests only; a danger request keeps just its "Hold to allow".
     private var showsKeyHints: Bool {
-        isPermissionRequest && AppSettings.showKeysOnRequestCards()
-            && (isDanger || !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty)
-    }
-
-    /// A danger request is honest about its keys: ⌘↩ arms it, a second press allows. ⇧⌘↩ never covers it.
-    static func keyHintItems(isDanger: Bool, hasBulk: Bool) -> [(keys: String, label: String)] {
-        var hints: [(keys: String, label: String)] = []
-        if isDanger { hints.append(("⌘↩", String(localized: "twice to allow"))) }
-        if hasBulk { hints.append(("⇧⌘↩", String(localized: "all read-only"))) }
-        return hints
+        isPermissionRequest && permissionRisk?.risk != .danger && AppSettings.showKeysOnRequestCards()
+            && !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty
     }
 
     private var keyHints: some View {
         // ⌘↩ and ⌘⌫ sit on the Yes and No rows and ⌘J on the Open terminal action, so this line names only the bulk key.
-        let hints = Self.keyHintItems(
-            isDanger: isDanger,
-            hasBulk: !SessionStore.approvableSafePermissionSessions(from: SessionStore.shared.sortedSessions).isEmpty
-        )
+        let hints: [(keys: String, label: String)] = [("⇧⌘↩", String(localized: "all read-only"))]
         return HStack(spacing: 6 * panelScale) {
             ForEach(Array(hints.enumerated()), id: \.offset) { index, hint in
                 if index > 0 {
@@ -572,7 +559,7 @@ struct QuestionPromptView: View {
         )
     }
 
-    /// Danger never promises that one ⌘↩ allows it: hold, or two clicks when motion is off. The key hint line names the second press.
+    /// Danger never promises ⌘↩, which needs a second press there: hold, or two clicks when motion is off.
     static func allowHint(risk: PermissionRisk?, confirmsTwice: Bool) -> String {
         guard risk == .danger else { return "⌘↩" }
         return confirmsTwice ? String(localized: "Needs a second click to allow") : String(localized: "Hold to allow")

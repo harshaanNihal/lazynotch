@@ -42,12 +42,6 @@ final class SignalTests: XCTestCase {
         XCTAssertFalse(AttentionPolicy.decide(.signal, AttentionContext(isMuted: true)).sound)
     }
 
-    func testDangerCardListsItsTwoPressKey() {
-        XCTAssertEqual(QuestionPromptView.keyHintItems(isDanger: true, hasBulk: false).map(\.keys), ["⌘↩"])
-        XCTAssertEqual(QuestionPromptView.keyHintItems(isDanger: false, hasBulk: true).map(\.keys), ["⇧⌘↩"])
-        XCTAssertTrue(QuestionPromptView.keyHintItems(isDanger: false, hasBulk: false).isEmpty)
-    }
-
     @MainActor
     func testRingUsesDevinUsageWithoutClaudeLiveQuota() {
         let devin = DevinUsageService(readUsage: { _ in nil }, now: { Date() }, isDesktopRunning: { false })
