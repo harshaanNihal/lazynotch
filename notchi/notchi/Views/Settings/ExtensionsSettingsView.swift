@@ -10,6 +10,7 @@ struct ExtensionsSettingsView: View {
     var body: some View {
         let _ = revision
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            ExtensionPresetBar()
             SettingsKicker("Features")
             ForEach(Extensions.all) { feature in
                 featureRow(feature)

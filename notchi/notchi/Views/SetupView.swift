@@ -298,6 +298,7 @@ struct SetupView: View {
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+            ExtensionPresetBar()
             VStack(alignment: .leading, spacing: 6 * panelScale) {
                 extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: switchFor(.day, showDaySection))
                 extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: switchFor(.music, showMusicSection))
