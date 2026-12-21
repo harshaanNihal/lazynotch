@@ -183,7 +183,7 @@ final class ExpandedPanelViewTests: XCTestCase {
             contextSession: nil,
             claude: claude,
             codex: codexLastUsedButWithoutDataForPeriod,
-            lastUsedProvider: .codex
+            lastUsedProvider: .codex, usages: Self.usages(claudeEnabled: true, codexEnabled: true)
         )
 
         XCTAssertEqual(state?.provider, .claude)

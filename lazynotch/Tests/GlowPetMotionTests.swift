@@ -43,7 +43,7 @@ final class GlowPetMotionTests: XCTestCase {
     func testMonogramCollisionNumbers() {
         XCTAssertEqual(MonogramLabel.numbers(for: ["lazynotch", "api", "web"]), [nil, nil, nil])
         XCTAssertEqual(MonogramLabel.numbers(for: ["lazynotch #2", "lazynotch #1", "api"]), [2, 1, nil])
-        XCTAssertEqual(MonogramLabel.numbers(for: ["web", "newsite", "lazynotch"]), [nil, 1, 2])
+        XCTAssertEqual(MonogramLabel.numbers(for: ["web", "labs", "lazynotch"]), [nil, 1, 2])
     }
 
     func testEarNeedsYouRunsAtFifteenFramesWhileThePanelKeepsThirty() {
