@@ -341,7 +341,7 @@ struct PrivacySettingsView: View {
                 receiptLine("• api.anthropic.com/api/oauth/usage & api.anthropic.com/v1/messages", "Claude live quota + fallback", host: "api.anthropic.com", now: context.date)
                 receiptLine("• api.anthropic.com/api/oauth/profile", "Claude account, once per login, only when Show Claude account is on", host: "api.anthropic.com", now: context.date)
                 receiptLine("• chatgpt.com/backend-api/wham/usage", "Codex live quota", host: "chatgpt.com", now: context.date)
-                receiptLine("• models.dev/api.json", "model pricing catalog", host: "models.dev", now: context.date)
+                receiptLine("• models.dev/api.json", "model pricing catalog, only while Spend is on", host: "models.dev", now: context.date)
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
@@ -399,7 +399,7 @@ struct PrivacySettingsView: View {
             .foregroundColor(TerminalColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
 
-            Text("If you connected Notchfly tools to Claude Code, also run the remove command shown in Providers → your Claude account.")
+            Text("If you connected Notchfly tools to Claude Code, also run its remove command, shown in Settings → Extensions → Agent tools.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

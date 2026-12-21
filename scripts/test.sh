@@ -58,6 +58,12 @@ if [[ "$preset" == "focused" ]]; then
         "-only-testing:Tests/HookInstallerTests"
         "-only-testing:Tests/CodexHookInstallerTests"
         "-only-testing:Tests/DevinHookInstallerTests"
+        "-only-testing:Tests/ExtensionBoundaryTests"
+        "-only-testing:Tests/ExtensionsTests"
+        "-only-testing:Tests/ExtensionPresetTests"
+        "-only-testing:Tests/ThemeExtensionsTests"
+        "-only-testing:Tests/ThemePackRegistryTests"
+        "-only-testing:Tests/LocalizationCoverageTests"
     )
 fi
 

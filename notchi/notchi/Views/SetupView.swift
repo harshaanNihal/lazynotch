@@ -334,6 +334,12 @@ struct SetupView: View {
             || (isDevinAvailable && devinEnabled)
     }
 
+    /// Hotkeys are off by default; say so until the user sets one.
+    static func showsNoShortcutHint(in defaults: UserDefaults) -> Bool {
+        [AppSettings.panelToggleShortcutKey, AppSettings.askShortcutKey, AppSettings.nextBlockedShortcutKey]
+            .allSatisfy { AppSettings.shortcut(forKey: $0, in: defaults) == nil }
+    }
+
     static func showsSecondaryAction(hasAnyAgent: Bool) -> Bool { hasAnyAgent }
 
     private var actionButtons: some View {
@@ -460,6 +466,14 @@ struct SetupView: View {
                 .foregroundColor(TerminalColors.dimmedText)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 26 * panelScale)
+
+            if Self.showsNoShortcutHint(in: .standard) {
+                Text("No keyboard shortcut is set. You can set one in Settings › General.")
+                    .panelFont(size: 10)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 26 * panelScale)
+            }
         }
     }
 
