@@ -5064,6 +5064,7 @@
       }
     },
     "Agent mascots are on, so live sessions show mascots. Change in Appearance > Mascots.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -5093,6 +5094,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "代理吉祥物已開啟，因此執行中的工作階段會顯示吉祥物。可在外觀 > 吉祥物中變更。"
+          }
+        }
+      }
+    },
+    "Agent mascots are on, so live sessions show mascots. Change in Settings > Extensions > Mascots.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントのマスコットがオンなので、ライブセッションにはマスコットが表示されます。「設定 > 拡張機能 > マスコット」で変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 마스코트가 켜져 있어 라이브 세션에 마스코트가 표시됩니다. 설정 > 확장 기능 > 마스코트에서 바꿀 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linh vật tác tử đang bật, nên các phiên đang chạy hiện linh vật. Đổi trong Cài đặt > Tiện ích mở rộng > Linh vật."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体吉祥物已开启，因此进行中的会话会显示吉祥物。可在“设置 > 扩展 > 吉祥物”中更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理吉祥物已開啟，因此進行中的工作階段會顯示吉祥物。可在「設定 > 延伸功能 > 吉祥物」中更改。"
           }
         }
       }
