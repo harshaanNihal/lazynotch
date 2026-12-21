@@ -160,7 +160,7 @@
       <li>Click an event to open it in Calendar. If that fails, Notchfly opens the Calendar app.</li>
       <li>Type in the <strong>Add a task</strong> field under the list and press <kbd>Return</kbd>. The field shows only when Reminders is allowed. Tasks go to the default list for new reminders in the Reminders app. If saving fails, a red hint reads &ldquo;Couldn&rsquo;t save the task. Check Reminders and try again.&rdquo; until you type again.</li>
       <li>Put a date in the text and the phrase becomes the due date: &ldquo;buy milk tomorrow 3pm&rdquo; saves &ldquo;buy milk&rdquo; due tomorrow. A leading &ldquo;at&rdquo;, &ldquo;on&rdquo; or &ldquo;by&rdquo; before the date is dropped. A time also sets a reminder alarm at that time. While you type, a hint shows the parsed due date (<strong>Today</strong>, <strong>Tomorrow</strong>, or the day, plus the time). After you save a task due on another day, <strong>Added for &lt;date&gt;</strong> shows for 3 seconds.</li>
-      <li>Choose <strong>Move unfinished to tomorrow</strong> to push open, dated reminders to tomorrow at the same time. It shows only when there are such reminders. Repeating reminders are never moved, and no message says so. Alarms shift by the same number of days. <strong>Moved N to tomorrow</strong> appears with <strong>Undo</strong> for 5 seconds, and Undo restores the old dates. If the move fails, you see &ldquo;Couldn&rsquo;t move your tasks to tomorrow. Try again.&rdquo;</li>
+      <li>Choose <strong>Move unfinished to tomorrow</strong> to push open, dated reminders to tomorrow at the same time. It shows only when there are such reminders. Repeating reminders are never moved. Alarms shift by the same number of days. <strong>Moved N to tomorrow</strong> appears with <strong>Undo</strong> for 5 seconds, or <strong>Moved N to tomorrow. Repeating ones stay.</strong> when a dated repeating reminder was left where it is, and Undo restores the old dates. If the move fails, you see &ldquo;Couldn&rsquo;t move your tasks to tomorrow. Try again.&rdquo;</li>
       <li>A <strong>Join</strong> button appears on an event that has a video-call link, from 10 minutes before it starts until it ends. Notchfly takes the link from the event&rsquo;s URL, then its location, then its notes.</li>
     </ul>
 
@@ -187,7 +187,7 @@
         <li>If you quit and relaunch, a running or paused session is restored. If its end time passed while the app was closed, it is recorded as completed at its planned length, with no sound.</li>
       </ul>
     </details>
-    <p>With <strong>Hold finished-agent sounds during Focus</strong> on, an interactive agent that finishes during a running focus session is held: no chime, no edge glow and no ear readout. Paused sessions and breaks do not hold new finishes, although a paused session keeps what it already held. Agents that need you and permission requests are never held. Agent wait reminders are dropped during a running session whatever the setting says. The setting has no effect on non-interactive sessions, which still sound.</p>
+    <p>With <strong>Hold finished-agent sounds during Focus</strong> on, an interactive agent that finishes during a running focus session is held: no chime, no edge glow and no ear readout. Paused sessions and breaks do not hold new finishes, although a paused session keeps what it already held. Signal chimes are held too. Agents that need you and permission requests are never held. Agent wait reminders are dropped during a running session whatever the setting says. The setting has no effect on non-interactive sessions, which still sound.</p>
 
     <h3>Notes</h3>
     <ul>
@@ -231,7 +231,7 @@
     <h2 id="when-its-off">When it&rsquo;s off</h2>
     <ul>
       <li>The <strong>Day</strong> tab disappears.</li>
-      <li>A running or paused Focus session ends silently: no completion sound and no history entry, as if it never started. Notchfly shows no message when this happens.</li>
+      <li>A running or paused Focus session ends silently: no completion sound and no history entry, as if it never started. While a session exists, the Day row in Extensions warns &ldquo;A Focus session is running. Turning Day off ends it.&rdquo;</li>
       <li>The calendar-change listener and any pending reloads stop. Turning Day on again resumes them.</li>
       <li>The Focus timer no longer shows in the notch, and Hold sounds stops holding.</li>
       <li>The <strong>Focus &amp; next meeting</strong> slot shows the usage ring instead, and Notchfly does not read your calendar or reminders for it.</li>

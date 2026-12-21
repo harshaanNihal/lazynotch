@@ -185,9 +185,9 @@ scripts/build-local.sh            # Release build into build/, log in build.log
 scripts/build-local.sh --install  # also replaces /Applications/Notchfly.app and relaunches</code></pre>
     <p><code>build-local.sh</code> signs with a self-signed identity named <code>Notchfly Local Dev</code> (or the older <code>NotchDeck Local Dev</code>) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 <code>error:</code> lines and points to <code>build.log</code>. You can also open <code>notchi/notchi.xcodeproj</code> in Xcode and run it.</p>
 <div class="code-label">Terminal</div>
-<pre tabindex="0"><code>scripts/test.sh          # focused: a fixed list of 17 suites
+<pre tabindex="0"><code>scripts/test.sh          # focused: a fixed list of 23 suites
 scripts/test.sh all      # the full suite</code></pre>
-    <div class="callout warning"><span class="callout-title">Warning</span><p>The default focused run does not include <code>ExtensionBoundaryTests</code>, <code>ExtensionsTests</code>, <code>ThemePackRegistryTests</code> or <code>LocalizationCoverageTests</code>. Run <code>scripts/test.sh all</code> after you touch an extension, a theme pack or a string.</p></div>
+    <div class="callout note"><span class="callout-title">Note</span><p>The default focused run includes <code>ExtensionBoundaryTests</code>, <code>ExtensionsTests</code>, <code>ExtensionPresetTests</code>, <code>ThemeExtensionsTests</code>, <code>ThemePackRegistryTests</code> and <code>LocalizationCoverageTests</code>. Run <code>scripts/test.sh all</code> for everything else.</p></div>
     <p>To run one suite:</p>
 <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \

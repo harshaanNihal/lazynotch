@@ -108,7 +108,7 @@
 
     <h3>What it watches</h3>
     <p>Notchfly reads the screenshot folder you set in macOS, or your Desktop when none is set. It runs a live Spotlight query for items marked as screen captures in that folder, so only files Spotlight marks as screenshots appear, and other images in the folder do not. Thumbnails come from Quick Look.</p>
-    <p>The folder is read once, when Screens is turned on or at launch. If you change the macOS screenshot location, switch Screens off and on, or relaunch.</p>
+    <p>The folder is read when Screens is turned on or at launch, and again each time you open the Screens page. If you change the macOS screenshot location, open the page to watch the new folder. Screenshots you hid are shown again then.</p>
 
     <h3>Empty and error states</h3>
     <div class="table-wrap"><table>
@@ -126,7 +126,7 @@
     <ul>
       <li><strong>Copy.</strong> Click a screenshot. The file goes to the clipboard, so you can paste it into Finder or any app that accepts files. <strong>Copied</strong> flashes over it.</li>
       <li><strong>Drag out.</strong> Drag a screenshot from the panel into a terminal or any app that accepts files.</li>
-      <li><strong>Hand to an agent.</strong> Drag it onto a creature on the <strong>Fleet</strong> tab, or choose <strong>Send to agent</strong> from the row or the right-click menu. Notchfly types the screenshot&rsquo;s file path into that agent&rsquo;s prompt and presses <kbd>Return</kbd>. The panel says <strong>Sent to &lt;name&gt;</strong> or <strong>Couldn&rsquo;t send</strong>. The creature&rsquo;s name well lights while a drop would land, and the creature hops once when the terminal took the path (not under Reduce Motion or the Still motion style). If another tab is open, dragging a file over the Fleet tab opens Fleet so you can drop it.</li>
+      <li><strong>Hand to an agent.</strong> Drag it, or any file, onto a creature on the <strong>Fleet</strong> tab, or choose <strong>Send to agent</strong> from the row or the right-click menu. Notchfly types the screenshot&rsquo;s file path into that agent&rsquo;s prompt and presses <kbd>Return</kbd>. The panel says <strong>Sent to &lt;name&gt;</strong> or <strong>Couldn&rsquo;t send</strong>. The creature&rsquo;s name well lights while a drop would land, and the creature hops once when the terminal took the path (not under Reduce Motion or the Still motion style). If another tab is open, dragging a file over the Fleet tab opens Fleet so you can drop it.</li>
       <li><strong>Right-click</strong> a screenshot for <strong>Send to agent</strong>, <strong>Copy path</strong>, <strong>Show in Finder</strong> and <strong>Hide from Screens</strong>.</li>
       <li><strong>Hide.</strong> <strong>Hide from Screens</strong> hides a screenshot for this session only. It is not deleted, and it returns after Screens is switched off and on or after a relaunch. <strong>Undo</strong> shows for 4 seconds.</li>
     </ul>
@@ -169,7 +169,7 @@
       <li>The <strong>Screens</strong> tab goes, and the Quick Look keys and the hover <kbd>Space</kbd> shortcut do nothing.</li>
       <li>Your screenshot files are never touched, moved or deleted by Notchfly.</li>
     </ul>
-    <p>Dropping a file onto a creature on Fleet is not part of Screens and keeps working with Screens off. A file dragged from Finder is typed into the agent the same way.</p>
+    <p>Dropping a file onto a creature on Fleet works only while Screens is on. With Screens off, a drop does nothing.</p>
 
     <h2 id="related">Related</h2>
     <ul>

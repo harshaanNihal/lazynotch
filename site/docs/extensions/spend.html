@@ -63,7 +63,7 @@
       <div><dt>What it is</dt><dd>Daily cost dashboard and 7-day Agent hours heatmap in Usage detail.</dd></div>
       <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Spend</dd></div>
       <div><dt>Defaults</dt><dd>Off; <strong>30d</strong> range selected; no settings screen</dd></div>
-      <div><dt>Needs</dt><dd>No macOS permissions; fetches <code>models.dev</code> pricing once at launch</dd></div>
+      <div><dt>Needs</dt><dd>No macOS permissions; fetches <code>models.dev</code> pricing when Spend starts, and again for a model with no known price</dd></div>
     </dl>
     <details class="toc">
       <summary>On this page</summary>
@@ -173,7 +173,7 @@
 
     <h2 id="permissions">Permissions and network</h2>
     <p>Spend requires no macOS permissions and never displays prompt text from your transcripts.</p>
-    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Notchfly reads local transcript and database files on disk, writes completed daily cost ledgers to <code>~/Library/Application Support/NotchDeck/CostLedger/</code>, and fetches <code>https://models.dev/api.json</code> once at launch for Claude and Codex pricing. Devin uses bundled pricing without network requests.</p></div>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Notchfly reads local transcript and database files on disk, writes completed daily cost ledgers to <code>~/Library/Application Support/NotchDeck/CostLedger/</code>, and fetches <code>https://models.dev/api.json</code> for Claude and Codex pricing when Spend starts, and again when a session uses a model with no known price. Devin uses bundled pricing without network requests.</p></div>
     <details class="more">
       <summary>Details: cache paths and pricing retry timings</summary>
       <p>Daily ledgers are written strictly for days before today so history survives transcript deletion. Scan caches and pricing snapshots live in <code>~/Library/Caches/CostUsage/</code>. Pricing refreshes retry after 1 hour if a newly unpriced model appears, or 24 hours if known unpriced models remain.</p>

@@ -179,7 +179,7 @@
       <li><strong>Allow or deny.</strong> Click an option, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> to allow once and <span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span> to deny. With <strong>Show key hints on permission requests</strong> on, the keys show on the card. Holding a key down answers once only.</li>
       <li><strong>Always allow.</strong> Where the card offers it, the choice remembers the rule. The card then says <strong>Allowed N times from the notch</strong>.</li>
       <li><strong>Deny with a reason.</strong> Type in <strong>Reason for the agent</strong>, then deny. The agent receives your note.</li>
-      <li><strong>Danger requests.</strong> A one-click allow is blocked. Press and hold the allow button until it fills, and it allows when it completes. Let go early and nothing happens. With Reduce Motion, a Still theme, VoiceOver, or from the keyboard, click or press twice instead. The button then reads <strong>Click again to allow</strong>. Deny is always one press.</li>
+      <li><strong>Danger requests.</strong> A one-click allow is blocked. Press and hold the allow button until it fills, and it allows when it completes. Let go early and nothing happens. With Reduce Motion, a Still theme, VoiceOver, or from the keyboard, click or press twice instead. The button then reads <strong>Press again to allow</strong>, and with key hints on the card reads &ldquo;&#8984;&#8629; twice to allow&rdquo;. Deny is always one press.</li>
       <li><strong>Approve read-only.</strong> When two or more permission requests are waiting and at least one is read-only, a button reads <strong>Approve N read-only</strong>. Click it, or press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span>, to allow all the read-only ones at once. Requests rated Review or Danger stay waiting. Requests from Claude accounts you excluded are skipped. One read-only request on its own has no batch button and the shortcut does nothing.</li>
       <li><strong>Questions.</strong> Click an option, or press its number <kbd>1</kbd> to <kbd>9</kbd>. Numbers do not answer permission cards, do not answer when the panel opened by hover, and ignore key repeat.</li>
       <li><strong>Answer in the terminal.</strong> Choose <strong>Answer in Claude</strong>, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, to answer where the agent runs.</li>
@@ -200,13 +200,12 @@
     <p>Set these in <strong>Settings &rsaquo; Alerts</strong>. The bell in the panel header mutes and unmutes sounds.</p>
     <ul>
       <li><strong>Sound.</strong> <strong>Notification sound</strong> plays when an agent needs you. The default is Purr. You can choose another built-in sound, <strong>None</strong>, or add your own audio file. <strong>When an agent finishes</strong> can use a different sound. Its default is <strong>Same sound</strong>.</li>
-      <li><strong>Stay quiet.</strong> <strong>Quiet while a terminal is in front</strong> skips the sound while a terminal app is in front, for needs-you as well as finished replies. <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> skips the glow when you are looking at that pane.</li>
+      <li><strong>Stay quiet.</strong> <strong>Quiet while a terminal is in front</strong> skips the sound while a terminal app is in front, for needs-you as well as finished replies. <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> skips the glow and the sound when you are looking at that pane. The ear and the card still show.</li>
       <li><strong>Wait reminder.</strong> <strong>Remind me once if an agent is still waiting</strong> adds one reminder after 3, 5 (default) or 10 minutes. It shows as <strong>waiting 5m</strong> in the ears. It is dropped during a running Focus session.</li>
       <li><strong>Quiet watch.</strong> A working agent that says nothing for 5 minutes (default; or Off, 10, 15) is marked <strong>quiet 5m</strong> in the ears and flock. No sound.</li>
       <li><strong>Live ears.</strong> The readouts described on <a href="notch.html#live-ears">The notch</a>.</li>
       <li><strong>Haptics.</strong> <strong>Haptic feedback</strong> in <strong>Settings &rsaquo; General</strong> gives a light trackpad tap when you toggle, select or press things in the panel.</li>
     </ul>
-    <div class="callout note"><span class="callout-title">Note</span><p>The hint on <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> says it skips the glow and the sound. In this version it only skips the edge glow. The sound is controlled by <strong>Quiet while a terminal is in front</strong>.</p></div>
     <details class="more">
       <summary>Details: sound and VoiceOver limits</summary>
       <ul>
@@ -260,11 +259,11 @@
     </details>
 
     <h2 id="signals">Signals from scripts</h2>
-    <p>Any script can put a small pill at the top of Fleet. A pill has a title, an optional detail and link, and a level of <strong>info</strong> or <strong>alert</strong>. Clicking a pill with a link opens it in your browser, and the cross dismisses it. A signal plays the alert sound.</p>
+    <p>Any script can put a small pill at the top of Fleet. A pill has a title, an optional detail and link, and a level of <strong>info</strong> or <strong>alert</strong>. Clicking a pill with a link opens it in your browser, and the cross dismisses it. A signal plays the alert sound, unless sounds are muted, a terminal is in front with <strong>Quiet while a terminal is in front</strong> on, or a Focus session holds sounds.</p>
     <p>This needs the <strong>Agent tools</strong> extension, which is off by default. With it off, signals are refused. The message format and a worked example are on <a href="extensions/agent-tools.html">Agent tools</a>.</p>
     <details class="more">
       <summary>Details: pill limits</summary>
-      <p>Notchfly keeps up to 4 pills and drops any older than 30 minutes.</p>
+      <p>Notchfly keeps up to 4 pills and drops any older than 30 minutes. It accepts 10 signals a minute and drops the rest without a sound.</p>
     </details>
 
 

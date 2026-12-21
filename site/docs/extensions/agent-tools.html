@@ -128,7 +128,7 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
     <div class="table-wrap"><table>
       <thead><tr><th>Tool</th><th>Inputs</th><th>Returns &amp; rules</th></tr></thead>
       <tbody>
-        <tr><td><code>notify</code></td><td><code>title</code> (req, &le;80 chars), <code>detail</code> (&le;200 chars), <code>url</code> (<code>http</code>/<code>https</code>), <code>level</code> (<code>"info"</code>/<code>"alert"</code>)</td><td>Posts a signal pill and plays the alert sound. Returns <code>{"ok": true, "title": ..., "level": ..., "url"?: ...}</code>. Max 10 calls per 60s.</td></tr>
+        <tr><td><code>notify</code></td><td><code>title</code> (req, &le;80 chars), <code>detail</code> (&le;200 chars), <code>url</code> (<code>http</code>/<code>https</code>), <code>level</code> (<code>"info"</code>/<code>"alert"</code>)</td><td>Posts a signal pill and plays the alert sound, unless sounds are muted, a terminal is in front with <strong>Quiet while a terminal is in front</strong> on, or Focus holds sounds. Returns <code>{"ok": true, "title": ..., "level": ..., "url"?: ...}</code>. Shares one limit of 10 signals a minute with the socket.</td></tr>
         <tr><td><code>add_task</code></td><td><code>title</code> (req non-empty, &le;200 chars)</td><td>Adds a reminder with natural-language date parsing via <a href="day.html">Day</a>. Returns <code>{"ok": true, "title": ..., "due"?: ..., "hasTime"?: ...}</code>. Requires Day on and Reminders access. Max 10 calls per 60s.</td></tr>
         <tr><td><code>today</code></td><td>None</td><td>Reloads Day&rsquo;s planner and returns <code>{"summary": "&lt;events and due/overdue task count&gt;"}</code>. Requires Day on.</td></tr>
         <tr><td><code>focus_status</code></td><td>None</td><td>Returns <code>{"inFocus": Bool, "minutesLeft": Int | null}</code>. Requires Day on.</td></tr>
@@ -142,7 +142,7 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
       <tbody>
         <tr><td><code>Agent tools are disabled in Notchfly Settings &gt; Extensions</code></td><td>An MCP tool call or direct socket signal arrives while Agent tools is off.</td></tr>
         <tr><td><code>Day is off. Turn on Day in Notchfly Extensions</code></td><td><code>add_task</code>, <code>today</code>, or <code>focus_status</code> is called while Day is off.</td></tr>
-        <tr><td><code>Rate limit exceeded for notify (max 10 per minute)</code> / <code>Rate limit exceeded for add_task (max 10 per minute)</code></td><td>More than 10 <code>notify</code> or <code>add_task</code> MCP calls are made within 60 seconds.</td></tr>
+        <tr><td><code>Rate limit exceeded for notify (max 10 per minute)</code> / <code>Rate limit exceeded for add_task (max 10 per minute)</code></td><td>More than 10 signals arrive within 60 seconds, from the socket and <code>notify</code> together, or more than 10 <code>add_task</code> calls.</td></tr>
         <tr><td><code>Could not add task (check Reminders access in System Settings)</code></td><td><code>add_task</code> fails to save to Apple Reminders.</td></tr>
         <tr><td><code>Notchfly isn't running, or didn't answer in time</code></td><td>The <code>--mcp</code> bridge cannot reach the socket or gets no reply within 5 seconds.</td></tr>
       </tbody>
@@ -151,14 +151,14 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
     <details class="more">
       <summary>Details: socket fallback, retention, and MCP protocol</summary>
       <ul>
-        <li><strong>Socket &amp; retention:</strong> If the primary socket path exceeds the system limit, Notchfly uses <code>~/.notchi/notchi.sock</code>. Direct socket signals have no rate limit. Notchfly keeps at most 4 signals, drops any signal older than 30 minutes when the next arrives, and plays the alert sound unless sounds are muted or set to <strong>None</strong>.</li>
+        <li><strong>Socket &amp; retention:</strong> If the primary socket path exceeds the system limit, Notchfly uses <code>~/.notchi/notchi.sock</code>. Past 10 signals a minute, a direct socket signal is dropped silently with no reply and no sound, while <code>notify</code> returns the rate-limit error. Notchfly keeps at most 4 signals, drops any signal older than 30 minutes when the next arrives, and plays the alert sound unless sounds are muted, set to <strong>None</strong>, held by Focus, or a terminal is in front with <strong>Quiet while a terminal is in front</strong> on.</li>
         <li><strong>MCP bridge:</strong> Launching the Notchfly binary with <code>--mcp</code> runs a JSON-RPC 2.0 bridge over stdin/stdout (supporting protocol versions <code>2024-11-05</code>, <code>2025-03-26</code>, and <code>2025-06-18</code>, defaulting to <code>2025-06-18</code>) and forwards calls over the socket with a 5-second timeout.</li>
         <li><strong>Tool filtering:</strong> <code>today</code> includes up to 3 upcoming non-all-day events today. <code>fleet_status</code> uses <code>"scratch"</code> for T3 scratch folders, excludes <strong>Never touch</strong> Claude accounts, omits hookless agents when <strong>Show agents without hooks</strong> is off, and never exposes prompts, commands, or full paths.</li>
       </ul>
     </details>
 
     <h2 id="settings">Settings</h2>
-    <p>Open <strong>Settings &rsaquo; Extensions &rsaquo; Agent tools settings</strong> while Agent tools is on to copy the Claude Code MCP commands.</p>
+    <p>Open <strong>Settings &rsaquo; Extensions &rsaquo; Agent tools settings</strong> to copy the Claude Code MCP commands. With Agent tools off, the link stays and the screen shows only the <strong>Remove</strong> command.</p>
     <div class="table-wrap"><table class="settings">
       <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
       <tbody>
@@ -174,7 +174,7 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
     <ul>
       <li>MCP calls and direct socket signals are rejected at once with <code>Agent tools are disabled in Notchfly Settings &gt; Extensions</code>.</li>
       <li>Signal pills are hidden on <strong>Fleet</strong>.</li>
-      <li>Claude Code&rsquo;s <code>notchdeck</code> config entry stays until you run the <strong>Remove</strong> command (<code>claude mcp remove --scope user notchdeck</code> with your account&rsquo;s prefix) from <strong>Agent tools settings</strong>.</li>
+      <li>Claude Code&rsquo;s <code>notchdeck</code> config entry stays until you run the <strong>Remove</strong> command (<code>claude mcp remove --scope user notchdeck</code> with your account&rsquo;s prefix) from <strong>Agent tools settings</strong>, which stays open while Agent tools is off. Notchfly never edits Claude&rsquo;s config.</li>
     </ul>
 
     <h2 id="related">Related</h2>
