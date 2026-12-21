@@ -20,7 +20,7 @@ final class ExtensionBoundaryTests: XCTestCase {
         return try files.map { path in
             let raw = try String(contentsOfFile: root + "/" + path, encoding: .utf8)
             let text = raw.split(separator: "\n", omittingEmptySubsequences: false)
-                .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? String(line) }
+                .map { line in line.range(of: #"(^|\s)//"#, options: .regularExpression).map { String(line[..<$0.lowerBound]) } ?? String(line) }
                 .joined(separator: "\n")
             let ns = text as NSString
             let ids = Set(word.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) })
@@ -81,6 +81,13 @@ final class ExtensionBoundaryTests: XCTestCase {
     func testAllowlistHasNoStaleLines() throws {
         let stale = Set(try Self.allowlist()).subtracting(try Self.edges()).sorted()
         XCTAssertEqual(stale, [], "These references are gone. Delete their lines from ExtensionBoundaryAllowlist.txt.")
+    }
+
+    /// Lower this when lines are removed from the allowlist, so growing the list takes a deliberate edit here too.
+    private static let allowlistCeiling = 137
+
+    func testAllowlistDoesNotGrow() throws {
+        XCTAssertLessThanOrEqual(try Self.allowlist().count, Self.allowlistCeiling, "The allowlist grew. Route the reference through Extensions/Host instead; if you removed lines, lower allowlistCeiling.")
     }
 
     func testAllowlistIsSortedAndUnique() throws {

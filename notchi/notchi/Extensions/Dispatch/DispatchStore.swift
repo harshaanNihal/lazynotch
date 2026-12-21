@@ -26,9 +26,11 @@ nonisolated enum DispatchBackend: Sendable {
     }
 
     /// The tmux service is only built while Dispatch is on, so it never polls for a feature that is off.
-    @MainActor static var current: DispatchBackend? {
+    @MainActor static var current: DispatchBackend? { backend() }
+
+    @MainActor static func backend(in defaults: UserDefaults = .standard) -> DispatchBackend? {
         if HerdrService.isAvailable { return .herdr }
-        return ExtensionID.dispatch.isOn() && TmuxService.shared.isAvailable ? .tmux : nil
+        return ExtensionID.dispatch.isOn(in: defaults) && TmuxService.shared.isAvailable ? .tmux : nil
     }
 
     var opensNote: String {

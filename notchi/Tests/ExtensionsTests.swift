@@ -135,11 +135,52 @@ final class ExtensionsTests: XCTestCase {
         XCTAssertEqual(GlobalShortcutService.Hotkey.ask.registeredShortcut(in: defaults), ask)
     }
 
+    func testLegacyEdgeFlashSurvivesTheExtensionMigration() {
+        defaults.set(true, forKey: AppSettings.legacyEdgeFlashEnabledKey)
+        ExtensionMigration.migrateExistingInstall(in: defaults)
+        AppSettings.migrateEdgeFlash(in: defaults)
+
+        XCTAssertTrue(ExtensionID.edgeGlow.isOn(in: defaults))
+        XCTAssertNil(defaults.object(forKey: AppSettings.legacyEdgeFlashEnabledKey))
+    }
+
+    func testTurningDayOffEndsARunningFocusSessionSilently() {
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: NotificationCenter())
+        timer.start(.focus)
+        timer.stopSilently()
+
+        XCTAssertEqual(timer.phase, .idle)
+        XCTAssertTrue(timer.sessionsToday.isEmpty)
+        XCTAssertEqual(timer.completedFocusSessionsToday, 0)
+        XCTAssertNil(defaults.data(forKey: "plannerFocusActiveRun"))
+    }
+
+    func testTurningDayOffBuildsNothing() {
+        let timer = FocusTimer.isCreated, planner = PlannerStore.isCreated
+        Extensions.feature(.day)?.deactivate()
+        XCTAssertEqual(FocusTimer.isCreated, timer)
+        XCTAssertEqual(PlannerStore.isCreated, planner)
+    }
+
     func testDispatchBackendIsNotBuiltWhileDispatchIsOff() {
-        let wasOn = ExtensionID.dispatch.isOn()
-        defer { UserDefaults.standard.set(wasOn, forKey: ExtensionID.dispatch.key) }
-        UserDefaults.standard.set(false, forKey: ExtensionID.dispatch.key)
-        // Herdr may be installed here; with it absent the tmux service is the only other source, and it must stay unbuilt.
-        if !HerdrService.isAvailable { XCTAssertNil(DispatchBackend.current) }
+        let before = TmuxService.isCreated
+        defaults.set(false, forKey: ExtensionID.dispatch.key)
+        let backend = DispatchBackend.backend(in: defaults)
+        // Herdr may be installed here; either way the tmux service must not be built for an off Dispatch.
+        if !HerdrService.isAvailable { XCTAssertNil(backend) }
+        XCTAssertEqual(TmuxService.isCreated, before)
+    }
+
+    func testNoTestWritesTheRealExtensionPreferences() throws {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" && $0.lastPathComponent != "ExtensionsTests.swift" }
+        for file in files {
+            for (n, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+            where line.contains("UserDefaults.standard") && (line.contains(".set(") || line.contains("removeObject"))
+                && (line.contains("ExtensionID") || line.contains("extension.")) {
+                XCTFail("\(file.lastPathComponent):\(n + 1) writes an extension key to the real defaults")
+            }
+        }
     }
 }

@@ -370,7 +370,7 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             gate.release(turn)
             // Same "Agent tools" switch as the MCP path: any local program can send a signal, so it is refused while off.
             guard agentToolsEnabled() else {
-                writeResponse(MCPRequestHandler.errorData("Agent tools are disabled in Notchfly Privacy settings"), to: clientSocket)
+                writeResponse(MCPRequestHandler.errorData("Agent tools are disabled in Notchfly Settings > Extensions"), to: clientSocket)
                 return
             }
             Task { @MainActor in SignalStore.shared.receive(signal) }

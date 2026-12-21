@@ -55,14 +55,16 @@ final class NotchPanel: NSPanel {
     override func performMiniaturize(_ sender: Any?) {}
 
     override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
-        ClipQuickLookController.shared.canControlPreviewPanel(panel)
+        ExtensionID.screens.isOn() && ClipQuickLookController.shared.canControlPreviewPanel(panel)
     }
 
     override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        guard ExtensionID.screens.isOn() else { return }
         ClipQuickLookController.shared.beginControllingPreviewPanel(panel, hostPanel: self)
     }
 
     override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        guard ExtensionID.screens.isOn() else { return }
         ClipQuickLookController.shared.endControllingPreviewPanel(panel)
     }
 
@@ -74,6 +76,7 @@ final class NotchPanel: NSPanel {
             makeKey()
         }
         if event.type == .keyDown,
+           ExtensionID.screens.isOn(),
            Self.canHandlePanelShortcut(
                isExpanded: NotchPanelManager.shared.isExpanded,
                isKeyWindow: isKeyWindow,
@@ -91,7 +94,7 @@ final class NotchPanel: NSPanel {
             isKeyWindow: isKeyWindow,
             firstResponder: firstResponder
         )
-        if ClipQuickLookController.shared.handlePanelKeyDown(
+        if ExtensionID.screens.isOn(), ClipQuickLookController.shared.handlePanelKeyDown(
             event,
             canHandleShortcut: canHandleShortcut,
             hostPanel: self

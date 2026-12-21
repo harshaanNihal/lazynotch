@@ -10,6 +10,7 @@ final class ClaudeAccountStore {
     static let shared = ClaudeAccountStore()
 
     private(set) var accounts: [ClaudeAccount] = []
+    var notchiAccounts: [ClaudeAccount] { accounts.filter(\.isNotchiEnabled) }
     private(set) var mostRecentlyActiveAccountKey: String?
 
     nonisolated static let preferencesKey = "claudeAccountPreferences"
@@ -189,7 +190,7 @@ final class ClaudeAccountStore {
             )
         }
         accountsByKey = Dictionary(uniqueKeysWithValues: accounts.map { ($0.key, $0) })
-        let accountsOn = accounts.filter(\.isNotchiEnabled)
+        let accountsOn = notchiAccounts
         accountsDidChange(accountsOn.map(usageAccount(for:)))
         costAccountsDidChange(accountsOn)
     }
@@ -281,7 +282,7 @@ final class ClaudeAccountStore {
         guard accountsByKey[account.key]?.isNotchiEnabled == enabled else { return false }
 
         // The files are the truth; the saved list mirrors them so the next launch reinstalls the same set.
-        let accountsOn = accounts.filter(\.isNotchiEnabled)
+        let accountsOn = notchiAccounts
         defaults.set(accountsOn.map(\.key).sorted(), forKey: Self.accountsWithNotchiKey)
         if accountsOn.isEmpty { removeSharedScript() }
         setClaudeHooksEnabled(!accountsOn.isEmpty)

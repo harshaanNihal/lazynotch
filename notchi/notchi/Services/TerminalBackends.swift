@@ -566,7 +566,7 @@ nonisolated enum TmuxDispatchError: LocalizedError, Equatable {
 @Observable
 final class TmuxService {
     static let shared = TmuxService()
-    private static var isCreated = false
+    private(set) static var isCreated = false
 
     private(set) var isAvailable = false
     private var pollTask: Task<Void, Never>?
