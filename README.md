@@ -57,7 +57,7 @@ The script signs with a self-signed certificate named "Notchfly Local Dev" when 
 
 ### First run
 
-1. Setup opens on a new install. It lists Claude Code, Codex and Devin when it finds their config folders. Choose the agents to watch and the sections to show. **Show changes** previews the edit to an agent's config. A Claude profile marked **Never touch** gets no hooks.
+1. Setup opens on a new install. It lists Claude Code, Codex and Devin when it finds their config folders. Choose the agents to watch and the extensions to switch on. **Show changes** previews the edit to an agent's config. A Claude profile marked **Never touch** gets no hooks.
 2. Click **Connect**. Notchfly adds its hooks when you click, and not before. If Setup finds no agent, the button reads **Continue**, and you can connect later in Settings, then **Providers**.
 3. If you connected Codex, run `/hooks` in Codex and approve `notchi-codex-hook.sh` under **SessionStart**, **UserPromptSubmit** and **Stop**. Codex ignores them until you do.
 4. Under **Check the connection**, click **Send a test**. When the event reaches the app, the step shows a line that starts with "Event received". The test runs one hook, Claude Code's or Devin's. Codex cannot be tested this way, and its creature wakes on its first real event.
@@ -67,18 +67,46 @@ Notchfly has no Dock icon. Click the notch to open the panel, or open Notchfly a
 
 ## What is in the panel
 
-| Section | What it shows | After a new install |
-|---|---|---|
-| **Fleet** | Each session's activity. You answer Claude Code permission requests here. | On |
-| **Day** | Today's Calendar events (read only), Reminders you can add and complete, a focus timer, and notes. | On |
-| **Music** | The track playing in any app that reports to macOS Now Playing, with playback controls. If that source is silent, Notchfly asks Music and Spotify directly. | On |
-| **Screens** | Recent screenshots. Click one to copy it. Drag one onto a creature to type its path into that agent's prompt. The drag works for an agent in a terminal Notchfly can type into or in a Herdr pane, and not while that agent needs you. | Off |
-| **Rewrite** | Rewrites text you copied, with `claude -p` on the Haiku model. | Off |
-| **Dispatch** | Starts Claude on a task in a new Herdr tab or tmux window. It uses the same tab as Rewrite. | Off |
+The core is **Fleet** (each session's activity; you answer Claude Code permission requests here) and two themes, **Night** and **Daylight**. Everything else is an extension you switch on.
 
-Fleet is always on. Setup lets you turn the others on or off, and it offers Dispatch only when Herdr or tmux is available. Settings, then **Sections**, changes them later. Cost and token figures come from the agents' local session files, for ranges from 7 days to all time.
+| Extension | What it adds |
+|---|---|
+| **Day** | A Day tab: today's Calendar events (read only), Reminders you can add and complete, a focus timer, and notes. |
+| **Music** | A Music tab and now playing in the closed notch, for any app that reports to macOS Now Playing. If that source is silent, Notchfly asks Music and Spotify directly. |
+| **Screens** | A Screens tab with recent screenshots. Click one to copy it. Drag one onto a creature to type its path into that agent's prompt, for an agent in a terminal Notchfly can type into or in a Herdr pane, and not while that agent needs you. |
+| **Rewrite** | Rewrites text you copied, with `claude -p` on the Haiku model. |
+| **Dispatch** | Starts Claude on a task in a new Herdr tab or tmux window. It shares a tab with Rewrite. Needs Herdr or tmux. |
+| **Spend** | What your agents cost, by day and by model, from their local session files. |
+| **Mascots** | A character for each agent in place of the theme's creature. |
+| **Edge glow** | A soft glow at the screen edge when an agent needs you. |
+| **Agent tools** | Lets agents add reminders and show you a note, over MCP and signals. |
+| **Local services** | Lights for the dev servers you run. |
 
-Pick one of 17 themes (including 5 dark and light twin pairs) in Settings, then **Appearance**, then **Theme**. That screen also has **Match system appearance**, and **Save as theme** once you customise a pack. [DESIGN.md](DESIGN.md) holds the theme rules, and [notchi/notchi/Theme/Packs/README.md](notchi/notchi/Theme/Packs/README.md) shows how to scaffold a new pack with `scripts/new-theme.sh`. The interface follows your system language, and it ships in English, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
+The interface follows your system language, and it ships in English, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
+
+## Extensions and themes
+
+Extensions and extra themes are add-ons that ship inside the app. There is nothing to download: you add one by switching it on, and you remove it by switching it off. An extension that is off starts nothing, holds no data in memory and makes no requests.
+
+**Add one to your Notchfly.** Open Settings, then **Extensions**. Under **Features** and **Themes**, switch on what you want. An extension with its own settings shows a link such as **Day settings ›** while it is on. Setup on a new install offers the ones that add a tab: Day, Music, Screens, Rewrite and Dispatch (Dispatch only when Herdr or tmux is installed).
+
+**Themes.** Night and Daylight are always there. Fifteen more come as eleven theme extensions, and a dark and light pair ships as one: Minimal Mono, Neo Mirai, Lab, Fern, Velvet and Linen, Phosphor, Constellation, Sticker, Volt Brutal and Volt Paper, Swiss Signal and Swiss Carbon, and Prism and Quartz. A theme you switch on appears in Settings, then **Appearance**, then **Theme**, which also has **Match system appearance**, and **Save as theme** once you customise a pack. If you switch off the theme you are using, Notchfly moves to Night (or Daylight for a light theme) and keeps your customisation as a saved theme, which comes back when you switch it on again.
+
+**After an update.** A new install starts with Fleet, Night and Daylight only. An install from before 0.26 keeps every feature it had on and gets every theme switched on. A theme or extension added in a later version starts off, and you switch it on in Settings, then **Extensions**.
+
+### Write a new extension or theme
+
+Extensions are compiled into the app: macOS's hardened runtime does not load code plugins, so a new one is a code change and a rebuild, in this repo.
+
+A **feature extension** lives in its own folder, `notchi/notchi/Extensions/<Name>/`. To add one:
+
+1. Add a case to `ExtensionID` in [`Extensions/Host/ExtensionID.swift`](notchi/notchi/Extensions/Host/ExtensionID.swift) with its on/off key (`extension.<id>`).
+2. Add a `FeatureExtension` to `Extensions.all` in [`Extensions/Host/Extensions.swift`](notchi/notchi/Extensions/Host/Extensions.swift): name, one-line summary, SF Symbol, and optionally its panel tab (`page`), its settings screen, an availability check with a `requirement` line, and `activate` and `deactivate`. The list order is the order on the Extensions screen.
+3. Keep it free when off. Create its services lazily, start them in `activate`, and stop them in `deactivate`, touching only what was already created.
+4. If it has settings, add its view to [`ExtensionSettingsView`](notchi/notchi/Extensions/Host/ExtensionSettingsView.swift).
+5. Translate its name and summary in `Localizable.xcstrings`, then run `scripts/test.sh all`. `ExtensionBoundaryTests` checks that core code does not reach into extension folders beyond the allowlist in `notchi/Tests/ExtensionBoundaryAllowlist.txt`.
+
+A **theme** starts with `scripts/new-theme.sh <id> "<Display Name>" <dark|light>`, which writes the pack into `notchi/notchi/Extensions/Themes/` and registers it. Then add a `ThemeExtension` for it to `ThemeExtension.all` in [`Extensions/Host/ThemeExtension.swift`](notchi/notchi/Extensions/Host/ThemeExtension.swift), with both halves of a twin pair in one entry. [notchi/notchi/Theme/Packs/README.md](notchi/notchi/Theme/Packs/README.md) has the full checklist, and [DESIGN.md](DESIGN.md) holds the theme rules.
 
 ## Which agents it sees
 

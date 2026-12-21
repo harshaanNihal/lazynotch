@@ -12,6 +12,7 @@ It validates lowercase kebab-case `id`, refuses collisions, generates `Extension
 |---|---|---|---|
 | 1 | `Extensions/Themes/ThemePack+<Name>.swift` | always | the template below. The file name must be `ThemePack+<static name>.swift` |
 | 2 | one line in `ThemePack.allPacks` (`Theme/ThemePacks.swift`) | always | `ThemePackRegistryTests` fails without it |
+| 2b | a `ThemeExtension` in `ThemeExtension.all` (`Extensions/Host/ThemeExtension.swift`), id = pack id, both twins in one entry | always | the scaffolder does not add it. Without it the pack never shows in the gallery, and `ThemeExtensionsTests` fails. It starts off; users switch it on in Settings › Extensions |
 | 3 | `Tests/ThemePack<Name>Tests.swift` | optional | exact hexes and style, as `ThemePackVelvetTests`. The contract is already covered by every test that loops `allPacks` |
 | 4 | `Localizable.xcstrings`: the `momentsLabel` key, and the `accentLabel` key if the colour name is new, and the creature's `label` key if the pack has one, in ja, zh-Hans, zh-Hant, ko, vi | always | `ThemePackRegistryTests` and `LocalizationCoverageTests` stay red until they exist |
 | 5 | `Resources/Fonts/*.ttf` plus its licence | only with a bundled family | every `.ttf` is registered at launch; no code |
