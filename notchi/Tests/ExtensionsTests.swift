@@ -179,6 +179,14 @@ final class ExtensionsTests: XCTestCase {
         XCTAssertEqual(TmuxService.isCreated, before)
     }
 
+    func testTmuxIsUsedOnlyWhenHerdrIsMissingOrTmuxWasChosen() {
+        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: nil))
+        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: "herdr"))
+        XCTAssertTrue(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: "tmux"))
+        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: false, choice: "tmux"), "a stale choice falls back to Herdr")
+        XCTAssertTrue(DispatchBackend.usesTmux(herdrInstalled: false, tmuxInstalled: true, choice: nil))
+    }
+
     func testNoTestWritesTheRealExtensionPreferences() throws {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)

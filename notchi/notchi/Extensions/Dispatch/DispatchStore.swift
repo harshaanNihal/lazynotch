@@ -25,12 +25,48 @@ nonisolated enum DispatchBackend: Sendable {
         HerdrService.executablePath != nil || TerminalBackends.resolveExecutable(named: "tmux") != nil
     }
 
+    /// Which backend Dispatch uses when both are installed. Herdr unless the user picked tmux.
+    nonisolated static let choiceKey = "dispatchBackend"
+
+    nonisolated static var bothInstalled: Bool {
+        HerdrService.executablePath != nil && TerminalBackends.resolveExecutable(named: "tmux") != nil
+    }
+
+    /// tmux is used when Herdr isn't installed, or when both are and the user chose tmux.
+    nonisolated static func usesTmux(herdrInstalled: Bool, tmuxInstalled: Bool, choice: String?) -> Bool {
+        !herdrInstalled || (tmuxInstalled && choice == "tmux")
+    }
+
+    @MainActor static func usesTmux(in defaults: UserDefaults = .standard) -> Bool {
+        let choice = defaults.string(forKey: choiceKey)
+        return usesTmux(
+            herdrInstalled: HerdrService.isAvailable,
+            tmuxInstalled: choice == "tmux" && TerminalBackends.resolveExecutable(named: "tmux") != nil,
+            choice: choice
+        )
+    }
+
     /// The tmux service is only built while Dispatch is on, so it never polls for a feature that is off.
     @MainActor static var current: DispatchBackend? { backend() }
 
     @MainActor static func backend(in defaults: UserDefaults = .standard) -> DispatchBackend? {
-        if HerdrService.isAvailable { return .herdr }
+        if !usesTmux(in: defaults) { return .herdr }
         return ExtensionID.dispatch.isOn(in: defaults) && TmuxService.shared.isAvailable ? .tmux : nil
+    }
+
+    /// Saves the choice and polls tmux only when it is the backend in use. tmux polling only feeds
+    /// Dispatch's availability; Fleet and jump-to-terminal run their own tmux commands.
+    @MainActor static func choose(_ backend: DispatchBackend, in defaults: UserDefaults = .standard) {
+        defaults.set(backend == .tmux ? "tmux" : "herdr", forKey: choiceKey)
+        syncPolling(in: defaults)
+    }
+
+    @MainActor static func syncPolling(in defaults: UserDefaults = .standard) {
+        if ExtensionID.dispatch.isOn(in: defaults), usesTmux(in: defaults) {
+            TmuxService.shared.startPolling()
+        } else {
+            TmuxService.stopIfCreated()
+        }
     }
 
     var opensNote: String {

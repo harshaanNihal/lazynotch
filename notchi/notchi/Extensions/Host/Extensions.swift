@@ -71,7 +71,8 @@ enum Extensions {
             symbol: "paperplane", page: .ask,
             isAvailable: { DispatchBackend.isInstalled },
             requirement: String(localized: "Needs Herdr or tmux"),
-            activate: { TmuxService.shared.startPolling() },
+            settings: .extension(.dispatch),
+            activate: { DispatchBackend.syncPolling() },
             deactivate: { TmuxService.stopIfCreated() }
         ),
         FeatureExtension(
