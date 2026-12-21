@@ -38,6 +38,16 @@ esac
 
 mkdir -p "$BUILD_ROOT"
 
+# Tests make throwaway UserDefaults suites named "<test prefix><UUID>". Removing a suite's domain still leaves an
+# empty plist behind, so sweep them when the run ends. The settings daemon may write a few more just after the
+# tests quit; the next run gets those.
+sweep_test_preferences() {
+    find -E "$HOME/Library/Preferences" -maxdepth 1 -type f \
+        -regex '.*/([A-Za-z.]*Tests([.-][a-z]+)?|com\.lazynotch\.app\.tests\.[a-z]+|agy-(tests|store)|chart-palette|mascot-[a-z]+)[.-][0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\.plist' \
+        -delete || true
+}
+trap sweep_test_preferences EXIT
+
 TEST_ARGS=()
 if [[ "$preset" == "focused" ]]; then
     TEST_ARGS=(
