@@ -63,10 +63,10 @@ struct HerdrAgent: Identifiable, Equatable, Sendable {
 final class HerdrService {
     static let shared = HerdrService()
 
-    /// Agents reported by Herdr; panes already tracked via Notchfly hooks are excluded by `herdrPaneId`.
+    /// Agents reported by Herdr; panes already tracked via lazyNotch hooks are excluded by `herdrPaneId`.
     private(set) var unhookedAgents: [HerdrAgent] = []
 
-    /// Agent kinds Notchfly tracks via hooks; shown from Herdr only when matched by a non-excluded scan session.
+    /// Agent kinds lazyNotch tracks via hooks; shown from Herdr only when matched by a non-excluded scan session.
     nonisolated static let hookedKinds = Set(AgentProvider.hooked.map(\.rawValue))
 
     nonisolated static let executablePath: String? = {
@@ -145,12 +145,12 @@ enum DispatchError: LocalizedError {
 }
 
 extension HerdrService {
-    /// Profiles a dispatch may run under: only ones the user switched Notchfly on for, never one marked "Never touch".
+    /// Profiles a dispatch may run under: only ones the user switched lazyNotch on for, never one marked "Never touch".
     nonisolated static func dispatchAccounts(_ accounts: [ClaudeAccount], excludedKeys: Set<String>) -> [ClaudeAccount] {
         accounts.filter { $0.isNotchiEnabled && !excludedKeys.contains($0.key) }
     }
 
-    /// The CLAUDE_CONFIG_DIR a dispatched agent gets. "Default" only means the profile Notchfly itself
+    /// The CLAUDE_CONFIG_DIR a dispatched agent gets. "Default" only means the profile lazyNotch itself
     /// launched with, which may not be ~/.claude, so every other folder is passed explicitly; ~/.claude
     /// stays unset because Claude Code keys its login to the exact variable.
     nonisolated static func configDirEnvironment(for directory: URL, home: URL) -> String? {

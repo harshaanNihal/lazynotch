@@ -559,7 +559,7 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(store.displayTitle(for: session), "tally-domain-audit · check the audit")
     }
 
-    // A session already running when Notchfly launches reports its process id only on its next prompt.
+    // A session already running when lazyNotch launches reports its process id only on its next prompt.
     func testClaudeSessionNameIsFoundBySessionIdBeforeTheProcessIdIsKnown() async {
         let store = SessionStore.shared
         let sessionId = "claude-running-\(UUID().uuidString)"

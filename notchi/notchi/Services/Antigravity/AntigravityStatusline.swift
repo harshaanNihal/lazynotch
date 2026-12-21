@@ -1,7 +1,7 @@
 import Foundation
 
 /// The opt-in link to the Antigravity CLI's statusline: points its `statusLine.command` at a relay script
-/// that records the payload for Notchfly, then runs whatever statusline the user had.
+/// that records the payload for lazyNotch, then runs whatever statusline the user had.
 /// Only the `statusLine` key of `~/.gemini/antigravity-cli/settings.json` is ever changed, after a backup.
 nonisolated struct AntigravityStatusline {
     enum StatuslineError: LocalizedError {
@@ -25,7 +25,7 @@ nonisolated struct AntigravityStatusline {
     private static let writingOptions: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
 
     let home: URL
-    /// Notchfly's relay folder (`~/.notchdeck`).
+    /// lazyNotch's relay folder (`~/.notchdeck`).
     let supportDirectory: URL
     let defaults: UserDefaults
 
@@ -184,11 +184,11 @@ nonisolated struct AntigravityStatusline {
     // MARK: - relay
 
     /// Never fails loudly: on any error it exits quietly and prints nothing of its own.
-    /// Stores only the fields Notchfly reads, never the payload's email, cwd or transcript path.
+    /// Stores only the fields lazyNotch reads, never the payload's email, cwd or transcript path.
     static let relayScript = #"""
         #!/usr/bin/python3 -I
-        # Notchfly relay for the Antigravity CLI statusline. Turning Antigravity off in Notchfly stops recording;
-        # the script then stays as a harmless pass-through to your own statusline until Notchfly is uninstalled.
+        # lazyNotch relay for the Antigravity CLI statusline. Turning Antigravity off in lazyNotch stops recording;
+        # the script then stays as a harmless pass-through to your own statusline until lazyNotch is uninstalled.
         import json, os, subprocess, sys, time
 
         os.umask(0o077)

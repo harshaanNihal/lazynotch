@@ -195,7 +195,7 @@ struct ClipsView: View {
             if let problem = store.folderProblem, let folder = store.watchedFolder {
                 Text(problem == .missing
                     ? String(localized: "The screenshot folder \(folder.lastPathComponent) doesn't exist.")
-                    : String(localized: "Notchfly can't read the screenshot folder \(folder.lastPathComponent)."))
+                    : String(localized: "lazyNotch can't read the screenshot folder \(folder.lastPathComponent)."))
                     .foregroundColor(TerminalColors.primaryText)
                 Text(problem == .missing
                     ? String(localized: "Pick another folder in the Screenshot app's Options, or create this one.")

@@ -152,10 +152,10 @@ struct Uninstaller {
         var report = UninstallReport()
         guard !captureMode else { return UninstallReport(skippedInCaptureMode: true) }
 
-        // 1. Remove hooks only from non-excluded accounts and providers that have Notchfly hooks.
+        // 1. Remove hooks only from non-excluded accounts and providers that have lazyNotch hooks.
         performHookRemoval(into: &report)
 
-        // 2. Delete Notchfly's own Keychain items only (never "Claude Code-credentials").
+        // 2. Delete lazyNotch's own Keychain items only (never "Claude Code-credentials").
         performKeychainCleanup(into: &report)
 
         // 3. Stop socket server and delete ~/Library/Application Support/Notchi/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.notchi/.
@@ -307,7 +307,7 @@ struct Uninstaller {
         return candidate
     }
 
-    /// Config files on this Mac that currently contain Notchfly hooks (abbreviated with `~`).
+    /// Config files on this Mac that currently contain lazyNotch hooks (abbreviated with `~`).
     @MainActor
     static func installedHookConfigPaths(
         accounts: [ClaudeAccount] = ClaudeAccountStore.shared.accounts,

@@ -86,7 +86,7 @@ final class KeepAwake {
         guard activity == nil else { return }
         activity = ProcessInfo.processInfo.beginActivity(
             options: .idleSystemSleepDisabled,
-            reason: "Notchfly: agents are working"
+            reason: "lazyNotch: agents are working"
         )
     }
 

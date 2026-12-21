@@ -370,7 +370,7 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             gate.release(turn)
             // Same "Agent tools" switch as the MCP path: any local program can send a signal, so it is refused while off.
             guard agentToolsEnabled() else {
-                writeResponse(MCPRequestHandler.errorData("Agent tools are disabled in Notchfly Settings > Extensions"), to: clientSocket)
+                writeResponse(MCPRequestHandler.errorData("Agent tools are disabled in lazyNotch Settings > Extensions"), to: clientSocket)
                 return
             }
             Task { @MainActor in SignalStore.shared.receive(signal) }
@@ -399,8 +399,8 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
             }
             let waitResult = semaphore.wait(timeout: .now() + 5)
             let response = waitResult == .success
-                ? (box.get() ?? MCPRequestHandler.errorData("No response from Notchfly"))
-                : MCPRequestHandler.errorData("Timed out waiting for Notchfly")
+                ? (box.get() ?? MCPRequestHandler.errorData("No response from lazyNotch"))
+                : MCPRequestHandler.errorData("Timed out waiting for lazyNotch")
             writeResponse(response, to: clientSocket)
             return
         }

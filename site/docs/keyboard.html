@@ -6,7 +6,7 @@
      site/docs/ (prefix is empty). For a page in extensions/ or develop/, put "../" in front of
      every asset, nav, pager and brand link (assets/docs.css -> ../assets/docs.css,
      install.html -> ../install.html, extensions/day.html -> ../extensions/day.html).
-     The "Notchfly home" link is ../index.html from root pages and ../../index.html from subfolders.
+     The "lazyNotch home" link is ../index.html from root pages and ../../index.html from subfolders.
   2. Current page: move to this page's nav link (exactly one link has it).
   3. Replace title, H1, lede, "On this page" (anchor ids must match your H2 ids), content,
      and the previous/next links (follow nav order; drop prev on the first page, next on the last).
@@ -17,15 +17,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Keyboard and mouse &middot; Notchfly docs</title>
+<title>Keyboard and mouse &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../index.html">Notchfly home</a>
+  <a class="brand" href="index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -34,13 +34,13 @@
         <li><a href="index.html">Overview</a></li>
         <li><a href="install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="notch.html">The notch</a></li>
         <li><a href="fleet.html">Fleet and agents</a></li>
         <li><a href="keyboard.html" aria-current="page">Keyboard and mouse</a></li>
         <li><a href="settings.html">Settings reference</a></li>
-        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -61,9 +61,9 @@
       <ul>
         <li><a href="themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
       </ul>
@@ -95,7 +95,7 @@
     </details>
 
     <h2 id="global">Global shortcuts</h2>
-    <p>Global shortcuts work from any app. All of them are unset by default, so nothing on this list fires until you record a key. Notchfly does not prompt you to set them.</p>
+    <p>Global shortcuts work from any app. All of them are unset by default, so nothing on this list fires until you record a key. lazyNotch does not prompt you to set them.</p>
     <div class="table-wrap"><table class="settings">
   <thead><tr><th>Shortcut</th><th>Default</th><th>What it does</th></tr></thead>
   <tbody>
@@ -110,7 +110,7 @@
       <li>Click the button that reads <strong>Not set</strong>. It changes to <strong>Press keys</strong>.</li>
       <li>Press the keys. Include at least one of <kbd>Cmd</kbd>, <kbd>Opt</kbd> or <kbd>Ctrl</kbd>. <kbd>Shift</kbd> alone is not enough, and a modifier on its own is rejected.</li>
     </ol>
-    <p>While you record, <kbd>Esc</kbd> cancels, and <kbd>Delete</kbd> or <kbd>Forward Delete</kbd> without a modifier clears the shortcut. So does the reset arrow, labelled <strong>Clear shortcut</strong>. Clicking away cancels. A key already used by another Notchfly action beeps and is not saved, with the hint <strong>That shortcut is already used by another action.</strong> Global shortcuts are paused while you record and come back afterwards. VoiceOver announces each step.</p>
+    <p>While you record, <kbd>Esc</kbd> cancels, and <kbd>Delete</kbd> or <kbd>Forward Delete</kbd> without a modifier clears the shortcut. So does the reset arrow, labelled <strong>Clear shortcut</strong>. Clicking away cancels. A key already used by another lazyNotch action beeps and is not saved, with the hint <strong>That shortcut is already used by another action.</strong> Global shortcuts are paused while you record and come back afterwards. VoiceOver announces each step.</p>
 
     <h2 id="double-tap">Double-tap to open</h2>
     <p><strong>Open with a double-tap</strong> is off by default. Turn it on to open the next waiting agent, or the panel if none waits, by double-tapping a modifier key. Choose <kbd>Ctrl</kbd> (default) or <kbd>Opt</kbd>. The two taps must come within 0.35 seconds.</p>
@@ -186,7 +186,7 @@
     <tr><td>Click the diff badge</td><td>Shows the repository in Finder.</td></tr>
     <tr><td>Drag or click a scrubber</td><td>Seeks in the track.</td></tr>
     <tr><td>Drag a file over the <strong>Fleet</strong> tab from another tab</td><td>After 400 ms, switches to Fleet.</td></tr>
-    <tr><td>Open Notchfly from Spotlight, Finder or the menu bar item</td><td>Opens the panel. There is no Dock icon.</td></tr>
+    <tr><td>Open lazyNotch from Spotlight, Finder or the menu bar item</td><td>Opens the panel. There is no Dock icon.</td></tr>
   </tbody>
 </table></div>
     <p>Hovering the closed notch pauses a Live Ears readout until you leave. Haptic feedback, if on, gives a light tap on the trackpad. Hover has a short cooldown so it does not buzz.</p>
@@ -215,7 +215,7 @@
     <tr><td>Show key hints on permission requests</td><td>On</td><td>Show the key caps on request cards.</td></tr>
     <tr><td>After answering, go to the next waiting agent</td><td>On</td><td>Only when <strong>Next agent waiting</strong> opened the panel.</td></tr>
     <tr><td>Haptic feedback</td><td>On</td><td>A light trackpad tap in the panel.</td></tr>
-    <tr><td>Show in the menu bar</td><td>Off</td><td>Adds a menu bar item with <strong>Open Notchfly</strong>, <strong>Settings&hellip;</strong> and <strong>Quit Notchfly</strong>.</td></tr>
+    <tr><td>Show in the menu bar</td><td>Off</td><td>Adds a menu bar item with <strong>Open lazyNotch</strong>, <strong>Settings&hellip;</strong> and <strong>Quit lazyNotch</strong>.</td></tr>
   </tbody>
 </table></div>
     <p>Shortcuts are stored on your Mac and send nothing anywhere. Every setting is in the <a href="settings.html">Settings reference</a>.</p>
@@ -224,7 +224,7 @@
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="assets/docs.js"></script>
 </body>
 </html>

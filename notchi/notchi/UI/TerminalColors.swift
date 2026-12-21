@@ -30,7 +30,7 @@ struct TerminalColors {
     static var gitBranch: Color { ThemeStore.shared.resolved.palette.gitBranch }
     static var pullRequest: Color { ThemeStore.shared.resolved.palette.pullRequest }
 
-    // Night ink: text and wells tinted toward Notchfly's night field, never neutral grey.
+    // Night ink: text and wells tinted toward lazyNotch's night field, never neutral grey.
     static var primaryText: Color { ThemeStore.shared.resolved.palette.inkPrimary }
     static var secondaryText: Color { ThemeStore.shared.resolved.palette.inkSecondary }
     static var dimmedText: Color { ThemeStore.shared.resolved.palette.inkDimText }

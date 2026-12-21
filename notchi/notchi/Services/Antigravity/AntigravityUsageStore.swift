@@ -115,7 +115,7 @@ final class AntigravityUsageStore {
     static let shared = AntigravityUsageStore()
 
     private(set) var status: AntigravityStatus?
-    /// Whether the CLI's statusline currently runs Notchfly's relay.
+    /// Whether the CLI's statusline currently runs lazyNotch's relay.
     private(set) var isConnected = false
     /// Daily token history, through the same ledger the other providers use.
     /// Built on first use, so a Mac with Spend off never opens a ledger for it.

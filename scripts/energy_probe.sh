@@ -1,6 +1,6 @@
 #!/bin/zsh
 # energy_probe.sh <app> <label> [outdir]
-# Launches <app> in place of the installed Notchfly, measures launch CPU/RSS and steady CPU/POWER in four
+# Launches <app> in place of the installed lazyNotch, measures launch CPU/RSS and steady CPU/POWER in four
 # collapsed states driven by fire_state.sh, samples the main thread, then restores the installed app.
 # Real sessions on the machine add noise: compare runs taken back to back. Writes <outdir>/<label>.tsv.
 set -u
@@ -13,8 +13,8 @@ TSV=$OUT/$LABEL.tsv
 
 app_pid() { pgrep -f "$APP/Contents/MacOS/notchi" | head -1 }
 stop_all() {
-  pkill -f "Notchfly.app/Contents/MacOS"; pkill -f "notchi.app/Contents/MacOS"
-  while pgrep -f "(Notchfly|notchi).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
+  pkill -f "lazyNotch.app/Contents/MacOS"; pkill -f "notchi.app/Contents/MacOS"
+  while pgrep -f "(lazyNotch|notchi).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
 }
 # top's first sample has no delta, so it is dropped; prints "cpu power" medians.
 median_cpu_power() {
@@ -66,5 +66,5 @@ sleep 6; scripts/fire_state.sh working 1 1; scripts/fire_state.sh waiting 1 2; s
 screencapture -x -R0,0,1800,700 $OUT/$LABEL.expanded.png
 scripts/fire_state.sh end 5 >/dev/null 2>&1
 stop_all
-open --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" -a /Applications/Notchfly.app
+open --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" -a /Applications/lazyNotch.app
 cat $TSV

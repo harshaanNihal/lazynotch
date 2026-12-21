@@ -58,7 +58,7 @@ final class MCPRequestHandlerTests: XCTestCase {
 
         for tool in ["add_task", "today", "focus_status"] {
             let json = try decodeJSON(await handler.handle(tool: tool, arguments: ["title": "Hello"]))
-            XCTAssertEqual(json["error"] as? String, "Day is off. Turn on Day in Notchfly Extensions", tool)
+            XCTAssertEqual(json["error"] as? String, "Day is off. Turn on Day in lazyNotch Extensions", tool)
         }
         XCTAssertFalse(taskAdded)
         XCTAssertFalse(reloaded)

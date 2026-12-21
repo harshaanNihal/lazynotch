@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Settings reference · Notchfly docs</title>
+<title>Settings reference · lazyNotch docs</title>
 <link rel="stylesheet" href="assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../index.html">Notchfly home</a>
+  <a class="brand" href="index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="index.html">Overview</a></li>
         <li><a href="install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="notch.html">The notch</a></li>
         <li><a href="fleet.html">Fleet and agents</a></li>
         <li><a href="keyboard.html">Keyboard and mouse</a></li>
         <li><a href="settings.html" aria-current="page">Settings reference</a></li>
-        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
       </ul>
@@ -78,7 +78,7 @@
         <li><a href="#providers">Providers</a></li>
         <li><a href="#quota">Live Claude quota</a></li>
         <li><a href="#approvals">Approval history</a></li>
-        <li><a href="#touches">What Notchfly touches</a></li>
+        <li><a href="#touches">What lazyNotch touches</a></li>
         <li><a href="#panel-keys">Panel keys</a></li>
         </ul>
       </nav>
@@ -90,9 +90,9 @@
     <ul>
       <li><strong>App</strong>: <strong>General</strong>, <strong>Appearance</strong>, <strong>Alerts</strong>, <strong>Extensions</strong>.</li>
       <li><strong>Connections</strong>: <strong>Providers</strong> and <strong>Live Claude quota</strong>.</li>
-      <li><strong>Agents &amp; data</strong>: <strong>Approval history</strong> and <strong>What Notchfly touches</strong>.</li>
+      <li><strong>Agents &amp; data</strong>: <strong>Approval history</strong> and <strong>What lazyNotch touches</strong>.</li>
     </ul>
-    <p>The footer shows <strong>Notchfly &lt;version&gt;</strong> and a quiet <strong>Quit Notchfly</strong> button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.</p>
+    <p>The footer shows <strong>lazyNotch &lt;version&gt;</strong> and a quiet <strong>Quit lazyNotch</strong> button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.</p>
     <figure>
       <img src="img/settings-general.png" width="800" height="880" alt="The General settings screen with keyboard shortcut, panel and system rows.">
       <figcaption>Settings &rsaquo; General. Sample data.</figcaption>
@@ -120,15 +120,15 @@
     <tr><td>Keyboard focus when the panel opens</td><td>When I open it</td><td><strong>When I open it</strong>: a click, shortcut or double-tap open takes your typing, a hover open does not. <strong>Never</strong>: the panel never takes your typing on its own, so click a text field to type. <strong>Always</strong>: takes your typing whenever the panel opens, even on hover. A panel opened automatically, such as by first-run Setup, never takes focus.</td></tr>
     <tr><td>Screen</td><td>Automatic</td><td>Which display holds the notch. <strong>Automatic</strong> picks the built-in or main display. <strong>Follow active display</strong> uses the display under the pointer. Each connected display is also listed.</td></tr>
     <tr><td>Expand on hover</td><td>Off</td><td>Resting the pointer on the middle of the notch for 300 ms opens the panel. Leaving the open panel closes it after 500 ms, unless it is pinned. While music plays, hovering the closed band opens the compact player instead. Hover does nothing while the notch is hidden for a fullscreen app.</td></tr>
-    <tr><td>Show agents without hooks</td><td>On</td><td>Lists agents Notchfly finds running that it is not connected to.</td></tr>
+    <tr><td>Show agents without hooks</td><td>On</td><td>Lists agents lazyNotch finds running that it is not connected to.</td></tr>
   </tbody>
 </table></div>
     <h3>System</h3>
 <div class="table-wrap"><table class="settings">
   <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td>Launch at login</td><td>Off</td><td>Registers Notchfly as a macOS login item. If macOS refuses, the error shows under the row.</td></tr>
-    <tr><td>Show in the menu bar</td><td>Off</td><td>Adds a bolt item with <strong>Open Notchfly</strong>, <strong>Settings&hellip;</strong> and <strong>Quit Notchfly</strong>.</td></tr>
+    <tr><td>Launch at login</td><td>Off</td><td>Registers lazyNotch as a macOS login item. If macOS refuses, the error shows under the row.</td></tr>
+    <tr><td>Show in the menu bar</td><td>Off</td><td>Adds a bolt item with <strong>Open lazyNotch</strong>, <strong>Settings&hellip;</strong> and <strong>Quit lazyNotch</strong>.</td></tr>
     <tr><td>Keep Mac awake while agents work</td><td>Off</td><td>Stops the Mac from sleeping while an agent is working.</td></tr>
     <tr><td>Retire sleeping sessions</td><td>5h</td><td>Removes a sleeping agent from the flock after 30m, 1h, 2h, 5h, 12h or 24h. <strong>Off</strong> keeps them forever. A retired session returns when it sends its next event.</td></tr>
     <tr><td>Panel keys</td><td>Collapsed</td><td>An expandable list of the panel shortcuts. See <a href="#panel-keys">Panel keys</a>.</td></tr>
@@ -144,7 +144,7 @@
     <tr><td>Panel size</td><td>Automatic</td><td><strong>Standard</strong>, <strong>Large</strong> or <strong>Automatic</strong>. Large is 1.25 times the panel and 1.125 times the text. Automatic picks Large when the visible screen height is at least 1100 points.</td></tr>
     <tr><td>Main usage bar</td><td>Session</td><td><strong>Session</strong> or <strong>Weekly</strong>, for the usage bar at the foot of the panel. For Devin, Session shows as <strong>Daily</strong>.</td></tr>
     <tr><td>Show Git branch &amp; PR</td><td>On</td><td>Shows the branch and pull request for a session. The pull request lookup uses GitHub through your <code>gh</code> CLI.</td></tr>
-    <tr><td>Hide in fullscreen apps</td><td>Off</td><td>Hides the closed notch and hover while a fullscreen window is on the notch screen and Notchfly is not frontmost. The notch comes back while any agent needs you.</td></tr>
+    <tr><td>Hide in fullscreen apps</td><td>Off</td><td>Hides the closed notch and hover while a fullscreen window is on the notch screen and lazyNotch is not frontmost. The notch comes back while any agent needs you.</td></tr>
     <tr><td>Notch left</td><td>Latest agent</td><td>What the left ear shows. Options: Latest agent, Usage ring, Usage line, Focus &amp; next meeting (listed only while Day is on), Claude, Codex, Devin, Nothing.</td></tr>
     <tr><td>Notch right</td><td>Usage ring</td><td>What the right ear shows. Same options. Picking one the other side uses offers <strong>Swap</strong>, and the two sides trade places. Picking one that conflicts, such as two agent creatures, offers <strong>Replace</strong>, and the other side falls back to Usage ring.</td></tr>
     <tr><td>On screens without a notch</td><td>Notch</td><td><strong>Notch</strong> draws a notch-shaped band. <strong>Pill</strong> draws a pill.</td></tr>
@@ -215,19 +215,19 @@
     <tr><td>Claude</td><td>Approve and answer here.</td></tr>
     <tr><td>Codex</td><td>Activity and some waits. Answer in Codex.</td></tr>
     <tr><td>Devin</td><td>Activity only. Waits are not seen.</td></tr>
-    <tr><td>Antigravity</td><td>Usage only. An opt-in that points the Antigravity CLI statusline at Notchfly. Turning it off restores it.</td></tr>
-    <tr><td>Devin Cloud</td><td>Sessions on Devin's servers, with an API key. Paste a personal access token on its screen. Notchfly keeps it in the Keychain and asks <code>api.devin.ai</code>. Buttons: <strong>Get an API key</strong>, and <strong>Disconnect</strong> or <strong>Forget key</strong>.</td></tr>
+    <tr><td>Antigravity</td><td>Usage only. An opt-in that points the Antigravity CLI statusline at lazyNotch. Turning it off restores it.</td></tr>
+    <tr><td>Devin Cloud</td><td>Sessions on Devin's servers, with an API key. Paste a personal access token on its screen. lazyNotch keeps it in the Keychain and asks <code>api.devin.ai</code>. Buttons: <strong>Get an API key</strong>, and <strong>Disconnect</strong> or <strong>Forget key</strong>.</td></tr>
   </tbody>
 </table></div>
-    <p>A Claude row's chevron opens the account screen with <strong>Name</strong>, <strong>Colour</strong> (Orange, Blue, Green, Purple, Pink or Teal), <strong>Folder</strong> and <strong>Never touch</strong> (default off). With <strong>Never touch</strong> on, Notchfly adds no hooks to that account and runs no Rewrite with it.</p>
+    <p>A Claude row's chevron opens the account screen with <strong>Name</strong>, <strong>Colour</strong> (Orange, Blue, Green, Purple, Pink or Teal), <strong>Folder</strong> and <strong>Never touch</strong> (default off). With <strong>Never touch</strong> on, lazyNotch adds no hooks to that account and runs no Rewrite with it.</p>
     <p>Under each provider, a health row shows <strong>Last event &lt;time&gt;</strong> or <strong>No events yet</strong>, a red reason when broken, and a <strong>Reconnect</strong> button. <strong>Copy diagnostics</strong> copies a report. <strong>Run setup again</strong> reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See <a href="troubleshooting.html">Troubleshooting</a>.</p>
     <details class="more">
       <summary>Details: Devin Cloud polling</summary>
-      <p>Notchfly asks <code>api.devin.ai</code> every 10 to 60 seconds.</p>
+      <p>lazyNotch asks <code>api.devin.ai</code> every 10 to 60 seconds.</p>
     </details>
 
     <h2 id="quota">Live Claude quota</h2>
-    <p>This row opens <strong>What Notchfly touches</strong>. Its badge reads <strong>Connected</strong> when a Claude account is connected, <strong>Not connected</strong> when the switch is on but you are not signed in, and <strong>Set up</strong> when the switch is off. The switch itself is described below.</p>
+    <p>This row opens <strong>What lazyNotch touches</strong>. Its badge reads <strong>Connected</strong> when a Claude account is connected, <strong>Not connected</strong> when the switch is on but you are not signed in, and <strong>Set up</strong> when the switch is off. The switch itself is described below.</p>
 
     <h2 id="approvals">Approval history</h2>
     <p>Lists recent permission decisions: the newest 50, each expandable, with a 24-hour strip and a <strong>Reveal in Finder</strong> button for the log file. An optional <strong>Asked most often</strong> block shows the top five repeated rules. When empty, the screen reads <strong>No permission decisions recorded yet.</strong> Each row is <strong>Allowed</strong>, <strong>Remembered</strong> or <strong>&#10005; Denied</strong>, with a risk of <strong>Read-only</strong> or <strong>Danger</strong>, and shows who decided: you, <strong>via Approve all read-only</strong>, or <strong>on collapse</strong>.</p>
@@ -236,8 +236,8 @@
       <p>The log keeps up to 2,000 records and 5 MB. Only the first 120 characters of a command are recorded.</p>
     </details>
 
-    <h2 id="touches">What Notchfly touches</h2>
-    <p>Lists the config files Notchfly adds hooks to, what it reads, what it runs, what it writes and every host it contacts. See <a href="privacy.html">What Notchfly reads and sends</a> for the full list. The switches on this screen:</p>
+    <h2 id="touches">What lazyNotch touches</h2>
+    <p>Lists the config files lazyNotch adds hooks to, what it reads, what it runs, what it writes and every host it contacts. See <a href="privacy.html">What lazyNotch reads and sends</a> for the full list. The switches on this screen:</p>
 <div class="table-wrap"><table class="settings">
   <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
   <tbody>
@@ -249,7 +249,7 @@
     <tr><td>Terminal tabs</td><td>On</td><td>Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.</td></tr>
   </tbody>
 </table></div>
-    <p>The screen also has <strong>Remove all hooks</strong>, which appears only when hooks are installed, and <strong>Uninstall Notchfly&hellip;</strong>. See <a href="install.html#uninstall">Install and first run</a>.</p>
+    <p>The screen also has <strong>Remove all hooks</strong>, which appears only when hooks are installed, and <strong>Uninstall lazyNotch&hellip;</strong>. See <a href="install.html#uninstall">Install and first run</a>.</p>
 
     <h2 id="panel-keys">Panel keys</h2>
     <p>The <strong>Panel keys</strong> row under <strong>General &rsaquo; System</strong> expands to this list.</p>
@@ -279,11 +279,11 @@
 </table></div>
     <p>See <a href="keyboard.html">Keyboard and mouse</a> for how these fit together.</p>
 
-    <nav class="pager" aria-label="Previous and next page"><a href="keyboard.html" rel="prev"><span>Previous</span>Keyboard and mouse</a><a class="next" href="privacy.html" rel="next"><span>Next</span>What Notchfly reads and sends</a></nav>
+    <nav class="pager" aria-label="Previous and next page"><a href="keyboard.html" rel="prev"><span>Previous</span>Keyboard and mouse</a><a class="next" href="privacy.html" rel="next"><span>Next</span>What lazyNotch reads and sends</a></nav>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="assets/docs.js"></script>
 </body>
 </html>

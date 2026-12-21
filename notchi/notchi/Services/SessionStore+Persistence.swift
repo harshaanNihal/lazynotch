@@ -12,7 +12,7 @@ extension SessionStore {
     /// The records as they would be written now: oldest session first, so the order is stable.
     var persistableSessions: [PersistedSession] {
         // A Devin cloud session is followed through Devin's API, which brings it back on the next poll; one restored
-        // from disk would never hear that it ended while Notchfly was quit.
+        // from disk would never hear that it ended while lazyNotch was quit.
         stableSessions.filter { $0.devinCloudSession == nil }.map(PersistedSession.init)
     }
 

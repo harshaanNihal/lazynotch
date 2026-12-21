@@ -96,7 +96,7 @@ struct SettingsGeneralView: View {
 
             SettingsToggleRow(icon: "cursorarrow.motionlines", title: "Expand on hover", isOn: expandOnHover, action: { expandOnHover.toggle() })
 
-            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", hint: "Lists agents Notchfly finds running that it is not connected to.", isOn: showHooklessAgents, action: {
+            SettingsToggleRow(icon: "eye", title: "Show agents without hooks", hint: "Lists agents lazyNotch finds running that it is not connected to.", isOn: showHooklessAgents, action: {
                 showHooklessAgents.toggle()
                 SectionServices.hooklessChanged()
             })

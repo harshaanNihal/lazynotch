@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Day &middot; Notchfly docs</title>
+<title>Day &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../../index.html">Notchfly home</a>
+  <a class="brand" href="../index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="../index.html">Overview</a></li>
         <li><a href="../install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="../notch.html">The notch</a></li>
         <li><a href="../fleet.html">Fleet and agents</a></li>
         <li><a href="../keyboard.html">Keyboard and mouse</a></li>
         <li><a href="../settings.html">Settings reference</a></li>
-        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="../troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="../themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
       </ul>
@@ -98,7 +98,7 @@
     <p>Turning Day on does not raise a permission prompt. macOS is asked only when you press an <strong>Allow</strong> button on the Today page.</p>
 
     <h2 id="what-you-see">What you see</h2>
-    <p>The Day tab has three sections, switched by a small three-way control at the right end of the top row. Notchfly remembers the section you used last, and the default is <strong>Today</strong>. The kicker in the top row changes with the section: <strong>Today</strong> shows the date and refreshes each minute, <strong>Focus</strong> shows the session tally, and <strong>Notes</strong> shows a word count. Opening Day reloads events and reminders.</p>
+    <p>The Day tab has three sections, switched by a small three-way control at the right end of the top row. lazyNotch remembers the section you used last, and the default is <strong>Today</strong>. The kicker in the top row changes with the section: <strong>Today</strong> shows the date and refreshes each minute, <strong>Focus</strong> shows the session tally, and <strong>Notes</strong> shows a word count. Opening Day reloads events and reminders.</p>
 
     <h3>Today</h3>
     <p>The headline is one of these:</p>
@@ -157,11 +157,11 @@
     <h3>Today</h3>
     <ul>
       <li>Click a checkbox to complete or un-complete a reminder. It is saved to Reminders. If it cannot be saved, the box snaps back and the panel shows &ldquo;Couldn&rsquo;t update that task. Check Reminders and try again.&rdquo; for 4 seconds.</li>
-      <li>Click an event to open it in Calendar. If that fails, Notchfly opens the Calendar app.</li>
+      <li>Click an event to open it in Calendar. If that fails, lazyNotch opens the Calendar app.</li>
       <li>Type in the <strong>Add a task</strong> field under the list and press <kbd>Return</kbd>. The field shows only when Reminders is allowed. Tasks go to the default list for new reminders in the Reminders app. If saving fails, a red hint reads &ldquo;Couldn&rsquo;t save the task. Check Reminders and try again.&rdquo; until you type again.</li>
       <li>Put a date in the text and the phrase becomes the due date: &ldquo;buy milk tomorrow 3pm&rdquo; saves &ldquo;buy milk&rdquo; due tomorrow. A leading &ldquo;at&rdquo;, &ldquo;on&rdquo; or &ldquo;by&rdquo; before the date is dropped. A time also sets a reminder alarm at that time. While you type, a hint shows the parsed due date (<strong>Today</strong>, <strong>Tomorrow</strong>, or the day, plus the time). After you save a task due on another day, <strong>Added for &lt;date&gt;</strong> shows for 3 seconds.</li>
       <li>Choose <strong>Move unfinished to tomorrow</strong> to push open, dated reminders to tomorrow at the same time. It shows only when there are such reminders. Repeating reminders are never moved. Alarms shift by the same number of days. <strong>Moved N to tomorrow</strong> appears with <strong>Undo</strong> for 5 seconds, or <strong>Moved N to tomorrow. Repeating ones stay.</strong> when a dated repeating reminder was left where it is, and Undo restores the old dates. If the move fails, you see &ldquo;Couldn&rsquo;t move your tasks to tomorrow. Try again.&rdquo;</li>
-      <li>A <strong>Join</strong> button appears on an event that has a video-call link, from 10 minutes before it starts until it ends. Notchfly takes the link from the event&rsquo;s URL, then its location, then its notes.</li>
+      <li>A <strong>Join</strong> button appears on an event that has a video-call link, from 10 minutes before it starts until it ends. lazyNotch takes the link from the event&rsquo;s URL, then its location, then its notes.</li>
     </ul>
 
     <details class="more">
@@ -221,8 +221,8 @@
     <div class="table-wrap"><table>
   <thead><tr><th>Permission</th><th>Where you grant it</th><th>What macOS shows</th></tr></thead>
   <tbody>
-    <tr><td>Calendar <span class="perm">Requires permission: Calendar</span></td><td><strong>Allow Calendar</strong></td><td>Full access. macOS shows &ldquo;Notchfly shows today&rsquo;s events in Day. It never changes your calendar.&rdquo;</td></tr>
-    <tr><td>Reminders <span class="perm">Requires permission: Reminders</span></td><td><strong>Allow Reminders</strong> under &ldquo;Show your reminders as today&rsquo;s tasks.&rdquo;</td><td>Full access. macOS shows &ldquo;Notchfly shows, adds and completes your Reminders in Day.&rdquo;</td></tr>
+    <tr><td>Calendar <span class="perm">Requires permission: Calendar</span></td><td><strong>Allow Calendar</strong></td><td>Full access. macOS shows &ldquo;lazyNotch shows today&rsquo;s events in Day. It never changes your calendar.&rdquo;</td></tr>
+    <tr><td>Reminders <span class="perm">Requires permission: Reminders</span></td><td><strong>Allow Reminders</strong> under &ldquo;Show your reminders as today&rsquo;s tasks.&rdquo;</td><td>Full access. macOS shows &ldquo;lazyNotch shows, adds and completes your Reminders in Day.&rdquo;</td></tr>
   </tbody>
 </table></div>
     <p>If access was denied, Day says &ldquo;Turn on Calendar access in System Settings &rarr; Privacy &amp; Security.&rdquo; or the same for Reminders, with an <strong>Open System Settings</strong> action. Focus and Notes need no permission.</p>
@@ -234,7 +234,7 @@
       <li>A running or paused Focus session ends silently: no completion sound and no history entry, as if it never started. While a session exists, the Day row in Extensions warns &ldquo;A Focus session is running. Turning Day off ends it.&rdquo;</li>
       <li>The calendar-change listener and any pending reloads stop. Turning Day on again resumes them.</li>
       <li>The Focus timer no longer shows in the notch, and Hold sounds stops holding.</li>
-      <li>The <strong>Focus &amp; next meeting</strong> slot shows the usage ring instead, and Notchfly does not read your calendar or reminders for it.</li>
+      <li>The <strong>Focus &amp; next meeting</strong> slot shows the usage ring instead, and lazyNotch does not read your calendar or reminders for it.</li>
       <li>Your notes, focus history and settings are kept, and nothing is deleted.</li>
     </ul>
     <p>Day builds its calendar and reminder store the first time something needs it, so a Day that has never been on has not read anything.</p>
@@ -245,14 +245,14 @@
       <li><a href="dispatch.html">Dispatch</a>, which sends a Notes line to an agent</li>
       <li><a href="../fleet.html">Fleet and agents</a>, where held finishes show</li>
       <li><a href="../keyboard.html">Keyboard and mouse</a></li>
-      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+      <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
     </ul>
 
     <nav class="pager" aria-label="Previous and next page"><a href="../extensions/index.html" rel="prev"><span>Previous</span>Extensions overview</a><a class="next" href="../extensions/music.html" rel="next"><span>Next</span>Music</a></nav>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

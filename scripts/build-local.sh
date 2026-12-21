@@ -5,7 +5,7 @@
 # Hardened runtime is off; it only matters for notarized distribution.
 #
 #   scripts/build-local.sh            build into build/
-#   scripts/build-local.sh --install  also replace /Applications/Notchfly.app (removing the old NotchDeck.app) and relaunch
+#   scripts/build-local.sh --install  also replace /Applications/lazyNotch.app (removing the app under its older names) and relaunch
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 app="$root/build/Build/Products/Release/notchi.app"
@@ -27,15 +27,15 @@ echo "built $app (signed: $identity)"
 
 [ "${1:-}" = --install ] || exit 0
 osascript -e 'tell application id "com.ruban.notchi" to quit' 2>/dev/null || true
-while pgrep -f "/Applications/(Notchi|NotchDeck|Notchfly).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
-# Replace any previous install, then drop the old names (installed as Notchi.app, then NotchDeck.app, before Notchfly).
-rm -rf /Applications/Notchfly.app
-ditto "$app" /Applications/Notchfly.app
-rm -rf /Applications/Notchi.app /Applications/NotchDeck.app
-# Notchfly hooks the Claude profile named by CLAUDE_CONFIG_DIR; pass it on only when the caller set one.
+while pgrep -f "/Applications/(Notchi|NotchDeck|Notchfly|lazyNotch).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
+# Replace any previous install, then drop the old names (Notchi.app, NotchDeck.app, then Notchfly.app, before lazyNotch).
+rm -rf /Applications/lazyNotch.app
+ditto "$app" /Applications/lazyNotch.app
+rm -rf /Applications/Notchi.app /Applications/NotchDeck.app /Applications/Notchfly.app
+# lazyNotch hooks the Claude profile named by CLAUDE_CONFIG_DIR; pass it on only when the caller set one.
 if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
-  open --env CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR" -a /Applications/Notchfly.app
+  open --env CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR" -a /Applications/lazyNotch.app
 else
-  open -a /Applications/Notchfly.app
+  open -a /Applications/lazyNotch.app
 fi
-echo "installed and launched /Applications/Notchfly.app"
+echo "installed and launched /Applications/lazyNotch.app"

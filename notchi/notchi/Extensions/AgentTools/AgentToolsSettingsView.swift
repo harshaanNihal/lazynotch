@@ -18,7 +18,7 @@ struct AgentToolsSettingsView: View {
             if isOn {
                 SettingsHint("Lets agents add reminders and read today's agenda. Any program running as you can use this.")
             } else {
-                SettingsHint("Agent tools is off. If you added it to Claude Code, this command removes it. Notchfly never edits that config.")
+                SettingsHint("Agent tools is off. If you added it to Claude Code, this command removes it. lazyNotch never edits that config.")
             }
             ForEach(accounts) { account in
                 agentToolsSection(for: account)
@@ -28,7 +28,7 @@ struct AgentToolsSettingsView: View {
 
     /// Capture mode shows neutral paths instead of this build's location and the owner's home folder.
     private var executablePath: String? {
-        CaptureMode.isOn ? "/Applications/Notchfly.app/Contents/MacOS/Notchfly" : Bundle.main.executablePath
+        CaptureMode.isOn ? "/Applications/lazyNotch.app/Contents/MacOS/lazyNotch" : Bundle.main.executablePath
     }
     private var home: URL {
         CaptureMode.isOn ? URL(fileURLWithPath: "/Users/sample", isDirectory: true) : FileManager.default.homeDirectoryForCurrentUser
@@ -42,7 +42,7 @@ struct AgentToolsSettingsView: View {
             }
 
             if MCPInstallCommand.isTranslocated(executablePath: executablePath) {
-                Text("Move Notchfly to Applications first")
+                Text("Move lazyNotch to Applications first")
                     .panelFont(size: 11)
                     .foregroundColor(TerminalColors.secondaryText)
             } else if let commands = MCPInstallCommand.commands(

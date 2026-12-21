@@ -41,7 +41,7 @@ final class LyricsTests: XCTestCase {
         XCTAssertEqual(request.url?.host, "lrclib.net")
         XCTAssertEqual(items.first { $0.name == "track_name" }?.value, "A & B")
         XCTAssertEqual(items.first { $0.name == "duration" }?.value, "200")
-        XCTAssertTrue(request.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("Notchfly/") ?? false)
+        XCTAssertTrue(request.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("lazyNotch/") ?? false)
     }
 
     func testOnlyMusicAndSpotifyTracksAreLookedUp() {

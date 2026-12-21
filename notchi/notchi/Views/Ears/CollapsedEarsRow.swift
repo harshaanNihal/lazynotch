@@ -178,7 +178,7 @@ struct CollapsedEarsRow: View {
             .quietDip()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spriteAccessibilityLabel(side: side))
-            .accessibilityHint(String(localized: "Opens Notchfly"))
+            .accessibilityHint(String(localized: "Opens lazyNotch"))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { onOpenSprite(side) }
     }
@@ -189,7 +189,7 @@ struct CollapsedEarsRow: View {
     private var brokenHookSide: Side { layout.left.isSprite ? .left : .right }
 
     private func spriteAccessibilityLabel(side: Side) -> String {
-        guard let sprite = sprite(side: side) else { return String(localized: "Notchfly") }
+        guard let sprite = sprite(side: side) else { return String(localized: "lazyNotch") }
         let mood = PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing)
         var parts = [[sprite.label, mood.label, sprite.unseen.map(UnseenMark.accessibilityLabel)].compactMap { $0 }.joined(separator: ", ")]
         if ears.needsYouCount > 1 {

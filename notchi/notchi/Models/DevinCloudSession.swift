@@ -96,7 +96,7 @@ nonisolated enum DevinCloudActivity: Equatable, Sendable {
     case needsApproval
 }
 
-/// What Notchfly shows of a cloud session; a session that carries it has no local process or folder.
+/// What lazyNotch shows of a cloud session; a session that carries it has no local process or folder.
 nonisolated struct DevinCloudSessionInfo: Equatable, Sendable {
     static let providerName = "Devin Cloud"
 

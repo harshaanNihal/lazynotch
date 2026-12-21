@@ -1,7 +1,7 @@
 import Foundation
 
 /// Finds the last thing the user typed in a Claude transcript, so a session that appears mid-flight
-/// (e.g. after Notchfly relaunches) can be told apart before the next prompt.
+/// (e.g. after lazyNotch relaunches) can be told apart before the next prompt.
 nonisolated enum ClaudeLastPromptReader {
     static let tailBytes: UInt64 = 512 * 1024
 

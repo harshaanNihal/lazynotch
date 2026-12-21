@@ -101,8 +101,8 @@ struct SessionRowView: View {
             }
             .allowsHitTesting(showsDismiss)
             .buttonStyle(PressableButtonStyle())
-            .help(String(localized: "Dismiss from Notchfly (the agent keeps running)"))
-            .accessibilityLabel(String(localized: "Dismiss from Notchfly"))
+            .help(String(localized: "Dismiss from lazyNotch (the agent keeps running)"))
+            .accessibilityLabel(String(localized: "Dismiss from lazyNotch"))
             .onHover { isTrashHovered = $0 }
         }
         .padding(.horizontal, 8 * panelScale)

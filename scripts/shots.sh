@@ -73,14 +73,14 @@ cleanup() {
   rm -f "$STATE_FILE"
   finish_manifest
   rm -f "$LIST"
-  open --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" -a /Applications/Notchfly.app
+  open --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" -a /Applications/lazyNotch.app
   rm -rf "$LOCK"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-pkill -f "Notchfly.app/Contents/MacOS"; sleep 2
+pkill -f "lazyNotch.app/Contents/MacOS"; sleep 2
 # Back up the preferences after the installed app quits (its last save is what comes back), then start from none.
 defaults export com.ruban.notchi "$BACKUP" && defaults delete com.ruban.notchi 2>/dev/null
 # Back up after the installed app quits, so its own last save is what comes back. The live files stay in place: capture mode
@@ -356,7 +356,7 @@ for surface in sorted(by_surface):
         )
     rows.append(f"<section><h2>{html.escape(surface)}</h2><div class=\"row\">{''.join(cells)}</div></section>")
 page = """<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Notchfly shots</title>
+<html><head><meta charset="utf-8"><title>lazyNotch shots</title>
 <style>
 body { background: #0d0d0f; color: #ddd; font: 13px -apple-system, sans-serif; margin: 24px; }
 h2 { font-size: 14px; margin: 24px 0 8px; color: #aaa; }
@@ -364,7 +364,7 @@ h2 { font-size: 14px; margin: 24px 0 8px; color: #aaa; }
 figure { margin: 0; flex: 0 0 auto; }
 img { max-width: 560px; border: 1px solid #222; display: block; }
 figcaption { color: #888; font-size: 11px; margin-top: 4px; }
-</style></head><body><h1>Notchfly screenshot library</h1>
+</style></head><body><h1>lazyNotch screenshot library</h1>
 """ + "\n".join(rows) + "\n</body></html>\n"
 with open(os.path.join(out, "index.html"), "w") as f:
     f.write(page)

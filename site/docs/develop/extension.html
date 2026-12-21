@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Build an extension · Notchfly docs</title>
+<title>Build an extension · lazyNotch docs</title>
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../../index.html">Notchfly home</a>
+  <a class="brand" href="../index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="../index.html">Overview</a></li>
         <li><a href="../install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="../notch.html">The notch</a></li>
         <li><a href="../fleet.html">Fleet and agents</a></li>
         <li><a href="../keyboard.html">Keyboard and mouse</a></li>
         <li><a href="../settings.html">Settings reference</a></li>
-        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="../troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="../themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html" aria-current="page">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
       </ul>
@@ -58,7 +58,7 @@
   <main id="content">
   <div class="content">
     <h1>Build an extension</h1>
-    <p class="lede">Add a feature extension to Notchfly: its folder, switch, catalog entry, settings, tab, strings and tests.</p>
+    <p class="lede">Add a feature extension to lazyNotch: its folder, switch, catalog entry, settings, tab, strings and tests.</p>
     <dl class="glance">
       <div><dt>What you touch</dt><dd>One new folder and 4 existing files. A tab adds 3 more; optional wiring adds a few.</dd></div>
       <div><dt>Boundary rule</dt><dd>Core code may not name your types. Route through <code>Extensions/Host/</code>, or add one allowlist line.</dd></div>
@@ -77,7 +77,7 @@
     </details>
 
     <h2 id="before">Before you start</h2>
-    <p>Extensions are compiled into the app. There is no runtime plugin loading. You add one by building Notchfly from source, and users then switch it on in <strong>Settings › Extensions</strong>. See <a href="index.html#where-they-live">Where extensions and themes live</a> for why.</p>
+    <p>Extensions are compiled into the app. There is no runtime plugin loading. You add one by building lazyNotch from source, and users then switch it on in <strong>Settings › Extensions</strong>. See <a href="index.html#where-they-live">Where extensions and themes live</a> for why.</p>
     <p>The recipe builds an example feature called Weather with a panel tab, a settings screen and a background store. Replace the name as you go. You need a working build; see <a href="index.html#build-test">Build, test and capture</a>. Paths are relative to <code>notchi/notchi/</code>.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>File</th><th>Change</th><th>When</th></tr></thead>
@@ -258,11 +258,11 @@ case .screens, .dispatch, .spend: EmptyView() // no settings
       </ul>
     </details>
 
-    <nav class="pager" aria-label="Previous and next page"><a href="../develop/index.html" rel="prev"><span>Previous</span>How Notchfly is put together</a><a class="next" href="../develop/theme.html" rel="next"><span>Next</span>Build a theme</a></nav>
+    <nav class="pager" aria-label="Previous and next page"><a href="../develop/index.html" rel="prev"><span>Previous</span>How lazyNotch is put together</a><a class="next" href="../develop/theme.html" rel="next"><span>Next</span>Build a theme</a></nav>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

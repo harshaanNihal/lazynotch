@@ -7,7 +7,7 @@
 macos (native SwiftUI, AppKit panel anchored to the MacBook notch; not iOS, not web)
 
 ## Users
-Developers on notched MacBooks who run several coding agents at once (Claude Code, Codex, Devin; optionally inside the Herdr terminal multiplexer, which also surfaces agents like Antigravity) and keep their day in macOS Calendar and Reminders. The notch is glanced at constantly while working in other apps, and opened for a few seconds at a time. Notchfly is a production product for any such developer (decided 2026-12-04): the UI is general, never tuned to one person's taste or setup. Personalisation is a two-layer theme (a pack, then per-element Customize) and which sections are on.
+Developers on notched MacBooks who run several coding agents at once (Claude Code, Codex, Devin; optionally inside the Herdr terminal multiplexer, which also surfaces agents like Antigravity) and keep their day in macOS Calendar and Reminders. The notch is glanced at constantly while working in other apps, and opened for a few seconds at a time. lazyNotch is a production product for any such developer (decided 2026-12-04): the UI is general, never tuned to one person's taste or setup. Personalisation is a two-layer theme (a pack, then per-element Customize) and which sections are on.
 
 ## Product Purpose
 A command surface in the notch for agent-heavy developers. It shows what the agent fleet is doing and what it needs, holds today's plan and focus, keeps your music in reach, and rewrites clipboard text on demand. Success: the user rarely has to switch to a terminal to know whether an agent is blocked, and never loses track of the day.
@@ -31,7 +31,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 - No auto-update: Sparkle is removed (it carried upstream Notchi's signing key). Shipping needs its own feed and key, or a store; no App Store yet.
 
 ## Brand Commitments
-- Name must contain the word "notch" so it is findable. Name: **Notchfly**. Formerly NotchDeck (renamed 2026-12-10).
+- Name must contain the word "notch" so it is findable. Name: **lazyNotch**. Formerly NotchDeck, then Notchfly (renamed 2026-12-10 and 2026-12-22).
 - The grass island is retired; the identity is the night field with glowing creatures. The upstream pixel mascots return as the optional Agent mascots (DESIGN.md), isolated in `Extensions/Mascots/`.
 - Theming is two layers: seventeen packs (Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet, Linen, Phosphor, Constellation, Sticker, Volt Brutal, Volt Paper, Swiss Signal, Swiss Carbon, Prism, Quartz) chosen in Settings > Appearance > Theme, then per-element Customize on top. Match system appearance swaps a pack for its dark or light twin (Night and Daylight, Velvet and Linen, Volt Brutal and Volt Paper, Swiss Carbon and Swiss Signal, Prism and Quartz), and Save as theme keeps a Customize mix as a card in the gallery. Every pack obeys the theme contract in DESIGN.md. Amber, the needs-you colour, is reserved and never offered as an accent.
 

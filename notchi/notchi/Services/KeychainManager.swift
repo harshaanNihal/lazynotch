@@ -319,7 +319,7 @@ nonisolated enum KeychainManager {
 
     // MARK: - Devin Cloud Token
 
-    /// Notchfly's own Keychain service; it keeps the upstream name so existing items stay where they are.
+    /// lazyNotch's own Keychain service; it keeps the upstream name so existing items stay where they are.
     static let ownService = LegacyCleanup.legacyKeychainService
     static let devinCloudTokenAccount = "devinCloudToken"
 

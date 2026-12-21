@@ -139,7 +139,7 @@ struct PanelSettingsView: View {
         case .localServices: String(localized: "Local services")
         case .extension(let id): Extensions.feature(id)?.name
         case .approvals: String(localized: "Approval history")
-        case .privacy: String(localized: "What Notchfly touches")
+        case .privacy: String(localized: "What lazyNotch touches")
         case .devinCloud: DevinCloudSessionInfo.providerName
         case .claudeAccount(let id): ClaudeAccountStore.shared.accounts.first { $0.id == id }?.name
         }
@@ -205,7 +205,7 @@ struct PanelSettingsView: View {
                     integrationsSection
                     SettingsKicker("Agents & data")
                     navigationRow(icon: "checkmark.shield", title: "Approval history", screen: .approvals)
-                    navigationRow(icon: "lock.shield", title: "What Notchfly touches", screen: .privacy)
+                    navigationRow(icon: "lock.shield", title: "What lazyNotch touches", screen: .privacy)
                 }
             }
             .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
@@ -249,7 +249,7 @@ struct PanelSettingsView: View {
             }
             .buttonStyle(PressableButtonStyle())
 
-            // A navigation row in every state: the switch (and its confirmation) lives on "What Notchfly touches".
+            // A navigation row in every state: the switch (and its confirmation) lives on "What lazyNotch touches".
             Button { path.append(.privacy) } label: {
                 SettingsRowView(icon: "gauge.with.dots.needle.33percent", title: "Live Claude quota") {
                     HStack(spacing: 6) {
@@ -357,7 +357,7 @@ struct PanelSettingsView: View {
         }
     }
 
-    /// Opt-in: points the Antigravity CLI's statusline at Notchfly's relay, restoring it when turned off.
+    /// Opt-in: points the Antigravity CLI's statusline at lazyNotch's relay, restoring it when turned off.
     private var antigravityRow: some View {
         providerRow(
             dotColor: TerminalColors.antigravityAccent,
@@ -512,14 +512,14 @@ struct PanelSettingsView: View {
         refreshHookStatuses()
     }
 
-    /// Notchfly has no update feed yet, so no update check; credits live in the README.
+    /// lazyNotch has no update feed yet, so no update check; credits live in the README.
     private var footer: some View {
         HStack(alignment: .center) {
-            Text("Notchfly \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+            Text("lazyNotch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
             Spacer()
-            PanelTextAction(title: "Quit Notchfly", role: .quiet, size: .small) {
+            PanelTextAction(title: "Quit lazyNotch", role: .quiet, size: .small) {
                 NSApplication.shared.terminate(nil)
             }
             .padding(.vertical, SettingsLayout.quitButtonVerticalPadding)

@@ -26,7 +26,7 @@ struct HookRemovalConfirmationCard: View {
             confirm: PanelTextAction(title: "Remove all hooks", role: .destructive, action: onConfirm),
             cancel: PanelTextAction(title: "Cancel", role: .quiet, action: onCancel)
         ) {
-            ConfirmationMessage("This removes Notchfly's hooks from the config files listed below. Agents won't report to Notchfly until you add the hooks again.")
+            ConfirmationMessage("This removes lazyNotch's hooks from the config files listed below. Agents won't report to lazyNotch until you add the hooks again.")
         }
     }
 }
@@ -276,7 +276,7 @@ struct PrivacySettingsView: View {
     private var terminalTabsRow: some View {
         SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
         if !TerminalJumpService.automationDenied.isEmpty {
-            SettingsHint("macOS refused Automation for your terminal, so Notchfly can't pick the exact tab. Allow it under Privacy & Security › Automation.")
+            SettingsHint("macOS refused Automation for your terminal, so lazyNotch can't pick the exact tab. Allow it under Privacy & Security › Automation.")
             PanelTextAction(title: "Open System Settings") {
                 guard let url = MusicView.automationSettingsURL else { return }
                 NSWorkspace.shared.open(url)
@@ -314,7 +314,7 @@ struct PrivacySettingsView: View {
             ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.secondaryText)
             ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
-            SettingsHint("Notchi and NotchDeck are Notchfly's older names; the folders keep them.")
+            SettingsHint("Notchi and NotchDeck are lazyNotch's older names; the folders keep them.")
         }
     }
 
@@ -359,7 +359,7 @@ struct PrivacySettingsView: View {
         .padding(.vertical, SettingsLayout.rowVerticalPadding)
     }
 
-    /// A ledger line with when Notchfly last reached that host this run.
+    /// A ledger line with when lazyNotch last reached that host this run.
     private func receiptLine(_ path: String, _ description: LocalizedStringKey, host: String, now: Date) -> Text {
         Text(verbatim: path + " (") + Text(description) + Text(verbatim: ")")
             + Text(verbatim: " · ").foregroundColor(TerminalColors.dimmedText)
@@ -390,8 +390,8 @@ struct PrivacySettingsView: View {
                 .foregroundColor(TerminalColors.primaryText)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("• Notchfly hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)")
-                Text("• Notchfly's own Keychain entries (com.ruban.notchi)")
+                Text("• lazyNotch hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)")
+                Text("• lazyNotch's own Keychain entries (com.ruban.notchi)")
                 Text("• ~/Library/Application Support/Notchi/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.notchi/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.ruban.notchi)")
             }
@@ -399,18 +399,18 @@ struct PrivacySettingsView: View {
             .foregroundColor(TerminalColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
 
-            Text("If you connected Notchfly tools to Claude Code, also run its remove command, shown in Settings → Extensions → Agent tools.")
+            Text("If you connected lazyNotch tools to Claude Code, also run its remove command, shown in Settings → Extensions → Agent tools.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Note: Notchfly shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so this also removes upstream Notchi's settings if both were installed.")
+            Text("Note: lazyNotch shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so this also removes upstream Notchi's settings if both were installed.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
                 .fixedSize(horizontal: false, vertical: true)
             }
         } else {
-            PanelTextAction(title: "Uninstall Notchfly…", icon: "trash", role: .destructive, accessibilityLabel: String(localized: "Uninstall Notchfly")) {
+            PanelTextAction(title: "Uninstall lazyNotch…", icon: "trash", role: .destructive, accessibilityLabel: String(localized: "Uninstall lazyNotch")) {
                 withAnimation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion)) {
                     showingUninstallConfirmation = true
                 }
@@ -422,7 +422,7 @@ struct PrivacySettingsView: View {
 
     private func uninstallSummaryView(_ report: UninstallReport) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(report.succeeded ? "Notchfly data removed" : "Uninstall finished with errors")
+            Text(report.succeeded ? "lazyNotch data removed" : "Uninstall finished with errors")
                 .panelFont(size: 13, weight: .semibold)
                 .foregroundColor(report.succeeded ? TerminalColors.primaryText : TerminalColors.red)
 
@@ -453,12 +453,12 @@ struct PrivacySettingsView: View {
                 }
             }
 
-            Text("Notchfly shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so any shared settings from upstream Notchi were also removed.")
+            Text("lazyNotch shares its bundle ID (com.ruban.notchi) and Application Support folder with upstream Notchi, so any shared settings from upstream Notchi were also removed.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("You can now drag Notchfly to the Trash.")
+            Text("You can now drag lazyNotch to the Trash.")
                 .panelFont(size: 11, weight: .medium)
                 .foregroundColor(TerminalColors.primaryText)
 

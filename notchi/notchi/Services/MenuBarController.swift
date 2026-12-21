@@ -16,10 +16,10 @@ final class MenuBarController: NSObject {
         guard statusItem == nil else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            let image = NSImage(systemSymbolName: "bolt.horizontal", accessibilityDescription: String(localized: "Notchfly"))
+            let image = NSImage(systemSymbolName: "bolt.horizontal", accessibilityDescription: String(localized: "lazyNotch"))
             image?.isTemplate = true
             button.image = image
-            button.toolTip = String(localized: "Notchfly")
+            button.toolTip = String(localized: "lazyNotch")
         }
         item.menu = makeMenu()
         statusItem = item
@@ -33,10 +33,10 @@ final class MenuBarController: NSObject {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(item(String(localized: "Open Notchfly"), #selector(openPanel), key: ""))
+        menu.addItem(item(String(localized: "Open lazyNotch"), #selector(openPanel), key: ""))
         menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(item(String(localized: "Quit Notchfly"), #selector(quit), key: "q"))
+        menu.addItem(item(String(localized: "Quit lazyNotch"), #selector(quit), key: "q"))
         return menu
     }
 

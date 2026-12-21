@@ -6,7 +6,7 @@
      site/docs/ (prefix is empty). For a page in extensions/ or develop/, put "../" in front of
      every asset, nav, pager and brand link (assets/docs.css -> ../assets/docs.css,
      install.html -> ../install.html, extensions/day.html -> ../extensions/day.html).
-     The "Notchfly home" link is ../index.html from root pages and ../../index.html from subfolders.
+     The "lazyNotch home" link is ../index.html from root pages and ../../index.html from subfolders.
   2. Current page: move to this page's nav link (exactly one link has it).
   3. Replace title, H1, lede, "On this page" (anchor ids must match your H2 ids), content,
      and the previous/next links (follow nav order; drop prev on the first page, next on the last).
@@ -17,15 +17,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Fleet and agents &middot; Notchfly docs</title>
+<title>Fleet and agents &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../index.html">Notchfly home</a>
+  <a class="brand" href="index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -34,13 +34,13 @@
         <li><a href="index.html">Overview</a></li>
         <li><a href="install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="notch.html">The notch</a></li>
         <li><a href="fleet.html" aria-current="page">Fleet and agents</a></li>
         <li><a href="keyboard.html">Keyboard and mouse</a></li>
         <li><a href="settings.html">Settings reference</a></li>
-        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -61,9 +61,9 @@
       <ul>
         <li><a href="themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
       </ul>
@@ -88,7 +88,7 @@
         <li><a href="#permissions">Permission requests and questions</a></li>
         <li><a href="#answering">How to answer</a></li>
         <li><a href="#alerts">Alerts, sounds and haptics</a></li>
-        <li><a href="#agents">Agents Notchfly sees</a></li>
+        <li><a href="#agents">Agents lazyNotch sees</a></li>
         <li><a href="#hooks">Connecting hooks</a></li>
         <li><a href="#usage-footer">The usage footer and quota</a></li>
         <li><a href="#signals">Signals from scripts</a></li>
@@ -114,7 +114,7 @@
     <p>A finished turn stays marked as unseen if it was an interactive session and its terminal was not in front when it finished.</p>
 
     <h2 id="top-to-bottom">The Fleet tab</h2>
-    <p>Fleet lists every agent session Notchfly knows about and lets you answer them.</p>
+    <p>Fleet lists every agent session lazyNotch knows about and lets you answer them.</p>
     <figure>
   <img src="img/fleet.png" alt="The Fleet tab: a headline, a row of creatures, the session feed for the selected agent and the usage footer.">
   <figcaption>The Fleet tab. Notice the headline, the flock of creatures, the feed below and the usage footer. Sample data.</figcaption>
@@ -131,12 +131,12 @@
       <li><strong>The session feed</strong> for the selected creature, including any permission request or question.</li>
       <li><strong>The usage footer.</strong></li>
     </ol>
-    <p>With no sessions, Fleet says <strong>No agents yet</strong> and <strong>Start one in a terminal and it shows up here.</strong> If no hooks are connected it says <strong>Notchfly needs its hooks to see your agents.</strong> See <a href="#hooks">Connecting hooks</a>.</p>
+    <p>With no sessions, Fleet says <strong>No agents yet</strong> and <strong>Start one in a terminal and it shows up here.</strong> If no hooks are connected it says <strong>lazyNotch needs its hooks to see your agents.</strong> See <a href="#hooks">Connecting hooks</a>.</p>
 
     <h2 id="sessions">Session rows and the feed</h2>
     <p>Click a creature, or press <kbd>Up</kbd> or <kbd>Down</kbd>, to see that session.</p>
     <h3>Session rows</h3>
-    <p>A row shows the session&rsquo;s label and, in smaller type, your latest prompt. It also shows a preview of the latest tool or reply. With two or more Claude accounts enabled, a coloured badge shows which account it belongs to. The dismiss button reads <strong>Dismiss from Notchfly (the agent keeps running)</strong>. It removes the row and nothing else.</p>
+    <p>A row shows the session&rsquo;s label and, in smaller type, your latest prompt. It also shows a preview of the latest tool or reply. With two or more Claude accounts enabled, a coloured badge shows which account it belongs to. The dismiss button reads <strong>Dismiss from lazyNotch (the agent keeps running)</strong>. It removes the row and nothing else.</p>
     <h3>The feed</h3>
     <p>The selected session&rsquo;s feed shows, as they apply:</p>
     <ul>
@@ -172,7 +172,7 @@
   </tbody>
 </table></div>
     <p>A <code>Write</code> or <code>Edit</code> request shows an inline diff. A plan request shows the plan in a scrollable box. Long commands scroll. A question shows numbered options from <strong>1.</strong> to <strong>9.</strong>, a <strong>Type something</strong> field for your own answer, and arrows with a count such as <strong>(1/3)</strong> when it asks several questions. If several agents wait, the feed says <strong>1 of 3 waiting</strong>.</p>
-    <p>Notchfly sorts risk on your Mac and sends nothing anywhere to do it.</p>
+    <p>lazyNotch sorts risk on your Mac and sends nothing anywhere to do it.</p>
 
     <h2 id="answering">How to answer</h2>
     <ul>
@@ -214,28 +214,28 @@
       </ul>
     </details>
 
-    <h2 id="agents">Agents Notchfly sees</h2>
+    <h2 id="agents">Agents lazyNotch sees</h2>
     <div class="table-wrap"><table>
-  <thead><tr><th>Agent</th><th>What Notchfly gets</th></tr></thead>
+  <thead><tr><th>Agent</th><th>What lazyNotch gets</th></tr></thead>
   <tbody>
     <tr><td>Claude Code</td><td>The full set: states, permission and question cards, helpers, transcripts, and one badge per Claude account when you use several config folders (colours Orange, Blue, Green, Purple, Pink, Teal).</td></tr>
     <tr><td>Codex</td><td>States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Permission requests do not appear in the notch. Answer them in Codex.</td></tr>
     <tr><td>Devin</td><td>States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>. No permission cards. Cloud polling talks to <code>api.devin.ai</code> and the key is kept in your Keychain.</td></tr>
-    <tr><td>Hookless agents</td><td>Agents without hooks that Notchfly finds running on this Mac: <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, <code>aider</code>, <code>cursor-agent</code>, <code>amp</code>, <code>goose</code> and <code>qwen</code>.</td></tr>
+    <tr><td>Hookless agents</td><td>Agents without hooks that lazyNotch finds running on this Mac: <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, <code>aider</code>, <code>cursor-agent</code>, <code>amp</code>, <code>goose</code> and <code>qwen</code>.</td></tr>
     <tr><td>Antigravity</td><td>No hooks. Its usage and quota arrive through a local statusline file.</td></tr>
   </tbody>
 </table></div>
     <p>A hookless agent has no permission cards and cannot be answered from the notch. Click it to see its folder and mood. If <strong>Agent activity</strong> is on, you also see its last prompt and reply, read from its session files on this Mac. That setting is off by default. <strong>Show agents without hooks</strong> is on by default. A process that belongs to a hooked session is listed once, under the hooked session.</p>
-    <p>Jumping works with 22 terminal and editor apps, and reaches the exact pane in Herdr, tmux, WezTerm and Kitty. <strong>Terminal tabs</strong> (on by default) lets Notchfly pick the exact iTerm2 or Terminal tab, and macOS asks for Automation permission once.</p>
+    <p>Jumping works with 22 terminal and editor apps, and reaches the exact pane in Herdr, tmux, WezTerm and Kitty. <strong>Terminal tabs</strong> (on by default) lets lazyNotch pick the exact iTerm2 or Terminal tab, and macOS asks for Automation permission once.</p>
     <details class="more">
       <summary>Details: how hookless agents are found</summary>
-      <p>Notchfly reads the process list every 10 seconds, slowing to every 30 while it finds nothing. A process using more than 2% CPU counts as working, otherwise idle.</p>
+      <p>lazyNotch reads the process list every 10 seconds, slowing to every 30 while it finds nothing. A process using more than 2% CPU counts as working, otherwise idle.</p>
     </details>
 
     <h2 id="hooks">Connecting hooks</h2>
-    <p>Notchfly sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. Setup adds the hooks on first run: choose agents and click <strong>Connect selected agents</strong>. To add or remove them later, use <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>.</p>
-    <p>Each provider row shows a state: <strong>Installed</strong>, <strong>Install</strong>, <strong>Not found</strong>, <strong>Error</strong>, <strong>Off</strong>, <strong>Needs approval</strong> and so on, with a health line (<strong>Last event</strong> and a time, or <strong>No events yet</strong>) and <strong>Reconnect</strong> and <strong>Copy diagnostics</strong> actions. Codex needs a second approval inside Codex. Notchfly turns on the <code>hooks</code> feature in the Codex config and will not write to a <code>hooks.json</code> it cannot parse. A Claude account marked <strong>Never touch</strong> is skipped.</p>
-    <p>Hooks need the Command Line Tools for their Python. See <a href="install.html">Install and first run</a> for Setup and <a href="privacy.html">What Notchfly reads and sends</a> for exactly which files are edited. <a href="troubleshooting.html">Troubleshooting</a> covers agents that do not show up.</p>
+    <p>lazyNotch sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. Setup adds the hooks on first run: choose agents and click <strong>Connect selected agents</strong>. To add or remove them later, use <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>.</p>
+    <p>Each provider row shows a state: <strong>Installed</strong>, <strong>Install</strong>, <strong>Not found</strong>, <strong>Error</strong>, <strong>Off</strong>, <strong>Needs approval</strong> and so on, with a health line (<strong>Last event</strong> and a time, or <strong>No events yet</strong>) and <strong>Reconnect</strong> and <strong>Copy diagnostics</strong> actions. Codex needs a second approval inside Codex. lazyNotch turns on the <code>hooks</code> feature in the Codex config and will not write to a <code>hooks.json</code> it cannot parse. A Claude account marked <strong>Never touch</strong> is skipped.</p>
+    <p>Hooks need the Command Line Tools for their Python. See <a href="install.html">Install and first run</a> for Setup and <a href="privacy.html">What lazyNotch reads and sends</a> for exactly which files are edited. <a href="troubleshooting.html">Troubleshooting</a> covers agents that do not show up.</p>
 
     <h2 id="usage-footer">The usage footer and quota</h2>
     <p>The footer at the bottom of the panel shows how much of your limit you have used.</p>
@@ -263,7 +263,7 @@
     <p>This needs the <strong>Agent tools</strong> extension, which is off by default. With it off, signals are refused. The message format and a worked example are on <a href="extensions/agent-tools.html">Agent tools</a>.</p>
     <details class="more">
       <summary>Details: pill limits</summary>
-      <p>Notchfly keeps up to 4 pills and drops any older than 30 minutes. It accepts 10 signals a minute and drops the rest without a sound.</p>
+      <p>lazyNotch keeps up to 4 pills and drops any older than 30 minutes. It accepts 10 signals a minute and drops the rest without a sound.</p>
     </details>
 
 
@@ -271,7 +271,7 @@
     <div class="table-wrap"><table class="settings">
   <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td>Show agents without hooks (<strong>General</strong>)</td><td>On</td><td>Lists agents Notchfly finds running that it is not connected to.</td></tr>
+    <tr><td>Show agents without hooks (<strong>General</strong>)</td><td>On</td><td>Lists agents lazyNotch finds running that it is not connected to.</td></tr>
     <tr><td>Agent activity (<strong>Agents &amp; data</strong>)</td><td>Off</td><td>Shows what hookless agents are doing, from their session files.</td></tr>
     <tr><td>Terminal tabs (<strong>Agents &amp; data</strong>)</td><td>On</td><td>Jumps to the exact iTerm2 or Terminal tab. Asks for Automation permission once.</td></tr>
     <tr><td>Retire sleeping sessions (<strong>General</strong>)</td><td>5 hours</td><td>30 minutes, 1, 2, 5, 12 or 24 hours, or Off. Removes a sleeping agent from the flock after that long.</td></tr>
@@ -295,7 +295,7 @@
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="assets/docs.js"></script>
 </body>
 </html>

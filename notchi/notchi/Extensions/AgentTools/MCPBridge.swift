@@ -67,7 +67,7 @@ nonisolated enum MCPBridge {
                 "protocolVersion": negotiatedVersion,
                 "capabilities": ["tools": [String: Any]()],
                 "serverInfo": [
-                    "name": "Notchfly",
+                    "name": "lazyNotch",
                     "version": appVersion,
                 ],
             ], id: requestID)
@@ -109,7 +109,7 @@ nonisolated enum MCPBridge {
 
         guard let replyData = forward(ToolCall(tool: toolName, arguments: arguments)),
               !replyData.isEmpty else {
-            return toolResult(text: "Notchfly isn't running, or didn't answer in time", isError: true, id: requestID)
+            return toolResult(text: "lazyNotch isn't running, or didn't answer in time", isError: true, id: requestID)
         }
 
         if let replyObject = try? JSONSerialization.jsonObject(with: replyData) as? [String: Any],
@@ -159,7 +159,7 @@ nonisolated enum MCPBridge {
             }
         }
         guard connectResult == 0 else {
-            logDiagnostic("Failed to connect to Notchfly socket: \(errno)")
+            logDiagnostic("Failed to connect to lazyNotch socket: \(errno)")
             return nil
         }
 
@@ -208,7 +208,7 @@ nonisolated enum MCPBridge {
                 return nil
             }
             if pollResult == 0 {
-                logDiagnostic("Timed out waiting for Notchfly MCP reply")
+                logDiagnostic("Timed out waiting for lazyNotch MCP reply")
                 return nil
             }
             if descriptor.revents & Int16(POLLNVAL | POLLERR) != 0 {

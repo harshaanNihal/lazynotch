@@ -25,7 +25,7 @@ struct CodexHookSetupView: View {
                     }
                     setupStep(2) {
                         VStack(alignment: .leading, spacing: 2 * panelScale) {
-                            Text("Approve the Notchfly hook under each event in Codex:")
+                            Text("Approve the lazyNotch hook under each event in Codex:")
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(verbatim: "/hooks · notchi-codex-hook.sh")
                                 .panelMachineText()
@@ -101,14 +101,14 @@ struct CodexHookSetupView: View {
         switch setup.readiness {
         case .approved:
             return hasSession
-                ? String(localized: "Connected. Notchfly has received activity from Codex.")
+                ? String(localized: "Connected. lazyNotch has received activity from Codex.")
                 : String(localized: "Approval complete. Start a new Codex chat and send a message to see its creature in the flock. Existing chats may need to be reopened.")
         case .needsApproval:
-            return String(localized: "Approve Notchfly’s hooks to show your Codex agents.")
+            return String(localized: "Approve lazyNotch’s hooks to show your Codex agents.")
         case .disabled:
-            return String(localized: "Codex reports that Notchfly’s hooks are disabled. Review them in /hooks. If your organization manages hooks, your administrator may need to enable them.")
+            return String(localized: "Codex reports that lazyNotch’s hooks are disabled. Review them in /hooks. If your organization manages hooks, your administrator may need to enable them.")
         case .notRegistered:
-            return String(localized: "Codex couldn’t find all three Notchfly hooks. Turn the Codex toggle off and on to reinstall, then check again. If your organization restricts hooks, contact your administrator.")
+            return String(localized: "Codex couldn’t find all three lazyNotch hooks. Turn the Codex toggle off and on to reinstall, then check again. If your organization restricts hooks, contact your administrator.")
         case .unverified:
             return String(localized: "Couldn’t verify Codex approval. Your Codex version may not support this check. Review /hooks if available, then try a new chat.")
         }

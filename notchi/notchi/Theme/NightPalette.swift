@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Notchfly's night palette: a black band continuing the hardware notch into a night field,
+/// lazyNotch's night palette: a black band continuing the hardware notch into a night field,
 /// lime glow for live agents, and amber kept strictly for an agent that needs you.
 enum NightPalette {
     static var ground: Color { ThemeStore.shared.resolved.palette.ground }

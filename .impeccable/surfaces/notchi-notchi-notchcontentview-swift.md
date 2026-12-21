@@ -5,7 +5,7 @@ primary_target: "notchi/notchi/NotchContentView.swift"
 related_targets: ["notchi/notchi/Views/ExpandedPanelView.swift"]
 ---
 
-# Surface: Notchfly notch (closed ears + expanded panel)
+# Surface: lazyNotch notch (closed ears + expanded panel)
 
 Mode: Operate. Native macOS SwiftUI. Audience: developers running several coding agents (Claude Code, Codex, Devin, Antigravity), often inside a harness such as Herdr or tmux, glancing at the notch while working elsewhere. The UI is general, never personalised.
 Job: know at a glance which agent needs you; act on it; see the day; check usage; hand a screen or text to an agent.

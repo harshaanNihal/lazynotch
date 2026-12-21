@@ -27,7 +27,7 @@ nonisolated struct DevinCloudSpendLedger: Codable, Equatable, Sendable {
     /// The Devin user and organization the spend belongs to.
     var owner: String?
     /// When Devin's sessions were last listed, to the hour. A list reaches back from here, so spend
-    /// from while Notchfly wasn't running isn't missed; nil until the first list.
+    /// from while lazyNotch wasn't running isn't missed; nil until the first list.
     var lastListedAt: Date?
 
     /// Sessions that spent on or after the given day, each counted once however many days it spent on.

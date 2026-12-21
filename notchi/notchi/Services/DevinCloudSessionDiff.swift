@@ -1,6 +1,6 @@
 import Foundation
 
-/// A live cloud session Notchfly is following.
+/// A live cloud session lazyNotch is following.
 nonisolated struct DevinCloudTrackedSession: Equatable, Sendable {
     let session: DevinCloudSession
     let activity: DevinCloudActivity
@@ -18,7 +18,7 @@ nonisolated enum DevinCloudChange: Equatable, Sendable {
 }
 
 nonisolated enum DevinCloudSessionDiff {
-    /// What changed between the sessions Notchfly follows and Devin's latest list. A child session
+    /// What changed between the sessions lazyNotch follows and Devin's latest list. A child session
     /// counts as a subagent of its topmost live ancestor, and only while it is working.
     static func changes(
         from tracked: [String: DevinCloudTrackedSession],
@@ -50,7 +50,7 @@ nonisolated enum DevinCloudSessionDiff {
             case .needsApproval:
                 changes.append(.needsApproval(new.session))
             case .waitingForUser:
-                // A session already waiting when Notchfly first looks didn't just finish.
+                // A session already waiting when lazyNotch first looks didn't just finish.
                 if old != nil || !isFirstPoll {
                     changes.append(.waitingForUser(new.session))
                 }

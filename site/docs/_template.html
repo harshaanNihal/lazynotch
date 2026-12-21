@@ -6,7 +6,7 @@
      site/docs/ (prefix is empty). For a page in extensions/ or develop/, put "../" in front of
      every asset, nav, pager and brand link (assets/docs.css -> ../assets/docs.css,
      install.html -> ../install.html, extensions/day.html -> ../extensions/day.html).
-     The "Notchfly home" link is ../index.html from root pages and ../../index.html from subfolders.
+     The "lazyNotch home" link is ../index.html from root pages and ../../index.html from subfolders.
   2. Current page: move aria-current="page" to this page's nav link (exactly one link has it).
   3. Replace title, H1, lede, "On this page" (anchor ids must match your H2 ids), content,
      and the previous/next links (follow nav order; drop prev on the first page, next on the last).
@@ -17,31 +17,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Page title · Notchfly docs</title>
+<title>Page title · lazyNotch docs</title>
 <link rel="stylesheet" href="assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
-  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../index.html">Notchfly home</a>
+  <a class="brand" href="index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
-      <p class="nav-home"><a href="../index.html">Notchfly home</a></p>
+      <p class="nav-home"><a href="../index.html">lazyNotch home</a></p>
       <h2>Get started</h2>
       <ul>
         <li><a href="index.html" aria-current="page">Overview</a></li>
         <li><a href="install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="notch.html">The notch</a></li>
         <li><a href="fleet.html">Fleet and agents</a></li>
         <li><a href="keyboard.html">Keyboard and mouse</a></li>
         <li><a href="settings.html">Settings reference</a></li>
-        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -62,9 +62,9 @@
       <ul>
         <li><a href="themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
       </ul>
@@ -99,7 +99,7 @@
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="assets/docs.js"></script>
 </body>
 </html>

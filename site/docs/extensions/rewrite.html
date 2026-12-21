@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Rewrite &middot; Notchfly docs</title>
+<title>Rewrite &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../../index.html">Notchfly home</a>
+  <a class="brand" href="../index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="../index.html">Overview</a></li>
         <li><a href="../install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="../notch.html">The notch</a></li>
         <li><a href="../fleet.html">Fleet and agents</a></li>
         <li><a href="../keyboard.html">Keyboard and mouse</a></li>
         <li><a href="../settings.html">Settings reference</a></li>
-        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="../troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="../themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
       </ul>
@@ -119,8 +119,8 @@
         <tr><td>rewrite-actions.json couldn&rsquo;t be read</td><td>Your custom chips file contains invalid JSON.</td></tr>
         <tr><td>Turn on Day in Extensions to use this.</td><td>You ran <code>&gt; task</code> or <code>&gt; focus</code> while <a href="day.html">Day</a> is off.</td></tr>
         <tr><td>Allow Reminders on the Day tab to add tasks.</td><td>You ran <code>&gt; task</code> without Reminders permission.</td></tr>
-        <tr><td>No Claude account is set up in Notchfly. Turn a profile on in Settings.</td><td>Every Claude account is off or marked <strong>Never touch</strong>.</td></tr>
-        <tr><td>Couldn&rsquo;t find the claude command. Install Claude Code, then try again.</td><td>Notchfly could not locate the local <code>claude</code> CLI.</td></tr>
+        <tr><td>No Claude account is set up in lazyNotch. Turn a profile on in Settings.</td><td>Every Claude account is off or marked <strong>Never touch</strong>.</td></tr>
+        <tr><td>Couldn&rsquo;t find the claude command. Install Claude Code, then try again.</td><td>lazyNotch could not locate the local <code>claude</code> CLI.</td></tr>
         <tr><td>Claude took too long to answer</td><td>The run exceeded its 90-second timeout.</td></tr>
         <tr><td>Claude returned an empty reply</td><td>The CLI exited without output.</td></tr>
         <tr><td>Claude couldn&rsquo;t finish this. Try again, or check Claude Code in a terminal.</td><td>The CLI returned an error (up to 300 characters shown).</td></tr>
@@ -194,7 +194,7 @@
 
     <h2 id="permissions">Permissions and network</h2>
     <p>Rewrite needs no macOS permission of its own; <code>&gt; task</code> uses <a href="day.html">Day</a>&rsquo;s Reminders access. <span class="perm">Requires permission (via Day): Reminders</span></p>
-    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Clipboard history stays in memory on your Mac, skips password-manager secrets, and is never written to disk. Running a rewrite sends Source text and your prompt to Anthropic through your local <code>claude</code> CLI, using the first Notchfly-enabled Claude account not marked <strong>Never touch</strong>. Only proxy/CA variables and <code>ANTHROPIC_*</code> / <code>CLAUDE_CODE_USE_*</code> environment variables are passed to the CLI.</p></div>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Clipboard history stays in memory on your Mac, skips password-manager secrets, and is never written to disk. Running a rewrite sends Source text and your prompt to Anthropic through your local <code>claude</code> CLI, using the first lazyNotch-enabled Claude account not marked <strong>Never touch</strong>. Only proxy/CA variables and <code>ANTHROPIC_*</code> / <code>CLAUDE_CODE_USE_*</code> environment variables are passed to the CLI.</p></div>
 
     <h2 id="when-its-off">When it&rsquo;s off</h2>
     <ul>
@@ -209,14 +209,14 @@
       <li><a href="dispatch.html">Dispatch</a>, which shares the tab when both are on</li>
       <li><a href="day.html">Day</a>, for <code>&gt; task</code> and <code>&gt; focus</code></li>
       <li><a href="../settings.html">Settings reference</a></li>
-      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+      <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
     </ul>
 
     <nav class="pager" aria-label="Previous and next page"><a href="../extensions/screens.html" rel="prev"><span>Previous</span>Screens</a><a class="next" href="../extensions/dispatch.html" rel="next"><span>Next</span>Dispatch</a></nav>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

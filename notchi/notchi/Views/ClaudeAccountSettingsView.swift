@@ -50,7 +50,7 @@ struct ClaudeAccountSettingsView: View {
                 SettingsToggleRow(
                     icon: "hand.raised",
                     title: "Never touch",
-                    hint: "Notchfly won't add hooks to this account's settings or run Rewrite with it.",
+                    hint: "lazyNotch won't add hooks to this account's settings or run Rewrite with it.",
                     isOn: isExcluded,
                     action: { ClaudeAccountStore.shared.setExcluded(!isExcluded, for: account) }
                 )

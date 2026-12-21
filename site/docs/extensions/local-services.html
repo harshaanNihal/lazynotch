@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Local services &middot; Notchfly docs</title>
+<title>Local services &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../../index.html">Notchfly home</a>
+  <a class="brand" href="../index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="../index.html">Overview</a></li>
         <li><a href="../install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="../notch.html">The notch</a></li>
         <li><a href="../fleet.html">Fleet and agents</a></li>
         <li><a href="../keyboard.html">Keyboard and mouse</a></li>
         <li><a href="../settings.html">Settings reference</a></li>
-        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="../troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="../themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
       </ul>
@@ -119,7 +119,7 @@
     <details class="more">
       <summary>Details: polling, alerts, and port detection</summary>
       <ul>
-        <li><strong>Probing:</strong> Only <code>http</code> and <code>https</code> URLs with a non-empty host are accepted. Services are probed sequentially every 30 seconds with a 2-second timeout; Notchfly cancels the response stream as soon as headers arrive so streaming or SSE endpoints respond quickly.</li>
+        <li><strong>Probing:</strong> Only <code>http</code> and <code>https</code> URLs with a non-empty host are accepted. Services are probed sequentially every 30 seconds with a 2-second timeout; lazyNotch cancels the response stream as soon as headers arrive so streaming or SSE endpoints respond quickly.</li>
         <li><strong>Down alerts:</strong> Plays your alert sound (unless muted) only when a service transitions from <strong>Up</strong> to <strong>Down</strong>, not on initial checks or services that start down.</li>
         <li><strong>Port scan:</strong> Opening <strong>Local services settings</strong> runs <code>/usr/sbin/lsof</code> (3-second timeout), showing up to 6 localhost TCP ports between <code>1024</code> and <code>49151</code> while filtering out macOS daemons and common desktop apps.</li>
       </ul>
@@ -137,7 +137,7 @@
 
     <h2 id="permissions">Permissions and network</h2>
     <p>Local services requires no macOS permissions.</p>
-    <div class="callout privacy"><span class="callout-title">Privacy</span><p>While enabled with at least one service, Notchfly sends an HTTP or HTTPS request to each configured URL every 30 seconds (any <code>http</code> or <code>https</code> URL you add is polled). Opening <strong>Local services settings</strong> runs <code>/usr/sbin/lsof</code> locally to list listening TCP ports.</p></div>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>While enabled with at least one service, lazyNotch sends an HTTP or HTTPS request to each configured URL every 30 seconds (any <code>http</code> or <code>https</code> URL you add is polled). Opening <strong>Local services settings</strong> runs <code>/usr/sbin/lsof</code> locally to list listening TCP ports.</p></div>
 
     <h2 id="when-its-off">When it&rsquo;s off</h2>
     <ul>
@@ -150,14 +150,14 @@
     <ul>
       <li><a href="../fleet.html">Fleet and agents</a></li>
       <li><a href="../settings.html">Settings reference</a></li>
-      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+      <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
     </ul>
 
     <nav class="pager" aria-label="Previous and next page"><a href="../extensions/spend.html" rel="prev"><span>Previous</span>Spend</a><a class="next" href="../extensions/agent-tools.html" rel="next"><span>Next</span>Agent tools</a></nav>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

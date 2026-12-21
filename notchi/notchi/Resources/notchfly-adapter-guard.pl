@@ -1,5 +1,5 @@
 #!/usr/bin/perl
-# Notchfly adapter guard: usage: notchfly-adapter-guard.pl <parentPid> <script.pl> [args...]
+# lazyNotch adapter guard: usage: notchfly-adapter-guard.pl <parentPid> <script.pl> [args...]
 # Runs `perl <script.pl> [args...]` and kills it as soon as the parent is gone, however it died.
 # stdout/stderr are inherited, so the child's output flows straight to the app.
 use strict;

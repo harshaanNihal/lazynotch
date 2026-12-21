@@ -1,4 +1,4 @@
-/* Notchfly docs. System fonts only, no network. Light and dark follow the OS. */
+/* lazyNotch docs. System fonts only, no network. Light and dark follow the OS. */
 :root {
   color-scheme: light dark;
   --bg: #fbf9f5;

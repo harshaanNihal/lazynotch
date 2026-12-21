@@ -162,7 +162,7 @@ final class DevinCloudService {
         }
     }
 
-    /// Where a session list starts. It reaches back a day before the last list Notchfly read, so spend
+    /// Where a session list starts. It reaches back a day before the last list lazyNotch read, so spend
     /// from while it was quit, asleep or offline isn't missed, and never past what the cost
     /// dashboard shows. A list that has more than the usual day to cover is a catch-up.
     nonisolated static func sessionList(at now: Date, lastListedAt: Date?) -> (start: Date, isCatchUp: Bool) {

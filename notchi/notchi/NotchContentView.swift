@@ -341,7 +341,7 @@ struct NotchContentView: View {
         if let mode = shownIsland {
             // The tap lives here, not in IslandEars: Settings' closed-notch preview reuses that view.
             IslandEars(mode: mode, growth: islandGrowth, height: notchSize.height)
-                .opensNotchOnTap(hint: mode == .music ? String(localized: "Opens the player") : String(localized: "Opens Notchfly"))
+                .opensNotchOnTap(hint: mode == .music ? String(localized: "Opens the player") : String(localized: "Opens lazyNotch"))
         }
     }
 

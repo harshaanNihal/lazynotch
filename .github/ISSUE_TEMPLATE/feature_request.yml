@@ -1,11 +1,11 @@
 name: Feature Request
-description: Suggest an idea or improvement for Notchfly
+description: Suggest an idea or improvement for lazyNotch
 labels: ["enhancement"]
 body:
   - type: textarea
     id: proposal
     attributes:
-      label: What would you like Notchfly to do?
+      label: What would you like lazyNotch to do?
     validations:
       required: true
 
@@ -13,6 +13,6 @@ body:
     id: problem
     attributes:
       label: What problem would this solve?
-      description: Optional context on where Notchfly falls short today.
+      description: Optional context on where lazyNotch falls short today.
     validations:
       required: false

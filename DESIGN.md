@@ -1,5 +1,5 @@
 ---
-name: Notchfly
+name: lazyNotch
 description: A small glowing flock of agent creatures living in the notch at night.
 colors:
   notch-black: "#000000"
@@ -111,7 +111,7 @@ components:
     size: "5px"
 ---
 
-# Design System: Notchfly
+# Design System: lazyNotch
 
 The sections below describe the **Night pack**, the default theme. Other packs follow the Theme contract at the end.
 
@@ -368,7 +368,7 @@ Lengths are 15, 25, 45 or 60 minutes, and a break is 5. Each run that is long en
 Off by default (Settings > Alerts). When an agent has been waiting for you for 3, 5 or 10 minutes (5 by default), it fires once for that wait: the needs-you glow, the notification sound, and an ear reminder. Each wait arms one timer that is cancelled when the agent stops waiting, so one wait never fires twice. A running Focus drops the reminder without replaying it later; a paused Focus does not block it.
 
 ### Settings Map
-Settings is a sidebar: General (Panel > Keyboard focus: "When I open it" by default, "Never" and "Always"; Always includes hover opens, Never refuses all, and automatic opens never take focus in any mode), Appearance (Theme, mascots, ears, and fullscreen options; the notch's Show Now Playing toggle lives in Music settings and Show Focus in Day settings), Alerts (sounds, Focus, wait reminder, edge glow, live ears), Local services, Approvals, and What Notchfly touches (privacy). Theme is pushed from Appearance, and Claude account pages open as pushed screens. Onboarding is the Setup view in the expanded panel.
+Settings is a sidebar: General (Panel > Keyboard focus: "When I open it" by default, "Never" and "Always"; Always includes hover opens, Never refuses all, and automatic opens never take focus in any mode), Appearance (Theme, mascots, ears, and fullscreen options; the notch's Show Now Playing toggle lives in Music settings and Show Focus in Day settings), Alerts (sounds, Focus, wait reminder, edge glow, live ears), Local services, Approvals, and What lazyNotch touches (privacy). Theme is pushed from Appearance, and Claude account pages open as pushed screens. Onboarding is the Setup view in the expanded panel.
 
 ### Agent Hours
 A 7-day by 24-hour grid of dots, one row per local day. A lit dot is an hour with agent activity: firefly lime on dark packs, a deeper ink on light packs, growing in size and opacity with its share of the busiest hour. Empty hours are small dim slate dots. Hovering or pinning a cell draws its ring. The dots twinkle for ten seconds when a report lands, then hold still. Hours come from transcript timestamps: turns less than five minutes apart form one run, and a session never counts twice in the same hour.

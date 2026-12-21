@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Music &middot; Notchfly docs</title>
+<title>Music &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../../index.html">Notchfly home</a>
+  <a class="brand" href="../index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="../index.html">Overview</a></li>
         <li><a href="../install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="../notch.html">The notch</a></li>
         <li><a href="../fleet.html">Fleet and agents</a></li>
         <li><a href="../keyboard.html">Keyboard and mouse</a></li>
         <li><a href="../settings.html">Settings reference</a></li>
-        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="../troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="../themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
       </ul>
@@ -111,14 +111,14 @@
   </tbody>
 </table></div>
     <h3>Show lyrics</h3>
-    <p><strong>Show lyrics</strong> is off by default. Turn it on in <strong>Music settings</strong>. Notchfly then looks up synced lyrics at lrclib.net for tracks from Music and Spotify that have a title and an artist. Browser tracks are never sent.</p>
+    <p><strong>Show lyrics</strong> is off by default. Turn it on in <strong>Music settings</strong>. lazyNotch then looks up synced lyrics at lrclib.net for tracks from Music and Spotify that have a title and an artist. Browser tracks are never sent.</p>
     <ul>
       <li>On the Music page, you see the current line and the next line dimmed.</li>
       <li>In the compact player, the current line replaces the artist, and the artist comes back in gaps.</li>
       <li>Instrumental gaps show a &#9834;.</li>
       <li>Lyrics do not appear in the closed-notch ears or in the Fleet strip.</li>
     </ul>
-    <p>Notchfly looks a track up once. A &ldquo;no lyrics&rdquo; answer is remembered, and a failed request is tried again the next time the track shows. Only synced lyrics are used.</p>
+    <p>lazyNotch looks a track up once. A &ldquo;no lyrics&rdquo; answer is remembered, and a failed request is tried again the next time the track shows. Only synced lyrics are used.</p>
     <details class="more">
       <summary>Details: lyrics cache</summary>
       <p>The cache holds 50 tracks and is then emptied.</p>
@@ -135,9 +135,9 @@
     <details class="more">
       <summary>Details: helper, polling and retry timings</summary>
       <ul>
-        <li>The system stream runs through a helper bundled with Notchfly, which runs under <code>/usr/bin/perl</code>. It leaves a link under <code>~/Library/Caches/Notchfly</code>.</li>
+        <li>The system stream runs through a helper bundled with lazyNotch, which runs under <code>/usr/bin/perl</code>. It leaves a link under <code>~/Library/Caches/Notchfly</code>.</li>
         <li>AppleScript polls once a second while a track plays, every 5 seconds while a player is open but paused, and every 8 seconds when neither is running.</li>
-        <li>If the helper keeps exiting, Notchfly retries after 2, 4, 8, 16 and 32 seconds, then skips it for 10 minutes while AppleScript covers Music and Spotify, and then tries again.</li>
+        <li>If the helper keeps exiting, lazyNotch retries after 2, 4, 8, 16 and 32 seconds, then skips it for 10 minutes while AppleScript covers Music and Spotify, and then tries again.</li>
         <li>Music artwork comes from a temporary file written by AppleScript. Spotify artwork is 5 MB at most.</li>
       </ul>
     </details>
@@ -156,7 +156,7 @@
       <li><strong>Prev</strong>, <strong>Play</strong> (or <strong>Pause</strong>) and <strong>Next</strong> text buttons.</li>
       <li>With <strong>Show lyrics</strong> on and synced lyrics found, the current line (up to two lines) and the next line dimmed. In an instrumental gap, it shows a &#9834; instead.</li>
     </ul>
-    <p>If nothing is playing, the page says <strong>Nothing playing</strong> and &ldquo;Start audio in Music, Spotify, or a browser to control it here.&rdquo; If macOS refused Automation, it says <strong>Music needs permission</strong>, &ldquo;Allow Notchfly to control Music and Spotify under Privacy &amp; Security &rsaquo; Automation, then play something.&rdquo; and an <strong>Open System Settings</strong> action.</p>
+    <p>If nothing is playing, the page says <strong>Nothing playing</strong> and &ldquo;Start audio in Music, Spotify, or a browser to control it here.&rdquo; If macOS refused Automation, it says <strong>Music needs permission</strong>, &ldquo;Allow lazyNotch to control Music and Spotify under Privacy &amp; Security &rsaquo; Automation, then play something.&rdquo; and an <strong>Open System Settings</strong> action.</p>
 
     <h3>Fleet music strip</h3>
     <p>On <strong>Fleet</strong>, one line sits above the session feed: small art, <strong>Title &middot; Artist</strong> (the title alone if there is no artist), and a play/pause action. A paused track reads dimmer. Click the line to open the Music tab, or the action to toggle playback.</p>
@@ -201,10 +201,10 @@
 </table></div>
 
     <h2 id="permissions">Permissions and network</h2>
-    <p>The system stream needs no permission. AppleScript does: the first time Notchfly asks a running Music or Spotify what is playing, macOS asks whether Notchfly may control it. <span class="perm">Requires permission: Automation</span></p>
-    <p>macOS shows one shared Automation message for every app Notchfly controls, so it also names iTerm2 and Terminal, which Notchfly uses to select an agent&rsquo;s tab. The part for Music reads: &ldquo;asks Music and Spotify which track is playing so it can show and control it.&rdquo;</p>
+    <p>The system stream needs no permission. AppleScript does: the first time lazyNotch asks a running Music or Spotify what is playing, macOS asks whether lazyNotch may control it. <span class="perm">Requires permission: Automation</span></p>
+    <p>macOS shows one shared Automation message for every app lazyNotch controls, so it also names iTerm2 and Terminal, which lazyNotch uses to select an agent&rsquo;s tab. The part for Music reads: &ldquo;asks Music and Spotify which track is playing so it can show and control it.&rdquo;</p>
     <p>If you deny it, the page shows <strong>Music needs permission</strong>, but only when no source gave a track. A timeout or other AppleScript error is not treated as a permission problem. Grant it under <strong>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Automation</strong>.</p>
-    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Music downloads Spotify artwork from Spotify&rsquo;s artwork address. With <strong>Show lyrics</strong> on, it also sends the song&rsquo;s title, artist, album (if any) and length (if known) to lrclib.net, with the client name Notchfly and its version. Both appear in the network receipts under <strong>Settings &rsaquo; Privacy</strong>. Nothing else leaves the Mac.</p></div>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Music downloads Spotify artwork from Spotify&rsquo;s artwork address. With <strong>Show lyrics</strong> on, it also sends the song&rsquo;s title, artist, album (if any) and length (if known) to lrclib.net, with the client name lazyNotch and its version. Both appear in the network receipts under <strong>Settings &rsaquo; Privacy</strong>. Nothing else leaves the Mac.</p></div>
     <details class="more">
       <summary>Details: request timeout</summary>
       <p>Lyrics requests time out after 10 seconds.</p>
@@ -225,14 +225,14 @@
       <li><a href="../notch.html">The notch</a></li>
       <li><a href="day.html">Day</a>, whose Focus timer outranks music in the notch</li>
       <li><a href="../keyboard.html">Keyboard and mouse</a></li>
-      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+      <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
     </ul>
 
     <nav class="pager" aria-label="Previous and next page"><a href="../extensions/day.html" rel="prev"><span>Previous</span>Day</a><a class="next" href="../extensions/screens.html" rel="next"><span>Next</span>Screens</a></nav>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

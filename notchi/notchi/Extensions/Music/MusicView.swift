@@ -348,7 +348,7 @@ struct MusicView: View {
                     PanelHeadline(String(localized: "Music needs permission"))
                         .padding(.top, 10 * panelScale)
 
-                    Text("Allow Notchfly to control Music and Spotify under Privacy & Security › Automation, then play something.")
+                    Text("Allow lazyNotch to control Music and Spotify under Privacy & Security › Automation, then play something.")
                         .panelFont(size: 12)
                         .foregroundColor(TerminalColors.secondaryText)
                         .multilineTextAlignment(.center)

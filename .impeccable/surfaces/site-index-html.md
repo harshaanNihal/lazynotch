@@ -5,7 +5,7 @@ primary_target: "site/index.html"
 related_targets: []
 ---
 
-Scope: Notchfly landing page (site/index.html). Persuade mode. Code-led; owner-pinned structure (W1-W4).
+Scope: lazyNotch landing page (site/index.html). Persuade mode. Code-led; owner-pinned structure (W1-W4).
 Audience: developers on notched MacBooks running several coding agents. Job: believe the notch can tell them which agent needs them, then build from source.
 
 ## Direction contract

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>How Notchfly is put together · Notchfly docs</title>
+<title>How lazyNotch is put together · lazyNotch docs</title>
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../../index.html">Notchfly home</a>
+  <a class="brand" href="../index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="../index.html">Overview</a></li>
         <li><a href="../install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="../notch.html">The notch</a></li>
         <li><a href="../fleet.html">Fleet and agents</a></li>
         <li><a href="../keyboard.html">Keyboard and mouse</a></li>
         <li><a href="../settings.html">Settings reference</a></li>
-        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="../troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,16 +48,16 @@
       <ul>
         <li><a href="../themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="../develop/index.html" aria-current="page">How Notchfly is put together</a></li>
+        <li><a href="../develop/index.html" aria-current="page">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
       </ul>
   </nav>
   <main id="content">
   <div class="content">
-    <h1>How Notchfly is put together</h1>
+    <h1>How lazyNotch is put together</h1>
     <p class="lede">The layout of the repository, how extensions and themes plug in, and the commands you need to build, test and capture.</p>
     <dl class="glance">
       <div><dt>Where things live</dt><dd>Extensions and themes are in this repository and compiled into the app. <a href="#where-they-live">Decision and reasoning</a></dd></div>
@@ -85,7 +85,7 @@
     </details>
 
     <h2 id="layout">Repository layout</h2>
-    <p>Notchfly is a macOS 15 or later app written in Swift and SwiftUI. Everything below is relative to the repository root.</p>
+    <p>lazyNotch is a macOS 15 or later app written in Swift and SwiftUI. Everything below is relative to the repository root.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Path</th><th>What is there</th></tr></thead>
       <tbody>
@@ -161,7 +161,7 @@
       <li>Themes stay in this repository and are compiled in. Night and Daylight live in <code>Theme/Packs/</code>; every other pack lives in <code>Extensions/Themes/</code> and is registered in <code>ThemeExtension.all</code>.</li>
       <li>There is no separate extensions or themes repository for now. The trigger to revisit is the first theme or extension that someone outside this repository wants to ship.</li>
       <li>There are no separate minimal and full builds. Setup offers two presets, <strong>Minimal</strong> (Fleet, Night and Daylight) and <strong>Everything</strong> (every extension). Users fine-tune afterwards in <strong>Settings › Extensions</strong>. Opt-ins that send data, such as Show lyrics, live quota and Devin Cloud, keep their own switches.</li>
-      <li>Outside programs extend Notchfly over its local surfaces rather than by loading code into the app: signals from a script, the Agent tools MCP server, and Local services URLs. All three are documented under <a href="../extensions/index.html">Extensions</a>.</li>
+      <li>Outside programs extend lazyNotch over its local surfaces rather than by loading code into the app: signals from a script, the Agent tools MCP server, and Local services URLs. All three are documented under <a href="../extensions/index.html">Extensions</a>.</li>
     </ul>
     <h3>Why</h3>
     <ul>
@@ -172,7 +172,7 @@
     </ul>
     <h3>When to revisit</h3>
     <ul>
-      <li><strong>Third-party themes.</strong> If someone wants to publish a theme without a pull request, add a data theme format: a JSON file covering palette, typography, corners, motion and glow, whose effects may only be chosen from the built-in <code>moments</code>, <code>creature</code>, <code>backdrop</code> and <code>framing</code> values. The app would read these files from <code>~/Library/Application Support/Notchfly/Themes/</code>, and a community <code>notchfly-themes</code> repository could hold JSON only, never code.</li>
+      <li><strong>Third-party themes.</strong> If someone wants to publish a theme without a pull request, add a data theme format: a JSON file covering palette, typography, corners, motion and glow, whose effects may only be chosen from the built-in <code>moments</code>, <code>creature</code>, <code>backdrop</code> and <code>framing</code> values. The app would read these files from <code>~/Library/Application Support/lazyNotch/Themes/</code>, and a community <code>notchfly-themes</code> repository could hold JSON only, never code.</li>
       <li><strong>Third-party code extensions.</strong> Make each extension a local Swift package that is still compiled into the app. Ship a plugin loader only if Apple adds a sanctioned mechanism for one.</li>
     </ul>
 
@@ -182,7 +182,7 @@
 <pre tabindex="0"><code>git clone &lt;repository-url&gt;
 cd notchfly
 scripts/build-local.sh            # Release build into build/, log in build.log
-scripts/build-local.sh --install  # also replaces /Applications/Notchfly.app and relaunches</code></pre>
+scripts/build-local.sh --install  # also replaces /Applications/lazyNotch.app and relaunches</code></pre>
     <p><code>build-local.sh</code> signs with a self-signed identity named <code>Notchfly Local Dev</code> (or the older <code>NotchDeck Local Dev</code>) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 <code>error:</code> lines and points to <code>build.log</code>. You can also open <code>notchi/notchi.xcodeproj</code> in Xcode and run it.</p>
 <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>scripts/test.sh          # focused: a fixed list of 23 suites
@@ -224,7 +224,7 @@ scripts/test.sh all      # the full suite</code></pre>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

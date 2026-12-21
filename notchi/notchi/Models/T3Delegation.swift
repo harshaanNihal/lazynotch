@@ -79,7 +79,7 @@ extension T3Delegation {
     }
 }
 
-/// T3 Code's local database records which chat started each delegate. Hooks only say so while Notchfly is
+/// T3 Code's local database records which chat started each delegate. Hooks only say so while lazyNotch is
 /// running when the delegation happens, so this covers delegates that were already underway.
 nonisolated enum T3ThreadLineageReader {
     static let delegatedThreadPrefix = "thread:delegated-task:"
@@ -170,7 +170,7 @@ extension SessionStore {
         )
     }
 
-    /// Records the delegate a parent's delegate call started, and looks up a delegate whose start Notchfly missed.
+    /// Records the delegate a parent's delegate call started, and looks up a delegate whose start lazyNotch missed.
     func noteT3Delegation(from observation: AgentObservation, parent session: SessionData) {
         if case .toolFinished(let call, _) = observation.kind, observation.helper == nil,
            let delegateThreadId = call.t3DelegatedThreadId, let parentThreadId = session.t3ThreadId {

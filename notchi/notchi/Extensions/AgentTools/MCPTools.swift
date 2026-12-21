@@ -18,7 +18,7 @@ nonisolated enum MCPTools {
     static let definitions: [[String: Any]] = [
         [
             "name": "notify",
-            "description": "Show a short message pill in Notchfly's notch.",
+            "description": "Show a short message pill in lazyNotch's notch.",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -82,7 +82,7 @@ nonisolated enum MCPTools {
         ],
         [
             "name": "fleet_status",
-            "description": "List the agents Notchfly tracks: project folder name, provider, state (needs-you, working, idle, sleeping) and minutes waiting on you when it needs you. Read-only; never prompts, commands or paths.",
+            "description": "List the agents lazyNotch tracks: project folder name, provider, state (needs-you, working, idle, sleeping) and minutes waiting on you when it needs you. Read-only; never prompts, commands or paths.",
             "inputSchema": [
                 "type": "object",
                 "properties": [String: Any](),

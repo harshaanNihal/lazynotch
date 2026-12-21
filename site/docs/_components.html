@@ -5,31 +5,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Components · Notchfly docs</title>
+<title>Components · lazyNotch docs</title>
 <link rel="stylesheet" href="assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
-  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../index.html">Notchfly home</a>
+  <a class="brand" href="index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
-      <p class="nav-home"><a href="../index.html">Notchfly home</a></p>
+      <p class="nav-home"><a href="../index.html">lazyNotch home</a></p>
       <h2>Get started</h2>
       <ul>
         <li><a href="index.html">Overview</a></li>
         <li><a href="install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="notch.html">The notch</a></li>
         <li><a href="fleet.html">Fleet and agents</a></li>
         <li><a href="keyboard.html">Keyboard and mouse</a></li>
         <li><a href="settings.html">Settings reference</a></li>
-        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -50,9 +50,9 @@
       <ul>
         <li><a href="themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
       </ul>
@@ -170,13 +170,13 @@
     <p>Collapsed by default. Move implementation detail here (polling intervals, retry timings, sizes, cache limits) so the page body stays about what the user sees and does. The summary says what is inside.</p>
     <h3>Result</h3>
 <details class="more">
-  <summary>Details: how often Notchfly polls</summary>
-  <p>While a session works, Notchfly asks every 10 seconds. While it only waits on you, every 30 seconds.</p>
+  <summary>Details: how often lazyNotch polls</summary>
+  <p>While a session works, lazyNotch asks every 10 seconds. While it only waits on you, every 30 seconds.</p>
 </details>
     <h3>HTML</h3>
     <pre><code>&lt;details class="more"&gt;
-  &lt;summary&gt;Details: how often Notchfly polls&lt;/summary&gt;
-  &lt;p&gt;While a session works, Notchfly asks every 10 seconds. While it only waits on you, every 30 seconds.&lt;/p&gt;
+  &lt;summary&gt;Details: how often lazyNotch polls&lt;/summary&gt;
+  &lt;p&gt;While a session works, lazyNotch asks every 10 seconds. While it only waits on you, every 30 seconds.&lt;/p&gt;
 &lt;/details&gt;</code></pre>
 
     <h2 id="on-this-page">On this page</h2>
@@ -212,12 +212,12 @@
     <h2 id="inline-code-and-code-blocks">Inline code and code blocks</h2>
     <p>Inline code is for file names, commands and values you type. Use pre for shell and Swift, with no prompt character so it can be copied. Long lines scroll sideways, with a fade at the edge that has more. The code-label above is optional: use it for a file name or &ldquo;Terminal&rdquo;. Give every pre tabindex=&quot;0&quot; so keyboard users can scroll it.</p>
     <h3>Result</h3>
-<p>Run <code>scripts/build-local.sh --install</code>, then open <code>/Applications/Notchfly.app</code>.</p>
+<p>Run <code>scripts/build-local.sh --install</code>, then open <code>/Applications/lazyNotch.app</code>.</p>
 
 <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>git clone &lt;repository-url&gt;
 cd notchfly
-scripts/build-local.sh --install   # builds a Release app, replaces /Applications/Notchfly.app, then launches it</code></pre>
+scripts/build-local.sh --install   # builds a Release app, replaces /Applications/lazyNotch.app, then launches it</code></pre>
 
 <div class="code-label">Extensions/Host/Extensions.swift</div>
 <pre tabindex="0"><code>let extension = FeatureExtension(
@@ -225,12 +225,12 @@ scripts/build-local.sh --install   # builds a Release app, replaces /Application
     summary: "Calendar, reminders and a focus timer"
 )</code></pre>
     <h3>HTML</h3>
-    <pre><code>&lt;p&gt;Run &lt;code&gt;scripts/build-local.sh --install&lt;/code&gt;, then open &lt;code&gt;/Applications/Notchfly.app&lt;/code&gt;.&lt;/p&gt;
+    <pre><code>&lt;p&gt;Run &lt;code&gt;scripts/build-local.sh --install&lt;/code&gt;, then open &lt;code&gt;/Applications/lazyNotch.app&lt;/code&gt;.&lt;/p&gt;
 
 &lt;div class="code-label"&gt;Terminal&lt;/div&gt;
 &lt;pre tabindex="0"&gt;&lt;code&gt;git clone &lt;repository-url&gt;
 cd notchfly
-scripts/build-local.sh --install   # builds a Release app, replaces /Applications/Notchfly.app, then launches it&lt;/code&gt;&lt;/pre&gt;
+scripts/build-local.sh --install   # builds a Release app, replaces /Applications/lazyNotch.app, then launches it&lt;/code&gt;&lt;/pre&gt;
 
 &lt;div class="code-label"&gt;Extensions/Host/Extensions.swift&lt;/div&gt;
 &lt;pre tabindex="0"&gt;&lt;code&gt;let extension = FeatureExtension(
@@ -270,7 +270,7 @@ scripts/build-local.sh --install   # builds a Release app, replaces /Application
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="assets/docs.js"></script>
 </body>
 </html>

@@ -40,7 +40,7 @@ final class MCPBridgeTests: XCTestCase {
         XCTAssertNotNil(capabilities["tools"])
 
         let serverInfo = try XCTUnwrap(result["serverInfo"] as? [String: Any])
-        XCTAssertEqual(serverInfo["name"] as? String, "Notchfly")
+        XCTAssertEqual(serverInfo["name"] as? String, "lazyNotch")
         XCTAssertNotNil(serverInfo["version"] as? String)
     }
 
@@ -165,7 +165,7 @@ final class MCPBridgeTests: XCTestCase {
         let notRunningResult = try XCTUnwrap(notRunningJSON["result"] as? [String: Any])
         XCTAssertEqual(notRunningResult["isError"] as? Bool, true)
         let notRunningContent = try XCTUnwrap(notRunningResult["content"] as? [[String: Any]])
-        XCTAssertEqual(notRunningContent.first?["text"] as? String, "Notchfly isn't running, or didn't answer in time")
+        XCTAssertEqual(notRunningContent.first?["text"] as? String, "lazyNotch isn't running, or didn't answer in time")
 
         let appErrorReply = try XCTUnwrap(MCPBridge.response(for: callReq) { _ in
             Data(#"{"error":"Agent tools are disabled"}"#.utf8)

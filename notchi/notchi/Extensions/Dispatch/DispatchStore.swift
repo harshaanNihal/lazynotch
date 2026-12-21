@@ -204,7 +204,7 @@ final class DispatchStore {
     /// Re-reads the folder and profile choices, and fills a missing selection.
     func refreshOptions() {
         accounts = HerdrService.dispatchAccounts(ClaudeAccountStore.shared.accounts, excludedKeys: ClaudeAccountStore.excludedKeys())
-        // A Devin cloud session has no folder here, and an empty path would read as Notchfly's own.
+        // A Devin cloud session has no folder here, and an empty path would read as lazyNotch's own.
         let live = SessionStore.shared.sortedSessions.filter { !$0.cwd.isEmpty }.map { URL(fileURLWithPath: $0.cwd, isDirectory: true) }
         let recent = (UserDefaults.standard.stringArray(forKey: Self.recentDirectoriesKey) ?? []).map { URL(fileURLWithPath: $0, isDirectory: true) }
         var seen = Set<String>()

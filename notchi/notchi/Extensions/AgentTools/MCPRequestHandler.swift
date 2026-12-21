@@ -98,7 +98,7 @@ final class MCPRequestHandler {
 
     func handle(tool: String, arguments: [String: Any]) async -> Data {
         guard isEnabled() else {
-            return Self.errorData("Agent tools are disabled in Notchfly Settings > Extensions")
+            return Self.errorData("Agent tools are disabled in lazyNotch Settings > Extensions")
         }
 
         guard MCPTools.knownToolNames.contains(tool) else {
@@ -106,7 +106,7 @@ final class MCPRequestHandler {
         }
 
         if Self.plannerTools.contains(tool), !isDayOn() {
-            return Self.errorData("Day is off. Turn on Day in Notchfly Extensions")
+            return Self.errorData("Day is off. Turn on Day in lazyNotch Extensions")
         }
 
         let currentNow = now()

@@ -217,7 +217,7 @@ final class ProcessDiscoveryService {
     /// Parents that may host a tty-less `claude`. Orca's launcher runs its chats this way.
     nonisolated static let ttylessAgentHosts: Set<String> = ["orca-provider-exec"]
 
-    /// Agents need a tty, except `claude` under an Orca launcher. That covers Orca chats started while Notchfly
+    /// Agents need a tty, except `claude` under an Orca launcher. That covers Orca chats started while lazyNotch
     /// was down, and users with Claude hooks off. Headless and SDK `claude` have no tty and no Orca parent, so they stay out.
     nonisolated static func hasAgentTty(_ entry: ProcessListEntry, parentComm: String?) -> Bool {
         let hasTty = !(entry.tty == "??" || entry.tty == "?" || entry.tty.isEmpty)

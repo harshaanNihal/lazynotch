@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Agent tools &middot; Notchfly docs</title>
+<title>Agent tools &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="../assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../../index.html">Notchfly home</a>
+  <a class="brand" href="../index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="../index.html">Overview</a></li>
         <li><a href="../install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="../notch.html">The notch</a></li>
         <li><a href="../fleet.html">Fleet and agents</a></li>
         <li><a href="../keyboard.html">Keyboard and mouse</a></li>
         <li><a href="../settings.html">Settings reference</a></li>
-        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="../troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="../themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
       </ul>
@@ -82,7 +82,7 @@
     </details>
 
     <h2 id="what-it-does">What it does</h2>
-    <p>Agent tools lets local scripts send notification pills into <strong>Fleet</strong> over Notchfly&rsquo;s Unix socket, and gives Claude Code MCP tools to post pills, add reminders, and read today&rsquo;s agenda, Focus state, and fleet status.</p>
+    <p>Agent tools lets local scripts send notification pills into <strong>Fleet</strong> over lazyNotch&rsquo;s Unix socket, and gives Claude Code MCP tools to post pills, add reminders, and read today&rsquo;s agenda, Focus state, and fleet status.</p>
 
     <h2 id="turn-it-on">Turn it on</h2>
     <ol class="steps">
@@ -91,20 +91,20 @@
     </ol>
     <details class="more">
       <summary>Details: install defaults and socket startup</summary>
-      <p>Agent tools is off on a new install and stays off after upgrades from pre-extension builds. Its Extensions hint reads &ldquo;Let agents add reminders and show you a note.&rdquo; Turning it on starts no extra background daemon because Notchfly&rsquo;s local socket server is already listening for agent hooks.</p>
+      <p>Agent tools is off on a new install and stays off after upgrades from pre-extension builds. Its Extensions hint reads &ldquo;Let agents add reminders and show you a note.&rdquo; Turning it on starts no extra background daemon because lazyNotch&rsquo;s local socket server is already listening for agent hooks.</p>
     </details>
 
     <h2 id="what-you-see">What you see</h2>
     <p>Active signals appear as a scrollable row of pills on <strong>Fleet</strong> showing a status dot (or link icon if <code>url</code> is set) in alive lime (<code>info</code>) or fault red (<code>alert</code>), the title, and a dismiss (<code>&times;</code>) button. Hovering shows <code>detail</code> (or <code>title</code>).</p>
-    <p>In <strong>Agent tools settings</strong>, a warning notes: &ldquo;Lets agents add reminders and read today&rsquo;s agenda. Any program running as you can use this.&rdquo; Below it, each Notchfly-enabled Claude account not marked <strong>Never touch</strong> lists <strong>Add</strong> and <strong>Remove</strong> commands with <strong>Copy</strong> buttons.</p>
+    <p>In <strong>Agent tools settings</strong>, a warning notes: &ldquo;Lets agents add reminders and read today&rsquo;s agenda. Any program running as you can use this.&rdquo; Below it, each lazyNotch-enabled Claude account not marked <strong>Never touch</strong> lists <strong>Add</strong> and <strong>Remove</strong> commands with <strong>Copy</strong> buttons.</p>
     <details class="more">
       <summary>Details: pill specs and App Translocation note</summary>
-      <p>Status dots are 6 pt (amber stays reserved for agents that need you). Pills remain until dismissed or until a newer signal pushes out ones older than 30 minutes. <strong>Copy</strong> switches to <strong>Copied</strong> for 1.5 seconds. If Notchfly runs from a macOS App Translocation path, settings shows &ldquo;Move Notchfly to Applications first&rdquo; instead of commands.</p>
+      <p>Status dots are 6 pt (amber stays reserved for agents that need you). Pills remain until dismissed or until a newer signal pushes out ones older than 30 minutes. <strong>Copy</strong> switches to <strong>Copied</strong> for 1.5 seconds. If lazyNotch runs from a macOS App Translocation path, settings shows &ldquo;Move lazyNotch to Applications first&rdquo; instead of commands.</p>
     </details>
 
     <h2 id="how-to-use-it">How to use it</h2>
     <h3>Send a signal from your own script</h3>
-    <p>While <strong>Agent tools</strong> is on, any program running as your user can send JSON to Notchfly&rsquo;s Unix socket. Click a pill with a URL to open it, or click <code>&times;</code> to dismiss it.</p>
+    <p>While <strong>Agent tools</strong> is on, any program running as your user can send JSON to lazyNotch&rsquo;s Unix socket. Click a pill with a URL to open it, or click <code>&times;</code> to dismiss it.</p>
     <div class="code-label">Terminal</div>
     <pre tabindex="0"><code>printf '{"signal":{"title":"Build finished","url":"http://localhost:3000"}}' \
   | nc -U "$HOME/Library/Application Support/Notchi/notchi.sock"</code></pre>
@@ -140,19 +140,19 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
     <div class="table-wrap"><table>
       <thead><tr><th>Message</th><th>When it occurs</th></tr></thead>
       <tbody>
-        <tr><td><code>Agent tools are disabled in Notchfly Settings &gt; Extensions</code></td><td>An MCP tool call or direct socket signal arrives while Agent tools is off.</td></tr>
-        <tr><td><code>Day is off. Turn on Day in Notchfly Extensions</code></td><td><code>add_task</code>, <code>today</code>, or <code>focus_status</code> is called while Day is off.</td></tr>
+        <tr><td><code>Agent tools are disabled in lazyNotch Settings &gt; Extensions</code></td><td>An MCP tool call or direct socket signal arrives while Agent tools is off.</td></tr>
+        <tr><td><code>Day is off. Turn on Day in lazyNotch Extensions</code></td><td><code>add_task</code>, <code>today</code>, or <code>focus_status</code> is called while Day is off.</td></tr>
         <tr><td><code>Rate limit exceeded for notify (max 10 per minute)</code> / <code>Rate limit exceeded for add_task (max 10 per minute)</code></td><td>More than 10 signals arrive within 60 seconds, from the socket and <code>notify</code> together, or more than 10 <code>add_task</code> calls.</td></tr>
         <tr><td><code>Could not add task (check Reminders access in System Settings)</code></td><td><code>add_task</code> fails to save to Apple Reminders.</td></tr>
-        <tr><td><code>Notchfly isn't running, or didn't answer in time</code></td><td>The <code>--mcp</code> bridge cannot reach the socket or gets no reply within 5 seconds.</td></tr>
+        <tr><td><code>lazyNotch isn't running, or didn't answer in time</code></td><td>The <code>--mcp</code> bridge cannot reach the socket or gets no reply within 5 seconds.</td></tr>
       </tbody>
     </table></div>
 
     <details class="more">
       <summary>Details: socket fallback, retention, and MCP protocol</summary>
       <ul>
-        <li><strong>Socket &amp; retention:</strong> If the primary socket path exceeds the system limit, Notchfly uses <code>~/.notchi/notchi.sock</code>. Past 10 signals a minute, a direct socket signal is dropped silently with no reply and no sound, while <code>notify</code> returns the rate-limit error. Notchfly keeps at most 4 signals, drops any signal older than 30 minutes when the next arrives, and plays the alert sound unless sounds are muted, set to <strong>None</strong>, held by Focus, or a terminal is in front with <strong>Quiet while a terminal is in front</strong> on.</li>
-        <li><strong>MCP bridge:</strong> Launching the Notchfly binary with <code>--mcp</code> runs a JSON-RPC 2.0 bridge over stdin/stdout (supporting protocol versions <code>2024-11-05</code>, <code>2025-03-26</code>, and <code>2025-06-18</code>, defaulting to <code>2025-06-18</code>) and forwards calls over the socket with a 5-second timeout.</li>
+        <li><strong>Socket &amp; retention:</strong> If the primary socket path exceeds the system limit, lazyNotch uses <code>~/.notchi/notchi.sock</code>. Past 10 signals a minute, a direct socket signal is dropped silently with no reply and no sound, while <code>notify</code> returns the rate-limit error. lazyNotch keeps at most 4 signals, drops any signal older than 30 minutes when the next arrives, and plays the alert sound unless sounds are muted, set to <strong>None</strong>, held by Focus, or a terminal is in front with <strong>Quiet while a terminal is in front</strong> on.</li>
+        <li><strong>MCP bridge:</strong> Launching the lazyNotch binary with <code>--mcp</code> runs a JSON-RPC 2.0 bridge over stdin/stdout (supporting protocol versions <code>2024-11-05</code>, <code>2025-03-26</code>, and <code>2025-06-18</code>, defaulting to <code>2025-06-18</code>) and forwards calls over the socket with a 5-second timeout.</li>
         <li><strong>Tool filtering:</strong> <code>today</code> includes up to 3 upcoming non-all-day events today. <code>fleet_status</code> uses <code>"scratch"</code> for T3 scratch folders, excludes <strong>Never touch</strong> Claude accounts, omits hookless agents when <strong>Show agents without hooks</strong> is off, and never exposes prompts, commands, or full paths.</li>
       </ul>
     </details>
@@ -162,7 +162,7 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
     <div class="table-wrap"><table class="settings">
       <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td>Agent tools</td><td>Off</td><td>Allows local scripts and the MCP bridge to send signals and call Notchfly&rsquo;s tools over the Unix socket.</td></tr>
+        <tr><td>Agent tools</td><td>Off</td><td>Allows local scripts and the MCP bridge to send signals and call lazyNotch&rsquo;s tools over the Unix socket.</td></tr>
       </tbody>
     </table></div>
 
@@ -172,16 +172,16 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
 
     <h2 id="when-its-off">When it&rsquo;s off</h2>
     <ul>
-      <li>MCP calls and direct socket signals are rejected at once with <code>Agent tools are disabled in Notchfly Settings &gt; Extensions</code>.</li>
+      <li>MCP calls and direct socket signals are rejected at once with <code>Agent tools are disabled in lazyNotch Settings &gt; Extensions</code>.</li>
       <li>Signal pills are hidden on <strong>Fleet</strong>.</li>
-      <li>Claude Code&rsquo;s <code>notchdeck</code> config entry stays until you run the <strong>Remove</strong> command (<code>claude mcp remove --scope user notchdeck</code> with your account&rsquo;s prefix) from <strong>Agent tools settings</strong>, which stays open while Agent tools is off. Notchfly never edits Claude&rsquo;s config.</li>
+      <li>Claude Code&rsquo;s <code>notchdeck</code> config entry stays until you run the <strong>Remove</strong> command (<code>claude mcp remove --scope user notchdeck</code> with your account&rsquo;s prefix) from <strong>Agent tools settings</strong>, which stays open while Agent tools is off. lazyNotch never edits Claude&rsquo;s config.</li>
     </ul>
 
     <h2 id="related">Related</h2>
     <ul>
       <li><a href="day.html">Day</a>, which powers <code>add_task</code>, <code>today</code>, and <code>focus_status</code></li>
       <li><a href="../fleet.html">Fleet and agents</a></li>
-      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+      <li><a href="../privacy.html">What lazyNotch reads and sends</a></li>
       <li><a href="../install.html">Install and first run</a></li>
     </ul>
 
@@ -189,7 +189,7 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

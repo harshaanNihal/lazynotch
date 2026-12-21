@@ -53,10 +53,10 @@ struct FleetEmptyState: View {
                 let subtitle = brokenSubtitle ?? (presenceOnly
                     ? (readHooklessAgentActivity
                         ? String(localized: "Click an agent without hooks to see what it’s doing.")
-                        : String(localized: "Notchfly can see these agents running, but not what they are doing. Click one to jump to its terminal."))
+                        : String(localized: "lazyNotch can see these agents running, but not what they are doing. Click one to jump to its terminal."))
                     : hooksInstalled
                     ? String(localized: "Start one in a terminal and it shows up here.")
-                    : String(localized: "Notchfly needs its hooks to see your agents."))
+                    : String(localized: "lazyNotch needs its hooks to see your agents."))
 
                 PanelHeadline(title)
                     .multilineTextAlignment(.center)

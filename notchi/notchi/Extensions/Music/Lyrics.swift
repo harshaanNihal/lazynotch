@@ -115,7 +115,7 @@ final class LyricsService {
         var request = URLRequest(url: url, timeoutInterval: 10)
         // LRCLIB asks clients to name themselves.
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        request.setValue("Notchfly/\(version)", forHTTPHeaderField: "User-Agent")
+        request.setValue("lazyNotch/\(version)", forHTTPHeaderField: "User-Agent")
         return request
     }
 

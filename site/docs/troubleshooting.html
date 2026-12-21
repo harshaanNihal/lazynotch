@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Troubleshooting · Notchfly docs</title>
+<title>Troubleshooting · lazyNotch docs</title>
 <link rel="stylesheet" href="assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../index.html">Notchfly home</a>
+  <a class="brand" href="index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -21,13 +21,13 @@
         <li><a href="index.html">Overview</a></li>
         <li><a href="install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="notch.html">The notch</a></li>
         <li><a href="fleet.html">Fleet and agents</a></li>
         <li><a href="keyboard.html">Keyboard and mouse</a></li>
         <li><a href="settings.html">Settings reference</a></li>
-        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -48,9 +48,9 @@
       <ul>
         <li><a href="themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
       </ul>
@@ -80,23 +80,23 @@
 
     <h2 id="connection">Agents and hooks</h2>
     <h3>No creature appears for my agent</h3>
-    <p><strong>Cause.</strong> Notchfly installs hooks only when you finish Setup, and only for the agents you chose. <strong>Skip for now</strong> turns every hook off. The provider may also be switched off, or its CLI not found.</p>
+    <p><strong>Cause.</strong> lazyNotch installs hooks only when you finish Setup, and only for the agents you chose. <strong>Skip for now</strong> turns every hook off. The provider may also be switched off, or its CLI not found.</p>
     <p><strong>Fix.</strong> Open <strong>Settings &rsaquo; Providers</strong> and look at the provider row. A <strong>Not found</strong> badge means the CLI is missing. Otherwise switch the row on, or click <strong>Run setup again</strong>. Then start a new agent session, because a creature waits asleep until its first real hook event.</p>
     <h3>A provider health row is red, or says &ldquo;No events yet&rdquo;</h3>
-    <p><strong>Cause.</strong> The hook did not reach Notchfly. The row shows a reason when it is broken.</p>
+    <p><strong>Cause.</strong> The hook did not reach lazyNotch. The row shows a reason when it is broken.</p>
     <p><strong>Fix.</strong> Click <strong>Reconnect</strong> on the health row. If it says to run <code>xcode-select --install</code>, Python is missing: run that in Terminal to install the Command Line Tools, then choose <strong>Reconnect</strong>. <strong>Copy diagnostics</strong> copies a report you can share.</p>
     <h3>Setup says &ldquo;No event from &lt;Provider&gt; within 5 seconds&rdquo;</h3>
     <p><strong>Cause.</strong> The hook script did not run or could not reach the app.</p>
     <p><strong>Fix.</strong> Follow the reason shown. Reconnect the provider in <strong>Settings &rsaquo; Providers</strong>, then click <strong>Send a test</strong> again. The test needs Claude Code or Devin connected, because it cannot test Codex.</p>
     <h3>Codex agents never show up</h3>
-    <p><strong>Cause.</strong> Codex ignores Notchfly's hooks until you approve them. Codex may also report them disabled, or only some of the three hooks may be installed.</p>
-    <p><strong>Fix.</strong> In Codex run <code>/hooks</code> and approve the Notchfly hook under <strong>SessionStart</strong>, <strong>UserPromptSubmit</strong> and <strong>Stop</strong>, using the helper in Providers (<strong>Open in Terminal</strong>, <strong>Copy command</strong>, <strong>Check again</strong>). Then send a message in a new Codex chat, since existing chats may need to be reopened. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.</p>
+    <p><strong>Cause.</strong> Codex ignores lazyNotch's hooks until you approve them. Codex may also report them disabled, or only some of the three hooks may be installed.</p>
+    <p><strong>Fix.</strong> In Codex run <code>/hooks</code> and approve the lazyNotch hook under <strong>SessionStart</strong>, <strong>UserPromptSubmit</strong> and <strong>Stop</strong>, using the helper in Providers (<strong>Open in Terminal</strong>, <strong>Copy command</strong>, <strong>Check again</strong>). Then send a message in a new Codex chat, since existing chats may need to be reopened. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.</p>
     <h3>I can't answer a Codex or Devin request from the notch</h3>
-    <p><strong>Cause.</strong> Notchfly can approve and answer only for Claude Code. Codex shows activity and some waits, and Devin shows activity only.</p>
+    <p><strong>Cause.</strong> lazyNotch can approve and answer only for Claude Code. Codex shows activity and some waits, and Devin shows activity only.</p>
     <p><strong>Fix.</strong> Answer in Codex itself. Devin waits are not seen.</p>
     <h3>An agent shows as present but with no activity</h3>
-    <p><strong>Cause.</strong> It runs without hooks, so Notchfly found the process but is not connected to it.</p>
-    <p><strong>Fix.</strong> Connect it in <strong>Settings &rsaquo; Providers</strong>. To see what it is doing without hooks, turn on <strong>Agent activity</strong> in <strong>What Notchfly touches</strong>. To hide such agents, turn off <strong>Show agents without hooks</strong>.</p>
+    <p><strong>Cause.</strong> It runs without hooks, so lazyNotch found the process but is not connected to it.</p>
+    <p><strong>Fix.</strong> Connect it in <strong>Settings &rsaquo; Providers</strong>. To see what it is doing without hooks, turn on <strong>Agent activity</strong> in <strong>What lazyNotch touches</strong>. To hide such agents, turn off <strong>Show agents without hooks</strong>.</p>
     <h3>A Claude account is missing or untouched</h3>
     <p><strong>Cause.</strong> The account is marked <strong>Never touch</strong>, or its folder was not found.</p>
     <p><strong>Fix.</strong> Open the account in <strong>Settings &rsaquo; Providers</strong> and turn off <strong>Never touch</strong>. If the screen reads &ldquo;This account is no longer on this Mac.&rdquo;, the folder is gone.</p>
@@ -108,14 +108,14 @@
     <p><strong>Fix.</strong> Choose a longer time or <strong>Off</strong> in <strong>Settings &rsaquo; General</strong>. A retired session returns when it sends its next event.</p>
 
     <h2 id="panel">Notch and panel</h2>
-    <h3>I can't find Notchfly, there is no Dock icon</h3>
-    <p><strong>Cause.</strong> Notchfly runs without a Dock icon.</p>
-    <p><strong>Fix.</strong> Click the notch, or open Notchfly again from Spotlight. Turn on <strong>Show in the menu bar</strong> in <strong>Settings &rsaquo; General</strong> for a menu-bar item, or record a <strong>Toggle panel</strong> shortcut there.</p>
+    <h3>I can't find lazyNotch, there is no Dock icon</h3>
+    <p><strong>Cause.</strong> lazyNotch runs without a Dock icon.</p>
+    <p><strong>Fix.</strong> Click the notch, or open lazyNotch again from Spotlight. Turn on <strong>Show in the menu bar</strong> in <strong>Settings &rsaquo; General</strong> for a menu-bar item, or record a <strong>Toggle panel</strong> shortcut there.</p>
     <h3>The notch disappears in a fullscreen app</h3>
     <p><strong>Cause.</strong> <strong>Hide in fullscreen apps</strong> is on. It hides the closed notch and hover while a fullscreen window is on the notch screen.</p>
     <p><strong>Fix.</strong> Turn it off in <strong>Settings &rsaquo; Appearance</strong> if you want the notch there. While it is on, the notch comes back by itself whenever an agent needs you.</p>
     <h3>My screen has no notch and I see a band</h3>
-    <p><strong>Cause.</strong> On a screen without a notch Notchfly draws a notch-shaped band.</p>
+    <p><strong>Cause.</strong> On a screen without a notch lazyNotch draws a notch-shaped band.</p>
     <p><strong>Fix.</strong> Choose <strong>Pill</strong> under <strong>On screens without a notch</strong> in <strong>Settings &rsaquo; Appearance</strong> for a pill.</p>
     <h3>The notch is on the wrong display</h3>
     <p><strong>Cause.</strong> <strong>Screen</strong> is on <strong>Automatic</strong>, which uses the built-in or main display.</p>
@@ -125,7 +125,7 @@
     <p><strong>Fix.</strong> Record it again in <strong>Settings &rsaquo; General</strong>. The Rewrite shortcut also needs the Rewrite extension on.</p>
     <h3>Double-tap does not open the panel</h3>
     <p><strong>Cause.</strong> <strong>Open with a double-tap</strong> needs Accessibility access.</p>
-    <p><strong>Fix.</strong> Turn it on, then allow Notchfly in <strong>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Accessibility</strong>. The row reads <strong>Accessibility is on.</strong> once macOS trusts the app. Notchfly checks again each time it becomes active.</p>
+    <p><strong>Fix.</strong> Turn it on, then allow lazyNotch in <strong>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Accessibility</strong>. The row reads <strong>Accessibility is on.</strong> once macOS trusts the app. lazyNotch checks again each time it becomes active.</p>
     <h3>I can't type in the panel</h3>
     <p><strong>Cause.</strong> <strong>Keyboard focus when the panel opens</strong> may be on <strong>Never</strong>, or the panel opened by hover or automatically. Those opens do not take your typing.</p>
     <p><strong>Fix.</strong> Click a text field, or set the option to <strong>When I open it</strong> or <strong>Always</strong> in <strong>Settings &rsaquo; General</strong>.</p>
@@ -141,14 +141,14 @@
     <p><strong>Cause.</strong> You built with ad hoc signing, so macOS sees each build as a different app.</p>
     <p><strong>Fix.</strong> Create the self-signed certificate <strong>Notchfly Local Dev</strong> in your login keychain and rebuild. See <a href="install.html#signing">Install and first run</a>.</p>
     <h3>Music says &ldquo;Music needs permission&rdquo;</h3>
-    <p><strong>Cause.</strong> macOS refused Notchfly Automation access to Music and Spotify.</p>
-    <p><strong>Fix.</strong> Allow Notchfly under <strong>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Automation</strong>, then play something. The <strong>Open System Settings</strong> button on that screen goes there. Browser audio needs no permission.</p>
+    <p><strong>Cause.</strong> macOS refused lazyNotch Automation access to Music and Spotify.</p>
+    <p><strong>Fix.</strong> Allow lazyNotch under <strong>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Automation</strong>, then play something. The <strong>Open System Settings</strong> button on that screen goes there. Browser audio needs no permission.</p>
     <h3>Jumping to a terminal tab does not pick the exact tab</h3>
     <p><strong>Cause.</strong> macOS refused Automation for your terminal, so <strong>Terminal tabs</strong> cannot control iTerm2 or Terminal.</p>
-    <p><strong>Fix.</strong> Allow it under <strong>Privacy &amp; Security &rsaquo; Automation</strong>. <strong>What Notchfly touches</strong> has an <strong>Open System Settings</strong> button for this.</p>
+    <p><strong>Fix.</strong> Allow it under <strong>Privacy &amp; Security &rsaquo; Automation</strong>. <strong>What lazyNotch touches</strong> has an <strong>Open System Settings</strong> button for this.</p>
     <h3>Day says to turn on Calendar or Reminders access</h3>
     <p><strong>Cause.</strong> Access was denied. Calendar and Reminders are asked for separately, and Day works with either.</p>
-    <p><strong>Fix.</strong> Use the <strong>Open System Settings</strong> action on the Day page, or allow Notchfly under <strong>Privacy &amp; Security</strong> for Calendars or Reminders.</p>
+    <p><strong>Fix.</strong> Use the <strong>Open System Settings</strong> action on the Day page, or allow lazyNotch under <strong>Privacy &amp; Security</strong> for Calendars or Reminders.</p>
     <h3>Screens says it can't read the screenshot folder</h3>
     <p><strong>Cause.</strong> The folder is in Desktop, Documents or Downloads and you refused access.</p>
     <p><strong>Fix.</strong> Allow it under <strong>System Settings &rsaquo; Privacy &amp; Security &rsaquo; Files &amp; Folders</strong>. If the folder does not exist, pick another in the Screenshot app's Options.</p>
@@ -162,14 +162,14 @@
     <p><strong>Fix.</strong> Install Herdr or tmux, then switch Dispatch on.</p>
     <h3>Lyrics do not show</h3>
     <p><strong>Cause.</strong> <strong>Show lyrics</strong> is off by default. Lyrics also come only for Music and Spotify tracks, never browser tracks, and only synced lyrics.</p>
-    <p><strong>Fix.</strong> Turn on <strong>Show lyrics</strong> in <strong>Settings &rsaquo; Extensions &rsaquo; Music</strong>. It sends the title, artist and album to <code>lrclib.net</code>. See <a href="privacy.html">What Notchfly reads and sends</a>.</p>
+    <p><strong>Fix.</strong> Turn on <strong>Show lyrics</strong> in <strong>Settings &rsaquo; Extensions &rsaquo; Music</strong>. It sends the title, artist and album to <code>lrclib.net</code>. See <a href="privacy.html">What lazyNotch reads and sends</a>.</p>
     <h3>Screens still shows the old folder after I changed the screenshot location</h3>
-    <p><strong>Cause.</strong> Notchfly reads the folder when Screens is turned on, at launch, and when you open the Screens page. It does not watch for the change.</p>
+    <p><strong>Cause.</strong> lazyNotch reads the folder when Screens is turned on, at launch, and when you open the Screens page. It does not watch for the change.</p>
     <p><strong>Fix.</strong> Open the Screens page.</p>
-    <h3>Agent tools shows &ldquo;Move Notchfly to Applications first&rdquo;</h3>
+    <h3>Agent tools shows &ldquo;Move lazyNotch to Applications first&rdquo;</h3>
     <p><strong>Cause.</strong> The app runs from a translocated location, so it cannot give a stable command.</p>
-    <p><strong>Fix.</strong> Move Notchfly to <code>/Applications</code> and open it from there.</p>
-    <h3>Notchfly stopped using my music or Focus slots on the notch</h3>
+    <p><strong>Fix.</strong> Move lazyNotch to <code>/Applications</code> and open it from there.</p>
+    <h3>lazyNotch stopped using my music or Focus slots on the notch</h3>
     <p><strong>Cause.</strong> While music plays or a Focus session runs, the closed notch shows it instead of your left and right slots.</p>
     <p><strong>Fix.</strong> They return when it stops.</p>
 
@@ -177,21 +177,21 @@
     <h3>The build fails, or fails on the commit count</h3>
     <p><strong>Cause.</strong> The script reads the commit count from git, so a ZIP download does not build.</p>
     <p><strong>Fix.</strong> Use <code>git clone &lt;repository-url&gt;</code>. On failure the script prints up to 20 <code>error:</code> lines and writes <code>build.log</code>.</p>
-    <h3>My old Notchi or NotchDeck is gone after install</h3>
-    <p><strong>Cause.</strong> <code>--install</code> deletes <code>/Applications/Notchi.app</code> and <code>/Applications/NotchDeck.app</code>. Notchfly shares upstream Notchi's bundle ID.</p>
+    <h3>My old Notchi, NotchDeck or Notchfly is gone after install</h3>
+    <p><strong>Cause.</strong> <code>--install</code> deletes <code>/Applications/Notchi.app</code>, <code>/Applications/NotchDeck.app</code> and <code>/Applications/Notchfly.app</code>. lazyNotch shares upstream Notchi's bundle ID.</p>
     <p><strong>Fix.</strong> You cannot keep both. See <a href="install.html#build">Install and first run</a>.</p>
-    <h3>Notchfly can't find my Claude folder</h3>
+    <h3>lazyNotch can't find my Claude folder</h3>
     <p><strong>Cause.</strong> The app finds it itself unless you use a custom location.</p>
     <p><strong>Fix.</strong> Set <code>CLAUDE_CONFIG_DIR</code> in the shell that runs <code>scripts/build-local.sh --install</code>. The script passes it to the launched app.</p>
 
     <h2 id="more">Still stuck</h2>
     <p>Open <strong>Settings &rsaquo; Providers</strong> and click <strong>Copy diagnostics</strong>, then report the problem in the issue tracker of the repository you cloned.</p>
 
-    <nav class="pager" aria-label="Previous and next page"><a href="privacy.html" rel="prev"><span>Previous</span>What Notchfly reads and sends</a><a class="next" href="extensions/index.html" rel="next"><span>Next</span>Extensions overview</a></nav>
+    <nav class="pager" aria-label="Previous and next page"><a href="privacy.html" rel="prev"><span>Previous</span>What lazyNotch reads and sends</a><a class="next" href="extensions/index.html" rel="next"><span>Next</span>Extensions overview</a></nav>
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="assets/docs.js"></script>
 </body>
 </html>

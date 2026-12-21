@@ -6,7 +6,7 @@
      site/docs/ (prefix is empty). For a page in extensions/ or develop/, put "../" in front of
      every asset, nav, pager and brand link (assets/docs.css -> ../assets/docs.css,
      install.html -> ../install.html, extensions/day.html -> ../extensions/day.html).
-     The "Notchfly home" link is ../index.html from root pages and ../../index.html from subfolders.
+     The "lazyNotch home" link is ../index.html from root pages and ../../index.html from subfolders.
   2. Current page: move to this page's nav link (exactly one link has it).
   3. Replace title, H1, lede, "On this page" (anchor ids must match your H2 ids), content,
      and the previous/next links (follow nav order; drop prev on the first page, next on the last).
@@ -17,15 +17,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>The notch &middot; Notchfly docs</title>
+<title>The notch &middot; lazyNotch docs</title>
 <link rel="stylesheet" href="assets/docs.css">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
-  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
-  <a class="home" href="../index.html">Notchfly home</a>
+  <a class="brand" href="index.html">lazyNotch <span>docs</span></a>
+  <a class="home" href="../index.html">lazyNotch home</a>
 </header>
 <div class="layout">
   <nav class="sidebar" id="site-nav" aria-label="Documentation">
@@ -34,13 +34,13 @@
         <li><a href="index.html">Overview</a></li>
         <li><a href="install.html">Install and first run</a></li>
       </ul>
-      <h2>Using Notchfly</h2>
+      <h2>Using lazyNotch</h2>
       <ul>
         <li><a href="notch.html" aria-current="page">The notch</a></li>
         <li><a href="fleet.html">Fleet and agents</a></li>
         <li><a href="keyboard.html">Keyboard and mouse</a></li>
         <li><a href="settings.html">Settings reference</a></li>
-        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="privacy.html">What lazyNotch reads and sends</a></li>
         <li><a href="troubleshooting.html">Troubleshooting</a></li>
       </ul>
       <h2>Extensions</h2>
@@ -61,9 +61,9 @@
       <ul>
         <li><a href="themes.html">Themes</a></li>
       </ul>
-      <h2>Build on Notchfly</h2>
+      <h2>Build on lazyNotch</h2>
       <ul>
-        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
       </ul>
@@ -203,14 +203,14 @@
       <li>Over a <a href="#compact-player">music island</a>, the whole band, ears included, opens the compact player. It needs <strong>Expand on hover</strong> on. Hover does nothing while the notch is hidden for fullscreen.</li>
       <li>A hover-opened panel closes when the pointer leaves it. It stays open if the panel is pinned, you are typing in a field, a mouse button is held, or a system sheet is open.</li>
     </ul>
-    <p>Use the <strong>Pin panel</strong> button in the panel header to keep the panel open when you click elsewhere or move the pointer away. You can also open Notchfly again from Spotlight or Finder, or turn on <strong>Show in the menu bar</strong>. Other ways in are in <a href="keyboard.html">Keyboard and mouse</a>.</p>
+    <p>Use the <strong>Pin panel</strong> button in the panel header to keep the panel open when you click elsewhere or move the pointer away. You can also open lazyNotch again from Spotlight or Finder, or turn on <strong>Show in the menu bar</strong>. Other ways in are in <a href="keyboard.html">Keyboard and mouse</a>.</p>
 
     <h2 id="floating">Floating the panel</h2>
     <p>Once the panel is pinned, <strong>Float panel</strong> appears to the right of the pin. It detaches the panel from the notch so you can drag it by the empty part of its header to any spot on any display. The notch goes back to a plain notch while the panel floats, and the panel keeps its size.</p>
     <ul>
       <li>While it floats, the pin&rsquo;s place holds <strong>Dock panel</strong>, which returns the panel to the notch, still open and pinned.</li>
       <li>Clicking outside it or moving the pointer away never closes it. <strong>Close</strong>, <span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> and the toggle shortcut close it, and the next open is docked. <kbd>Esc</kbd> steps back a level but does not close it.</li>
-      <li>Notchfly remembers where you left it and uses that spot the next time you float it. If that spot is gone, because a display was unplugged or the panel size changed, the panel moves back onto a visible screen. The first time, it opens just below the notch.</li>
+      <li>lazyNotch remembers where you left it and uses that spot the next time you float it. If that spot is gone, because a display was unplugged or the panel size changed, the panel moves back onto a visible screen. The first time, it opens just below the notch.</li>
     </ul>
     <details class="more">
       <summary>Details: hover timings</summary>
@@ -233,10 +233,10 @@
 
 
     <h2 id="fullscreen">Fullscreen apps</h2>
-    <p>With <strong>Hide in fullscreen apps</strong> on (off by default), the closed notch and its hover area are hidden while a fullscreen window is on the notch&rsquo;s screen. Two things bring it back: an agent that needs you, and Notchfly being the frontmost app. A window that is only zoomed, such as a maximised browser, does not count as fullscreen.</p>
+    <p>With <strong>Hide in fullscreen apps</strong> on (off by default), the closed notch and its hover area are hidden while a fullscreen window is on the notch&rsquo;s screen. Two things bring it back: an agent that needs you, and lazyNotch being the frontmost app. A window that is only zoomed, such as a maximised browser, does not count as fullscreen.</p>
 
     <h2 id="screens">Screens without a notch</h2>
-    <p>On a display with no hardware notch, Notchfly draws its own. <strong>On screens without a notch</strong> chooses the shape:</p>
+    <p>On a display with no hardware notch, lazyNotch draws its own. <strong>On screens without a notch</strong> chooses the shape:</p>
     <ul>
       <li><strong>Notch</strong> (default): a notch-shaped band attached to the top edge, as tall as the menu bar.</li>
       <li><strong>Pill</strong>: a floating capsule a few points below the menu bar.</li>
@@ -285,7 +285,7 @@
   </div>
   </main>
 </div>
-<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<footer class="site-footer">lazyNotch is open source (GPL-3.0). These docs describe the version in the repository.</footer>
 <script src="assets/docs.js"></script>
 </body>
 </html>

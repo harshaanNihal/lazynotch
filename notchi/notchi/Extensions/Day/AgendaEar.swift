@@ -143,7 +143,7 @@ struct AgendaEar<Fallback: View>: View {
                 fallback
             }
             }
-            .opensNotchOnTap(hint: String(localized: "Opens Notchfly"), enabled: content != nil)
+            .opensNotchOnTap(hint: String(localized: "Opens lazyNotch"), enabled: content != nil)
             // The ring fallback fades itself; fading it here too would squash its fade.
             .opacity(content != nil && isHidden ? 0 : 1)
             .animation(fadeAnimation, value: isHidden)

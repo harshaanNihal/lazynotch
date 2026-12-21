@@ -105,7 +105,7 @@ struct SetupView: View {
                 PanelHeadline(String(localized: "Watch your agents from the notch"))
                 Spacer(minLength: 0)
             }
-            Text("Notchfly sits in your notch, shows what your coding agents are doing, and tells you when one needs you.")
+            Text("lazyNotch sits in your notch, shows what your coding agents are doing, and tells you when one needs you.")
                 .panelFont(size: 12)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -461,7 +461,7 @@ struct SetupView: View {
             .keyboardShortcut(isDone ? KeyboardShortcut.defaultAction : nil)
             .padding(.leading, 26 * panelScale)
 
-            Text("Click the notch any time, or open Notchfly again from Spotlight.")
+            Text("Click the notch any time, or open lazyNotch again from Spotlight.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.dimmedText)
                 .fixedSize(horizontal: false, vertical: true)
