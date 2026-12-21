@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Build a theme · Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html" aria-current="page">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Build a theme</h1>
+    <p class="lede">Add a theme pack to Notchfly: scaffold it, fill in its look, register it as a theme extension and prove it with tests and stills.</p>
+    <dl class="glance">
+      <div><dt>What you touch</dt><dd>One new pack file, one line in <code>ThemeExtension.all</code>, string keys. The scaffolder adds the pack to <code>ThemePack.allPacks</code>.</dd></div>
+      <div><dt>Rebuild</dt><dd>Required. Themes are compiled in; there is no runtime loading.</dd></div>
+      <div><dt>Default</dt><dd>Off, for new and existing users. Users switch it on in Settings &rsaquo; Extensions &rsaquo; Themes.</dd></div>
+      <div><dt>Easy to miss</dt><dd>Register the theme extension (step 3 of the path). The scaffolder does not, and the pack never appears without it.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#path">The path</a></li>
+        <li><a href="#scaffold">Scaffold the pack</a></li>
+        <li><a href="#fields">Fill in the pack</a></li>
+        <li><a href="#code-backed">Plain values and code-backed parts</a></li>
+        <li><a href="#register">Register the theme extension</a></li>
+        <li><a href="#twins">Twins</a></li>
+        <li><a href="#contrast">Contrast rules</a></li>
+        <li><a href="#strings-fonts">Strings and fonts</a></li>
+        <li><a href="#tests">Tests</a></li>
+        <li><a href="#stills">Capture stills</a></li>
+        <li><a href="#existing">Existing installs</a></li>
+        <li><a href="#checklist">Checklist</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="path">The path</h2>
+    <p>Paths are relative to <code>notchi/notchi/</code> unless they start with <code>scripts/</code>. You need a working build; see <a href="index.html#build-test">Build, test and capture</a>.</p>
+    <ol class="steps">
+      <li><a href="#scaffold">Scaffold the pack</a> with <code>scripts/new-theme.sh</code>.</li>
+      <li><a href="#fields">Fill in</a> palette, type, avatar, corners, motion and glow, and add <a href="#code-backed">code-backed parts</a> if you want them.</li>
+      <li><a href="#register">Register the theme extension.</a> Do not skip this.</li>
+      <li class="optional"><span class="tag">Optional</span> Make a light and dark pair: <a href="#twins">twins</a>.</li>
+      <li>Check <a href="#contrast">contrast</a>, add <a href="#strings-fonts">strings</a> (and a font if you need one).</li>
+      <li>Run the <a href="#tests">tests</a>, then <a href="#stills">capture stills</a>.</li>
+    </ol>
+
+    <h2 id="scaffold">Scaffold the pack</h2>
+    <div class="code-label">Terminal</div>
+<pre tabindex="0"><code>scripts/new-theme.sh [--dry-run] &lt;id&gt; "&lt;Display Name&gt;" &lt;dark|light&gt;
+scripts/new-theme.sh --dry-run ember "Ember" dark</code></pre>
+    <p>The <code>id</code> must be lowercase kebab-case (<code>^[a-z][a-z0-9]*(-[a-z0-9]+)*$</code>). The script refuses an id, alias, name, registry entry or file name (case-insensitive) that already exists. <code>--dry-run</code> shows what it would do.</p>
+    <p>It writes <code>Extensions/Themes/ThemePack+&lt;PascalName&gt;.swift</code> from a dark or light seed template and inserts <code>.&lt;camelName&gt;,</code> into <code>ThemePack.allPacks</code> in <code>Theme/ThemePacks.swift</code>. No Xcode project edit is needed.</p>
+    <p>The file must be named <code>ThemePack+&lt;static name&gt;.swift</code> and hold exactly one <code>static let &lt;name&gt;: ThemePack</code> with one <code>ThemePack(id:)</code>. Every pack file must be in <code>allPacks</code> and the other way round; <code>ThemePackRegistryTests</code> checks both.</p>
+    <div class="callout warning"><span class="callout-title">Warning</span><p>The scaffolder does not register the theme extension, and its printed checklist does not mention it. Do <a href="#register">that step</a>, or the pack never appears in the gallery.</p></div>
+    <details class="more">
+      <summary>Details: the seed templates</summary>
+      <p>The dark seed has Square corners and <code>colorScheme: nil</code>. The light seed has Round corners and <code>colorScheme: .light</code> with <code>band: ThemePack.night.palette</code>. Both start with Mono type, the Dot avatar, Calm motion, Soft glow, the <code>.glowReveal</code> moment, and commented-out <code>twinId</code>, <code>backdrop</code> and <code>creature</code> stubs.</p>
+    </details>
+
+    <h2 id="fields">Fill in the pack</h2>
+    <p>A pack is a <code>ThemePack</code>. Fields, in constructor order: <code>id</code>, <code>aliases</code>, <code>displayName</code>, <code>accentLabel</code>, <code>momentsLabel</code>, <code>palette</code>, <code>typography</code>, <code>avatar</code>, <code>corners</code>, <code>motion</code>, <code>glow</code>, <code>colorScheme</code>, then the optional <code>twinId</code>, <code>moments</code>, <code>backdrop</code>, <code>creature</code> and <code>framing</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Field</th><th>What it takes</th></tr></thead>
+      <tbody>
+        <tr><td><code>palette</code></td><td>A seed function call with hex values. Ground, well, the ink levels (primary, secondary, dim and dim text), <code>slateDeep</code>, the alive colour and the fault colour.</td></tr>
+        <tr><td><code>typography</code></td><td><code>ThemeTypography(design:customFamily:)</code>: a system design (<code>.rounded</code>, <code>.default</code>, <code>.serif</code>, <code>.monospaced</code>) or a bundled family name. <code>dataFamily</code> gives tabular figures; <code>headlineFollowsPack</code> sets page headlines in the pack&rsquo;s face.</td></tr>
+        <tr><td><code>avatar</code></td><td><code>.glow</code>, <code>.orb</code>, <code>.monogram</code>, <code>.dot</code> or <code>.sunDisc</code>.</td></tr>
+        <tr><td><code>corners</code></td><td><code>.round</code>, <code>.soft</code> or <code>.square</code>.</td></tr>
+        <tr><td><code>motion</code></td><td><code>.lively</code>, <code>.calm</code> or <code>.still</code>.</td></tr>
+        <tr><td><code>glow</code></td><td><code>.off</code>, <code>.soft</code> or <code>.bright</code>.</td></tr>
+        <tr><td><code>colorScheme</code></td><td><code>.light</code> for a light pack, otherwise <code>nil</code>.</td></tr>
+        <tr><td><code>accentLabel</code>, <code>momentsLabel</code></td><td>Localized strings. The accent label is shown as <strong>Default (<em>label</em>)</strong>; the moments label is the card&rsquo;s tagline.</td></tr>
+        <tr><td><code>id</code>, <code>aliases</code>, <code>displayName</code></td><td>Plain strings. Aliases are lowercase and serve old stored ids and <code>NOTCHDECK_THEME</code> shorthands. <code>displayName</code> is not translated.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Start from this template, from <code>Theme/Packs/README.md</code>. The name and hex values are placeholders, not a reviewed palette. <code>ThemePalette.dark(...)</code> and <code>ThemePalette.light(..., band:)</code> come from <code>Theme/ThemePalette+Seeds.swift</code>. Amber (Needs you), the black notch band and the provider tones are not parameters.</p>
+    <div class="code-label">Extensions/Themes/ThemePack+Example.swift</div>
+<pre tabindex="0"><code>extension ThemePack {
+    /// Example: one sentence naming the world.
+    static let example: ThemePack = {
+        func hex(_ r: Double, _ g: Double, _ b: Double) -&gt; Color {
+            Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0)
+        }
+        let palette = ThemePalette.dark(
+            ground: hex(3, 11, 7),            // #030B07
+            well: hex(10, 25, 18),            // #0A1912
+            inkPrimary: hex(201, 247, 220),   // #C9F7DC
+            inkSecondary: hex(134, 196, 162), // #86C4A2
+            inkDim: hex(94, 156, 121),        // shapes, 3:1 on ground
+            inkDimText: hex(110, 172, 137),   // small text, 4.5:1
+            slateDeep: hex(31, 58, 44),       // #1F3A2C
+            alive: hex(61, 245, 160),         // #3DF5A0
+            fault: hex(255, 107, 107)         // within 25 deg of red
+        )
+        return ThemePack(
+            id: "example",
+            displayName: "Example",
+            accentLabel: String(localized: "Green"),
+            momentsLabel: String(localized: "Scan lines · slow reveal"),
+            palette: palette,
+            typography: ThemeTypography(
+                design: .monospaced, customFamily: nil,
+                headlineFollowsPack: true),
+            avatar: .monogram,
+            corners: .square,
+            motion: .calm,
+            glow: .bright,
+            colorScheme: nil,
+            moments: [.glowReveal]
+        )
+    }()
+}</code></pre>
+
+    <h2 id="code-backed">Plain values and code-backed parts</h2>
+    <p>Most fields are plain values. Four parts of a pack are chosen from the built-in set or need drawing code.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Part</th><th>Kind</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>framing</code></td><td>Plain values</td><td><code>ThemeFraming(strokeWidth:strokeOpacity:usesPrimaryStroke:shadowOffset:)</code>. The default <code>.none</code> keeps borderless chrome.</td></tr>
+        <tr><td><code>moments</code></td><td>Built-in options</td><td><code>.glowReveal</code> is shareable. <code>.needsYouLeak</code>, <code>.rakedArcs</code>, <code>.liftShadow</code> and <code>.feedRail</code> belong to Night, Fern, Daylight and Neo Mirai, and a test holds that. A new moment needs core code in the shared views.</td></tr>
+        <tr><td><code>backdrop</code></td><td>Code</td><td>A <code>ThemeEffect(id:) { ctx in ... }</code> drawing closure, hosted by <code>PanelGround</code>.</td></tr>
+        <tr><td><code>creature</code></td><td>Code</td><td>A <code>ThemeCreature(id:label:) { ctx in ... }</code> drawing closure, hosted by <code>GlowPet</code>.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Backdrop rules</h3>
+    <ul>
+      <li>It draws only below the notch band and under content. Text keeps 4.5:1 over every pixel, and a test checks it.</li>
+      <li>It is dropped when macOS <strong>Increase contrast</strong> is on.</li>
+      <li>Read colours from <code>ctx.theme.palette</code>.</li>
+      <li>An animated backdrop wraps its drawing in a paused <code>TimelineView</code> and uses <code>ctx.animates</code> to pick its phase (see Details).</li>
+    </ul>
+    <div class="code-label">Extensions/Themes/ThemePack+Example.swift</div>
+<pre tabindex="0"><code>private extension ThemeEffect {
+    /// Faint scan lines of the alive colour.
+    /// Static, so ctx.animates is not read.
+    static let exampleScan = ThemeEffect(id: "example-scan") { ctx in
+        let line = ctx.theme.palette.aliveFill.opacity(0.05)
+        Canvas { context, size in
+            for y in stride(from: 0, to: size.height, by: 3) {
+                let row = CGRect(x: 0, y: y, width: size.width, height: 1)
+                context.fill(Path(row), with: .color(line))
+            }
+        }
+    }
+}</code></pre>
+    <p>Then pass <code>backdrop: .exampleScan</code> to the pack.</p>
+    <h3>Creature rules</h3>
+    <ul>
+      <li>Name <code>avatar: .dot</code> with it. A test requires it, because every other style brings its own beat or eyes.</li>
+      <li>Draw inside <code>ctx.size</code> by <code>ctx.size</code>. The host clips to that frame and adds the needs-you badge, the bob and the glow.</li>
+      <li>Colours arrive resolved: <code>ctx.color</code> for the mood, <code>ctx.ink</code> for marks on the body, <code>ctx.outline</code> for the avatar ring. Never pick amber, fault or a band role yourself.</li>
+      <li>Working, idle and asleep must differ by shape in one colour; a test checks it.</li>
+      <li>The user&rsquo;s Avatar pick or a mascot replaces the creature. Its <code>label</code> appears as <strong>Default (<em>label</em>)</strong>.</li>
+    </ul>
+    <details class="more">
+      <summary>Details: animation phase, sizes and lane rules</summary>
+      <p>An animated backdrop wraps its drawing in <code>TimelineView(.animation(minimumInterval: 1.0 / 12, paused: !ctx.animates))</code> and uses <code>ctx.animates ? context.date.timeIntervalSinceReferenceDate : 0</code> as its phase.</p>
+      <p>A creature frame is 6 to 34 pt times the panel scale. <code>ctx.phase</code> is seconds, and 0 whenever the host holds still (Reduce Motion, Still, a paused view, asleep, or Glow off unless it needs you).</p>
+      <p>Pack files have lane rules, enforced by <code>ThemePackRegistryTests</code>: no <code>ThemeStore.</code>, <code>NightPalette.</code>, <code>TerminalColors.</code>, <code>repeatForever</code>, <code>Timer</code>, <code>.blur(</code> or <code>.shadow(</code>, and any <code>TimelineView(</code> line must contain <code>paused:</code>.</p>
+    </details>
+
+    <h2 id="register">Register the theme extension</h2>
+    <p>Add one entry to <code>ThemeExtension.all</code> in <code>Extensions/Host/ThemeExtension.swift</code>. The extension id equals the pack id, and both halves of a twin pair go in one entry.</p>
+    <div class="code-label">Extensions/Host/ThemeExtension.swift</div>
+<pre tabindex="0"><code>ThemeExtension(id: "ember", packIds: ["ember"]),
+ThemeExtension(id: "velvet-linen", packIds: ["velvet", "linen"]),</code></pre>
+    <p>Without the entry the pack never shows in the gallery, because <code>isPackOn</code> is false, and <code>ThemeExtensionsTests</code> fails. The extension is stored under <code>extension.theme.&lt;id&gt;</code> and starts off. Users switch it on in <strong>Settings › Extensions › Themes</strong>, where its row is named from the pack names, for example <strong>Velvet &amp; Linen</strong>. Night and Daylight are the only packs outside this list.</p>
+
+    <h2 id="twins">Twins <span class="tag">Optional</span></h2>
+    <p>For a light and dark pair, set <code>twinId</code> on both halves, each naming the other, one light and one dark. A light pack must declare <code>colorScheme: .light</code> and its ground must really be light; tests check both ways. The second half can reuse the first half&rsquo;s backdrop, creature and framing, as Volt Paper, Swiss Carbon and Quartz do. Put both in one <code>ThemeExtension</code>.</p>
+
+    <h2 id="contrast">Contrast rules</h2>
+    <ul>
+      <li>Keep the hue of the alive colour clear of amber, the provider tones and fault. The alive fill, ink and band colour sit 25 degrees or more from amber, every provider tone and the pack&rsquo;s fault. Fault stays within 25 degrees of pure red.</li>
+      <li>Text inks reach 4.5:1 on the ground and the well. <code>inkDimText</code> is the small-text ink; <code>inkDim</code> is for shapes at 3:1.</li>
+      <li>Give <code>slateDeep</code> and <code>bandSlateDeep</code> 3:1 on the ground and on black, because the host draws no asleep ring for a pack creature.</li>
+      <li>A backdrop must keep text at 4.5:1 over every pixel.</li>
+    </ul>
+    <p><code>ThemeContractTests</code> loops over <code>allPacks</code> and checks these, so a pack that breaks a rule fails without a per-pack test.</p>
+
+    <h2 id="strings-fonts">Strings and fonts</h2>
+    <p>Add these keys to <code>Localizable.xcstrings</code>, in <code>ja</code>, <code>ko</code>, <code>vi</code>, <code>zh-Hans</code> and <code>zh-Hant</code>. <code>ThemePackRegistryTests</code> and <code>LocalizationCoverageTests</code> stay red until they exist.</p>
+    <ul>
+      <li>the <code>momentsLabel</code> key;</li>
+      <li>the <code>accentLabel</code> key, if the colour name is new;</li>
+      <li>the creature&rsquo;s <code>label</code> key, if there is one.</li>
+    </ul>
+    <p><span class="tag">Optional</span> For a custom font, drop the <code>.ttf</code> into <code>Resources/Fonts/</code> with its licence file (the existing ones are <code>OFL-ChakraPetch.txt</code> and <code>OFL-AzeretMono.txt</code>). Every <code>.ttf</code> is registered at launch, so no code is needed. Name the family in <code>ThemeTypography(customFamily:)</code>.</p>
+
+    <h2 id="tests">Tests</h2>
+    <p>Optionally add <code>Tests/ThemePack&lt;Name&gt;Tests.swift</code> with exact hexes and style, like <code>ThemePackVelvetTests</code>. Then run the registry, contract, extension and localization suites, and the full suite. The default <code>scripts/test.sh</code> does not run these suites, so use <code>all</code>.</p>
+    <div class="code-label">Terminal</div>
+<pre tabindex="0"><code>xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  -only-testing:Tests/ThemePackRegistryTests \
+  -only-testing:Tests/ThemeContractTests \
+  -only-testing:Tests/ThemeExtensionsTests \
+  -only-testing:Tests/LocalizationCoverageTests
+scripts/test.sh all</code></pre>
+    <p>Then render the previews twice and compare them. An effect that reads the clock while <code>animates</code> is false shows up as a difference.</p>
+    <div class="code-label">Terminal</div>
+<pre tabindex="0"><code>scripts/theme-previews.sh ember-a /tmp/ember-a
+scripts/theme-previews.sh ember-b /tmp/ember-b</code></pre>
+    <details class="more">
+      <summary>Details: what the previews render</summary>
+      <p>The previews render each pack&rsquo;s gallery card, ink sheet and closed-notch preview. Compare the two folders with the <code>pxdiff.swift</code> tool named in <code>Theme/Packs/README.md</code>.</p>
+    </details>
+
+    <h2 id="stills">Capture stills</h2>
+    <p>A new pack needs no edit in <code>shots.sh</code>; it reads pack ids from the registry. Build the Debug app first (<code>-derivedDataPath build</code>, <code>ENABLE_DEBUG_DYLIB=NO</code>), then capture only your theme.</p>
+    <div class="code-label">Terminal</div>
+<pre tabindex="0"><code>scripts/shots.sh --only ember/panel-fleet
+scripts/shots.sh --only ember</code></pre>
+    <p>Every pack gets a shared subset: the closed notch idle, working and waiting, and the Fleet, Usage, Day, Music and Themes panels. <code>--only</code> matches a substring of <code>&lt;theme&gt;/&lt;shot&gt;</code> and can repeat. Output goes to <code>design/shots</code> in the main checkout as PNGs plus <code>manifest.json</code> and an <code>index.html</code>.</p>
+    <p>The script takes over the screen and restores your preferences and the installed app when it exits; see <a href="index.html#build-test">Build, test and capture</a>. To preview a pack by hand in a Debug build, set <code>NOTCHDECK_THEME=ember</code>, and optionally <code>NOTCHDECK_THEME_OVERRIDES='{"glow":"bright"}'</code>.</p>
+
+    <h2 id="existing">Existing installs</h2>
+    <p>A pack added in a later version is off for existing and new users alike, because the migration enables only the theme extensions that existed when it ran. Users switch it on in <strong>Settings › Extensions</strong>.</p>
+
+    <h2 id="checklist">Checklist</h2>
+    <ul>
+      <li>Scaffolded with <code>scripts/new-theme.sh</code>; file named <code>ThemePack+&lt;Name&gt;.swift</code>; entry in <code>ThemePack.allPacks</code>.</li>
+      <li><code>ThemeExtension(id:packIds:)</code> added to <code>ThemeExtension.all</code>, both twins in one entry.</li>
+      <li>Palette, typography, avatar, corners, motion and glow filled in; placeholder hexes replaced.</li>
+      <li><code>twinId</code> on both halves for a pair; light pack has <code>colorScheme: .light</code>.</li>
+      <li>Backdrop and creature follow their rules; a creature pack names <code>avatar: .dot</code>.</li>
+      <li>Contrast: inks at 4.5:1, hue clear of amber, providers and fault.</li>
+      <li>Catalog strings in five languages; fonts and licences added if needed.</li>
+      <li><code>scripts/test.sh all</code> passes; previews rendered twice and identical.</li>
+      <li>Stills captured with <code>scripts/shots.sh --only &lt;id&gt;</code>.</li>
+      <li><code>DESIGN.md</code> (pack subsection, Signature Moments line, hue in the Provider Hue Rule) and <code>PRODUCT.md</code> (Theming pack list) updated; <code>README.md</code> lists the packs.</li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../develop/extension.html" rel="prev"><span>Previous</span>Build an extension</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

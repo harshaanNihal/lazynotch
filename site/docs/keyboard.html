@@ -1,0 +1,228 @@
+<!doctype html>
+<!--
+  NOTCHFLY DOCS PAGE TEMPLATE. Copy this file, do not edit it in place.
+
+  1. Relative prefix. Every href/src that starts with {P} below is written for a page in
+     site/docs/ (prefix is empty). For a page in extensions/ or develop/, put "../" in front of
+     every asset, nav, pager and brand link (assets/docs.css -> ../assets/docs.css,
+     install.html -> ../install.html, extensions/day.html -> ../extensions/day.html).
+     The "Notchfly home" link is ../index.html from root pages and ../../index.html from subfolders.
+  2. Current page: move to this page's nav link (exactly one link has it).
+  3. Replace title, H1, lede, "On this page" (anchor ids must match your H2 ids), content,
+     and the previous/next links (follow nav order; drop prev on the first page, next on the last).
+  4. Components to use in the content are in _components.html. Do not add new classes or inline styles.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Keyboard and mouse &middot; Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html" aria-current="page">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Keyboard and mouse</h1>
+    <p class="lede">Every shortcut and mouse gesture in one place, and how the panel decides whether to take your keyboard.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Every shortcut and mouse gesture, plus the keyboard focus rules</dd></div>
+      <div><dt>Where it lives</dt><dd>Settings &rsaquo; General</dd></div>
+      <div><dt>Defaults</dt><dd>All global shortcuts and the double-tap are off. Panel keys are fixed.</dd></div>
+      <div><dt>Needs</dt><dd>Accessibility access, for the double-tap only</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#global">Global shortcuts</a></li>
+        <li><a href="#double-tap">Double-tap to open</a></li>
+        <li><a href="#panel-keys">Panel keys</a></li>
+        <li><a href="#esc">Esc and stepping back</a></li>
+        <li><a href="#arrows-digits">Arrows and digits</a></li>
+        <li><a href="#mouse">Mouse and drag and drop</a></li>
+        <li><a href="#focus-modes">Keyboard focus modes</a></li>
+        <li><a href="#settings">Settings</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="global">Global shortcuts</h2>
+    <p>Global shortcuts work from any app. All of them are unset by default, so nothing on this list fires until you record a key. Notchfly does not prompt you to set them.</p>
+    <div class="table-wrap"><table class="settings">
+  <thead><tr><th>Shortcut</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Toggle panel</td><td>Not set</td><td>Opens or closes the panel.</td></tr>
+    <tr><td>Next agent waiting</td><td>Not set</td><td>Opens the panel on the next agent that needs you.</td></tr>
+    <tr><td>Rewrite (<strong>Settings &rsaquo; Extensions &rsaquo; Rewrite</strong>)</td><td>Not set</td><td>Opens Rewrite with the copied text loaded. It does nothing unless the Rewrite extension is on. See <a href="extensions/rewrite.html">Rewrite</a>.</td></tr>
+  </tbody>
+</table></div>
+    <h3>Record a shortcut</h3>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; General</strong>. The two shortcuts are under <strong>Keyboard shortcuts</strong>.</li>
+      <li>Click the button that reads <strong>Not set</strong>. It changes to <strong>Press keys</strong>.</li>
+      <li>Press the keys. Include at least one of <kbd>Cmd</kbd>, <kbd>Opt</kbd> or <kbd>Ctrl</kbd>. <kbd>Shift</kbd> alone is not enough, and a modifier on its own is rejected.</li>
+    </ol>
+    <p>While you record, <kbd>Esc</kbd> cancels, and <kbd>Delete</kbd> or <kbd>Forward Delete</kbd> without a modifier clears the shortcut. So does the reset arrow, labelled <strong>Clear shortcut</strong>. Clicking away cancels. A key already used by another Notchfly action beeps and is not saved, with the hint <strong>That shortcut is already used by another action.</strong> Global shortcuts are paused while you record and come back afterwards. VoiceOver announces each step.</p>
+
+    <h2 id="double-tap">Double-tap to open</h2>
+    <p><strong>Open with a double-tap</strong> is off by default. Turn it on to open the next waiting agent, or the panel if none waits, by double-tapping a modifier key. Choose <kbd>Ctrl</kbd> (default) or <kbd>Opt</kbd>. The two taps must come within 0.35 seconds.</p>
+    <p>It needs macOS Accessibility access. Turning it on asks for it. Until it is granted the setting shows <strong>Needs Accessibility &mdash; Open System Settings</strong>, then <strong>Accessibility is on.</strong> after. If you revoke access later, double-tap stops working.</p>
+
+    <h2 id="panel-keys">Panel keys</h2>
+    <p>These keys are fixed and work while the panel is open and has the keyboard. Most do nothing while a text field has focus, so you can type freely. <strong>Settings &rsaquo; General &rsaquo; Panel keys</strong> lists them in the app.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Keys</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><span class="keys"><kbd>Up</kbd> / <kbd>Down</kbd></span></td><td>Move between agents on Fleet. Wraps at the ends.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span></td><td>Approve a permission request. A Danger request needs a second press within 3 seconds.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span></td><td>Deny a permission request.</td></tr>
+    <tr><td><span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span></td><td>Approve every read-only request. It needs two or more requests waiting. See <a href="fleet.html#answering">How to answer</a>.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span></td><td>Jump to the agent&rsquo;s terminal.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span></td><td>Reply to the agent. Focuses the reply field.</td></tr>
+    <tr><td><span class="keys"><kbd>1</kbd> to <kbd>9</kbd></span></td><td>Answer a question with that option.</td></tr>
+    <tr><td><span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd></span></td><td>Jump to Fleet, Day, Music, Screens or Rewrite. The numbers are fixed positions, so <span class="keys"><kbd>Ctrl</kbd>+<kbd>3</kbd></span> is always Music even if Day is off.</td></tr>
+    <tr><td><span class="keys"><kbd>Left</kbd> / <kbd>Right</kbd></span></td><td>Move along the page tabs while they have focus.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>[</kbd></span></td><td>Go back one screen.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span></td><td>Open Settings.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span></td><td>Close the panel.</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Step back, or close the panel. See <a href="#esc">Esc and stepping back</a>.</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Play or pause on Music and in the compact player. Start or pause on Focus.</td></tr>
+    <tr><td><kbd>Return</kbd></td><td>In the compact player, open the full panel on Fleet.</td></tr>
+  </tbody>
+</table></div>
+    <h3>Keys that belong to an extension</h3>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Keys</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>9</kbd></span></td><td>Load a clipboard entry in <a href="extensions/rewrite.html">Rewrite</a>.</td></tr>
+    <tr><td><span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>C</kbd></span></td><td>Copy the latest Rewrite reply. It works while the instruction field has focus.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>3</kbd></span></td><td>Switch between Day sections. See <a href="extensions/day.html">Day</a>.</td></tr>
+    <tr><td><span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span></td><td>In Notes, turn the current line into a task.</td></tr>
+    <tr><td><span class="keys"><kbd>Left</kbd> / <kbd>Right</kbd></span></td><td>Seek back or forward 10 seconds with the Music scrubber focused. The compact player has no arrow-key seeking. See <a href="extensions/music.html">Music</a>.</td></tr>
+  </tbody>
+</table></div>
+    <p><span class="keys"><kbd>Cmd</kbd>+<kbd>M</kbd></span> and <span class="keys"><kbd>Opt</kbd>+<kbd>Cmd</kbd>+<kbd>M</kbd></span> are swallowed so macOS cannot minimise the panel. When first-run Setup is open, the arrow keys do not switch agents behind it.</p>
+
+    <h2 id="esc">Esc and stepping back</h2>
+    <p><kbd>Esc</kbd> works one level at a time:</p>
+    <ul>
+      <li>In a Settings subscreen, or in the usage detail, it steps back one screen.</li>
+      <li>At the top level it closes the panel.</li>
+      <li>On the compact music player it closes the player.</li>
+    </ul>
+    <p>The <strong>Panel keys</strong> list in Settings says only <strong>Close the panel</strong> for <kbd>Esc</kbd>. <span class="keys"><kbd>Cmd</kbd>+<kbd>[</kbd></span> goes back one screen without ever closing the panel. <span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> always closes.</p>
+
+    <h2 id="arrows-digits">Arrows and digits</h2>
+    <ul>
+      <li><strong>Up and Down</strong> move the selection between sessions, on Fleet and on a session or hookless agent page. They do nothing in Settings or on extension tabs. They need the panel open, with the keyboard, and no text field focused.</li>
+      <li><strong>Digits</strong> answer a multi-option question: <kbd>1</kbd> picks the first option, up to <kbd>9</kbd>. They are off for permission requests, so a stray digit cannot allow one. They are also off when the panel opened by hover, while a text field has focus, and for held keys.</li>
+      <li><strong><span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> and <span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span></strong> answer once per press. Holding the key does not repeat or arm a Danger request.</li>
+    </ul>
+
+    <h2 id="mouse">Mouse and drag and drop</h2>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Gesture</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Click the closed notch or an ear</td><td>Opens the panel, or closes it if open. With music showing, opens the compact player. See <a href="notch.html#hover-click">The notch</a>.</td></tr>
+    <tr><td>Rest the pointer on the middle of the notch</td><td>Opens the panel after 300 ms, if <strong>Expand on hover</strong> is on.</td></tr>
+    <tr><td>Rest the pointer on a music band</td><td>Opens the compact player after 300 ms, if Expand on hover is on, wherever the pointer is on the band.</td></tr>
+    <tr><td>Move the pointer away from a hover-opened panel</td><td>Closes it after 500 ms, or 1 second for the compact player. It stays open if pinned.</td></tr>
+    <tr><td>Click the pin in the header</td><td>Keeps the panel open when you click elsewhere or move away.</td></tr>
+    <tr><td>Click outside the panel</td><td>Closes it, unless it is pinned.</td></tr>
+    <tr><td>Click a creature or session row</td><td>Selects that session.</td></tr>
+    <tr><td>Click a readout in the ears</td><td>Opens that session.</td></tr>
+    <tr><td>Click the usage ring or footer bar</td><td>Opens the usage detail.</td></tr>
+    <tr><td>Click a signal pill</td><td>Opens its link, if it has one. Its cross dismisses it.</td></tr>
+    <tr><td>Click the diff badge</td><td>Shows the repository in Finder.</td></tr>
+    <tr><td>Drag or click a scrubber</td><td>Seeks in the track.</td></tr>
+    <tr><td>Drag a file over the <strong>Fleet</strong> tab from another tab</td><td>After 400 ms, switches to Fleet.</td></tr>
+    <tr><td>Open Notchfly from Spotlight, Finder or the menu bar item</td><td>Opens the panel. There is no Dock icon.</td></tr>
+  </tbody>
+</table></div>
+    <p>Hovering the closed notch pauses a Live Ears readout until you leave. Haptic feedback, if on, gives a light tap on the trackpad. Hover has a short cooldown so it does not buzz.</p>
+
+    <h2 id="focus-modes">Keyboard focus modes</h2>
+    <p>When the panel opens, it can take your typing or leave it with the app you were using. <strong>Keyboard focus when the panel opens</strong> in <strong>Settings &rsaquo; General</strong> controls that. The panel&rsquo;s shortcuts need it to have the keyboard.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Mode</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>When I open it (default)</td><td>The panel takes the keyboard when you open it yourself: a click, a shortcut or a double-tap. A hover open does not. Typing stays in your app until you open it yourself.</td></tr>
+    <tr><td>Never</td><td>The panel never takes your typing on its own. Click a text field to type in it. Keyboard shortcuts for the panel will not fire until it has focus.</td></tr>
+    <tr><td>Always</td><td>The panel takes your typing whenever it opens, including on hover.</td></tr>
+  </tbody>
+</table></div>
+    <p>A panel that opens by itself, such as first-run Setup, never takes the keyboard in any mode. The same rule covers the compact music player: a click-opened player takes the keyboard in <strong>When I open it</strong>, a hover-opened player only in <strong>Always</strong>. <kbd>Space</kbd> and <kbd>Return</kbd> work in the player only once it has the keyboard.</p>
+
+    <h2 id="settings">Settings</h2>
+    <div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Toggle panel</td><td>Not set</td><td>Global shortcut to open or close the panel.</td></tr>
+    <tr><td>Next agent waiting</td><td>Not set</td><td>Global shortcut to open the next waiting agent.</td></tr>
+    <tr><td>Open with a double-tap</td><td>Off</td><td>Double-tap <kbd>Ctrl</kbd> or <kbd>Opt</kbd> to open. Needs Accessibility.</td></tr>
+    <tr><td>Keyboard focus when the panel opens</td><td>When I open it</td><td>When I open it, Never or Always.</td></tr>
+    <tr><td>Expand on hover</td><td>Off</td><td>Open the panel when the pointer rests on the notch.</td></tr>
+    <tr><td>Show key hints on permission requests</td><td>On</td><td>Show the key caps on request cards.</td></tr>
+    <tr><td>After answering, go to the next waiting agent</td><td>On</td><td>Only when <strong>Next agent waiting</strong> opened the panel.</td></tr>
+    <tr><td>Haptic feedback</td><td>On</td><td>A light trackpad tap in the panel.</td></tr>
+    <tr><td>Show in the menu bar</td><td>Off</td><td>Adds a menu bar item with <strong>Open Notchfly</strong>, <strong>Settings&hellip;</strong> and <strong>Quit Notchfly</strong>.</td></tr>
+  </tbody>
+</table></div>
+    <p>Shortcuts are stored on your Mac and send nothing anywhere. Every setting is in the <a href="settings.html">Settings reference</a>.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="fleet.html" rel="prev"><span>Previous</span>Fleet and agents</a><a class="next" href="settings.html" rel="next"><span>Next</span>Settings reference</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

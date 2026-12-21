@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Overview · Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html" aria-current="page">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Overview</h1>
+    <p class="lede">Notchfly sits in your MacBook notch, shows what your coding agents are doing, and tells you when one needs you.</p>
+    <dl class="glance">
+      <div><dt>What you get</dt><dd>Fleet, plus the Night and Daylight themes.</dd></div>
+      <div><dt>Add more</dt><dd>Settings &rsaquo; Extensions, or the Minimal and Everything presets in Setup.</dd></div>
+      <div><dt>Off costs nothing</dt><dd>An extension that is off uses no CPU and no memory: it starts nothing and makes no requests.</dd></div>
+      <div><dt>Needs</dt><dd>macOS 15 or later, built from source.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#what-it-is">What Notchfly is</a></li>
+        <li><a href="#who-its-for">Who it is for</a></li>
+        <li><a href="#start-here">Start here</a></li>
+        <li><a href="#core-and-extensions">Core and extensions</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="what-it-is">What Notchfly is</h2>
+    <p>Notchfly watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent&rsquo;s creature. A creature turns amber when its agent needs you.</p>
+    <p>Click the notch to open the panel, which shows one creature for each session. You answer Claude Code permission requests there. <a href="privacy.html">What Notchfly reads and sends</a> lists what leaves this Mac.</p>
+    <figure>
+      <img src="img/fleet.png" width="808" height="880" alt="The open panel on the Fleet tab. The heading reads 1 agent needs you. Three creatures stand in a row, the first marked with an alert, above a now-playing line and three session rows.">
+      <figcaption>The panel open on Fleet, with one agent that needs you. Sample data.</figcaption>
+    </figure>
+
+    <h2 id="who-its-for">Who it is for</h2>
+    <p>Notchfly is for developers who run several agent sessions on a Mac with a notch and want to see which one is waiting without opening its terminal.</p>
+    <p>There is no signed download and no self-update, so you build it from source. <a href="install.html">Install and first run</a> has the steps.</p>
+
+    <h2 id="start-here">Start here</h2>
+    <ul class="links">
+      <li><a href="install.html">Install and first run<span>Build it, connect your agents, send a test.</span></a></li>
+      <li><a href="notch.html">The notch<span>What the closed notch and the panel show.</span></a></li>
+      <li><a href="extensions/index.html">Extensions overview<span>Day, Music, Screens and the rest, and how to switch them on.</span></a></li>
+      <li><a href="themes.html">Themes<span>Seventeen looks, and how to pick one.</span></a></li>
+      <li><a href="develop/index.html">Build on Notchfly<span>How it is put together, and how to add an extension or theme.</span></a></li>
+    </ul>
+
+    <h2 id="core-and-extensions">Core and extensions</h2>
+    <p>The core is Fleet, which shows each session&rsquo;s activity and takes your answers to permission requests, plus the Night and Daylight themes. Everything else is an extension. An extension that is off holds no data in memory and makes no requests.</p>
+    <p>A new install starts with the core only, and Setup offers the extensions that add a tab. Pages under Using Notchfly describe the core, and each extension has its own page.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a class="next" href="install.html" rel="next"><span>Next</span>Install and first run</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

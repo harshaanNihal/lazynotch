@@ -73,7 +73,7 @@ cleanup() {
   rm -f "$STATE_FILE"
   finish_manifest
   rm -f "$LIST"
-  open --env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" -a /Applications/Notchfly.app
+  open --env CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" -a /Applications/Notchfly.app
   rm -rf "$LOCK"
 }
 trap cleanup EXIT
@@ -101,7 +101,7 @@ want() {
 launch() {
   pkill -f "$APP/Contents/MacOS"; sleep 1.5
   "$APP_SHOT" --park
-  local -a envs=(--env "CLAUDE_CONFIG_DIR=$HOME/.claude-personal" --env NOTCHDECK_CAPTURE=1 --env "NOTCHDECK_STATE_FILE=$STATE_FILE")
+  local -a envs=(--env "CLAUDE_CONFIG_DIR=${CLAUDE_CONFIG_DIR:-$HOME/.claude}" --env NOTCHDECK_CAPTURE=1 --env "NOTCHDECK_STATE_FILE=$STATE_FILE")
   : > "$STATE_FILE"
   local kv
   for kv in "$@"; do envs+=(--env "$kv"); done

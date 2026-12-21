@@ -1,0 +1,276 @@
+<!doctype html>
+<!-- Internal catalogue for writers. Not part of the published nav. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Components · Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <p class="nav-home"><a href="../index.html">Notchfly home</a></p>
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Components</h1>
+    <p class="lede">Every component a docs page may use, with the exact HTML to copy. If it is not here, do not use it.</p>
+    <p>Plain content (paragraphs, <code>h2</code>/<code>h3</code>, bulleted lists, links) needs no component. Give each <code>h2</code> an <code>id</code> for the &ldquo;On this page&rdquo; list. Write in sentences, state the default first, and use the label the app shows.</p>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+          <li><a href="#callouts">Callouts</a></li>
+          <li><a href="#settings-table">Settings table</a></li>
+          <li><a href="#keyboard-keys">Keyboard keys</a></li>
+          <li><a href="#figure-with-screenshot">Figure with screenshot</a></li>
+          <li><a href="#numbered-steps">Numbered steps</a></li>
+          <li><a href="#at-a-glance">At a glance</a></li>
+          <li><a href="#details">Details</a></li>
+          <li><a href="#on-this-page">On this page</a></li>
+          <li><a href="#definition-list">Definition list</a></li>
+          <li><a href="#inline-code-and-code-blocks">Inline code and code blocks</a></li>
+          <li><a href="#badge-and-permission-marker">Badge and permission marker</a></li>
+          <li><a href="#what-you-see-and-what-it-means">What you see and what it means</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="callouts">Callouts</h2>
+    <p>Use sparingly: at most two per page. Title text is yours; the class sets the look.</p>
+    <h3>Result</h3>
+<div class="callout note"><span class="callout-title">Note</span><p>Something worth knowing that does not change what the reader does.</p></div>
+<div class="callout warning"><span class="callout-title">Warning</span><p>Something that can delete data or break a setup.</p></div>
+<div class="callout privacy"><span class="callout-title">Privacy</span><p>What is read or sent, and where it goes.</p></div>
+    <h3>HTML</h3>
+    <pre><code>&lt;div class="callout note"&gt;&lt;span class="callout-title"&gt;Note&lt;/span&gt;&lt;p&gt;Something worth knowing that does not change what the reader does.&lt;/p&gt;&lt;/div&gt;
+&lt;div class="callout warning"&gt;&lt;span class="callout-title"&gt;Warning&lt;/span&gt;&lt;p&gt;Something that can delete data or break a setup.&lt;/p&gt;&lt;/div&gt;
+&lt;div class="callout privacy"&gt;&lt;span class="callout-title"&gt;Privacy&lt;/span&gt;&lt;p&gt;What is read or sent, and where it goes.&lt;/p&gt;&lt;/div&gt;</code></pre>
+
+    <h2 id="settings-table">Settings table</h2>
+    <p>One row per setting. Use the exact label shown in the app. Default is On, Off, or the value.</p>
+    <h3>Result</h3>
+<div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Show lyrics</td><td>Off</td><td>Shows synced lyrics for Music and Spotify.</td></tr>
+    <tr><td>Show agents without hooks</td><td>On</td><td>Lists agent processes found on this Mac.</td></tr>
+  </tbody>
+</table></div>
+    <h3>HTML</h3>
+    <pre><code>&lt;div class="table-wrap"&gt;&lt;table class="settings"&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Setting&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;What it does&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;Show lyrics&lt;/td&gt;&lt;td&gt;Off&lt;/td&gt;&lt;td&gt;Shows synced lyrics for Music and Spotify.&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Show agents without hooks&lt;/td&gt;&lt;td&gt;On&lt;/td&gt;&lt;td&gt;Lists agent processes found on this Mac.&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;</code></pre>
+
+    <h2 id="keyboard-keys">Keyboard keys</h2>
+    <p>Wrap each key in its own kbd and the whole shortcut in span.keys, which stops it breaking across lines. Join keys with a plain plus sign and no spaces.</p>
+    <h3>Result</h3>
+<p>Press <span class="keys"><kbd>Opt</kbd>+<kbd>Cmd</kbd>+<kbd>R</kbd></span> to rewrite the text you copied.</p>
+    <h3>HTML</h3>
+    <pre><code>&lt;p&gt;Press &lt;span class="keys"&gt;&lt;kbd&gt;Opt&lt;/kbd&gt;+&lt;kbd&gt;Cmd&lt;/kbd&gt;+&lt;kbd&gt;R&lt;/kbd&gt;&lt;/span&gt; to rewrite the text you copied.&lt;/p&gt;</code></pre>
+
+    <h2 id="figure-with-screenshot">Figure with screenshot</h2>
+    <p>Screenshots are content, not decoration. Always write alt text that says what the picture shows, give width and height, and state that the data is sample data. Files live in img/.</p>
+    <h3>Result</h3>
+<figure>
+  <img src="img/fleet.png" width="808" height="880" alt="The Fleet panel with one agent that needs you and two sessions at work.">
+  <figcaption>The Fleet panel. Sample data.</figcaption>
+</figure>
+    <h3>HTML</h3>
+    <pre><code>&lt;figure&gt;
+  &lt;img src="img/fleet.png" width="808" height="880" alt="The Fleet panel with one agent that needs you and two sessions at work."&gt;
+  &lt;figcaption&gt;The Fleet panel. Sample data.&lt;/figcaption&gt;
+&lt;/figure&gt;</code></pre>
+
+    <h2 id="numbered-steps">Numbered steps</h2>
+    <p>For procedures only, and always ol.steps: it is the one numbering style, so never use a plain ol for steps. One action per step, naming the control in bold. Mark an optional step with li.optional and a span.tag.</p>
+    <h3>Result</h3>
+<ol class="steps">
+  <li>Open <strong>Settings</strong>, then <strong>Extensions</strong>.</li>
+  <li>Switch on <strong>Day</strong>.</li>
+  <li class="optional"><span class="tag">Optional</span> Open <strong>Day settings</strong> and choose which calendars to show.</li>
+  <li>Open the notch. A <strong>Day</strong> tab is there.</li>
+</ol>
+    <h3>HTML</h3>
+    <pre><code>&lt;ol class="steps"&gt;
+  &lt;li&gt;Open &lt;strong&gt;Settings&lt;/strong&gt;, then &lt;strong&gt;Extensions&lt;/strong&gt;.&lt;/li&gt;
+  &lt;li&gt;Switch on &lt;strong&gt;Day&lt;/strong&gt;.&lt;/li&gt;
+  &lt;li class="optional"&gt;&lt;span class="tag"&gt;Optional&lt;/span&gt; Open &lt;strong&gt;Day settings&lt;/strong&gt; and choose which calendars to show.&lt;/li&gt;
+  &lt;li&gt;Open the notch. A &lt;strong&gt;Day&lt;/strong&gt; tab is there.&lt;/li&gt;
+&lt;/ol&gt;</code></pre>
+
+    <h2 id="at-a-glance">At a glance</h2>
+    <p>Goes right under the lede on every page. Three or four rows, one short line each, so the page reads in five seconds. Typical labels: What it is, Turn it on, Default, Needs. Drop a row that does not apply.</p>
+    <h3>Result</h3>
+<dl class="glance">
+  <div><dt>What it is</dt><dd>A Day tab with today&rsquo;s events, reminders, a focus timer and notes.</dd></div>
+  <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Day</dd></div>
+  <div><dt>Default</dt><dd>On in Setup, off after an update</dd></div>
+  <div><dt>Needs</dt><dd>Calendar and Reminders permission</dd></div>
+</dl>
+    <h3>HTML</h3>
+    <pre><code>&lt;dl class="glance"&gt;
+  &lt;div&gt;&lt;dt&gt;What it is&lt;/dt&gt;&lt;dd&gt;A Day tab with today&amp;rsquo;s events, reminders, a focus timer and notes.&lt;/dd&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;dt&gt;Turn it on&lt;/dt&gt;&lt;dd&gt;Settings &amp;rsaquo; Extensions &amp;rsaquo; Day&lt;/dd&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;dt&gt;Default&lt;/dt&gt;&lt;dd&gt;On in Setup, off after an update&lt;/dd&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;dt&gt;Needs&lt;/dt&gt;&lt;dd&gt;Calendar and Reminders permission&lt;/dd&gt;&lt;/div&gt;
+&lt;/dl&gt;</code></pre>
+
+    <h2 id="details">Details</h2>
+    <p>Collapsed by default. Move implementation detail here (polling intervals, retry timings, sizes, cache limits) so the page body stays about what the user sees and does. The summary says what is inside.</p>
+    <h3>Result</h3>
+<details class="more">
+  <summary>Details: how often Notchfly polls</summary>
+  <p>While a session works, Notchfly asks every 10 seconds. While it only waits on you, every 30 seconds.</p>
+</details>
+    <h3>HTML</h3>
+    <pre><code>&lt;details class="more"&gt;
+  &lt;summary&gt;Details: how often Notchfly polls&lt;/summary&gt;
+  &lt;p&gt;While a session works, Notchfly asks every 10 seconds. While it only waits on you, every 30 seconds.&lt;/p&gt;
+&lt;/details&gt;</code></pre>
+
+    <h2 id="on-this-page">On this page</h2>
+    <p>One markup for every page, placed after At a glance. It is a collapsed menu on narrow screens and a sticky right-hand list from 1200px up. Link only to h2 ids, and write the labels the same as the headings. Do not use the old nav.toc. (Not rendered here, because a live copy would sit in this page&rsquo;s own right rail.)</p>
+    <h3>HTML</h3>
+    <pre><code>&lt;details class="toc"&gt;
+  &lt;summary&gt;On this page&lt;/summary&gt;
+  &lt;nav aria-label="On this page"&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;a href="#first-section"&gt;First section&lt;/a&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href="#second-section"&gt;Second section&lt;/a&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/nav&gt;
+&lt;/details&gt;</code></pre>
+
+    <h2 id="definition-list">Definition list</h2>
+    <p>For a short glossary of terms or states. Not for settings (use the settings table).</p>
+    <h3>Result</h3>
+<dl class="terms">
+  <dt>Creature</dt>
+  <dd>The small glowing character that stands for one agent session.</dd>
+  <dt>Helper</dt>
+  <dd>A subagent. It shows as a row in its session&rsquo;s feed.</dd>
+</dl>
+    <h3>HTML</h3>
+    <pre><code>&lt;dl class="terms"&gt;
+  &lt;dt&gt;Creature&lt;/dt&gt;
+  &lt;dd&gt;The small glowing character that stands for one agent session.&lt;/dd&gt;
+  &lt;dt&gt;Helper&lt;/dt&gt;
+  &lt;dd&gt;A subagent. It shows as a row in its session&amp;rsquo;s feed.&lt;/dd&gt;
+&lt;/dl&gt;</code></pre>
+
+    <h2 id="inline-code-and-code-blocks">Inline code and code blocks</h2>
+    <p>Inline code is for file names, commands and values you type. Use pre for shell and Swift, with no prompt character so it can be copied. Long lines scroll sideways, with a fade at the edge that has more. The code-label above is optional: use it for a file name or &ldquo;Terminal&rdquo;. Give every pre tabindex=&quot;0&quot; so keyboard users can scroll it.</p>
+    <h3>Result</h3>
+<p>Run <code>scripts/build-local.sh --install</code>, then open <code>/Applications/Notchfly.app</code>.</p>
+
+<div class="code-label">Terminal</div>
+<pre tabindex="0"><code>git clone &lt;repository-url&gt;
+cd notchfly
+scripts/build-local.sh --install   # builds a Release app, replaces /Applications/Notchfly.app, then launches it</code></pre>
+
+<div class="code-label">Extensions/Host/Extensions.swift</div>
+<pre tabindex="0"><code>let extension = FeatureExtension(
+    name: "Day",
+    summary: "Calendar, reminders and a focus timer"
+)</code></pre>
+    <h3>HTML</h3>
+    <pre><code>&lt;p&gt;Run &lt;code&gt;scripts/build-local.sh --install&lt;/code&gt;, then open &lt;code&gt;/Applications/Notchfly.app&lt;/code&gt;.&lt;/p&gt;
+
+&lt;div class="code-label"&gt;Terminal&lt;/div&gt;
+&lt;pre tabindex="0"&gt;&lt;code&gt;git clone &lt;repository-url&gt;
+cd notchfly
+scripts/build-local.sh --install   # builds a Release app, replaces /Applications/Notchfly.app, then launches it&lt;/code&gt;&lt;/pre&gt;
+
+&lt;div class="code-label"&gt;Extensions/Host/Extensions.swift&lt;/div&gt;
+&lt;pre tabindex="0"&gt;&lt;code&gt;let extension = FeatureExtension(
+    name: "Day",
+    summary: "Calendar, reminders and a focus timer"
+)&lt;/code&gt;&lt;/pre&gt;</code></pre>
+
+    <h2 id="badge-and-permission-marker">Badge and permission marker</h2>
+    <p>Badge: the state an extension ships in (class on for On). Permission marker: next to a feature that makes macOS ask.</p>
+    <h3>Result</h3>
+<p><span class="badge">Default: Off</span> <span class="badge on">Default: On</span></p>
+<p>Today&rsquo;s events <span class="perm">Requires permission: Calendar</span></p>
+    <h3>HTML</h3>
+    <pre><code>&lt;p&gt;&lt;span class="badge"&gt;Default: Off&lt;/span&gt; &lt;span class="badge on"&gt;Default: On&lt;/span&gt;&lt;/p&gt;
+&lt;p&gt;Today&amp;rsquo;s events &lt;span class="perm"&gt;Requires permission: Calendar&lt;/span&gt;&lt;/p&gt;</code></pre>
+
+    <h2 id="what-you-see-and-what-it-means">What you see and what it means</h2>
+    <p>For states of the notch, creatures and lights. Left column is what is on screen, right column is the meaning and what to do.</p>
+    <h3>Result</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>What you see</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>An amber creature</td><td>The agent needs you. Open the notch and answer.</td></tr>
+    <tr><td>A resting creature</td><td>The agent is idle.</td></tr>
+  </tbody>
+</table></div>
+    <h3>HTML</h3>
+    <pre><code>&lt;div class="table-wrap"&gt;&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;What you see&lt;/th&gt;&lt;th&gt;What it means&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;An amber creature&lt;/td&gt;&lt;td&gt;The agent needs you. Open the notch and answer.&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;A resting creature&lt;/td&gt;&lt;td&gt;The agent is idle.&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;</code></pre>
+
+    <nav class="pager" aria-label="Previous and next page"></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>

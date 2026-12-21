@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>How Notchfly is put together · Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html" aria-current="page">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>How Notchfly is put together</h1>
+    <p class="lede">The layout of the repository, how extensions and themes plug in, and the commands you need to build, test and capture.</p>
+    <dl class="glance">
+      <div><dt>Where things live</dt><dd>Extensions and themes are in this repository and compiled into the app. <a href="#where-they-live">Decision and reasoning</a></dd></div>
+      <div><dt>Extending</dt><dd>Open a pull request, or use signals, the Agent tools MCP server or Local services URLs. There is no runtime plugin loading.</dd></div>
+      <div><dt>Builds</dt><dd>One build. Setup offers two presets, Minimal and Everything.</dd></div>
+      <div><dt>Recipes</dt><dd><a href="extension.html">Build an extension</a>, <a href="theme.html">Build a theme</a></dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#layout">Repository layout</a></li>
+        <li><a href="#core-vs-extensions">Core and extensions</a></li>
+        <li><a href="#host">The extension host</a></li>
+        <li><a href="#off-costs-nothing">The "off costs nothing" rule</a></li>
+        <li><a href="#boundary">The boundary test and the allowlist</a></li>
+        <li><a href="#themes">Theme packs</a></li>
+        <li><a href="#migration">Migration rules</a></li>
+        <li><a href="#where-they-live">Where extensions and themes live</a></li>
+        <li><a href="#build-test">Build, test and capture</a></li>
+        <li><a href="#localization">Localization</a></li>
+        <li><a href="#defaults">Tests never write real preferences</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="layout">Repository layout</h2>
+    <p>Notchfly is a macOS 15 or later app written in Swift and SwiftUI. Everything below is relative to the repository root.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Path</th><th>What is there</th></tr></thead>
+      <tbody>
+        <tr><td><code>notchi/notchi/</code></td><td>The app source. Folders: <code>Core/</code>, <code>Models/</code>, <code>Services/</code>, <code>Views/</code>, <code>UI/</code>, <code>Theme/</code>, <code>Extensions/</code>, <code>Intents/</code>, <code>Resources/</code> and the string catalog <code>Localizable.xcstrings</code>.</td></tr>
+        <tr><td><code>notchi/Tests/</code></td><td>The XCTest suites, plus <code>ExtensionBoundaryAllowlist.txt</code>.</td></tr>
+        <tr><td><code>notchi/notchi.xcodeproj</code></td><td>The Xcode project. App folders are synchronised groups, so a new Swift file there needs no project edit.</td></tr>
+        <tr><td><code>scripts/</code></td><td><code>build-local.sh</code>, <code>test.sh</code>, <code>new-theme.sh</code>, <code>shots.sh</code>, <code>theme-previews.sh</code>, <code>fire_state.sh</code> and release helpers.</td></tr>
+        <tr><td><code>site/</code></td><td>The website and these docs.</td></tr>
+        <tr><td><code>docs/</code>, <code>design/</code></td><td>Plans and research, and captured screenshots.</td></tr>
+        <tr><td><code>DESIGN.md</code>, <code>PRODUCT.md</code>, <code>README.md</code>, <code>CONTRIBUTING.md</code></td><td>Design rules, product notes and contributor entry points.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="core-vs-extensions">Core and extensions</h2>
+    <p>The core is Fleet (the agent list, the notch, approvals and hooks) plus the Night and Daylight themes. Everything else is an extension with one on or off switch, stored as a Bool in <code>UserDefaults</code>.</p>
+    <ul>
+      <li>A feature extension lives in <code>notchi/notchi/Extensions/&lt;Name&gt;/</code>. There are ten: Day, Music, Screens, Rewrite, Dispatch, Spend, Mascots, Edge glow, Agent tools and Local services.</li>
+      <li>Theme packs other than Night and Daylight live in <code>notchi/notchi/Extensions/Themes/</code>.</li>
+      <li><code>notchi/notchi/Extensions/Host/</code> is the seam between the core and the extensions. It is the only place that knows every extension.</li>
+      <li>Night and Daylight live in <code>notchi/notchi/Theme/Packs/</code>.</li>
+    </ul>
+
+    <h2 id="host">The extension host</h2>
+    <p>Four types in <code>Extensions/Host/</code> define the system.</p>
+    <dl class="terms">
+      <dt><code>ExtensionID</code></dt>
+      <dd>An enum of the ten feature extensions, in Settings order. Each case has a <code>key</code>. Older features keep their pre-extension key (for example <code>showDaySection</code>) so a downgrade sees the same value; new ones use <code>extension.&lt;id&gt;</code>. <code>isOn(in:)</code> is safe from any thread, including the socket server&rsquo;s hook handling. The keys are deliberately not registered as defaults, so a missing key reads as off.</dd>
+      <dt><code>Extensions.all</code></dt>
+      <dd>The catalog: one <code>FeatureExtension</code> per ID, in the order <strong>Settings › Extensions</strong> lists them. A test requires one entry per <code>ExtensionID</code> in <code>allCases</code> order. Each entry has an <code>id</code>, <code>name</code>, <code>summary</code>, SF Symbol and optional <code>page</code> (the panel tab), <code>isAvailable</code>, <code>requirement</code>, <code>settings</code>, <code>activate</code> and <code>deactivate</code>.</dd>
+      <dt><code>Extensions.set(_:on:)</code></dt>
+      <dd>The one switch. It writes the key, then calls <code>activate</code> or <code>deactivate</code>. Setting the state it is already in does nothing. <code>Extensions.activateEnabled()</code> starts every extension that is on, at launch and when first-run setup finishes.</dd>
+      <dt><code>ThemeExtension</code> and <code>ThemeExtensions</code></dt>
+      <dd>The theme side. <code>ThemeExtension.all</code> lists 11 extensions, each with an <code>id</code> and its <code>packIds</code>; the key is <code>extension.theme.&lt;id&gt;</code>. <code>ThemeExtensions.setOn</code> handles switching one off while its pack is in use.</dd>
+    </dl>
+    <p>Two more files live there: <code>ExtensionMigration.swift</code> and <code>ExtensionPreset.swift</code>. The <strong>Minimal</strong> and <strong>Everything</strong> presets loop over <code>Extensions.all</code> and <code>ThemeExtension.all</code>, so a new extension is picked up automatically. Presets only flip extension switches; opt-ins that send data, such as Show lyrics, keep their own switches. <strong>Everything</strong> skips an extension whose <code>isAvailable</code> is false, such as Dispatch with neither Herdr nor tmux.</p>
+
+    <h2 id="off-costs-nothing">The &ldquo;off costs nothing&rdquo; rule</h2>
+    <p>An extension that is switched off must build nothing, run nothing and hold no memory. Concretely:</p>
+    <ul>
+      <li>Singletons are created lazily. <code>PlannerStore</code> sets <code>isCreated</code> when its <code>shared</code> instance is first built.</li>
+      <li><code>activate</code> and <code>deactivate</code> touch only what exists. They call helpers such as <code>PlannerStore.resumeIfCreated()</code> and <code>TmuxService.stopIfCreated()</code>, which return at once when nothing was built.</li>
+      <li>Work that runs in the background (timers, file watchers, hotkeys, scanners) is started in <code>activate</code> and stopped in <code>deactivate</code>.</li>
+    </ul>
+    <p>For example, Spend off stops every cost scanner; Rewrite off releases its global hotkey and stops clipboard history; Day off ends a running focus session and builds nothing.</p>
+
+    <h2 id="boundary">The boundary test and the allowlist</h2>
+    <p><code>ExtensionBoundaryTests</code> keeps the core from growing roots into extensions. A top-level type declared under <code>Extensions/&lt;Name&gt;/</code> may be named by core code, or by another extension, only in a file listed in <code>notchi/Tests/ExtensionBoundaryAllowlist.txt</code>. <code>Extensions/Host/</code> is exempt. Theme pack static members are not types, so core naming <code>.lab</code> needs no line.</p>
+    <p>A line has the form <code>&lt;path relative to notchi/notchi&gt;: &lt;TypeName&gt;</code>, for example <code>Views/ExpandedPanelView.swift: PlannerView</code>. The test works by comparing every word in every Swift file with the set of top-level, non-private type names in each extension folder, after stripping <code>//</code> comments. Four tests run:</p>
+    <ul>
+      <li>no new reference beyond the list;</li>
+      <li>no stale lines (delete a line whose reference is gone);</li>
+      <li>the list never exceeds <code>allowlistCeiling</code>, which equals the current line count;</li>
+      <li>the list is sorted (plain code-unit order, so uppercase sorts before lowercase) and has no duplicates.</li>
+    </ul>
+    <p>The ceiling only goes down. When a new reference appears, route it through a type in <code>Extensions/Host/</code> instead of adding a line. If you remove lines, lower <code>allowlistCeiling</code> to match.</p>
+
+    <h2 id="themes">Theme packs</h2>
+    <p>A pack is a <code>ThemePack</code> value in a file named <code>ThemePack+&lt;Name&gt;.swift</code>, registered in <code>ThemePack.allPacks</code> in <code>Theme/ThemePacks.swift</code>. The gallery shows Night, Daylight and any pack whose <code>ThemeExtension</code> is on. <code>ThemeExtension.all</code> keeps both halves of a light and dark pair in one entry; <code>ThemeExtensionsTests</code> enforces it. See <a href="theme.html">Build a theme</a> for the recipe and <code>Theme/Packs/README.md</code> for the contract.</p>
+
+    <h2 id="migration">Migration rules</h2>
+    <p><code>ExtensionMigration</code> runs once, guarded by the marker key <code>extensionsMigrated</code>, and never overwrites a stored value.</p>
+    <ul>
+      <li><strong>New install</strong> (no saved preferences for the bundle id): every extension and every theme extension is off, the marker is set and setup shows.</li>
+      <li><strong>Existing install</strong>, first launch of a build with extensions: each extension whose key is unset gets what it effectively was. Day, Music, Dispatch and Spend on; Screens, Rewrite and Agent tools off; Mascots on; Edge glow off unless the older edge-flash setting is still pending; Local services on only if saved local services exist; every theme extension on.</li>
+      <li><strong>A new extension in a later version</strong> starts off for everyone, because the migration has already run. A default-off extension therefore needs no migration line. Add <code>keep(.&lt;id&gt;, whenUnset: ...)</code> in <code>migrateExistingInstall</code> only when existing users must keep something on.</li>
+    </ul>
+
+    <h2 id="where-they-live">Where extensions and themes live</h2>
+    <p>Short version: everything is compiled in, and outside programs use local surfaces. This summarises the decision record of 2026-12-22, which extends the extension system introduced in 0.26.0.</p>
+    <h3>The decision</h3>
+    <ul>
+      <li>Feature extensions stay in this repository and are compiled into the app. Each has an <code>ExtensionID</code> and an entry in <code>Extensions.all</code>. An extension that is off builds nothing and runs nothing.</li>
+      <li>Themes stay in this repository and are compiled in. Night and Daylight live in <code>Theme/Packs/</code>; every other pack lives in <code>Extensions/Themes/</code> and is registered in <code>ThemeExtension.all</code>.</li>
+      <li>There is no separate extensions or themes repository for now. The trigger to revisit is the first theme or extension that someone outside this repository wants to ship.</li>
+      <li>There are no separate minimal and full builds. Setup offers two presets, <strong>Minimal</strong> (Fleet, Night and Daylight) and <strong>Everything</strong> (every extension). Users fine-tune afterwards in <strong>Settings › Extensions</strong>. Opt-ins that send data, such as Show lyrics, live quota and Devin Cloud, keep their own switches.</li>
+      <li>Outside programs extend Notchfly over its local surfaces rather than by loading code into the app: signals from a script, the Agent tools MCP server, and Local services URLs. All three are documented under <a href="../extensions/index.html">Extensions</a>.</li>
+    </ul>
+    <h3>Why</h3>
+    <ul>
+      <li><strong>The app cannot load extension code at runtime.</strong> Swift and SwiftUI have no stable plugin ABI for views across builds. A notarized build would also need the <code>disable-library-validation</code> hardened-runtime exception to load third-party code, which would let any library run in a process that holds Keychain logins and hooks into the user&rsquo;s agents. So a code extension has to be built with the app whichever repository holds it, and a second repository would only add version skew.</li>
+      <li><strong>The folder is already the package.</strong> <code>ExtensionBoundaryTests</code> keeps the core from reaching into an extension&rsquo;s types, so moving an extension into its own Swift package later is mechanical.</li>
+      <li><strong>Most themes are code, not data.</strong> 15 of the 17 packs use code-drawn parts (<code>moments</code>, <code>creature</code>, <code>backdrop</code>, <code>framing</code>, or helpers such as <code>FernPaperGrain.swift</code>). Only Lab and Minimal Mono are plain values, so a data-file format would cover two packs today.</li>
+      <li><strong>An off extension costs no memory or CPU,</strong> so a minimal build would save only disk space. The whole app is about 37 MB.</li>
+    </ul>
+    <h3>When to revisit</h3>
+    <ul>
+      <li><strong>Third-party themes.</strong> If someone wants to publish a theme without a pull request, add a data theme format: a JSON file covering palette, typography, corners, motion and glow, whose effects may only be chosen from the built-in <code>moments</code>, <code>creature</code>, <code>backdrop</code> and <code>framing</code> values. The app would read these files from <code>~/Library/Application Support/Notchfly/Themes/</code>, and a community <code>notchfly-themes</code> repository could hold JSON only, never code.</li>
+      <li><strong>Third-party code extensions.</strong> Make each extension a local Swift package that is still compiled into the app. Ship a plugin loader only if Apple adds a sanctioned mechanism for one.</li>
+    </ul>
+
+    <h2 id="build-test">Build, test and capture</h2>
+    <p>You need macOS 15 or later, Xcode and git. Clone the repository, because the build number is the git commit count and a ZIP cannot supply it.</p>
+<div class="code-label">Terminal</div>
+<pre tabindex="0"><code>git clone &lt;repository-url&gt;
+cd notchfly
+scripts/build-local.sh            # Release build into build/, log in build.log
+scripts/build-local.sh --install  # also replaces /Applications/Notchfly.app and relaunches</code></pre>
+    <p><code>build-local.sh</code> signs with a self-signed identity named <code>Notchfly Local Dev</code> (or the older <code>NotchDeck Local Dev</code>) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 <code>error:</code> lines and points to <code>build.log</code>. You can also open <code>notchi/notchi.xcodeproj</code> in Xcode and run it.</p>
+<div class="code-label">Terminal</div>
+<pre tabindex="0"><code>scripts/test.sh          # focused: a fixed list of 17 suites
+scripts/test.sh all      # the full suite</code></pre>
+    <div class="callout warning"><span class="callout-title">Warning</span><p>The default focused run does not include <code>ExtensionBoundaryTests</code>, <code>ExtensionsTests</code>, <code>ThemePackRegistryTests</code> or <code>LocalizationCoverageTests</code>. Run <code>scripts/test.sh all</code> after you touch an extension, a theme pack or a string.</p></div>
+    <p>To run one suite:</p>
+<div class="code-label">Terminal</div>
+<pre tabindex="0"><code>xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  -only-testing:Tests/ThemePackRegistryTests</code></pre>
+    <details class="more">
+      <summary>Details: how tests build and retry</summary>
+      <p>Tests build with <code>xcodebuild test</code> (scheme <code>notchi</code>, destination <code>platform=macOS</code>), with output under <code>build/test/</code> and signing off. A known Xcode junk failure (an unsigned code object, an LLDB crash, a logging timeout) deletes derived data and retries once; other failures are not retried.</p>
+    </details>
+    <h3>Capture mode and screenshots</h3>
+    <p>Capture mode is available in Debug builds only. With <code>NOTCHDECK_CAPTURE=1</code> the app shows sample data only and never reads or writes saved sessions, approvals or now-playing. It also turns every extension on unless <code>NOTCHDECK_EXTENSIONS</code> says otherwise (a comma-separated list of ids, <code>themes</code> or <code>none</code>), and listens on a private socket instead of the real one.</p>
+    <details class="more">
+      <summary>Details: shots.sh requirements and behaviour</summary>
+      <p><code>scripts/shots.sh [--only &lt;word&gt;]... [--out &lt;dir&gt;]</code> captures the themed screenshot library from the Debug build. It needs a Debug build newer than HEAD at <code>build/Build/Products/Debug/notchi.app</code>, built with <code>-derivedDataPath build</code> and <code>ENABLE_DEBUG_DYLIB=NO</code>. It takes over the screen, so it refuses to run on a locked screen. It quits the installed app, backs up your preferences and restores both on exit; if it finds a leftover backup it stops until you restore it by hand. <code>--only</code> is repeatable and matches a substring of <code>&lt;theme&gt;/&lt;shot&gt;</code>. Output is PNGs, <code>manifest.json</code> and a browsable <code>index.html</code>. <code>scripts/theme-previews.sh [label] [dir]</code> renders every pack&rsquo;s gallery card offscreen.</p>
+    </details>
+    <p>Other <code>NOTCHDECK_*</code> variables pin a state for a capture, for example <code>NOTCHDECK_THEME=&lt;pack id&gt;</code> and <code>NOTCHDECK_OPEN=fleet|day|media|rewrite</code> (Debug builds add routes such as <code>usage</code>, <code>clips</code> and <code>settings-*</code>). <code>NOTCHDECK_THEME</code> is read only in Debug builds.</p>
+
+    <h2 id="localization">Localization</h2>
+    <p>All user-visible strings live in <code>notchi/notchi/Localizable.xcstrings</code>. The source language is English, and the English text is the key. Write strings as <code>String(localized: "...")</code> or as SwiftUI literals. Every key must be translated into all five target languages, with state <code>translated</code> and the same placeholders:</p>
+    <ul>
+      <li>Japanese (<code>ja</code>)</li>
+      <li>Korean (<code>ko</code>)</li>
+      <li>Vietnamese (<code>vi</code>)</li>
+      <li>Simplified Chinese (<code>zh-Hans</code>)</li>
+      <li>Traditional Chinese (<code>zh-Hant</code>)</li>
+    </ul>
+    <p><code>LocalizationCoverageTests</code> enforces this. One gap: nothing fails when an extension&rsquo;s name or summary in <code>Extensions.all</code> is missing from the catalog; the UI quietly falls back to English. Add those keys by hand.</p>
+
+    <h2 id="defaults">Tests never write real preferences</h2>
+    <p>A test must never write <code>UserDefaults.standard</code>. Use a private suite per test and pass it in, as <code>ExtensionsTests</code> does. <code>ExtensionsTests.testNoTestWritesTheRealExtensionPreferences</code> fails any test file that writes an extension key to the standard defaults. Tests read the repository&rsquo;s own sources with <code>#filePath</code>, which is how the boundary, pack registry and localization tests work.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../themes.html" rel="prev"><span>Previous</span>Themes</a><a class="next" href="../develop/extension.html" rel="next"><span>Next</span>Build an extension</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

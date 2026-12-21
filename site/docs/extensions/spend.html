@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Spend &middot; Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html" aria-current="page">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Spend</h1>
+    <p class="lede">Spend estimates what your agents cost by day, provider, and model from local session logs, and charts when agents were active.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Daily cost dashboard and 7-day Agent hours heatmap in Usage detail.</dd></div>
+      <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Spend</dd></div>
+      <div><dt>Defaults</dt><dd>Off; <strong>30d</strong> range selected; no settings screen</dd></div>
+      <div><dt>Needs</dt><dd>No macOS permissions; fetches <code>models.dev</code> pricing once at launch</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#what-it-does">What it does</a></li>
+        <li><a href="#turn-it-on">Turn it on</a></li>
+        <li><a href="#what-you-see">What you see</a></li>
+        <li><a href="#how-to-use-it">How to use it</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#permissions">Permissions and network</a></li>
+        <li><a href="#when-its-off">When it&rsquo;s off</a></li>
+        <li><a href="#related">Related</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="what-it-does">What it does</h2>
+    <p>Spend adds the cost dashboard, multi-provider and multi-account breakdowns, and the 7-day <strong>Agent hours</strong> heatmap to Usage detail. Open Usage detail from the panel footer usage bar or the closed-notch usage ring.</p>
+    <figure>
+      <img src="../img/usage.png" width="808" height="880" alt="The Usage detail view with Claude, Codex, and Combined tabs, All and account dots, a 30d stacked bar chart of daily estimated spend, and summary columns for Today, Last 30d, and Top model.">
+      <figcaption>The Usage detail view with Spend on. Sample data.</figcaption>
+    </figure>
+
+    <h2 id="turn-it-on">Turn it on</h2>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; Extensions</strong> and switch on <strong>Spend</strong>.</li>
+      <li>Click the usage bar in the panel footer or the closed-notch usage ring to open Usage detail.</li>
+    </ol>
+    <details class="more">
+      <summary>Details: install defaults and hint text</summary>
+      <p>Spend is off on a new install; upgrades from builds before extensions keep it on. Its Extensions hint reads &ldquo;What your agents cost, by day and by model.&rdquo;</p>
+    </details>
+
+    <h2 id="what-you-see">What you see</h2>
+    <h3>Provider and account tabs</h3>
+    <p>Tabs appear for <strong>Claude</strong>, <strong>Codex</strong>, <strong>Devin</strong>, <strong>Antigravity</strong> (when connected or with history), and <strong>Combined</strong> (when 2 or more providers have spend or tokens). On <strong>Claude</strong> with 2 or more accounts, <strong>All</strong> and colored dots switch between individual accounts and a stacked chart.</p>
+
+    <h3>Cost dashboard</h3>
+    <ul>
+      <li><strong>Ranges.</strong> <strong>7d</strong>, <strong>30d</strong> (default), <strong>Month</strong> (with <code>&lt;</code> and <code>&gt;</code> steppers), and <strong>All time</strong> (monthly bars).</li>
+      <li><strong>Summary stats.</strong> Three columns showing the selected day or period, range total, and <strong>Top model</strong>.</li>
+      <li><strong>Stacked bar chart.</strong> Shows the top 2 models (or accounts/providers) plus <strong>Other</strong>, with a dashed <strong>Today so far</strong> cap on today&rsquo;s filling bar.</li>
+      <li><strong>Legend and notes.</strong> Sorted share legend, hover/tap tooltips, API-price estimate note, and last-updated timestamp.</li>
+    </ul>
+
+    <h3>Agent hours</h3>
+    <p>A 7-day &times; 24-hour dot grid below the cost chart shows local active hours, the peak hour and active agent count, and hovered or pinned totals.</p>
+
+    <h3>Empty and loading states</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Message</th><th>Where it appears</th></tr></thead>
+      <tbody>
+        <tr><td>Scanning usage&hellip;</td><td>Initial scan in the cost dashboard and Agent hours.</td></tr>
+        <tr><td>No usage in the last 7 days / No usage in the last 30 days / No usage in &lt;Period&gt; / No usage yet</td><td>Cost dashboard when the selected range has no recorded usage.</td></tr>
+        <tr><td>No history yet</td><td>Agent hours when earlier days in the week have ledger history but no transcripts.</td></tr>
+        <tr><td>No activity</td><td>Agent hours when no activity is recorded in the last 7 days.</td></tr>
+      </tbody>
+    </table></div>
+    <details class="more">
+      <summary>Details: chart labels, tooltips, and grid formatting</summary>
+      <ul>
+        <li><strong>Summary columns:</strong> <strong>7d</strong> and <strong>30d</strong> show <strong>Today</strong> (or hovered/pinned date), <strong>Last 7d</strong> / <strong>Last 30d</strong> (<code>&approx; $X.XX</code> and <code>&lt;N&gt; tokens</code>), and <strong>Top model</strong>. For token-based Antigravity, token count leads with <code>&approx; $X.XX at API prices</code> underneath. <strong>Month</strong> and <strong>All time</strong> show <strong>&lt;Period&gt;</strong> (or <strong>All time &middot; since &lt;date&gt;</strong>), <strong>Tokens</strong>, and <strong>Top model</strong> (Antigravity omits dollars).</li>
+        <li><strong>Legend &amp; footnotes:</strong> Legend shows up to 4 items plus <code>+&lt;N&gt;</code>; tooltips show up to 4 rows plus <code>+&lt;N&gt; more</code>. Notes show &ldquo;Costs are estimates at API prices.&rdquo; (or on <strong>Combined</strong> with Antigravity spend, &ldquo;Antigravity is a plan, so its bars here are an estimate at Gemini API prices.&rdquo;), &ldquo;Some models lack pricing, so cost is partial&rdquo; when any model lacks pricing, and &ldquo;Costs updated &lt;relative time&gt;&rdquo;.</li>
+        <li><strong>Agent hours grid:</strong> Local weekday labels on the left and hour labels (<code>00</code>, <code>06</code>, <code>12</code>, <code>18</code>, <code>23</code>) along the bottom. Header reads <strong>Agent hours &middot; last 7 days</strong> (or fewer days if history started more recently) with <code>peak &lt;Day&gt; &lt;HH&gt;:00 &middot; &lt;N&gt; agent(s)</code> (or <code>&lt;Day&gt; &lt;HH&gt;:00 &middot; &lt;X.X&gt; h</code> when hovered or pinned). Lit dots twinkle for 10 seconds after each scan.</li>
+      </ul>
+    </details>
+
+    <h2 id="how-to-use-it">How to use it</h2>
+    <ul>
+      <li><strong>Inspect bars and hours.</strong> Hover any bar or dot to preview; click to pin until you click again or press <kbd>Esc</kbd>.</li>
+      <li><strong>Expand Claude accounts.</strong> On <strong>Combined</strong> with 2 or more Claude accounts, click the <strong>Claude</strong> row to expand or collapse per-account rows.</li>
+      <li><strong>Keep your range.</strong> Your <strong>7d</strong>, <strong>30d</strong>, <strong>Month</strong>, or <strong>All time</strong> choice is saved across sessions.</li>
+    </ul>
+
+    <h3>Keyboard navigation</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><kbd>Left</kbd> / <kbd>Right</kbd> (cost chart focused)</td><td>Steps day by day and pins the selected bar.</td></tr>
+        <tr><td><kbd>Left</kbd> / <kbd>Right</kbd> (Agent hours focused)</td><td>Steps hour by hour across the grid.</td></tr>
+        <tr><td><kbd>Up</kbd> / <kbd>Down</kbd> (Agent hours focused)</td><td>Steps day by day across the grid.</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Unpins the selected bar or Agent hours cell.</td></tr>
+      </tbody>
+    </table></div>
+    <p>VoiceOver adjustable actions step day by day on the cost chart and move between active (lit) cells on Agent hours.</p>
+
+    <details class="more">
+      <summary>Details: scan sources, pricing rules, and Agent hours math</summary>
+      <ul>
+        <li><strong>Sources &amp; cadence:</strong> Polls every 90 seconds (15-second tolerance) across up to 366 days of history: Claude transcripts in <code>~/.claude/projects</code> and each enabled Claude account&rsquo;s <code>projects/</code> folder, Codex <code>.jsonl</code> transcripts in <code>~/.codex/sessions</code> and <code>~/.codex/archived_sessions</code>, Devin&rsquo;s <code>~/.local/share/devin/cli/sessions.db</code> plus Devin Cloud session spend, and Antigravity statusline relay samples when connected.</li>
+        <li><strong>Pricing rules:</strong> Fast-mode Claude entries multiply cost by 2.0, 1-hour cache writes use 2.0&times; input price when missing from the catalog, and tiered context pricing switches above the model&rsquo;s threshold. Devin Cloud records a newly seen session&rsquo;s cumulative cost on its creation day and attributes later increases to the day observed.</li>
+        <li><strong>Agent hours:</strong> Timestamps within 5 minutes group into one interval, single-timestamp turns count as at least 60 seconds, overlapping runs inside the same session deduplicate, and the approval log (last 2,000 records) is fallback for sessions without transcripts.</li>
+        <li><strong>Time zones:</strong> A local time-zone change clears the scan cache and rebuilds daily buckets from transcripts.</li>
+      </ul>
+    </details>
+
+    <h2 id="settings">Settings</h2>
+    <p>Spend has no settings screen; its switch lives in <strong>Settings &rsaquo; Extensions</strong>.</p>
+    <div class="table-wrap"><table class="settings">
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Spend</td><td>Off</td><td>Enables local usage scanning and shows cost charts and Agent hours in Usage detail.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Change bar colors (<strong>Brand</strong>, <strong>Moon &amp; teal</strong>, or <strong>Custom</strong>) under <strong>Settings &rsaquo; Appearance &rsaquo; Theme &rsaquo; Chart colours</strong>.</p>
+
+    <h2 id="permissions">Permissions and network</h2>
+    <p>Spend requires no macOS permissions and never displays prompt text from your transcripts.</p>
+    <div class="callout privacy"><span class="callout-title">Privacy</span><p>Notchfly reads local transcript and database files on disk, writes completed daily cost ledgers to <code>~/Library/Application Support/NotchDeck/CostLedger/</code>, and fetches <code>https://models.dev/api.json</code> once at launch for Claude and Codex pricing. Devin uses bundled pricing without network requests.</p></div>
+    <details class="more">
+      <summary>Details: cache paths and pricing retry timings</summary>
+      <p>Daily ledgers are written strictly for days before today so history survives transcript deletion. Scan caches and pricing snapshots live in <code>~/Library/Caches/CostUsage/</code>. Pricing refreshes retry after 1 hour if a newly unpriced model appears, or 24 hours if known unpriced models remain.</p>
+    </details>
+
+    <h2 id="when-its-off">When it&rsquo;s off</h2>
+    <ul>
+      <li>All usage polling timers across Claude, Codex, Devin, and Antigravity stop.</li>
+      <li>Cost charts, breakdowns, <strong>Combined</strong> / <strong>All</strong> tabs, and <strong>Agent hours</strong> leave Usage detail (live quota bars stay if enabled).</li>
+      <li>Saved ledgers under <code>~/Library/Application Support/NotchDeck/CostLedger/</code> and caches stay on disk.</li>
+    </ul>
+
+    <h2 id="related">Related</h2>
+    <ul>
+      <li><a href="../notch.html">The notch</a>, where the usage ring and footer bar open Usage detail</li>
+      <li><a href="../themes.html">Themes</a>, for chart series colors</li>
+      <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../extensions/dispatch.html" rel="prev"><span>Previous</span>Dispatch</a><a class="next" href="../extensions/local-services.html" rel="next"><span>Next</span>Local services</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mascots &middot; Notchfly docs</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="../index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="../index.html">Overview</a></li>
+        <li><a href="../install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="../notch.html">The notch</a></li>
+        <li><a href="../fleet.html">Fleet and agents</a></li>
+        <li><a href="../keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="../settings.html">Settings reference</a></li>
+        <li><a href="../privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="../troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="../extensions/index.html">Extensions overview</a></li>
+        <li><a href="../extensions/day.html">Day</a></li>
+        <li><a href="../extensions/music.html">Music</a></li>
+        <li><a href="../extensions/screens.html">Screens</a></li>
+        <li><a href="../extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="../extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="../extensions/spend.html">Spend</a></li>
+        <li><a href="../extensions/local-services.html">Local services</a></li>
+        <li><a href="../extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="../extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="../extensions/mascots.html" aria-current="page">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="../themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="../develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="../develop/extension.html">Build an extension</a></li>
+        <li><a href="../develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>Mascots</h1>
+    <p class="lede">Mascots replaces the theme&rsquo;s creature with a character sprite or icon for each agent provider.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>Per-provider character sprites and icons on Fleet and optionally the closed notch.</dd></div>
+      <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Mascots</dd></div>
+      <div><dt>Defaults</dt><dd>Off; Use in the notch: Off; Claude/Codex/Devin mascots &amp; pixel Go gopher</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#what-it-does">What it does</a></li>
+        <li><a href="#turn-it-on">Turn it on</a></li>
+        <li><a href="#what-you-see">What you see</a></li>
+        <li><a href="#how-to-use-it">How to use it</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#permissions">Permissions and network</a></li>
+        <li><a href="#when-its-off">When it&rsquo;s off</a></li>
+        <li><a href="#related">Related</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="what-it-does">What it does</h2>
+    <p>Mascots assigns a character &mdash; pixel mascots, Go gophers, Ferris the crab, Bot, Owl, or a theme avatar &mdash; to each agent provider across <strong>Fleet</strong> and optionally the closed notch.</p>
+
+    <h2 id="turn-it-on">Turn it on</h2>
+    <ol class="steps">
+      <li>Open <strong>Settings &rsaquo; Extensions</strong> and switch on <strong>Mascots</strong>.</li>
+      <li class="optional"><span class="tag">Optional</span> Click <strong>Mascots settings</strong> to pick a character per provider or enable <strong>Use in the notch</strong>.</li>
+    </ol>
+    <details class="more">
+      <summary>Details: install defaults and hint text</summary>
+      <p>Mascots is off on a new install; upgrades from builds before extensions keep it on. Its Extensions hint reads &ldquo;Give each agent its own character.&rdquo; Turning it on switches live creatures immediately with no background polling or permissions.</p>
+    </details>
+
+    <h2 id="what-you-see">What you see</h2>
+    <p>Each slot &mdash; <strong>Claude</strong>, <strong>Codex</strong>, <strong>Devin</strong>, and <strong>Antigravity</strong> (matching <code>agy</code>, <code>antigravity</code>, and <code>gemini</code> processes and Herdr panes) &mdash; displays its chosen character in the <strong>Fleet</strong> flock strip, needs-you pop, session list, and (when <strong>Use in the notch</strong> is on) the closed-notch ear.</p>
+    <ul>
+      <li><strong>Claude / Codex / Devin mascot:</strong> Animated pixel sprites with bobbing and an amber <code>!</code> waiting state.</li>
+      <li><strong>Go gopher, pixel / 2-bit:</strong> Blinks while idle.</li>
+      <li><strong>Ferris the crab:</strong> Scuttles, breathes, and tilts when asleep.</li>
+      <li><strong>Bot &amp; Owl:</strong> Drawn paths tinted in the session&rsquo;s mood color.</li>
+      <li><strong>Theme avatars / Theme creature:</strong> <strong>Glow</strong>, <strong>Orb</strong>, <strong>Monogram</strong>, <strong>Dot</strong>, <strong>Sun disc</strong>, or follows the active theme.</li>
+    </ul>
+
+    <h3>Moods and motion</h3>
+    <p>The <strong>Claude</strong>, <strong>Codex</strong>, and <strong>Devin</strong> pixel mascots show five local emotions based on recent tool errors and clean turns:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Emotion</th><th>When it appears</th></tr></thead>
+      <tbody>
+        <tr><td>Sob</td><td>3 or more tool errors within 10 minutes, or waiting longer than 10 minutes.</td></tr>
+        <tr><td>Sad</td><td>Any tool error within the last 5 minutes.</td></tr>
+        <tr><td>Elated</td><td>3 or more consecutive clean turns, with the last turn ending within 2 minutes.</td></tr>
+        <tr><td>Happy</td><td>The last turn finished cleanly.</td></tr>
+        <tr><td>Neutral</td><td>Default state when none of the rules above apply.</td></tr>
+      </tbody>
+    </table></div>
+    <details class="more">
+      <summary>Details: frame rates, waiting badges, and Reduce Motion</summary>
+      <ul>
+        <li><strong>Animation &amp; waiting badge:</strong> Pixel mascot sprite sheets run at 2&ndash;7 fps. When only one agent needs you, they show their own amber <code>!</code> sheet instead of the theme&rsquo;s waiting badge; when more than one needs you, the badge returns. Go gophers blink every 3.4 seconds while idle.</li>
+        <li><strong>Reduced motion &amp; previews:</strong> Under macOS Reduce Motion, the <strong>Still</strong> theme motion style, or paused animations, all mascots hold frame 0 without bobbing. Theme gallery cards and theme previews always draw the theme&rsquo;s own avatar.</li>
+        <li><strong>Theme Avatar setting:</strong> While any slot resolves to a mascot, <strong>Settings &rsaquo; Appearance &rsaquo; Theme &rsaquo; Customize &rsaquo; Avatar</strong> is dimmed with &ldquo;Agent mascots are on, so live sessions show mascots.&rdquo; and a <strong>Mascots settings</strong> link.</li>
+      </ul>
+    </details>
+
+    <h2 id="how-to-use-it">How to use it</h2>
+    <ul>
+      <li><strong>Pick per-provider characters.</strong> In <strong>Settings &rsaquo; Extensions &rsaquo; Mascots settings</strong> (or via the link from <strong>Theme &rsaquo; Customize &rsaquo; Avatar</strong>), click <strong>Claude</strong>, <strong>Codex</strong>, <strong>Devin</strong>, or <strong>Antigravity</strong> to expand its picker.</li>
+      <li><strong>Closed-notch behavior.</strong> Leave <strong>Use in the notch</strong> off to keep the theme&rsquo;s abstract creature beside the closed notch for quick mood-color reading, or switch it on to show mascots there too. Choosing a <strong>Theme avatars</strong> style applies in the closed notch even with <strong>Use in the notch</strong> off.</li>
+    </ul>
+    <details class="more">
+      <summary>Details: picker previews</summary>
+      <p>Expanded provider pickers render live 22 pt working previews.</p>
+    </details>
+
+    <h2 id="settings">Settings</h2>
+    <p>Open <strong>Settings &rsaquo; Extensions &rsaquo; Mascots settings</strong> while Mascots is on.</p>
+    <div class="table-wrap"><table class="settings">
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Mascots</td><td>Off</td><td>Replaces theme creatures with per-provider characters on live sessions.</td></tr>
+        <tr><td>Use in the notch</td><td>Off</td><td>Shows mascots beside the closed notch as well as in the panel. Off keeps the theme&rsquo;s creature in the closed notch.</td></tr>
+        <tr><td>Claude</td><td>Claude mascot</td><td>Character or theme avatar used for Claude Code sessions.</td></tr>
+        <tr><td>Codex</td><td>Codex mascot</td><td>Character or theme avatar used for Codex sessions.</td></tr>
+        <tr><td>Devin</td><td>Devin mascot</td><td>Character or theme avatar used for Devin sessions.</td></tr>
+        <tr><td>Antigravity</td><td>Go gopher, pixel</td><td>Character or theme avatar used for Antigravity and Gemini sessions.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="permissions">Permissions and network</h2>
+    <p>Mascots requires no macOS permissions and makes no network requests; emotion states are computed locally from tool status counts and timestamps without reading prompt text.</p>
+
+    <h2 id="when-its-off">When it&rsquo;s off</h2>
+    <ul>
+      <li>Live session creatures in <strong>Fleet</strong> and the closed notch revert to the active theme&rsquo;s avatar at once.</li>
+      <li><strong>Settings &rsaquo; Appearance &rsaquo; Theme &rsaquo; Customize &rsaquo; Avatar</strong> becomes active again.</li>
+      <li>Your per-provider picks and <strong>Use in the notch</strong> choice stay saved in preferences.</li>
+    </ul>
+
+    <h2 id="related">Related</h2>
+    <ul>
+      <li><a href="../themes.html">Themes</a>, for avatar styles and motion settings</li>
+      <li><a href="../fleet.html">Fleet and agents</a></li>
+      <li><a href="../notch.html">The notch</a></li>
+      <li><a href="../settings.html">Settings reference</a></li>
+    </ul>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="../extensions/edge-glow.html" rel="prev"><span>Previous</span>Edge glow</a><a class="next" href="../themes.html" rel="next"><span>Next</span>Themes</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

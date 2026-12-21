@@ -2,9 +2,9 @@
 
 <p align="center">Notchfly sits in your MacBook notch, shows what your coding agents are doing, and tells you when one needs you.</p>
 
-<p align="center"><a href="#install">Install</a> • <a href="#what-is-in-the-panel">Panel</a> • <a href="#which-agents-it-sees">Agents</a> • <a href="#how-it-works">How it works</a> • <a href="#what-notchfly-reads-and-sends">Privacy</a> • <a href="#development">Development</a></p>
+<p align="center"><a href="#install">Install</a> • <a href="#what-is-in-the-panel">Panel</a> • <a href="#which-agents-it-sees">Agents</a> • <a href="#how-it-works">How it works</a> • <a href="#what-notchfly-reads-and-sends">Privacy</a> • <a href="#development">Development</a> • <a href="site/docs/index.html">Full docs</a></p>
 
-Notchfly watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent's creature, and the panel shows one for each session. A creature turns amber when its agent needs you. Click the notch to open the panel. After a new install it has tabs for **Fleet**, **Day** and **Music**, and you can turn on **Screens**, **Rewrite** and **Dispatch**. Most of what Notchfly shows is read on this Mac, and the exceptions are listed in [What Notchfly reads and sends](#what-notchfly-reads-and-sends). There is no download and no self-update, so you build it from source.
+Notchfly watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent's creature, and the panel shows one for each session. A creature turns amber when its agent needs you. Click the notch to open the panel. A new install starts with **Fleet** and the Night and Daylight themes; Setup offers **Minimal** or **Everything**, and you switch single extensions such as **Day**, **Music**, **Screens**, **Rewrite** and **Dispatch** on or off in Settings, then **Extensions**. Most of what Notchfly shows is read on this Mac, and the exceptions are listed in [What Notchfly reads and sends](#what-notchfly-reads-and-sends). There is no download and no self-update, so you build it from source.
 
 <p align="center">
   <img src="assets/theme-gallery.png" width="560" alt="Theme gallery cards for Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet, Linen, Phosphor, Constellation, Sticker, Volt Brutal, Volt Paper, Swiss Signal, Swiss Carbon, Prism and Quartz. Each card shows a black notch strip with three creatures, working, needs you with an alert mark, and resting, above a sample session named Refactor auth flow and the pack's backdrop.">
@@ -86,7 +86,7 @@ The interface follows your system language, and it ships in English, Japanese, K
 
 ## Extensions and themes
 
-Extensions and extra themes are add-ons that ship inside the app. There is nothing to download: you add one by switching it on, and you remove it by switching it off. An extension that is off starts nothing, holds no data in memory and makes no requests.
+Extensions and extra themes are add-ons that ship inside the app ([Extensions overview](site/docs/extensions/index.html)). There is nothing to download: you add one by switching it on, and you remove it by switching it off. An extension that is off starts nothing, holds no data in memory and makes no requests.
 
 **Add one to your Notchfly.** Open Settings, then **Extensions**. Under **Features** and **Themes**, switch on what you want. An extension with its own settings shows a link such as **Day settings ›** while it is on. Setup on a new install offers the ones that add a tab: Day, Music, Screens, Rewrite and Dispatch (Dispatch only when Herdr or tmux is installed).
 
@@ -169,8 +169,8 @@ The same setting lets Claude Code call Notchfly's tools: `notify`, `add_task`, `
 | What | When | Where it goes |
 |---|---|---|
 | Agent hook events | After **Connect** | The local socket only |
-| Calendar and Reminders | **Day** on, which is the default | Stays on this Mac. With **Agent tools** on, any program that runs as your user can read today's agenda and add reminders. |
-| The playing track | **Music** on, which is the default | Stays on this Mac. When Notchfly asks Spotify directly, it downloads the artwork from the image address Spotify reports. |
+| Calendar and Reminders | **Day** on, which is off after a new install | Stays on this Mac. With **Agent tools** on, any program that runs as your user can read today's agenda and add reminders. |
+| The playing track | **Music** on, which is off after a new install | Stays on this Mac. When Notchfly asks Spotify directly, it downloads the artwork from the image address Spotify reports. |
 | Song title, artist and album | **Show lyrics** on, which is off by default (Settings › Extensions › Music) | `lrclib.net`, once per song, only for Music and Spotify |
 | Running agent processes, names and folders | **Show agents without hooks** on, which is the default | Stays on this Mac |
 | Agent session files | **Agent activity** on, which is off by default | Stays on this Mac |
@@ -180,12 +180,12 @@ The same setting lets Claude Code call Notchfly's tools: `notify`, `add_task`, `
 | Claude Code login from the Keychain | **Claude live quota** on, which is off by default | `api.anthropic.com`. A fallback sends a one-token request to its Messages API. |
 | Claude account name | **Show Claude account** on, which is off by default | `api.anthropic.com` |
 | Codex login from `~/.codex/auth.json` | **Codex live quota** on, which is off after a new install | `chatgpt.com` |
-| Model price list | At launch, and again when a session uses a model with no known price | `models.dev`, a GET of one fixed address |
+| Model price list | **Spend** on, which is off after a new install: when it starts, and again when a session uses a model with no known price | `models.dev`, a GET of one fixed address |
 | Pull request status | **Show Git branch & PR** on, which is the default | GitHub, through your `gh` CLI |
 | Devin API key from the Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend | Once you connect **Devin Cloud** in Settings › Providers, which is off by default | `api.devin.ai`, every 10 to 60 seconds |
 | URLs you add under Local services | Once you add them | Those URLs |
 
-A new install with no setting changed contacts `models.dev` at launch, asks `gh` about the branch of any session in a Git repository, and can download Spotify artwork while Spotify plays.
+A new install with no setting changed only asks `gh` about the branch of any session in a Git repository. Turning on **Spend** adds `models.dev`, and turning on **Music** can download Spotify artwork while Spotify plays.
 
 Settings, then **What Notchfly touches**, lists what Notchfly reads and the hosts it contacts. Beside each host it shows the time of the last contact since launch. It also has **Uninstall Notchfly…**. That button removes the Notchfly hooks, its Keychain entries, its Application Support folders, caches and preferences. Because Notchfly shares its bundle ID with upstream Notchi, it removes upstream Notchi's settings too.
 
@@ -197,7 +197,7 @@ scripts/test.sh          # run the focused suites, the default preset
 scripts/test.sh all      # run every suite
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers code style and pull requests. Report bugs and ideas in [the issue tracker](https://github.com/harshaanNihal/notchfly/issues).
+The full guide is in [site/docs](site/docs/index.html): how Notchfly is put together, [build an extension](site/docs/develop/extension.html) and [build a theme](site/docs/develop/theme.html). [CONTRIBUTING.md](CONTRIBUTING.md) covers code style and pull requests. Report bugs and ideas in [the issue tracker](https://github.com/harshaanNihal/notchfly/issues).
 
 Notchfly was called NotchDeck and began as a fork of Notchi, so older names remain in a few places. The socket folder and the bundle ID `com.ruban.notchi` say Notchi, the MCP server is named `notchdeck`, and the source lives in `notchi/`.
 

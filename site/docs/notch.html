@@ -1,0 +1,283 @@
+<!doctype html>
+<!--
+  NOTCHFLY DOCS PAGE TEMPLATE. Copy this file, do not edit it in place.
+
+  1. Relative prefix. Every href/src that starts with {P} below is written for a page in
+     site/docs/ (prefix is empty). For a page in extensions/ or develop/, put "../" in front of
+     every asset, nav, pager and brand link (assets/docs.css -> ../assets/docs.css,
+     install.html -> ../install.html, extensions/day.html -> ../extensions/day.html).
+     The "Notchfly home" link is ../index.html from root pages and ../../index.html from subfolders.
+  2. Current page: move to this page's nav link (exactly one link has it).
+  3. Replace title, H1, lede, "On this page" (anchor ids must match your H2 ids), content,
+     and the previous/next links (follow nav order; drop prev on the first page, next on the last).
+  4. Components to use in the content are in _components.html. Do not add new classes or inline styles.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>The notch &middot; Notchfly docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <a class="brand" href="index.html">Notchfly <span>docs</span></a>
+  <a class="home" href="../index.html">Notchfly home</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="site-nav" aria-label="Documentation">
+      <h2>Get started</h2>
+      <ul>
+        <li><a href="index.html">Overview</a></li>
+        <li><a href="install.html">Install and first run</a></li>
+      </ul>
+      <h2>Using Notchfly</h2>
+      <ul>
+        <li><a href="notch.html" aria-current="page">The notch</a></li>
+        <li><a href="fleet.html">Fleet and agents</a></li>
+        <li><a href="keyboard.html">Keyboard and mouse</a></li>
+        <li><a href="settings.html">Settings reference</a></li>
+        <li><a href="privacy.html">What Notchfly reads and sends</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul>
+      <h2>Extensions</h2>
+      <ul>
+        <li><a href="extensions/index.html">Extensions overview</a></li>
+        <li><a href="extensions/day.html">Day</a></li>
+        <li><a href="extensions/music.html">Music</a></li>
+        <li><a href="extensions/screens.html">Screens</a></li>
+        <li><a href="extensions/rewrite.html">Rewrite</a></li>
+        <li><a href="extensions/dispatch.html">Dispatch</a></li>
+        <li><a href="extensions/spend.html">Spend</a></li>
+        <li><a href="extensions/local-services.html">Local services</a></li>
+        <li><a href="extensions/agent-tools.html">Agent tools</a></li>
+        <li><a href="extensions/edge-glow.html">Edge glow</a></li>
+        <li><a href="extensions/mascots.html">Mascots</a></li>
+      </ul>
+      <h2>Themes</h2>
+      <ul>
+        <li><a href="themes.html">Themes</a></li>
+      </ul>
+      <h2>Build on Notchfly</h2>
+      <ul>
+        <li><a href="develop/index.html">How Notchfly is put together</a></li>
+        <li><a href="develop/extension.html">Build an extension</a></li>
+        <li><a href="develop/theme.html">Build a theme</a></li>
+      </ul>
+  </nav>
+  <main id="content">
+  <div class="content">
+    <h1>The notch</h1>
+    <p class="lede">What the closed notch shows, what each state means, and how to open it.</p>
+    <dl class="glance">
+      <div><dt>What it is</dt><dd>A band around the hardware notch. Its ears show your latest agent and your usage.</dd></div>
+      <div><dt>Open it</dt><dd>Click the notch, or turn on Expand on hover in Settings &rsaquo; General.</dd></div>
+      <div><dt>Defaults</dt><dd>Latest agent on the left, Usage ring on the right, Live ears on, hover off.</dd></div>
+      <div><dt>Needs</dt><dd>Usage ring: Claude live quota in Settings &rsaquo; Connections.</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+        <li><a href="#closed-states">What the closed notch shows</a></li>
+        <li><a href="#priority">Which state wins</a></li>
+        <li><a href="#ears">The ears</a></li>
+        <li><a href="#live-ears">Live Ears readouts</a></li>
+        <li><a href="#usage">Usage ring and line</a></li>
+        <li><a href="#islands">Music and Focus in the notch</a></li>
+        <li><a href="#hover-click">Hover and click</a></li>
+        <li><a href="#compact-player">The compact music player</a></li>
+        <li><a href="#fullscreen">Fullscreen apps</a></li>
+        <li><a href="#screens">Screens without a notch</a></li>
+        <li><a href="#displays">Multiple displays</a></li>
+        <li><a href="#settings">Settings</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="closed-states">What the closed notch shows</h2>
+    <p>The closed notch is a dark band around the hardware notch, with an ear on each side. The ears tell you what your agents are doing without opening anything.</p>
+    <figure>
+  <img src="img/notch-working.png" alt="The closed notch with three agents working: a creature in the left ear and a usage ring in the right ear.">
+  <figcaption>Three agents working. Notice the creature on the left and the usage ring on the right. Sample data.</figcaption>
+</figure>
+    <div class="table-wrap"><table>
+  <thead><tr><th>What you see</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>A creature in the left ear and a usage ring in the right ear</td><td>The default resting state. The creature stands for your latest agent. The ring is your tightest usage limit.</td></tr>
+    <tr><td>A smaller, tighter band with nothing in the ears</td><td>Compact idle. No agent is running and there is nothing for the ears to show, because <strong>Show ears when no agent is running</strong> is off or no usage figure exists. The band shrinks slightly.</td></tr>
+    <tr><td>A creature that is alive and moving</td><td>That agent is working.</td></tr>
+    <tr><td>A glowing amber creature, the project name in amber in the left ear and a count with the ring on the right</td><td>An agent needs you. Open the panel and answer. In the Night theme an amber glow also leaks along the notch edge.</td></tr>
+    <tr><td>A dim creature</td><td>The agent is resting. It is idle.</td></tr>
+    <tr><td>A dark creature</td><td>The agent is asleep. It has been quiet for 5 minutes.</td></tr>
+    <tr><td>The ears widen and a word appears, such as <strong>done</strong> or <strong>failed</strong></td><td>A Live Ears readout. See <a href="#live-ears">Live Ears readouts</a>.</td></tr>
+    <tr><td>A small red dot on the band</td><td>A hook is broken. Open <strong>Fleet</strong> for the banner that says which agent stopped reporting.</td></tr>
+    <tr><td>Album art on the left and moving bars on the right</td><td>Music is playing. See <a href="#islands">Music and Focus in the notch</a>.</td></tr>
+    <tr><td>A creature on the left and a countdown on the right</td><td>A Focus session is running or paused.</td></tr>
+  </tbody>
+</table></div>
+    <figure>
+  <img src="img/notch-waiting.png" alt="The closed notch with one agent that needs you, shown as an amber creature with the project name beside it.">
+  <figcaption>One agent needs you. Notice the amber creature and the project name in amber. Sample data.</figcaption>
+</figure>
+    <p>A creature&rsquo;s colour is its mood: amber and glowing for needs you, alive for busy, dim for resting, dark for asleep. The same four moods are used on the <a href="fleet.html">Fleet</a> tab.</p>
+
+    <h2 id="priority">Which state wins</h2>
+    <p>The closed notch shows one thing at a time. From highest to lowest priority:</p>
+    <ol>
+      <li><strong>An agent needs you.</strong> It always wins. It also folds an open compact music player so the needs-you ears show.</li>
+      <li><strong>A Focus session</strong>, running or paused, if <strong>Show Focus in the notch</strong> is on.</li>
+      <li><strong>Music that is playing</strong>, if <strong>Show Now Playing in the notch</strong> is on. Paused music does not count.</li>
+      <li><strong>Your ear slots</strong>: the left and right content you chose, and any Live Ears readout.</li>
+    </ol>
+    <p>One exception: while a <strong>done</strong>, <strong>failed</strong> or <strong>quiet</strong> readout is on screen, the normal ears show for its few seconds, even if Focus or music would otherwise hold them. The Focus or music ears come back afterwards.</p>
+
+    <h2 id="ears">The ears</h2>
+    <p>Each ear shows one of these. Choose them in <strong>Settings &rsaquo; Appearance</strong> under <strong>Notch left</strong> and <strong>Notch right</strong>.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Content</th><th>What it shows</th></tr></thead>
+  <tbody>
+    <tr><td>Latest agent</td><td>A creature for the agent that last did something. Its colour shows its mood.</td></tr>
+    <tr><td>Usage ring</td><td>A ring for your tightest usage limit. See <a href="#usage">Usage ring and line</a>.</td></tr>
+    <tr><td>Usage line</td><td>A thin coloured line along the notch edge in place of an icon.</td></tr>
+    <tr><td>Focus &amp; next meeting</td><td>The Focus clock while a session runs, else a meeting that starts within 15 minutes, else a paused clock, else a <strong>Focus session complete</strong> tick for 60 seconds. It is listed only while the Day extension is on.</td></tr>
+    <tr><td>Claude, Codex, Devin</td><td>That provider&rsquo;s creature, with the mood of its active session.</td></tr>
+    <tr><td>Nothing</td><td>The ear stays empty.</td></tr>
+  </tbody>
+</table></div>
+    <p>The defaults are <strong>Latest agent</strong> on the left and <strong>Usage ring</strong> on the right. The two ears cannot hold the same content, and <strong>Latest agent</strong> cannot sit beside a provider creature. If you pick a conflicting option, the picker offers <strong>Swap</strong> or <strong>Replace</strong>. With <strong>Replace</strong>, the other ear falls back to <strong>Usage ring</strong>.</p>
+    <p>An empty ear folds inward when the other ear has content. If both are empty, the band keeps its width. A small preview at the top of the <strong>Appearance</strong> screen updates live as you change the ears. When music plays or Focus runs, the preview says the notch is showing that instead and that the slots return when it ends.</p>
+
+    <h2 id="live-ears">Live Ears readouts</h2>
+    <p>With <strong>Live ears</strong> on, the notch widens for a few seconds to say what changed and for which agent. The project name sits on the left and a status word on the right.</p>
+    <div class="table-wrap"><table>
+  <thead><tr><th>Word</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>done</td><td>The agent finished its turn.</td></tr>
+    <tr><td>failed</td><td>The turn ended in failure.</td></tr>
+    <tr><td>quiet 5m</td><td>A working agent has said nothing for that long. Set the delay with <strong>Mark a working agent quiet after</strong>. No sound plays.</td></tr>
+    <tr><td>waiting 5m</td><td>An agent has waited that long for you. This is the wait reminder.</td></tr>
+    <tr><td>needs you</td><td>An agent needs you. While one really waits, the left ear shows its project name in amber and the right ear keeps the count and ring.</td></tr>
+  </tbody>
+</table></div>
+    <p>Hover the pointer over the closed notch to hold a readout in place until you leave. A click, or opening the panel, clears it. Click a readout&rsquo;s project name to open that session. <strong>Preview ears</strong> in <strong>Settings &rsaquo; Alerts</strong> plays a sample.</p>
+    <details class="more">
+      <summary>Details: timings and queueing</summary>
+      <ul>
+        <li>done, failed and quiet stay for 4 seconds. waiting and needs you stay for 8.</li>
+        <li>Readouts do not show while the panel is open, while the pointer rests on the notch, or while the notch is hidden for a fullscreen app.</li>
+        <li>A done or failed readout hidden for fullscreen is held for up to 10 minutes and shown when the fullscreen app ends, with no second sound.</li>
+        <li>When several agents need attention at once, one readout is on screen and at most one waits.</li>
+      </ul>
+    </details>
+
+
+    <h2 id="usage">Usage ring and line</h2>
+    <p>The ring and line need <strong>Claude live quota</strong> to be on in <strong>Settings &rsaquo; Connections</strong>. The <strong>Usage ring</strong> shows the tightest limit across your enabled Claude accounts, Codex, Devin and Antigravity. It turns red at 90% or more. At that point the ring grows and shows the percentage inside it. Beside the ring it can also show a percentage, or a time-to-exhaustion such as <strong>25m</strong> or <strong>1h</strong> when you are on pace to run out before the limit resets.</p>
+    <p>The <strong>Usage line</strong> is the same figure drawn as a 2 pt coloured line along the notch edge. Click the ring to open the usage view. <a href="fleet.html#usage-footer">Fleet and agents</a> says where the figures come from.</p>
+    <p>If a refresh fails after earlier success, the old figures stay visible dimmed until their window resets.</p>
+    <figure>
+  <img src="img/usage.png" alt="The usage view with a bar for each provider limit, its percentage used and the time until reset.">
+  <figcaption>The usage view, opened by clicking the ring. Notice the percentage and the reset time. Sample data.</figcaption>
+</figure>
+
+    <h2 id="islands">Music and Focus in the notch</h2>
+    <p>Music and Focus take over both ears as an island, in place of your ear slots.</p>
+    <ul>
+      <li><strong>Focus:</strong> the creature in the left ear and the remaining time as <code>M:SS</code> in the right ear, with a line along the band that drains as the run goes. A paused session shows a dimmed clock and a sleeping creature. Clicking the ears opens the full panel. It needs the <a href="extensions/day.html">Day</a> extension and <strong>Show Focus in the notch</strong>, which is on by default.</li>
+      <li><strong>Music:</strong> album art in the left ear (16 pt), five animated bars in the right ear, and a thin progress line along the band in the art&rsquo;s colour. It shows only while a track plays, and needs the <a href="extensions/music.html">Music</a> extension and <strong>Show Now Playing in the notch</strong>, which is on by default.</li>
+    </ul>
+    <p>A Focus island stays up while the timer is paused. A music island leaves as soon as playback pauses, and the slots return.</p>
+    <figure>
+  <img src="img/island.png" alt="The compact music player under the closed notch.">
+  <figcaption>The compact player that opens from the music island. Sample data.</figcaption>
+</figure>
+
+    <h2 id="hover-click">Hover and click</h2>
+    <ul>
+      <li><strong>Click</strong> the closed notch or any ear to open the panel. Click again to close it. With music showing, a click opens the compact player instead. With Focus showing, it opens the full panel.</li>
+      <li><strong>Expand on hover</strong> is off by default. When on, resting the pointer on the middle of the notch, the part over the hardware notch, opens the panel. The ears, ring and creature are buttons and do not trigger it.</li>
+      <li>Over a <a href="#compact-player">music island</a>, the whole band, ears included, opens the compact player. It needs <strong>Expand on hover</strong> on. Hover does nothing while the notch is hidden for fullscreen.</li>
+      <li>A hover-opened panel closes when the pointer leaves it. It stays open if the panel is pinned, you are typing in a field, a mouse button is held, or a system sheet is open.</li>
+    </ul>
+    <p>Use the <strong>Pin panel</strong> button in the panel header to keep the panel open when you click elsewhere or move the pointer away. You can also open Notchfly again from Spotlight or Finder, or turn on <strong>Show in the menu bar</strong>. Other ways in are in <a href="keyboard.html">Keyboard and mouse</a>.</p>
+    <details class="more">
+      <summary>Details: hover timings</summary>
+      <p>Hover opens the panel or the compact player after 300 ms of rest. A hover-opened panel closes 500 ms after the pointer leaves it.</p>
+    </details>
+
+    <h2 id="compact-player">The compact music player</h2>
+    <p>A small player that drops from the notch: art, the title, the artist (or the lyric line), a scrubber with times, previous, play or pause and next buttons, and two links to the full panel: <strong>Open Fleet</strong> and <strong>Open Music</strong> (the Music tab).</p>
+    <ul>
+      <li>It opens when you click the notch while music shows, or when you rest the pointer on the music band.</li>
+      <li>The player closes when the pointer leaves it, unless the panel is pinned. A click on the notch, a click outside, or <kbd>Esc</kbd> closes it.</li>
+      <li>It closes by itself when an agent starts needing you, so the needs-you ears show.</li>
+      <li>Shortcuts and automatic opens never open it. <kbd>Space</kbd> plays or pauses while it has the keyboard.</li>
+    </ul>
+    <p>See <a href="extensions/music.html">Music</a> for the full player, lyrics and sources.</p>
+    <details class="more">
+      <summary>Details: sizes and timing</summary>
+      <p>The player is 360 pt wide with 48 pt art. It closes 1 second after the pointer leaves it.</p>
+    </details>
+
+
+    <h2 id="fullscreen">Fullscreen apps</h2>
+    <p>With <strong>Hide in fullscreen apps</strong> on (off by default), the closed notch and its hover area are hidden while a fullscreen window is on the notch&rsquo;s screen. Two things bring it back: an agent that needs you, and Notchfly being the frontmost app. A window that is only zoomed, such as a maximised browser, does not count as fullscreen.</p>
+
+    <h2 id="screens">Screens without a notch</h2>
+    <p>On a display with no hardware notch, Notchfly draws its own. <strong>On screens without a notch</strong> chooses the shape:</p>
+    <ul>
+      <li><strong>Notch</strong> (default): a notch-shaped band attached to the top edge, as tall as the menu bar.</li>
+      <li><strong>Pill</strong>: a floating capsule a few points below the menu bar.</li>
+    </ul>
+    <p>Everything else on this page works the same on both.</p>
+    <details class="more">
+      <summary>Details: size of the drawn notch</summary>
+      <p>The drawn notch is about 224 pt wide.</p>
+    </details>
+
+
+    <h2 id="displays">Multiple displays</h2>
+    <p>The notch lives on one display at a time. Choose which in <strong>Settings &rsaquo; General</strong> under <strong>Screen</strong>:</p>
+    <ul>
+      <li><strong>Automatic</strong> (default): the built-in display, or the main display if there is none.</li>
+      <li><strong>Follow active display</strong>: the display under the pointer. It never moves while the panel is open or pinned.</li>
+      <li>A named display, tagged <strong>Built-in</strong> or <strong>Main</strong> where that applies.</li>
+    </ul>
+    <details class="more">
+      <summary>Details: follow delay</summary>
+      <p>Follow active display waits 1.5 seconds before it moves.</p>
+    </details>
+
+
+    <h2 id="settings">Settings</h2>
+    <div class="table-wrap"><table class="settings">
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Notch left (<strong>Settings &rsaquo; Appearance</strong>)</td><td>Latest agent</td><td>Content of the left ear.</td></tr>
+    <tr><td>Notch right (<strong>Settings &rsaquo; Appearance</strong>)</td><td>Usage ring</td><td>Content of the right ear.</td></tr>
+    <tr><td>Show ears when no agent is running</td><td>On</td><td>Keeps the ears visible while nothing runs. Off gives compact idle.</td></tr>
+    <tr><td>On screens without a notch</td><td>Notch</td><td>Notch band or Pill on displays with no hardware notch.</td></tr>
+    <tr><td>Hide in fullscreen apps</td><td>Off</td><td>Hides the closed notch over fullscreen windows.</td></tr>
+    <tr><td>Main usage bar</td><td>Session</td><td>Which window the usage bar uses. Choose Session or Weekly.</td></tr>
+    <tr><td>Live ears (<strong>Settings &rsaquo; Alerts</strong>)</td><td>On</td><td>Shows agent name and status beside the notch.</td></tr>
+    <tr><td>Mark a working agent quiet after</td><td>5 min</td><td>Off, 5, 10 or 15 minutes. Shows a word like <strong>quiet 5m</strong> in the ears and flock. No sound.</td></tr>
+    <tr><td>Expand on hover (<strong>Settings &rsaquo; General</strong>)</td><td>Off</td><td>Opens the panel when the pointer rests on the middle of the notch.</td></tr>
+    <tr><td>Screen (<strong>Settings &rsaquo; General</strong>)</td><td>Automatic</td><td>Which display carries the notch.</td></tr>
+    <tr><td>Show Now Playing in the notch (<strong>Settings &rsaquo; Extensions &rsaquo; Music</strong>)</td><td>On</td><td>Music island.</td></tr>
+    <tr><td>Show Focus in the notch (<strong>Settings &rsaquo; Extensions &rsaquo; Day</strong>)</td><td>On</td><td>Focus island.</td></tr>
+  </tbody>
+</table></div>
+    <p>All of these are stored on your Mac. None makes a network request. Every other setting is in the <a href="settings.html">Settings reference</a>.</p>
+
+    <nav class="pager" aria-label="Previous and next page"><a href="install.html" rel="prev"><span>Previous</span>Install and first run</a><a class="next" href="fleet.html" rel="next"><span>Next</span>Fleet and agents</a></nav>
+  </div>
+  </main>
+</div>
+<footer class="site-footer">Notchfly is open source (GPL-3.0). These docs describe the version in the repository.</footer>
+<script src="assets/docs.js"></script>
+</body>
+</html>
