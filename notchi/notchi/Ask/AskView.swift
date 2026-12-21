@@ -7,7 +7,7 @@ struct AskView: View {
     @FocusState private var isInstructionFocused: Bool
     @Environment(\.panelScale) private var panelScale
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A saved request flying from its bubble into the chip row.
     @State private var flight: ChipFlight?
@@ -48,7 +48,7 @@ struct AskView: View {
             if showRewrite {
                 store.isPageVisible = true
                 store.reloadUserChips()
-                SectionServices.rewriteChanged()
+                ClipboardHistory.shared.start()
             }
             focusInstruction()
         }

@@ -235,7 +235,7 @@ final class AskStore {
             lastRequest = nil
             phase = .idle
             // A usage hint, not an error: it stays in the quiet ink and clears when the line is edited.
-            let note = String(localized: "Commands: \(RewriteCommand.usage(canDispatch: (UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true) && DispatchBackend.current != nil))")
+            let note = String(localized: "Commands: \(RewriteCommand.usage(canDispatch: ExtensionID.dispatch.isOn() && DispatchBackend.current != nil))")
             commandNote = note
             AccessibilityNotification.Announcement(note).post()
             return
@@ -291,12 +291,18 @@ final class AskStore {
         requestFocus()
     }
 
+    private static var dayOffNote: String { String(localized: "Turn on Day in Extensions to use this.") }
+
     private func perform(_ command: RewriteCommand) {
         cancel()
         lastRequest = nil
         let note: String
         switch command {
         case .task(let title):
+            guard ExtensionID.day.isOn() else {
+                phase = .failed(Self.dayOffNote)
+                return
+            }
             guard PlannerStore.shared.remindersAccess == .granted else {
                 phase = .failed(String(localized: "Allow Reminders on the Day tab to add tasks."))
                 return
@@ -307,6 +313,10 @@ final class AskStore {
             }
             note = String(localized: "Added to Reminders: \(title)")
         case .focus(let minutes):
+            guard ExtensionID.day.isOn() else {
+                phase = .failed(Self.dayOffNote)
+                return
+            }
             FocusTimer.shared.start(.focus, duration: TimeInterval(minutes * 60))
             note = String(localized: "Focus started · \(Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow)))")
         case .open(let url):

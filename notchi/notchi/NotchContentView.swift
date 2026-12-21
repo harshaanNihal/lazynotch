@@ -46,6 +46,8 @@ struct NotchContentView: View {
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.ring.rawValue
+    @AppStorage(AppSettings.showDaySectionKey) private var dayOn = false
+    @AppStorage(AppSettings.showMusicSectionKey) private var musicOn = false
     @State private var nav = PanelNavigation()
     // Set only by EarModelFeed, which fires only when an ear value changed; seeded so launch fires no leak.
     @State private var ears = NotchContentView.initialEars()
@@ -296,8 +298,8 @@ struct NotchContentView: View {
         ClosedNotchMode.resolve(
             needsYou: ears.needsYouCount > 0 || earReadouts.current?.status == .needsYou,
             readoutShowing: earReadouts.current != nil,
-            focusPhase: FocusTimer.shared.phase,
-            nowPlaying: NowPlayingService.shared.current,
+            focusPhase: dayOn ? FocusTimer.shared.phase : .idle,
+            nowPlaying: musicOn ? NowPlayingService.shared.current : nil,
             settings: .current()
         )
     }
@@ -309,7 +311,7 @@ struct NotchContentView: View {
 
     /// Now Playing only runs while the closed notch could still show music: nothing above it in the priority order is showing.
     private var wantsNowPlaying: Bool {
-        isIsland || (!isExpanded && AppSettings.showNowPlayingInNotch(in: .standard) && [.music, .slots].contains(islandMode))
+        musicOn && (isIsland || (!isExpanded && AppSettings.showNowPlayingInNotch(in: .standard) && [.music, .slots].contains(islandMode)))
     }
 
     private var earOverlays: some View {

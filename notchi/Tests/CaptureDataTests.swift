@@ -8,12 +8,6 @@ final class CaptureDataTests: XCTestCase {
         XCTAssertEqual(ListeningPorts.captureSample.map(\.port), [3000, 5173, 8080])
     }
 
-    func testScreensStartInCaptureModeEvenWithItsSwitchOff() {
-        XCTAssertTrue(SectionServices.startsClips(switchOn: false, captureMode: true))
-        XCTAssertFalse(SectionServices.startsClips(switchOn: false, captureMode: false))
-        XCTAssertTrue(SectionServices.startsClips(switchOn: true, captureMode: false))
-    }
-
     func testCaptureModeIgnoresRealFocusAndLiveEarsUnlessAskedFor() {
         let real = AttentionContext(focusHoldsFinishes: true, liveEars: true)
         XCTAssertEqual(CaptureMode.neutral(real, captureMode: false, environment: [:]).focusHoldsFinishes, true)

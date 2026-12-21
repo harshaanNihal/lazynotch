@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Capture mode (DEBUG) starts from default preferences and skips the first-run detection, which would write them
         // and open onboarding over every shot; `NOTCHDECK_SETUP=1` still shows it.
         let shouldShowSetup = isRunningTests || CaptureMode.isOn ? false : SetupState.configureInitialState()
+        if CaptureMode.isOn { ExtensionMigration.applyCaptureOverride() }
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
         SetupState.shared.isSetupShowing = shouldShowSetup
@@ -54,9 +55,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             SessionStore.shared.startPersisting()
         }
         startProviderServices()
-        LocalServiceMonitor.shared.start()
         if !CaptureMode.isOn { HerdrService.shared.startPolling() }
         SectionServices.startEnabled()
+        Extensions.activateEnabled()
         if shouldShowSetup {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 NotchPanelManager.shared.expand(reason: .automatic)
@@ -170,8 +171,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     CodexUsageService.shared.applyCaptureSample()
                 }
                 await ClaudeAccountStore.shared.refreshInBackground()
-                await CostHistoryStore.shared.start()
-                await CostHistoryStore.sharedCodex.start()
                 await MainActor.run { HookHealthService.shared.start() }
                 return
             }
@@ -182,9 +181,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await DevinUsageService.shared.startPolling()
             // Sends nothing until the user connects a Devin API key.
             await MainActor.run { DevinCloudService.shared.startPolling() }
-            await CostHistoryStore.shared.start()
-            await CostHistoryStore.sharedCodex.start()
-            await CostHistoryStore.sharedDevin.start()
             await AntigravityUsageStore.shared.start()
             await MainActor.run {
                 HookHealthService.shared.start()

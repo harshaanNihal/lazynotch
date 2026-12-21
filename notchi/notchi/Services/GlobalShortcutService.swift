@@ -34,6 +34,11 @@ final class GlobalShortcutService {
             }
         }
 
+        /// What to register: the Rewrite shortcut belongs to the Rewrite extension, so it is not held while that is off.
+        @MainActor func registeredShortcut(in defaults: UserDefaults = .standard) -> GlobalShortcut? {
+            self == .ask && !ExtensionID.rewrite.isOn(in: defaults) ? nil : shortcut(in: defaults)
+        }
+
         var hotKeyID: EventHotKeyID {
             EventHotKeyID(signature: GlobalShortcutService.hotKeySignature, id: rawValue)
         }
@@ -200,14 +205,15 @@ final class GlobalShortcutService {
     private func reloadShortcutIfNeeded() {
         ModifierDoubleTapService.shared.refresh()
         guard eventHandlerRef != nil, !isShortcutSuspended else { return }
-        guard Hotkey.allCases.contains(where: { $0.shortcut != lastAttemptedShortcuts[$0] }) else { return }
+        guard Hotkey.allCases.contains(where: { $0.registeredShortcut() != lastAttemptedShortcuts[$0] }) else { return }
         reloadShortcut()
     }
 
     private func registerShortcuts() {
+        lastAttemptedShortcuts = [:]
         for hotkey in Hotkey.allCases {
             // Unset until the user records one, so there is nothing to register.
-            guard let shortcut = hotkey.shortcut else { continue }
+            guard let shortcut = hotkey.registeredShortcut() else { continue }
             var registeredHotKeyRef: EventHotKeyRef?
             let registerStatus = RegisterEventHotKey(
                 shortcut.keyCode,

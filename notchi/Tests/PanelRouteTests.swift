@@ -63,8 +63,8 @@ final class PanelRouteTests: XCTestCase {
     func testBackFromSettingsPopsThenReturnsToBase() {
         var n = onSession
         n.openSettings(keepingSession: true)
-        n.setSettingsPath([.sections, .appearance, .themes])
-        n.back(); XCTAssertEqual(n.route.settingsPath, [.sections, .appearance])
+        n.setSettingsPath([.extensions, .appearance, .themes])
+        n.back(); XCTAssertEqual(n.route.settingsPath, [.extensions, .appearance])
         n.back(); n.back()
         XCTAssertEqual(n.route.settingsPath, [])
         XCTAssertTrue(n.route.isSettings)

@@ -120,8 +120,9 @@ private struct NotchLayoutSettingsView: View {
     }
 
     private func picker(_ side: Side) -> some View {
-        SettingsPicker(rowCount: NotchSlotContent.allCases.count) {
-            ForEach(NotchSlotContent.allCases) { option in
+        let options = NotchSlotContent.allCases.filter { $0 != .agenda || ExtensionID.day.isOn() }
+        return SettingsPicker(rowCount: options.count) {
+            ForEach(options) { option in
                 optionRow(side, option: option)
             }
         }

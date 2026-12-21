@@ -100,7 +100,7 @@ final class NotchPanel: NSPanel {
         }
 
         // The island player has no text field, so space is play/pause while it has the keyboard.
-        if event.keyCode == UInt16(kVK_Space), NotchPanelManager.shared.isIsland,
+        if event.keyCode == UInt16(kVK_Space), ExtensionID.music.isOn(), NotchPanelManager.shared.isIsland,
            event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty {
             NowPlayingService.shared.send(.togglePlayPause)
             return
@@ -154,7 +154,7 @@ final class NotchPanel: NSPanel {
 
     // Cmd-modified keys reach the window as key equivalents, before (and often instead of) keyDown.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if isKeyWindow,
+        if isKeyWindow, ExtensionID.rewrite.isOn(),
            let index = Self.clipboardHistoryIndex(for: event),
            AskStore.shared.loadHistoryEntry(at: index) {
             return true
@@ -164,6 +164,7 @@ final class NotchPanel: NSPanel {
         if isKeyWindow, event.type == .keyDown,
            event.modifierFlags.intersection([.command, .control, .option, .shift]) == [.command, .shift],
            event.keyCode == UInt16(kVK_ANSI_C),
+           ExtensionID.rewrite.isOn(),
            AskStore.shared.isPageVisible, AskStore.shared.result != nil {
             AskStore.shared.copyResult()
             return true

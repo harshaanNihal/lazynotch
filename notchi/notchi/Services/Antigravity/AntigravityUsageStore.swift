@@ -150,7 +150,7 @@ final class AntigravityUsageStore {
     func start() {
         if CaptureMode.isOn { return }
         statusline.refreshRelayIfInstalled()
-        costStore.start()
+        if ExtensionID.spend.isOn() { costStore.start() }
         reload()
     }
 
@@ -163,7 +163,7 @@ final class AntigravityUsageStore {
     func startPolling() {
         if CaptureMode.isOn { return }
         reload()
-        Task { await costStore.refresh() }
+        if ExtensionID.spend.isOn() { Task { await costStore.refresh() } }
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: pollInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.reload() }

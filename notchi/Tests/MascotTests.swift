@@ -109,8 +109,21 @@ final class MascotTests: XCTestCase {
 
     // MARK: Settings
 
+    /// Mascots are an extension and start off, so these suites switch them on first.
+    private func mascotsOn(_ prefix: String) -> UserDefaults {
+        let defaults = UserDefaults(suiteName: "\(prefix)\(UUID())")!
+        defaults.set(true, forKey: AppSettings.mascotsEnabledKey)
+        return defaults
+    }
+
+    func testMascotsAreOffUntilTheExtensionIsTurnedOn() {
+        let defaults = UserDefaults(suiteName: "mascot-off-\(UUID())")!
+        XCTAssertFalse(MascotSettings.isEnabled(in: defaults))
+        XCTAssertEqual(MascotSettings(defaults: defaults).choice(for: .claude), .theme)
+    }
+
     func testDefaultsMapEachProviderToItsOwnMascot() {
-        let settings = MascotSettings(defaults: UserDefaults(suiteName: "mascot-defaults-\(UUID())")!)
+        let settings = MascotSettings(defaults: mascotsOn("mascot-defaults-"))
         XCTAssertTrue(settings.enabled)
         XCTAssertEqual(settings.choice(for: .claude), .mascot(.claude))
         XCTAssertEqual(settings.choice(for: .codex), .mascot(.codex))
@@ -120,7 +133,7 @@ final class MascotTests: XCTestCase {
     }
 
     func testTheNotchEarDrawsTheThemeCreatureUnlessUseInNotchIsOn() {
-        let defaults = UserDefaults(suiteName: "mascot-notch-\(UUID())")!
+        let defaults = mascotsOn("mascot-notch-")
         let settings = MascotSettings(defaults: defaults)
         XCTAssertFalse(settings.inNotch)
         XCTAssertEqual(settings.choice(for: .claude, inNotch: true), .theme)
@@ -145,7 +158,7 @@ final class MascotTests: XCTestCase {
     }
 
     func testStoredKeysAreUnchanged() {
-        let defaults = UserDefaults(suiteName: "mascot-keys-\(UUID())")!
+        let defaults = mascotsOn("mascot-keys-")
         defaults.set("owl", forKey: "mascot.claude")
         defaults.set("bot", forKey: "mascot.antigravity")
         let settings = MascotSettings(defaults: defaults)
@@ -154,7 +167,7 @@ final class MascotTests: XCTestCase {
     }
 
     func testChoicePersistsAndThemeCreatureTurnsTheMascotOff() {
-        let defaults = UserDefaults(suiteName: "mascot-choice-\(UUID())")!
+        let defaults = mascotsOn("mascot-choice-")
         let settings = MascotSettings(defaults: defaults)
         settings.setChoice(.mascot(.ferris), for: .codex)
         settings.setChoice(.theme, for: .devin)
@@ -179,7 +192,7 @@ final class MascotTests: XCTestCase {
     }
 
     func testAvatarChoiceResolvesToAStyleNotAMascot() {
-        let defaults = UserDefaults(suiteName: "mascot-avatar-\(UUID())")!
+        let defaults = mascotsOn("mascot-avatar-")
         let settings = MascotSettings(defaults: defaults)
         settings.setChoice(.avatar(.dot), for: .claude)
         settings.setChoice(.theme, for: .codex)

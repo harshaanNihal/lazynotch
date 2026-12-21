@@ -75,19 +75,19 @@ final class SetupState {
         bundleIdentifier: String? = Bundle.main.bundleIdentifier
     ) -> Bool {
         if defaults.object(forKey: AppSettings.setupCompletedKey) != nil {
+            ExtensionMigration.migrateExistingInstall(in: defaults)
             return !defaults.bool(forKey: AppSettings.setupCompletedKey)
         }
 
         let domain = bundleIdentifier.flatMap { defaults.persistentDomain(forName: $0) }
         let isNewInstall = domain == nil || domain?.isEmpty == true
         if isNewInstall {
-            defaults.set(true, forKey: AppSettings.showDaySectionKey)
-            defaults.set(false, forKey: AppSettings.showRewriteSectionKey)
-            defaults.set(false, forKey: AppSettings.showDispatchSectionKey)
+            ExtensionMigration.markNewInstall(in: defaults)
             defaults.set(false, forKey: AppSettings.setupCompletedKey)
             return true
         } else {
             defaults.set(true, forKey: AppSettings.setupCompletedKey)
+            ExtensionMigration.migrateExistingInstall(in: defaults)
             return false
         }
     }
@@ -96,6 +96,7 @@ final class SetupState {
     static func completeSetup(in defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: AppSettings.setupCompletedKey)
         SectionServices.startEnabled(defaults: defaults)
+        Extensions.activateEnabled(in: defaults)
     }
 
     nonisolated static func shouldInstallHooksAtLaunch(setupCompleted: Bool) -> Bool {

@@ -58,6 +58,7 @@ struct EarRowLayout {
 
 /// The closed notch's header row: the left slot, the gap for the camera, the right slot.
 struct CollapsedEarsRow: View {
+    @AppStorage(AppSettings.showDaySectionKey) private var dayOn = false
     typealias Side = EarModel.Side
 
     let ears: EarModel
@@ -152,6 +153,9 @@ struct CollapsedEarsRow: View {
         case .nothing, .line:
             Color.clear.frame(width: sideWidth)
         case .ring:
+            ringSlot(side: side)
+        case .agenda where !dayOn:
+            // The agenda ear is Day's: without Day the slot shows the ring, and Day's planner is never read.
             ringSlot(side: side)
         case .agenda:
             // Two points further out than the creature: the visible ear is centred there, so the label sits wholly in the black.

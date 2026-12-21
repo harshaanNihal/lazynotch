@@ -84,7 +84,7 @@ struct PlannerNotesView: View {
             notesErrorHint(status)
         } else if let failedHint {
             notesErrorHint(failedHint)
-        } else if (UserDefaults.standard.object(forKey: AppSettings.showDispatchSectionKey) as? Bool ?? true),
+        } else if ExtensionID.dispatch.isOn(),
                   DispatchBackend.current != nil {
             notesHint(hintText(canSend: true))
         } else if store.remindersAccess == .granted {

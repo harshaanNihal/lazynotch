@@ -13,6 +13,7 @@ struct PanelUsageFooter: View {
     @Binding var pendingConfirmation: AgentProvider?
     let onOpenDetail: () -> Void
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var mainUsageBarPeriodRaw = MainUsageBarPeriod.session.rawValue
+    @AppStorage(ExtensionID.spend.key) private var spendOn = false
 
     /// The Claude usage for the account being looked at, else the most recently active one.
     private var claudeUsageService: ClaudeUsageService {
@@ -21,7 +22,8 @@ struct PanelUsageFooter: View {
 
     /// Counted like the usage page does: accounts running notchi, else the default store.
     private var hasClaudeCostData: Bool {
-        claudeAccounts.isEmpty
+        guard spendOn else { return false }
+        return claudeAccounts.isEmpty
             ? !CostHistoryStore.shared.buckets.isEmpty
             : claudeAccounts.contains { $0.cost?.buckets.isEmpty == false }
     }
@@ -29,8 +31,8 @@ struct PanelUsageFooter: View {
     private var hasUsageDetailData: Bool {
         usageService.hasUsageData || claudeUsageService.hasUsageData
             || codexUsageService.hasUsageData || devinUsageService.hasUsageData
-            || hasClaudeCostData || !CostHistoryStore.sharedCodex.buckets.isEmpty
-            || !CostHistoryStore.sharedDevin.buckets.isEmpty
+            || hasClaudeCostData
+            || (spendOn && (!CostHistoryStore.sharedCodex.buckets.isEmpty || !CostHistoryStore.sharedDevin.buckets.isEmpty))
             || AntigravityUsageStore.shared.isShown
     }
 

@@ -10,7 +10,11 @@ struct ExpandedPanelView: View {
     @Binding var hoveredSessionId: String?
     @AppStorage(AppSettings.showHooklessAgentsKey) private var showHooklessAgents = true
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = true
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
+    @AppStorage(AppSettings.showDaySectionKey) private var dayOn = false
+    @AppStorage(AppSettings.showDispatchSectionKey) private var dispatchOn = false
+    @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsOn = false
+    @AppStorage(ExtensionID.spend.key) private var spendOn = false
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isAnimationPaused) private var isAnimationPaused
@@ -76,7 +80,7 @@ struct ExpandedPanelView: View {
                 name: account.name,
                 color: account.color.color,
                 usage: usageAccount == .default ? usageService : ClaudeUsageServices.shared.service(for: usageAccount),
-                cost: ClaudeCostStores.shared.store(for: account)
+                cost: spendOn ? ClaudeCostStores.shared.store(for: account) : nil
             )
         }
     }
@@ -257,7 +261,7 @@ struct ExpandedPanelView: View {
                             .padding(.top, fleetHeadline?.isNeedsYou == true ? 8 : 0)
                             .transition(.opacity)
 
-                            if !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
+                            if dayOn, !QuietFocus.shared.held.isEmpty || !QuietFocus.shared.summary.isEmpty {
                                 QuietFocusPill()
                                     .frame(maxWidth: .infinity)
                                     .padding(.bottom, 4)
@@ -282,7 +286,7 @@ struct ExpandedPanelView: View {
                                 .transition(.opacity)
                         }
 
-                        if auxPage == nil && !isShowingUsageDetail && !SignalStore.shared.signals.isEmpty {
+                        if auxPage == nil && !isShowingUsageDetail && agentToolsOn && !SignalStore.shared.signals.isEmpty {
                             SignalPills(signals: SignalStore.shared.signals)
                                 .panelContentInset()
                                 .padding(.bottom, 4)
@@ -390,7 +394,7 @@ struct ExpandedPanelView: View {
         .animation(layoutEase, value: nav.route.isSettings)
         .animation(layoutEase, value: SetupState.shared.isSetupShowing)
         .animation(layoutEase, value: nav.route.isUsage)
-        .animation(DispatchStore.shared.flightActive ? jarAnimation : Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: nav.route.auxPage)
+        .animation(dispatchOn && DispatchStore.shared.flightActive ? jarAnimation : Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: nav.route.auxPage)
         .environment(\.hatchNamespace, morphs ? hatchNamespace : nil)
         .animation(layoutEase, value: shouldShowSessionPicker)
         .animation(layoutEase, value: selectedHooklessTarget?.memberId)
@@ -503,7 +507,7 @@ struct ExpandedPanelView: View {
     }
 
     private func selectFlockSession(_ sessionId: String) {
-        QuietFocus.shared.clear(sessionId: sessionId)
+        if dayOn { QuietFocus.shared.clear(sessionId: sessionId) }
         if let session = sessionStore.selectSession(matchingStableId: sessionId) {
             Self.raiseTerminalUnlessAnswering(session) { TerminalJumpService.shared.jump(to: $0) }
         }
@@ -579,16 +583,17 @@ struct ExpandedPanelView: View {
                 claudeUsage: usageService,
                 codexUsage: codexUsageService,
                 devinUsage: devinUsageService,
-                costStore: CostHistoryStore.shared,
-                codexCostStore: CostHistoryStore.sharedCodex,
-                devinCostStore: CostHistoryStore.sharedDevin,
+                costStore: spendOn ? CostHistoryStore.shared : UsageDetailView.unusedCostStore,
+                codexCostStore: spendOn ? CostHistoryStore.sharedCodex : UsageDetailView.unusedCostStore,
+                devinCostStore: spendOn ? CostHistoryStore.sharedDevin : UsageDetailView.unusedCostStore,
                 antigravity: AntigravityUsageStore.shared,
                 defaultProvider: usageDetailDefaultProvider,
                 claudeAccounts: claudeAccountUsages,
                 // Opens on the account whose ring or usage bar led here.
                 initialClaudeAccountId: nav.route.usageRequest?.claudeAccountId
                     ?? ClaudeUsageServices.shared.account(forSession: usageContextSession)?.id,
-                initialTab: nav.route.usageRequest?.tab
+                initialTab: nav.route.usageRequest?.tab,
+                showsSpend: spendOn
             )
             .panelContentInset()
             // 4, not the aux pages' 8: the provider tabs' own 5pt padding puts their text level with the page tab row.

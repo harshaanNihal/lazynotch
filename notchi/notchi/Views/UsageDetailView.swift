@@ -39,6 +39,12 @@ struct UsageDetailView: View {
         case all
     }
 
+    /// Whether the page shows spend: the cost chart, the by-provider and by-account totals and agent hours.
+    /// Off, only quota remains, and the stores it is handed are never started.
+    let showsSpend: Bool
+    /// Stands in for the cost stores while spend is off, so the shared ones are never built.
+    static let unusedCostStore = CostHistoryStore(scanProvider: { _ in [:] })
+
     @State private var selectedTab: UsageTab
     @State private var selectedClaudeAccountId: String?
     @State private var isClaudeAccountsExpanded = false
@@ -59,8 +65,10 @@ struct UsageDetailView: View {
         claudeAccounts: [ClaudeAccountUsage] = [],
         initialClaudeAccountId: String? = nil,
         initialTab: UsageTab? = nil,
-        initialRange: CostRange = AppSettings.costRange
+        initialRange: CostRange = AppSettings.costRange,
+        showsSpend: Bool = true
     ) {
+        self.showsSpend = showsSpend
         self.claudeUsage = claudeUsage
         self.codexUsage = codexUsage
         self.devinUsage = devinUsage
@@ -126,7 +134,7 @@ struct UsageDetailView: View {
     }
 
     var isShowingAllClaudeAccounts: Bool {
-        showsClaudeAccountPicker && selectedClaudeAccountId == Self.allClaudeAccountsId
+        showsSpend && showsClaudeAccountPicker && selectedClaudeAccountId == Self.allClaudeAccountsId
     }
 
     /// The Claude spend that counts: every account's running notchi, else the default one's.
@@ -532,7 +540,7 @@ struct UsageDetailView: View {
             ForEach(status.quotas) { window in
                 UsagePeriodRowView(display: UsageMetrics.antigravityDisplay(window: window))
             }
-            if let caption = Self.antigravityCaption(planTier: status.planTier, firstDayKey: antigravity?.costStore.buckets.keys.min()) {
+            if let caption = Self.antigravityCaption(planTier: status.planTier, firstDayKey: showsSpend ? antigravity?.costStore.buckets.keys.min() : nil) {
                 Text(caption)
                     .panelFont(size: 10)
                     .foregroundColor(TerminalColors.secondaryText)
@@ -561,8 +569,10 @@ struct UsageDetailView: View {
                         statusLineView(statusLine)
                     }
 
-                    costDashboard
-                        .padding(.bottom, 2)
+                    if showsSpend {
+                        costDashboard
+                            .padding(.bottom, 2)
+                    }
 
                     switch resolvedTab {
                     case .provider(.claude) where isShowingAllClaudeAccounts:
@@ -575,6 +585,7 @@ struct UsageDetailView: View {
                         providerBreakdown
                     }
 
+                    if showsSpend {
                     AgentHoursView(
                         claudeProjectsRoots: agentHoursClaudeRoots,
                         calendar: costStore.calendar,
@@ -589,6 +600,7 @@ struct UsageDetailView: View {
                         report: CaptureMode.isOn ? CaptureUsageSample.agentHours(calendar: costStore.calendar) : nil
                     )
                     .padding(.top, 2)
+                    }
                 }
                 // Clears the bottom fade, so the last line (the cost disclaimer on a short page) is never dissolved.
                 .padding(.bottom, 16 * panelScale)
@@ -619,16 +631,18 @@ struct UsageDetailView: View {
                     .lineLimit(1)
             }
             HStack(spacing: 0) {
-                PanelTextAction(
-                    title: "All",
-                    role: isShowingAllClaudeAccounts ? .normal : .quiet,
-                    size: .tiny,
-                    hover: .well,
-                    accessibilityLabel: String(localized: "All accounts")
-                ) {
-                    selectedClaudeAccountId = Self.allClaudeAccountsId
+                if showsSpend {
+                    PanelTextAction(
+                        title: "All",
+                        role: isShowingAllClaudeAccounts ? .normal : .quiet,
+                        size: .tiny,
+                        hover: .well,
+                        accessibilityLabel: String(localized: "All accounts")
+                    ) {
+                        selectedClaudeAccountId = Self.allClaudeAccountsId
+                    }
+                    .accessibilityAddTraits(isShowingAllClaudeAccounts ? .isSelected : [])
                 }
-                .accessibilityAddTraits(isShowingAllClaudeAccounts ? .isSelected : [])
                 ForEach(claudeAccounts) { account in
                     let isSelected = !isShowingAllClaudeAccounts && account.id == selectedClaudeAccount?.id
                     Button(action: { selectedClaudeAccountId = account.id }) {

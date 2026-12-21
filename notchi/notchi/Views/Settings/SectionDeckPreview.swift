@@ -3,11 +3,11 @@ import SwiftUI
 /// A small, inert copy of the panel's tab row above the section switches, so turning a section on or off
 /// shows its pill dealt in or out of the deck.
 struct SectionDeckPreview: View {
-    @AppStorage(AppSettings.showDaySectionKey) private var showDay = true
-    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = true
+    @AppStorage(AppSettings.showDaySectionKey) private var showDay = false
+    @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
-    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = true
+    @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let scale: CGFloat = 0.7

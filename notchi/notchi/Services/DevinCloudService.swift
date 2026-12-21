@@ -64,7 +64,7 @@ final class DevinCloudService {
         sessionStore: SessionStore = .shared,
         handleEvent: @escaping @MainActor (AgentObservation) -> Void = { NotchiStateMachine.shared.handleEvent($0) },
         spendStore: DevinCloudSpendStore = .shared,
-        onSpendChanged: @escaping @MainActor () -> Void = { Task { await CostHistoryStore.sharedDevin.refresh() } },
+        onSpendChanged: @escaping @MainActor () -> Void = { if ExtensionID.spend.isOn() { Task { await CostHistoryStore.sharedDevin.refresh() } } },
         stampProgress: @escaping @MainActor (ProviderSessionKey) -> Void = { QuietWatch.shared.stamp($0.stableId) }
     ) {
         self.stampProgress = stampProgress

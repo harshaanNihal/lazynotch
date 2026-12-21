@@ -42,7 +42,9 @@ struct ClosedNotchPreview: View {
     /// Mirrors the real notch: a running Focus or playing music replaces the slots (no needs-you here, this is sample data).
     private var island: ClosedNotchMode {
         ClosedNotchMode.resolve(
-            needsYou: false, focusPhase: FocusTimer.shared.phase, nowPlaying: NowPlayingService.shared.current,
+            needsYou: false,
+            focusPhase: ExtensionID.day.isOn() ? FocusTimer.shared.phase : .idle,
+            nowPlaying: ExtensionID.music.isOn() ? NowPlayingService.shared.current : nil,
             settings: .init(showNowPlaying: showNowPlaying, showFocus: showFocus)
         )
     }

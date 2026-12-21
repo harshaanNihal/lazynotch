@@ -56,7 +56,7 @@ struct AppSettings {
     static let themeMixesKey = "themeMixes"
     static let chartPaletteKey = "chartPalette"
     static let chartPaletteCustomKey = "chartPaletteCustom"
-    private static let localServicesKey = "localServices"
+    static let localServicesKey = "localServices"
 
     private static let notificationSoundKey = "notificationSound"
     private static let notificationSoundSelectionKey = "notificationSoundSelection"
@@ -253,13 +253,11 @@ struct AppSettings {
             defaults.set(hasPriorDefaults(in: defaults, domainName: domainName), forKey: isCodexUsageEnabledKey)
         }
         migrateEdgeFlash(in: defaults)
+        // Extension keys are deliberately not registered: absent reads as off, and a registered value would pass for a
+        // stored one wherever `object(forKey:)` tells a choice from a default (the migration, the edge-flash migration).
         defaults.register(defaults: [
             showSpriteWhenIdleKey: true,
             showGitBranchAndPullRequestKey: true,
-            showDaySectionKey: true,
-            showMusicSectionKey: true,
-            showRewriteSectionKey: false,
-            showDispatchSectionKey: true,
             showHooklessAgentsKey: true,
             liveEarsKey: true,
             readHooklessAgentActivityKey: false,

@@ -566,6 +566,7 @@ nonisolated enum TmuxDispatchError: LocalizedError, Equatable {
 @Observable
 final class TmuxService {
     static let shared = TmuxService()
+    private static var isCreated = false
 
     private(set) var isAvailable = false
     private var pollTask: Task<Void, Never>?
@@ -574,9 +575,17 @@ final class TmuxService {
     nonisolated deinit {}
 
     private init() {
+        Self.isCreated = true
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             startPolling()
         }
+    }
+
+    /// Stops the poller only if one was ever created, so turning Dispatch off never builds the service.
+    static func stopIfCreated() {
+        guard isCreated else { return }
+        shared.pollTask?.cancel()
+        shared.pollTask = nil
     }
 
     func startPolling() {

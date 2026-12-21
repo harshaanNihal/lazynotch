@@ -18,13 +18,21 @@ final class MusicUITests: XCTestCase {
         super.tearDown()
     }
 
-    func testShowMusicSectionDefaultsToOn() {
+    func testMusicIsOffByDefault() {
         AppSettings.registerDefaults(in: defaults, domainName: suiteName)
 
-        XCTAssertTrue(defaults.bool(forKey: AppSettings.showMusicSectionKey))
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.showMusicSectionKey))
     }
 
-    func testShowMusicSectionRemainsOnAfterCleanInstallSetup() {
+    func testMusicStaysOffAfterCleanInstallSetup() {
+        _ = SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
+        AppSettings.registerDefaults(in: defaults, domainName: suiteName)
+
+        XCTAssertFalse(defaults.bool(forKey: AppSettings.showMusicSectionKey))
+    }
+
+    func testMusicStaysOnForAnExistingInstallThatNeverChoseIt() {
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
         _ = SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
         AppSettings.registerDefaults(in: defaults, domainName: suiteName)
 

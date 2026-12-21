@@ -1,0 +1,131 @@
+import Foundation
+
+/// One feature extension: what the Extensions screen lists, and how it starts and stops.
+struct FeatureExtension: Identifiable {
+    let id: ExtensionID
+    let name: String
+    let summary: String
+    let symbol: String
+    /// The panel tab this extension adds.
+    var page: AuxPage?
+    /// False when the extension can't work on this Mac (Dispatch with neither Herdr nor tmux installed).
+    var isAvailable: () -> Bool = { true }
+    /// Why it can't be turned on, shown under its row.
+    var requirement: String?
+    /// A settings screen that already exists for it; the row opens it while the extension is on.
+    var settings: SettingsScreen?
+    var activate: @MainActor () -> Void = {}
+    var deactivate: @MainActor () -> Void = {}
+}
+
+/// The catalog of feature extensions, in the order the Extensions screen lists them. An off extension's
+/// singletons are never touched, so everything that starts or stops one lives in its `activate`/`deactivate`.
+@MainActor
+enum Extensions {
+    static let all: [FeatureExtension] = [
+        FeatureExtension(
+            id: .day, name: String(localized: "Day"),
+            summary: String(localized: "Calendar, reminders, notes and a focus timer."),
+            symbol: "calendar", page: .planner
+        ),
+        FeatureExtension(
+            id: .music, name: String(localized: "Music"),
+            summary: String(localized: "Now playing in the panel and the closed notch."),
+            symbol: "music.note", page: .media
+        ),
+        FeatureExtension(
+            id: .screens, name: String(localized: "Screens"),
+            summary: String(localized: "Your latest screenshots, one tap away."),
+            symbol: "photo.on.rectangle.angled", page: .clips,
+            activate: { ClipStore.shared.start() },
+            deactivate: { ClipStore.shared.stop() }
+        ),
+        FeatureExtension(
+            id: .rewrite, name: String(localized: "Rewrite"),
+            summary: String(localized: "Rewrite what you copied, with a shortcut."),
+            symbol: "text.redaction", page: .ask,
+            activate: {
+                ClipboardHistory.shared.start()
+                GlobalShortcutService.shared.reloadShortcut()
+            },
+            deactivate: {
+                ClipboardHistory.shared.stop()
+                GlobalShortcutService.shared.reloadShortcut()
+            }
+        ),
+        FeatureExtension(
+            id: .dispatch, name: String(localized: "Dispatch"),
+            summary: String(localized: "Start an agent in Herdr or tmux from the panel."),
+            symbol: "paperplane", page: .ask,
+            isAvailable: { DispatchBackend.isInstalled },
+            requirement: String(localized: "Needs Herdr or tmux"),
+            activate: { TmuxService.shared.startPolling() },
+            deactivate: { TmuxService.stopIfCreated() }
+        ),
+        FeatureExtension(
+            id: .spend, name: String(localized: "Spend"),
+            summary: String(localized: "What your agents cost, by day and by model."),
+            symbol: "chart.bar",
+            activate: { startSpend() },
+            deactivate: { stopSpend() }
+        ),
+        FeatureExtension(
+            id: .mascots, name: String(localized: "Mascots"),
+            summary: String(localized: "Give each agent its own character."),
+            symbol: "face.smiling",
+            activate: { MascotSettings.shared.setEnabled(true) },
+            deactivate: { MascotSettings.shared.setEnabled(false) }
+        ),
+        FeatureExtension(
+            id: .edgeGlow, name: String(localized: "Edge glow"),
+            summary: String(localized: "A soft glow at the screen edge when an agent needs you."),
+            symbol: "sparkles.rectangle.stack"
+        ),
+        FeatureExtension(
+            id: .agentTools, name: String(localized: "Agent tools"),
+            summary: String(localized: "Let agents add reminders and show you a note."),
+            symbol: "wrench.and.screwdriver"
+        ),
+        FeatureExtension(
+            id: .localServices, name: String(localized: "Local services"),
+            summary: String(localized: "Lights for the dev servers you run."),
+            symbol: "network", settings: .localServices,
+            activate: { LocalServiceMonitor.shared.start() },
+            deactivate: { LocalServiceMonitor.shared.stop() }
+        ),
+    ]
+
+    static func feature(_ id: ExtensionID) -> FeatureExtension? { all.first { $0.id == id } }
+
+    /// The one switch: writes the key, then starts or stops what the extension owns. Switching to the
+    /// state it is already in does nothing.
+    static func set(_ id: ExtensionID, on: Bool, in defaults: UserDefaults = .standard, catalog: [FeatureExtension] = all) {
+        let was = id.isOn(in: defaults)
+        defaults.set(on, forKey: id.key)
+        guard was != on, let feature = catalog.first(where: { $0.id == id }) else { return }
+        if on { feature.activate() } else { feature.deactivate() }
+    }
+
+    /// Launch, and the end of first-run setup: start every extension that is on.
+    static func activateEnabled(in defaults: UserDefaults = .standard, catalog: [FeatureExtension] = all) {
+        for feature in catalog where feature.id.isOn(in: defaults) { feature.activate() }
+    }
+
+    private static func startSpend() {
+        CostHistoryStore.shared.start()
+        CostHistoryStore.sharedCodex.start()
+        // Capture mode reads no one's logs: only the sample history the first two hold.
+        guard !CaptureMode.isOn else { return }
+        CostHistoryStore.sharedDevin.start()
+        AntigravityUsageStore.shared.costStore.start()
+        ClaudeCostStores.shared.sync(with: ClaudeAccountStore.shared.accounts)
+    }
+
+    private static func stopSpend() {
+        CostHistoryStore.shared.stop()
+        CostHistoryStore.sharedCodex.stop()
+        CostHistoryStore.sharedDevin.stop()
+        AntigravityUsageStore.shared.costStore.stop()
+        ClaudeCostStores.shared.stopAll()
+    }
+}

@@ -38,6 +38,10 @@ final class ClaudeCostStores {
         return account.key == sharedStoreKey ? sharedStore : stores[account.key]
     }
 
+    func stopAll() {
+        for store in stores.values { store.stop() }
+    }
+
     func sync(with accounts: [ClaudeAccount]) {
         let wanted = Dictionary(accounts.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         for key in accountKeysWithNotchi where wanted[key] == nil {

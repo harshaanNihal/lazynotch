@@ -5,6 +5,7 @@ nonisolated enum NotchDeckIntentError: Error, CustomLocalizedStringResourceConve
     case remindersAccessRequired
     case emptyTaskTitle
     case taskNotSaved
+    case dayOff
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -14,7 +15,15 @@ nonisolated enum NotchDeckIntentError: Error, CustomLocalizedStringResourceConve
             "Enter a task title."
         case .taskNotSaved:
             "Couldn't save the task. Check Reminders and try again."
+        case .dayOff:
+            "Day is off. Turn on Day in Notchfly Extensions."
         }
+    }
+}
+
+extension NotchDeckIntentError {
+    static func requireDay(in defaults: UserDefaults = .standard) throws {
+        guard ExtensionID.day.isOn(in: defaults) else { throw NotchDeckIntentError.dayOff }
     }
 }
 
@@ -27,6 +36,7 @@ nonisolated struct AddTaskIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try NotchDeckIntentError.requireDay()
         guard PlannerStore.shared.remindersAccess == .granted else {
             throw NotchDeckIntentError.remindersAccessRequired
         }
@@ -50,6 +60,7 @@ nonisolated struct StartFocusIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try NotchDeckIntentError.requireDay()
         let stored = UserDefaults.standard.integer(forKey: FocusTimer.focusLengthMinutesKey)
         let resolvedMinutes = IntentText.resolvedFocusMinutes(requested: minutes, storedDefault: stored)
         FocusTimer.shared.start(.focus, duration: TimeInterval(resolvedMinutes * 60))
@@ -64,6 +75,7 @@ nonisolated struct EndFocusIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try NotchDeckIntentError.requireDay()
         FocusTimer.shared.reset()
         return .result(dialog: "Focus timer reset.")
     }
@@ -75,6 +87,7 @@ nonisolated struct TodaySummaryIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        try NotchDeckIntentError.requireDay()
         let store = PlannerStore.shared
         await store.reloadInBackground()
         let summary = IntentText.todaySummary(

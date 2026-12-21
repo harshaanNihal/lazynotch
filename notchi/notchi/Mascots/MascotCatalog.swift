@@ -139,7 +139,7 @@ final class MascotSettings {
     }
 
     nonisolated static func isEnabled(in defaults: UserDefaults) -> Bool {
-        defaults.object(forKey: AppSettings.mascotsEnabledKey) as? Bool ?? true
+        defaults.object(forKey: AppSettings.mascotsEnabledKey) as? Bool ?? false
     }
 
     func setEnabled(_ value: Bool) {
