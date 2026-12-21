@@ -41,7 +41,7 @@ struct ThemesSettingsView: View {
                 gallery(store)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { galleryHeight = $0 }
 
-                ThemeCustomizeSection(pending: $pending)
+                ThemeCustomizeSection(path: $path, pending: $pending)
 
                 ChartColoursSection()
             }

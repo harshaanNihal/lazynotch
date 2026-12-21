@@ -5097,6 +5097,40 @@
         }
       }
     },
+    "Agent mascots are on, so live sessions show mascots.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントのマスコットがオンなので、ライブセッションにはマスコットが表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 마스코트가 켜져 있어 라이브 세션에 마스코트가 표시됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linh vật tác tử đang bật, nên các phiên đang chạy hiện linh vật."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体吉祥物已开启，因此进行中的会话会显示吉祥物。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理吉祥物已開啟，因此進行中的工作階段會顯示吉祥物。"
+          }
+        }
+      }
+    },
     "Agent mascots are on, so live sessions show mascots. Change in Appearance > Mascots.": {
       "extractionState": "stale",
       "localizations": {
@@ -5133,6 +5167,7 @@
       }
     },
     "Agent mascots are on, so live sessions show mascots. Change in Settings > Extensions > Mascots.": {
+      "extractionState": "stale",
       "localizations": {
         "ja": {
           "stringUnit": {

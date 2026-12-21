@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ThemeCustomizeSection: View {
+    @Binding var path: [SettingsScreen]
     /// The overrides a hovered option would make; the gallery's selected card and the pinned strip draw them. Never committed.
     @Binding var pending: ThemeOverrides?
 
@@ -11,6 +12,7 @@ struct ThemeCustomizeSection: View {
         let avatarOptions = AvatarStyle.allCases.filter { pack.creature != nil || $0 != pack.avatar }
 
         let mascotsOn = MascotSettings.shared.showsMascots
+        let mascotsName = Extensions.feature(.mascots)?.name ?? String(localized: "Mascots")
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -37,8 +39,12 @@ struct ThemeCustomizeSection: View {
             CustomizeRow(
                 title: "Avatar", defaultName: pack.creature?.label ?? pack.avatar.label, options: avatarOptions,
                 field: \.avatar, pending: $pending, name: { $0.label },
-                hint: mascotsOn ? "Agent mascots are on, so live sessions show mascots. Change in Settings > Extensions > Mascots." : nil,
+                hint: mascotsOn ? "Agent mascots are on, so live sessions show mascots." : nil,
                 dimmed: mascotsOn,
+                dimmedAction: mascotsOn ? (
+                    title: String(localized: "\(mascotsName) settings"),
+                    action: { path.append(.extension(.mascots)) }
+                ) : nil,
                 leading: { style in
                     AnyView(GlowPet(mood: .working, size: 16, theme: live.withAvatar(style), label: "A"))
                 },
@@ -107,8 +113,10 @@ struct CustomizeRow<Option: Hashable>: View {
     var hint: LocalizedStringKey? = nil
     var noSelection = false
     var dimmed = false
+    var dimmedAction: (title: String, action: () -> Void)? = nil
     var leading: ((Option) -> AnyView)? = nil
     var defaultLeading: AnyView? = nil
+    @Environment(\.panelScale) private var panelScale
 
     var body: some View {
         let store = ThemeStore.shared
@@ -116,6 +124,24 @@ struct CustomizeRow<Option: Hashable>: View {
             Text(title)
                 .panelFont(size: 10, weight: .medium)
                 .foregroundColor(TerminalColors.dimmedText)
+            if dimmed, hint != nil || dimmedAction != nil {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let hint {
+                        Text(hint)
+                            .panelFont(size: 10)
+                            .foregroundColor(TerminalColors.dimmedText)
+                    }
+                    if let dimmedAction {
+                        PanelTextAction(
+                            title: LocalizedStringKey(dimmedAction.title), role: .quiet, size: .tiny,
+                            accessibilityLabel: dimmedAction.title,
+                            trailing: { Image(systemName: "chevron.right").panelIcon(size: 8, weight: .semibold) },
+                            action: dimmedAction.action
+                        )
+                        .frame(minHeight: 24 * panelScale, alignment: .leading)
+                    }
+                }
+            }
             SegmentedChoice(
                 options: options,
                 selection: Binding(get: { store.overrides[keyPath: field] }, set: { store.overrides[keyPath: field] = $0 }),
@@ -133,11 +159,6 @@ struct CustomizeRow<Option: Hashable>: View {
                 }
             )
             .opacity(dimmed ? 0.5 : 1)
-            if dimmed, let hint {
-                Text(hint)
-                    .panelFont(size: 10)
-                    .foregroundColor(TerminalColors.dimmedText)
-            }
         }
     }
 }
