@@ -72,7 +72,7 @@ The core is **Fleet** (each session's activity; you answer Claude Code permissio
 | Extension | What it adds |
 |---|---|
 | **Day** | A Day tab: today's Calendar events (read only), Reminders you can add and complete, a focus timer, and notes. |
-| **Music** | A Music tab and now playing in the closed notch, for any app that reports to macOS Now Playing. If that source is silent, Notchfly asks Music and Spotify directly. |
+| **Music** | A Music tab and now playing in the closed notch, for any app that reports to macOS Now Playing. If that source is silent, Notchfly asks Music and Spotify directly. Hovering over the music opens a compact player instead of the full panel. Turn on **Show lyrics** in its settings for synced lyrics from Music and Spotify. |
 | **Screens** | A Screens tab with recent screenshots. Click one to copy it. Drag one onto a creature to type its path into that agent's prompt, for an agent in a terminal Notchfly can type into or in a Herdr pane, and not while that agent needs you. |
 | **Rewrite** | Rewrites text you copied, with `claude -p` on the Haiku model. |
 | **Dispatch** | Starts Claude on a task in a new Herdr tab or tmux window. It shares a tab with Rewrite. Needs Herdr or tmux. |
@@ -171,6 +171,7 @@ The same setting lets Claude Code call Notchfly's tools: `notify`, `add_task`, `
 | Agent hook events | After **Connect** | The local socket only |
 | Calendar and Reminders | **Day** on, which is the default | Stays on this Mac. With **Agent tools** on, any program that runs as your user can read today's agenda and add reminders. |
 | The playing track | **Music** on, which is the default | Stays on this Mac. When Notchfly asks Spotify directly, it downloads the artwork from the image address Spotify reports. |
+| Song title, artist and album | **Show lyrics** on, which is off by default (Settings › Extensions › Music) | `lrclib.net`, once per song, only for Music and Spotify |
 | Running agent processes, names and folders | **Show agents without hooks** on, which is the default | Stays on this Mac |
 | Agent session files | **Agent activity** on, which is off by default | Stays on this Mac |
 | Clipboard text | **Rewrite** on | Read every second into memory on this Mac |

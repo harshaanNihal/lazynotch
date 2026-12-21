@@ -4,8 +4,8 @@ import Foundation
 nonisolated enum PanelPresentation: Equatable {
     case closed, island, full
 
-    /// What a direct click on the closed notch opens: the island player while music shows, the full panel otherwise
-    /// (Focus, needs-you and the slots keep today's behaviour). Hover, the shortcut and automatic opens never come here.
+    /// What a direct click, or resting the pointer with Expand on hover on, opens: the island player while music shows,
+    /// the full panel otherwise (Focus, needs-you and the slots keep today's behaviour). The shortcut and automatic opens never come here.
     static func forClick(mode: ClosedNotchMode) -> PanelPresentation {
         mode == .music ? .island : .full
     }

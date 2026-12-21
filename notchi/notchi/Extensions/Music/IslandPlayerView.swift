@@ -7,6 +7,7 @@ struct IslandPlayerView: View {
 
     @State private var dragFraction: Double?
     @Environment(\.isAnimationPaused) private var isAnimationPaused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var service: NowPlayingService { NowPlayingService.shared }
 
@@ -26,10 +27,7 @@ struct IslandPlayerView: View {
                         .panelFont(size: 13, weight: .semibold)
                         .foregroundColor(palette.bandInk)
                         .lineLimit(1).truncationMode(.tail)
-                    Text(verbatim: snapshot?.artist ?? "")
-                        .panelFont(size: 12)
-                        .foregroundColor(palette.bandInkSecondary)
-                        .lineLimit(1).truncationMode(.tail)
+                    lyricOrArtist(snapshot, palette: palette)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, IslandPlayerLayout.artReach + 2)
@@ -51,6 +49,32 @@ struct IslandPlayerView: View {
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(snapshot.map { IslandLayout.nowPlayingLabel(title: $0.title, artist: $0.artist) } ?? "")
+        .task(id: snapshot?.trackKey) { await LyricsService.shared.load(snapshot) }
+    }
+
+    /// The line being sung, in the artist's place, while synced lyrics are on and loaded; the artist in the gaps.
+    /// The player keeps its size: one line, cross-faded.
+    private func lyricOrArtist(_ snapshot: NowPlayingSnapshot?, palette: ThemePalette) -> some View {
+        let lines = LyricsService.shared.lines(for: snapshot)
+        let paused = lines.isEmpty || !(snapshot?.isPlaying ?? false) || isAnimationPaused
+        return TimelineView(.animation(minimumInterval: 0.25, paused: paused)) { context in
+            let lyric = snapshot.flatMap { Self.lyric(in: lines, at: $0.elapsed(at: context.date)) }
+            ZStack(alignment: .leading) {
+                Text(verbatim: lyric ?? snapshot?.artist ?? "")
+                    .panelFont(size: 12)
+                    .foregroundColor(lyric == nil ? palette.bandInkSecondary : palette.bandInk)
+                    .lineLimit(1).truncationMode(.tail)
+                    .id(lyric ?? "")
+                    .transition(.opacity)
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: lyric)
+        }
+    }
+
+    /// The words at `time`, or nil before the first line and in an instrumental gap.
+    nonisolated static func lyric(in lines: [LyricLine], at time: TimeInterval?) -> String? {
+        guard let time, let index = LRC.currentIndex(in: lines, at: time), !lines[index].text.isEmpty else { return nil }
+        return lines[index].text
     }
 
     @ViewBuilder

@@ -665,7 +665,12 @@ final class NotchPanelManager {
                 collapse()
             }
         case .island:
-            if islandRect.contains(location) { openReason = .user }
+            // A click on a player the pointer opened keeps it and makes it the user's; the notch again closes one they clicked open.
+            if islandRect.contains(location) {
+                let wasHover = openedByHover
+                openReason = .user
+                if wasHover { return }
+            }
             // The notch again, or anywhere outside the island, closes it.
             if !isPinned && (activeCollapsedRect.contains(location) || !islandRect.contains(location)) && !Self.systemPanelIsOpen() {
                 collapse()
@@ -733,8 +738,13 @@ final class NotchPanelManager {
     private func expandFromHoverIfStillEligible() {
         guard isExpandOnHoverEnabled, !isOpen, !isHiddenForFullscreen, isCollapsedHovered else { return }
         let location = mouseLocationProvider()
-        guard activeCollapsedRect.contains(location), isInHoverExpandZone(location) else { return }
-        expand(reason: .hover)
+        guard activeCollapsedRect.contains(location) || closedMode == .music, isInHoverExpandZone(location) else { return }
+        // Resting on the music shows the compact player, like a click does; everything else opens the full panel.
+        if PanelPresentation.forClick(mode: closedMode) == .island {
+            showIsland(reason: .hover)
+        } else {
+            expand(reason: .hover)
+        }
     }
 
     /// Only the middle of the notch opens on hover. The ears (usage ring, creature) are buttons:
@@ -744,7 +754,9 @@ final class NotchPanelManager {
     }
 
     private func isInHoverExpandZone(_ location: CGPoint) -> Bool {
-        Self.isInHoverExpandZone(location, notchMidX: collapsedBaseRect.midX, notchWidth: notchSize.width)
+        // The music ears hold the art and bars, not buttons, so the whole band opens the player.
+        if closedMode == .music { return visibleCollapsedRect.contains(location) }
+        return Self.isInHoverExpandZone(location, notchMidX: collapsedBaseRect.midX, notchWidth: notchSize.width)
     }
 
     private func updateHoverExpandZone(_ location: CGPoint) {

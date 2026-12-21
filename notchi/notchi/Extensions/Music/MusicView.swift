@@ -33,6 +33,7 @@ struct MusicView: View {
             guard let snapshot else { backdrop = nil; return }
             backdrop = await ArtworkCache.shared.backdrop(for: snapshot, tone: tone)
         }
+        .task(id: snapshot?.trackKey) { await LyricsService.shared.load(snapshot) }
         .onAppear { service.retain() }
         .onDisappear { service.release() }
         .onChange(of: service.current?.trackKey) { _, _ in
@@ -54,6 +55,9 @@ struct MusicView: View {
             transportControls(isPlaying: snapshot.isPlaying)
                 .padding(.top, 8 * panelScale)
 
+            lyricsBlock(snapshot)
+                .padding(.top, 14 * panelScale)
+
             Spacer(minLength: 12 * panelScale)
 
             sourcesLine(snapshot)
@@ -61,6 +65,41 @@ struct MusicView: View {
         .padding(.top, 8 * panelScale)
         .padding(.bottom, 4 * panelScale)
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// With "Show lyrics" on and synced lines found: the line being sung, and the next one dimmed. A note stands in
+    /// for an instrumental gap. A fixed height, so a long line never moves the sources line.
+    @ViewBuilder
+    private func lyricsBlock(_ snapshot: NowPlayingSnapshot) -> some View {
+        let lines = LyricsService.shared.lines(for: snapshot)
+        if !lines.isEmpty {
+            TimelineView(.animation(minimumInterval: 0.25, paused: !snapshot.isPlaying || isAnimationPaused)) { context in
+                let index = snapshot.elapsed(at: context.date).flatMap { LRC.currentIndex(in: lines, at: $0) }
+                let current = index.map { lines[$0].text } ?? ""
+                let next = lines[(index.map { $0 + 1 } ?? 0)...].first { !$0.text.isEmpty }?.text ?? ""
+                ZStack(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: 4 * panelScale) {
+                        Text(verbatim: current.isEmpty ? "♪" : current)
+                            .panelFont(size: 15, weight: .medium)
+                            .foregroundColor(current.isEmpty ? TerminalColors.dimmedText : NightPalette.ink)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: next)
+                            .panelFont(size: 12)
+                            .foregroundColor(TerminalColors.dimmedText)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .id(index ?? -1)
+                    .transition(.opacity)
+                }
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: index)
+                .frame(maxWidth: .infinity, minHeight: 62 * panelScale, maxHeight: 62 * panelScale, alignment: .topLeading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Lyrics"))
+                .accessibilityValue(current)
+            }
+        }
     }
 
     /// A blurred, toned copy of the cover behind the top of the page, made once per track. Paused, it dims.

@@ -12,6 +12,15 @@ final class SampleNowPlayingBackend: NowPlayingBackend {
         timestamp: Date(), playbackRate: 1, isPlaying: true,
         bundleIdentifier: "com.apple.Music", appName: "Music")
 
+    /// Canned synced lyrics for "Night Drive", so stills can show the lyric lines without a lookup.
+    static let lyrics = """
+    [01:00.00]Streetlights count the miles for me
+    [01:06.00]Radio low, the road is free
+    [01:12.00]
+    [01:16.00]Night drive, nowhere to be
+    [01:22.00]Night drive, just you and me
+    """
+
     var isAvailable: Bool { true }
 
     func start(onUpdate: @escaping @MainActor (NowPlayingSnapshot?) -> Void) {

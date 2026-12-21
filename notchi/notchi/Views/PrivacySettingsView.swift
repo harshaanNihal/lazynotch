@@ -346,6 +346,7 @@ struct PrivacySettingsView: View {
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
+                receiptLine("• lrclib.net/api/get", "song title, artist and album, only when Show lyrics is on", host: "lrclib.net", now: context.date)
                 if localServiceCount > 0 {
                     Text("• \(localServicesCountLabel) configured in Local Services")
                 }
