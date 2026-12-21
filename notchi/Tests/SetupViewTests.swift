@@ -46,4 +46,10 @@ final class SetupViewTests: XCTestCase {
         XCTAssertTrue(SetupView.initialSelection(isRerun: false, firstRun: true, current: false))
         XCTAssertFalse(SetupView.initialSelection(isRerun: false, firstRun: false, current: true))
     }
+
+    func testNoShortcutHintShowsOnlyWhileNoShortcutIsSet() {
+        XCTAssertTrue(SetupView.showsNoShortcutHint(in: defaults))
+        defaults.set(GlobalShortcut(keyCode: 49, modifiers: 0x100).rawValue, forKey: AppSettings.nextBlockedShortcutKey)
+        XCTAssertFalse(SetupView.showsNoShortcutHint(in: defaults))
+    }
 }

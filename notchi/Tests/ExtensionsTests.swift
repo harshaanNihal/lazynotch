@@ -155,6 +155,14 @@ final class ExtensionsTests: XCTestCase {
         XCTAssertNil(defaults.data(forKey: "plannerFocusActiveRun"))
     }
 
+    func testTurningDayOffEndsAPausedFocusSessionToo() {
+        let timer = FocusTimer(defaults: defaults, workspaceNotificationCenter: NotificationCenter())
+        timer.start(.focus)
+        timer.pause()
+        timer.stopSilently()
+        XCTAssertEqual(timer.phase, .idle)
+    }
+
     func testTurningDayOffBuildsNothing() {
         let timer = FocusTimer.isCreated, planner = PlannerStore.isCreated
         Extensions.feature(.day)?.deactivate()
@@ -169,6 +177,20 @@ final class ExtensionsTests: XCTestCase {
         // Herdr may be installed here; either way the tmux service must not be built for an off Dispatch.
         if !HerdrService.isAvailable { XCTAssertNil(backend) }
         XCTAssertEqual(TmuxService.isCreated, before)
+    }
+
+    func testTmuxIsUsedOnlyWhenHerdrIsMissingOrTmuxWasChosen() {
+        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: nil))
+        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: "herdr"))
+        XCTAssertTrue(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: true, choice: "tmux"))
+        XCTAssertFalse(DispatchBackend.usesTmux(herdrInstalled: true, tmuxInstalled: false, choice: "tmux"), "a stale choice falls back to Herdr")
+        XCTAssertTrue(DispatchBackend.usesTmux(herdrInstalled: false, tmuxInstalled: true, choice: nil))
+    }
+
+    func testAgentToolsSettingsStayReachableWhenOff() {
+        let agentTools = Extensions.feature(.agentTools)
+        XCTAssertEqual(agentTools?.settings, .extension(.agentTools))
+        XCTAssertEqual(agentTools?.settingsWhenOff, true, "the remove command must stay findable when it is off")
     }
 
     func testNoTestWritesTheRealExtensionPreferences() throws {

@@ -51,6 +51,13 @@ final class PulseAlertsTests: XCTestCase {
     }
 
     func testAppleScriptFocusMapping() {
+        // A multiplexer's active pane says nothing while an editor or another app is in front.
+        let tmux = TerminalTarget.tmux(socket: "/s", pane: "%1")
+        XCTAssertFalse(FocusedPane.canTrustPane(tmux, frontBundleId: "com.microsoft.VSCode"))
+        XCTAssertFalse(FocusedPane.canTrustPane(tmux, frontBundleId: nil))
+        XCTAssertTrue(FocusedPane.canTrustPane(tmux, frontBundleId: "com.mitchellh.ghostty"))
+        XCTAssertFalse(FocusedPane.canTrustPane(.wezterm(socket: nil, pane: "7"), frontBundleId: "com.mitchellh.ghostty"))
+        XCTAssertTrue(TerminalFocusDetector.editorBundleIds.isSubset(of: TerminalFocusDetector.terminalBundleIds))
         XCTAssertEqual(FocusedPane.appleScriptState(true), .focused)
         XCTAssertEqual(FocusedPane.appleScriptState(false), .notFocused)
         XCTAssertEqual(FocusedPane.appleScriptState(nil), .unknown)

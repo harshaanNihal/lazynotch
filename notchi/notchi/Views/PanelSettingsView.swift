@@ -121,7 +121,7 @@ struct PanelSettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
                 .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
-                .settingsScrollFade(panelScale: panelScale)
+                .panelScrollFade(scale: panelScale, bottomClearance: 12 * panelScale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .id(screen)
             }
@@ -209,7 +209,7 @@ struct PanelSettingsView: View {
                 }
             }
             .contentMargins(.bottom, 12 * panelScale, for: .scrollContent)
-            .settingsScrollFade(panelScale: panelScale)
+            .panelScrollFade(scale: panelScale, bottomClearance: 12 * panelScale)
 
             Spacer()
 
@@ -784,19 +784,4 @@ private struct HeartbeatDot: View {
     PanelSettingsView()
         .frame(width: 402, height: 400)
         .background(Color.black)
-}
-
-private extension View {
-    /// A short fade at both edges so rows scrolled under the headline or the footer dissolve instead of being sliced flat.
-    func settingsScrollFade(panelScale: CGFloat) -> some View {
-        mask(
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 10 * panelScale)
-                Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 12 * panelScale)
-            }
-        )
-    }
 }

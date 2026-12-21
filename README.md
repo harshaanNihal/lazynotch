@@ -148,7 +148,7 @@ flowchart TD
 
 ## Send a signal from your own script
 
-Notchfly accepts signals only while **Agent tools** is on, under Settings, then **What Notchfly touches**. The setting is off after a new install. While it is on, any program that runs as your user can send signals and call the tools below.
+Notchfly accepts signals only while **Agent tools** is on, under Settings, then **Extensions**. The setting is off after a new install. While it is on, any program that runs as your user can send signals and call the tools below.
 
 ```sh
 printf '{"signal":{"title":"Build finished","url":"http://localhost:3000"}}' \
@@ -160,9 +160,9 @@ printf '{"signal":{"title":"Build finished","url":"http://localhost:3000"}}' \
 - `url` must be http or https. It opens when you click the signal.
 - `level` is `info` (the default) or `alert`. An alert takes the fault colour, which is red. Amber stays reserved for an agent that needs you.
 
-Notchfly keeps at most 4 signals, drops one that is older than 30 minutes when the next arrives, and plays the alert sound for each unless sounds are muted or the sound is set to None. The socket's folder is mode `0700` and the socket is mode `0600`.
+Notchfly keeps at most 4 signals, drops one that is older than 30 minutes when the next arrives, and plays the alert sound for each unless sounds are muted, the sound is set to None, a terminal is in front with **Quiet while a terminal is in front** on, or a Focus session holds sounds. It accepts 10 signals a minute, from the socket and the `notify` tool together. Past that, a socket signal is dropped silently and `notify` reports an error. The socket's folder is mode `0700` and the socket is mode `0600`.
 
-The same setting lets Claude Code call Notchfly's tools: `notify`, `add_task`, `today`, `focus_status` and `fleet_status`. Settings, then **Providers**, then your Claude account, shows the `claude mcp add` command under **Claude Code tools**.
+The same setting lets Claude Code call Notchfly's tools: `notify`, `add_task`, `today`, `focus_status` and `fleet_status`. Settings, then **Extensions**, then **Agent tools settings**, shows the `claude mcp add` and remove commands, and stays open while Agent tools is off.
 
 ## What Notchfly reads and sends
 

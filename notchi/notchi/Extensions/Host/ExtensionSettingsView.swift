@@ -14,7 +14,8 @@ struct ExtensionSettingsView: View {
         case .edgeGlow: EdgeGlowSettingsView()
         case .agentTools: AgentToolsSettingsView()
         case .localServices: LocalServicesSettingsView()
-        case .screens, .dispatch, .spend: EmptyView() // no settings
+        case .dispatch: DispatchSettingsView()
+        case .screens, .spend: EmptyView() // no settings
         }
     }
 }

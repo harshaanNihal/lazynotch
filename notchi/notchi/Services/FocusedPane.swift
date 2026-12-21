@@ -52,10 +52,21 @@ nonisolated enum FocusedPane {
         terminalInFront ? pane() : .notFocused
     }
 
+    /// Herdr, tmux and WezTerm report their own active pane, not whether its window is in front. Their answer counts only
+    /// when the app in front can be that window; behind an editor it is unknown, so the alert fires.
+    static func canTrustPane(_ target: TerminalTarget, frontBundleId: String?) -> Bool {
+        switch target {
+        case .herdr, .tmux: frontBundleId.map { !TerminalFocusDetector.editorBundleIds.contains($0) } ?? false
+        case .wezterm: frontBundleId == "com.github.wez.wezterm"
+        default: true
+        }
+    }
+
     /// What `check` needs, captured on the main thread so the check itself can run anywhere.
     struct Probe: Sendable {
         let target: TerminalTarget
         let terminalInFront: Bool
+        let frontBundleId: String?
         let herdrFlag: Bool?
     }
 
@@ -67,7 +78,8 @@ nonisolated enum FocusedPane {
         let target = TerminalBackends.target(herdrPaneId: session.herdrPaneId, terminal: session.terminal)
         var flag: Bool?
         if case .herdr(let id) = target { flag = HerdrService.shared.unhookedAgents.first { $0.paneId == id }?.focused }
-        let probe = Probe(target: target, terminalInFront: TerminalFocusDetector.isTerminalFocused(), herdrFlag: flag)
+        let probe = Probe(target: target, terminalInFront: TerminalFocusDetector.isTerminalFocused(),
+                          frontBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier, herdrFlag: flag)
         return await bounded(timeout: timeout(for: target)) { check(probe) } == .focused
     }
 
@@ -101,7 +113,8 @@ nonisolated enum FocusedPane {
     /// Blocking: call off the main thread.
     static func check(_ probe: Probe) -> State {
         decide(terminalInFront: probe.terminalInFront) {
-            switch probe.target {
+            guard canTrustPane(probe.target, frontBundleId: probe.frontBundleId) else { return .unknown }
+            return switch probe.target {
             case .herdr:
                 // Reuses the 5 s poll; a flag up to 5 s old can only be wrong right after a pane switch.
                 herdr(focusedFlag: probe.herdrFlag)

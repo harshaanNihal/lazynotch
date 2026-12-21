@@ -550,7 +550,7 @@ struct QuestionPromptView: View {
         QuestionActionRow(
             number: isPermissionRequest ? nil : index + 1,
             // Display only: answers follow the option's decision, not its label.
-            title: armedIndex == index ? String(localized: "Click again to allow") : option.label,
+            title: armedIndex == index ? String(localized: "Press again to allow") : option.label,
             description: description(at: index, option),
             hint: actionHint(for: current.decision(at: index)),
             role: current.decision(at: index) == .allowOnce ? .needsYou : .normal,
@@ -559,7 +559,7 @@ struct QuestionPromptView: View {
         )
     }
 
-    /// Danger never promises ⌘↩, which doesn't allow it: hold, or two clicks when motion is off.
+    /// Danger never promises ⌘↩, which needs a second press there: hold, or two clicks when motion is off.
     static func allowHint(risk: PermissionRisk?, confirmsTwice: Bool) -> String {
         guard risk == .danger else { return "⌘↩" }
         return confirmsTwice ? String(localized: "Needs a second click to allow") : String(localized: "Hold to allow")
@@ -658,7 +658,7 @@ struct QuestionPromptView: View {
             return
         }
         armedIndex = index
-        AccessibilityNotification.Announcement(String(localized: "Click again to allow")).post()
+        AccessibilityNotification.Announcement(String(localized: "Press again to allow")).post()
         armTask?.cancel()
         armTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(3))

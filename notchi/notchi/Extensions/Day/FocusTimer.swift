@@ -43,9 +43,9 @@ final class FocusTimer {
         shared.stopSilently()
     }
 
-    /// Ends a running session with no sound and no history entry, as if it was never started.
+    /// Ends a running or paused session with no sound and no history entry, as if it was never started.
     func stopSilently() {
-        guard case .running = phase else { return }
+        guard phase != .idle else { return }
         completionTask?.cancel()
         activeRunStartedAt = nil
         pausedSegmentStart = nil

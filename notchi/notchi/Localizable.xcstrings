@@ -4003,6 +4003,40 @@
         }
       }
     },
+    "A Focus session is running. Turning Day off ends it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集中セッションが実行中です。「日」をオフにすると終了します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "집중 세션이 진행 중입니다. 일을 끄면 종료됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một phiên tập trung đang chạy. Tắt Ngày sẽ kết thúc phiên."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注时段正在进行。关闭“天”会将其结束。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "專注時段正在進行。關閉「天」會將其結束。"
+          }
+        }
+      }
+    },
     "A light tap on the trackpad when you toggle, select or press things in the panel.": {
       "localizations": {
         "ja": {
@@ -5301,6 +5335,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "代理工具"
+          }
+        }
+      }
+    },
+    "Agent tools is off. If you added it to Claude Code, this command removes it. Notchfly never edits that config.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントツールはオフです。Claude Code に追加済みの場合は、このコマンドで削除できます。Notchfly がその設定を編集することはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 도구가 꺼져 있습니다. Claude Code에 추가했다면 이 명령으로 제거할 수 있습니다. Notchfly는 해당 설정을 수정하지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công cụ cho tác tử đang tắt. Nếu bạn đã thêm vào Claude Code, lệnh này sẽ gỡ nó. Notchfly không bao giờ sửa cấu hình đó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体工具已关闭。如果你已将其添加到 Claude Code，可用此命令移除。Notchfly 不会修改该配置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理工具已關閉。若你已將其加入 Claude Code，可用此指令移除。Notchfly 不會修改該設定。"
           }
         }
       }
@@ -9752,40 +9820,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "更清晰"
-          }
-        }
-      }
-    },
-    "Click again to allow": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "もう一度クリックして許可"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "한 번 더 클릭하여 허용"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhấp lần nữa để cho phép"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再次点按以允许"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再按一次以允許"
           }
         }
       }
@@ -14634,6 +14668,40 @@
         }
       }
     },
+    "Dispatch uses the one tool that is installed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispatch はインストールされている方のツールを使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispatch는 설치된 도구 하나를 사용합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispatch dùng công cụ duy nhất đã được cài đặt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispatch 使用已安装的那一个工具。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispatch 使用已安裝的那一個工具。"
+          }
+        }
+      }
+    },
     "Dispatch · start agents": {
       "localizations": {
         "ja": {
@@ -17575,6 +17643,40 @@
         }
       }
     },
+    "Go back a level in Settings or usage, otherwise close the panel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定または使用状況で1つ前に戻る。それ以外はパネルを閉じる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정이나 사용량에서 한 단계 뒤로 가고, 그 외에는 패널 닫기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quay lại một cấp trong Cài đặt hoặc mức dùng, nếu không thì đóng bảng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在设置或用量中返回上一级，否则关闭面板"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在設定或用量中返回上一層，否則關閉面板"
+          }
+        }
+      }
+    },
     "Go back one screen": {
       "localizations": {
         "ja": {
@@ -18496,36 +18598,36 @@
         }
       }
     },
-    "If you connected Notchfly tools to Claude Code, also run the remove command shown in Providers → your Claude account.": {
+    "If you connected Notchfly tools to Claude Code, also run its remove command, shown in Settings → Extensions → Agent tools.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notchfly ツールを Claude Code に接続している場合は、プロバイダ → お使いの Claude アカウントに表示されている削除コマンドも実行してください。"
+            "value": "Notchfly ツールを Claude Code に接続している場合は、設定 → 拡張機能 → エージェントツールに表示されている削除コマンドも実行してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notchfly 도구를 Claude Code에 연결했다면 공급자 → 사용 중인 Claude 계정에 표시된 제거 명령도 실행하세요."
+            "value": "Notchfly 도구를 Claude Code에 연결했다면 설정 → 확장 기능 → 에이전트 도구에 표시된 제거 명령도 실행하세요."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu bạn đã kết nối công cụ Notchfly với Claude Code, hãy chạy thêm lệnh gỡ bỏ hiển thị trong Nhà cung cấp → tài khoản Claude của bạn."
+            "value": "Nếu bạn đã kết nối công cụ Notchfly với Claude Code, hãy chạy thêm lệnh gỡ bỏ hiển thị trong Cài đặt → Tiện ích mở rộng → Công cụ cho tác tử."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果你已将 Notchfly 工具连接到 Claude Code，请同时运行“提供方 → 你的 Claude 账户”中显示的移除命令。"
+            "value": "如果你已将 Notchfly 工具连接到 Claude Code，请同时运行“设置 → 扩展 → 智能体工具”中显示的移除命令。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果你已將 Notchfly 工具連接到 Claude Code，請同時執行「提供者 → 你的 Claude 帳戶」中顯示的移除指令。"
+            "value": "如果你已將 Notchfly 工具連接到 Claude Code，請同時執行「設定 → 延伸功能 → 代理工具」中顯示的移除指令。"
           }
         }
       }
@@ -22149,6 +22251,40 @@
         }
       }
     },
+    "Moved %lld to tomorrow. Repeating ones stay.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を明日へ移動しました。繰り返しの項目はそのままです"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개를 내일로 이동했습니다. 반복 항목은 그대로입니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chuyển %lld sang ngày mai. Mục lặp lại được giữ nguyên"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将 %lld 项移至明天。重复项保持不变"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已將 %lld 項移至明天。重複項維持不變"
+          }
+        }
+      }
+    },
     "Music": {
       "localizations": {
         "ja": {
@@ -23975,6 +24111,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "無掛鉤：僅顯示在線"
+          }
+        }
+      }
+    },
+    "No keyboard shortcut is set. You can set one in Settings › General.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボードショートカットは未設定です。設定 › 一般で設定できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키보드 단축키가 설정되어 있지 않습니다. 설정 › 일반에서 설정할 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đặt phím tắt nào. Bạn có thể đặt trong Cài đặt › Chung."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未设置键盘快捷键。可在设置 › 通用中设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未設定鍵盤快速鍵。可在設定 › 一般中設定。"
           }
         }
       }
@@ -26602,6 +26772,40 @@
         }
       }
     },
+    "Open Fleet from the compact player": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンパクトプレーヤーから Fleet を開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컴팩트 플레이어에서 Fleet 열기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Fleet từ trình phát thu gọn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从精简播放器打开 Fleet"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從精簡播放器打開 Fleet"
+          }
+        }
+      }
+    },
     "Open Music": {
       "localizations": {
         "ja": {
@@ -28698,6 +28902,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "按 Command+Return 將目前這行轉為任務，或按 Shift+Command+Return 傳送給代理。"
+          }
+        }
+      }
+    },
+    "Press again to allow": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度押して許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번 더 눌러 허용"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn lần nữa để cho phép"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再按一次以允许"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再按一次以允許"
           }
         }
       }
@@ -36375,6 +36613,40 @@
         }
       }
     },
+    "Start agents in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントの起動先"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 시작 위치"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi chạy tác tử trong"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此启动智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此啟動代理"
+          }
+        }
+      }
+    },
     "Start an agent from Dispatch once to choose a folder.": {
       "localizations": {
         "ja": {
@@ -40611,6 +40883,40 @@
         }
       }
     },
+    "Uses Herdr while tmux has no session running.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux のセッションがない間は Herdr を使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중인 tmux 세션이 없으면 Herdr를 사용합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng Herdr khi tmux không có phiên nào đang chạy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux 没有运行中的会话时使用 Herdr。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux 沒有執行中的工作階段時使用 Herdr。"
+          }
+        }
+      }
+    },
     "Violet": {
       "localizations": {
         "ja": {
@@ -43427,36 +43733,36 @@
         }
       }
     },
-    "model pricing catalog": {
+    "model pricing catalog, only while Spend is on": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "モデル料金カタログ"
+            "value": "モデル料金カタログ。「費用」がオンのときのみ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모델 가격 카탈로그"
+            "value": "모델 가격 카탈로그. 지출이 켜져 있을 때만"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "danh mục giá mô hình"
+            "value": "danh mục giá mô hình, chỉ khi bật Chi phí"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型价格目录"
+            "value": "模型价格目录，仅在开启“花费”时"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型價格目錄"
+            "value": "模型價格目錄，僅在開啟「花費」時"
           }
         }
       }

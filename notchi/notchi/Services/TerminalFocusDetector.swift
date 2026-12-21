@@ -27,6 +27,19 @@ struct TerminalFocusDetector {
         "com.t3tools.t3code"
     ]
 
+    /// Editors with a terminal inside: being in front doesn't mean a terminal is being looked at.
+    static let editorBundleIds: Set<String> = [
+        "com.microsoft.VSCode",
+        "com.todesktop.230313mzl4w4u92",
+        "com.exafunction.windsurf",
+        "dev.zed.Zed",
+        "com.jetbrains.intellij",
+        "com.jetbrains.intellij.ce",
+        "com.jetbrains.pycharm",
+        "com.jetbrains.pycharm.ce",
+        "com.t3tools.t3code"
+    ]
+
     static func isTerminalFocused() -> Bool {
         guard let frontmostApp = NSWorkspace.shared.frontmostApplication,
               let bundleId = frontmostApp.bundleIdentifier else {

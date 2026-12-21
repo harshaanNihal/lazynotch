@@ -195,8 +195,7 @@ struct NotchContentView: View {
 
     /// The fullest fresh window, read at click time to pick the usage page's provider.
     private var tightestWindow: UsageWindow? {
-        guard AppSettings.isUsageEnabled else { return nil }
-        return UsageWindow.tightest(
+        UsageWindow.tightest(
             defaultClaude: usageService,
             codex: codexUsageService,
             devin: devinUsageService,

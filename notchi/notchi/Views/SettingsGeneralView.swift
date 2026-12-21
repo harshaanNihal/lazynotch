@@ -248,7 +248,8 @@ private struct KeyboardShortcutsList: View {
         ("⌘[", "Go back one screen"),
         ("⌘,", "Open Settings"),
         ("⌘W", "Close the panel"),
-        ("esc", "Close the panel"),
+        ("↩", "Open Fleet from the compact player"),
+        ("esc", "Go back a level in Settings or usage, otherwise close the panel"),
     ]
 
     var body: some View {

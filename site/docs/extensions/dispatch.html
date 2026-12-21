@@ -62,7 +62,7 @@
     <dl class="glance">
       <div><dt>What it is</dt><dd>Panel tab (or switch inside Rewrite) to launch Claude Code agents in a folder or worktree.</dd></div>
       <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Dispatch</dd></div>
-      <div><dt>Defaults</dt><dd>Off; no settings screen</dd></div>
+      <div><dt>Defaults</dt><dd>Off; starts agents in Herdr</dd></div>
       <div><dt>Needs</dt><dd>Herdr or tmux 3.0+ (active session), local <code>claude</code> CLI</dd></div>
     </dl>
     <details class="toc">
@@ -151,18 +151,19 @@
       <summary>Details: backend detection, worktree slugs, and creature matching</summary>
       <ul>
         <li><strong>Claude Code only:</strong> Dispatch launches Claude Code agents only (not Codex or Devin); non-default profiles run with <code>CLAUDE_CONFIG_DIR</code> set to that profile&rsquo;s directory.</li>
-        <li><strong>Backend selection:</strong> If <code>herdr</code> exists at <code>/opt/homebrew/bin/herdr</code>, <code>/usr/local/bin/herdr</code>, <code>~/.local/bin/herdr</code>, or <code>~/.cargo/bin/herdr</code>, Notchfly always uses Herdr. It uses tmux only when <code>herdr</code> is absent and a tmux 3.0+ server has running sessions.</li>
+        <li><strong>Backend selection:</strong> If <code>herdr</code> exists at <code>/opt/homebrew/bin/herdr</code>, <code>/usr/local/bin/herdr</code>, <code>~/.local/bin/herdr</code>, or <code>~/.cargo/bin/herdr</code>, Notchfly uses Herdr unless you choose tmux in <strong>Start agents in</strong>. It uses tmux alone when <code>herdr</code> is absent and a tmux 3.0+ server has running sessions. A saved tmux choice with tmux uninstalled falls back to Herdr.</li>
         <li><strong>Worktree slugs &amp; failures:</strong> Slugs use lowercase letters, numbers, and hyphens up to 40 characters (falling back to <code>task-&lt;epoch&gt;</code>). If launch fails after creating a worktree, Notchfly leaves it in place.</li>
         <li><strong>Day Notes &amp; creature pairing:</strong> When Day is on, Notes shows <code>&#8679;&#8984;&#8617; sends to an agent</code>, and dispatching a line leaves the draft in Dispatch untouched. Hatched creature matching pairs the first Claude session matching the target folder whose start time is within 1 second before clicking <strong>Start agent</strong> onward.</li>
       </ul>
     </details>
 
     <h2 id="settings">Settings</h2>
-    <p>Dispatch has no settings screen; its switch lives in <strong>Settings &rsaquo; Extensions</strong>.</p>
+    <p>Open <strong>Settings &rsaquo; Extensions</strong> and choose <strong>Dispatch settings</strong>, which shows while Dispatch is on. With both Herdr and tmux installed, it offers <strong>Start agents in</strong> with <strong>Herdr</strong> or <strong>tmux</strong>. With only one installed, it reads &ldquo;Dispatch uses the one tool that is installed.&rdquo;</p>
     <div class="table-wrap"><table class="settings">
       <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td>Dispatch</td><td>Off</td><td>Adds Dispatch to the panel and starts tmux session polling.</td></tr>
+        <tr><td>Dispatch</td><td>Off</td><td>Adds Dispatch to the panel. Polls tmux sessions only while tmux is the tool in use.</td></tr>
+        <tr><td>Start agents in</td><td>Herdr</td><td>Herdr or tmux. Shown only when both are installed. With tmux chosen, Dispatch uses Herdr while tmux has no session running.</td></tr>
       </tbody>
     </table></div>
 
@@ -171,7 +172,7 @@
     <div class="callout privacy"><span class="callout-title">Privacy</span><p>Dispatch runs local <code>herdr</code>, <code>tmux</code>, <code>git</code>, and <code>claude</code> commands and makes no network requests of its own.</p></div>
     <details class="more">
       <summary>Details: polling intervals</summary>
-      <p>Turning Dispatch on starts tmux polling on a 30-second base interval with backoff up to 120 seconds, reset on hook events. Herdr polling runs whenever <code>herdr</code> is installed, even with Dispatch off.</p>
+      <p>Turning Dispatch on starts tmux polling, only while tmux is the tool in use, on a 30-second base interval with backoff up to 120 seconds, reset on hook events. Herdr polling runs whenever <code>herdr</code> is installed, even with Dispatch off.</p>
     </details>
 
     <h2 id="when-its-off">When it&rsquo;s off</h2>

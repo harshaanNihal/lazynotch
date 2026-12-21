@@ -171,4 +171,13 @@ final class PlannerStoreTests: XCTestCase {
         XCTAssertEqual(PlannerStore.rollCandidates(tasks).map(\.id), ["open"])
         XCTAssertTrue(PlannerStore.rollCandidates([task("repeats", due: due, repeats: true)]).isEmpty)
     }
+
+    func testRepeatingRemindersThatStayAreDetected() {
+        let due = Date(timeIntervalSince1970: 1_000_000)
+        func task(_ id: String, repeats: Bool, done: Bool = false) -> PlannerTask {
+            PlannerTask(id: id, title: id, due: due, dueHasTime: true, isCompleted: done, isRecurring: repeats)
+        }
+        XCTAssertTrue(PlannerStore.hasRepeatingToStay([task("a", repeats: false), task("b", repeats: true)]))
+        XCTAssertFalse(PlannerStore.hasRepeatingToStay([task("a", repeats: false), task("b", repeats: true, done: true)]))
+    }
 }

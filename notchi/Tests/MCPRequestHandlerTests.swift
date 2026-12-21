@@ -19,7 +19,7 @@ final class MCPRequestHandlerTests: XCTestCase {
 
         let handler = MCPRequestHandler(
             isEnabled: { false },
-            receiveSignal: { _ in signalReceived = true },
+            receiveSignal: { _ in signalReceived = true; return true },
             addTask: { _ in
                 taskAdded = true
                 return nil
@@ -72,7 +72,7 @@ final class MCPRequestHandlerTests: XCTestCase {
         var receivedSignals: [Signal] = []
         let handler = MCPRequestHandler(
             isEnabled: { true }, isDayOn: { true },
-            receiveSignal: { receivedSignals.append($0) }
+            receiveSignal: { receivedSignals.append($0); return true }
         )
 
         let emptyReply = try decodeJSON(await handler.handle(tool: "notify", arguments: ["title": "   "]))
@@ -101,6 +101,13 @@ final class MCPRequestHandlerTests: XCTestCase {
         XCTAssertEqual(webURLReply["ok"] as? Bool, true)
         XCTAssertEqual(webURLReply["url"] as? String, "https://github.com/org/repo/pull/1")
         XCTAssertEqual(receivedSignals.last?.url?.absoluteString, "https://github.com/org/repo/pull/1")
+    }
+
+    func testNotifySaysSoWhenTheSignalWasDropped() async throws {
+        let handler = MCPRequestHandler(isEnabled: { true }, isDayOn: { true }, receiveSignal: { _ in false })
+        let reply = try decodeJSON(await handler.handle(tool: "notify", arguments: ["title": "Hello"]))
+        XCTAssertNil(reply["ok"])
+        XCTAssertNotNil(reply["error"] as? String)
     }
 
     func testAddTaskTitleLimitAndDueDateReply() async throws {
@@ -136,10 +143,11 @@ final class MCPRequestHandlerTests: XCTestCase {
 
     func testRateLimitIsTenPerMinutePerTool() async throws {
         var currentNow = Date(timeIntervalSince1970: 1_000)
+        let store = SignalStore(playSound: {})
         let handler = MCPRequestHandler(
             isEnabled: { true }, isDayOn: { true },
             now: { currentNow },
-            receiveSignal: { _ in },
+            receiveSignal: { store.receive($0, now: currentNow) },
             addTask: { TaskPhrase(title: $0, due: nil, hasTime: false) }
         )
 

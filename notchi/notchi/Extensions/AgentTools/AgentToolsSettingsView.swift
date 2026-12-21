@@ -6,6 +6,8 @@ struct AgentToolsSettingsView: View {
     @State private var copiedCommand: String?
     @Environment(\.panelScale) private var panelScale
 
+    private var isOn: Bool { ExtensionID.agentTools.isOn() }
+
     private var accounts: [ClaudeAccount] {
         let excluded = ClaudeAccountStore.excludedKeys()
         return ClaudeAccountStore.shared.accounts.filter { !HerdrService.dispatchAccounts([$0], excludedKeys: excluded).isEmpty }
@@ -13,7 +15,11 @@ struct AgentToolsSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            SettingsHint("Lets agents add reminders and read today's agenda. Any program running as you can use this.")
+            if isOn {
+                SettingsHint("Lets agents add reminders and read today's agenda. Any program running as you can use this.")
+            } else {
+                SettingsHint("Agent tools is off. If you added it to Claude Code, this command removes it. Notchfly never edits that config.")
+            }
             ForEach(accounts) { account in
                 agentToolsSection(for: account)
             }
@@ -45,11 +51,13 @@ struct AgentToolsSettingsView: View {
                 executablePath: executablePath,
                 home: home
             ) {
-                commandBlock(
-                    label: "Add",
-                    command: commands.add,
-                    accessibilityLabel: String(localized: "Copy add command")
-                )
+                if isOn {
+                    commandBlock(
+                        label: "Add",
+                        command: commands.add,
+                        accessibilityLabel: String(localized: "Copy add command")
+                    )
+                }
                 commandBlock(
                     label: "Remove",
                     command: commands.remove,

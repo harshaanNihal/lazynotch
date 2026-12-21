@@ -49,7 +49,7 @@ final class MCPRequestHandler {
     private let isEnabled: () -> Bool
     private let isDayOn: () -> Bool
     private let now: () -> Date
-    private let receiveSignal: (Signal) -> Void
+    private let receiveSignal: (Signal) -> Bool
     private let addTask: (String) -> TaskPhrase?
     private let reloadPlanner: () async -> Void
     private let todaySummary: () -> String
@@ -64,7 +64,7 @@ final class MCPRequestHandler {
         isEnabled: @escaping () -> Bool = { AppSettings.agentToolsEnabled() },
         isDayOn: @escaping () -> Bool = { ExtensionID.day.isOn() },
         now: @escaping () -> Date = Date.init,
-        receiveSignal: @escaping (Signal) -> Void = { SignalStore.shared.receive($0) },
+        receiveSignal: @escaping (Signal) -> Bool = { SignalStore.shared.receive($0) },
         addTask: @escaping (String) -> TaskPhrase? = { PlannerStore.shared.addTask(title: $0) },
         reloadPlanner: @escaping () async -> Void = { await PlannerStore.shared.reloadInBackground() },
         todaySummary: @escaping () -> String = {
@@ -137,11 +137,11 @@ final class MCPRequestHandler {
             return Self.errorData("Invalid notify arguments: non-empty title is required")
         }
 
-        guard checkAndRecordRateLimit(tool: "notify", now: now) else {
-            return Self.errorData("Rate limit exceeded for notify (max 10 per minute)")
+        // SignalStore holds the limit, shared with signals sent straight to the socket.
+        guard receiveSignal(signal) else {
+            return Self.errorData("Rate limit exceeded for notify (max \(SignalStore.rateLimitPerMinute) per minute)")
         }
 
-        receiveSignal(signal)
         var response: [String: Any] = [
             "ok": true,
             "title": signal.title,
