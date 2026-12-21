@@ -279,9 +279,19 @@ struct NotchContentView: View {
     }
 
     private var expandedBandHeight: CGFloat {
-        panelManager.screenHasNotch
+        let docked = panelManager.screenHasNotch
             ? max(ThemePalette.defaultBandHeight, Self.headerButtonsBottom(scale: panelScale))
             : min(ThemePalette.defaultBandHeight, notchSize.height * panelScale)
+        return docked + headroom * panelScale
+    }
+
+    enum CollapseAnswer { case goBack, close, stay }
+
+    /// Cmd-W always closes. Esc steps out of a Settings sub-screen or usage detail first, then closes, but never a floating panel.
+    nonisolated static func collapseAnswer(isClose: Bool, stepsBack: Bool, isFloating: Bool) -> CollapseAnswer {
+        if isClose { return .close }
+        if stepsBack { return .goBack }
+        return isFloating ? .stay : .close
     }
 
     /// Once per launch: the notch wakes with a short lime glow. Skipped with Reduce Motion.
@@ -507,12 +517,14 @@ struct NotchContentView: View {
             if hovered { earReadouts.freeze() } else if earReadouts.isFrozen { earReadouts.cancel() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { note in
-            // Esc steps out of a Settings sub-screen or usage detail first; otherwise it closes only, and never a floating
-            // panel (Close, Cmd-W and the toggle shortcut do). A pending request is denied by its own control or Cmd-Delete.
-            if nav.route.escapeStepsBack {
-                goBack()
-            } else if !panelManager.isFloating || note.object as? String == NotchPanel.closeRequest {
-                panelManager.collapse()
+            // A pending request is denied by its own control or Cmd-Delete, never here.
+            switch Self.collapseAnswer(
+                isClose: note.object as? String == NotchPanel.closeRequest,
+                stepsBack: nav.route.escapeStepsBack, isFloating: panelManager.isFloating
+            ) {
+            case .goBack: goBack()
+            case .close: panelManager.collapse()
+            case .stay: break
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
@@ -640,8 +652,14 @@ struct NotchContentView: View {
                     onBack: goBack,
                     onMute: toggleMute,
                     onPin: { panelManager.togglePin() },
-                    onFloat: { panelManager.float() },
-                    onDock: { panelManager.dock() },
+                    onFloat: {
+                        panelManager.float()
+                        AccessibilityNotification.Announcement(String(localized: "Panel is floating")).post()
+                    },
+                    onDock: {
+                        panelManager.dock()
+                        AccessibilityNotification.Announcement(String(localized: "Panel is docked")).post()
+                    },
                     onGear: {
                         haptics.playNavigationTap()
                         nav.openSettings(keepingSession: true)

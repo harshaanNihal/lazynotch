@@ -18,8 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var defaultsObserverToken: NSObjectProtocol?
     /// Whether the window is currently laid out for a floating panel; `applyFloatingState` moves it when the manager disagrees.
     private var windowIsFloating = false
-    /// Counts float and dock slides, so an interrupted one never places the window.
+    /// Counts float and dock slides, so one overtaken by a newer slide never places the window.
     private var floatingSlide = 0
+    private var isSliding = false
 
     private var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -371,15 +372,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func applyFloatingState() {
         MainActor.assumeIsolated {
             let manager = NotchPanelManager.shared
-            guard let panel = notchPanel, manager.isFloating != windowIsFloating,
+            // Closing during a slide needs the strip at once, for the notch to draw in.
+            let closedMidSlide = isSliding && !manager.isExpanded
+            guard let panel = notchPanel, manager.isFloating != windowIsFloating || closedMidSlide,
                   let screen = ScreenSelector.shared.selectedScreen else { return }
             windowIsFloating = manager.isFloating
             panel.setFloating(manager.isFloating)
-            floatingSlide += 1
-            let slide = floatingSlide
             let isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || ThemeStore.shared.resolved.motion == .still
             guard !isStill, manager.isExpanded else { return settleWindow() }
 
+            floatingSlide += 1
+            let slide = floatingSlide
+            isSliding = true
             let hanging = { NotchPanelManager.windowFrame(around: manager.dockedPanelRect, topInset: manager.windowTopInset) }
             if manager.isFloating { panel.setFrame(hanging(), display: true) }
             let target = manager.isFloating ? windowFrame(for: screen) : hanging()
@@ -391,16 +395,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated {
                     // A newer float or dock has its own slide to finish.
                     guard let self, self.floatingSlide == slide else { return }
+                    self.isSliding = false
                     self.settleWindow()
                 }
             }
         }
     }
 
-    /// Puts the window where the manager says it belongs now.
+    /// Puts the window where the manager says it belongs now. Through the animator, so it also replaces a slide still running.
     private func settleWindow() {
         guard let panel = notchPanel, let screen = ScreenSelector.shared.selectedScreen else { return }
-        panel.setFrame(windowFrame(for: screen), display: true)
+        let frame = windowFrame(for: screen)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            panel.animator().setFrame(frame, display: true)
+        }
+        panel.setFrame(frame, display: true)
         panel.contentView?.updateTrackingAreas()
     }
 

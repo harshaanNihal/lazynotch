@@ -291,7 +291,7 @@ struct SessionFeedView: View {
         PanelOpenOrigin.shared.openedByNextWaiting && AppSettings.advanceToNextWaiting()
     }
 
-    /// Only for a panel opened by the next-waiting shortcut: show the next waiting agent, or fold after the last.
+    /// Only for a panel opened by the next-waiting shortcut: show the next waiting agent, or fold after the last unless it is pinned.
     private func goToNextWaiting(after answeredId: String, waiting: [String]) {
         guard advancesAfterAnswer else { return }
         // Instant swap; Reduce Motion crossfades.
@@ -299,7 +299,7 @@ struct SessionFeedView: View {
         withAnimation(swap) {
             if let next = GlobalShortcutService.nextWaitingAfterAnswer(waiting: waiting, answered: answeredId) {
                 sessionStore.selectSession(matchingStableId: next)
-            } else {
+            } else if !NotchPanelManager.shared.isPinned {
                 NotchPanelManager.shared.collapse()
             }
         }

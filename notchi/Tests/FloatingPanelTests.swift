@@ -111,6 +111,33 @@ final class FloatingPanelTests: XCTestCase {
         XCTAssertTrue(manager.interactiveRect.contains(CGPoint(x: manager.panelRect.midX, y: manager.panelRect.midY)))
     }
 
+    func testFloatAndDockEachTellTheWindowOnce() {
+        let center = NotificationCenter()
+        let manager = makeManager(defaults: makeDefaults(), center: center)
+        manager.expand()
+        manager.togglePin()
+        var posts = 0
+        let token = center.addObserver(forName: .notchiPanelExpansionDidChange, object: nil, queue: nil) { _ in posts += 1 }
+        defer { center.removeObserver(token) }
+        manager.float()
+        manager.float()
+        XCTAssertEqual(posts, 1)
+        manager.dock()
+        manager.dock()
+        XCTAssertEqual(posts, 2)
+    }
+
+    func testEscNeverClosesAFloatingPanelAndCmdWAlwaysCloses() {
+        XCTAssertEqual(NotchContentView.collapseAnswer(isClose: false, stepsBack: false, isFloating: false), .close)
+        XCTAssertEqual(NotchContentView.collapseAnswer(isClose: false, stepsBack: false, isFloating: true), .stay)
+        for floating in [false, true] {
+            XCTAssertEqual(NotchContentView.collapseAnswer(isClose: false, stepsBack: true, isFloating: floating), .goBack)
+            for steps in [false, true] {
+                XCTAssertEqual(NotchContentView.collapseAnswer(isClose: true, stepsBack: steps, isFloating: floating), .close)
+            }
+        }
+    }
+
     // MARK: Position
 
     func testGeometryUpdateKeepsAFloatingPanelWhereItWasAndClampsIt() {

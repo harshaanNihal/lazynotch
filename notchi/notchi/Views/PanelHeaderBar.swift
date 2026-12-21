@@ -15,6 +15,8 @@ struct PanelHeaderBar: View {
     let onDock: () -> Void
     let onGear: () -> Void
     let onClose: () -> Void
+    @FocusState private var isPinSlotFocused: Bool
+    @FocusState private var isFloatFocused: Bool
 
     private var pinButtonLabel: String {
         isPinned ? String(localized: "Unpin panel") : String(localized: "Pin panel")
@@ -37,29 +39,28 @@ struct PanelHeaderBar: View {
                     .padding(.leading, 12 * panelScale)
                 }
                 // Pin keeps one slot, right of the bell or back button, on every screen; a floating panel shows Dock there.
-                if isFloating {
-                    PanelHeaderButton(
-                        sfSymbol: "rectangle.topthird.inset.filled",
-                        label: String(localized: "Dock panel"),
-                        help: String(localized: "Attach the panel to the notch"),
-                        action: onDock
-                    )
-                } else {
-                    PanelHeaderButton(
-                        sfSymbol: isPinned ? "pin.fill" : "pin",
-                        label: pinButtonLabel,
-                        help: isPinned ? String(localized: "Let the panel close") : String(localized: "Keep the panel open"),
-                        isOn: isPinned,
-                        action: onPin
-                    )
-                }
+                // One button for both, so keyboard focus stays on the slot.
+                PanelHeaderButton(
+                    sfSymbol: isFloating ? "rectangle.topthird.inset.filled" : isPinned ? "pin.fill" : "pin",
+                    label: isFloating ? String(localized: "Dock panel") : pinButtonLabel,
+                    help: isFloating ? String(localized: "Attach the panel to the notch")
+                        : isPinned ? String(localized: "Let the panel close") : String(localized: "Keep the panel open"),
+                    isOn: isPinned && !isFloating,
+                    action: isFloating ? onDock : onPin
+                )
+                .focused($isPinSlotFocused)
                 if isPinned && !isFloating {
                     PanelHeaderButton(
                         sfSymbol: "arrow.up.forward.square",
                         label: String(localized: "Float panel"),
                         help: String(localized: "Detach the panel from the notch"),
-                        action: onFloat
+                        action: {
+                            // This button goes away; Dock, in the pin's slot, takes its focus.
+                            if isFloatFocused { isPinSlotFocused = true }
+                            onFloat()
+                        }
                     )
+                    .focused($isFloatFocused)
                 }
             }
             Spacer()
@@ -100,6 +101,7 @@ private struct HeaderDragArea: NSViewRepresentable {
     private final class DragView: NSView {
         /// From the pointer to the window's origin while dragging.
         private var grip: CGPoint?
+        private var hasMoved = false
 
         override var mouseDownCanMoveWindow: Bool { false }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -107,14 +109,17 @@ private struct HeaderDragArea: NSViewRepresentable {
             guard let window else { return }
             let mouse = NSEvent.mouseLocation
             grip = CGPoint(x: window.frame.minX - mouse.x, y: window.frame.minY - mouse.y)
+            hasMoved = false
         }
         override func mouseDragged(with event: NSEvent) {
-            guard let grip else { return }
+            // Closed or docked by a shortcut mid-drag: the window is the notch's strip again, not ours to move.
+            guard let grip, NotchPanelManager.shared.isFloating else { return self.grip = nil }
+            hasMoved = true
             let mouse = NSEvent.mouseLocation
             window?.setFrameOrigin(CGPoint(x: mouse.x + grip.x, y: mouse.y + grip.y))
         }
         override func mouseUp(with event: NSEvent) {
-            guard grip != nil else { return }
+            guard grip != nil, hasMoved else { return }
             grip = nil
             (window as? NotchPanel)?.finishFloatingDrag()
         }
