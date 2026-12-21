@@ -7,6 +7,7 @@ enum AttentionMoment: Equatable {
     case anotherRequest                        // a new permission request replaced the card while already waiting
     case reminder(minutes: Int)                // still waiting after the reminder delay
     case quiet(word: String)                   // a working agent went silent: a word, never a sound or glow
+    case signal                                // a script or agent tool pushed a message: a chime, no session, no glow
     case focusReleased                         // Focus ended with finishes held
     case fullscreenReplay(failed: Bool)        // fullscreen ended with this finish held: glow and ear only, the chime already played
 }
@@ -102,6 +103,10 @@ enum AttentionPolicy {
         case .quiet:
             decision.ear = context.liveEars ? .quiet : nil
 
+        case .signal:
+            // Same hold as a finish: Focus keeps it quiet. It still shows as a pill.
+            decision.sound = audible && !context.focusHoldsFinishes
+
         case .focusReleased:
             decision.sound = context.soundSelected && !context.isMuted && !context.terminalFocused
         }
@@ -195,7 +200,18 @@ enum AttentionDelivery {
         }
         if let status = decision.glow { EdgeGlowController.shared.fire(status, session: session) }
         if decision.holdFinish { _ = QuietFocus.shared.holdIfFocusing(sessionKey: session.sessionKey, name: name, settingOn: true) }
-        if decision.sound { SoundService.shared.playNotificationSound(sessionKey: session.sessionKey, finished: isFinish) }
+        if decision.sound {
+            let key = session.sessionKey
+            if AppSettings.stayQuietInPane() {
+                // Same promise as the glow: no sound while you are already in that agent's pane. The ear and card still show.
+                Task { @MainActor in
+                    if await FocusedPane.shouldStayQuiet(session: session) { return }
+                    SoundService.shared.playNotificationSound(sessionKey: key, finished: isFinish)
+                }
+            } else {
+                SoundService.shared.playNotificationSound(sessionKey: key, finished: isFinish)
+            }
+        }
         if decision.announce {
             var isNewWait = false
             if case .needsYou = moment { isNewWait = true }

@@ -49,11 +49,27 @@ final class SignalStore {
     static let maxKept = 4
     static let lifetime: TimeInterval = 30 * 60
 
-    private(set) var signals: [Signal] = []
+    /// The MCP notify tool's old limit, now shared by the socket path: 10 signals a minute.
+    static let rateLimitPerMinute = 10
+    static let rateLimitWindow: TimeInterval = 60
 
-    func receive(_ signal: Signal) {
-        signals = Array(([signal] + signals.filter { Date().timeIntervalSince($0.receivedAt) < Self.lifetime }).prefix(Self.maxKept))
-        SoundService.shared.playAlertSound()
+    private(set) var signals: [Signal] = []
+    private var accepted: [Date] = []
+    private let playSound: @MainActor () -> Void
+
+    init(playSound: @escaping @MainActor () -> Void = { AttentionDelivery.signalArrived() }) {
+        self.playSound = playSound
+    }
+
+    /// Every signal, socket or MCP, arrives here; past the limit it is dropped. Returns whether it was kept.
+    @discardableResult
+    func receive(_ signal: Signal, now: Date = Date()) -> Bool {
+        accepted = accepted.filter { now.timeIntervalSince($0) < Self.rateLimitWindow }
+        guard accepted.count < Self.rateLimitPerMinute else { return false }
+        accepted.append(now)
+        signals = Array(([signal] + signals.filter { now.timeIntervalSince($0.receivedAt) < Self.lifetime }).prefix(Self.maxKept))
+        playSound()
+        return true
     }
 
     func dismiss(_ id: UUID) {
