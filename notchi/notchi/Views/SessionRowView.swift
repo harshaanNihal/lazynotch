@@ -112,17 +112,52 @@ struct SessionRowView: View {
         .onHover(perform: onHover)
     }
 
-    /// A path preview gives way in its directory and keeps the file name whole.
+    /// A tool description's verb is UI text; its argument is machine text.
+    /// A path gives way in its directory and keeps the file name whole.
     @ViewBuilder
     private func previewLine(_ text: String) -> some View {
-        if !session.activityPreviewIsProse, let (head, file) = Self.splitFileName(text) {
-            HStack(spacing: 0) {
+        if session.activityPreviewIsProse {
+            previewText(text, truncation: .tail)
+        } else if let (verb, rest) = Self.splitVerb(text) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verb)
+                    .panelFont(size: 12)
+                    .foregroundColor(TerminalColors.dimmedText)
+                    .lineLimit(1)
+                    .fixedSize()
+                machinePreview(rest)
+            }
+        } else {
+            machinePreview(text)
+        }
+    }
+
+    @ViewBuilder
+    private func machinePreview(_ text: String) -> some View {
+        if let (head, file) = Self.splitFileName(text) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
                 previewText(head, truncation: .middle)
                 previewText(file, truncation: .tail).fixedSize()
             }
         } else {
-            previewText(text, truncation: session.activityPreviewIsProse ? .tail : .middle)
+            previewText(text, truncation: .middle)
         }
+    }
+
+    /// "Editing ~/a/File.swift" -> ("Editing ", "~/a/File.swift") using the localized formats the model builds; nil when none match.
+    static func splitVerb(_ text: String) -> (verb: String, rest: String)? {
+        let prefixes = [
+            String(localized: "Reading \("")", comment: "Tool activity; the argument is a file path."),
+            String(localized: "Writing \("")", comment: "Tool activity; the argument is a file path."),
+            String(localized: "Editing \("")", comment: "Tool activity; the argument is a file path."),
+            String(localized: "Searching: \("")", comment: "Tool activity searching file contents; the argument is the search pattern."),
+            String(localized: "Finding: \("")", comment: "Tool activity finding files by name; the argument is a glob pattern."),
+            String(localized: "Last: \("")"),
+        ]
+        for prefix in prefixes where !prefix.trimmingCharacters(in: .whitespaces).isEmpty && text.hasPrefix(prefix) && text.count > prefix.count {
+            return (prefix, String(text.dropFirst(prefix.count)))
+        }
+        return nil
     }
 
     private func previewText(_ text: String, truncation: Text.TruncationMode) -> some View {
@@ -165,7 +200,7 @@ struct SessionRowView: View {
     }
 }
 
-/// Tool descriptions are machine text; assistant prose is body-secondary.
+/// Assistant prose and tool verbs are UI text; the rest of a tool description is machine text.
 private struct PreviewType: ViewModifier {
     let isProse: Bool
 
