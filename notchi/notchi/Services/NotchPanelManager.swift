@@ -47,6 +47,7 @@ final class NotchPanelManager {
     private let mouseLocationProvider: @MainActor () -> CGPoint
     private let collapsedHoverEnterFeedback: @MainActor () -> Void
     private let pinToggleFeedback: @MainActor () -> Void
+    private let screenFramesProvider: @MainActor () -> [CGRect]
 
     private var observerTokens: [NSObjectProtocol] = []
     private var workspaceObserverTokens: [NSObjectProtocol] = []
@@ -68,6 +69,16 @@ final class NotchPanelManager {
     private let islandExitDelay: Duration
     private var islandWatchTask: Task<Void, Never>?
     private(set) var isPinned = false
+    /// The pinned full panel is detached from the notch and sits where the user put it (`panelRect`). Only ever true while
+    /// pinned and open; `collapse()` ends it. The window is then only as big as the panel (`floatingWindowFrame`).
+    private(set) var isFloating = false
+    static let floatingOriginKey = "floatingPanelOrigin"
+    /// Room above a floating panel for its 6 pt shadow; the docked window's top inset is `pillTopOffset` instead.
+    static let floatingShadowInset: CGFloat = 8
+    /// How far below the notch a panel floats the first time.
+    private static let floatingFirstGap: CGFloat = 24
+    /// The floating panel's top-left corner as the user left it (screen coordinates, y up); nil until it has been moved.
+    private var floatingTopLeft: CGPoint?
     private(set) var isCollapsedHovered = false
     private var isPointerInHoverExpandZone = false
     /// Set when the panel closes under the pointer: hover may not reopen it until the pointer has left the band,
@@ -121,7 +132,11 @@ final class NotchPanelManager {
     private(set) var labelGrowthRight: CGFloat = 0
     /// Extra width the music or Focus island ears need; while it is above zero it replaces the other growth and keeps the notch out of `compactIdle`.
     private(set) var islandGrowth: CGFloat = 0
+    /// The panel's rect in screen coordinates, the single truth for hit testing, outside clicks, tracking and the edge glow:
+    /// hanging from the notch while docked, wherever the user put it while floating.
     private(set) var panelRect: CGRect = .zero
+    /// Where the panel hangs from the notch, kept while it floats so docking returns there.
+    private(set) var dockedPanelRect: CGRect = .zero
     private(set) var panelScale: CGFloat = 1
     private(set) var visibleScreenHeight: CGFloat = 0
     /// The exact notch shape from the system bezel path, or nil if unavailable
@@ -259,6 +274,7 @@ final class NotchPanelManager {
         },
         collapsedHoverEnterFeedback: @escaping @MainActor () -> Void = { HapticService.shared.playHoverClick() },
         pinToggleFeedback: @escaping @MainActor () -> Void = { HapticService.shared.playToggle() },
+        screenFramesProvider: @escaping @MainActor () -> [CGRect] = { NSScreen.screens.map(\.visibleFrame) },
         startEventMonitors: Bool = true,
         observeExternalState: Bool = true
     ) {
@@ -279,6 +295,7 @@ final class NotchPanelManager {
         self.mouseLocationProvider = mouseLocationProvider
         self.collapsedHoverEnterFeedback = collapsedHoverEnterFeedback
         self.pinToggleFeedback = pinToggleFeedback
+        self.screenFramesProvider = screenFramesProvider
         self.observedShowSpriteWhenIdle = AppSettings.showSpriteWhenIdle(in: userDefaults)
         self.hideInFullscreenEnabled = AppSettings.hideInFullscreen(in: userDefaults)
 
@@ -364,15 +381,76 @@ final class NotchPanelManager {
         SettingsLayout.scale = panelScale
 
         let panelSize = NotchConstants.panelSize(scale: panelScale)
-        panelRect = CGRect(
+        setDockedPanelRect(CGRect(
             x: notchCenterX - panelSize.width / 2,
             y: screenFrame.maxY - topOffset - panelSize.height,
             width: panelSize.width,
             height: panelSize.height
-        )
+        ))
 
         refreshFullscreenState()
         refreshIdleMode()
+    }
+
+    /// A new notch geometry (screen, scale or pill change) moves where the panel hangs; a floating panel stays put, clamped
+    /// to whatever screens exist now.
+    private func setDockedPanelRect(_ rect: CGRect) {
+        dockedPanelRect = rect
+        panelRect = isFloating ? floatingRect(size: rect.size) : rect
+    }
+
+    private func floatingRect(size: CGSize) -> CGRect {
+        let topLeft = floatingTopLeft ?? savedFloatingTopLeft() ?? CGPoint(
+            x: notchRect.midX - size.width / 2,
+            y: notchRect.minY - Self.floatingFirstGap
+        )
+        let rect = CGRect(x: topLeft.x, y: topLeft.y - size.height, width: size.width, height: size.height)
+        return DisplayPolicy.clampedFloatingRect(rect, screens: screenFramesProvider())
+    }
+
+    private func savedFloatingTopLeft() -> CGPoint? {
+        guard let values = userDefaults.array(forKey: Self.floatingOriginKey) as? [Double], values.count == 2 else { return nil }
+        return CGPoint(x: values[0], y: values[1])
+    }
+
+    /// The window's top inset: room for the shadow while floating, the pill's gap below the menu bar while docked.
+    var windowTopInset: CGFloat { isFloating ? Self.floatingShadowInset : pillTopOffset }
+
+    /// The window around a panel rect: as wide as the panel (its hit slack holds the shadow) and `topInset` taller.
+    nonisolated static func windowFrame(around panel: CGRect, topInset: CGFloat) -> CGRect {
+        CGRect(x: panel.minX, y: panel.minY, width: panel.width, height: panel.height + topInset)
+    }
+
+    nonisolated static func panelRect(inWindow window: CGRect, topInset: CGFloat) -> CGRect {
+        CGRect(x: window.minX, y: window.minY, width: window.width, height: window.height - topInset)
+    }
+
+    /// Detaches the pinned, open panel from the notch. The remembered spot is used (clamped), else just below the notch.
+    func float() {
+        guard isExpanded, isPinned, !isFloating else { return }
+        isFloating = true
+        panelRect = floatingRect(size: dockedPanelRect.size)
+        notificationCenter.post(name: .notchiPanelExpansionDidChange, object: self)
+    }
+
+    /// Back to the notch, still pinned and open.
+    func dock() {
+        guard isFloating else { return }
+        isFloating = false
+        panelRect = dockedPanelRect
+        notificationCenter.post(name: .notchiPanelExpansionDidChange, object: self)
+    }
+
+    /// The window was dragged: take its new place, clamped, remember it. Returns the window frame it should have.
+    @discardableResult
+    func floatingWindowDidMove(to window: CGRect) -> CGRect {
+        guard isFloating else { return window }
+        let moved = Self.panelRect(inWindow: window, topInset: windowTopInset)
+        let rect = DisplayPolicy.clampedFloatingRect(moved, screens: screenFramesProvider())
+        floatingTopLeft = CGPoint(x: rect.minX, y: rect.maxY)
+        userDefaults.set([Double(rect.minX), Double(rect.maxY)], forKey: Self.floatingOriginKey)
+        panelRect = rect
+        return Self.windowFrame(around: rect, topInset: windowTopInset)
     }
 
 #if DEBUG
@@ -386,7 +464,7 @@ final class NotchPanelManager {
     ) {
         self.notchSize = notchSize
         self.notchRect = notchRect
-        self.panelRect = panelRect
+        setDockedPanelRect(panelRect)
         self.systemNotchPath = systemNotchPath
         self.isPillMode = isPillMode
         self.pillTopOffset = pillTopOffset
@@ -485,6 +563,10 @@ final class NotchPanelManager {
         openReason = .user
         presentation = .closed
         isPinned = false
+        if isFloating {
+            isFloating = false
+            panelRect = dockedPanelRect
+        }
         setCollapsedHovered(false)
         hoverReopenBlocked = visibleCollapsedRect.contains(mouseLocationProvider())
         refreshIdleMode()
@@ -500,6 +582,8 @@ final class NotchPanelManager {
     }
 
     func togglePin() {
+        // A floating panel stays pinned; its header offers Dock instead.
+        guard !isFloating else { return }
         isPinned.toggle()
         pinToggleFeedback()
         if isPinned {

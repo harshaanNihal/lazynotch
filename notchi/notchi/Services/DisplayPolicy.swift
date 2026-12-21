@@ -32,6 +32,21 @@ nonisolated enum DisplayPolicy {
         max(0, screenFrame.maxY - (visibleFrame.maxY - pillTopMargin))
     }
 
+    /// Where a floating panel's rect may sit: wholly inside the visible frame of the screen it overlaps most (the nearest one when it
+    /// overlaps none), so its header can always be reached after a drag, a display change or a new panel scale. A panel bigger than
+    /// the screen sticks to its top-left corner.
+    static func clampedFloatingRect(_ rect: CGRect, screens: [CGRect]) -> CGRect {
+        func score(_ screen: CGRect) -> CGFloat {
+            let overlap = rect.intersection(screen)
+            if !overlap.isNull, overlap.width * overlap.height > 0 { return overlap.width * overlap.height }
+            return -hypot(rect.midX - screen.midX, rect.midY - screen.midY)
+        }
+        guard let screen = screens.max(by: { score($0) < score($1) }) else { return rect }
+        let x = max(screen.minX, min(rect.minX, screen.maxX - rect.width))
+        let top = min(screen.maxY, max(rect.maxY, screen.minY + rect.height))
+        return CGRect(x: x, y: top - rect.height, width: rect.width, height: rect.height)
+    }
+
     static func pillFrame(screenFrame: CGRect, visibleFrame: CGRect, size: CGSize) -> CGRect {
         let topY = min(screenFrame.maxY, visibleFrame.maxY - pillTopMargin)
         return CGRect(

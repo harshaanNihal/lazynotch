@@ -17,7 +17,7 @@ final class NotchPanel: NSPanel {
         isFloatingPanel = true
         becomesKeyOnlyIfNeeded = true
 
-        level = .mainMenu + 3
+        level = Self.dockedLevel
         collectionBehavior = [
             .fullScreenAuxiliary,
             .stationary,
@@ -35,6 +35,25 @@ final class NotchPanel: NSPanel {
 
         // Hit testing is handled by NotchHitTestView (the content view wrapper)
         // which selectively passes through events based on notch/panel rect
+    }
+
+    /// Docked, above the menu bar like the notch itself; floating, above other windows but below menus.
+    static let dockedLevel = NSWindow.Level.mainMenu + 3
+
+    /// Floating panels sit at `.floating` and can be dragged by their header; docked ones stay put.
+    func setFloating(_ floating: Bool) {
+        level = floating ? .floating : Self.dockedLevel
+        isMovable = floating
+    }
+
+    /// A drag that began on the floating header. `performDrag` runs until the mouse is released; the panel then
+    /// takes its place, clamped to the screens, and the window snaps there if it had to be moved back.
+    func dragFloating(with event: NSEvent) {
+        performDrag(with: event)
+        let manager = NotchPanelManager.shared
+        let target = manager.floatingWindowDidMove(to: frame)
+        if target != frame { setFrame(target, display: true) }
+        contentView?.updateTrackingAreas()
     }
 
     /// System placeholders and controls follow the pack: light packs get aqua, dark and nil packs get darkAqua.
@@ -218,7 +237,7 @@ final class NotchPanel: NSPanel {
                 NotificationCenter.default.post(name: .notchDeckOpenPage, object: "back")
                 return true
             case UInt16(kVK_ANSI_W):
-                NotificationCenter.default.post(name: .notchiShouldCollapse, object: nil)
+                NotificationCenter.default.post(name: .notchiShouldCollapse, object: Self.closeRequest)
                 return true
             case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter), UInt16(kVK_Delete):
                 // Consumed even when held, so the terminal never sees it; only the first press answers.
@@ -241,6 +260,9 @@ final class NotchPanel: NSPanel {
 
         return super.performKeyEquivalent(with: event)
     }
+
+    /// The `notchiShouldCollapse` object that closes a floating panel too; Esc posts none and leaves a floating panel open.
+    static let closeRequest = "close"
 
     nonisolated static func canHandlePanelShortcut(
         isExpanded: Bool,

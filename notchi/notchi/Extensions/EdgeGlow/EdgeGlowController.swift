@@ -68,6 +68,8 @@ final class EdgeGlowController {
         let manager = NotchPanelManager.shared
         guard screen.hasNotch, !manager.isPillMode else { return nil }
         let radii = NotchConstants.openedCornerRadii
+        // A floating panel has left the notch: the light hugs the bare notch, with no ears.
+        guard !manager.isFloating else { return nil }
         if let size = openBand(manager.presentation, notchHeight: manager.notchSize.height, scale: manager.panelScale) {
             let panel = manager.panelRect
             let rect = CGRect(x: panel.midX - size.width / 2, y: panel.maxY - size.height, width: size.width, height: size.height)
@@ -156,7 +158,7 @@ final class EdgeGlowController {
         guard running != nil else { return }
         withObservationTracking {
             let manager = NotchPanelManager.shared
-            _ = (manager.presentation, manager.visibleCollapsedRect, manager.panelRect, manager.panelScale, manager.collapsedMode)
+            _ = (manager.presentation, manager.isFloating, manager.visibleCollapsedRect, manager.panelRect, manager.panelScale, manager.collapsedMode)
         } onChange: { [weak self] in
             Task { @MainActor in self?.notchChanged() }
         }

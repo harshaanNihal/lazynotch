@@ -227,6 +227,9 @@ struct NotchContentView: View {
 
     /// Uses the system notch curve in collapsed mode when available.
     private var notchClipShape: AnyShape {
+        if isExpanded && panelManager.isFloating {
+            return AnyShape(FloatingPanelShape(inset: cornerRadiusInsets.opened.top, radius: cornerRadiusInsets.opened.bottom))
+        }
         if !isExpanded && !isIsland {
             if panelManager.isPillMode {
                 return AnyShape(Capsule(style: .continuous))
@@ -468,7 +471,7 @@ struct NotchContentView: View {
                 : (panelManager.isCollapsedHovered ? .black.opacity(0.3) : .clear),
             radius: 6
         )
-        .padding(.top, panelManager.pillTopOffset)
+        .padding(.top, panelManager.windowTopInset)
         .offset(x: earCentering)
         .opacity(isHiddenForFullscreen ? 0 : 1)
         .allowsHitTesting(!isHiddenForFullscreen)
@@ -500,12 +503,12 @@ struct NotchContentView: View {
             // Reaching for a readout shouldn't erase it: hold it while the pointer is on the notch, clear it on the way out.
             if hovered { earReadouts.freeze() } else if earReadouts.isFrozen { earReadouts.cancel() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
-            // Esc steps out of a Settings sub-screen or usage detail first; otherwise it closes only.
-            // A pending request is denied by its own control or Cmd-Delete.
+        .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { note in
+            // Esc steps out of a Settings sub-screen or usage detail first; otherwise it closes only, and never a floating
+            // panel (Close, Cmd-W and the toggle shortcut do). A pending request is denied by its own control or Cmd-Delete.
             if nav.route.escapeStepsBack {
                 goBack()
-            } else {
+            } else if !panelManager.isFloating || note.object as? String == NotchPanel.closeRequest {
                 panelManager.collapse()
             }
         }
@@ -629,10 +632,13 @@ struct NotchContentView: View {
                     showsGear: !nav.route.isSettings,
                     isMuted: isMuted,
                     isPinned: panelManager.isPinned,
+                    isFloating: panelManager.isFloating,
                     panelScale: panelScale,
                     onBack: goBack,
                     onMute: toggleMute,
                     onPin: { panelManager.togglePin() },
+                    onFloat: { panelManager.float() },
+                    onDock: { panelManager.dock() },
                     onGear: {
                         haptics.playNavigationTap()
                         nav.openSettings(keepingSession: true)
