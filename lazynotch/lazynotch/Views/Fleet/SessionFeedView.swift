@@ -374,6 +374,7 @@ struct SessionFeedView: View {
 /// Content at its natural height when it fits; a scroll view in the space left when it doesn't.
 struct ScrollsWhenTall<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.panelScale) private var panelScale
     @State private var contentHeight: CGFloat?
 
     var body: some View {
@@ -382,6 +383,8 @@ struct ScrollsWhenTall<Content: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // A card cut flat at the edge reads as finished; the fade says there is more.
+        .panelScrollFade(scale: panelScale)
         .frame(maxHeight: contentHeight)
     }
 }
