@@ -31,7 +31,28 @@ nonisolated struct SavedFocusRun: Codable {
 @MainActor
 @Observable
 final class FocusTimer {
-    static let shared = FocusTimer()
+    static let shared: FocusTimer = {
+        isCreated = true
+        return FocusTimer()
+    }()
+    private(set) static var isCreated = false
+
+    /// Turning Day off ends a running session, but never builds the timer to do it.
+    static func stopIfCreated() {
+        guard isCreated else { return }
+        shared.stopSilently()
+    }
+
+    /// Ends a running session with no sound and no history entry, as if it was never started.
+    func stopSilently() {
+        guard case .running = phase else { return }
+        completionTask?.cancel()
+        activeRunStartedAt = nil
+        pausedSegmentStart = nil
+        customDuration = nil
+        resetSnapshot = nil
+        phase = .idle
+    }
 
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}

@@ -36,7 +36,7 @@ struct ThemeCustomizeSection: View {
             CustomizeRow(
                 title: "Avatar", defaultName: pack.creature?.label ?? pack.avatar.label, options: avatarOptions,
                 field: \.avatar, pending: $pending, name: { $0.label },
-                hint: MascotSettings.shared.showsMascots ? "Agent mascots are on, so live sessions show mascots. Change in Appearance > Mascots." : nil,
+                hint: MascotSettings.shared.showsMascots ? "Agent mascots are on, so live sessions show mascots. Change in Settings > Extensions > Mascots." : nil,
                 leading: { style in
                     AnyView(GlowPet(mood: .working, size: 16, theme: live.withAvatar(style), label: "A"))
                 },

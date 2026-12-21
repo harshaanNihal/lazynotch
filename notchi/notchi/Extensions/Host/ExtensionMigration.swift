@@ -27,7 +27,8 @@ enum ExtensionMigration {
         keep(.dispatch, whenUnset: true)
         keep(.spend, whenUnset: true)
         keep(.mascots, whenUnset: true)
-        keep(.edgeGlow, whenUnset: false)
+        // The old edge flash is still pending; `AppSettings.migrateEdgeFlash` turns it into the glow, so don't pre-empt it.
+        if defaults.object(forKey: AppSettings.legacyEdgeFlashEnabledKey) == nil { keep(.edgeGlow, whenUnset: false) }
         keep(.agentTools, whenUnset: false)
         let hadServices = !(defaults.decoded([LocalService].self, forKey: AppSettings.localServicesKey) ?? []).isEmpty
         keep(.localServices, whenUnset: hadServices)

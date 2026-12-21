@@ -12,6 +12,7 @@ struct ExpandedPanelView: View {
     @AppStorage(AppSettings.readHooklessAgentActivityKey) private var readHooklessAgentActivity = false
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
     @AppStorage(AppSettings.showDaySectionKey) private var dayOn = false
+    @AppStorage(ExtensionID.localServices.key) private var localServicesOn = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var dispatchOn = false
     @AppStorage(AppSettings.agentToolsEnabledKey) private var agentToolsOn = false
     @AppStorage(ExtensionID.spend.key) private var spendOn = false
@@ -331,7 +332,7 @@ struct ExpandedPanelView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
                         if !isShowingUsageDetail && auxPage == nil {
-                            LocalServiceLightsView()
+                            if localServicesOn { LocalServiceLightsView() }
                             if let confirmation = pendingLiveQuotaConfirmation {
                                 LiveQuotaConfirmationCard(
                                     provider: confirmation,

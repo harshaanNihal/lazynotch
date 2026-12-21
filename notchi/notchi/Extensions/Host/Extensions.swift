@@ -26,7 +26,12 @@ enum Extensions {
         FeatureExtension(
             id: .day, name: String(localized: "Day"),
             summary: String(localized: "Calendar, reminders, notes and a focus timer."),
-            symbol: "calendar", page: .planner, settings: .extension(.day)
+            symbol: "calendar", page: .planner, settings: .extension(.day),
+            activate: { PlannerStore.resumeIfCreated() },
+            deactivate: {
+                FocusTimer.stopIfCreated()
+                PlannerStore.stopIfCreated()
+            }
         ),
         FeatureExtension(
             id: .music, name: String(localized: "Music"),
@@ -118,14 +123,14 @@ enum Extensions {
         guard !CaptureMode.isOn else { return }
         CostHistoryStore.sharedDevin.start()
         AntigravityUsageStore.shared.costStore.start()
-        ClaudeCostStores.shared.sync(with: ClaudeAccountStore.shared.accounts)
+        ClaudeCostStores.shared.sync(with: ClaudeAccountStore.shared.notchiAccounts)
     }
 
     private static func stopSpend() {
         CostHistoryStore.shared.stop()
         CostHistoryStore.sharedCodex.stop()
         CostHistoryStore.sharedDevin.stop()
-        AntigravityUsageStore.shared.costStore.stop()
+        AntigravityUsageStore.shared.stopCostHistory()
         ClaudeCostStores.shared.stopAll()
     }
 }

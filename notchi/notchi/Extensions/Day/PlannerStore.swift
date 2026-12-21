@@ -64,7 +64,23 @@ final class PlannerStore {
         }
     }
 
-    static let shared = PlannerStore()
+    static let shared: PlannerStore = {
+        isCreated = true
+        return PlannerStore()
+    }()
+    private(set) static var isCreated = false
+
+    /// Day off: stop listening for calendar changes. Never builds the store to do it.
+    static func stopIfCreated() {
+        guard isCreated else { return }
+        shared.stopObservingChanges()
+    }
+
+    /// Day on again: listen again, if the store was ever built.
+    static func resumeIfCreated() {
+        guard isCreated else { return }
+        shared.observeChanges()
+    }
 
     nonisolated static let maxTasks = 50
 
@@ -113,6 +129,11 @@ final class PlannerStore {
         #endif
         calendarAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .event))
         remindersAccess = EventKitAccess(EKEventStore.authorizationStatus(for: .reminder))
+        observeChanges()
+    }
+
+    private func observeChanges() {
+        guard changeObserver == nil else { return }
         changeObserver = NotificationCenter.default.addObserver(
             forName: .EKEventStoreChanged,
             object: eventStore,
@@ -122,6 +143,13 @@ final class PlannerStore {
                 self?.scheduleReload()
             }
         }
+    }
+
+    private func stopObservingChanges() {
+        if let changeObserver { NotificationCenter.default.removeObserver(changeObserver) }
+        changeObserver = nil
+        reloadTask?.cancel()
+        linkedResolveTask?.cancel()
     }
 
     func requestCalendarAccess() async {

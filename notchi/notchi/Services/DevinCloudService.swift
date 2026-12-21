@@ -42,7 +42,9 @@ final class DevinCloudService {
     private let saveToken: (String?) -> Bool
     private let sessionStore: SessionStore
     private let handleEvent: @MainActor (AgentObservation) -> Void
-    private let spendStore: DevinCloudSpendStore
+    private let injectedSpendStore: DevinCloudSpendStore?
+    /// The shared ledger is only touched once a Devin session is actually listed.
+    private var spendStore: DevinCloudSpendStore { injectedSpendStore ?? .shared }
     private let onSpendChanged: @MainActor () -> Void
     private let stampProgress: @MainActor (ProviderSessionKey) -> Void
     private var pollTask: Task<Void, Never>?
@@ -63,12 +65,12 @@ final class DevinCloudService {
         saveToken: @escaping (String?) -> Bool = { KeychainManager.setDevinCloudToken($0) },
         sessionStore: SessionStore = .shared,
         handleEvent: @escaping @MainActor (AgentObservation) -> Void = { NotchiStateMachine.shared.handleEvent($0) },
-        spendStore: DevinCloudSpendStore = .shared,
+        spendStore: DevinCloudSpendStore? = nil,
         onSpendChanged: @escaping @MainActor () -> Void = { if ExtensionID.spend.isOn() { Task { await CostHistoryStore.sharedDevin.refresh() } } },
         stampProgress: @escaping @MainActor (ProviderSessionKey) -> Void = { QuietWatch.shared.stamp($0.stableId) }
     ) {
         self.stampProgress = stampProgress
-        self.spendStore = spendStore
+        injectedSpendStore = spendStore
         self.onSpendChanged = onSpendChanged
         self.api = api
         self.readToken = readToken

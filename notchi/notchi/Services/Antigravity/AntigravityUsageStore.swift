@@ -118,7 +118,15 @@ final class AntigravityUsageStore {
     /// Whether the CLI's statusline currently runs Notchfly's relay.
     private(set) var isConnected = false
     /// Daily token history, through the same ledger the other providers use.
-    let costStore: CostHistoryStore
+    /// Built on first use, so a Mac with Spend off never opens a ledger for it.
+    var costStore: CostHistoryStore {
+        if let built = builtCostStore { return built }
+        let made = makeCostStore()
+        builtCostStore = made
+        return made
+    }
+    @ObservationIgnored private var builtCostStore: CostHistoryStore?
+    @ObservationIgnored private let makeCostStore: () -> CostHistoryStore
     let statusline: AntigravityStatusline
     private var timer: Timer?
     private let pollInterval: TimeInterval = 10
@@ -130,7 +138,7 @@ final class AntigravityUsageStore {
     ) {
         self.statusline = statusline
         let samplesURL = statusline.samplesURL
-        costStore = CostHistoryStore(calendar: calendar, provider: .antigravity, ledgerURL: ledgerURL) { _ in
+        makeCostStore = { CostHistoryStore(calendar: calendar, provider: .antigravity, ledgerURL: ledgerURL) { _ in
             // Off the main actor: the log can be several MB. The older half of a rotated log comes first.
             await Task.detached(priority: .utility) {
                 let data = [URL(fileURLWithPath: samplesURL.path + ".1"), samplesURL]
@@ -138,11 +146,11 @@ final class AntigravityUsageStore {
                     .reduce(into: Data()) { $0.append($1) }
                 return AntigravitySamples.buckets(from: AntigravitySamples.parse(data), calendar: calendar)
             }.value
-        }
+        } }
         reload()
     }
 
-    var hasData: Bool { status != nil || !costStore.buckets.isEmpty }
+    var hasData: Bool { status != nil || !(builtCostStore?.buckets.isEmpty ?? true) }
 
     /// Shown once connected or once there is history to show.
     var isShown: Bool { isConnected || hasData }
@@ -154,8 +162,10 @@ final class AntigravityUsageStore {
         reload()
     }
 
+    func stopCostHistory() { builtCostStore?.stop() }
+
     func stop() {
-        costStore.stop()
+        builtCostStore?.stop()
         stopPolling()
     }
 
