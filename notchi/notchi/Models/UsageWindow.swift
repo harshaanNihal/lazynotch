@@ -76,16 +76,12 @@ struct UsageWindow: Equatable {
         devin: DevinUsageService?,
         preferring: AgentProvider
     ) -> UsageWindow? {
-        let claude = ClaudeUsageServices.shared.enabledServices(replacingDefaultWith: defaultClaude)
-        return tightest(
-            all(
-                claude: claude,
-                codex: codex,
-                devin: devin,
-                antigravity: AntigravityUsageStore.shared
-            ),
-            preferring: preferring
-        )
+        // Each provider counts only while it is on, so the ring needs no single master switch.
+        var usages: [any ProviderUsage] = ClaudeUsageServices.shared.enabledServices(replacingDefaultWith: defaultClaude)
+        if let codex { usages.append(codex) }
+        if let devin { usages.append(devin) }
+        usages.append(AntigravityUsageStore.shared)
+        return tightest(all(usages.filter(\.isEnabled)), preferring: preferring)
     }
 }
 
@@ -101,7 +97,6 @@ enum CollapsedRing {
         codex: CodexUsageService = .shared,
         devin: DevinUsageService = .shared
     ) -> NotchContentView.CollapsedRingContent? {
-        guard AppSettings.isUsageEnabled else { return nil }
         let provider = NotchContentView.collapsedRingProvider(
             spriteSession: session, effectiveSession: nil, lastUsedProvider: AppSettings.lastUsedAgentProvider
         )
@@ -109,9 +104,7 @@ enum CollapsedRing {
             return .percentage(window.percentage)
         }
         let ringClaude = ClaudeUsageServices.shared.service(forSession: session)
-        return NotchContentView.collapsedRingContent(
-            isUsageEnabled: true,
-            usage: ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
-        )
+        let usage = ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
+        return NotchContentView.collapsedRingContent(isUsageEnabled: usage?.isEnabled ?? false, usage: usage)
     }
 }

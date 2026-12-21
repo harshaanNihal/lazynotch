@@ -147,8 +147,7 @@ struct ExpandedPanelView: View {
 
     /// The same window the closed-notch ring shows.
     private var tightestUsageWindow: UsageWindow? {
-        guard AppSettings.isUsageEnabled else { return nil }
-        return UsageWindow.tightest(
+        UsageWindow.tightest(
             defaultClaude: usageService,
             codex: codexUsageService,
             devin: devinUsageService,
