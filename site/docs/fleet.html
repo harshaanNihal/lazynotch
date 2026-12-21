@@ -200,7 +200,7 @@
     <p>Set these in <strong>Settings &rsaquo; Alerts</strong>. The bell in the panel header mutes and unmutes sounds.</p>
     <ul>
       <li><strong>Sound.</strong> <strong>Notification sound</strong> plays when an agent needs you. The default is Purr. You can choose another built-in sound, <strong>None</strong>, or add your own audio file. <strong>When an agent finishes</strong> can use a different sound. Its default is <strong>Same sound</strong>.</li>
-      <li><strong>Stay quiet.</strong> <strong>Quiet while a terminal is in front</strong> skips the sound while a terminal app is in front, for needs-you as well as finished replies. <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> skips the glow and the sound when you are looking at that pane. The ear and the card still show.</li>
+      <li><strong>Stay quiet.</strong> <strong>Quiet while a terminal is in front</strong> skips the sound while a terminal app is in front, for needs-you as well as finished replies. <strong>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane</strong> skips the glow and the sound when you are looking at that pane. The ear and the card still show. For an agent in Herdr or tmux it needs a terminal app in front, so working in an editor never silences it.</li>
       <li><strong>Wait reminder.</strong> <strong>Remind me once if an agent is still waiting</strong> adds one reminder after 3, 5 (default) or 10 minutes. It shows as <strong>waiting 5m</strong> in the ears. It is dropped during a running Focus session.</li>
       <li><strong>Quiet watch.</strong> A working agent that says nothing for 5 minutes (default; or Off, 10, 15) is marked <strong>quiet 5m</strong> in the ears and flock. No sound.</li>
       <li><strong>Live ears.</strong> The readouts described on <a href="notch.html#live-ears">The notch</a>.</li>
@@ -283,7 +283,7 @@
     <tr><td>Notification sound (<strong>Alerts</strong>)</td><td>Purr</td><td>The sound when an agent needs you.</td></tr>
     <tr><td>When an agent finishes (<strong>Alerts</strong>)</td><td>Same sound</td><td>A separate sound for a finished turn.</td></tr>
     <tr><td>Quiet while a terminal is in front (<strong>Alerts</strong>)</td><td>On</td><td>Skips the sound while a terminal is in front.</td></tr>
-    <tr><td>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane (<strong>Alerts</strong>)</td><td>On</td><td>Skips the edge glow when that pane is in front.</td></tr>
+    <tr><td>Stay quiet when you&rsquo;re already in that agent&rsquo;s pane (<strong>Alerts</strong>)</td><td>On</td><td>Skips the glow and sound when that pane is in front.</td></tr>
     <tr><td>Remind me once if an agent is still waiting (<strong>Alerts</strong>)</td><td>Off</td><td>One reminder after 3, 5 or 10 minutes. 5 is the default delay.</td></tr>
     <tr><td>Mark a working agent quiet after (<strong>Alerts</strong>)</td><td>5 min</td><td>Off, 5, 10 or 15 minutes.</td></tr>
     <tr><td>Claude live quota, Codex live quota (<strong>Connections</strong>)</td><td>Off</td><td>Opt in to live limits. An upgrade from an earlier build keeps Codex on.</td></tr>
