@@ -262,16 +262,11 @@ struct EarRingModel: Equatable {
         claudeServices: ClaudeUsageServices = .shared
     ) -> EarRingModel {
         let debug = DebugEarHooks.ringContent
-        guard AppSettings.isUsageEnabled else {
-            return make(left: left, right: right, window: nil, fallback: nil, providerIsStale: false, readoutShowsText: readoutShowsText, readoutStatus: readoutStatus, showsEars: showsEars, override: debug)
-        }
         let provider = ears.ringProvider
         let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider)
         let ringClaude = claudeServices.service(forSession: ringSession)
-        let fallback = NotchContentView.collapsedRingContent(
-            isUsageEnabled: true,
-            usage: ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
-        )
+        let ringUsage = ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
+        let fallback = NotchContentView.collapsedRingContent(isUsageEnabled: ringUsage?.isEnabled ?? false, usage: ringUsage)
         // The session window is pinned at 100% while on extra usage, so the extra usage budget is the reading that still moves.
         if let extraPercent = extraUsagePercent(
             behind: window, claudeServices: claudeServices.enabledServices(replacingDefaultWith: claude)
