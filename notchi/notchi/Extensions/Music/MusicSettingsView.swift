@@ -5,6 +5,6 @@ struct MusicSettingsView: View {
     @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
 
     var body: some View {
-        SettingsToggleRow(icon: "waveform", title: "Show Now Playing in the notch", isOn: showNowPlaying, action: { showNowPlaying.toggle() })
+        SettingsToggleRow(icon: "waveform", title: "Show Now Playing in the notch", hint: "Shows album art and bars beside the notch while music plays.", isOn: showNowPlaying, action: { showNowPlaying.toggle() })
     }
 }

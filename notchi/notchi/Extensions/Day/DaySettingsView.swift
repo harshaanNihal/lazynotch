@@ -7,9 +7,9 @@ struct DaySettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-            SettingsToggleRow(icon: "timer", title: "Show Focus in the notch", isOn: showFocus, action: { showFocus.toggle() })
+            SettingsToggleRow(icon: "timer", title: "Show Focus in the notch", hint: "Shows your Focus timer beside the notch while it runs.", isOn: showFocus, action: { showFocus.toggle() })
 
-            SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
+            SettingsToggleRow(icon: "moon", title: "Hold finished-agent sounds during Focus", hint: "Finished agents stay quiet until your focus session ends.", isOn: holdSoundsDuringFocus, action: { holdSoundsDuringFocus.toggle() })
         }
     }
 }
