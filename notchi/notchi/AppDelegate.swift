@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var defaultsObserverToken: NSObjectProtocol?
     /// Whether the window is currently laid out for a floating panel; `applyFloatingState` moves it when the manager disagrees.
     private var windowIsFloating = false
+    /// Counts float and dock slides, so an interrupted one never places the window.
+    private var floatingSlide = 0
 
     private var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -373,38 +375,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   let screen = ScreenSelector.shared.selectedScreen else { return }
             windowIsFloating = manager.isFloating
             panel.setFloating(manager.isFloating)
-            let motion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || ThemeStore.shared.resolved.motion == .still
-            let target = windowFrame(for: screen)
-            let tidy = { [weak panel] in panel?.contentView?.updateTrackingAreas() }
-            guard !motion, manager.isExpanded else {
-                panel.setFrame(target, display: true)
-                tidy()
-                return
-            }
-            let duration = 0.3
-            if manager.isFloating {
-                panel.setFrame(NotchPanelManager.windowFrame(around: manager.dockedPanelRect, topInset: NotchPanelManager.floatingShadowInset), display: true)
-                NSAnimationContext.runAnimationGroup { context in
-                    context.duration = duration
-                    context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                    panel.animator().setFrame(target, display: true)
-                } completionHandler: { tidy() }
-            } else {
-                let docked = NotchPanelManager.windowFrame(around: manager.dockedPanelRect, topInset: manager.windowTopInset)
-                NSAnimationContext.runAnimationGroup { context in
-                    context.duration = duration
-                    context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                    panel.animator().setFrame(docked, display: true)
-                } completionHandler: { [weak self, weak panel] in
-                    MainActor.assumeIsolated {
-                        // Floated again, or closed, while it slid: that change has its own frame.
-                        guard let self, let panel, !self.windowIsFloating, let screen = ScreenSelector.shared.selectedScreen else { return }
-                        panel.setFrame(self.windowFrame(for: screen), display: true)
-                        tidy()
-                    }
+            floatingSlide += 1
+            let slide = floatingSlide
+            let isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || ThemeStore.shared.resolved.motion == .still
+            guard !isStill, manager.isExpanded else { return settleWindow() }
+
+            let hanging = { NotchPanelManager.windowFrame(around: manager.dockedPanelRect, topInset: manager.windowTopInset) }
+            if manager.isFloating { panel.setFrame(hanging(), display: true) }
+            let target = manager.isFloating ? windowFrame(for: screen) : hanging()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.3
+                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                panel.animator().setFrame(target, display: true)
+            } completionHandler: { [weak self] in
+                MainActor.assumeIsolated {
+                    // A newer float or dock has its own slide to finish.
+                    guard let self, self.floatingSlide == slide else { return }
+                    self.settleWindow()
                 }
             }
         }
+    }
+
+    /// Puts the window where the manager says it belongs now.
+    private func settleWindow() {
+        guard let panel = notchPanel, let screen = ScreenSelector.shared.selectedScreen else { return }
+        panel.setFrame(windowFrame(for: screen), display: true)
+        panel.contentView?.updateTrackingAreas()
     }
 
     private func windowFrame(for screen: NSScreen) -> NSRect {

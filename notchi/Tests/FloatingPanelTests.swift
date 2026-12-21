@@ -130,7 +130,7 @@ final class FloatingPanelTests: XCTestCase {
 
         screens.frames = [CGRect(x: 0, y: 0, width: 800, height: 600)]
         setGeometry(manager)
-        XCTAssertTrue(screens.frames[0].contains(manager.panelRect), "the display shrank")
+        assertHeaderReachable(manager.panelRect, on: screens.frames[0], "the display shrank")
     }
 
     func testTheSavedPositionIsReusedAtTheNextFloatAndClampedWhenItsScreenIsGone() {
@@ -151,7 +151,7 @@ final class FloatingPanelTests: XCTestCase {
         screens.frames = [CGRect(x: 0, y: 0, width: 1440, height: 875)]
         let third = makeManager(defaults: defaults, screens: screens)
         pinnedFloating(third)
-        XCTAssertTrue(screens.frames[0].contains(third.panelRect), "the second display is unplugged")
+        assertHeaderReachable(third.panelRect, on: screens.frames[0], "the second display is unplugged")
     }
 
     func testAMoveIsClampedAndStoredInTheInjectedDefaultsOnly() {
@@ -160,10 +160,10 @@ final class FloatingPanelTests: XCTestCase {
         pinnedFloating(manager)
         let off = CGRect(x: -900, y: 2000, width: 490, height: 458)
         let frame = manager.floatingWindowDidMove(to: off)
-        XCTAssertEqual(manager.panelRect.minX, 0)
+        XCTAssertEqual(manager.panelRect.minX, -290)
         XCTAssertEqual(manager.panelRect.maxY, 875)
         XCTAssertEqual(NotchPanelManager.panelRect(inWindow: frame, topInset: manager.windowTopInset), manager.panelRect)
-        XCTAssertEqual(defaults.array(forKey: NotchPanelManager.floatingOriginKey) as? [Double], [0, 875])
+        XCTAssertEqual(defaults.array(forKey: NotchPanelManager.floatingOriginKey) as? [Double], [-290, 875])
     }
 
     func testTheWindowInsetIsTheShadowRoomWhileFloatingAndThePillGapWhileDocked() {
@@ -175,28 +175,25 @@ final class FloatingPanelTests: XCTestCase {
 
     // MARK: Clamping
 
-    func testClampKeepsTheWholePanelOnTheScreenItOverlapsMost() {
+    func testClampLetsAPanelHangOffAScreenButKeepsItsHeaderInReach() {
         let a = CGRect(x: 0, y: 0, width: 1000, height: 800)
         let b = CGRect(x: 1000, y: 0, width: 1000, height: 800)
-        let size = CGSize(width: 400, height: 300)
-        let inside = CGRect(x: 100, y: 200, width: 400, height: 300)
-        XCTAssertEqual(DisplayPolicy.clampedFloatingRect(inside, screens: [a, b]), inside)
-        // Straddling, mostly on b: pulled fully onto b.
-        let straddle = DisplayPolicy.clampedFloatingRect(CGRect(x: 900, y: 100, width: 400, height: 300), screens: [a, b])
-        XCTAssertEqual(straddle.minX, 1000)
-        // Past every edge.
-        XCTAssertEqual(DisplayPolicy.clampedFloatingRect(CGRect(x: 5000, y: -900, width: 400, height: 300), screens: [a, b]),
-                       CGRect(x: 1600, y: 0, width: 400, height: 300))
-        // Nowhere near a screen: the nearest one.
-        let lost = DisplayPolicy.clampedFloatingRect(CGRect(origin: CGPoint(x: -3000, y: 100), size: size), screens: [a, b])
-        XCTAssertEqual(lost.minX, 0)
-        XCTAssertEqual(DisplayPolicy.clampedFloatingRect(inside, screens: []), inside)
+        func clamped(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            DisplayPolicy.clampedFloatingRect(CGRect(x: x, y: y, width: 400, height: 300), screens: [a, b]).origin
+        }
+        XCTAssertEqual(clamped(100, 200), CGPoint(x: 100, y: 200), "inside")
+        XCTAssertEqual(clamped(900, 100), CGPoint(x: 900, y: 100), "across two displays")
+        XCTAssertEqual(clamped(-150, -200), CGPoint(x: -150, y: -200), "partly off the left and bottom")
+        XCTAssertEqual(clamped(100, 700), CGPoint(x: 100, y: 500), "never under the menu bar")
+        XCTAssertEqual(clamped(5000, -900), CGPoint(x: 1800, y: -240), "past the right and bottom")
+        XCTAssertEqual(clamped(-3000, 100), CGPoint(x: -200, y: 100), "nowhere near a screen: the nearest one")
+        let alone = CGRect(x: -3000, y: 100, width: 400, height: 300)
+        XCTAssertEqual(DisplayPolicy.clampedFloatingRect(alone, screens: []), alone)
     }
 
-    func testClampPinsAPanelBiggerThanTheScreenToItsTopLeft() {
-        let tiny = CGRect(x: 0, y: 0, width: 300, height: 200)
-        let clamped = DisplayPolicy.clampedFloatingRect(CGRect(x: 50, y: -100, width: 400, height: 300), screens: [tiny])
-        XCTAssertEqual(clamped.minX, 0)
-        XCTAssertEqual(clamped.maxY, 200)
+    private func assertHeaderReachable(_ panel: CGRect, on screen: CGRect, _ message: String) {
+        let header = CGRect(x: panel.minX, y: panel.maxY - 60, width: panel.width, height: 60).intersection(screen)
+        XCTAssertGreaterThanOrEqual(header.width, 200, message)
+        XCTAssertEqual(header.height, 60, message)
     }
 }

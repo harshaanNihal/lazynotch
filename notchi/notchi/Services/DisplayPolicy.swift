@@ -32,9 +32,11 @@ nonisolated enum DisplayPolicy {
         max(0, screenFrame.maxY - (visibleFrame.maxY - pillTopMargin))
     }
 
-    /// Where a floating panel's rect may sit: wholly inside the visible frame of the screen it overlaps most (the nearest one when it
-    /// overlaps none), so its header can always be reached after a drag, a display change or a new panel scale. A panel bigger than
-    /// the screen sticks to its top-left corner.
+    /// How much of a floating panel must stay on screen: enough header to grab it and reach a button.
+    static let floatingReach = CGSize(width: 200, height: 60)
+
+    /// Where a floating panel's rect may sit. It may hang off the sides and bottom, but `floatingReach` of its header stays inside the
+    /// visible frame of the screen it overlaps most (the nearest one when it overlaps none), after a drag, a display change or a new scale.
     static func clampedFloatingRect(_ rect: CGRect, screens: [CGRect]) -> CGRect {
         func score(_ screen: CGRect) -> CGFloat {
             let overlap = rect.intersection(screen)
@@ -42,8 +44,8 @@ nonisolated enum DisplayPolicy {
             return -hypot(rect.midX - screen.midX, rect.midY - screen.midY)
         }
         guard let screen = screens.max(by: { score($0) < score($1) }) else { return rect }
-        let x = max(screen.minX, min(rect.minX, screen.maxX - rect.width))
-        let top = min(screen.maxY, max(rect.maxY, screen.minY + rect.height))
+        let x = max(screen.minX + floatingReach.width - rect.width, min(rect.minX, screen.maxX - floatingReach.width))
+        let top = min(screen.maxY, max(rect.maxY, screen.minY + floatingReach.height))
         return CGRect(x: x, y: top - rect.height, width: rect.width, height: rect.height)
     }
 

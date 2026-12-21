@@ -92,16 +92,31 @@ struct PanelHeaderBar: View {
 }
 
 /// The floating panel's handle: a press on the header's empty area drags the panel's window. Buttons sit above it and keep their clicks.
+/// It moves the window itself: `performDrag` returns at once and may swallow the mouse-up, which is when the panel's new place is taken.
 private struct HeaderDragArea: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { DragView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
 
     private final class DragView: NSView {
+        /// From the pointer to the window's origin while dragging.
+        private var grip: CGPoint?
+
         override var mouseDownCanMoveWindow: Bool { false }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func mouseDown(with event: NSEvent) {
-            guard let panel = window as? NotchPanel else { return }
-            panel.dragFloating(with: event)
+            guard let window else { return }
+            let mouse = NSEvent.mouseLocation
+            grip = CGPoint(x: window.frame.minX - mouse.x, y: window.frame.minY - mouse.y)
+        }
+        override func mouseDragged(with event: NSEvent) {
+            guard let grip else { return }
+            let mouse = NSEvent.mouseLocation
+            window?.setFrameOrigin(CGPoint(x: mouse.x + grip.x, y: mouse.y + grip.y))
+        }
+        override func mouseUp(with event: NSEvent) {
+            guard grip != nil else { return }
+            grip = nil
+            (window as? NotchPanel)?.finishFloatingDrag()
         }
     }
 }

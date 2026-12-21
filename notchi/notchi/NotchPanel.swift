@@ -40,16 +40,12 @@ final class NotchPanel: NSPanel {
     /// Docked, above the menu bar like the notch itself; floating, above other windows but below menus.
     static let dockedLevel = NSWindow.Level.mainMenu + 3
 
-    /// Floating panels sit at `.floating` and can be dragged by their header; docked ones stay put.
     func setFloating(_ floating: Bool) {
         level = floating ? .floating : Self.dockedLevel
-        isMovable = floating
     }
 
-    /// A drag that began on the floating header. `performDrag` runs until the mouse is released; the panel then
-    /// takes its place, clamped to the screens, and the window snaps there if it had to be moved back.
-    func dragFloating(with event: NSEvent) {
-        performDrag(with: event)
+    /// The header was let go: the panel takes its place, and the window snaps back if the header would be out of reach.
+    func finishFloatingDrag() {
         let manager = NotchPanelManager.shared
         let target = manager.floatingWindowDidMove(to: frame)
         if target != frame { setFrame(target, display: true) }
