@@ -70,6 +70,9 @@ final class NotchPanelManager {
     private(set) var isPinned = false
     private(set) var isCollapsedHovered = false
     private var isPointerInHoverExpandZone = false
+    /// Set when the panel closes under the pointer: hover may not reopen it until the pointer has left the band,
+    /// or a click that closed the island would see it pop straight back.
+    private var hoverReopenBlocked = false
     private(set) var collapsedMode: CollapsedMode = .normalCollapsed
     private(set) var notchSize: CGSize = .zero
     private(set) var screenHasNotch = false
@@ -484,6 +487,7 @@ final class NotchPanelManager {
         presentation = .closed
         isPinned = false
         setCollapsedHovered(false)
+        hoverReopenBlocked = visibleCollapsedRect.contains(mouseLocationProvider())
         refreshIdleMode()
         notificationCenter.post(name: .notchiPanelExpansionDidChange, object: self)
     }
@@ -529,6 +533,10 @@ final class NotchPanelManager {
             handleCollapsedHoverEntered()
             updateHoverExpandZone(location)
         } else {
+            hoverReopenBlocked = false
+            // Coming back re-arms the dwell, even if the hover's exit grace has not run out yet.
+            isPointerInHoverExpandZone = false
+            cancelPendingHoverExpandTask()
             handleCollapsedHoverExited()
         }
     }
@@ -736,7 +744,7 @@ final class NotchPanelManager {
     }
 
     private func expandFromHoverIfStillEligible() {
-        guard isExpandOnHoverEnabled, !isOpen, !isHiddenForFullscreen, isCollapsedHovered else { return }
+        guard isExpandOnHoverEnabled, !isOpen, !isHiddenForFullscreen, isCollapsedHovered, !hoverReopenBlocked else { return }
         let location = mouseLocationProvider()
         guard activeCollapsedRect.contains(location) || closedMode == .music, isInHoverExpandZone(location) else { return }
         // Resting on the music shows the compact player, like a click does; everything else opens the full panel.

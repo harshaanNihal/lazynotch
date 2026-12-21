@@ -603,6 +603,18 @@ final class NotchPanelManagerTests: XCTestCase {
 
         manager.handleMouseDownForTesting(at: notchPoint)
         XCTAssertEqual(manager.presentation, .closed)
+
+        // The pointer is still on the band: hover must not pop the player straight back.
+        manager.handleMouseLocationChanged(CGPoint(x: notchPoint.x + 1, y: notchPoint.y))
+        XCTAssertEqual(manager.presentation, .closed)
+
+        // Once it has left and come back, hover works again.
+        let away = outsideNotchPoint(for: manager)
+        mouseLocation.value = away
+        manager.handleMouseLocationChanged(away)
+        mouseLocation.value = notchPoint
+        manager.handleMouseLocationChanged(notchPoint)
+        XCTAssertEqual(manager.presentation, .island)
     }
 
     func testAnEmptyEarGivesItsWidthBackUntilItHasSomethingToShow() {
