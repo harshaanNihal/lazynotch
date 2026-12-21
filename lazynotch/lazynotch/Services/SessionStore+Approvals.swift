@@ -63,12 +63,12 @@ extension SessionStore {
             return false
         }
 
-        let answerTexts = session.pendingQuestions.indices.compactMap { answers[session.pendingQuestions[$0].question] }
+        let answered = session.pendingQuestions.filter { answers[$0.question] != nil }
         let singleOption = session.pendingQuestions.count == 1 && customAnswersByQuestion[0] == nil ? selectedOptionIndexesByQuestion[0] : nil
         let answer = SessionAnswer(
             id: SessionAnswer.landingId(requestId: context.requestId, optionIndex: singleOption),
             timestamp: Date(),
-            text: SessionAnswer.questionText(answers: answerTexts)
+            text: SessionAnswer.questionText(answers: answered.compactMap { answers[$0.question] }, headers: answered.map(\.header))
         )
         apply(AgentObservation(sessionKey: sessionKey, context: nil, kind: .answered(answer, delivered: true)))
         return true

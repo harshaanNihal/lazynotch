@@ -4158,6 +4158,41 @@
         }
       }
     },
+    "Answer in the terminal": {
+      "comment": "A button beside \"Waiting…\" when an agent waits for something the panel can't show; it opens the agent's terminal.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナルで回答"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터미널에서 답하기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả lời trong terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在终端中回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在終端機中回答"
+          }
+        }
+      }
+    },
     "API key": {
       "localizations": {
         "ja": {

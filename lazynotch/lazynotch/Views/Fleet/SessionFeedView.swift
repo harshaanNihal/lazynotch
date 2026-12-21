@@ -127,6 +127,7 @@ struct SessionFeedView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let activityItems = Self.foldingToolRuns(unifiedActivityItems)
+            let newestReplyId = session.recentAssistantMessages.last?.id
             // Neo Mirai's rail needs each row's neighbours, which only the whole list knows.
             let neoRailPositions = NeoRail.isEnabled ? NeoRail.positions(in: activityItems.filter { !$0.isOffRail }.map(\.neoRailEntry)) : nil
             VStack(alignment: .leading, spacing: 0) {
@@ -143,8 +144,15 @@ struct SessionFeedView: View {
                                 UserPromptBubbleView(
                                     text: session.lastUserPrompt,
                                     hasOtherAttachments: session.lastUserPromptHasOtherAttachments,
-                                    imageAttachments: session.lastUserPromptImageAttachments
+                                    imageAttachments: session.lastUserPromptImageAttachments,
+                                    // Until the agent has said more than a line back, the message has the room to itself.
+                                    lineLimit: activityItems.count <= 1 ? 10 : 5
                                 )
+                                // Scrolled down to a strip too thin to read, it goes entirely; the last whole line keeps it.
+                                .visualEffect { [panelScale] content, proxy in
+                                    let shown = proxy.frame(in: .scrollView).maxY
+                                    return content.opacity(min(max((shown / panelScale - 32) / 8, 0), 1))
+                                }
                                 .padding(.bottom, 8 * panelScale)
                             }
 
@@ -155,7 +163,7 @@ struct SessionFeedView: View {
                                     ActivityRowView(event: event, neoRail: rail)
                                         .id(item.id)
                                 case .assistant(let message):
-                                    AssistantTextRowView(message: message, neoRail: rail) { isExpanded in
+                                    AssistantTextRowView(message: message, neoRail: rail, isNewest: message.id == newestReplyId) { isExpanded in
                                         scrollActivityItem(
                                             item.id,
                                             expanded: isExpanded,
@@ -505,7 +513,7 @@ private struct SessionFeedHeader: View {
                     let folder = GitBranchReader.worktreeRoot(forRepositoryAt: session.cwd) ?? session.cwd
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder, isDirectory: true)])
                 } label: {
-                    Text(diffSummary.badgeText)
+                    Text(diffSummary.shortText)
                         .panelMachineText()
                         .underline(isDiffHovered)
                         .lineLimit(1)
@@ -514,7 +522,7 @@ private struct SessionFeedHeader: View {
                 }
                 .buttonStyle(PressableButtonStyle())
                 .onHover { isDiffHovered = $0 }
-                .help(String(localized: "Show repository in Finder"))
+                .help(diffSummary.badgeText + "\n" + String(localized: "Show repository in Finder"))
                 .accessibilityLabel(diffSummary.badgeText)
                 .accessibilityHint(String(localized: "Opens the repository folder in Finder"))
             }

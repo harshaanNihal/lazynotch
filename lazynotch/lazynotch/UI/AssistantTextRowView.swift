@@ -11,6 +11,8 @@ struct AssistantTextRowView: View {
     let message: AssistantMessage
     /// Where the row sits on Neo Mirai's spine; nil in every other pack.
     let neoRail: NeoRailPosition?
+    /// The newest reply is what the user opened the panel for, so it gets most of the feed before it is cut.
+    var isNewest = false
     var onExpansionChange: ((Bool) -> Void)? = nil
 
     @State private var isExpanded = false
@@ -20,6 +22,7 @@ struct AssistantTextRowView: View {
     @State private var fullHeight: CGFloat = 0
     /// About eight lines of body text.
     private static let collapsedHeight: CGFloat = 130
+    private static let newestCollapsedHeight: CGFloat = 210
     /// More than fits the collapsed height at any width, so a very long reply isn't laid out whole while closed.
     private static let collapsedLength = 1200
 
@@ -78,8 +81,10 @@ struct AssistantTextRowView: View {
                     .transition(.identity)
             }
 
-            Spacer(minLength: 8 * panelScale)
-
+            Spacer(minLength: 20 * panelScale)
+        }
+        // Closed, it sits where the text fades, which is where the eye runs out of reply.
+        .overlay(alignment: isExpanded ? .topTrailing : .bottomTrailing) {
             if isTruncatable {
                 Image(systemName: "chevron.right")
                     .panelIcon(size: 12, weight: .semibold)
@@ -104,7 +109,7 @@ struct AssistantTextRowView: View {
     }
 
     private var collapsedHeight: CGFloat {
-        Self.collapsedHeight * PanelTypography.fontScale(panelScale: panelScale)
+        (isNewest ? Self.newestCollapsedHeight : Self.collapsedHeight) * PanelTypography.fontScale(panelScale: panelScale)
     }
 
     private var isTruncatable: Bool {

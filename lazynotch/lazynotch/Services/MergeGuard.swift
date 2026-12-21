@@ -226,6 +226,9 @@ nonisolated enum MergeGuard {
         let deleted: Int
         let fileCount: Int
 
+        /// For a header line, where the branch name needs the room more than the words do.
+        var shortText: String { "+\(added) \u{2212}\(deleted)" }
+
         var badgeText: String {
             let fileLabel = fileCount == 1 ? "file" : "files"
             return "+\(added) \u{2212}\(deleted) · \(fileCount) \(fileLabel) uncommitted"

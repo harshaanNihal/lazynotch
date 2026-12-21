@@ -55,8 +55,13 @@ nonisolated struct SessionAnswer: Identifiable, Equatable, Sendable {
         }
     }
 
-    static func questionText(answers: [String]) -> String {
-        answers.count == 1 ? String(localized: "You answered “\(answers[0])”") : String(localized: "You answered \(answers.count) questions")
+    /// With a short label for every question ("Folder"), each answer says what it was about.
+    static func questionText(answers: [String], headers: [String?] = []) -> String {
+        let labels = headers.compactMap { $0 }.filter { !$0.isEmpty }
+        if !answers.isEmpty, labels.count == answers.count, headers.count == answers.count {
+            return zip(labels, answers).map { "\($0): \($1)" }.joined(separator: "\n")
+        }
+        return answers.count == 1 ? String(localized: "You answered “\(answers[0])”") : String(localized: "You answered \(answers.count) questions")
     }
 }
 

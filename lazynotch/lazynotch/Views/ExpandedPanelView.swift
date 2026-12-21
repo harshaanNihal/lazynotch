@@ -651,13 +651,21 @@ struct ExpandedPanelView: View {
                     task: state.task,
                     hasPendingQuestions: !(effectiveSession?.pendingQuestions.isEmpty ?? true)
                 ) {
-                    WorkingIndicatorView(
-                        state: state,
-                        workingVerb: currentSpinnerVerb,
-                        workingSince: effectiveSession?.promptSubmitTime,
-                        // Lime means alive; a waiting agent needs you, so its line takes the needs-you ink like the card above.
-                        color: state.task == .waiting ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.glowInk
-                    )
+                    HStack(spacing: 8 * panelScale) {
+                        WorkingIndicatorView(
+                            state: state,
+                            workingVerb: currentSpinnerVerb,
+                            workingSince: effectiveSession?.promptSubmitTime,
+                            // Lime means alive; a waiting agent needs you, so its line takes the needs-you ink like the card above.
+                            color: state.task == .waiting ? ThemeStore.shared.resolved.palette.needsYouInk : NightPalette.glowInk
+                        )
+                        // Waiting with no card: the panel was not told what is wanted, so it says where to look. A cloud session has no terminal.
+                        if state.task == .waiting, let session = effectiveSession, session.devinCloudSession == nil {
+                            PanelTextAction(title: "Answer in the terminal", role: .needsYou, size: .small) {
+                                TerminalJumpService.shared.jump(to: session)
+                            }
+                        }
+                    }
                 }
 
                 // Subagents inherit their parent's pane, so a shared pane can't tell who a reply is for.

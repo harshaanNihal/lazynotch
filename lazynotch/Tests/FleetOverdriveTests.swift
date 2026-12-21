@@ -120,6 +120,8 @@ final class FleetOverdriveTests: XCTestCase {
         XCTAssertEqual(SessionAnswer.permissionText(decision: .deny, tool: "Edit"), "You denied Edit")
         XCTAssertEqual(SessionAnswer.questionText(answers: ["Postgres"]), "You answered “Postgres”")
         XCTAssertEqual(SessionAnswer.questionText(answers: ["a", "b"]), "You answered 2 questions")
+        XCTAssertEqual(SessionAnswer.questionText(answers: ["a", "b"], headers: ["Folder", "Date"]), "Folder: a\nDate: b")
+        XCTAssertEqual(SessionAnswer.questionText(answers: ["a", "b"], headers: ["Folder", nil]), "You answered 2 questions")
     }
 
     @MainActor

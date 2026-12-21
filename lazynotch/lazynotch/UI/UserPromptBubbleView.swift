@@ -7,6 +7,7 @@ struct UserPromptBubbleView: View {
     let text: String?
     let hasOtherAttachments: Bool
     let imageAttachments: [UserPromptImageAttachment]
+    var lineLimit = 5
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +20,6 @@ struct UserPromptBubbleView: View {
     @State private var previewedImage: UserPromptImageAttachment?
     @State private var previewAnchor: CGPoint = .zero
 
-    private static let collapsedLineLimit = 5
     private static let fontSize: CGFloat = 13
     private static let horizontalPadding: CGFloat = 12
     /// What the bubble always leaves free on its left, so a long one still sits on the user's side.
@@ -40,7 +40,7 @@ struct UserPromptBubbleView: View {
 
             if let renderedPrompt {
                 renderedPrompt
-                    .lineLimit(isExpanded ? nil : Self.collapsedLineLimit)
+                    .lineLimit(isExpanded ? nil : lineLimit)
                     .truncationMode(.tail)
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.size.width
@@ -189,12 +189,12 @@ struct UserPromptBubbleView: View {
     private func collapsedPrompt(_ attributed: AttributedString) -> AttributedString {
         let textWidth = availableWidth - Self.leadingRoom - 2 * Self.horizontalPadding - Self.chevronRoom
         let typography = ThemeStore.shared.resolved.typography
-        let key = PromptBubbleCache.CollapsedKey(prompt: attributed, width: textWidth, fontScale: fontScale, typography: typography)
+        let key = PromptBubbleCache.CollapsedKey(prompt: attributed, width: textWidth, lineLimit: lineLimit, fontScale: fontScale, typography: typography)
         return cache.collapsedPrompt(for: key) {
             let collapsed = PromptTailTruncation.collapsed(
                 attributed,
                 width: textWidth,
-                lineLimit: Self.collapsedLineLimit
+                lineLimit: lineLimit
             ) { candidate in
                 FileChipText.measurementAttributedString(from: candidate, fontSize: Self.fontSize, fontScale: fontScale, typography: typography)
             }
@@ -210,6 +210,7 @@ final class PromptBubbleCache {
     struct CollapsedKey: Equatable {
         let prompt: AttributedString
         let width: CGFloat
+        let lineLimit: Int
         let fontScale: CGFloat
         let typography: ThemeTypography
     }
