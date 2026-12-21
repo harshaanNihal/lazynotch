@@ -40883,6 +40883,40 @@
         }
       }
     },
+    "Uses Herdr while tmux has no session running.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux のセッションがない間は Herdr を使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중인 tmux 세션이 없으면 Herdr를 사용합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng Herdr khi tmux không có phiên nào đang chạy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux 没有运行中的会话时使用 Herdr。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux 沒有執行中的工作階段時使用 Herdr。"
+          }
+        }
+      }
+    },
     "Violet": {
       "localizations": {
         "ja": {

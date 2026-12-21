@@ -15,7 +15,8 @@ struct DispatchSettingsView: View {
                         set: { DispatchBackend.choose($0) }
                     ),
                     options: [.herdr, .tmux],
-                    name: { $0 == .tmux ? "tmux" : "Herdr" }
+                    name: { $0 == .tmux ? "tmux" : "Herdr" },
+                    hint: "Uses Herdr while tmux has no session running."
                 )
             } else {
                 Text("Dispatch uses the one tool that is installed.")

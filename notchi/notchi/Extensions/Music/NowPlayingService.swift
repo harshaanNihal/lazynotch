@@ -29,7 +29,7 @@ final class NowPlayingService {
 
     init(backends: [(NowPlayingSource, NowPlayingBackend)]? = nil, defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        // The "Switch to" choice survives a relaunch. If that player isn't playing, reconcile falls back to the usual order.
+        // The "Switch to" choice survives a relaunch. With no track loaded there, reconcile falls back to the usual order.
         preferred = defaults.string(forKey: Self.preferredKey).flatMap(NowPlayingSource.init(rawValue:))
         if let backends {
             entries = backends

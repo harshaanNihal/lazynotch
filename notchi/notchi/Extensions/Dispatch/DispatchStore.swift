@@ -28,9 +28,9 @@ nonisolated enum DispatchBackend: Sendable {
     /// Which backend Dispatch uses when both are installed. Herdr unless the user picked tmux.
     nonisolated static let choiceKey = "dispatchBackend"
 
-    nonisolated static var bothInstalled: Bool {
+    /// Looked up once: tabs read this while they draw. A new install shows after a relaunch, as Herdr's does.
+    nonisolated static let bothInstalled =
         HerdrService.executablePath != nil && TerminalBackends.resolveExecutable(named: "tmux") != nil
-    }
 
     /// tmux is used when Herdr isn't installed, or when both are and the user chose tmux.
     nonisolated static func usesTmux(herdrInstalled: Bool, tmuxInstalled: Bool, choice: String?) -> Bool {
@@ -38,20 +38,16 @@ nonisolated enum DispatchBackend: Sendable {
     }
 
     @MainActor static func usesTmux(in defaults: UserDefaults = .standard) -> Bool {
-        let choice = defaults.string(forKey: choiceKey)
-        return usesTmux(
-            herdrInstalled: HerdrService.isAvailable,
-            tmuxInstalled: choice == "tmux" && TerminalBackends.resolveExecutable(named: "tmux") != nil,
-            choice: choice
-        )
+        usesTmux(herdrInstalled: HerdrService.isAvailable, tmuxInstalled: bothInstalled, choice: defaults.string(forKey: choiceKey))
     }
 
     /// The tmux service is only built while Dispatch is on, so it never polls for a feature that is off.
     @MainActor static var current: DispatchBackend? { backend() }
 
     @MainActor static func backend(in defaults: UserDefaults = .standard) -> DispatchBackend? {
-        if !usesTmux(in: defaults) { return .herdr }
-        return ExtensionID.dispatch.isOn(in: defaults) && TmuxService.shared.isAvailable ? .tmux : nil
+        if usesTmux(in: defaults), ExtensionID.dispatch.isOn(in: defaults), TmuxService.shared.isAvailable { return .tmux }
+        // Also when tmux was chosen but has no session running: Dispatch stays usable, and `opensNote` names Herdr.
+        return HerdrService.isAvailable ? .herdr : nil
     }
 
     /// Saves the choice and polls tmux only when it is the backend in use. tmux polling only feeds

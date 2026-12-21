@@ -253,6 +253,8 @@ struct SessionFeedView: View {
             onOpenTerminal: { TerminalJumpService.shared.jump(to: session) },
             onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil
         )
+        // A new request is a new card: an armed "press again" must never carry over to another agent's request.
+        .id([session.id, session.pendingQuestionResponseContext?.requestId ?? ""])
     }
 
     /// "Allowed N times from the notch" for a project-local rule the user keeps allowing; nil for danger or no history.

@@ -79,7 +79,7 @@ if [[ -n "$existing_ci" ]]; then
 fi
 
 # Guard against colliding with any existing pack id, alias, or registry entry.
-if ! python3 - "$packs_dir" "$registry_file" "$id" "$camel_name" <<'PY'
+if ! python3 - "$packs_dir" "$registry_file" "$id" "$camel_name" "$ext_file" <<'PY'
 import pathlib, re, sys
 
 packs_dir = pathlib.Path(sys.argv[1])
@@ -110,6 +110,12 @@ if not m_reg:
 for entry in re.findall(r'^\s*\.([A-Za-z0-9_]+)\s*,', m_reg.group(1), re.M):
     if entry.lower() == new_static:
         print(f"error: registry entry '.{entry}' already exists in ThemePacks.swift", file=sys.stderr)
+        sys.exit(1)
+
+extensions = pathlib.Path(sys.argv[5]).read_text(encoding="utf-8")
+for ext_id in re.findall(r'ThemeExtension\(id:\s*"([^"]+)"', extensions):
+    if ext_id.lower() == new_id:
+        print(f"error: id '{new_id}' already used by a theme extension in ThemeExtension.swift", file=sys.stderr)
         sys.exit(1)
 PY
 then
