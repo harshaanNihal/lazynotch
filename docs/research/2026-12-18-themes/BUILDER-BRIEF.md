@@ -12,9 +12,9 @@ DECISIONS ALREADY MADE BY THE LEAD (override decision.md where they differ):
 
 RULES
 - Work and commit ONLY in your worktree. New Swift files need no project edit (synchronized folders).
-- Never commit `Localizable.xcstrings` (builds may rewrite it: `git checkout -- notchi/notchi/Localizable.xcstrings` before committing). Use String(localized:) / LocalizedStringKey with English text and LIST new keys in your report.
+- Never commit `Localizable.xcstrings` (builds may rewrite it: `git checkout -- lazynotch/lazynotch/Localizable.xcstrings` before committing). Use String(localized:) / LocalizedStringKey with English text and LIST new keys in your report.
 - Tests never touch UserDefaults.standard (inject a suite), ~/.claude*, keychain, network. Do NOT launch the app, run scripts/shots.sh or build-local.sh, or capture the screen.
-- Test command (adapt class list): cd <worktree> && xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -only-testing:Tests/<Class> ... 2>&1 | grep -E " error:|TEST (SUCC|FAIL)|' failed" | tail
+- Test command (adapt class list): cd <worktree> && xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -only-testing:Tests/<Class> ... 2>&1 | grep -E " error:|TEST (SUCC|FAIL)|' failed" | tail
 - `rm -r`/`rm -f` are blocked; use mv to a temp dir.
 - No version bump. Commits end with: Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 - How to wait: never poll or sleep-loop. Finish, then end your turn.

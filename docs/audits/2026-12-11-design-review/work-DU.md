@@ -5,12 +5,12 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-13 · P1 · Polish
 - What: `UsageBarView` nests `recoveryButton` inside `connectedButton` with an 11pt hit target
 - Fix: Place `recoveryButton` as a sibling beside `connectedButton` in an `HStack` instead of inside `connectedView`, give it `.frame(minWidth: 24 * panelScale, minHeight: 24 * panelScale)`, and use `PressableButtonStyle()`. - **Suggested command:** `/impeccable harden` 
-- Source: `notchi/notchi/Views/UsageBarView.swift:277-279,294-323`
+- Source: `lazynotch/lazynotch/Views/UsageBarView.swift:277-279,294-323`
 
 ## NF-14 · P1 · Polish
 - What: `DayStripView` event capsules have `< 24pt` hit targets, no focus rings, and no per-event VoiceOver access
 - Fix: Expand the capsule hit area to `>= 24pt` (`minWidth: 24`, `minHeight: 24` via `.widenHitArea`), apply `PressableButtonStyle()`, and expose event actions to VoiceOver (either via `.accessibilityActions` on `DayStripView` or individual `.accessibilityLabel(span.event.title)` buttons instead of `.ignore`). - **Suggested command:** `/impeccable harden` 
-- Source: `notchi/notchi/Planner/DayStripView.swift:50-51,138-149`
+- Source: `lazynotch/lazynotch/Planner/DayStripView.swift:50-51,138-149`
 
 ## DU2 · P2 · Polish
 - What: Text starts at three different insets from the panel edge: Today 18pt (12 + 6), Usage 12pt, and Notes about 23pt (the well at 12pt + 6 padding + 5 line-fragment padding).

@@ -1,6 +1,6 @@
 # Review: features slice (Planner, Ask, MCP, Intents, Clips, NowPlaying, GlobalShortcut)
 
-Paths are relative to /Users/you/workspace/notchi/notchi/notchi/. Read-only review. Nothing was run.
+Paths are relative to /Users/you/workspace/lazynotch/lazynotch/lazynotch/. Read-only review. Nothing was run.
 
 ## Ranked findings
 

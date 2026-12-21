@@ -1,8 +1,8 @@
-# Notchi, from the first-time user's side
+# lazyNotch, from the first-time user's side
 
 ## What a new user runs into today
 
-**Discovery.** Notchi now has a lot of close competitors. Vibe Notch (formerly Claude Island), AgentPeek, CrewTower, Open Island, Code Island, Coder Island, NotchPal, AgentBar and Nudgy all do roughly the same thing: hooks, a Unix socket, and approvals from the notch or menu bar ([Vibe Notch cask](https://formulae.brew.sh/cask/vibe-notch), [AgentPeek](https://www.producthunt.com/p/agentpeek/agentpeek-2), [CrewTower](https://www.producthunt.com/p/crew-tower/crewtower), [Open Island](https://raw.githubusercontent.com/Octane0411/open-vibe-island/main/README.md), [Code Island](https://rifqiakrm.github.io/code-island/), [Nudgy](https://github.com/Hamma111/nudgy)). Claude Code itself now ships an agent view that notifies you when a background session needs input ([docs](https://code.claude.com/docs/en/agent-view)). A new user will pick whichever one they trust and can set up fastest, so the mascot alone won't win them.
+**Discovery.** lazyNotch now has a lot of close competitors. Vibe Notch (formerly Claude Island), AgentPeek, CrewTower, Open Island, Code Island, Coder Island, NotchPal, AgentBar and Nudgy all do roughly the same thing: hooks, a Unix socket, and approvals from the notch or menu bar ([Vibe Notch cask](https://formulae.brew.sh/cask/vibe-notch), [AgentPeek](https://www.producthunt.com/p/agentpeek/agentpeek-2), [CrewTower](https://www.producthunt.com/p/crew-tower/crewtower), [Open Island](https://raw.githubusercontent.com/Octane0411/open-vibe-island/main/README.md), [Code Island](https://rifqiakrm.github.io/code-island/), [Nudgy](https://github.com/Hamma111/nudgy)). Claude Code itself now ships an agent view that notifies you when a background session needs input ([docs](https://code.claude.com/docs/en/agent-view)). A new user will pick whichever one they trust and can set up fastest, so the mascot alone won't win them.
 
 **Install and first launch.** There is no onboarding. The grep for onboarding or welcome code finds only a test. As soon as the app opens, `AppDelegate.startProviderServices()` calls `installHooksIfNeeded()` and quietly adds 9 hook events to `~/.claude/settings.json`. It also edits Codex and Devin configs and any other `~/.claude*` account that already has the hook. The user is never asked. Next comes a keychain popup for `"Claude Code-credentials"` (`KeychainManager.swift:14`), and the README tells people to click **Always Allow** on it. Codex adds another step: open a terminal, type `/hooks`, approve three hooks, then start a new chat.
 
@@ -11,7 +11,7 @@
 - runs `ps -axo` from inside the hooks;
 - can send every prompt to Anthropic or OpenAI for "sentiment" if the user adds an API key.
 
-On top of that, the app and its README call it both "Notchi" and "NotchDeck" (README line 89, `NOTCHDECK_OPEN`).
+On top of that, the app and its README call it both "lazyNotch" and "NotchDeck" (README line 89, `NOTCHDECK_OPEN`).
 
 **First week.** Two kinds of quiet failure push people to uninstall:
 - **Hooks that stop firing.** See [#141 "Agent hooks not working"](https://github.com/sk-ruban/notchi/issues). Claude Code has also been reported to strip the `hooks` key when it rewrites `settings.json` ([report](https://claudeissues.com/issue/59870-settings-json-top-level-hooks-key-dropped-when-granting-a-permission), [440 rewrites logged](https://claudeissues.com/issue/78392-settings-json-rewritten-with-only-env-statusline-model-drops-hooks-key-440-captu)).
@@ -28,7 +28,7 @@ On top of that, the app and its README call it both "Notchi" and "NotchDeck" (RE
   - Move the `installHooksIfNeeded()` call in `AppDelegate` behind a stored "setup done" flag in `AppSettings`.
   - Reuse `HookInstaller.upsertHookSettings` to generate the preview without writing anything.
   - Fold `CodexHookSetupView` and `CodexHookStatusService` into the new card.
-  - For the test, send a made-up `HookEvent` into `NotchiStateMachine.shared.handleEvent`.
+  - For the test, send a made-up `HookEvent` into `LazyNotchStateMachine.shared.handleEvent`.
   - Existing users who already have the hooks skip the card.
 - **Risk:** One more step before the first "wow" moment. Keep it to one screen.
 
@@ -46,12 +46,12 @@ On top of that, the app and its README call it both "Notchi" and "NotchDeck" (RE
 - **What it is:** Replace the inline Python in all three hook scripts with a small signed Swift helper inside the app bundle, or with plain `/bin/sh` plus `nc -U`. The user-visible change: no surprise "install command line developer tools?" dialog, and no hooks that silently do nothing on a Mac without those tools.
 - **Evidence:** `/usr/bin/python3` is a stub tied to Xcode's command line tools ([Python docs](https://docs.python.org/3.16/using/mac.html)), and users report the install prompt coming back over and over ([Apple forums](https://origin-devforums.apple.com/forums/profile/Under_Sky/replies)). This is an inference: Claude Code's native installer does not need Xcode tools, so some users will hit this. A broken first event on an affected Mac would plausibly lose the user immediately.
 - **Fit:**
-  - Scripts: `Resources/notchi-hook.sh`, `notchi-codex-hook.sh` and `notchi-devin-hook.sh`, installed through `HookFile.installBundledScript`.
+  - Scripts: `Resources/lazynotch-hook.sh`, `lazynotch-codex-hook.sh` and `lazynotch-devin-hook.sh`, installed through `HookFile.installBundledScript`.
   - The 290-second blocking read used for permission answers moves into the helper.
   - Keep the `[ -x "$f" ] || exit 0` guard so hooks still fail open.
 - **Risk:** Wrapping a helper binary inside a shell script can raise Gatekeeper and notarization problems. Test on a clean macOS install.
 
-### 4. "What Notchi touches" page plus a complete uninstall (S, quick win)
+### 4. "What lazyNotch touches" page plus a complete uninstall (S, quick win)
 - **What it is:** A Settings page in plain language, with one row per item and a toggle where it makes sense. Rows include:
   - "Edits `~/.claude/settings.json` (9 hooks)";
   - "Reads the Claude Code login from your keychain";
@@ -60,7 +60,7 @@ On top of that, the app and its README call it both "Notchi" and "NotchDeck" (RE
   - "Sends prompts to OpenAI (off)";
   - "Polls herdr / localhost ports".
 
-  An **Uninstall Notchi completely** button removes the hooks from every account, the scripts, the socket folder and Notchi's own keychain items, then shows what it removed.
+  An **Uninstall lazyNotch completely** button removes the hooks from every account, the scripts, the socket folder and lazyNotch's own keychain items, then shows what it removed.
 - **Evidence:** [#67](https://github.com/sk-ruban/notchi/issues); [guides on whether Dynamic Island apps are safe](https://androxus.com/blogs/are-dynamic-island-apps-safe); NotchNook reviewers put off by the number of permission prompts.
 - **Fit:**
   - `HookInstaller.uninstall()`, `CodexHookInstaller` and `DevinHookInstaller` already exist; they just aren't exposed as one action.
@@ -88,7 +88,7 @@ On top of that, the app and its README call it both "Notchi" and "NotchDeck" (RE
   - A "flash screen edge" option for people who keep sound off.
 - **Evidence:** Waiting-on-you states get missed even in Claude Code's own UI ([agent view miscounts](https://claudeissues.com/issue/59342-agent-view-approval-prompts-dont-increment-the-awaiting-input-count), [one of six agents idle for 58 minutes](https://claudeissues.com/issue/56764-permission-prompt-for-mcp-tool-not-surfaced-to-user-25-minute-silent-block)). The code uses `accessibilityLabel` and reduce-motion in places, but nothing posts an announcement.
 - **Fit:**
-  - In `NotchiStateMachine`, post `NSAccessibility.post(element:notification: .announcementRequested)` when a session enters waiting.
+  - In `LazyNotchStateMachine`, post `NSAccessibility.post(element:notification: .announcementRequested)` when a session enters waiting.
   - Extend `GlobalShortcutService`.
   - Add badges in `GlowPetView` and `SessionSpriteView`.
 - **Risk:** Announcements become noise when many agents are running. Group them and rate-limit them.

@@ -86,7 +86,7 @@
     </details>
 
     <h2 id="path">The path</h2>
-    <p>Paths are relative to <code>notchi/notchi/</code> unless they start with <code>scripts/</code>. You need a working build; see <a href="index.html#build-test">Build, test and capture</a>.</p>
+    <p>Paths are relative to <code>lazynotch/lazynotch/</code> unless they start with <code>scripts/</code>. You need a working build; see <a href="index.html#build-test">Build, test and capture</a>.</p>
     <ol class="steps">
       <li><a href="#scaffold">Scaffold the pack</a> with <code>scripts/new-theme.sh</code>.</li>
       <li><a href="#fields">Fill in</a> palette, type, avatar, corners, motion and glow, and add <a href="#code-backed">code-backed parts</a> if you want them.</li>
@@ -242,7 +242,7 @@ ThemeExtension(id: "velvet-linen", packIds: ["velvet", "linen"]),</code></pre>
     <h2 id="tests">Tests</h2>
     <p>Optionally add <code>Tests/ThemePack&lt;Name&gt;Tests.swift</code> with exact hexes and style, like <code>ThemePackVelvetTests</code>. Then run the registry, contract, extension and localization suites, and the full suite. The default <code>scripts/test.sh</code> runs these suites too, and <code>all</code> runs the rest.</p>
     <div class="code-label">Terminal</div>
-<pre tabindex="0"><code>xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \
+<pre tabindex="0"><code>xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   -only-testing:Tests/ThemePackRegistryTests \

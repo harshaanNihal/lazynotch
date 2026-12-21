@@ -1,12 +1,12 @@
 # Theme system inventory (2026-12-18)
 
-Read-only inventory. Source checked: `../notchi-shots-island` (branch `polish/shots-island`, HEAD `08f7c44`). Paths below are relative to that repo root unless absolute. `notchi/notchi/...` is the app target; `notchi/Tests/...` is XCTest. Status claims rest on file:line reads and `git log -S`; anything not re-read is marked UNVERIFIED. Line numbers drifted from TH.md (2026-12-11) in places; the current line is given.
+Read-only inventory. Source checked: `../lazynotch-shots-island` (branch `polish/shots-island`, HEAD `08f7c44`). Paths below are relative to that repo root unless absolute. `lazynotch/lazynotch/...` is the app target; `lazynotch/Tests/...` is XCTest. Status claims rest on file:line reads and `git log -S`; anything not re-read is marked UNVERIFIED. Line numbers drifted from TH.md (2026-12-11) in places; the current line is given.
 
 ---
 
 ## 1. Current packs
 
-All six are declared as `static let` closures in `notchi/notchi/Theme/ThemePacks.swift` and listed in `allPacks` at line 14. Each palette is built by `ThemePalette(...)` and finished with `.tunedSecondaryTones(...)` (Night: no tint; others: `tint: inkPrimary, share: 0.14`).
+All six are declared as `static let` closures in `lazynotch/lazynotch/Theme/ThemePacks.swift` and listed in `allPacks` at line 14. Each palette is built by `ThemePalette(...)` and finished with `.tunedSecondaryTones(...)` (Night: no tint; others: `tint: inkPrimary, share: 0.14`).
 
 | Pack (id) | Decl. lines | Scheme | Ground / well | Ink primary / secondary | Alive (fill / ink) | Needs-you | Fault red | Font | Avatar | Corners | Motion | Glow |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -20,7 +20,7 @@ All six are declared as `static let` closures in `notchi/notchi/Theme/ThemePacks
 Notes:
 - Night is the base: Daylight, Mono, Neo, Lab and Fern all copy Night's provider tones (`claudeTone`, `codexTone`, `devinTone` and their chart shades, `planMode`, `bypassPermissions`, `chip*` through `night.` at l.235-240, 321-327, 378-384, 464-520, 550-606). Only Daylight and the four dark packs re-tune secondary tones.
 - Night's secondary ink is #9EA6C7 (`ThemePacks.swift:93`); `inkDim` is slate #6D7499 (l.90); `inkDimText` is l.110.
-- Bundled font files: `notchi/notchi/Resources/Fonts/` contains `ChakraPetch-Light.ttf`, `ChakraPetch-Regular.ttf`, `ChakraPetch-Medium.ttf`, `ChakraPetch-SemiBold.ttf`, `AzeretMono.ttf`, plus `OFL-ChakraPetch.txt` and `OFL-AzeretMono.txt`. Registration: `notchi/notchi/AppDelegate.swift:25` calls `registerBundledFonts()` (l.93-96), which registers every root-level `.ttf` in the bundle.
+- Bundled font files: `lazynotch/lazynotch/Resources/Fonts/` contains `ChakraPetch-Light.ttf`, `ChakraPetch-Regular.ttf`, `ChakraPetch-Medium.ttf`, `ChakraPetch-SemiBold.ttf`, `AzeretMono.ttf`, plus `OFL-ChakraPetch.txt` and `OFL-AzeretMono.txt`. Registration: `lazynotch/lazynotch/AppDelegate.swift:25` calls `registerBundledFonts()` (l.93-96), which registers every root-level `.ttf` in the bundle.
 - Corner radii: `ThemeTypes.swift:17-22` (`round` = base, `soft` = 0.75x, `square` = min(base, 2)).
 - Glow strengths: `ThemeTypes.swift:38-42` (off 0, soft 1, bright).
 
@@ -41,7 +41,7 @@ Roll-call dots: `Views/Ears/CollapsedEarsRow.swift:262` (not pack-gated, UNVERIF
 
 ## 2. Palette role contract
 
-### 2a. Roles (`notchi/notchi/Theme/ThemePalette.swift:4-72`)
+### 2a. Roles (`lazynotch/lazynotch/Theme/ThemePalette.swift:4-72`)
 
 | Group | Roles (ThemePalette field) | Used for |
 |---|---|---|
@@ -60,10 +60,10 @@ Usage colour: `usageColor` (l.121-127) uses `aliveInk` <50, `inkPrimary` <90, `f
 
 - **Amber (needs-you):** `needsYouFill` #FFB454 in all six packs; Daylight ink #8C5902 (`ThemePacks.swift:200`). Reserved by `ThemeColours.swift:116, 171` (`isReservedForNeedsYou`) which refuses any status pick within 25 deg (`hueClashDegrees = 25.0`, `ThemeColours.swift:147`).
 - **Fault red:** per pack (table in section 1): #FF4D4D Night/Mono; #C31E25 Daylight; #FF5C8A Neo (rose, >=30 deg from amber per the comment l.375); #EF5C58 Lab; #FF6B6B Fern.
-- **Provider brand colours** (`ThemePacks.swift:96-101`): Claude orange #D97857 (`claudeOrange`, deep #C75C30); Codex indigo #666FF1 (deep #4047B8); Devin yellow #F5CC42 (deep #CC9E1A). Antigravity teal is `TerminalColors.antigravityAccent` #4FC3D7 (`notchi/notchi/UI/TerminalColors.swift:17`), not a pack role. Packs share these via Night.
+- **Provider brand colours** (`ThemePacks.swift:96-101`): Claude orange #D97857 (`claudeOrange`, deep #C75C30); Codex indigo #666FF1 (deep #4047B8); Devin yellow #F5CC42 (deep #CC9E1A). Antigravity teal is `TerminalColors.antigravityAccent` #4FC3D7 (`lazynotch/lazynotch/UI/TerminalColors.swift:17`), not a pack role. Packs share these via Night.
 - **Accent choices** (`ThemeTypes.swift:143-170`): lime #E9F7A1, mint #9DF2C6, glacier #8FBEFF, lilac #D8B8FF, orchid #F5B0EC. Light scheme gets a darkened ink (`resolved(for:on:)`, l.158-166).
 
-### 2c. Hue-distance and contrast rules enforced by ThemeTests (`notchi/Tests/ThemeTests.swift`)
+### 2c. Hue-distance and contrast rules enforced by ThemeTests (`lazynotch/Tests/ThemeTests.swift`)
 
 Helpers: `hueDegrees` (l.51-68), `hueDistance` (l.70-73, circular min distance). Contrast helpers `wcagLuminance`/`wcagContrast` near l.30-45.
 
@@ -101,7 +101,7 @@ Source: `docs/audits/2026-12-11-design-review/TH.md`. The audit's section 4 is n
 
 | TH22 | Font axis misses headlines | **PARTIAL** | Headlines follow the pack only for Lab and Neo Mirai: `ThemePacks.swift:441, 527`; `UI/PanelTypeRoles.swift:77` (`followsPack` when `headlineFollowsPack`). Other packs keep the system/serif design; the Font override does not reach headlines (`ThemePacks.swift:63-65` keeps the flag). Commit `9c17aeb`, `b2e5a67` |
 | TH23 | Azeret Mono bundled but unused; no tabular digits in Neo | **DONE** | Data face: `ThemeTypes.swift:73-108` (`dataFamily`, `textRuns`, `measuredWidth`); `ThemePacks.swift:441` (`dataFamily: "Azeret Mono"`); `Views/ThemesSettingsView.swift:167`; `Views/Settings/DecisionStrip.swift:86` uses `tabular: true`. Commits `9c17aeb`, `f13febd` |
-| TH24 | No Chakra Petch SemiBold | **DONE** | `Resources/Fonts/ChakraPetch-SemiBold.ttf` present in source and in `build/Build/Products/*/notchi.app`. Registration is by bundle glob (`AppDelegate.swift:93-96`). Commit `b2e5a67`. Explicit pbxproj reference: none found (folder-based inclusion assumed, UNVERIFIED) |
+| TH24 | No Chakra Petch SemiBold | **DONE** | `Resources/Fonts/ChakraPetch-SemiBold.ttf` present in source and in `build/Build/Products/*/lazynotch.app`. Registration is by bundle glob (`AppDelegate.swift:93-96`). Commit `b2e5a67`. Explicit pbxproj reference: none found (folder-based inclusion assumed, UNVERIFIED) |
 | TH25 | Lab mono truncates the Fleet empty state | **DONE** | `Views/Fleet/FleetEmptyState.swift:68` `lineLimit: 3`. Commit `b2e5a67` |
 
 TH.md's list also names TH6, TH8, TH9, TH11 and TH29 (inside section 10); status below.
@@ -111,7 +111,7 @@ TH.md's list also names TH6, TH8, TH9, TH11 and TH29 (inside section 10); status
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | 1 | One rule for reach; row hints say where an axis applies | **PARTIAL** | Hints exist: Avatar `ThemeCustomizeSection.swift:30`, Accent `:39` ("Custom colour set under Colours"), Motion `:59`. Not the proposed wording ("Accent: creatures, meters, notch ring"); font still does not reach headlines (TH22) |
-| 2 | Remove no-ops (duplicate X, Accent vs Alive, Voice, chart colours) | **DONE** (count UNVERIFIED) | Duplicate segments removed (TH5 above). Accent/Alive exclusive: `ThemeTypes.swift:201` (`hasCustomAlive`), `ThemeCustomizeSection.swift:40` (`noSelection`). Voice: `VoiceStyle` has no hits in `notchi/` (removed in `9c17aeb`). Chart colours moved out: `Views/ThemesSettingsView.swift:34` (`ChartColoursSection()` after Customize). Customize row count still six rows plus Colours (`ThemeCustomizeSection.swift:24-67`), not counted against "about 60" |
+| 2 | Remove no-ops (duplicate X, Accent vs Alive, Voice, chart colours) | **DONE** (count UNVERIFIED) | Duplicate segments removed (TH5 above). Accent/Alive exclusive: `ThemeTypes.swift:201` (`hasCustomAlive`), `ThemeCustomizeSection.swift:40` (`noSelection`). Voice: `VoiceStyle` has no hits in `lazynotch/` (removed in `9c17aeb`). Chart colours moved out: `Views/ThemesSettingsView.swift:34` (`ChartColoursSection()` after Customize). Customize row count still six rows plus Colours (`ThemeCustomizeSection.swift:24-67`), not counted against "about 60" |
 | 3 | Sticky live preview above Customize; hover plays signature moment | **PARTIAL** | Pinned strip: `Views/ThemesSettingsView.swift:6-8, 43-44` (`pinsPreview`, commit `b2e5a67`). Signature-on-hover per card: no code found (UNVERIFIED) |
 | 4 | Make the mix an object: "Customized", carry overrides across switches, save as a named card | **PARTIAL** | "Customized" label: `ThemesSettingsView.swift:72, 187-188` (commit `0f05d86`). Carry-over: `Theme/ThemeStore.swift:127-136` (`select` keeps font, motion, glow, corners; still clears avatar, accent, colours via `clearedPackBound`). Named "My Night" card: NOT DONE (no code) |
 | 5 | Guard the contract in code; loop packs x accents x curated presets | **PARTIAL** | Loops over `allPacks` x `AccentChoice.allCases` at `ThemeTests.swift:409-447`; colour-pick guards `ThemeColours.swift:113-146`. Loop over curated presets (Daylight Well/Text presets): no test found (UNVERIFIED) |
@@ -138,7 +138,7 @@ Section 10 "Missing":
 
 ## 4. How to add a new pack (checklist)
 
-Base: `notchi/notchi/` unless noted.
+Base: `lazynotch/lazynotch/` unless noted.
 
 1. **Declare the pack.** `Theme/ThemePacks.swift`: add `static let <name>: ThemePack = { ... }()` following the Night/Lab pattern (`:83-184`, `:450-534`). `ThemePalette(...)` takes every role (`Theme/ThemePalette.swift:4-72`), so the compiler enforces completeness. Copy provider tones from `ThemePack.night.palette` (pattern at `ThemePacks.swift:235-240`), then call `.tunedSecondaryTones(...)` (`ThemePalette.swift:228`).
 2. **Register it.** `ThemePacks.swift:14` (`allPacks`); id alias switch `ThemePacks.swift:21-31` (`pack(id:)`, lowercased, with aliases).
@@ -156,12 +156,12 @@ Base: `notchi/notchi/` unless noted.
 
 ## 5. Offscreen or non-screen render paths
 
-No `ImageRenderer`, no offscreen `NSHostingView` snapshot, and no theme gallery snapshot test exist (grep over `notchi/` and `scripts/` for `ImageRenderer|bitmapImageRepForCachingDisplay` returned nothing in theme code). The usable paths are:
+No `ImageRenderer`, no offscreen `NSHostingView` snapshot, and no theme gallery snapshot test exist (grep over `lazynotch/` and `scripts/` for `ImageRenderer|bitmapImageRepForCachingDisplay` returned nothing in theme code). The usable paths are:
 
 | Path | What it gives | Where |
 |---|---|---|
-| `scripts/shots.sh` with `NOTCHDECK_THEME=<id>`, `NOTCHDECK_THEME_OVERRIDES='<json>'`, `NOTCHDECK_OPEN=<route>` | Real app launch in each pack/override; captures only the app's own windows by pid via `build/tools/app-shot` (ScreenCaptureKit), never the full screen (comment at `shots.sh:163-165`). Needs Debug build at `build/Build/Products/Debug/notchi.app` (`shots.sh:23`) | `scripts/shots.sh:23, 27, 139-175, 228-241, 285-291` |
-| Debug routes | `settings-themes` (`NotchContentView.swift:688-690`), `settings-appearance`, panel routes at `NotchContentView.swift:680-700` | `notchi/notchi/NotchContentView.swift:680-700` |
+| `scripts/shots.sh` with `NOTCHDECK_THEME=<id>`, `NOTCHDECK_THEME_OVERRIDES='<json>'`, `NOTCHDECK_OPEN=<route>` | Real app launch in each pack/override; captures only the app's own windows by pid via `build/tools/app-shot` (ScreenCaptureKit), never the full screen (comment at `shots.sh:163-165`). Needs Debug build at `build/Build/Products/Debug/lazynotch.app` (`shots.sh:23`) | `scripts/shots.sh:23, 27, 139-175, 228-241, 285-291` |
+| Debug routes | `settings-themes` (`NotchContentView.swift:688-690`), `settings-appearance`, panel routes at `NotchContentView.swift:680-700` | `lazynotch/lazynotch/NotchContentView.swift:680-700` |
 | Live preview in Settings | `ClosedNotchPreview()` embedded in Appearance (`Views/SettingsAppearanceView.swift:37`); component at `Views/Settings/ClosedNotchPreview.swift:5` (live SwiftUI, not offscreen) | as listed |
 | Gallery cards | Built per `ThemePack` in `Views/ThemesSettingsView.swift:66-80` with `store.packId` selection and `onBodyHeight` measurement; live, not a snapshot | as listed |
 | Unit-level theme resolution | `ResolvedTheme.resolve(pack:overrides:increaseContrast:)` (`Theme/ThemePacks.swift:50`) callable from XCTest with no UI; used by `ThemeTests` | `ThemePacks.swift:50`, `Tests/ThemeTests.swift` |

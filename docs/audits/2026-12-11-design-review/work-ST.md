@@ -3,9 +3,9 @@
 Each item: the reviewer's finding, the fix, and the owner's decision note where one exists. Verify every cited line before changing it; if the code has moved, find the spot by meaning.
 
 ## NF-11 · P1 · Question
-- What: `notchiApp.swift` ships an empty `Settings` scene (`EmptyView()`)
+- What: `lazyNotchApp.swift` ships an empty `Settings` scene (`EmptyView()`)
 - Fix: Either render `PanelSettingsView` inside a proper Settings scene (or remove the empty `Settings` scene and handle `Cmd+,` in `NotchPanel.performKeyEquivalent` to expand the panel and set `showingPanelSettings = true`). - **Suggested command:** `/impeccable polish` 
-- Source: `notchi/notchi/notchiApp.swift:22-26`, `notchi/notchi/NotchPanel.swift:146-205`
+- Source: `lazynotch/lazynotch/lazyNotchApp.swift:22-26`, `lazynotch/lazynotch/NotchPanel.swift:146-205`
 - Owner decision note (overrides the Fix where they differ): Cmd+, opens the panel's Settings instead of an empty window.
 
 ## ST2 · P2 · Polish
@@ -56,7 +56,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-17 · P2 · Polish
 - What: Generic VoiceOver labels on per-item `SoundPickerView` Rename/Delete buttons and missing selection trait on `QuestionPromptView` options
 - Fix: Use `"Rename \(sound.displayName)"`, `"Delete \(sound.displayName)"`, and `"Add custom notification sound"` in `SoundPickerView`; add `.accessibilityAddTraits(answers.selectedOption(for: clampedIndex) == index ? .isSelected : [])` in `QuestionPromptView`. - **Suggested command:** `/impeccable clarify` 
-- Source: `notchi/notchi/Views/Components/SoundPickerView.swift:71-86,149,176`, `notchi/notchi/UI/QuestionPromptView.swift:339-367`
+- Source: `lazynotch/lazynotch/Views/Components/SoundPickerView.swift:71-86,149,176`, `lazynotch/lazynotch/UI/QuestionPromptView.swift:339-367`
 
 ## ST18 · P2 · Polish
 - What: Sub-page scroll views slice rows at the bottom (the Claude mascot row, a switch, the screenshot-folder row), and content passes under the headline on a hard edge.
@@ -72,12 +72,12 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-21 · P2 · Polish
 - What: `PanelSettingsView` `Providers` / `Settings` navigation lacks standard macOS Settings window & keyboard conventions
 - Fix: Support `Esc` and `Cmd+[` to pop `settingsPath`, and `Cmd+W` to collapse `NotchPanel`. - **Suggested command:** `/impeccable polish` 
-- Source: `notchi/notchi/Views/PanelSettingsView.swift:122-145,226-260`, `notchi/notchi/Views/Shortcuts` (`NotchPanel.swift:109-112`)
+- Source: `lazynotch/lazynotch/Views/PanelSettingsView.swift:122-145,226-260`, `lazynotch/lazynotch/Views/Shortcuts` (`NotchPanel.swift:109-112`)
 
 ## NF-23 · P2 · Polish
 - What: `PanelSettingsView.hooksProviderList` uses static `SettingsLayout.scale` instead of `@Environment(\.panelScale)` in several rows
 - Fix: Read `@Environment(\.panelScale)` in `HookHealthRow`, `HookDiagnosticsCopyButton`, `PanelSettingsView`, and `PrivacySettingsView` instead of `SettingsLayout.scale`. - **Suggested command:** `/impeccable adapt` 
-- Source: `notchi/notchi/Views/HookHealthRow.swift:15,46,48,86`, `notchi/notchi/Views/PanelSettingsView.swift:390,434`, `notchi/notchi/Views/PrivacySettingsView.swift:364`
+- Source: `lazynotch/lazynotch/Views/HookHealthRow.swift:15,46,48,86`, `lazynotch/lazynotch/Views/PanelSettingsView.swift:390,434`, `lazynotch/lazynotch/Views/PrivacySettingsView.swift:364`
 
 ## ST24 · P2 · Polish
 - What: Keyboard focus's segments start at the title column (+28pt). Panel size, Main usage bar, Notchless, Retire sleeping, Remind after and every edge glow choice start at the row edge.
@@ -87,7 +87,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-24 · P2 · Polish
 - What: `SoundPickerView` inline rename and `ShortcutRecorderView` first-responder assignment use `DispatchQueue.main.async` / `opacity(0.01)` helper NSView
 - Fix: Post an `AccessibilityNotification.Announcement` when recording begins/cancels/captures, and resign/cancel recording in `CaptureView.resignFirstResponder()`. - **Suggested command:** `/impeccable harden`
-- Source: `notchi/notchi/Views/Components/ShortcutRecorderView.swift:54-63,120,151-154`, `notchi/notchi/Views/Components/SoundPickerView.swift:234-236`
+- Source: `lazynotch/lazynotch/Views/Components/ShortcutRecorderView.swift:54-63,120,151-154`, `lazynotch/lazynotch/Views/Components/SoundPickerView.swift:234-236`
 
 ## ST28 · P2 · Polish
 - What: "Adds hooks to" is a system `Label`, so its title sits about 4.5pt left of every other row title, and the hook paths start at the row edge.
@@ -193,7 +193,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-25 · P3 · Polish
 - What: Icon set drift: 3 custom template SVGs instead of SF Symbols
 - Fix: Replace `GitBranch` with SF Symbol `arrow.triangle.branch` (matching Settings), and consider `cpu` / `sparkles` / `terminal` or `arrow.triangle.pull` where available on target macOS versions. - **Suggested command:** `/impeccable polish` 
-- Source: `notchi/notchi/Views/PanelSettingsView.swift:227` (`Image("ProvidersBot")`), `notchi/notchi/Views/Components/GitBranchLabel.swift:31` (`Image("GitBranch")`), `notchi/notchi/Views/Components/GitPullRequestLabel.swift:15` (`Image("GitPullRequest")`)
+- Source: `lazynotch/lazynotch/Views/PanelSettingsView.swift:227` (`Image("ProvidersBot")`), `lazynotch/lazynotch/Views/Components/GitBranchLabel.swift:31` (`Image("GitBranch")`), `lazynotch/lazynotch/Views/Components/GitPullRequestLabel.swift:15` (`Image("GitPullRequest")`)
 
 ## ST26 · P3 · Polish
 - What: The "Where" toggles, "Pick one or more.", the preset grid and "Needs you and failures keep their own colours." all sit at the row edge: a third alignment.
@@ -221,7 +221,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: `Views/PrivacySettingsView.swift:236-281` (`showsStateText: true`); `Views/SettingsRowViews.swift:167-171`
 
 ## ST36 · P3 · Question
-- What: The ledger and the uninstall copy show three product names (Notchi, NotchDeck, `.notchdeck`) and a bundle-ID note to a production user.
+- What: The ledger and the uninstall copy show three product names (lazyNotch, NotchDeck, `.notchdeck`) and a bundle-ID note to a production user.
 - Fix: Owner: migrate the folders to Notchfly names, or keep the true legacy paths with one "older names" line?
 - Source: `Views/PrivacySettingsView.swift:305-308, 383, 395, 444`
 - Owner decision note (overrides the Fix where they differ): Keep the true paths, with one 'older names' line.
@@ -313,7 +313,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: `Views/SettingsGeneralView.swift:114-138`
 
 ## ST56 · P3 · Polish
-- What: The sample project is named "notchi", the old repo name.
+- What: The sample project is named "lazynotch", the old repo name.
 - Fix: `name: "my-app"`.
 - Source: `Views/Settings/ClosedNotchPreview.swift:17`
 

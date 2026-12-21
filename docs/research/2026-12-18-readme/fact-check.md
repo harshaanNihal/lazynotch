@@ -1,18 +1,18 @@
 # Fact-check of README draft f1fca73 (branch docs/readme)
 
-Checker: readme-scout (not the writer). Method: awesome-readme stage 5, read-only. Every claim opened against the code in `../notchi-readme` (paths below are relative to `notchi/notchi/` unless stated). Run checks: `gh api repos/harshaanNihal/notchfly`, one `curl -I` of the repo and issues URL, the README's line-length / punctuation / anchor scan, and a view of `assets/theme-gallery.png`. Nothing else ran: no build, no app launch, no screen capture, no signal sent. "Read" means confirmed by reading only.
+Checker: readme-scout (not the writer). Method: awesome-readme stage 5, read-only. Every claim opened against the code in `../lazynotch-readme` (paths below are relative to `lazynotch/lazynotch/` unless stated). Run checks: `gh api repos/harshaanNihal/lazynotch`, one `curl -I` of the repo and issues URL, the README's line-length / punctuation / anchor scan, and a view of `assets/theme-gallery.png`. Nothing else ran: no build, no app launch, no screen capture, no signal sent. "Read" means confirmed by reading only.
 
 ## Corrections the writer must apply (wrong or overstated)
 
 | # | README line | Problem | Exact replacement |
 |---|---|---|---|
-| C1 | 44, 158 (and CONTRIBUTING.md line 9) | `gh api repos/harshaanNihal/notchfly` returns `private: true`. An anonymous `curl` of the repo and `/issues` returns 404. The clone command and the issue link fail for every reader until the repo is public. | No text change. Lead: make the repo public before merge, or remove the clone URL and issues link. Re-run `curl -sI https://github.com/harshaanNihal/notchfly` and expect 200. |
+| C1 | 44, 158 (and CONTRIBUTING.md line 9) | `gh api repos/harshaanNihal/lazynotch` returns `private: true`. An anonymous `curl` of the repo and `/issues` returns 404. The clone command and the issue link fail for every reader until the repo is public. | No text change. Lead: make the repo public before merge, or remove the clone URL and issues link. Re-run `curl -sI https://github.com/harshaanNihal/lazynotch` and expect 200. |
 | C2 | 88 | "Notchfly installs nothing for it" is wrong once the link is on: `AntigravityStatusline.connect` writes the relay script `~/.notchdeck/agy-statusline.py` and a backup `settings.json.notchdeck-backup` (`Services/Antigravity/AntigravityStatusline.swift` 46-59, `relayURL`, `backupURL`). It also changes `statusLine.command`, not a bare key. And the Providers row shows when the folder `~/.gemini/antigravity-cli` exists (`isAvailable`, line 62), not when "the CLI is found". | "Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link, which Settings, then Providers, shows when the folder `~/.gemini/antigravity-cli` exists. Turning the link on copies `settings.json` to a backup, changes the `statusLine` command in `~/.gemini/antigravity-cli/settings.json`, and writes a relay script to `~/.notchdeck/`. Turning it off restores the old value." |
 | C3 | 71 | Drag-to-prompt is conditional. `ScreenHandoff.target` (`Clips/ScreenHandoff.swift` 4-10) returns nil unless the creature has a known terminal or Herdr pane, and always for a creature that needs you. | "Click one to copy it. Drag it onto an agent's creature to type its path into that agent's prompt. This works only for an agent in a terminal Notchfly can type into, or a Herdr pane, and not while the agent waits on a question." |
 | C4 | 128 | The `claude mcp add` command is on the Claude profile's own screen under the row **Claude Code tools** (`Views/ClaudeAccountSettingsView.swift` 86-110). The sub-screen is titled with the account name, not "Account". PrivacySettingsView line 391 uses "Providers → Account", so the app disagrees with itself. | "Settings, then Providers, then your Claude account, shows the `claude mcp add` command under **Claude Code tools**." |
 | C5 | 139 | Row says clipboard text goes to Anthropic when "Rewrite on". The clipboard is read every second while Rewrite is on (`Ask/ClipboardHistory.swift` 37, hint "Reads the clipboard every second (memory only, skips password managers)"). It goes to Anthropic only when you run a rewrite (`Ask/ClaudeAskRunner.swift`, `claude -p --model haiku`). | Split the row: "Clipboard text | **Rewrite** on | Read every second into memory on this Mac" and "Text you rewrite | You run a rewrite | Anthropic, through your own `claude` CLI". |
 | C6 | 149 | "lists each read and each host" is wrong. The Privacy screen lists the Anthropic, ChatGPT and models.dev hosts, `gh`, and Local services (`Views/PrivacySettingsView.swift` 326-345). It has no line for the Spotify artwork download (`Services/NowPlaying/AppleScriptBackend.swift` 187). | "Settings, then What Notchfly touches, lists most reads and hosts, with the time of the last contact. It does not list the Spotify artwork download." |
-| C7 | 109 | The hook waits only for an interactive Claude session, and at most 290 seconds (`Resources/notchi-hook.sh` 211-223: `should_wait_for_response`, `settimeout(290)`). | "For a Claude Code permission request in an interactive session, the hook waits up to 290 seconds while you answer in the notch." |
+| C7 | 109 | The hook waits only for an interactive Claude session, and at most 290 seconds (`Resources/lazynotch-hook.sh` 211-223: `should_wait_for_response`, `settimeout(290)`). | "For a Claude Code permission request in an interactive session, the hook waits up to 290 seconds while you answer in the notch." |
 | C8 | 136 | Music is system-wide Now Playing through a bundled adapter, not only Music and Spotify (`Services/NowPlaying/MediaRemoteBackend.swift`; `THIRD_PARTY.md` line 5 says macOS 15.4 and later for the adapter). Line 70 has the same gap. | Line 70: "The track playing in any app that reports Now Playing, with playback controls. Music and Spotify also work through AppleScript." Optional: say system-wide Now Playing needs macOS 15.4. |
 | C9 | 136, 134-145 omission | Table omits Show Claude account (asks `api.anthropic.com/api/oauth/profile`, off by default, `Services/ClaudeProfile.swift` 50, `PrivacySettingsView.swift` 231) and Terminal tabs (AppleScript to iTerm2 and Terminal). Not a false statement, but the table is a trust table. | Add a row "Claude account name | **Show Claude account** on | `api.anthropic.com`" and, if wanted, "Terminal tabs | **Terminal tabs** on | Stays on this Mac". |
 
@@ -29,7 +29,7 @@ Verdicts: C = confirmed by reading, R = confirmed by running, W = wrong or overs
 | 5 | 7 | Needs-you colour is amber in default Night | C | `Theme/ThemePacks.swift` 376 (`#FFB454` reserved amber); `Theme/ThemeStore.swift` 168, 204 (default `.night`) |
 | 6 | 7 | Panel tabs Fleet, Day, Music, Screens, Rewrite | C | `Views/PanelPageTabs.swift` 80-91 (Dispatch shows as the last tab's name when only Dispatch is on) |
 | 7 | 7 | Most of what it shows is read on this Mac, exceptions listed below | C | Privacy table rows checked below |
-| 8 | 7, 29 | No download, no self-update, build from source | C (download: U) | No `Sparkle` in `notchi/` (grep empty). No release page is checkable: the repo is private (C1). |
+| 8 | 7, 29 | No download, no self-update, build from source | C (download: U) | No `Sparkle` in `lazynotch/` (grep empty). No release page is checkable: the repo is private (C1). |
 | 9 | 11 | Gallery image: 8 cards named Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet, Linen | C | `Theme/ThemePacks.swift` 14 `allPacks`; image opened, 736x910, eight cards, sample text only ("Refactor auth flow", "3 tools · 2m"), no name or path |
 | 10 | 11 | Each card: three creatures, working, needs you with alert mark, resting | C | `Views/ThemesSettingsView.swift` 180, 226 (`.working, .needsYou, .idle`); image shows glow, orange with "!", dim |
 | 11 | 13 | Image drawn offscreen by `scripts/theme-previews.sh`, not a screen capture | C | `scripts/theme-previews.sh` header and `ThemePreviewRenderTests` call |
@@ -37,7 +37,7 @@ Verdicts: C = confirmed by reading, R = confirmed by running, W = wrong or overs
 | 13 | 20 | Answer a Claude Code permission request from the notch | C | `HookInstaller.swift` 194 `PermissionRequest`; none in Codex/Devin installers (grep) |
 | 14 | 21 | Calendar and Reminders | C | `Info.plist` 7-12 |
 | 15 | 22 | Not for signed download or auto-update | C | see 8 |
-| 16 | 23 | Shares bundle ID with upstream Notchi | C | `scripts/build-local.sh` 31 (`com.ruban.notchi`); `Services/Uninstaller.swift`, privacy list |
+| 16 | 23 | Shares bundle ID with upstream lazyNotch | C | `scripts/build-local.sh` 31 (`com.lazynotch.app`); `Services/Uninstaller.swift`, privacy list |
 | 17 | 24, 33 | macOS 15 or later | C | `project.pbxproj` `MACOSX_DEPLOYMENT_TARGET = 15.0` (4 targets) |
 | 18 | 25 | Other agents show as present, or by pane state through Herdr | C | `ProcessDiscoveryService.swift`; `Services/HerdrService.swift` 19-21 |
 | 19 | 29 | To update, pull and rerun the script | C | script has no updater |
@@ -47,8 +47,8 @@ Verdicts: C = confirmed by reading, R = confirmed by running, W = wrong or overs
 | 23 | 36 | Herdr or tmux only for Dispatch | C | `Views/DispatchStore.swift` 19-25 |
 | 24 | 38 | Notchless screen draws a notch-shaped band, or a pill with the **Pill** option | C | `NSScreen+Notch.swift` 21-35, `Views/SettingsAppearanceView.swift` 56-58 ("Notch" default, "Pill") |
 | 25 | 38 | Setting is under Settings, then Appearance, **On screens without a notch** | C | `SettingsAppearanceView.swift` 56 |
-| 26 | 41 | `--install` deletes `/Applications/Notchi.app` and `NotchDeck.app` | C | `scripts/build-local.sh` 38 |
-| 27 | 41 | Same bundle ID and Application Support folder as upstream | C | `Services/SocketServer.swift` 33 (`Application Support/Notchi`); Uninstaller |
+| 26 | 41 | `--install` deletes `/Applications/lazyNotch.app` and `NotchDeck.app` | C | `scripts/build-local.sh` 38 |
+| 27 | 41 | Same bundle ID and Application Support folder as upstream | C | `Services/SocketServer.swift` 33 (`Application Support/lazyNotch`); Uninstaller |
 | 28 | 44-48 | Clone URL, commands, comments (Release build into `build/`, `build.log`, replace `/Applications/Notchfly.app`, launch) | C for script; W for URL (C1) | `scripts/build-local.sh` 15-20, 26-44. Clone not run. |
 | 29 | 50 | Without `--install` the script only builds; launches with `CLAUDE_CONFIG_DIR` when set, else app finds the folder | C | `scripts/build-local.sh` 29-44 (`open --env`); folder resolution `Services/ClaudeConfigDirectoryResolver.swift` (not traced further) |
 | 30 | 52 | Signs with "Notchfly Local Dev" if keychain has it, else ad hoc; permissions asked again each rebuild | C | `scripts/build-local.sh` 3-5, 16-19 |
@@ -88,9 +88,9 @@ Verdicts: C = confirmed by reading, R = confirmed by running, W = wrong or overs
 | 64 | 88 | Antigravity appears when Herdr reports it | C | `AgentRoster.swift`, `HerdrService.swift` (generic Herdr agents) |
 | 65 | 88 | "Notchfly installs nothing for it"; link changes one key; Providers shows it when CLI found | W | C2 |
 | 66 | 88 | Backup before change; off restores old value | C | `AntigravityStatusline.swift` 45-49, 65-79 |
-| 67 | 92 | Agent hook passes event to a Unix socket the app owns | C | `Resources/notchi-hook.sh` 4-9; `SocketServer.swift` |
-| 68 | 96-105 | Mermaid nodes: hook script `/usr/bin/python3`; socket path; `SocketServer`; `ProviderIntegration.normalize`; `NotchiStateMachine`; `SessionStore`; `AgentRoster`; `herdr agent list`; process scan; creatures and panel | C | `notchi-hook.sh` 11; `SocketServer.swift` 33; `IntegrationCoordinator.swift` 103, 135 call `normalize`; `NotchiStateMachine.swift` 97-110 calls `sessionStore.apply`; `AgentRoster.swift` 17-60 merges hooked, Herdr, process. Diagram edge "Hook script" uses `/usr/bin/python3` for all three hook scripts (`grep` of `Resources/*.sh`). Mermaid parse not run. |
-| 69 | 108 | Hook exits without output if socket missing or not owned by you | C | `[ -S ... ] && [ -O ... ] \|\| exit 0` in all three scripts (`notchi-hook.sh` 7, `notchi-codex-hook.sh` 6, `notchi-devin-hook.sh` 5) |
+| 67 | 92 | Agent hook passes event to a Unix socket the app owns | C | `Resources/lazynotch-hook.sh` 4-9; `SocketServer.swift` |
+| 68 | 96-105 | Mermaid nodes: hook script `/usr/bin/python3`; socket path; `SocketServer`; `ProviderIntegration.normalize`; `LazyNotchStateMachine`; `SessionStore`; `AgentRoster`; `herdr agent list`; process scan; creatures and panel | C | `lazynotch-hook.sh` 11; `SocketServer.swift` 33; `IntegrationCoordinator.swift` 103, 135 call `normalize`; `LazyNotchStateMachine.swift` 97-110 calls `sessionStore.apply`; `AgentRoster.swift` 17-60 merges hooked, Herdr, process. Diagram edge "Hook script" uses `/usr/bin/python3` for all three hook scripts (`grep` of `Resources/*.sh`). Mermaid parse not run. |
+| 69 | 108 | Hook exits without output if socket missing or not owned by you | C | `[ -S ... ] && [ -O ... ] \|\| exit 0` in all three scripts (`lazynotch-hook.sh` 7, `lazynotch-codex-hook.sh` 6, `lazynotch-devin-hook.sh` 5) |
 | 70 | 109 | Hook waits while you answer a permission request | W (overstated) | C7 |
 | 71 | 110 | Herdr panes and scanned processes join the roster; a hooked session hides its own pane and process | C | `Services/AgentRoster.swift` 28-60 |
 | 72 | 114 | Signals only with **Agent tools** on, Settings, then What Notchfly touches; off after a new install; refused when off | C | `Views/PrivacySettingsView.swift` 281; `AppSettings.swift` 342-343 (`defaults.bool`, no registration); `SocketServer.swift` 372-376 |
@@ -118,18 +118,18 @@ Verdicts: C = confirmed by reading, R = confirmed by running, W = wrong or overs
 | 94 | 147 | New install with no change contacts models.dev at launch, asks `gh` about repo branches, downloads Spotify artwork while Spotify plays | C (reading only) | See 84, 91, 92. Whether `gh` runs depends on a session in a Git repo, which the sentence says. |
 | 95 | 149 | Privacy screen lists each read and host with last contact time | W | C6 (time shown: `Views/PrivacySettingsView.swift` 352-355 `NetworkReceipts.receipt`) |
 | 96 | 149 | **Uninstall Notchfly…** removes hooks, Keychain entries, Application Support folders, caches, preferences | C | `PrivacySettingsView.swift` 374-395, 402; `Services/Uninstaller.swift` 52-107 |
-| 97 | 149 | Also removes upstream Notchi's settings (shared bundle ID) | C | `Uninstaller.swift` 105-107 (`removePersistentDomain` for the bundle ID `com.ruban.notchi`); `~/Library/Application Support/Notchi/` named in the dialog |
+| 97 | 149 | Also removes upstream lazyNotch's settings (shared bundle ID) | C | `Uninstaller.swift` 105-107 (`removePersistentDomain` for the bundle ID `com.lazynotch.app`); `~/Library/Application Support/lazyNotch/` named in the dialog |
 | 98 | 154-155 | `scripts/build-local.sh`, `scripts/test.sh` exist; test script runs tests | C | `scripts/test.sh` 17-21 (`focused` default, `all`) |
-| 99 | 158 | `CONTRIBUTING.md` covers code style and pull requests | C | `CONTRIBUTING.md` (links also line 9 changed to harshaanNihal/notchfly) |
+| 99 | 158 | `CONTRIBUTING.md` covers code style and pull requests | C | `CONTRIBUTING.md` (links also line 9 changed to harshaanNihal/lazynotch) |
 | 100 | 158 | Issue tracker URL | W (private repo) | C1; `has_issues: true` per `gh api` |
-| 101 | 160 | Old names: socket folder `Notchi`, bundle ID `com.ruban.notchi`, MCP server `notchdeck`, source in `notchi/` | C | `SocketServer.swift` 33; `MCPInstallCommand.swift` 36 (`claude mcp add ... notchdeck`); `project.pbxproj`; repo tree |
-| 102 | 160 | Called NotchDeck, began as fork of Notchi | C | script comments, `PRODUCT.md` |
+| 101 | 160 | Old names: socket folder `lazyNotch`, bundle ID `com.lazynotch.app`, MCP server `notchdeck`, source in `lazynotch/` | C | `SocketServer.swift` 33; `MCPInstallCommand.swift` 36 (`claude mcp add ... notchdeck`); `project.pbxproj`; repo tree |
+| 102 | 160 | Called NotchDeck, began as fork of lazyNotch | C | script comments, `PRODUCT.md` |
 | 103 | 164 | Fork of Notchi by sk-ruban, GPL-3.0 | C | `LICENSE`; unchanged upstream credit. Upstream licence not checked online. |
 | 104 | 165 | Claude Island design inspiration | U | Name appears in docs/ideas as a competitor; "inspiration" is the owner's statement. No code evidence either way. |
 | 105 | 166 | Aseprite for sprite design | U | Carried over from the old README. Not in `Mascots/CREDITS.md`. |
-| 106 | 167-169 | Gopher, Egon Elbre CC0, Ferris CC0, mascots from Notchi GPL-3.0 | C | `notchi/notchi/Mascots/CREDITS.md` 8-10, 14-17 |
+| 106 | 167-169 | Gopher, Egon Elbre CC0, Ferris CC0, mascots from lazyNotch GPL-3.0 | C | `lazynotch/lazynotch/Mascots/CREDITS.md` 8-10, 14-17 |
 | 107 | 170 | Neo Mirai inspired by the Impeccable Neo Mirai world | U | Carried over. No file states it. |
-| 108 | 171 | Link to `notchi/notchi/Mascots/CREDITS.md` | C | file exists |
+| 108 | 171 | Link to `lazynotch/lazynotch/Mascots/CREDITS.md` | C | file exists |
 | 109 | 172 | mediaremote-adapter BSD 3-Clause, `THIRD_PARTY.md` | C | `THIRD_PARTY.md` 3-6 |
 | 110 | 173 | Icon licences in `docs/third-party-licenses.md` | C | file lists Pierre file icons (Apache-2.0) |
 | 111 | 173 | Azeret Mono and Chakra Petch bundled under SIL OFL | C | `Resources/Fonts/OFL-AzeretMono.txt`, `OFL-ChakraPetch.txt` (the Chakra file states "SIL Open Font License, Version 1.1"; Azeret file is a copyright header followed by licence text, not read to the end) |
@@ -156,7 +156,7 @@ Verdicts: C = confirmed by reading, R = confirmed by running, W = wrong or overs
 | Privacy rows and defaults | Confirmed except rows 87 and 95 (C5, C6), plus the omission C9. |
 | Spotify artwork download | Confirmed (row 84). |
 | Quota fallback one-token request | Confirmed (row 89). |
-| Uninstall removes upstream Notchi settings | Confirmed (row 97). |
+| Uninstall removes upstream lazyNotch settings | Confirmed (row 97). |
 | "Never touch means no hooks" (Rewrite/Dispatch untraced) | Hooks confirmed. Rewrite also excluded (`ClaudeAskRunner.swift` 51-53) and Dispatch also excluded (`HerdrService.swift` 148). The README says only "no hooks", which is true and narrower. |
 | Screens click-to-copy and drag | Copy confirmed; drag conditional (C3). |
 | Music controls (Info.plist wording) | Confirmed from code, not only plist (row 45). Source scope understated (C8). |
@@ -183,4 +183,4 @@ Verdicts: C = confirmed by reading, R = confirmed by running, W = wrong or overs
 
 - No build, no `--install`, no app launch, no signal sent, no screen capture.
 - Stage 4 render check (Mermaid parse, preview shots) not run by me. The anchors and line-length scan above ran.
-- No fetch of README-linked external URLs (Notchi, Claude Island, Aseprite, rustacean.net), per the offline rule.
+- No fetch of README-linked external URLs (lazyNotch, Claude Island, Aseprite, rustacean.net), per the offline rule.

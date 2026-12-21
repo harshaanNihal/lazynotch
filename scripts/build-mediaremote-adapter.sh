@@ -1,9 +1,9 @@
 #!/bin/bash
-# Rebuilds notchi/notchi/Resources/MediaRemoteAdapter.bin and mediaremote-adapter.pl from the pinned upstream commit (BSD-3-Clause, see THIRD_PARTY.md).
+# Rebuilds lazynotch/lazynotch/Resources/MediaRemoteAdapter.bin and mediaremote-adapter.pl from the pinned upstream commit (BSD-3-Clause, see THIRD_PARTY.md).
 set -euo pipefail
 COMMIT=9e9dcbe4f05e322a35e818c256b3e960c3a74f28
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-OUT="$ROOT/notchi/notchi/Resources"
+OUT="$ROOT/lazynotch/lazynotch/Resources"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 git clone -q https://github.com/ungive/mediaremote-adapter.git "$WORK/src"

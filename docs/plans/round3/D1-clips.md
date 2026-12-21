@@ -18,8 +18,8 @@ The macOS floating screenshot thumbnail is awkward to drag into a terminal (it v
 6. **Newest-clip nudge**: when a new screenshot appears and the panel is closed, do nothing visual (no auto-expand). Only the Clips tab shows a small lime dot until the page is opened once.
 
 ## Design
-- New `notchi/notchi/Clips/ClipStore.swift` (`@MainActor @Observable final class ClipStore`, `static let shared`, `private(set) var clips: [Clip]`, `start()`, `stop()`, `add(urls:)`, `hide(_:)`, `hasUnseen`), pure helpers `nonisolated static func screenshotFolder(defaultsLocation: String?, home: String) -> URL` and `nonisolated static func merged(found: [Clip], dropped: [Clip], hidden: Set<URL>, limit: Int) -> [Clip]`.
-- New `notchi/notchi/Clips/ClipsView.swift`.
+- New `lazynotch/lazynotch/Clips/ClipStore.swift` (`@MainActor @Observable final class ClipStore`, `static let shared`, `private(set) var clips: [Clip]`, `start()`, `stop()`, `add(urls:)`, `hide(_:)`, `hasUnseen`), pure helpers `nonisolated static func screenshotFolder(defaultsLocation: String?, home: String) -> URL` and `nonisolated static func merged(found: [Clip], dropped: [Clip], hidden: Set<URL>, limit: Int) -> [Clip]`.
+- New `lazynotch/lazynotch/Clips/ClipsView.swift`.
 - Start the store from `AppDelegate` only when the setting is on and setup is completed; stop it when turned off (observe the setting the same way Rewrite's clipboard history is gated).
 
 ## Owned files

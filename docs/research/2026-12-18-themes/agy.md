@@ -2,13 +2,13 @@
 
 ## 1. Current Baseline (Observed in Repo)
 
-From [DESIGN.md](../notchi-shots-island/DESIGN.md), [PRODUCT.md](../notchi-shots-island/PRODUCT.md), and [ThemePacks.swift](../notchi-shots-island/notchi/notchi/Theme/ThemePacks.swift):
+From [DESIGN.md](../lazynotch-shots-island/DESIGN.md), [PRODUCT.md](../lazynotch-shots-island/PRODUCT.md), and [ThemePacks.swift](../lazynotch-shots-island/lazynotch/lazynotch/Theme/ThemePacks.swift):
 
 - **6 existing packs:** `Night` (default dark, rounded, `.glow`, `.round`, `.lively`, `.soft` glow), `Daylight` (cool-blue light `#EEF2F9`, rounded, `.orb`, `.soft`, `.calm`, `.off` glow), `Minimal Mono` (near-monochrome dark `#0F1011`, `.default`, `.dot`, `.square`, `.calm`, `.off` glow), `Neo Mirai` (charcoal + gold `#D4AF37`, `Chakra Petch` + `Azeret Mono`, `.sunDisc`, `.square`, `.calm`, `.off` glow), `Lab` (warm carbon `#16140F` + sky `#9CC4E4`, `.monospaced`, `.monogram`, `.square`, `.calm`, `.off` glow), and `Fern` (moss `#131C11` + sage `#85B57E`, `.serif`, `.orb`, `.soft`, `.calm`, `.off` glow).
 - **Gaps in the current matrix:**
   - **5 dark vs. 1 light:** Only `Daylight` is light (cool slate-blue); there is no warm-paper light pack and no crisp neutral-mineral light pack.
-  - **Underused axes in [ThemeTypes.swift](../notchi-shots-island/notchi/notchi/Theme/ThemeTypes.swift):** `MotionStyle.still` and `GlowStyle.bright` are never used as pack defaults, and the `262°–345°` violet/orchid/rose hue range is untouched by any pack.
-  - **Guardrail math in [ThemeColours.swift](../notchi-shots-island/notchi/notchi/Theme/ThemeColours.swift):** `minimumTextContrast = 4.5` (against both `ground` and `well`), `minimumShapeContrast = 3.0`, `hueClashDegrees = 25.0` around `#FFB454`.
+  - **Underused axes in [ThemeTypes.swift](../lazynotch-shots-island/lazynotch/lazynotch/Theme/ThemeTypes.swift):** `MotionStyle.still` and `GlowStyle.bright` are never used as pack defaults, and the `262°–345°` violet/orchid/rose hue range is untouched by any pack.
+  - **Guardrail math in [ThemeColours.swift](../lazynotch-shots-island/lazynotch/lazynotch/Theme/ThemeColours.swift):** `minimumTextContrast = 4.5` (against both `ground` and `well`), `minimumShapeContrast = 3.0`, `hueClashDegrees = 25.0` around `#FFB454`.
 
 ---
 
@@ -40,9 +40,9 @@ All five candidate accents below stay **≥ 26°–49°** clear of all reserved/
 
 - **Needs-you Amber (`#FFB454`):** `33.7°`
 - **Claude Orange (`#D97757`):** `14.8°`
-- **Codex Blue (`#666FF1`, from [ThemePacks.swift](../notchi-shots-island/notchi/notchi/Theme/ThemePacks.swift#L98)):** `236.1°`
+- **Codex Blue (`#666FF1`, from [ThemePacks.swift](../lazynotch-shots-island/lazynotch/lazynotch/Theme/ThemePacks.swift#L98)):** `236.1°`
 - **Devin Yellow (`#F5CC42`):** `46.3°`
-- **Antigravity Teal (`#4FC3D7`, from [DESIGN.md](../notchi-shots-island/DESIGN.md#L164)):** `188.8°`
+- **Antigravity Teal (`#4FC3D7`, from [DESIGN.md](../lazynotch-shots-island/DESIGN.md#L164)):** `188.8°`
 
 ---
 
@@ -119,8 +119,8 @@ All five candidate accents below stay **≥ 26°–49°** clear of all reserved/
 
 ## 5. Recommended Theme-System Features
 
-1. **System-Synced Light / Dark Pack Twins:** Extend [ThemeStore.swift](../notchi-shots-island/notchi/notchi/Theme/ThemeStore.swift) from a single `packId` to an optional `(lightPackId, darkPackId)` pair tied to macOS `effectiveAppearance` (matching Ghostty's `theme = light:...,dark:...` and Zed's `"mode": "system"`), e.g., `Phosphor Harbor ↔ Vellum` or `Night ↔ Daylight`.
-2. **Shareable Theme JSON Import / Export:** `ThemeOverrides` in [ThemeTypes.swift](../notchi-shots-island/notchi/notchi/Theme/ThemeTypes.swift) is already `Codable` (and `ThemeStore` already parses `NOTCHDECK_THEME_OVERRIDES` JSON in `DEBUG`). Exposing Copy/Import JSON (or a `notchfly://theme` URL, like Raycast's `themes.ray.so`) with automatic [ThemeColours.swift](../notchi-shots-island/notchi/notchi/Theme/ThemeColours.swift) contrast and `hueClashDegrees` validation makes themes shareable in dotfiles.
+1. **System-Synced Light / Dark Pack Twins:** Extend [ThemeStore.swift](../lazynotch-shots-island/lazynotch/lazynotch/Theme/ThemeStore.swift) from a single `packId` to an optional `(lightPackId, darkPackId)` pair tied to macOS `effectiveAppearance` (matching Ghostty's `theme = light:...,dark:...` and Zed's `"mode": "system"`), e.g., `Phosphor Harbor ↔ Vellum` or `Night ↔ Daylight`.
+2. **Shareable Theme JSON Import / Export:** `ThemeOverrides` in [ThemeTypes.swift](../lazynotch-shots-island/lazynotch/lazynotch/Theme/ThemeTypes.swift) is already `Codable` (and `ThemeStore` already parses `NOTCHDECK_THEME_OVERRIDES` JSON in `DEBUG`). Exposing Copy/Import JSON (or a `notchfly://theme` URL, like Raycast's `themes.ray.so`) with automatic [ThemeColours.swift](../lazynotch-shots-island/lazynotch/lazynotch/Theme/ThemeColours.swift) contrast and `hueClashDegrees` validation makes themes shareable in dotfiles.
 3. **Terminal / Editor Palette Importer (Ghostty & Zed):** Allow importing colors from `~/.config/ghostty/config` or Zed theme JSONs, automatically filtering out accents within `25°` of `#FFB454` or provider brand hues and tinting neutrals toward the imported ground so pure grey/white never leaks into the panel.
 4. **Independent Font Family & Data-Face Picker in Customize:** Currently `ThemeOverrides.fontDesign` only swaps `Font.Design` (`rounded`, `system`, `serif`, `monospaced`) and clears `customFamily`. Exposing bundled OFL pairings (e.g., `Chakra Petch` + `Azeret Mono`, plus any new pack fonts) and `headlineFollowsPack` as independent overrides lets users mix e.g. `Vellum`'s paper palette with `Lab`'s monospaced mastheads.
 5. **Focus-Bound Calm Pack Auto-Switch:** Let users optionally bind a low-stimulation pack (such as `E-Ink Slate` or `Minimal Mono` with `.still` motion and `.off` glow) to activate automatically while a **Day > Focus** timer is running, restoring their normal pack when the session ends.

@@ -10,7 +10,7 @@ was a symptom of one of three root causes this plan removes:
 2. Many places decide whether to interrupt the user, each with its own gates. (A)
 3. The provider and the source of an agent are encoded as strings and `provider == .x` checks, and they are merged in the view. (B, C)
 
-Paths are relative to `notchi/notchi/` unless they start with `notchi/Tests/` or `docs/`.
+Paths are relative to `lazynotch/lazynotch/` unless they start with `lazynotch/Tests/` or `docs/`.
 Piece D (the NotchContentView split) is designed separately. It owns `NotchContentView*.swift` and `Views/*`. Coordination points are in §3.3.
 
 ---
@@ -112,7 +112,7 @@ What changes is that the reducer-owned fields move into one value, and only the 
 // Models/SessionLifecycle.swift
 /// Everything a transition reads or writes. A value: the reducer returns a new one.
 struct SessionLifecycle {
-    var task: NotchiTask = .idle
+    var task: LazyNotchTask = .idle
     var waitingSince: Date?
     var isProcessing = false
     var turnStartedAt: Date?, lastTurnEndedAt: Date?, lastTurnWasClean = false, cleanTurnStreak = 0
@@ -140,7 +140,7 @@ struct SessionLifecycle {
     let id: String, provider: AgentProvider, rawSessionId: String, sessionKey: ProviderSessionKey
     let cwd: String, sessionStartTime: Date, isInteractive: Bool
     private(set) var lifecycle: SessionLifecycle
-    var task: NotchiTask { lifecycle.task }          // forwarding, same names as today
+    var task: LazyNotchTask { lifecycle.task }          // forwarding, same names as today
     var isProcessing: Bool { lifecycle.isProcessing } // ... one line per field the views read
     // Enrichment, set by effect completions and never read by the reducer:
     private(set) var gitBranch: String?, gitPullRequest: GitPullRequest?, claudeSessionName: String?, codexTitle: String?
@@ -189,9 +189,9 @@ enum SessionEffect: Equatable {
    This is today's `isNewSession` rule.
 4. It calls `SessionReducer.reduce`, then `session.apply(next)`.
 5. On `.ended` or `.dismissed` it removes the session and fixes up selection and display numbers.
-6. It returns the effects to `NotchiStateMachine`.
+6. It returns the effects to `LazyNotchStateMachine`.
 
-`NotchiStateMachine` keeps its name, because views reference it, but it becomes the effect runner. It holds the file watchers, the parser
+`LazyNotchStateMachine` keeps its name, because views reference it, but it becomes the effect runner. It holds the file watchers, the parser
 sync, the per-session sleep timers, the pid and Codex monitors, and the retirement timer. After every apply it re-arms the monitors
 idempotently, exactly as `refreshProcessMonitoring` and `refreshCodexThreadMetadataMonitoring` do today.
 
@@ -214,7 +214,7 @@ Every writer of `task`, `isProcessing` or `pendingQuestions` becomes an observat
 ```swift
 struct SessionRuntime: Equatable {  // where the agent runs; merged from each hook's context ("kept once known" as today)
     var processId: Int?                 // A2 keeps today's three pid fields here; B1 collapses them into this one
-    var processStartedAt: TimeInterval? // moved from NotchiStateMachine's private processStartTimes (C2 needs it to persist)
+    var processStartedAt: TimeInterval? // moved from LazyNotchStateMachine's private processStartTimes (C2 needs it to persist)
     var codexOrigin: CodexOrigin?
     var herdrPaneId: String?
     var terminal: [String: String]?
@@ -419,11 +419,11 @@ looks like, and no separate restore code path writes to `SessionData`.
 ### Before
 
 ```
-notchi-*-hook.sh  python: status_map, ps for pid/interactive
+lazynotch-*-hook.sh  python: status_map, ps for pid/interactive
    │ JSON {event, status:String, ...}
 SocketServer (ArrivalOrderGate) → IntegrationCoordinator → adapter.normalize → HookEvent{event, status:String, 27 fields}
    │ AsyncStream → MainActor
-NotchiStateMachine.handleEvent
+LazyNotchStateMachine.handleEvent
    ├─ SessionStore.process(event)        20+ SessionData setters; git/PR/name/permission-mode/backfill/broker side effects
    ├─ entered waiting? → AttentionAnnouncer + EdgeGlow(.needsYou)
    ├─ per event: SoundService, EdgeGlow(.done/.failed), QuietFocus, watchers, parser sync, usage triggers, Devin refresh
@@ -450,7 +450,7 @@ SessionStore.apply(obs)
    (next, effects) = SessionReducer.reduce(session.lifecycle, obs, capabilities, now)
    session.apply(next)                     views read SessionData exactly as before
    SessionPersistence.scheduleSave()       (C2)
-   NotchiStateMachine runs effects:        watchers, parser, timers, lookups
+   LazyNotchStateMachine runs effects:        watchers, parser, timers, lookups
        .attention(m) → AttentionPolicy.decide(m, context) → SoundService | EdgeGlowController.fire | EarReadoutController.offer | AttentionAnnouncer | QuietFocus
        after every apply: WaitReminder.sync(store.waitingSessions)
 SessionStore.agents = AgentRoster.claim(sessions, HerdrService.agents, ProcessDiscoveryService.agents)   live, typed AgentID
@@ -475,7 +475,7 @@ after D merges:    A3 + D → A4      C1 + D → C4      B1 + D → B2 → B3
 ```
 
 "Parallel with D" means the step touches no file D owns. It does not mean the steps can run alongside each other. A1, A2, A3, B1 and C2
-all edit `SessionStore.swift`/`NotchiStateMachine.swift`, so run them one at a time in the order above. C1, C3 and A5 touch disjoint files
+all edit `SessionStore.swift`/`LazyNotchStateMachine.swift`, so run them one at a time in the order above. C1, C3 and A5 touch disjoint files
 and can run alongside any of them. A5 is the exception: it edits `HookEvent.swift` and `HookInteraction.swift`, so slot it between
 two of the serial steps.
 
@@ -503,12 +503,12 @@ two of the serial steps.
   - `HookEvent.status` → removed. Add `toolSucceeded: Bool = true`.
   - `ParsedSessionEvent.status` → `toolSucceeded`.
   - `AgentHookEnvelope.status` → `(try? decodeIfPresent) ?? nil` and unused, so old and new scripts both decode.
-  - Delete `SessionStore.isProcessingStatus`, `NotchiStateMachine` `isDone` and its two unreachable sound branches (`.preToolUse if isDone`,
+  - Delete `SessionStore.isProcessingStatus`, `LazyNotchStateMachine` `isDone` and its two unreachable sound branches (`.preToolUse if isDone`,
     `default:`), and the unreachable `case .sessionStarted: if isProcessing`.
-- Files: Models/HookEvent.swift, Services/{SessionStore,NotchiStateMachine,ConversationParser,*ProviderAdapter}.swift, notchi/Tests/{SessionStore,NotchiStateMachine,ApprovalLog,MergeGuard,SubagentHelpers,SleepRetirement,AgentProviderAdapter}Tests.swift.
+- Files: Models/HookEvent.swift, Services/{SessionStore,LazyNotchStateMachine,ConversationParser,*ProviderAdapter}.swift, lazynotch/Tests/{SessionStore,LazyNotchStateMachine,ApprovalLog,MergeGuard,SubagentHelpers,SleepRetirement,AgentProviderAdapter}Tests.swift.
   Test helpers lose their `status:` argument (about 203 call sites, mechanical; the `"error"` ones become `toolSucceeded: false`).
   Audit of the pairs these tests use, done now:
-  - Every `event:`/`status:` pair matches the table, except six `.sessionStarted` with `"processing"` (NotchiStateMachineTests lines 138,
+  - Every `event:`/`status:` pair matches the table, except six `.sessionStarted` with `"processing"` (LazyNotchStateMachineTests lines 138,
     239, 256, 284, 300, 332) and three `.preToolUse` with `"processing"`.
   - The six target sessions that don't exist yet, so they take the pending-start path, where status is never read.
   - The three are busy either way.
@@ -531,8 +531,8 @@ two of the serial steps.
   - The runner preserves today's attention exactly. It executes `.attention` effects from the hook path only and drops them on the transcript
     path, which matches today's "Codex approvals get ears only". It plays the permission-request sound by looking at the observation kind.
     A4 removes both special cases.
-  - `NotchiState` stays: `session.state` is read by three view files. It is deleted after D (see §5).
-- Files: Models/{SessionData,SessionLifecycle (new),AgentObservation (new)}.swift, Services/{SessionReducer (new),SessionStore,SessionStore+Approvals,NotchiStateMachine,DebugEarHooks,AttentionPolicy (new: the moment enum only)}.swift and their tests.
+  - `LazyNotchState` stays: `session.state` is read by three view files. It is deleted after D (see §5).
+- Files: Models/{SessionData,SessionLifecycle (new),AgentObservation (new)}.swift, Services/{SessionReducer (new),SessionStore,SessionStore+Approvals,LazyNotchStateMachine,DebugEarHooks,AttentionPolicy (new: the moment enum only)}.swift and their tests.
 - Tests to add:
   - `SessionReducerTests`. It is pure, with no store, no singletons and no sleeps. One test per row of the transition table:
     - prompt, including the slash-command case
@@ -547,7 +547,7 @@ two of the serial steps.
     - `.transcriptSynced` revive, interrupt and 2 s guard
     - `.answered` delivered and undelivered
     - `.interactionExpired` keeps `.waiting`
-  - Keep: all SessionStoreTests and NotchiStateMachineTests, which now pass through `apply`.
+  - Keep: all SessionStoreTests and LazyNotchStateMachineTests, which now pass through `apply`.
   - The sleep tests stop using the `SessionData.sleepDelay` static. They feed `.idleTimeout`, plus one runner test for timer → observation
     with an injected delay.
   - The 24 test fixtures that call mutators directly (MascotTests, IntentTextTests, SessionDataTests and others) build
@@ -568,18 +568,18 @@ two of the serial steps.
     start, stop, permission or end becomes `.helperActive`) moves into the Claude adapter.
   - Give `AgentHookEnvelope` a memberwise init. The test helpers (`makeEvent` in SessionStoreTests and others) then build an envelope and run
     it through the real adapter, so most call sites don't change and the tests exercise the production path.
-- Files: Models/HookEvent.swift (shrinks to the envelope), Models/AgentObservation.swift, Services/{IntegrationCoordinator,*ProviderAdapter,ConversationParser,SetupState,SessionStore,NotchiStateMachine}.swift, tests.
+- Files: Models/HookEvent.swift (shrinks to the envelope), Models/AgentObservation.swift, Services/{IntegrationCoordinator,*ProviderAdapter,ConversationParser,SetupState,SessionStore,LazyNotchStateMachine}.swift, tests.
 - Tests: update AgentProviderAdapterTests to assert observations; SetupHookTest still sees its event.
 - Risk: medium; mechanical.
 
 **A5. Hook scripts stop sending `status`; one wait timeout** (S, Haiku, after A1, parallel with D)
 - Changes:
-  - Delete the three `status_map`s and the `status` key from Resources/notchi-*-hook.sh, and remove `status` from `AgentHookEnvelope.CodingKeys`.
+  - Delete the three `status_map`s and the `status` key from Resources/lazynotch-*-hook.sh, and remove `status` from `AgentHookEnvelope.CodingKeys`.
   - Set `HookInteractionRequest.responseWaitTimeout` from 300 to 285, below the script's 290 s read (F2). The app then expires the card before
     the hook gives up, which closes the 10 s window where an answer goes to a closed socket.
 - Installed scripts refresh at launch (`HookFile.writeScriptIfNeeded`), and A1 already stopped reading `status`, so the order is safe both ways.
-- Files: Resources/notchi-hook.sh, notchi-codex-hook.sh, notchi-devin-hook.sh, Models/HookEvent.swift (the envelope's CodingKeys),
-  Services/HookInteraction.swift, notchi/Tests/HookScriptImportIsolationTests.swift. The HookEvent.swift and HookInteraction.swift edits
+- Files: Resources/lazynotch-hook.sh, lazynotch-codex-hook.sh, lazynotch-devin-hook.sh, Models/HookEvent.swift (the envelope's CodingKeys),
+  Services/HookInteraction.swift, lazynotch/Tests/HookScriptImportIsolationTests.swift. The HookEvent.swift and HookInteraction.swift edits
   overlap A1/A3 and B1, so land A5 between steps, not alongside them.
 - Tests:
   - HookScriptImportIsolationTests: script output has no `status`.
@@ -599,8 +599,8 @@ two of the serial steps.
   - Delete `AttentionAnnouncer.shouldNotifyWaiting`.
   - Delete `NotchContentView.swift:620-621` (`earReadouts.ingest`) and `earSnapshots` if nothing else reads it. That line is in D's file,
     hence after D.
-- Files: Services/{AttentionPolicy,NotchiStateMachine,EarReadout,WaitReminder,QuietFocus,AttentionAnnouncer,SoundService}.swift,
-  Views/EdgeGlow/{EdgeGlowController,EdgeGlowSettings}.swift, NotchContentView.swift (2 lines), notchi/Tests/{AttentionPolicy (new),
+- Files: Services/{AttentionPolicy,LazyNotchStateMachine,EarReadout,WaitReminder,QuietFocus,AttentionAnnouncer,SoundService}.swift,
+  Views/EdgeGlow/{EdgeGlowController,EdgeGlowSettings}.swift, NotchContentView.swift (2 lines), lazynotch/Tests/{AttentionPolicy (new),
   EarReadout,EdgeGlow*,WaitReminder*,QuietFocus*}Tests.swift.
 - Behaviour changes. Each follows Product Principle 1 (a blocked agent is never hidden). Veto any in review.
   1. A Codex approval found in a transcript gets the full needs-you set (sound, glow, announcement, ear) instead of ears only.
@@ -629,7 +629,7 @@ two of the serial steps.
   - Discovery calls it with the same snapshot inputs as today. No behaviour change, no view change.
 - Rules that stay inside discovery: excluded Claude accounts, which is privacy, because an excluded account's process is never read, and
   wrapper processes whose parent is the same agent.
-- Files: Services/{AgentRoster (new),ProcessDiscoveryService}.swift, notchi/Tests/AgentRosterTests.swift (new). Signature in §1.5.
+- Files: Services/{AgentRoster (new),ProcessDiscoveryService}.swift, lazynotch/Tests/AgentRosterTests.swift (new). Signature in §1.5.
 - Tests: `AgentRosterTests`, one per rule. Keep the ProcessDiscovery tests.
 - Risk: low.
 
@@ -656,9 +656,9 @@ two of the serial steps.
   - a corrupt file is ignored
   - debounce writes once
   - the terminate flush
-- Files: Services/{SessionPersistence (new),SessionStore,SessionReducer,NotchiStateMachine}.swift, Models/SessionLifecycle.swift,
-  AppDelegate.swift, notchi/Tests/SessionPersistenceTests.swift (new).
-- Follow-up after D, one string: the privacy ledger (`Views/PrivacySettingsView.swift:306`) lists what lives in `Application Support/Notchi/`.
+- Files: Services/{SessionPersistence (new),SessionStore,SessionReducer,LazyNotchStateMachine}.swift, Models/SessionLifecycle.swift,
+  AppDelegate.swift, lazynotch/Tests/SessionPersistenceTests.swift (new).
+- Follow-up after D, one string: the privacy ledger (`Views/PrivacySettingsView.swift:306`) lists what lives in `Application Support/lazyNotch/`.
   Add "running sessions (ids, folders, transcript paths)". The file holds no prompt text, but cwds and paths are disclosure-worthy.
 - Restore rule for a pid with no recorded start time: treat the record as having no pid (age-bounded, §4), and don't use the pid for the
   reuse check. That matches today's fail-open read.
@@ -677,7 +677,7 @@ two of the serial steps.
   - `performScan` with a fixture where tty-less `claude` sits under `orca-provider-exec`: accepted.
   - The same fixture under `node` or `launchd`: rejected.
   - Hooked pid dedup still applies.
-- Files: Services/ProcessDiscoveryService.swift, notchi/Tests/ProcessDiscovery*Tests.swift.
+- Files: Services/ProcessDiscoveryService.swift, lazynotch/Tests/ProcessDiscovery*Tests.swift.
 - Out of scope, worth a look: Orca passes `--permission-prompt-tool=stdio`, but the hook reports `interactive = true`. A PermissionRequest
   from an Orca chat may therefore make the hook wait for Notchfly while Orca shows its own prompt.
 
@@ -698,7 +698,7 @@ two of the serial steps.
     - TerminalJumpService's Codex desktop URL → `appURL`
     - `HookInteraction` Claude-only waits → `permissionPrompts`
     - SpinnerVerbs' provider verb → `spinnerVerb`
-- Files: Models/{AgentProvider,SessionData,SessionLifecycle,SpinnerVerbs}.swift, Services/{IntegrationCoordinator,*ProviderAdapter→*Integration,SessionReducer,SessionStore,SessionStore+Approvals,NotchiStateMachine,TerminalJumpService,HookInteraction,ConversationParser}.swift.
+- Files: Models/{AgentProvider,SessionData,SessionLifecycle,SpinnerVerbs}.swift, Services/{IntegrationCoordinator,*ProviderAdapter→*Integration,SessionReducer,SessionStore,SessionStore+Approvals,LazyNotchStateMachine,TerminalJumpService,HookInteraction,ConversationParser}.swift.
 - Tests:
   - Per integration: normalize, `monitoredProcessId`, `appURL`, capabilities.
   - Keep AgentProviderAdapterTests, renamed.
@@ -782,7 +782,7 @@ What D can rely on, and what D should leave alone:
 
 - **SessionData read API is stable** through A1-A3, B1 and C2: the same property names (`task`, `isProcessing`, `waitingSince`,
   `pendingQuestions`, `recentEvents`, `runningHelpers`, …). In new code, D should read `session.task` rather than `session.state.task`,
-  because `NotchiState` is deleted after D.
+  because `LazyNotchState` is deleted after D.
 - **Ears:** A4 deletes the `earReadouts.ingest(earSnapshots)` feed (`NotchContentView.swift:620-621`). D should keep it in one place and
   should not thread `earSnapshots` into new subviews.
 - **Flock:** C4 changes only where `FlockRoster.makeFlockMembers` gets its inputs (`SessionStore.agents`). D should keep `FlockMember`'s
@@ -795,7 +795,7 @@ What D can rely on, and what D should leave alone:
 
 ## 4. Persistence format
 
-File: `~/Library/Application Support/Notchi/sessions.json`, next to the socket. The Uninstaller already deletes that directory.
+File: `~/Library/Application Support/lazyNotch/sessions.json`, next to the socket. The Uninstaller already deletes that directory.
 The file is written atomically (`Data.write(options: .atomic)`) with mode 0600.
 
 ```json
@@ -865,7 +865,7 @@ The file is written atomically (`Data.write(options: .atomic)`) with mode 0600.
 | The `AgentProviderAdapter` name; `claudeProcessId`/`codexProcessId`/`devinProcessId` and `updateClaude/Codex/DevinRuntime`; `hostProcessId`'s switch; `isCodexProcessMonitored`; `SpinnerVerbs.providerVerb`'s switch | B1 |
 | `CostProvider`, `UsageWindow.Source`, `HerdrService.hookedKinds` derived from `allCases` | B2 |
 | `LiveQuotaProvider`; the per-provider switches in CollapsedRing, SharedUsageBarState and PanelUsageFooter; `UsageWindow.all`'s per-provider blocks | B3 |
-| The `NotchiState` wrapper (three view files read `session.state`). Done right after D, as part of C4 or B2, whichever lands first. | after D |
+| The `LazyNotchState` wrapper (three view files read `session.state`). Done right after D, as part of C4 or B2, whichever lands first. | after D |
 
 ### 5.1 The 68 provider checks and six provider-like types
 
@@ -873,7 +873,7 @@ The file is written atomically (`Data.write(options: .atomic)`) with mode 0600.
 |---|---|---|
 | Models/SessionData.swift | 19 | **Absorbed** (A2, B1): runtime fields collapse; the Codex/Claude guards become capabilities or normalisation |
 | Services/SessionStore.swift | 9 | 4 **absorbed** (B1). 5 are provider filters in queries (`latestSession(for:)`, `leadSession`): **kept**, they are data, not behaviour |
-| Services/NotchiStateMachine.swift, ConversationParser, HookInteraction, TerminalJumpService, SessionStore+Approvals | 13 | **Absorbed** (B1) |
+| Services/LazyNotchStateMachine.swift, ConversationParser, HookInteraction, TerminalJumpService, SessionStore+Approvals | 13 | **Absorbed** (B1) |
 | Services/HookHealthService.swift | 5 | Loops → `.hooked` (B2). The Claude account-key lookups are **kept** (accounts are Claude's) |
 | Services/Guardrails, CostLedger, Codex/DevinUsageService (rawValue keys) | 6 | **Kept**: persisted key strings |
 | Views: SharedUsageBarState 10, UsageDetailView 16, PanelUsageFooter 10, PanelSettingsView 6, CollapsedRing 6, NotchContentView 7, SetupView 2, others 8 | 65 incl. switches | **After D**: B3 for usage switches, B2 for `allCases`. Feature checks that are genuinely Claude-only (Dispatch, account badges) are **kept** or read a capability flag |

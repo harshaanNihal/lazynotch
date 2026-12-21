@@ -10,13 +10,13 @@ Claude processes the process scan finds without hooks, and Herdr panes, should s
 All of it comes from their own files, and only when the user opts in. Today the flock shows a folder name, "claude" and a CPU-guessed mood.
 
 ## Owned files
-- `notchi/notchi/Services/ProcessDiscoveryService.swift`
-- new `notchi/notchi/Services/HooklessAgentActivity.swift`, holding the session-file reader and the tail reader
-- `notchi/notchi/Services/HerdrService.swift`
-- `notchi/notchi/Core/AppSettings.swift`, for one new key
-- `notchi/notchi/Views/PrivacySettingsView.swift`, for one new row
-- `notchi/notchi/Views/ExpandedPanelView.swift`: the flock member build (~L537–571), the click handler (~L579–596), and a new small detail view in a new file `notchi/notchi/Views/HooklessAgentDetailView.swift`
-- new tests: `notchi/Tests/HooklessAgentActivityTests.swift`, using fixture JSON and JSONL written to a temp dir inside the test
+- `lazynotch/lazynotch/Services/ProcessDiscoveryService.swift`
+- new `lazynotch/lazynotch/Services/HooklessAgentActivity.swift`, holding the session-file reader and the tail reader
+- `lazynotch/lazynotch/Services/HerdrService.swift`
+- `lazynotch/lazynotch/Core/AppSettings.swift`, for one new key
+- `lazynotch/lazynotch/Views/PrivacySettingsView.swift`, for one new row
+- `lazynotch/lazynotch/Views/ExpandedPanelView.swift`: the flock member build (~L537–571), the click handler (~L579–596), and a new small detail view in a new file `lazynotch/lazynotch/Views/HooklessAgentDetailView.swift`
+- new tests: `lazynotch/Tests/HooklessAgentActivityTests.swift`, using fixture JSON and JSONL written to a temp dir inside the test
 
 ## A0. Privacy opt-in (do this first)
 - **Setting:** new key `AppSettings.readHooklessAgentActivityKey`, default **false**, registered in `registerDefaults`.

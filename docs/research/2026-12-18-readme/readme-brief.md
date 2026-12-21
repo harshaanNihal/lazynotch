@@ -15,14 +15,14 @@ Read this table first. An OPEN slot stays out of the README until the lead answe
 
 | Slot | Status | What the writer does |
 |---|---|---|
-| S1 Launch step | **OPEN, blocks the quick start.** `scripts/build-local.sh` line 37 launches the app with `CLAUDE_CONFIG_DIR="$HOME/.claude-personal"`, a folder only the owner has. Line 35 deletes `/Applications/Notchi.app` and `/Applications/NotchDeck.app`. | Do not edit the script. Trace what Setup shows when that folder is missing (fact F8) and report it. Write the Install section against the script as the lead says it will be at merge. If the lead has not answered, draft this default: keep the three commands with `--install`, write First run from the Setup code only, write no sentence about which Claude profile the launched app uses, and list the gap in your report. |
+| S1 Launch step | **OPEN, blocks the quick start.** `scripts/build-local.sh` line 37 launches the app with `CLAUDE_CONFIG_DIR="$HOME/.claude-personal"`, a folder only the owner has. Line 35 deletes `/Applications/lazyNotch.app` and `/Applications/NotchDeck.app`. | Do not edit the script. Trace what Setup shows when that folder is missing (fact F8) and report it. Write the Install section against the script as the lead says it will be at merge. If the lead has not answered, draft this default: keep the three commands with `--install`, write First run from the Setup code only, write no sentence about which Claude profile the launched app uses, and list the gap in your report. |
 | S2 Sponsor | Answered: no Support section and no sponsor link. | Delete the Support section. A link goes in later, when the owner has a Sponsors listing. |
 | S3 Hero | Answered: offscreen theme gallery cards replace the upstream video. A real video comes later. | See section 4. Remove the `user-attachments` video URL. |
 | S4 Signing | Answered: state only what the code shows. | Expected result: no signed or notarized Notchfly release exists (F11), and the app does not update itself (F10). |
-| S5 Ports, `notchi.app`, Antigravity | Decided here. | Remove "Community Ports". Remove the Readout and `notchi.app` credit line. Keep the fork credit. Antigravity wording is in section 2.6. |
+| S5 Ports, original website, Antigravity | Decided here. | Remove "Community Ports". Remove the Readout and original website credit line. Keep the fork credit. Antigravity wording is in section 2.6. |
 | S6 Where bugs go | OPEN, does not block. `CONTRIBUTING.md` line 9 sends bug reports to `sk-ruban/notchi` issues. | Link `CONTRIBUTING.md` as it is. Do not write an issues URL in the README until the lead gives one. |
 | S7 Who runs stage 5 | OPEN, for the lead. The skill needs a checker that is not the writer. | See section 1. |
-| S8 Stale upstream images | OPEN, for the lead. `assets/codex-setup.png` shows the name Notchi. `assets/usage-dashboard.png` shows real spend figures and was committed by the upstream author. | Stop referencing both. Delete them with `git rm` in the README commit only if the lead agrees. |
+| S8 Stale upstream images | OPEN, for the lead. `assets/codex-setup.png` shows the name lazyNotch. `assets/usage-dashboard.png` shows real spend figures and was committed by the upstream author. | Stop referencing both. Delete them with `git rm` in the README commit only if the lead agrees. |
 | S9 Theme merge | For the lead, at merge. | Mark the two places that change (hero image with alt text, theme sentence) with `<!-- theme-merge -->`. Write no theme count anywhere. |
 
 ## 1. Decision
@@ -127,7 +127,7 @@ Do not use PRODUCT.md's internal words: "command surface", "agent-first", "fleet
 - Use it when you want to answer a permission request from the notch, for the agents that send one (F24).
 - Use it when you keep your day in Calendar and Reminders and want it beside your agents (F25).
 - Not when you want a signed download or automatic updates (F10, F11).
-- Not when you want to keep upstream Notchi installed (F8, F51).
+- Not when you want to keep upstream lazyNotch installed (F8, F51).
 - Not when your Mac runs a macOS older than 15 (F1).
 - Not when you need live activity from an agent other than the three hooked ones (F35, F36).
 
@@ -135,7 +135,7 @@ One name per thing, fixed for the whole file:
 
 | Thing | Name | Note |
 |---|---|---|
-| The app | Notchfly | Never Notchi or NotchDeck, except in the naming note and credits |
+| The app | Notchfly | Never lazyNotch or NotchDeck, except in the naming note and credits |
 | The face for one agent session | creature | Define it once at first use |
 | The dropped-down window | the panel | |
 | Fleet, Day, Music, Screens, Rewrite, Dispatch | sections | Bold as UI labels |
@@ -155,13 +155,13 @@ One name per thing, fixed for the whole file:
 
 **Status sentence**, first line of Install: there is no signed or notarized release, so you build Notchfly from source, and it does not update itself (F10, F11).
 
-**Warning callout**, above the commands. `--install` deletes `/Applications/Notchi.app` and `/Applications/NotchDeck.app`, and Notchfly shares the bundle ID `com.ruban.notchi` and the Application Support folder with upstream Notchi, so the two cannot be kept side by side (F8, F51).
+**Warning callout**, above the commands. `--install` deletes `/Applications/lazyNotch.app` and `/Applications/NotchDeck.app`, and Notchfly shares the bundle ID `com.lazynotch.app` and the Application Support folder with upstream lazyNotch, so the two cannot be kept side by side (F8, F51).
 
 **Commands**, three, each with a comment that says what it does:
 
 ```sh
-git clone https://github.com/harshaanNihal/notchfly.git
-cd notchfly
+git clone https://github.com/harshaanNihal/lazynotch.git
+cd lazynotch
 scripts/build-local.sh --install
 ```
 
@@ -203,7 +203,7 @@ Then:
 
 1. One sentence that names what a new install contacts before you change any setting. Write it only after F47 is traced. If it cannot be traced, leave the sentence out and list it as unconfirmed.
 2. One sentence that points to the Privacy pane in Settings, which lists each read and each host with the time of last contact (F49).
-3. How to uninstall: the action's label, what it removes, and that it also removes upstream Notchi's settings because they share a bundle ID (F51).
+3. How to uninstall: the action's label, what it removes, and that it also removes upstream lazyNotch's settings because they share a bundle ID (F51).
 
 An absence claim such as "no telemetry" or "no update check" needs a search of the whole tree for every network client (F50). Without that search, leave it out.
 
@@ -238,46 +238,46 @@ Then one paragraph on the MCP tools (F44): the same setting lets a Claude Code s
 
 | Content | Where it goes |
 |---|---|
-| "Formerly NotchDeck (renamed 2026-12-10)" at the top | One naming note in Development: the old names that a reader still meets (`Notchi` in the socket folder, `com.ruban.notchi`, the MCP server name `notchdeck`, the `notchi/` source folder) and why |
+| "Formerly NotchDeck (renamed 2026-12-10)" at the top | One naming note in Development: the old names that a reader still meets (`lazyNotch` in the socket folder, `com.lazynotch.app`, the MCP server name `notchdeck`, the `lazynotch/` source folder) and why |
 | Support and sponsor ask | Removed (S2) |
-| Community Ports | Removed. They port upstream Notchi, and upstream's README lists them |
-| The Readout and `notchi.app` credit | Removed. It credits upstream's website, and no file in this tree comes from it (`git ls-files` shows no `website/`). No `notchi.app` link anywhere |
+| Community Ports | Removed. They port upstream lazyNotch, and upstream's README lists them |
+| The Readout and original website credit | Removed. It credits upstream's website, and no file in this tree comes from it (`git ls-files` shows no `website/`). No original website link anywhere |
 | The upstream video and `assets/codex-setup.png` | Removed (S3, S8) |
 | Theme rules, the theme contract, pack details | Link `DESIGN.md` |
-| Per-mascot credits | Link `notchi/notchi/Mascots/CREDITS.md`, as now |
+| Per-mascot credits | Link `lazynotch/lazynotch/Mascots/CREDITS.md`, as now |
 | Project layout, code style, hook safety | `CONTRIBUTING.md`, linked from Development |
 | A changelog or "what's new" | Nowhere. `docs/release-notes/` is upstream's 1.0.0 to 1.3.2 and must not be linked as Notchfly's |
 | Version number, theme count, mascot count, hook count, language count | Nowhere. Name the things or point to the file |
 
 No new page under `docs/` this round. Skipped: a `docs/agent-tools.md` reference page. Add it when the signals and MCP text passes about 25 README lines.
 
-Credits keep every attribution for something that is in this repo: the fork credit to Notchi by sk-ruban (GPL-3.0), Claude Island, Aseprite, the gopher and Ferris licences, the mascots from Notchi, Neo Mirai. Add one line that links `THIRD_PARTY.md` for the bundled mediaremote-adapter (BSD 3-Clause), which the current README omits. List each line you dropped in your report so the owner sees it.
+Credits keep every attribution for something that is in this repo: the fork credit to Notchi by sk-ruban (GPL-3.0), Claude Island, Aseprite, the gopher and Ferris licences, the mascots from lazyNotch, Neo Mirai. Add one line that links `THIRD_PARTY.md` for the bundled mediaremote-adapter (BSD 3-Clause), which the current README omits. List each line you dropped in your report so the owner sees it.
 
 ## 3. Fact list
 
-Every row is a claim the README will make. "Pre-read" is what I saw, so the writer starts ahead. It does not replace the check. Rows marked **risk** are where the current README, PRODUCT.md or a comment disagrees with the code. Paths are relative to the repo root. `app/` stands for `notchi/notchi/`.
+Every row is a claim the README will make. "Pre-read" is what I saw, so the writer starts ahead. It does not replace the check. Rows marked **risk** are where the current README, PRODUCT.md or a comment disagrees with the code. Paths are relative to the repo root. `app/` stands for `lazynotch/lazynotch/`.
 
 ### Identity and requirements
 
 | # | Claim | Where to check | Pre-read |
 |---|---|---|---|
-| F1 | Minimum macOS version | `notchi/notchi.xcodeproj/project.pbxproj`, `MACOSX_DEPLOYMENT_TARGET` | 15.0 on every target |
+| F1 | Minimum macOS version | `lazynotch/lazynotch.xcodeproj/project.pbxproj`, `MACOSX_DEPLOYMENT_TARGET` | 15.0 on every target |
 | F2 | What happens on a screen with no notch. **risk** | `app/NSScreen+Notch.swift` 18 to 51, `app/Core/AppSettings.swift` 32 and 263, `app/Views/SettingsAppearanceView.swift` 41 to 53, `app/AppDelegate.swift` 295 | A setting `usePillOnNotchlessScreens` exists and defaults to off. "MacBook with notch" as a hard requirement may be wrong. Write what the code does with the setting off and on |
 | F3 | Xcode requirement | `project.pbxproj`: `objectVersion`, `LastUpgradeCheck`, `CreatedOnToolsVersion` | 77, 2720, 26.0. State no minimum you cannot show |
 | F4 | Languages, and "follows your system language" | `app/Localizable.xcstrings`, `knownRegions` in `project.pbxproj` | en, ja, ko, vi, zh-Hans, zh-Hant. Name them, write no count |
 | F5 | Licence | `LICENSE` | Current README says GPL-3.0-only |
-| F6 | Clone URL and default branch | `git remote -v`, `git branch -a` | Remote `mine` is `harshaanNihal/notchfly`, and its HEAD points at `planner` |
+| F6 | Clone URL and default branch | `git remote -v`, `git branch -a` | Remote `mine` is `harshaanNihal/lazynotch`, and its HEAD points at `planner` |
 
 ### Install
 
 | # | Claim | Where to check | Pre-read |
 |---|---|---|---|
 | F7 | What `scripts/build-local.sh` does without a flag | the script, 21 to 27 | Release build into `build/`, log to `build.log`, `codesign --verify`. Needs git (line 15, under `set -euo pipefail`), so a ZIP download fails |
-| F8 | What `--install` does. **risk, S1** | the script, 29 to 38. Then `app/Services/ClaudeConfigDirectoryResolver.swift`, `app/Services/HookInstaller.swift` 283 to 296, `app/Services/ClaudeAccountStore.swift` | Quits the app with ID `com.ruban.notchi`, replaces `/Applications/Notchfly.app`, deletes `Notchi.app` and `NotchDeck.app`, launches with `CLAUDE_CONFIG_DIR="$HOME/.claude-personal"`. Trace what Setup lists for Claude Code when that folder does not exist |
+| F8 | What `--install` does. **risk, S1** | the script, 29 to 38. Then `app/Services/ClaudeConfigDirectoryResolver.swift`, `app/Services/HookInstaller.swift` 283 to 296, `app/Services/ClaudeAccountStore.swift` | Quits the app with ID `com.lazynotch.app`, replaces `/Applications/Notchfly.app`, deletes `lazyNotch.app` and `NotchDeck.app`, launches with `CLAUDE_CONFIG_DIR="$HOME/.claude-personal"`. Trace what Setup lists for Claude Code when that folder does not exist |
 | F9 | Signing identity and the ad hoc fallback | the script, 2 to 6 and 16 to 19 | "Notchfly Local Dev", then "NotchDeck Local Dev", else ad hoc, which resets permissions each build |
-| F10 | No Sparkle, no auto-update. **risk** | Search `notchi/` for "Sparkle" and for a `Package.resolved` | No match in Swift, pbxproj, plist or entitlements. The script's comment on line 5 still says "embedded Sparkle framework". Report it as a code problem |
-| F11 | No signed or notarized Notchfly release (S4) | `scripts/create-release.sh` 11 to 21, `docs/appcast.xml`, `docs/CNAME`, `docs/release-notes/` | All four are upstream Notchi's: team ID and app name in the script, `sk-ruban` download URLs in the feed, notes for 1.0.0 to 1.3.2. Whether the fork has GitHub Releases needs a network call, so list it as unchecked |
-| F12 | Nothing else to install for hooks | `app/Resources/notchi-hook.sh` 11, the Codex and Devin hook scripts, `AntigravityStatusline.swift` (`needsCommandLineTools`) | Hooks run `/usr/bin/python3 -I`, which needs Apple's developer tools. Xcode covers it. Do not write "no other dependencies" unless all three scripts are read |
+| F10 | No Sparkle, no auto-update. **risk** | Search `lazynotch/` for "Sparkle" and for a `Package.resolved` | No match in Swift, pbxproj, plist or entitlements. The script's comment on line 5 still says "embedded Sparkle framework". Report it as a code problem |
+| F11 | No signed or notarized Notchfly release (S4) | `scripts/create-release.sh` 11 to 21, `docs/appcast.xml`, `docs/CNAME`, `docs/release-notes/` | All four are upstream lazyNotch's: team ID and app name in the script, `sk-ruban` download URLs in the feed, notes for 1.0.0 to 1.3.2. Whether the fork has GitHub Releases needs a network call, so list it as unchecked |
+| F12 | Nothing else to install for hooks | `app/Resources/lazynotch-hook.sh` 11, the Codex and Devin hook scripts, `AntigravityStatusline.swift` (`needsCommandLineTools`) | Hooks run `/usr/bin/python3 -I`, which needs Apple's developer tools. Xcode covers it. Do not write "no other dependencies" unless all three scripts are read |
 
 ### First run
 
@@ -290,7 +290,7 @@ Every row is a claim the README will make. "Pre-read" is what I saw, so the writ
 | F17 | The Codex approval step | `app/Views/CodexHookSetupView.swift`, `app/Services/CodexHookStatusService.swift` | Codex gets three events. Write no count |
 | F18 | "Never touch" profiles get no hooks, Rewrite or Dispatch | `SetupView.swift` 206, `ClaudeAccountStore.swift` (excluded keys), `HerdrService.swift` 148 | Stated in PRODUCT.md. Trace each of the three |
 | F19 | What "Send a test" does and shows | `app/Views/Settings/SetupHookTest.swift`, `SetupState.noteArrival` | Sends a test event through the hook. The step shows "Event received" |
-| F20 | What appears on the first real event | `app/Services/NotchiStateMachine.swift`, `SessionStore.swift` | Not traced. Find which event creates a creature |
+| F20 | What appears on the first real event | `app/Services/LazyNotchStateMachine.swift`, `SessionStore.swift` | Not traced. Find which event creates a creature |
 | F21 | No Dock icon, and how to reopen | `AppDelegate.swift` 42, `SetupView.swift` 459, `AppSettings.swift` 265 | Accessory app. Menu bar item off by default. Setup says "Click the notch any time, or open Notchfly again from Spotlight" |
 
 ### Panel and features
@@ -300,7 +300,7 @@ Every row is a claim the README will make. "Pre-read" is what I saw, so the writ
 | F22 | Tab names and order | `app/Views/PanelPageTabs.swift` (`visibleTabs`) | Fleet, Day, Music, Screens, Rewrite. Rewrite is named Dispatch when only Dispatch is on |
 | F23 | Which sections are on after a new install. **risk** | `AppSettings.swift` 254 to 270 and `SetupState.swift` 84 to 88, both | Day on, Music on, Rewrite off, Dispatch off (registered as on, then set off for a new install), Screens off (unregistered). Setup lets the reader change all five |
 | F24 | Fleet: creatures, activity, permission requests answered from the notch, the needs-you colour | `app/Views/Fleet/`, `SessionStore+Approvals.swift`, `PermissionPolicy.swift`, `ApprovalsSettingsView.swift`, `DESIGN.md` 201 | Only Claude's hook list has `PermissionRequest`. Say which agents can be approved from the notch. Confirm the colour is amber |
-| F25 | Day: calendar is read-only, reminders can be added and completed, focus timer, notes | `notchi/Info.plist` 7 to 12, `app/Planner/` | Usage strings say Notchfly "never changes your calendar" and "shows, adds and completes" reminders. Find where notes are stored |
+| F25 | Day: calendar is read-only, reminders can be added and completed, focus timer, notes | `lazynotch/Info.plist` 7 to 12, `app/Planner/` | Usage strings say Notchfly "never changes your calendar" and "shows, adds and completes" reminders. Find where notes are stored |
 | F26 | Music: which players, which controls, on by default | `app/Services/NowPlaying/`, `THIRD_PARTY.md` | A MediaRemote adapter and an AppleScript backend for Music and Spotify |
 | F27 | Screens: click to copy, drag to a creature | `app/Clips/`, especially `ScreenHandoff.swift` | Not traced. Check what the drag needs before claiming it |
 | F28 | Rewrite: what it runs and what it reads | `app/Ask/ClaudeAskRunner.swift` 38, 62, 63. `app/Ask/ClipboardHistory.swift`. `SectionServices.swift` 14 | Runs `claude -p --model haiku`. Reads the clipboard only while Rewrite is on |
@@ -324,7 +324,7 @@ Every row is a claim the README will make. "Pre-read" is what I saw, so the writ
 
 | # | Claim | Where to check | Pre-read |
 |---|---|---|---|
-| F39 | Each node and arrow of the diagram | `app/Resources/notchi-hook.sh` 4 to 8, `app/Services/SocketServer.swift` 20 to 45, `ProviderIntegration.swift` (`normalize`), `NotchiStateMachine.swift`, `SessionStore.swift` | Hook script, then the socket at `~/Library/Application Support/Notchi/notchi.sock`, then the server, then the state machine. The hook exits without output when the socket is missing or not owned by the user. Herdr and process discovery are separate inputs. Keep it to about eight nodes |
+| F39 | Each node and arrow of the diagram | `app/Resources/lazynotch-hook.sh` 4 to 8, `app/Services/SocketServer.swift` 20 to 45, `ProviderIntegration.swift` (`normalize`), `LazyNotchStateMachine.swift`, `SessionStore.swift` | Hook script, then the socket at `~/Library/Application Support/lazyNotch/lazynotch.sock`, then the server, then the state machine. The hook exits without output when the socket is missing or not owned by the user. Herdr and process discovery are separate inputs. Keep it to about eight nodes |
 
 ### Signals and tools
 
@@ -333,7 +333,7 @@ Every row is a claim the README will make. "Pre-read" is what I saw, so the writ
 | F40 | Signal fields, limits and colour. **risk** | `app/Services/SignalStore.swift` 5 to 60 | `title` required and cut at 80 characters. `detail` optional, cut at 200. `url` http or https only. `level` info or alert. Alert is red, not amber. `maxKept` 4, `lifetime` 30 minutes. A sound plays |
 | F41 | The Agent tools gate, its label, its default, and what it covers | `SocketServer.swift` 70 and 82 and the branch that refuses, `AppSettings.swift` 48 and 342, `app/Views/PrivacySettingsView.swift` (the "Agent tools" row) | The key is unregistered, so it reads as off. I did not find the refusal branch. Find it, and whether it covers signals, MCP, or both |
 | F42 | Socket permissions | `SocketServer.swift` 28 and 166 | Folder `0o700`, socket `0o600` |
-| F43 | The example command works as written | `SignalStore.swift` 4 and 5, and any signal test under `notchi/Tests/` | Confirm by reading. Do not send it to the live socket |
+| F43 | The example command works as written | `SignalStore.swift` 4 and 5, and any signal test under `lazynotch/Tests/` | Confirm by reading. Do not send it to the live socket |
 | F44 | MCP tools and how they connect | `app/MCP/MCPTools.swift` 20 to 84, `app/MCP/MCPInstallCommand.swift` 36 to 39, `PrivacySettingsView.swift` 391 | notify, add_task, today, focus_status, fleet_status. The command is `claude mcp add --scope user notchdeck -- <app> --mcp`, shown in Settings |
 
 ### Privacy
@@ -346,8 +346,8 @@ Every row is a claim the README will make. "Pre-read" is what I saw, so the writ
 | F48 | What live quota reads and sends | `KeychainManager.swift`, `ClaudeUsageService.swift`, the Privacy hints | Reads the Claude Code login from the Keychain. Find what the `/v1/messages` fallback sends |
 | F49 | The in-app Privacy pane, and whether it lists every host. **risk** | `PrivacySettingsView.swift` 85 to 160 and 326 to 340, `NetworkReceipts.swift` | It lists the Anthropic, ChatGPT and models.dev hosts, Rewrite, `gh` and Local Services. I did not see the Spotify artwork fetch. If it is missing, the README lists it and the report names the gap |
 | F50 | Any absence claim (telemetry, update checks) | A search of the whole tree | Not done. Leave the claim out without it |
-| F51 | Uninstall | `PrivacySettingsView.swift` 374 to 450, `app/Services/Uninstaller.swift` | Removes hooks, Notchfly's Keychain entries, the Application Support folders, caches and preferences. Also removes upstream Notchi's settings |
-| F52 | macOS permissions the app asks for | `notchi/Info.plist` 5 to 12, `notchi/notchi/notchi.entitlements`, `ModifierDoubleTap.swift` | Automation, Calendar, Reminders, the Desktop folder. Not sandboxed. Check whether the double-tap setting needs Accessibility |
+| F51 | Uninstall | `PrivacySettingsView.swift` 374 to 450, `app/Services/Uninstaller.swift` | Removes hooks, Notchfly's Keychain entries, the Application Support folders, caches and preferences. Also removes upstream lazyNotch's settings |
+| F52 | macOS permissions the app asks for | `lazynotch/Info.plist` 5 to 12, `lazynotch/lazynotch/lazynotch.entitlements`, `ModifierDoubleTap.swift` | Automation, Calendar, Reminders, the Desktop folder. Not sandboxed. Check whether the double-tap setting needs Accessibility |
 
 ### Credits
 
@@ -432,11 +432,11 @@ I review the draft at its final path in the worktree, with the writer's report a
 6. Every **risk** row is resolved in the report as confirmed, corrected or removed. None is skipped.
 7. The report has "Claims I could not confirm" in two parts, and the checker's totals split "confirmed by running" from "confirmed by reading only".
 8. No count of themes, mascots, hooks or languages. No version number. No number without a source in the code.
-9. No sentence says the app is signed, notarized, sandboxed or self-updating. No sponsor link. No `user-attachments` URL. No Community Ports. No `notchi.app` link.
+9. No sentence says the app is signed, notarized, sandboxed or self-updating. No sponsor link. No `user-attachments` URL. No Community Ports. No original website link.
 10. Antigravity appears only as section 2.6 allows. "Supports" is not used for any agent.
 11. The privacy section has no blanket claim. Each row names a setting state and a destination, and the default-on calls are listed.
 12. The alert colour in the signals section matches the code.
-13. The warning about `--install` deleting `Notchi.app` and about the shared bundle ID is above the commands.
+13. The warning about `--install` deleting `lazyNotch.app` and about the shared bundle ID is above the commands.
 14. S1 is resolved by the lead's answer, or the gap is stated in the report. No sentence claims a first-run result that depends on the owner's folder.
 
 **Images**
@@ -470,7 +470,7 @@ wc -l "$f"
 awk '/^```/{c=!c; next} !c && /—|–|;/ {print "punct " NR ": " $0}' "$f"
 awk '/^```/{c=!c; next}  c && length > 95 {print "wide " NR ": " length}' "$f"
 grep -niE 'support(s|ed)? |seamless|powerful|real-time|simply|companion' "$f"
-grep -niE 'notariz|sponsor|notchi\.app|user-attachments|codex-setup|sk-ruban' "$f"
+grep -niE 'notariz|sponsor|lazynotch\.app|user-attachments|codex-setup|sk-ruban' "$f"
 grep -oE '\]\([^)#:]+\)|src="[^"h][^"]*"' "$f" | sed -E 's/^\]\(|^src="|[)"]$//g' |
   while read -r p; do [ -e "$p" ] || echo "missing: $p"; done
 ```

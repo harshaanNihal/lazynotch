@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_PATH="notchi/notchi.xcodeproj"
-SCHEME="notchi"
+PROJECT_PATH="lazynotch/lazynotch.xcodeproj"
+SCHEME="lazynotch"
 DESTINATION="platform=macOS"
 
 BUILD_ROOT="build/test"
@@ -51,7 +51,7 @@ if [[ "$preset" == "focused" ]]; then
         "-only-testing:Tests/ClaudeModelPricingTests"
         "-only-testing:Tests/HookScriptImportIsolationTests"
         "-only-testing:Tests/SessionStoreTests"
-        "-only-testing:Tests/NotchiStateMachineTests"
+        "-only-testing:Tests/LazyNotchStateMachineTests"
         "-only-testing:Tests/SocketServerTests"
         "-only-testing:Tests/PermissionPolicyTests"
         "-only-testing:Tests/PermissionPolicySymlinkTests"

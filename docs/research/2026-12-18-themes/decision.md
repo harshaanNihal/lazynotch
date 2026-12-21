@@ -1,6 +1,6 @@
 # Theme decision (2026-12-18, swarm themes-df47, author: fable)
 
-Base for all work: `../notchi-shots-island`, branch `polish/shots-island` at `6ed346b`. The inventory cites `08f7c44`; line numbers have drifted, so this document names symbols, not lines. Every number below was computed with a port of the app's own `contrastRatio`, HSV hue, `mix`, `darkened(againstAll:)`, `readable` and `increasedContrast()`; none is copied from the research files.
+Base for all work: `../lazynotch-shots-island`, branch `polish/shots-island` at `6ed346b`. The inventory cites `08f7c44`; line numbers have drifted, so this document names symbols, not lines. Every number below was computed with a port of the app's own `contrastRatio`, HSV hue, `mix`, `darkened(againstAll:)`, `readable` and `increasedContrast()`; none is copied from the research files.
 
 **Decisions in one screen**
 
@@ -152,7 +152,7 @@ Linen's two dips are a gap in the system, not in the pack: every existing pack h
 
 ### A6. Builder notes
 
-- One file per pack: `notchi/notchi/Theme/Packs/ThemePack+Velvet.swift` and `ThemePack+Linen.swift`, each an `extension ThemePack { static let velvet: ThemePack = { ... }() }` in the shape of `ThemePack.fern`. The project uses synchronized folders, so new files need no project edit.
+- One file per pack: `lazynotch/lazynotch/Theme/Packs/ThemePack+Velvet.swift` and `ThemePack+Linen.swift`, each an `extension ThemePack { static let velvet: ThemePack = { ... }() }` in the shape of `ThemePack.fern`. The project uses synchronized folders, so new files need no project edit.
 - Registry lines (shared, see D): `allPacks` becomes `[.night, .daylight, .minimalMono, .neoMirai, .lab, .fern, .velvet, .linen]` so twins share a gallery row; `pack(id:)` gains `"velvet"` and `"linen"`; `accentLabel` and `momentsLabel` gain one case each.
 - Write hexes as `Color(red: n / 255.0, ...)` like the other packs. Do not touch any existing pack's values.
 - Gate edits: Velvet edits only `CreatureSignature.revealsGlow` (and its assertion in `CreatureSignatureTests`); Linen edits only `FernPaperGrain.isEnabled`.
@@ -201,9 +201,9 @@ What S5 changes, under Increase Contrast only (ratio on a selected row today, th
 
 | Part | Spec |
 |---|---|
-| File | New `notchi/Tests/ThemePreviewRenderTests.swift` (hosted test, macOS 15, `ImageRenderer`, `@MainActor`). |
+| File | New `lazynotch/Tests/ThemePreviewRenderTests.swift` (hosted test, macOS 15, `ImageRenderer`, `@MainActor`). |
 | Switch | Env var `NOTCHFLY_THEME_PREVIEWS` holding an **absolute** output directory (builders work in worktrees). Unset: `XCTSkip`. `xcodebuild` only forwards variables with the `TEST_RUNNER_` prefix (see `man xcodebuild`). |
-| Command | `TEST_RUNNER_NOTCHFLY_THEME_PREVIEWS=docs/research/2026-12-18-themes/previews/<unit> xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi -derivedDataPath build -only-testing:Tests/ThemePreviewRenderTests CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO`. Wrap it in `scripts/theme-previews.sh <absolute-dir>`. |
+| Command | `TEST_RUNNER_NOTCHFLY_THEME_PREVIEWS=docs/research/2026-12-18-themes/previews/<unit> xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch -derivedDataPath build -only-testing:Tests/ThemePreviewRenderTests CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO`. Wrap it in `scripts/theme-previews.sh <absolute-dir>`. |
 | `<packId>.png`, `<packId>-ic.png` | One sheet per pack from `ResolvedTheme.resolve(pack:overrides:increaseContrast:)`, scale 2, `isAnimationPaused` true: (1) the gallery card, `ThemePackCard`, selected, 168pt wide; (2) a 36pt black band with `GlowPet(size: 15, onBand: true, theme:)` in all four moods, "42%" in `bandInk`, "3 tools" in `bandInkSecondary`, a `bandWell` disc with a 70% `bandInk` glyph; (3) the ground with `GlowPet(size: 22, theme:)` in four moods, one line each in `inkPrimary`, `inkSecondary`, `inkDimText`, the words Busy, Needs you, Failed in `aliveInk`, `needsYouInk`, `fault`, "42%" and "95%" in `usageColor(forPercentUsed:)`, and the same lines again on a `well`; (4) mode, git and link tones, the five chip tints and the prompt bubble. Each label prints its measured ratio. |
 | `all-cards.png` | Every card in the two-column gallery order, to judge the packs side by side. |
 | `<packId>-notch.png` | The real `ClosedNotchPreview` after `ThemeStore.shared.apply(...)`. Under XCTest the shared store is an isolated suite. This one depends on machine state (music, Focus, slot settings); the sheets do not. |
@@ -217,7 +217,7 @@ What S5 changes, under Increase Contrast only (ratio on a selected row today, th
 
 ## D. Work split
 
-All units branch from `polish/shots-island` at `6ed346b`. Common test command: `xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi -derivedDataPath build -only-testing:Tests/<Class> CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO`.
+All units branch from `polish/shots-island` at `6ed346b`. Common test command: `xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch -derivedDataPath build -only-testing:Tests/<Class> CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO`.
 
 | Unit | Model | New files | Existing files touched | Test classes to run |
 |---|---|---|---|---|

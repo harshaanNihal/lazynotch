@@ -11,10 +11,10 @@ OUT=${3:-/tmp/notchfly-energy}
 mkdir -p $OUT
 TSV=$OUT/$LABEL.tsv
 
-app_pid() { pgrep -f "$APP/Contents/MacOS/notchi" | head -1 }
+app_pid() { pgrep -f "$APP/Contents/MacOS/lazynotch" | head -1 }
 stop_all() {
-  pkill -f "lazyNotch.app/Contents/MacOS"; pkill -f "notchi.app/Contents/MacOS"
-  while pgrep -f "(lazyNotch|notchi).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
+  pkill -f "lazyNotch.app/Contents/MacOS"; pkill -f "lazynotch.app/Contents/MacOS"
+  while pgrep -f "(lazyNotch|lazynotch).app/Contents/MacOS" >/dev/null; do sleep 0.5; done
 }
 # top's first sample has no delta, so it is dropped; prints "cpu power" medians.
 median_cpu_power() {

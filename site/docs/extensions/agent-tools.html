@@ -107,7 +107,7 @@
     <p>While <strong>Agent tools</strong> is on, any program running as your user can send JSON to lazyNotch&rsquo;s Unix socket. Click a pill with a URL to open it, or click <code>&times;</code> to dismiss it.</p>
     <div class="code-label">Terminal</div>
     <pre tabindex="0"><code>printf '{"signal":{"title":"Build finished","url":"http://localhost:3000"}}' \
-  | nc -U "$HOME/Library/Application Support/Notchi/notchi.sock"</code></pre>
+  | nc -U "$HOME/Library/Application Support/lazyNotch/lazynotch.sock"</code></pre>
     <ul>
       <li><code>title</code> (required): string, truncated at 80 characters.</li>
       <li><code>detail</code> (optional): string, truncated at 200 characters (shown on hover).</li>
@@ -151,7 +151,7 @@ CLAUDE_CONFIG_DIR='&lt;dir&gt;' claude mcp add --scope user notchdeck -- '&lt;ex
     <details class="more">
       <summary>Details: socket fallback, retention, and MCP protocol</summary>
       <ul>
-        <li><strong>Socket &amp; retention:</strong> If the primary socket path exceeds the system limit, lazyNotch uses <code>~/.notchi/notchi.sock</code>. Past 10 signals a minute, a direct socket signal is dropped silently with no reply and no sound, while <code>notify</code> returns the rate-limit error. lazyNotch keeps at most 4 signals, drops any signal older than 30 minutes when the next arrives, and plays the alert sound unless sounds are muted, set to <strong>None</strong>, held by Focus, or a terminal is in front with <strong>Quiet while a terminal is in front</strong> on.</li>
+        <li><strong>Socket &amp; retention:</strong> If the primary socket path exceeds the system limit, lazyNotch uses <code>~/.lazynotch/lazynotch.sock</code>. Past 10 signals a minute, a direct socket signal is dropped silently with no reply and no sound, while <code>notify</code> returns the rate-limit error. lazyNotch keeps at most 4 signals, drops any signal older than 30 minutes when the next arrives, and plays the alert sound unless sounds are muted, set to <strong>None</strong>, held by Focus, or a terminal is in front with <strong>Quiet while a terminal is in front</strong> on.</li>
         <li><strong>MCP bridge:</strong> Launching the lazyNotch binary with <code>--mcp</code> runs a JSON-RPC 2.0 bridge over stdin/stdout (supporting protocol versions <code>2024-11-05</code>, <code>2025-03-26</code>, and <code>2025-06-18</code>, defaulting to <code>2025-06-18</code>) and forwards calls over the socket with a 5-second timeout.</li>
         <li><strong>Tool filtering:</strong> <code>today</code> includes up to 3 upcoming non-all-day events today. <code>fleet_status</code> uses <code>"scratch"</code> for T3 scratch folders, excludes <strong>Never touch</strong> Claude accounts, omits hookless agents when <strong>Show agents without hooks</strong> is off, and never exposes prompts, commands, or full paths.</li>
       </ul>

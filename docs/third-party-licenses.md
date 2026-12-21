@@ -2,7 +2,7 @@
 
 ## Pierre file icons
 
-The file-type icons in `notchi/notchi/Assets.xcassets/FileIcons/` are derived
+The file-type icons in `lazynotch/lazynotch/Assets.xcassets/FileIcons/` are derived
 from the built-in icon set of [`@pierre/trees`](https://www.npmjs.com/package/@pierre/trees),
 licensed under the Apache License, Version 2.0.
 
@@ -16,7 +16,7 @@ modifications were made to the artwork.
 
 ## Lucide icons
 
-The Providers settings icon in `notchi/notchi/Assets.xcassets/ProvidersBot.imageset/`
+The Providers settings icon in `lazynotch/lazynotch/Assets.xcassets/ProvidersBot.imageset/`
 is the `bot` icon from [Lucide](https://lucide.dev) (`lucide-static` 1.77.0),
 licensed under the ISC License. Its stroke color was set to black so it renders
 as a template image; the artwork is otherwise unchanged.

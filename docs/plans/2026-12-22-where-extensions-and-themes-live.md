@@ -5,11 +5,11 @@ Decision, 2026-12-22. It extends the 2026-12-21 extension system (0.26.0).
 ## Decision
 
 1. **Feature extensions stay in this repo and are compiled into the app.** Each one lives in
-   `notchi/notchi/Extensions/<Name>/` and has an `ExtensionID` and an entry in `Extensions.all`. An extension that
+   `lazynotch/lazynotch/Extensions/<Name>/` and has an `ExtensionID` and an entry in `Extensions.all`. An extension that
    is switched off builds nothing and runs nothing.
 2. **Themes stay in this repo and are compiled in.**
-   - The core packs, Night and Daylight, live in `notchi/notchi/Theme/Packs/`.
-   - Every other pack lives in `notchi/notchi/Extensions/Themes/` and is registered in `ThemeExtension.all`.
+   - The core packs, Night and Daylight, live in `lazynotch/lazynotch/Theme/Packs/`.
+   - Every other pack lives in `lazynotch/lazynotch/Extensions/Themes/` and is registered in `ThemeExtension.all`.
 3. **There is no separate extensions or themes repo for now.** The trigger to revisit is the first theme or extension
    that someone outside this repo wants to ship.
 4. **There are no separate minimal and full builds.**

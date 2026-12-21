@@ -7,7 +7,7 @@ set -eu
 state=${1:?usage: fire_state.sh <state> [sessions]}
 count=${2:-1}
 first=${3:-1}
-sock=${NOTCHDECK_SOCKET:-"$HOME/Library/Application Support/Notchi/notchi.sock"}
+sock=${NOTCHDECK_SOCKET:-"$HOME/Library/Application Support/lazyNotch/lazynotch.sock"}
 [ -S "$sock" ] || { echo "socket not found: $sock (is the app running?)" >&2; exit 1; }
 
 send() { # send <session-n> <event> <status> [tool] [tool_input_json]

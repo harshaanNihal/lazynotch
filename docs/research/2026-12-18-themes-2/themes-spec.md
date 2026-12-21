@@ -124,10 +124,10 @@ On `theme/plug`, after plug's S1 commit:
 
 | # | File | Edit |
 |---|---|---|
-| 1 | `notchi/notchi/Theme/Packs/ThemePack+<Name>.swift` | new: the pack, its creature, its backdrop. `<Name>` is `Phosphor`, `Constellation` or `Sticker`; the static is `phosphor`, `constellation`, `sticker` |
-| 2 | `notchi/notchi/Theme/ThemePacks.swift` | one line in `allPacks`, after `.linen`, in the order `.phosphor`, `.constellation`, `.sticker` |
-| 3 | `notchi/notchi/Localizable.xcstrings` | the new keys in section 3.4, each in ja, zh-Hans, zh-Hant, ko, vi |
-| 4 | `notchi/Tests/ThemePack<Name>Tests.swift` | new, modelled on `ThemePackVelvetTests`: identity and style fields, `creature?.id`, `backdrop?.id`, `moments`, `twinId == nil`, `accentChoice == nil`, and every hex the seed call or an after-seed edit sets |
+| 1 | `lazynotch/lazynotch/Theme/Packs/ThemePack+<Name>.swift` | new: the pack, its creature, its backdrop. `<Name>` is `Phosphor`, `Constellation` or `Sticker`; the static is `phosphor`, `constellation`, `sticker` |
+| 2 | `lazynotch/lazynotch/Theme/ThemePacks.swift` | one line in `allPacks`, after `.linen`, in the order `.phosphor`, `.constellation`, `.sticker` |
+| 3 | `lazynotch/lazynotch/Localizable.xcstrings` | the new keys in section 3.4, each in ja, zh-Hans, zh-Hant, ko, vi |
+| 4 | `lazynotch/Tests/ThemePack<Name>Tests.swift` | new, modelled on `ThemePackVelvetTests`: identity and style fields, `creature?.id`, `backdrop?.id`, `moments`, `twinId == nil`, `accentChoice == nil`, and every hex the seed call or an after-seed edit sets |
 | 5 | `DESIGN.md` | the pack subsection and Signature Moments bullet given in the pack's section here, and the pack's hue appended to the Provider Hue Rule sentence |
 
 Files 2, 3 and 5 are shared by the three builders. Each adds only its own lines, and the lead resolves the adjacent-line conflicts at merge.

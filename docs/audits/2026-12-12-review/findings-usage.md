@@ -1,6 +1,6 @@
 # Usage / cost / credentials review (read-only)
 
-Paths are relative to `notchi/notchi/Services/`. No credential leaks found: tokens stay in memory (`KeychainManager.cachedTokens`), the UserDefaults recovery snapshot holds usage numbers only, nothing token-bearing is logged, and `security find-generic-password -w` takes only the service name in argv. No keychain prompt storm: every call site uses `allowInteraction: false` (UISkip), and CLI failures back off for 60s per service.
+Paths are relative to `lazynotch/lazynotch/Services/`. No credential leaks found: tokens stay in memory (`KeychainManager.cachedTokens`), the UserDefaults recovery snapshot holds usage numbers only, nothing token-bearing is logged, and `security find-generic-password -w` takes only the service name in argv. No keychain prompt storm: every call site uses `allowInteraction: false` (UISkip), and CLI failures back off for 60s per service.
 
 ## 1. [bug] Codex cost double-counts repeated `token_count` events
 `Cost/CodexCostScanner.swift:126` uses `last_token_usage` as the delta whenever it is present. It never checks that `total_token_usage` actually grew. The dedup key at `:156` includes the timestamp, so re-emitted events with a new timestamp are not caught.

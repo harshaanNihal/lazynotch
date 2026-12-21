@@ -3,12 +3,12 @@
 Worktree `.claude/worktrees/gem-w1`, branch `gem/w1`. Read `docs/plans/round4/00-rules.md` first.
 
 ## Problem
-`FlockStrip` (`notchi/notchi/Views/GlowPetView.swift`, ~L154–255) shows at most `maxVisible = 5` creatures, then a bare `Text("+N")` that does nothing. Agents past the fifth can't be reached. `flockMembers` (`notchi/notchi/Views/ExpandedPanelView.swift`, ~L537–571) builds `sessions + herdrOnly + discovered`, so a blocked Herdr or discovered agent always lands last and can hide behind "+N".
+`FlockStrip` (`lazynotch/lazynotch/Views/GlowPetView.swift`, ~L154–255) shows at most `maxVisible = 5` creatures, then a bare `Text("+N")` that does nothing. Agents past the fifth can't be reached. `flockMembers` (`lazynotch/lazynotch/Views/ExpandedPanelView.swift`, ~L537–571) builds `sessions + herdrOnly + discovered`, so a blocked Herdr or discovered agent always lands last and can hide behind "+N".
 
 ## Owned files
-- `notchi/notchi/Views/GlowPetView.swift` (FlockStrip only)
-- `notchi/notchi/Views/ExpandedPanelView.swift` (`flockMembers` ordering only)
-- new test file `notchi/Tests/FlockOrderTests.swift`
+- `lazynotch/lazynotch/Views/GlowPetView.swift` (FlockStrip only)
+- `lazynotch/lazynotch/Views/ExpandedPanelView.swift` (`flockMembers` ordering only)
+- new test file `lazynotch/Tests/FlockOrderTests.swift`
 
 ## Changes
 1. **Ordering** (in `flockMembers`):

@@ -1,6 +1,6 @@
 import json, glob, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
-P = os.path.expanduser(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"), "projects/-Users-you-workspace-notchi"))
+P = os.path.expanduser(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"), "projects/-Users-you-workspace-lazynotch"))
 W={"haiku":0.2,"sonnet":0.6,"opus":1.0,"fable":1.0}
 def scan(path, lo=None, hi=None):
     seen=set(); tot=[0,0,0,0]; cu=0; mod="?"; t0=t1=None; calls=0

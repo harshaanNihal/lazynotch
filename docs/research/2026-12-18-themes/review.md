@@ -1,6 +1,6 @@
 # Finish review (2026-12-18, swarm themes-df47, reviewer: fable)
 
-Reviewed `theme/integration` at `1ab756f` against `6ed346b` (worktree `notchi-tint`). I read the whole diff and looked at all 17 PNGs in `previews/integration-2`. Preset claims were checked with a Python port of `presets(in:)`, `warnings` and `applyColourOverrides`; the port reproduces the one failure the builders hit (Velvet's empty Failed row). I did not run the suite, and I ignored U7's files.
+Reviewed `theme/integration` at `1ab756f` against `6ed346b` (worktree `lazynotch-tint`). I read the whole diff and looked at all 17 PNGs in `previews/integration-2`. Preset claims were checked with a Python port of `presets(in:)`, `warnings` and `applyColourOverrides`; the port reproduces the one failure the builders hit (Velvet's empty Failed row). I did not run the suite, and I ignored U7's files.
 
 ## Verdict: ship after fixes
 

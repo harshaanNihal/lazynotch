@@ -5,7 +5,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 ## NF-02 · P0 · Polish
 - What: VoiceOver traverses panel body before header controls and reads hidden collapsed ear buttons
 - Fix: Add `.accessibilityHidden(isExpanded)` to `headerRow` (or `slotContentView` / `ringSlot`), and apply `.accessibilitySortPriority(1)` to the expanded header button bar (`NotchContentView.swift:766-797`) or restructure the `VStack` so the header controls precede `ExpandedPanelView` in tree order. - **Suggested command:** `/impeccable harden`
-- Source: `notchi/notchi/NotchContentView.swift:722-800,998-1006,1054,1119`
+- Source: `lazynotch/lazynotch/NotchContentView.swift:722-800,998-1006,1054,1119`
 
 ## CN1 · P1 · Polish
 - What: **Defaults.** The "%" of "95%" is clipped by the right ear's edge. `outerRoom` counts the black as reaching `closedBottom` (14pt) past the slots, but the drawn shape's straight side sits `topCornerRadius` (6pt) inside the frame, so the 6pt `labelEdgeInset` is really about 0pt.
@@ -46,12 +46,12 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: Services/EarReadout.swift:232-236, 313-315; Services/WaitReminder.swift:62
 
 ## CN8 · P2 · Polish
-- What: **Opt-in** (Live ears). During a done or failed readout, the `.latest` ear keeps showing the lead session, and `sortedSessions` puts processing sessions first. So "notchi done" sits directly beside another, still-working agent's creature.
+- What: **Opt-in** (Live ears). During a done or failed readout, the `.latest` ear keeps showing the lead session, and `sortedSessions` puts processing sessions first. So "lazynotch done" sits directly beside another, still-working agent's creature.
 - Fix: While `earReadouts.current` is non-nil, resolve the `.latest` sprite to the session whose `id == readout.sessionId`, and fall back to the lead when that session is gone.
 - Source: NotchContentView.swift:141-147; Services/SessionStore.swift:31-37
 
 ## CN9 · P2 · Polish
-- What: **Defaults** (the percent growth) and **opt-in** (readouts). The grown black is drawn but not hit-tested, so a click on "95%", "notchi #1" or "done" goes to the front app's menu hidden underneath (here iTerm's "Uploads").
+- What: **Defaults** (the percent growth) and **opt-in** (readouts). The grown black is drawn but not hit-tested, so a click on "95%", "lazynotch #1" or "done" goes to the front app's menu hidden underneath (here iTerm's "Uploads").
 - Fix: Hit-test `visibleCollapsedRect`. Route a click on a readout to `openSession(readout.sessionId)`, and a click on the percent to `openUsageFromRing()`.
 - Source: Services/NotchPanelManager.swift:133-136
 
@@ -72,7 +72,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: Views/Components/UsageRingView.swift:13-16, 46-50
 
 ## CN14 · P2 · Polish
-- What: **Opt-in** (Live ears). Readout text sits about 3pt from the visible black edge ("notchi #2"), and "shots" ends 6pt after iTerm's "Uploads" (`compacting-3`). `outerInset` 10 is measured from the frame, and the shape's 6pt flare eats most of it.
+- What: **Opt-in** (Live ears). Readout text sits about 3pt from the visible black edge ("lazynotch #2"), and "shots" ends 6pt after iTerm's "Uploads" (`compacting-3`). `outerInset` 10 is measured from the frame, and the shape's 6pt flare eats most of it.
 - Fix: `outerInset` 10 → 16 (10 + `closedTop`), and keep `growth` adding it, so the text keeps 10pt from the drawn black.
 - Source: Services/EarReadout.swift:157, 187; NotchContentView.swift:706-707
 
@@ -99,7 +99,7 @@ Each item: the reviewer's finding, the fix, and the owner's decision note where 
 - Source: NotchContentView.swift:185-204
 
 ## CN21 · P2 · Polish
-- What: **Defaults.** VoiceOver hears only the lead creature ("notchi, busy"). The roll call is `accessibilityHidden`, so the fleet's size and moods are never spoken.
+- What: **Defaults.** VoiceOver hears only the lead creature ("lazynotch, busy"). The roll call is `accessibilityHidden`, so the fleet's size and moods are never spoken.
 - Fix: When sessions ≥ 2, append "\(others) other agents: \(n) busy, \(m) resting" to the sprite's `accessibilityLabel`, built from `rollCallMoods`.
 - Source: NotchContentView.swift:1009-1020; Views/Signatures/RollCallDots.swift:37
 

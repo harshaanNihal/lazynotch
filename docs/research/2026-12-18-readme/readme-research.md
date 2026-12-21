@@ -25,11 +25,11 @@ Current file: 85 lines, one remote video, one local PNG (`assets/codex-setup.png
 
 1. Tagline and "What it does" name only Claude Code and Codex. `PRODUCT.md` lists Devin and, via Herdr, Antigravity. The README never mentions Devin except in the credits line. Owner's brief says four agents.
 2. Missing whole sections of the product: Day (calendar, reminders, focus timer, notes), Music, Screens, Rewrite/Dispatch, themes (Velvet, Linen, Neo Mirai and others), Herdr awareness, "Never touch" profiles. Memory notes say these stay.
-3. "Click to expand and see session time and usage quota" and the pipeline diagram describe the upstream Notchi, not the current panel (Fleet, Day, Music tabs).
+3. "Click to expand and see session time and usage quota" and the pipeline diagram describe the upstream lazyNotch, not the current panel (Fleet, Day, Music tabs).
 4. Contradiction in Support: "no signed release yet" (Install) versus "keeps builds signed and notarized" (Support). The sponsor link is `github.com/sponsors/sk-ruban`, the upstream author, not this fork's owner. Needs an owner decision, not a guess.
-5. The hero video (`user-attachments/assets/e417bd40...`) was uploaded for upstream Notchi. It probably shows the old creature UI and the old name. Unverifiable from the repo, so treat as stale.
-6. "Community Ports" lists ports of Notchi, not Notchfly, with no note. The `notchi.app` credit link and `updates.notchi.app` (in `docs/CNAME`, `docs/appcast.xml`) are upstream leftovers; Sparkle is removed per `PRODUCT.md`.
-7. "Formerly NotchDeck (renamed 2026-12-10)" is a changelog line, not README content. Bundle ID, `notchi/` folder and socket name stay `Notchi`, so a short "naming" note belongs in Contributing, not in the first screen.
+5. The hero video (`user-attachments/assets/e417bd40...`) was uploaded for upstream lazyNotch. It probably shows the old creature UI and the old name. Unverifiable from the repo, so treat as stale.
+6. "Community Ports" lists ports of lazyNotch, not Notchfly, with no note. The original website credit link and the original update domain (in `docs/CNAME`, `docs/appcast.xml`) are upstream leftovers; Sparkle is removed per `PRODUCT.md`.
+7. "Formerly NotchDeck (renamed 2026-12-10)" is a changelog line, not README content. Bundle ID, `lazynotch/` folder and socket name stay `lazyNotch`, so a short "naming" note belongs in Contributing, not in the first screen.
 8. "Requirements: MacBook with notch" and "macOS 15.0+" are right (deployment target 15.0). Languages claim (English, Japanese, Simplified and Traditional Chinese, Korean, Vietnamese) is right: `Localizable.xcstrings` has en, ja, ko, vi, zh-Hans, zh-Hant.
 9. Codex setup says "three Notchfly hooks" and the pipeline says "shell scripts". Not verified here. Fact-check should open the hook installer.
 10. Counts and claims such as "last 30 days" and "auto-muted when terminal is focused" are unverified in this pass.
@@ -38,7 +38,7 @@ Current file: 85 lines, one remote video, one local PNG (`assets/codex-setup.png
 
 - No plain statement of who it is for or when not to use it. No "Use it when / not when".
 - First-run path is broken: Install is one command with no prerequisites (Xcode, build tools, self-signed "Notchfly Local Dev" identity per `PRODUCT.md`), no "what you will see", no way to confirm it works, no Claude Code step. Claude hooks are said (in CONTRIBUTING) to auto-install on launch; the README says only "on launch" mid-document. Codex approval is the only first-run content, and it comes first because it is the only part with an image.
-- "Signals from your own scripts" sits after License, which is the wrong place. It is useful content and reads as an appended note. It also uses a socket path under `Application Support/Notchi/`, which should be fact-checked.
+- "Signals from your own scripts" sits after License, which is the wrong place. It is useful content and reads as an appended note. It also uses a socket path under `Application Support/lazyNotch/`, which should be fact-checked.
 - No demo that is current, no screenshots of the panel, themes, Day, Music. The only image is a settings screen for Codex.
 - No privacy statement, though the product reads hooks, calendar, clipboard (Rewrite runs `claude -p`), and screenshots. Trust claim is missing for a tool with this reach.
 - No project status or roadmap line, no troubleshooting (hooks not firing, Needs Approval).
@@ -60,7 +60,7 @@ Current file: 85 lines, one remote video, one local PNG (`assets/codex-setup.png
 
 Mode and flags:
 
-1. Run `/awesome-readme ../notchi --no-images --offline` as a **full run** (shape is wrong: no first-screen pitch, no quick start with a visible result, missing product sections). Do not use `--update`: the diff against upstream is the whole product. `--no-images` because stage 2 is web-only. `--offline` because the owner has been strict about what leaves the machine; it renders the preview locally and skips URL fetches (needs `npm i puppeteer-core marked@18.2.0 github-markdown-css@5.8.1 mermaid@11.4.1` in a scratch folder, and Chrome).
+1. Run `/awesome-readme ../lazynotch --no-images --offline` as a **full run** (shape is wrong: no first-screen pitch, no quick start with a visible result, missing product sections). Do not use `--update`: the diff against upstream is the whole product. `--no-images` because stage 2 is web-only. `--offline` because the owner has been strict about what leaves the machine; it renders the preview locally and skips URL fetches (needs `npm i puppeteer-core marked@18.2.0 github-markdown-css@5.8.1 mermaid@11.4.1` in a scratch folder, and Chrome).
 2. Optionally run `--check --offline` first on the current README to get a ready-made list of wrong statements (items 1 to 10 above are a head start). It edits nothing.
 3. Writer follows `references/readme-skeleton.md` trimmed for a small native app (hero, use it when/not when, requirements, install and first-run in three commands or fewer, what you see, how it works with a Mermaid hook path, sections list, privacy, reference collapsed, contributing, credits, license). Sections with nothing true get deleted.
 4. Fact-check agent (not the writer) uses `references/fact-check-checklist.md`, especially: hooks and socket path, agent list, which sections are on by default, settings names, the three Codex hooks, the language list, signing and notarization claim.
@@ -78,12 +78,12 @@ Do not adopt: standard-readme lint, third-party generators, my-writing-style.
 
 ## 5. Risks
 
-- **Claims needing the owner, not the checker:** signed and notarized sentence; sponsor link (points to upstream author); whether to keep the hero video; whether to keep the upstream Windows ports and `notchi.app` credit; whether to name Antigravity and Devin as supported (PRODUCT.md says Antigravity comes through Herdr, so wording must say so).
+- **Claims needing the owner, not the checker:** signed and notarized sentence; sponsor link (points to upstream author); whether to keep the hero video; whether to keep the upstream Windows ports and original website credit; whether to name Antigravity and Devin as supported (PRODUCT.md says Antigravity comes through Herdr, so wording must say so).
 - **Claims needing code checks:** hook count and mechanism per agent, socket path and permissions for the signals section, defaults (Music on by default, Rewrite off per the 2026-12-17 decision, "Agent tools" setting name), usage and cost behaviour for each provider, "auto-muted when terminal is focused", Herdr and tmux requirement for Dispatch.
 - **Counts that go stale:** no number of themes or mascots or languages beyond the checked six. Say the command that prints the count, or leave out.
 - **Images:** theme preview PNGs must be opened and checked for personal data (they are meant to use neutral samples). Do not run `scripts/shots.sh` or any screen recording without the owner's OK. The upstream video is not ours to keep silently.
 - **Network and data leaving the machine:** awesome-readme default render sends the full README text to GitHub's Markdown API via `gh` and loads CDN assets, so use `--offline`. Fact-check URL fetches (plain GET of README-linked URLs, badge images) are skipped offline and listed as unchecked. Stage 6 pushes a branch and opens a PR on GitHub, so stop before it unless the owner approves. `npm i` in the scratch folder contacts the npm registry, which is the one unavoidable network step. No skill tested here needs any project data in web queries.
 - **Licence and attribution:** README credits must stay accurate (GPL-3.0 upstream, mascot licences). Do not drop or shorten attributions during a trim; move them to `CREDITS` or collapsed `<details>` instead.
-- **Scratch discipline:** awesome-readme requires helper packages and previews outside the repo. Keep node_modules out of `../notchi`.
+- **Scratch discipline:** awesome-readme requires helper packages and previews outside the repo. Keep node_modules out of `../lazynotch`.
 - **Skill is large and agent-heavy:** the sub-agent per stage pattern may cost tokens. A single Sonnet writer plus a separate Sonnet fact-checker (the skill's minimum separation) is enough. No Opus or Fable needed except for the adviser's approach decision.
 - **Unverified research:** makeareadme.com, GitHub README docs and matiassingers/awesome-readme were not fetched. Third-party skill repos were not opened. Treat those rows as background only.

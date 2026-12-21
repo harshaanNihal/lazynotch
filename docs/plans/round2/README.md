@@ -33,4 +33,4 @@ Roles: Claude Opus plans, orchestrates, merges and verifies. Fable advises (revi
 - C3 local hookless agent discovery (G7 local) (medium)
 
 ## Verification per merge
-Build, full test suite (only the known `testTokenFormatterUsesCompactSuffixes` failure allowed), install, screenshot via `NOTCHDECK_OPEN`, and re-check that `~/.claude/settings.json` is unchanged (sha prefix `e72945d3d9666637`, no `notchi-hook`).
+Build, full test suite (only the known `testTokenFormatterUsesCompactSuffixes` failure allowed), install, screenshot via `NOTCHDECK_OPEN`, and re-check that `~/.claude/settings.json` is unchanged (sha prefix `e72945d3d9666637`, no `lazynotch-hook`).

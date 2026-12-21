@@ -89,9 +89,9 @@
     <div class="table-wrap"><table>
       <thead><tr><th>Path</th><th>What is there</th></tr></thead>
       <tbody>
-        <tr><td><code>notchi/notchi/</code></td><td>The app source. Folders: <code>Core/</code>, <code>Models/</code>, <code>Services/</code>, <code>Views/</code>, <code>UI/</code>, <code>Theme/</code>, <code>Extensions/</code>, <code>Intents/</code>, <code>Resources/</code> and the string catalog <code>Localizable.xcstrings</code>.</td></tr>
-        <tr><td><code>notchi/Tests/</code></td><td>The XCTest suites, plus <code>ExtensionBoundaryAllowlist.txt</code>.</td></tr>
-        <tr><td><code>notchi/notchi.xcodeproj</code></td><td>The Xcode project. App folders are synchronised groups, so a new Swift file there needs no project edit.</td></tr>
+        <tr><td><code>lazynotch/lazynotch/</code></td><td>The app source. Folders: <code>Core/</code>, <code>Models/</code>, <code>Services/</code>, <code>Views/</code>, <code>UI/</code>, <code>Theme/</code>, <code>Extensions/</code>, <code>Intents/</code>, <code>Resources/</code> and the string catalog <code>Localizable.xcstrings</code>.</td></tr>
+        <tr><td><code>lazynotch/Tests/</code></td><td>The XCTest suites, plus <code>ExtensionBoundaryAllowlist.txt</code>.</td></tr>
+        <tr><td><code>lazynotch/lazynotch.xcodeproj</code></td><td>The Xcode project. App folders are synchronised groups, so a new Swift file there needs no project edit.</td></tr>
         <tr><td><code>scripts/</code></td><td><code>build-local.sh</code>, <code>test.sh</code>, <code>new-theme.sh</code>, <code>shots.sh</code>, <code>theme-previews.sh</code>, <code>fire_state.sh</code> and release helpers.</td></tr>
         <tr><td><code>site/</code></td><td>The website and these docs.</td></tr>
         <tr><td><code>docs/</code>, <code>design/</code></td><td>Plans and research, and captured screenshots.</td></tr>
@@ -102,10 +102,10 @@
     <h2 id="core-vs-extensions">Core and extensions</h2>
     <p>The core is Fleet (the agent list, the notch, approvals and hooks) plus the Night and Daylight themes. Everything else is an extension with one on or off switch, stored as a Bool in <code>UserDefaults</code>.</p>
     <ul>
-      <li>A feature extension lives in <code>notchi/notchi/Extensions/&lt;Name&gt;/</code>. There are ten: Day, Music, Screens, Rewrite, Dispatch, Spend, Mascots, Edge glow, Agent tools and Local services.</li>
-      <li>Theme packs other than Night and Daylight live in <code>notchi/notchi/Extensions/Themes/</code>.</li>
-      <li><code>notchi/notchi/Extensions/Host/</code> is the seam between the core and the extensions. It is the only place that knows every extension.</li>
-      <li>Night and Daylight live in <code>notchi/notchi/Theme/Packs/</code>.</li>
+      <li>A feature extension lives in <code>lazynotch/lazynotch/Extensions/&lt;Name&gt;/</code>. There are ten: Day, Music, Screens, Rewrite, Dispatch, Spend, Mascots, Edge glow, Agent tools and Local services.</li>
+      <li>Theme packs other than Night and Daylight live in <code>lazynotch/lazynotch/Extensions/Themes/</code>.</li>
+      <li><code>lazynotch/lazynotch/Extensions/Host/</code> is the seam between the core and the extensions. It is the only place that knows every extension.</li>
+      <li>Night and Daylight live in <code>lazynotch/lazynotch/Theme/Packs/</code>.</li>
     </ul>
 
     <h2 id="host">The extension host</h2>
@@ -132,8 +132,8 @@
     <p>For example, Spend off stops every cost scanner; Rewrite off releases its global hotkey and stops clipboard history; Day off ends a running focus session and builds nothing.</p>
 
     <h2 id="boundary">The boundary test and the allowlist</h2>
-    <p><code>ExtensionBoundaryTests</code> keeps the core from growing roots into extensions. A top-level type declared under <code>Extensions/&lt;Name&gt;/</code> may be named by core code, or by another extension, only in a file listed in <code>notchi/Tests/ExtensionBoundaryAllowlist.txt</code>. <code>Extensions/Host/</code> is exempt. Theme pack static members are not types, so core naming <code>.lab</code> needs no line.</p>
-    <p>A line has the form <code>&lt;path relative to notchi/notchi&gt;: &lt;TypeName&gt;</code>, for example <code>Views/ExpandedPanelView.swift: PlannerView</code>. The test works by comparing every word in every Swift file with the set of top-level, non-private type names in each extension folder, after stripping <code>//</code> comments. Four tests run:</p>
+    <p><code>ExtensionBoundaryTests</code> keeps the core from growing roots into extensions. A top-level type declared under <code>Extensions/&lt;Name&gt;/</code> may be named by core code, or by another extension, only in a file listed in <code>lazynotch/Tests/ExtensionBoundaryAllowlist.txt</code>. <code>Extensions/Host/</code> is exempt. Theme pack static members are not types, so core naming <code>.lab</code> needs no line.</p>
+    <p>A line has the form <code>&lt;path relative to lazynotch/lazynotch&gt;: &lt;TypeName&gt;</code>, for example <code>Views/ExpandedPanelView.swift: PlannerView</code>. The test works by comparing every word in every Swift file with the set of top-level, non-private type names in each extension folder, after stripping <code>//</code> comments. Four tests run:</p>
     <ul>
       <li>no new reference beyond the list;</li>
       <li>no stale lines (delete a line whose reference is gone);</li>
@@ -180,34 +180,34 @@
     <p>You need macOS 15 or later, Xcode and git. Clone the repository, because the build number is the git commit count and a ZIP cannot supply it.</p>
 <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>git clone &lt;repository-url&gt;
-cd notchfly
+cd lazynotch
 scripts/build-local.sh            # Release build into build/, log in build.log
 scripts/build-local.sh --install  # also replaces /Applications/lazyNotch.app and relaunches</code></pre>
-    <p><code>build-local.sh</code> signs with a self-signed identity named <code>Notchfly Local Dev</code> (or the older <code>NotchDeck Local Dev</code>) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 <code>error:</code> lines and points to <code>build.log</code>. You can also open <code>notchi/notchi.xcodeproj</code> in Xcode and run it.</p>
+    <p><code>build-local.sh</code> signs with a self-signed identity named <code>Notchfly Local Dev</code> (or the older <code>NotchDeck Local Dev</code>) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 <code>error:</code> lines and points to <code>build.log</code>. You can also open <code>lazynotch/lazynotch.xcodeproj</code> in Xcode and run it.</p>
 <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>scripts/test.sh          # focused: a fixed list of 23 suites
 scripts/test.sh all      # the full suite</code></pre>
     <div class="callout note"><span class="callout-title">Note</span><p>The default focused run includes <code>ExtensionBoundaryTests</code>, <code>ExtensionsTests</code>, <code>ExtensionPresetTests</code>, <code>ThemeExtensionsTests</code>, <code>ThemePackRegistryTests</code> and <code>LocalizationCoverageTests</code>. Run <code>scripts/test.sh all</code> for everything else.</p></div>
     <p>To run one suite:</p>
 <div class="code-label">Terminal</div>
-<pre tabindex="0"><code>xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \
+<pre tabindex="0"><code>xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   -only-testing:Tests/ThemePackRegistryTests</code></pre>
     <details class="more">
       <summary>Details: how tests build and retry</summary>
-      <p>Tests build with <code>xcodebuild test</code> (scheme <code>notchi</code>, destination <code>platform=macOS</code>), with output under <code>build/test/</code> and signing off. A known Xcode junk failure (an unsigned code object, an LLDB crash, a logging timeout) deletes derived data and retries once; other failures are not retried.</p>
+      <p>Tests build with <code>xcodebuild test</code> (scheme <code>lazynotch</code>, destination <code>platform=macOS</code>), with output under <code>build/test/</code> and signing off. A known Xcode junk failure (an unsigned code object, an LLDB crash, a logging timeout) deletes derived data and retries once; other failures are not retried.</p>
     </details>
     <h3>Capture mode and screenshots</h3>
     <p>Capture mode is available in Debug builds only. With <code>NOTCHDECK_CAPTURE=1</code> the app shows sample data only and never reads or writes saved sessions, approvals or now-playing. It also turns every extension on unless <code>NOTCHDECK_EXTENSIONS</code> says otherwise (a comma-separated list of ids, <code>themes</code> or <code>none</code>), and listens on a private socket instead of the real one.</p>
     <details class="more">
       <summary>Details: shots.sh requirements and behaviour</summary>
-      <p><code>scripts/shots.sh [--only &lt;word&gt;]... [--out &lt;dir&gt;]</code> captures the themed screenshot library from the Debug build. It needs a Debug build newer than HEAD at <code>build/Build/Products/Debug/notchi.app</code>, built with <code>-derivedDataPath build</code> and <code>ENABLE_DEBUG_DYLIB=NO</code>. It takes over the screen, so it refuses to run on a locked screen. It quits the installed app, backs up your preferences and restores both on exit; if it finds a leftover backup it stops until you restore it by hand. <code>--only</code> is repeatable and matches a substring of <code>&lt;theme&gt;/&lt;shot&gt;</code>. Output is PNGs, <code>manifest.json</code> and a browsable <code>index.html</code>. <code>scripts/theme-previews.sh [label] [dir]</code> renders every pack&rsquo;s gallery card offscreen.</p>
+      <p><code>scripts/shots.sh [--only &lt;word&gt;]... [--out &lt;dir&gt;]</code> captures the themed screenshot library from the Debug build. It needs a Debug build newer than HEAD at <code>build/Build/Products/Debug/lazynotch.app</code>, built with <code>-derivedDataPath build</code> and <code>ENABLE_DEBUG_DYLIB=NO</code>. It takes over the screen, so it refuses to run on a locked screen. It quits the installed app, backs up your preferences and restores both on exit; if it finds a leftover backup it stops until you restore it by hand. <code>--only</code> is repeatable and matches a substring of <code>&lt;theme&gt;/&lt;shot&gt;</code>. Output is PNGs, <code>manifest.json</code> and a browsable <code>index.html</code>. <code>scripts/theme-previews.sh [label] [dir]</code> renders every pack&rsquo;s gallery card offscreen.</p>
     </details>
     <p>Other <code>NOTCHDECK_*</code> variables pin a state for a capture, for example <code>NOTCHDECK_THEME=&lt;pack id&gt;</code> and <code>NOTCHDECK_OPEN=fleet|day|media|rewrite</code> (Debug builds add routes such as <code>usage</code>, <code>clips</code> and <code>settings-*</code>). <code>NOTCHDECK_THEME</code> is read only in Debug builds.</p>
 
     <h2 id="localization">Localization</h2>
-    <p>All user-visible strings live in <code>notchi/notchi/Localizable.xcstrings</code>. The source language is English, and the English text is the key. Write strings as <code>String(localized: "...")</code> or as SwiftUI literals. Every key must be translated into all five target languages, with state <code>translated</code> and the same placeholders:</p>
+    <p>All user-visible strings live in <code>lazynotch/lazynotch/Localizable.xcstrings</code>. The source language is English, and the English text is the key. Write strings as <code>String(localized: "...")</code> or as SwiftUI literals. Every key must be translated into all five target languages, with state <code>translated</code> and the same placeholders:</p>
     <ul>
       <li>Japanese (<code>ja</code>)</li>
       <li>Korean (<code>ko</code>)</li>

@@ -37,10 +37,10 @@ if [[ "$mode" != "dark" && "$mode" != "light" ]]; then
 fi
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-packs_dir="$repo_root/notchi/notchi/Extensions/Themes"
-core_packs_dir="$repo_root/notchi/notchi/Theme/Packs"
-registry_file="$repo_root/notchi/notchi/Theme/ThemePacks.swift"
-ext_file="$repo_root/notchi/notchi/Extensions/Host/ThemeExtension.swift"
+packs_dir="$repo_root/lazynotch/lazynotch/Extensions/Themes"
+core_packs_dir="$repo_root/lazynotch/lazynotch/Theme/Packs"
+registry_file="$repo_root/lazynotch/lazynotch/Theme/ThemePacks.swift"
+ext_file="$repo_root/lazynotch/lazynotch/Extensions/Host/ThemeExtension.swift"
 
 if [[ ! -d "$packs_dir" || ! -f "$registry_file" || ! -f "$ext_file" ]]; then
   echo "error: could not locate theme directories under $repo_root." >&2
@@ -61,11 +61,11 @@ PY
 )"
 
 pack_file="$packs_dir/ThemePack+${pascal_name}.swift"
-rel_pack_file="notchi/notchi/Extensions/Themes/ThemePack+${pascal_name}.swift"
-rel_registry_file="notchi/notchi/Theme/ThemePacks.swift"
+rel_pack_file="lazynotch/lazynotch/Extensions/Themes/ThemePack+${pascal_name}.swift"
+rel_registry_file="lazynotch/lazynotch/Theme/ThemePacks.swift"
 registry_line="        .${camel_name},"
 ext_line="        ThemeExtension(id: \"${id}\", packIds: [\"${id}\"]),"
-rel_ext_file="notchi/notchi/Extensions/Host/ThemeExtension.swift"
+rel_ext_file="lazynotch/lazynotch/Extensions/Host/ThemeExtension.swift"
 
 # Guard against overwriting an existing pack file (case-insensitive check for macOS APFS).
 if [[ -e "$pack_file" ]]; then
@@ -287,7 +287,7 @@ fi
 cat <<CHECKLIST
 
 Remaining checklist:
-  1. Add translations in notchi/notchi/Localizable.xcstrings (ja, zh-Hans, zh-Hant, ko, vi):
+  1. Add translations in lazynotch/lazynotch/Localizable.xcstrings (ja, zh-Hans, zh-Hant, ko, vi):
      - "${moments_label}"  (new momentsLabel key — required before ThemePackRegistryTests passes)
      - "${accent_label}"   (already in catalog; add the new key if you change accentLabel)
      - If you enable the creature stub, wrap its label in String(localized:) and translate that key too.
@@ -296,11 +296,11 @@ Remaining checklist:
   3. Replace placeholder palette hexes/comment and tune style, backdrop, creature, or twinId.
   4. Update DESIGN.md (pack subsection, Signature Moments line, Provider Hue Rule sentence) and PRODUCT.md (Theming pack list).
   5. Run tests:
-     xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi \\
+     xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \\
        -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \\
        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \\
        -only-testing:Tests/ThemePackRegistryTests -only-testing:Tests/ThemeContractTests -only-testing:Tests/LocalizationCoverageTests
   6. Render previews:
-     scripts/theme-previews.sh ${id}-a /tmp/notchi-${id}-a
-     scripts/theme-previews.sh ${id}-b /tmp/notchi-${id}-b
+     scripts/theme-previews.sh ${id}-a /tmp/lazynotch-${id}-a
+     scripts/theme-previews.sh ${id}-b /tmp/lazynotch-${id}-b
 CHECKLIST
