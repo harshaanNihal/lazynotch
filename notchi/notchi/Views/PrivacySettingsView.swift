@@ -399,7 +399,7 @@ struct PrivacySettingsView: View {
             .foregroundColor(TerminalColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
 
-            Text("If you connected Notchfly tools to Claude Code, also run the remove command shown in Providers → your Claude account.")
+            Text("If you connected Notchfly tools to Claude Code, also run its remove command, shown in Settings → Extensions → Agent tools.")
                 .panelFont(size: 10)
                 .foregroundColor(TerminalColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
