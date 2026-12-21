@@ -35,7 +35,8 @@ final class NotchHitTestView: NSView {
         }
 
         guard let window, let manager = panelManager else { return }
-        guard manager.notchSize != .zero else { return }
+        // A floating panel leaves the notch plain, and its window no longer covers it.
+        guard manager.notchSize != .zero, !manager.isFloating else { return }
         let screenRect = manager.collapsedTrackingRect
         guard !screenRect.isEmpty else { return }
 

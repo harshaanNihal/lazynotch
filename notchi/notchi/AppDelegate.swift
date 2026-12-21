@@ -16,6 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let globalShortcutService = GlobalShortcutService.shared
     private var minimizeShortcutMonitor: Any?
     private var defaultsObserverToken: NSObjectProtocol?
+    /// Whether the window is currently laid out for a floating panel; `applyFloatingState` moves it when the manager disagrees.
+    private var windowIsFloating = false
+    /// Counts float and dock slides, so one overtaken by a newer slide never places the window.
+    private var floatingSlide = 0
+    private var isSliding = false
 
     private var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -66,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openPageFromLaunchEnvironment()
         #if DEBUG
         openIslandFromLaunchEnvironment()
+        openFloatingFromLaunchEnvironment()
         #endif
         previewGlowFromLaunchEnvironment()
         DebugEarHooks.holdEarFromLaunchEnvironment()
@@ -105,6 +111,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             NotchPanelManager.shared.showIsland(reason: .automatic)
             if !NotchPanelManager.shared.isPinned { NotchPanelManager.shared.togglePin() }
+        }
+    }
+
+    /// `NOTCHDECK_FLOAT=1` opens the panel pinned and floating, for screenshots.
+    private func openFloatingFromLaunchEnvironment() {
+        guard ProcessInfo.processInfo.environment["NOTCHDECK_FLOAT"] == "1" else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            let manager = NotchPanelManager.shared
+            manager.expand(reason: .automatic)
+            if !manager.isPinned { manager.togglePin() }
+            manager.float()
         }
     }
     #endif
@@ -270,6 +287,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: .notchiPanelExpansionDidChange,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(applyFloatingState),
+            name: .notchiPanelExpansionDidChange,
+            object: nil
+        )
         defaultsObserverToken = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification,
             object: nil,
@@ -343,10 +366,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Follows the manager into or out of floating. Floating shrinks the screen-wide strip to the panel where it hangs, then
+    /// slides it to its spot; docking slides it back before the strip returns. Reduce Motion and Still switch instantly,
+    /// and so does closing, which has the notch to draw at once.
+    @objc private func applyFloatingState() {
+        MainActor.assumeIsolated {
+            let manager = NotchPanelManager.shared
+            // Closing during a slide needs the strip at once, for the notch to draw in.
+            let closedMidSlide = isSliding && !manager.isExpanded
+            guard let panel = notchPanel, manager.isFloating != windowIsFloating || closedMidSlide,
+                  let screen = ScreenSelector.shared.selectedScreen else { return }
+            windowIsFloating = manager.isFloating
+            panel.setFloating(manager.isFloating)
+            let isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || ThemeStore.shared.resolved.motion == .still
+            guard !isStill, manager.isExpanded else { return settleWindow() }
+
+            floatingSlide += 1
+            let slide = floatingSlide
+            isSliding = true
+            let hanging = { NotchPanelManager.windowFrame(around: manager.dockedPanelRect, topInset: manager.windowTopInset) }
+            if manager.isFloating { panel.setFrame(hanging(), display: true) }
+            let target = manager.isFloating ? windowFrame(for: screen) : hanging()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.3
+                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                panel.animator().setFrame(target, display: true)
+            } completionHandler: { [weak self] in
+                MainActor.assumeIsolated {
+                    // A newer float or dock has its own slide to finish.
+                    guard let self, self.floatingSlide == slide else { return }
+                    self.isSliding = false
+                    self.settleWindow()
+                }
+            }
+        }
+    }
+
+    /// Puts the window where the manager says it belongs now. Through the animator, so it also replaces a slide still running.
+    private func settleWindow() {
+        guard let panel = notchPanel, let screen = ScreenSelector.shared.selectedScreen else { return }
+        let frame = windowFrame(for: screen)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            panel.animator().setFrame(frame, display: true)
+        }
+        panel.setFrame(frame, display: true)
+        panel.contentView?.updateTrackingAreas()
+    }
+
     private func windowFrame(for screen: NSScreen) -> NSRect {
+        let manager = NotchPanelManager.shared
+        if manager.isFloating {
+            return NotchPanelManager.windowFrame(around: manager.panelRect, topInset: manager.windowTopInset)
+        }
         let screenFrame = screen.frame
         let windowHeight = NotchPanelManager.shared.panelRect.height
-            + NotchPanelManager.shared.pillTopOffset
+            + NotchPanelManager.shared.windowTopInset
             + windowHeightSlack
         return NSRect(
             x: screenFrame.origin.x,

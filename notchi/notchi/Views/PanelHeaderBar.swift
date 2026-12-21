@@ -1,17 +1,22 @@
 import SwiftUI
 
-/// The expanded panel's header: back or bell, pin, gear, close.
+/// The expanded panel's header: back or bell, pin (dock while floating), float once pinned, gear, close. While floating, its empty area drags the panel.
 struct PanelHeaderBar: View {
     let showsBack: Bool
     let showsGear: Bool
     let isMuted: Bool
     let isPinned: Bool
+    let isFloating: Bool
     let panelScale: CGFloat
     let onBack: () -> Void
     let onMute: () -> Void
     let onPin: () -> Void
+    let onFloat: () -> Void
+    let onDock: () -> Void
     let onGear: () -> Void
     let onClose: () -> Void
+    @FocusState private var isPinSlotFocused: Bool
+    @FocusState private var isFloatFocused: Bool
 
     private var pinButtonLabel: String {
         isPinned ? String(localized: "Unpin panel") : String(localized: "Pin panel")
@@ -33,20 +38,37 @@ struct PanelHeaderBar: View {
                     )
                     .padding(.leading, 12 * panelScale)
                 }
-                // Pin keeps one slot, right of the bell or back button, on every screen.
+                // Pin keeps one slot, right of the bell or back button, on every screen; a floating panel shows Dock there.
+                // One button for both, so keyboard focus stays on the slot.
                 PanelHeaderButton(
-                    sfSymbol: isPinned ? "pin.fill" : "pin",
-                    label: pinButtonLabel,
-                    help: isPinned ? String(localized: "Let the panel close") : String(localized: "Keep the panel open"),
-                    isOn: isPinned,
-                    action: onPin
+                    sfSymbol: isFloating ? "rectangle.topthird.inset.filled" : isPinned ? "pin.fill" : "pin",
+                    label: isFloating ? String(localized: "Dock panel") : pinButtonLabel,
+                    help: isFloating ? String(localized: "Attach the panel to the notch")
+                        : isPinned ? String(localized: "Let the panel close") : String(localized: "Keep the panel open"),
+                    isOn: isPinned && !isFloating,
+                    action: isFloating ? onDock : onPin
                 )
+                .focused($isPinSlotFocused)
+                if isPinned && !isFloating {
+                    PanelHeaderButton(
+                        sfSymbol: "arrow.up.forward.square",
+                        label: String(localized: "Float panel"),
+                        help: String(localized: "Detach the panel from the notch"),
+                        action: {
+                            // This button goes away; Dock, in the pin's slot, takes its focus.
+                            if isFloatFocused { isPinSlotFocused = true }
+                            onFloat()
+                        }
+                    )
+                    .focused($isFloatFocused)
+                }
             }
             Spacer()
             headerButtons
         }
         .padding(.top, NotchContentView.expandedHeaderTopPadding * panelScale)
         .padding(.horizontal, 8 * panelScale)
+        .background { if isFloating { HeaderDragArea().padding(.top, -NotchContentView.floatingHeadroom * panelScale) } }
         .environment(\.panelScale, panelScale)
         .environment(\.onBand, true)
         .frame(
@@ -64,8 +86,42 @@ struct PanelHeaderBar: View {
                 // The gear's slot stays reserved so Close doesn't move.
                 Color.clear.frame(width: PanelHeaderButton.baseSize * panelScale, height: PanelHeaderButton.baseSize * panelScale)
             }
-            PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), help: String(localized: "Close (Esc)"), action: onClose)
+            PanelHeaderButton(sfSymbol: "xmark", label: String(localized: "Close"), help: isFloating ? String(localized: "Close") : String(localized: "Close (Esc)"), action: onClose)
         }
         .padding(.trailing, 8)
+    }
+}
+
+/// The floating panel's handle: a press on the header's empty area drags the panel's window. Buttons sit above it and keep their clicks.
+/// It moves the window itself: `performDrag` returns at once and may swallow the mouse-up, which is when the panel's new place is taken.
+private struct HeaderDragArea: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { DragView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class DragView: NSView {
+        /// From the pointer to the window's origin while dragging.
+        private var grip: CGPoint?
+        private var hasMoved = false
+
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) {
+            guard let window else { return }
+            let mouse = NSEvent.mouseLocation
+            grip = CGPoint(x: window.frame.minX - mouse.x, y: window.frame.minY - mouse.y)
+            hasMoved = false
+        }
+        override func mouseDragged(with event: NSEvent) {
+            // Closed or docked by a shortcut mid-drag: the window is the notch's strip again, not ours to move.
+            guard let grip, NotchPanelManager.shared.isFloating else { return self.grip = nil }
+            hasMoved = true
+            let mouse = NSEvent.mouseLocation
+            window?.setFrameOrigin(CGPoint(x: mouse.x + grip.x, y: mouse.y + grip.y))
+        }
+        override func mouseUp(with event: NSEvent) {
+            guard grip != nil, hasMoved else { return }
+            grip = nil
+            (window as? NotchPanel)?.finishFloatingDrag()
+        }
     }
 }

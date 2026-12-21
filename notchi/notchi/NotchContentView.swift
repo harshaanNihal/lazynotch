@@ -227,6 +227,9 @@ struct NotchContentView: View {
 
     /// Uses the system notch curve in collapsed mode when available.
     private var notchClipShape: AnyShape {
+        if isExpanded && panelManager.isFloating {
+            return AnyShape(FloatingPanelShape(inset: cornerRadiusInsets.opened.top, radius: cornerRadiusInsets.opened.bottom))
+        }
         if !isExpanded && !isIsland {
             if panelManager.isPillMode {
                 return AnyShape(Capsule(style: .continuous))
@@ -251,6 +254,9 @@ struct NotchContentView: View {
 
     /// Space above (and below) the header buttons: they sit centred in the 36 pt black band.
     static let expandedHeaderTopPadding: CGFloat = 2
+    /// Extra air above a floating panel's header, which no longer hangs from the screen edge; the page below gives it up.
+    static let floatingHeadroom: CGFloat = 6
+    private var headroom: CGFloat { panelManager.isFloating ? Self.floatingHeadroom : 0 }
 
     static var expandedHeaderRowHeight: CGFloat {
         PanelHeaderButton.baseSize + 2 * expandedHeaderTopPadding
@@ -273,9 +279,19 @@ struct NotchContentView: View {
     }
 
     private var expandedBandHeight: CGFloat {
-        panelManager.screenHasNotch
+        let docked = panelManager.screenHasNotch
             ? max(ThemePalette.defaultBandHeight, Self.headerButtonsBottom(scale: panelScale))
             : min(ThemePalette.defaultBandHeight, notchSize.height * panelScale)
+        return docked + headroom * panelScale
+    }
+
+    enum CollapseAnswer { case goBack, close, stay }
+
+    /// Cmd-W always closes. Esc steps out of a Settings sub-screen or usage detail first, then closes, but never a floating panel.
+    nonisolated static func collapseAnswer(isClose: Bool, stepsBack: Bool, isFloating: Bool) -> CollapseAnswer {
+        if isClose { return .close }
+        if stepsBack { return .goBack }
+        return isFloating ? .stay : .close
     }
 
     /// Once per launch: the notch wakes with a short lime glow. Skipped with Reduce Motion.
@@ -468,7 +484,7 @@ struct NotchContentView: View {
                 : (panelManager.isCollapsedHovered ? .black.opacity(0.3) : .clear),
             radius: 6
         )
-        .padding(.top, panelManager.pillTopOffset)
+        .padding(.top, panelManager.windowTopInset)
         .offset(x: earCentering)
         .opacity(isHiddenForFullscreen ? 0 : 1)
         .allowsHitTesting(!isHiddenForFullscreen)
@@ -500,13 +516,15 @@ struct NotchContentView: View {
             // Reaching for a readout shouldn't erase it: hold it while the pointer is on the notch, clear it on the way out.
             if hovered { earReadouts.freeze() } else if earReadouts.isFrozen { earReadouts.cancel() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { _ in
-            // Esc steps out of a Settings sub-screen or usage detail first; otherwise it closes only.
-            // A pending request is denied by its own control or Cmd-Delete.
-            if nav.route.escapeStepsBack {
-                goBack()
-            } else {
-                panelManager.collapse()
+        .onReceive(NotificationCenter.default.publisher(for: .notchiShouldCollapse)) { note in
+            // A pending request is denied by its own control or Cmd-Delete, never here.
+            switch Self.collapseAnswer(
+                isClose: note.object as? String == NotchPanel.closeRequest,
+                stepsBack: nav.route.escapeStepsBack, isFloating: panelManager.isFloating
+            ) {
+            case .goBack: goBack()
+            case .close: panelManager.collapse()
+            case .stay: break
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .notchiOpenAsk)) { _ in
@@ -604,7 +622,7 @@ struct NotchContentView: View {
 
                 if isExpanded {
                     Spacer()
-                        .frame(height: notchSize.height * (panelScale - 1))
+                        .frame(height: notchSize.height * (panelScale - 1) + headroom * panelScale)
 
                     ExpandedPanelView(
                         sessionStore: sessionStore,
@@ -617,7 +635,7 @@ struct NotchContentView: View {
                     .environment(\.panelScale, panelScale)
                     .frame(
                         width: NotchConstants.expandedPanelContentWidth * panelScale,
-                        height: expandedPanelHeight * panelScale
+                        height: (expandedPanelHeight - headroom) * panelScale
                     )
                     .transition(expandedChromeTransition)
                 }
@@ -629,16 +647,26 @@ struct NotchContentView: View {
                     showsGear: !nav.route.isSettings,
                     isMuted: isMuted,
                     isPinned: panelManager.isPinned,
+                    isFloating: panelManager.isFloating,
                     panelScale: panelScale,
                     onBack: goBack,
                     onMute: toggleMute,
                     onPin: { panelManager.togglePin() },
+                    onFloat: {
+                        panelManager.float()
+                        AccessibilityNotification.Announcement(String(localized: "Panel is floating")).post()
+                    },
+                    onDock: {
+                        panelManager.dock()
+                        AccessibilityNotification.Announcement(String(localized: "Panel is docked")).post()
+                    },
                     onGear: {
                         haptics.playNavigationTap()
                         nav.openSettings(keepingSession: true)
                     },
                     onClose: { panelManager.collapse() }
                 )
+                .padding(.top, headroom * panelScale)
                 .transition(expandedHeaderTransition)
                 // The bar is the last sibling, so VoiceOver would reach it after the whole panel body; it leads instead.
                 .accessibilitySortPriority(1)

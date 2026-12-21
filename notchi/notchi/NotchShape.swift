@@ -158,3 +158,13 @@ nonisolated struct SystemNotchShape: Shape, @unchecked Sendable {
         return path
     }
 }
+
+/// The floating panel's outline: an evenly rounded rectangle as wide as the docked body (the notch shape's flare, `inset` a side, is left out).
+nonisolated struct FloatingPanelShape: Shape {
+    var inset: CGFloat
+    var radius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(roundedRect: rect.insetBy(dx: inset, dy: 0), cornerRadius: radius, style: .continuous)
+    }
+}
