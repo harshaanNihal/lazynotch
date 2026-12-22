@@ -135,7 +135,7 @@ final class {pascal}ExtensionTests: XCTestCase {{
 
     override func setUp() {{
         super.setUp()
-        suiteName = "com.lazynotch.app.tests.{ident.lower().rstrip("0123456789")}.\\(UUID().uuidString)"
+        suiteName = "com.lazynotch.app.tests.{re.sub("[^a-z]", "", ident.lower())}.\\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)!
     }}
 
@@ -189,7 +189,7 @@ Still to do by hand:
        - "{summary}"
      Add any other string you put in a view too; no test notices one that is missing from the catalog.
   2. Tab (optional): see "Add a tab" in site/docs/develop/extension.html.
-  3. Privacy: if it reads or sends anything, update site/docs/privacy.html and Views/PrivacySettingsView.swift.
+  3. Privacy: if it reads or sends anything, update site/docs/privacy.html and lazynotch/lazynotch/Views/PrivacySettingsView.swift.
   4. Docs: add site/docs/extensions/<page>.html, and README.md if users will see the change.
   5. Tests: scripts/test.sh all""")
 PY
