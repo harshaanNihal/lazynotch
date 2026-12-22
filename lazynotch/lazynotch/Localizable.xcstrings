@@ -334,6 +334,76 @@
         }
       }
     },
+    "%@ extra usage, %lld%%": {
+      "comment": "The line under the Usage ring preview, while Claude is on extra usage.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の追加使用量、%lld%%"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 추가 사용량, %lld%%"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức sử dụng thêm của %@, %lld%%"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 额外用量，%lld%%"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 額外用量，%lld%%"
+          }
+        }
+      }
+    },
+    "%@ has no limit": {
+      "comment": "The line under the Usage ring preview, for a provider whose plan has no usage limit.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に使用上限はありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에는 사용 한도가 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ không có hạn mức"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有用量上限"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 沒有用量上限"
+          }
+        }
+      }
+    },
     "%@ Usage": {
       "extractionState": "stale",
       "localizations": {
@@ -1442,6 +1512,41 @@
         }
       },
       "shouldTranslate": false
+    },
+    "%@, %lld%%": {
+      "comment": "The line under the Usage ring preview: the limit's name, then how full it is, for example Claude weekly, 62%.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@、%lld%%"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld%%"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld%%"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，%lld%%"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，%lld%%"
+          }
+        }
+      }
     },
     "%@, Never touch": {
       "localizations": {
@@ -25607,6 +25712,74 @@
         }
       }
     },
+    "Nothing to show for %@ right now, so the ring is hidden.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在 %@ の表示できる情報がないため、リングは非表示です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 %@에 대해 표시할 내용이 없어 링을 숨겼습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện không có gì để hiển thị cho %@ nên vòng đã được ẩn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前没有 %@ 的可显示内容，因此用量环已隐藏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前沒有 %@ 的可顯示內容，因此用量環已隱藏。"
+          }
+        }
+      }
+    },
+    "Nothing to show right now, so the ring is hidden.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在表示できる情報がないため、リングは非表示です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 표시할 내용이 없어 링을 숨겼습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện không có gì để hiển thị nên vòng đã được ẩn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前没有可显示的内容，因此用量环已隐藏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前沒有可顯示的內容，因此用量環已隱藏。"
+          }
+        }
+      }
+    },
     "Notification sound": {
       "comment": "The title of the section that lists the user's available notification sounds.",
       "isCommentAutoGenerated": true,
@@ -34401,6 +34574,41 @@
         }
       }
     },
+    "Show": {
+      "comment": "Heading over the choice of what the notch ring shows: Automatic or one provider.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示"
+          }
+        }
+      }
+    },
     "Show Claude account": {
       "localizations": {
         "ja": {
@@ -38010,6 +38218,41 @@
         }
       }
     },
+    "The fullest limit of every provider": {
+      "comment": "Under Automatic: the ring shows whichever provider's limit is closest to full.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全プロバイダのうち、最も上限に近いもの"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 제공업체 중 가장 많이 찬 한도"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức đầy nhất trong mọi nhà cung cấp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有提供商中最接近用满的上限"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有供應商中最接近用滿的上限"
+          }
+        }
+      }
+    },
     "The panel never takes your typing on its own. Click a text field to type.": {
       "localizations": {
         "ja": {
@@ -38040,6 +38283,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "面板不會自行接收你的輸入。點按文字欄位即可輸入。"
+          }
+        }
+      }
+    },
+    "The ring is off. Turn it on with Notch left or Notch right.": {
+      "comment": "Notch left and Notch right are the names of two settings.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リングはオフです。「ノッチ左側」または「ノッチ右側」でオンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링이 꺼져 있습니다. ‘노치 왼쪽’ 또는 ‘노치 오른쪽’에서 켜세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vòng đang tắt. Hãy bật bằng Notch bên trái hoặc Notch bên phải."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量环已关闭。请在“刘海左侧”或“刘海右侧”中打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量環已關閉。請在「瀏海左側」或「瀏海右側」中開啟。"
           }
         }
       }

@@ -22,6 +22,10 @@ final class LocalizationCoverageTests: XCTestCase {
         "Pin panel", "Unpin panel", "Mute", "Unmute", "Settings", "Close",
         "Remove session", "Rename", "Delete", "Save API key", "Use custom model",
         "Previous question", "Next question", "Submit answer",
+        // Settings › Appearance › Usage ring:
+        "Show", "The fullest limit of every provider", "The ring is off. Turn it on with Notch left or Notch right.",
+        "%@ extra usage, %lld%%", "%@ has no limit", "Nothing to show right now, so the ring is hidden.",
+        "Nothing to show for %@ right now, so the ring is hidden.",
     ]
     private let targetLocales = ["ja", "zh-Hans", "zh-Hant", "ko", "vi"]
 

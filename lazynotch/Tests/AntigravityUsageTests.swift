@@ -290,6 +290,27 @@ final class AntigravityStatuslineTests: XCTestCase {
         XCTAssertEqual(result.output, "not json")
         XCTAssertFalse(FileManager.default.fileExists(atPath: statusline.lastStatusURL.path))
     }
+
+    /// The usage page's timer stops when that page closes; the closed-notch ring still needs the CLI's later readings.
+    @MainActor
+    func testAStartedStoreFollowsTheCLIWithTheUsagePageClosed() async throws {
+        try statusline.install()
+        func report(remaining: Double) throws {
+            let json = #"{"quota":{"gemini-5h":{"remaining_fraction":\#(remaining),"reset_time":"2030-01-01T00:00:00Z"}}}"#
+            try Data(json.utf8).write(to: statusline.lastStatusURL)
+        }
+        try report(remaining: 0.75)
+        let store = AntigravityUsageStore(statusline: statusline, ledgerURL: nil, ringInterval: 0.05)
+        store.start()
+        defer { store.stop() }
+        store.startPolling()
+        store.stopPolling()
+        XCTAssertEqual(store.windows.map(\.percentage), [25])
+
+        try report(remaining: 0.25)
+        for _ in 0..<100 where store.windows.map(\.percentage) != [75] { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(store.windows.map(\.percentage), [75])
+    }
 }
 
 @MainActor

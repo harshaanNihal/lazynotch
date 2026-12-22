@@ -137,13 +137,18 @@ final class AntigravityUsageStore {
     let statusline: AntigravityStatusline
     private var timer: Timer?
     private let pollInterval: TimeInterval = 10
+    /// The closed-notch ring's own, slower timer: the usage page stops `timer` whenever it closes.
+    private var ringTimer: Timer?
+    private let ringInterval: TimeInterval
 
     init(
         statusline: AntigravityStatusline = AntigravityStatusline(),
         calendar: Calendar = .autoupdatingCurrent,
-        ledgerURL: URL? = CostLedger.ledgerURL(forCacheFile: "antigravity.json")
+        ledgerURL: URL? = CostLedger.ledgerURL(forCacheFile: "antigravity.json"),
+        ringInterval: TimeInterval = 60
     ) {
         self.statusline = statusline
+        self.ringInterval = ringInterval
         let samplesURL = statusline.samplesURL
         makeCostStore = { CostHistoryStore(calendar: calendar, provider: .antigravity, ledgerURL: ledgerURL) { _ in
             // Off the main actor: the log can be several MB. The older half of a rotated log comes first.
@@ -167,6 +172,11 @@ final class AntigravityUsageStore {
         statusline.refreshRelayIfInstalled()
         if ExtensionID.spend.isOn() { costStore.start() }
         reload()
+        guard ringTimer == nil else { return }
+        ringTimer = Timer.scheduledTimer(withTimeInterval: ringInterval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.reload() }
+        }
+        ringTimer?.tolerance = ringInterval / 6
     }
 
     func stopCostHistory() { builtCostStore?.stop() }
@@ -174,6 +184,8 @@ final class AntigravityUsageStore {
     func stop() {
         builtCostStore?.stop()
         stopPolling()
+        ringTimer?.invalidate()
+        ringTimer = nil
     }
 
     /// Follows the relay's latest status while the usage page is open.
@@ -195,12 +207,15 @@ final class AntigravityUsageStore {
 
     func reload(now: Date = Date()) {
         if CaptureMode.isOn { return }
-        isConnected = statusline.isInstalled
+        let connected = statusline.isInstalled
         // A disconnected CLI's last status would only go stale, so the quota shows while connected,
         // and a window that has since reset isn't the CLI's current quota.
-        status = isConnected
+        let latest = connected
             ? (try? Data(contentsOf: statusline.lastStatusURL)).flatMap { AntigravityStatus(payload: $0) }?.droppingExpiredWindows(now: now)
             : nil
+        // Written only when it differs: the closed notch redraws on every write.
+        if isConnected != connected { isConnected = connected }
+        if status != latest { status = latest }
     }
 
     func setConnected(_ connected: Bool) throws {

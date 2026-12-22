@@ -249,7 +249,7 @@ final class NotchPanelManager {
             guard [AppSettings.notchLeftContent, AppSettings.notchRightContent].contains(where: { $0 == .ring || $0 == .line }) else {
                 return false
             }
-            return CollapsedRing.content(for: nil) != nil
+            return CollapsedRing.content(for: nil, only: AppSettings.ringProvider) != nil
         },
         anyNeedsYouProvider: @escaping @MainActor () -> Bool = {
             SessionStore.shared.sessions.values.contains { $0.state.task == .waiting }

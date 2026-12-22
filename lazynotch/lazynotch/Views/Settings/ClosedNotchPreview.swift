@@ -28,15 +28,22 @@ struct ClosedNotchPreview: View {
     private var left: NotchSlotContent { NotchSlotContent(rawValue: leftRaw) ?? .latest }
     private var right: NotchSlotContent { NotchSlotContent(rawValue: rightRaw) ?? .ring }
 
-    /// The real ring also shows for Codex or Devin usage alone.
+    /// The real ring also shows for Codex or Devin usage alone, and hides when the provider it is set to has nothing to show.
     private var usageOn: Bool {
-        claudeUsageOn || UsageWindow.tightest(defaultClaude: .shared, codex: .shared, devin: .shared, preferring: .claude, only: nil) != nil
+        if let ringProvider { return CollapsedRing.content(for: nil, only: ringProvider) != nil }
+        return claudeUsageOn || UsageWindow.tightest(defaultClaude: .shared, codex: .shared, devin: .shared, preferring: .claude, only: nil) != nil
     }
 
     /// What the ring slots and the usage line draw; nil draws neither.
     private var ringContent: NotchContentView.CollapsedRingContent? {
         if showsRealRing { return CollapsedRing.content(for: nil, only: ringProvider) }
         return usageOn ? .percentage(Self.samplePercent) : nil
+    }
+
+    /// A percentage with no fresh window behind it is the provider's last reading, held over.
+    private var ringIsStale: Bool {
+        showsRealRing && Self.percent(of: ringContent) != nil
+            && UsageWindow.tightest(defaultClaude: .shared, codex: .shared, devin: .shared, preferring: .claude, only: ringProvider) == nil
     }
 
     var body: some View {
@@ -124,7 +131,7 @@ struct ClosedNotchPreview: View {
             if island.isIsland {
                 IslandProgressLine(mode: island, shape: shape(isPill), outside: !isPill && manager.screenHasNotch)
             } else if let ring, left == .line || right == .line {
-                UsageLineView(content: ring, shape: shape(isPill), outside: !isPill && manager.screenHasNotch)
+                UsageLineView(content: ring, shape: shape(isPill), isStale: ringIsStale, outside: !isPill && manager.screenHasNotch)
             }
         }
         .scaleEffect(Self.scale)
@@ -177,7 +184,7 @@ struct ClosedNotchPreview: View {
             case .ring, .agenda:
                 // With usage off the real ear shows no ring, so the preview shows none either.
                 if let ring {
-                    UsageRingView(content: ring, percentLabelOutside: true)
+                    UsageRingView(content: ring, isStale: ringIsStale, percentLabelOutside: true)
                         .overlay {
                             if let text = Self.percent(of: ring).map({ EarLayout.percentText($0) }) {
                                 EarPercentLabel(text: text)

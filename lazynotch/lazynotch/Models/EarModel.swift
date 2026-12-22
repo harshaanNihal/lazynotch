@@ -263,7 +263,7 @@ struct EarRingModel: Equatable {
         codex: CodexUsageService = .shared,
         devin: DevinUsageService = .shared,
         claudeServices: ClaudeUsageServices = .shared,
-        only: AgentProvider? = AppSettings.ringProvider
+        only: AgentProvider?
     ) -> EarRingModel {
         let debug = DebugEarHooks.ringContent
         // `ears` catches up one pass after the setting changes, so the choice is read here too.

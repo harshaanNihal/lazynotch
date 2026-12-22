@@ -53,16 +53,22 @@ struct RingSettingsView: View {
         }
         switch content {
         case .percentage(let value):
-            if let window {
-                return String(localized: "\(window.name), \(min(max(window.percentage, 0), 100))%")
-            }
+            let percent = min(max(value, 0), 100)
             // No fresh window: this is the provider's last reading, held over.
-            return String(localized: "\(provider.displayName), \(min(max(value, 0), 100))% (out of date)")
+            guard let window else {
+                let held = String(localized: "\(provider.displayName), \(percent)%")
+                return String(localized: "\(held) (out of date)")
+            }
+            // A spent session on extra usage draws that budget instead of the window's own 100%.
+            guard value == window.percentage else {
+                return String(localized: "\(window.source.displayName) extra usage, \(percent)%")
+            }
+            return String(localized: "\(window.name), \(percent)%")
         case .unlimited:
             return String(localized: "\(provider.displayName) has no limit")
         case nil:
-            guard let choice else { return String(localized: "No limit reported, so the ring is hidden.") }
-            return String(localized: "\(choice.displayName) reports no limit, so the ring is hidden.")
+            guard let choice else { return String(localized: "Nothing to show right now, so the ring is hidden.") }
+            return String(localized: "Nothing to show for \(choice.displayName) right now, so the ring is hidden.")
         }
     }
 

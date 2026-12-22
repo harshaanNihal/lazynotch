@@ -93,6 +93,7 @@ final class RingProviderTests: XCTestCase {
 
     func testTheLineUnderThePreviewSaysWhatTheRingShows() {
         let weekly = UsageWindow(source: .claude, title: "Weekly", isWeekly: true, period: QuotaPeriod(utilization: 62, resetDate: nil), isStale: false)
+        let spent = UsageWindow(source: .claude, title: "Session", isWeekly: false, period: QuotaPeriod(utilization: 100, resetDate: nil), isStale: false)
         func reading(
             _ content: NotchContentView.CollapsedRingContent?, window: UsageWindow? = nil, choice: AgentProvider? = nil,
             slots: [NotchSlotContent] = [.latest, .ring]
@@ -102,8 +103,9 @@ final class RingProviderTests: XCTestCase {
         XCTAssertEqual(reading(.percentage(62), window: weekly), "Claude weekly, 62%")
         XCTAssertEqual(reading(.percentage(62)), "Claude, 62% (out of date)")
         XCTAssertEqual(reading(.unlimited), "Claude has no limit")
-        XCTAssertEqual(reading(nil), "No limit reported, so the ring is hidden.")
-        XCTAssertEqual(reading(nil, choice: .devin), "Devin reports no limit, so the ring is hidden.")
+        XCTAssertEqual(reading(.percentage(35), window: spent), "Claude extra usage, 35%")
+        XCTAssertEqual(reading(nil), "Nothing to show right now, so the ring is hidden.")
+        XCTAssertEqual(reading(nil, choice: .devin), "Nothing to show for Devin right now, so the ring is hidden.")
         XCTAssertEqual(
             reading(.percentage(62), window: weekly, slots: [.latest, .nothing]),
             "The ring is off. Turn it on with Notch left or Notch right."
@@ -131,6 +133,7 @@ final class RingProviderTests: XCTestCase {
             return try XCTUnwrap(renderer.nsImage?.tiffRepresentation)
         }
         XCTAssertEqual(try drawn(right: .nothing), try drawn(right: .nothing), "the drawing itself must be steady")
+        XCTAssertNotEqual(try drawn(right: .claude), try drawn(right: .nothing), "a creature must show in the drawing")
         XCTAssertEqual(try drawn(right: .ring), try drawn(right: .nothing))
     }
 

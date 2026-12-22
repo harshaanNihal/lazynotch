@@ -76,7 +76,7 @@ struct UsageWindow: Equatable {
         codex: CodexUsageService?,
         devin: DevinUsageService?,
         preferring: AgentProvider,
-        only: AgentProvider? = AppSettings.ringProvider
+        only: AgentProvider?
     ) -> UsageWindow? {
         // Each provider counts only while it is on, so the ring needs no single master switch.
         var usages: [any ProviderUsage] = ClaudeUsageServices.shared.enabledServices(replacingDefaultWith: defaultClaude)
@@ -100,13 +100,14 @@ enum CollapsedRing {
         claude: ClaudeUsageService = .shared,
         codex: CodexUsageService = .shared,
         devin: DevinUsageService = .shared,
-        only: AgentProvider? = AppSettings.ringProvider
+        only: AgentProvider?
     ) -> NotchContentView.CollapsedRingContent? {
         let provider = only ?? NotchContentView.collapsedRingProvider(
             spriteSession: session, effectiveSession: nil, lastUsedProvider: AppSettings.lastUsedAgentProvider
         )
         if let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider, only: only) {
-            return .percentage(window.percentage)
+            let accounts = ClaudeUsageServices.shared.enabledServices(replacingDefaultWith: claude)
+            return .percentage(EarRingModel.extraUsagePercent(behind: window, claudeServices: accounts) ?? window.percentage)
         }
         let ringClaude = ClaudeUsageServices.shared.service(forSession: session)
         let usage = ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
