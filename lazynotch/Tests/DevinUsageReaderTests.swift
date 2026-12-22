@@ -158,10 +158,10 @@ final class DevinUsageReaderTests: XCTestCase {
     }
 
     func testSkipsUnknownFieldsOfEveryWireType() throws {
-        let unknownFields = Self.varintField(2, 7)
-            + Data([0x19]) + Data(repeating: 0xAB, count: 8)
-            + Data([0x25]) + Data(repeating: 0xCD, count: 4)
-            + Self.lengthDelimitedField(5, Data("ignored".utf8))
+        var unknownFields: Data = Self.varintField(2, 7)
+        unknownFields += Data([0x19]) + Data(repeating: 0xAB, count: 8)
+        unknownFields += Data([0x25]) + Data(repeating: 0xCD, count: 4)
+        unknownFields += Self.lengthDelimitedField(5, Data("ignored".utf8))
         let proto = unknownFields + Self.userStatus(planStatus: Self.planStatus(
             dailyRemaining: 99,
             weeklyRemaining: 60,

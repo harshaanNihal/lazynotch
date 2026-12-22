@@ -17,13 +17,20 @@ extension MascotView {
         case .gopher2bit: keys = ["g2_run", "g2_jump", "g2_idle", "g2_blink"]
         case .ferris:
             // Ferris is drawn at its own aspect, capped at 1.6 times the square.
-            let widest = ["ferris_happy", "ferris_gesture", "ferris_plain"].compactMap { MascotSheets.all[$0] }
-                .map { min(size * CGFloat($0.width) / CGFloat($0.height), size * 1.6) }.max() ?? size
+            let sheets = ["ferris_happy", "ferris_gesture", "ferris_plain"].compactMap { MascotSheets.all[$0] }
+            let widths: [CGFloat] = sheets.map { sheet -> CGFloat in
+                let aspect = CGFloat(sheet.width) / CGFloat(sheet.height)
+                return size * min(aspect, 1.6)
+            }
+            let widest: CGFloat = widths.max() ?? size
             return max(0, (widest - size) / 2)
         case .bot, .owl: return 0
         }
-        let widest = keys.compactMap { MascotSheets.all[$0] }
-            .map { CGFloat($0.width) * size / CGFloat($0.bodyHeight) }.max() ?? size
+        let sheets = keys.compactMap { MascotSheets.all[$0] }
+        let widths: [CGFloat] = sheets.map { sheet -> CGFloat in
+            CGFloat(sheet.width) * size / CGFloat(sheet.bodyHeight)
+        }
+        let widest: CGFloat = widths.max() ?? size
         return max(0, (widest - size) / 2)
     }
 }

@@ -98,8 +98,8 @@ nonisolated enum MusicBackdrop {
         }
         guard drew else { return nil }
 
-        var rgb = stride(from: 0, to: buffer.count, by: 4).map {
-            ArtworkTint.RGB(r: Double(buffer[$0]) / 255, g: Double(buffer[$0 + 1]) / 255, b: Double(buffer[$0 + 2]) / 255)
+        var rgb = stride(from: 0, to: buffer.count, by: 4).map { (i: Int) -> ArtworkTint.RGB in
+            ArtworkTint.RGB(r: Double(buffer[i]) / 255, g: Double(buffer[i + 1]) / 255, b: Double(buffer[i + 2]) / 255)
         }
         rgb = blurred(rgb)
         for y in 0..<height {

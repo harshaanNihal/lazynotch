@@ -130,7 +130,7 @@ nonisolated enum ArtworkTint {
             return true
         }
         guard drawn else { return nil }
-        return stride(from: 0, to: buffer.count, by: 4).map { i in
+        return stride(from: 0, to: buffer.count, by: 4).map { (i: Int) -> RGB in
             RGB(r: Double(buffer[i]) / 255, g: Double(buffer[i + 1]) / 255, b: Double(buffer[i + 2]) / 255)
         }
     }
