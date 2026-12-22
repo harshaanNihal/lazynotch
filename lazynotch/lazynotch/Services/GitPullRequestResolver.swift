@@ -78,6 +78,7 @@ nonisolated final class GitPullRequestResolver: @unchecked Sendable {
     private let currentBranch: @Sendable (String) -> String?
     private let defaultBranch: @Sendable (String) -> String?
     private let ghSetup: @Sendable () -> GhSetup
+    private let isEnabled: @Sendable () -> Bool
     private let now: @Sendable () -> Date
 
     init(
@@ -85,12 +86,14 @@ nonisolated final class GitPullRequestResolver: @unchecked Sendable {
         currentBranch: @escaping @Sendable (String) -> String? = { cwd in GitBranchReader.branch(forRepositoryAt: cwd) },
         defaultBranch: @escaping @Sendable (String) -> String? = { cwd in GitBranchReader.defaultBranch(forRepositoryAt: cwd) },
         ghSetup: @escaping @Sendable () -> GhSetup = { GitPullRequestResolver.currentGhSetup() },
+        isEnabled: @escaping @Sendable () -> Bool = { AppSettings.showsGitBranchAndPullRequest() },
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.fetch = fetch
         self.currentBranch = currentBranch
         self.defaultBranch = defaultBranch
         self.ghSetup = ghSetup
+        self.isEnabled = isEnabled
         self.now = now
     }
 
@@ -107,6 +110,7 @@ nonisolated final class GitPullRequestResolver: @unchecked Sendable {
     }
 
     func lookup(forBranch branch: String, repositoryAt cwd: String) -> GitPullRequestLookup {
+        guard isEnabled() else { return .resolved(nil) }
         // A pull request's head is a feature branch; asking gh about the default branch only ever misses.
         let isDefaultBranch = defaultBranch(cwd).map { $0 == branch }
             ?? Self.conventionalDefaultBranches.contains(branch)

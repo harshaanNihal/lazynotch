@@ -76,6 +76,18 @@ final class GitPullRequestResolverTests: XCTestCase {
         XCTAssertEqual(fetchCount.value, 1)
     }
 
+    func testTurnedOffNeverAsksGitHub() {
+        let fetchCount = Counter()
+        let resolver = GitPullRequestResolver(
+            fetch: { _, _ in fetchCount.increment(); return Self.openPROutput },
+            currentBranch: { _ in Self.featureBranch },
+            isEnabled: { false }
+        )
+
+        XCTAssertNil(resolver.pullRequest(forBranch: Self.featureBranch, repositoryAt: "/repo"))
+        XCTAssertEqual(fetchCount.value, 0)
+    }
+
     func testMissingPullRequestIsAlsoCached() {
         let fetchCount = Counter()
         let resolver = GitPullRequestResolver(
