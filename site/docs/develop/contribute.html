@@ -60,7 +60,87 @@
   <main id="content">
   <div class="content">
     <h1>Contribute</h1>
-    <!-- CONTENT -->
+    <p class="lede">Pick the right route for your change, build lazyNotch locally, follow the repository rules and send a pull request.</p>
+    <dl class="glance">
+      <div><dt>Branch</dt><dd>Branch from <code>planner</code> and target <code>planner</code> on GitHub.</dd></div>
+      <div><dt>Needs</dt><dd>macOS 15 or later, Xcode and git. A ZIP download does not build.</dd></div>
+      <div><dt>Tests</dt><dd><code>CI=1 scripts/test.sh all</code></dd></div>
+      <div><dt>Licence</dt><dd>GPL-3.0-only</dd></div>
+    </dl>
+    <details class="toc">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+          <li><a href="#pick">What you can add</a></li>
+          <li><a href="#setup">Get it running</a></li>
+          <li><a href="#theme-in-steps">Your first theme, step by step</a></li>
+          <li><a href="#rules">Rules every change follows</a></li>
+          <li><a href="#pull-request">Send the pull request</a></li>
+          <li><a href="#why-compiled">Why there is no plugin folder</a></li>
+          <li><a href="#help">Questions and security</a></li>
+        </ul>
+      </nav>
+    </details>
+
+    <h2 id="pick">What you can add</h2>
+    <p>Choose the route that fits what you want to change or connect.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>What you want to add</th><th>What it touches</th><th>Where to start</th></tr></thead>
+      <tbody>
+        <tr><td>A theme</td><td>One Swift file in <code>lazynotch/lazynotch/Extensions/Themes/</code>, plus registry and string entries.</td><td>Start with <code>scripts/new-theme.sh</code> and follow <a href="theme.html">Build a theme</a>.</td></tr>
+        <tr><td>An extension</td><td>A folder in <code>lazynotch/lazynotch/Extensions/</code> and a few registrations in <code>Extensions/Host/</code>.</td><td>Open an issue first. Then start with <code>scripts/new-extension.sh</code> and follow <a href="extension.html">Build an extension</a>.</td></tr>
+        <tr><td>A connection from your own tool</td><td>Nothing in the app. Your own script, MCP client or local server.</td><td>Use signals or the Agent tools MCP server (<a href="../extensions/agent-tools.html">Agent tools</a>), or watch URLs in <a href="../extensions/local-services.html">Local services</a>.</td></tr>
+        <tr><td>A fix, translation or docs page</td><td>The relevant app source, <code>lazynotch/lazynotch/Localizable.xcstrings</code> or files under <code>site/docs/</code>.</td><td>Make the change on a branch from <code>planner</code>, test it and open a pull request.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="setup">Get it running</h2>
+    <p>You need macOS 15 or later, Xcode and git. Fork the repository on GitHub and clone your fork with git. A ZIP download does not build because the build script reads the commit count from git.</p>
+    <div class="code-label">Terminal</div>
+<pre tabindex="0"><code>git clone https://github.com/&lt;your-username&gt;/lazynotch.git
+cd lazynotch
+scripts/build-local.sh</code></pre>
+    <p>Pass <code>--install</code> to replace <code>/Applications/lazyNotch.app</code> and launch it. See <a href="index.html#build-test">Build, test and capture</a> for signing notes, Xcode test commands and Debug capture flags.</p>
+
+    <h2 id="theme-in-steps">Your first theme, step by step</h2>
+    <p>This path takes a new dark theme named Ember from scaffolding to a pull request. Every step is detailed in <a href="theme.html">Build a theme</a>.</p>
+    <ol class="steps">
+      <li><strong>Scaffold the pack.</strong> Run <code>scripts/new-theme.sh ember "Ember" dark</code> (use <code>--dry-run</code> first to preview). The script creates <code>lazynotch/lazynotch/Extensions/Themes/ThemePack+Ember.swift</code>, adds <code>.ember,</code> to <code>ThemePack.allPacks</code> in <code>Theme/ThemePacks.swift</code> and adds a <code>ThemeExtension</code> entry to <code>ThemeExtension.all</code> in <code>Extensions/Host/ThemeExtension.swift</code>. See <a href="theme.html#scaffold">Scaffold the pack</a>.</li>
+      <li><strong>Fill in the pack.</strong> Replace the placeholder palette hexes and comment in <code>ThemePack+Ember.swift</code>, then set typography, avatar, corners, motion, glow and any optional backdrop, creature or framing. Keep the alive colour at least 25 degrees clear of amber, provider tones and fault, keep text inks at 4.5:1 on ground and well, and keep <code>slateDeep</code> and <code>bandSlateDeep</code> at 3:1 on ground and black. If you add a custom creature, set <code>avatar: .dot</code>. See <a href="theme.html#fields">Fill in the pack</a> and <a href="theme.html#contrast">Contrast rules</a>.</li>
+      <li class="optional"><span class="tag">Optional</span> <strong>Pair a light and dark twin.</strong> Scaffold the second half, set <code>twinId</code> on each pack, set <code>colorScheme: .light</code> on the light pack and merge both pack ids into one <code>ThemeExtension</code> entry. See <a href="theme.html#twins">Twins</a>.</li>
+      <li><strong>Add strings, fonts and pack lists.</strong> Add <code>momentsLabel</code> (plus <code>accentLabel</code> if new, and the creature label if you enabled one) to <code>lazynotch/lazynotch/Localizable.xcstrings</code> in <code>ja</code>, <code>ko</code>, <code>vi</code>, <code>zh-Hans</code> and <code>zh-Hant</code>. Drop any custom <code>.ttf</code> font and its licence file into <code>Resources/Fonts/</code>. Update <code>DESIGN.md</code>, <code>PRODUCT.md</code> and <code>README.md</code> with the new pack. See <a href="theme.html#strings-fonts">Strings and fonts</a>.</li>
+      <li><strong>Run tests and render previews.</strong> Run <code>CI=1 scripts/test.sh all</code>, then run <code>scripts/theme-previews.sh</code> twice and compare the outputs so you catch any frame that reads the clock while paused. Optionally capture stills from a Debug build with <code>scripts/shots.sh --only ember</code>. See <a href="theme.html#tests">Tests</a> and <a href="theme.html#stills">Capture stills</a>.</li>
+      <li><strong>Open the pull request.</strong> Commit on a branch from <code>planner</code> and open a pull request targeting <code>planner</code>.</li>
+    </ol>
+
+    <h2 id="rules">Rules every change follows</h2>
+    <ul>
+      <li><strong>Off costs nothing.</strong> An extension that is switched off builds nothing, holds no memory and runs no timers, watchers, hotkeys or scanners. Build singletons lazily and stop work in <code>deactivate</code> without creating anything. See <a href="index.html#off-costs-nothing">The &ldquo;off costs nothing&rdquo; rule</a>.</li>
+      <li><strong>Core never names an extension type.</strong> Code outside an extension folder and <code>Extensions/Host/</code> cannot name top-level types inside that extension beyond the existing entries in <code>lazynotch/Tests/ExtensionBoundaryAllowlist.txt</code>. Route new wiring through <code>Extensions/Host/</code>. See <a href="index.html#boundary">The boundary test and the allowlist</a>.</li>
+      <li><strong>Strings in five languages.</strong> User-visible strings go into <code>lazynotch/lazynotch/Localizable.xcstrings</code> in Japanese (<code>ja</code>), Korean (<code>ko</code>), Vietnamese (<code>vi</code>), Simplified Chinese (<code>zh-Hans</code>) and Traditional Chinese (<code>zh-Hant</code>), which <code>LocalizationCoverageTests</code> checks. If you cannot translate all five languages, say what you could not translate in the pull request; it is not a reason to hold back. See <a href="index.html#localization">Localization</a>.</li>
+      <li><strong>Tests never write real preferences.</strong> Never write <code>UserDefaults.standard</code> in a test. Use a private suite per test and pass it in. See <a href="index.html#defaults">Tests never write real preferences</a>.</li>
+      <li><strong>Network features stay off by default.</strong> Anything new that sends data over the network starts off and is listed on <a href="../privacy.html">What lazyNotch reads and sends</a> and on the <strong>What lazyNotch touches</strong> screen.</li>
+      <li><strong>Screenshots use sample data.</strong> Capture screenshots in Debug capture mode (<code>NOTCHDECK_CAPTURE=1</code> or <code>scripts/shots.sh</code>) so only sample data appears, and state that the data is sample data in captions.</li>
+      <li><strong>Amber and the agents&rsquo; own colours are reserved.</strong> Amber means an agent needs you, and each provider keeps its own hue. Do not use amber or provider colours for theme alive colours, signals or unrelated UI.</li>
+    </ul>
+
+    <h2 id="pull-request">Send the pull request</h2>
+    <p>Small fixes, docs changes, translations and themes go straight to a pull request. An extension or larger change starts with an issue at <a href="https://github.com/harshaanNihal/lazynotch/issues/new/choose">GitHub Issues</a> so you can agree on scope first.</p>
+    <p>Branch from <code>planner</code> and target <code>planner</code> when you open your pull request. Before you push, run the full test suite in CI mode:</p>
+    <div class="code-label">Terminal</div>
+<pre tabindex="0"><code>CI=1 scripts/test.sh all</code></pre>
+    <p>GitHub runs <code>scripts/test.sh all</code> on pull requests to <code>planner</code> (changes limited to <code>docs/</code>, <code>site/</code> or Markdown files skip the Xcode workflow; for site changes, check links and anchors with <code>scripts/check-site.py</code>). A maintainer reviews and merges your pull request. New extensions and themes ship in the next version switched off until the user switches them on in <strong>Settings &rsaquo; Extensions</strong>.</p>
+
+    <h2 id="why-compiled">Why there is no plugin folder</h2>
+    <p>Extensions and themes are compiled into lazyNotch rather than loaded from a folder at runtime. Swift and SwiftUI have no stable plugin ABI for views across builds, and loading third-party libraries into a notarized macOS app would weaken hardened-runtime protection around Keychain logins and agent hooks. See <a href="index.html#where-they-live">Where extensions and themes live</a> for the full reasoning and when that choice will be revisited.</p>
+
+    <h2 id="help">Questions and security</h2>
+    <ul>
+      <li><strong>Questions, bugs and ideas:</strong> Open an issue at <a href="https://github.com/harshaanNihal/lazynotch/issues/new/choose">GitHub Issues</a>.</li>
+      <li><strong>Security problems:</strong> Report security issues privately only, through <a href="https://github.com/harshaanNihal/lazynotch/security/advisories/new">GitHub Security Advisories</a>.</li>
+      <li><strong>Code of conduct:</strong> Read the <a href="https://github.com/harshaanNihal/lazynotch/blob/planner/CODE_OF_CONDUCT.md">Code of Conduct</a>.</li>
+      <li><strong>Full contributor rules:</strong> Read <a href="https://github.com/harshaanNihal/lazynotch/blob/planner/CONTRIBUTING.md">CONTRIBUTING.md</a> for code style, hook safety and GPL-3.0-only licensing terms.</li>
+    </ul>
 
     <nav class="pager" aria-label="Previous and next page"><a href="../develop/theme.html" rel="prev"><span>Previous</span>Build a theme</a></nav>
   </div>
