@@ -35,6 +35,22 @@ final class SetupStateTests: XCTestCase {
         XCTAssertFalse(SetupState.shouldInstallHooksAtLaunch(in: defaults))
     }
 
+    func testCleanInstallLeavesCodexLiveQuotaOff() {
+        // The order at launch: first-run detection writes keys, then the defaults decide whether this was an upgrade.
+        SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
+        AppSettings.registerDefaults(in: defaults, domainName: suiteName)
+
+        XCTAssertFalse(AppSettings.isCodexUsageEnabled(in: defaults, domainName: suiteName))
+    }
+
+    func testUpgradeKeepsCodexLiveQuotaOn() {
+        defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
+        SetupState.configureInitialState(in: defaults, bundleIdentifier: suiteName)
+        AppSettings.registerDefaults(in: defaults, domainName: suiteName)
+
+        XCTAssertTrue(AppSettings.isCodexUsageEnabled(in: defaults, domainName: suiteName))
+    }
+
     func testExistingInstallMarksSetupCompleted() {
         defaults.set(true, forKey: AppSettings.showSpriteWhenIdleKey)
 

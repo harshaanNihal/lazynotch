@@ -313,6 +313,11 @@ struct AppSettings {
         set { UserDefaults.standard.set(newValue, forKey: usePillOnNotchlessScreensKey) }
     }
 
+    /// Off also means gh is never asked, not only that the badge is hidden.
+    nonisolated static func showsGitBranchAndPullRequest(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: showGitBranchAndPullRequestKey) as? Bool ?? true
+    }
+
     static func showMenuBarItem(in defaults: UserDefaults) -> Bool {
         defaults.bool(forKey: showMenuBarItemKey)
     }

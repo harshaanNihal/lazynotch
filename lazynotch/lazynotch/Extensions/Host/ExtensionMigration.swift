@@ -9,6 +9,8 @@ enum ExtensionMigration {
     static func markNewInstall(in defaults: UserDefaults) {
         for id in ExtensionID.allCases { defaults.set(false, forKey: id.key) }
         for ext in ThemeExtension.all { defaults.set(false, forKey: ext.key) }
+        // Written here because the keys above would make `registerDefaults` take a new install for an upgrade.
+        defaults.set(false, forKey: AppSettings.isCodexUsageEnabledKey)
         defaults.set(true, forKey: markerKey)
     }
 
