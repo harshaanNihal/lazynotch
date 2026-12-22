@@ -72,6 +72,7 @@
       <nav aria-label="On this page">
         <ul>
         <li><a href="#layout">Repository layout</a></li>
+        <li><a href="#event-path">How an event reaches the notch</a></li>
         <li><a href="#core-vs-extensions">Core and extensions</a></li>
         <li><a href="#host">The extension host</a></li>
         <li><a href="#off-costs-nothing">The "off costs nothing" rule</a></li>
@@ -100,6 +101,20 @@
         <tr><td><code>DESIGN.md</code>, <code>PRODUCT.md</code>, <code>README.md</code>, <code>CONTRIBUTING.md</code></td><td>Design rules, product notes and contributor entry points.</td></tr>
       </tbody>
     </table></div>
+
+    <p>The app had other names during development, so older ones remain in a few places: the MCP server is named <code>notchdeck</code>, the cost ledgers sit in a <code>NotchDeck</code> folder, and the signing certificate says Notchfly.</p>
+
+    <h2 id="event-path">How an event reaches the notch</h2>
+    <p>Claude Code, Codex and Devin run a hook on each event. The event then travels this way.</p>
+    <ol>
+      <li>The hook script, which runs on <code>/usr/bin/python3</code>, passes the event to a Unix socket that the app owns, <code>~/Library/Application Support/lazyNotch/lazynotch.sock</code>. It exits without output when the socket is missing or not owned by you.</li>
+      <li><code>SocketServer</code> receives it.</li>
+      <li><code>ProviderIntegration.normalize</code>, implemented once for each provider, turns it into one common shape.</li>
+      <li><code>LazyNotchStateMachine</code> applies it.</li>
+      <li><code>SessionStore</code> holds the session.</li>
+      <li><code>AgentRoster</code> puts hooked sessions, Herdr panes (from <code>herdr agent list</code>) and the process scan into one roster. A session with hooks hides its own pane and process.</li>
+      <li>The creatures and the panel draw that roster.</li>
+    </ol>
 
     <h2 id="core-vs-extensions">Core and extensions</h2>
     <p>The core is Fleet (the agent list, the notch, approvals and hooks) plus the Night and Daylight themes. Everything else is an extension with one on or off switch, stored as a Bool in <code>UserDefaults</code>.</p>

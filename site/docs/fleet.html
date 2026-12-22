@@ -175,6 +175,7 @@
     <h3>When the card can no longer answer</h3>
     <p>The panel can answer a request for 285 seconds, just under five minutes. After that the card stays, so you can still read it, and says <strong>This can&rsquo;t be answered here anymore. Answer in the terminal.</strong> Choose <strong>Open terminal</strong>, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>.</p>
     <p>All the questions show at once, with their options to read but not to click. A permission request shows no <strong>Yes</strong> or <strong>No</strong>. The agent still counts as needing you. The card goes when the agent moves on, for example when you answer, decline or interrupt it in the terminal.</p>
+    <p>For a Claude Code permission request in an interactive session, the hook itself waits up to 290 seconds while you answer in the notch.</p>
 
     <h2 id="answering">How to answer</h2>
     <ul>
@@ -224,17 +225,37 @@
     <tr><td>Devin</td><td>States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>. No permission cards. Cloud polling talks to <code>api.devin.ai</code> and the key is kept in your Keychain.</td></tr>
     <tr><td>Hookless agents</td><td>Agents without hooks that lazyNotch finds running on this Mac: <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, <code>aider</code>, <code>cursor-agent</code>, <code>amp</code>, <code>goose</code> and <code>qwen</code>.</td></tr>
     <tr><td>Antigravity</td><td>No hooks. Its usage and quota arrive through a local statusline file.</td></tr>
+    <tr><td>Herdr panes</td><td>Any agent Herdr reports in a pane. lazyNotch runs <code>herdr agent list</code>, only when Herdr is installed, and shows the pane as working, needs you or idle.</td></tr>
   </tbody>
 </table></div>
-    <p>A hookless agent has no permission cards and cannot be answered from the notch. Click it to see its folder and mood. If <strong>Agent activity</strong> is on, you also see its last prompt and reply, read from its session files on this Mac. That setting is off by default. <strong>Show agents without hooks</strong> is on by default. A process that belongs to a hooked session is listed once, under the hooked session.</p>
+    <p>A hookless agent has no permission cards and cannot be answered from the notch. Click it to see its folder and mood. If <strong>Agent activity</strong> is on, you also see the last prompt and reply, for Claude only, read from its session files on this Mac. That setting is off by default. <strong>Show agents without hooks</strong> is on by default. A process or Herdr pane that belongs to a hooked session is listed once, under the hooked session.</p>
     <p>Jumping works with 22 terminal and editor apps, and reaches the exact pane in Herdr, tmux, WezTerm and Kitty. <strong>Terminal tabs</strong> (on by default) lets lazyNotch pick the exact iTerm2 or Terminal tab, and macOS asks for Automation permission once.</p>
     <details class="more">
       <summary>Details: how hookless agents are found</summary>
       <p>lazyNotch reads the process list every 10 seconds, slowing to every 30 while it finds nothing. A process using more than 2% CPU counts as working, otherwise idle.</p>
     </details>
 
+    <h3>Helpers</h3>
+    <p>A session&rsquo;s helpers (subagents) show as rows in that session&rsquo;s feed, not as sessions of their own. Claude Code reports them through its hooks. For Codex, lazyNotch follows each helper&rsquo;s own session file in the same <code>~/.codex/sessions</code> folder. For Devin, while a helper call is in flight, it reads Devin&rsquo;s local database <code>~/.local/share/devin/cli/sessions.db</code> about once a second. It also reads that database for Devin&rsquo;s usage and cost.</p>
+
+    <h3>T3 Code delegates</h3>
+    <p>In T3 Code, a chat&rsquo;s delegates run as Claude sessions of their own. lazyNotch shows each delegate as a row in the feed of the chat that started it. A delegate that needs you also gets its own creature. The chat&rsquo;s finish is announced only once it hands back its final result. If lazyNotch missed the start of a delegation, it looks the delegate up once in T3 Code&rsquo;s local database <code>~/.t3/userdata/statev2.sqlite</code>.</p>
+
+    <h3>Devin Cloud sessions</h3>
+    <p>Devin sessions that run on Devin&rsquo;s servers show once you paste a Devin API key under <strong>Settings &rsaquo; Providers &rsaquo; Devin Cloud</strong>. lazyNotch then asks Devin&rsquo;s API every 10 seconds while one works, every 30 while they only wait on you, and every minute otherwise.</p>
+    <ul>
+      <li>A cloud session&rsquo;s creature carries a <strong>cloud</strong> caption.</li>
+      <li>Its feed shows the last prompt and Devin&rsquo;s replies, and its child sessions show as helpers.</li>
+      <li>Clicking it opens the session in Devin&rsquo;s Mac app.</li>
+      <li>With <a href="extensions/spend.html">Spend</a>, what each cloud session spends beyond your plan, as Devin reports it, is added to the Devin cost history by day and agent mode.</li>
+      <li>Cloud sessions are not saved across relaunches. The next poll brings back the live ones.</li>
+    </ul>
+
+    <h3>Antigravity</h3>
+    <p>Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link, which <strong>Settings &rsaquo; Providers</strong> shows when the folder <code>~/.gemini/antigravity-cli</code> exists. Turning the link on copies <code>settings.json</code> to a backup, changes the <code>statusLine</code> command in <code>~/.gemini/antigravity-cli/settings.json</code>, and writes a relay script to <code>~/.notchdeck/</code>. Turning it off restores the old value.</p>
+
     <h2 id="hooks">Connecting hooks</h2>
-    <p>lazyNotch sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. Setup adds the hooks on first run: choose agents and click <strong>Connect selected agents</strong>. To add or remove them later, use <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>.</p>
+    <p>lazyNotch sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. It exits without output when the socket is missing or not owned by you, so an agent never waits on lazyNotch while the app is closed. Setup adds the hooks on first run: choose agents and click <strong>Connect selected agents</strong>. To add or remove them later, use <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>.</p>
     <p>Each provider row shows a state: <strong>Installed</strong>, <strong>Install</strong>, <strong>Not found</strong>, <strong>Error</strong>, <strong>Off</strong>, <strong>Needs approval</strong> and so on, with a health line (<strong>Last event</strong> and a time, or <strong>No events yet</strong>) and <strong>Reconnect</strong> and <strong>Copy diagnostics</strong> actions. Codex needs a second approval inside Codex. lazyNotch turns on the <code>hooks</code> feature in the Codex config and will not write to a <code>hooks.json</code> it cannot parse. A Claude account marked <strong>Never touch</strong> is skipped.</p>
     <p>Hooks need the Command Line Tools for their Python. See <a href="install.html">Install and first run</a> for Setup and <a href="privacy.html">What lazyNotch reads and sends</a> for exactly which files are edited. <a href="troubleshooting.html">Troubleshooting</a> covers agents that do not show up.</p>
 

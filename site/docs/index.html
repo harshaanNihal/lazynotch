@@ -65,7 +65,7 @@
       <div><dt>What you get</dt><dd>Fleet, plus the Night and Daylight themes.</dd></div>
       <div><dt>Add more</dt><dd>Settings &rsaquo; Extensions, or the Minimal and Everything presets in Setup.</dd></div>
       <div><dt>Off costs nothing</dt><dd>An extension that is off uses no CPU and no memory: it starts nothing and makes no requests.</dd></div>
-      <div><dt>Needs</dt><dd>macOS 15 or later, built from source.</dd></div>
+      <div><dt>Needs</dt><dd>Building needs macOS 26.6 or later and Xcode 27.3 or later. The built app runs on macOS 15 or later.</dd></div>
     </dl>
     <details class="toc">
       <summary>On this page</summary>
@@ -75,6 +75,7 @@
         <li><a href="#who-its-for">Who it is for</a></li>
         <li><a href="#start-here">Start here</a></li>
         <li><a href="#core-and-extensions">Core and extensions</a></li>
+        <li><a href="#credits">Credits and licence</a></li>
         </ul>
       </nav>
     </details>
@@ -90,6 +91,18 @@
     <h2 id="who-its-for">Who it is for</h2>
     <p>lazyNotch is for developers who run several agent sessions on a Mac with a notch and want to see which one is waiting without opening its terminal.</p>
     <p>There is no signed download and no self-update, so you build it from source. <a href="install.html">Install and first run</a> has the steps.</p>
+    <p>Use it when:</p>
+    <ul>
+      <li>You run several agent sessions and want to see which one is waiting for you without opening its terminal.</li>
+      <li>You want to answer a Claude Code permission request from the notch.</li>
+      <li>You keep your day in Calendar and Reminders and want it next to your agents, with the <a href="extensions/day.html">Day</a> extension.</li>
+    </ul>
+    <p>Do not use it when:</p>
+    <ul>
+      <li>You want a signed download or automatic updates.</li>
+      <li>Your Mac runs a macOS older than 15.</li>
+      <li>You need live activity from an agent other than Claude Code, Codex or Devin. Other agents show as present, or by pane state through Herdr.</li>
+    </ul>
 
     <h2 id="start-here">Start here</h2>
     <ul class="links">
@@ -103,6 +116,20 @@
     <h2 id="core-and-extensions">Core and extensions</h2>
     <p>The core is Fleet, which shows each session&rsquo;s activity and takes your answers to permission requests, plus the Night and Daylight themes. Everything else is an extension. An extension that is off holds no data in memory and makes no requests.</p>
     <p>A new install starts with the core only, and Setup offers the extensions that add a tab. Pages under Using lazyNotch describe the core, and each extension has its own page.</p>
+
+    <h2 id="credits">Credits and licence</h2>
+    <p>lazyNotch is under <a href="https://github.com/harshaanNihal/lazynotch/blob/planner/LICENSE">GPL-3.0-only</a>. It started as a fork of <a href="https://github.com/sk-ruban/notchi">Notchi</a> by sk-ruban (GPL-3.0).</p>
+    <ul>
+      <li><a href="https://github.com/farouqaldori/claude-island">Claude Island</a>: design inspiration for the app.</li>
+      <li><a href="https://www.aseprite.org/">Aseprite</a>: sprite design.</li>
+      <li>Go gopher designed by Renee French, CC BY 4.0. Pixel gophers by Egon Elbre, CC0.</li>
+      <li>Ferris the Rustacean by Karen Rustad T&ouml;lva, CC0.</li>
+      <li>Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0.</li>
+      <li>Neo Mirai theme inspired by the Impeccable Neo Mirai world.</li>
+      <li>Every mascot asset with its source and licence: <a href="https://github.com/harshaanNihal/lazynotch/blob/planner/lazynotch/lazynotch/Extensions/Mascots/CREDITS.md">mascot credits</a>.</li>
+      <li>Music uses the BSD 3-Clause mediaremote-adapter. See <a href="https://github.com/harshaanNihal/lazynotch/blob/planner/THIRD_PARTY.md">third-party code</a>.</li>
+      <li>Icon licences: <a href="https://github.com/harshaanNihal/lazynotch/blob/planner/docs/third-party-licenses.md">third-party licences</a>. The bundled Azeret Mono and Chakra Petch fonts are under the SIL Open Font License.</li>
+    </ul>
 
     <nav class="pager" aria-label="Previous and next page"><a class="next" href="install.html" rel="next"><span>Next</span>Install and first run</a></nav>
   </div>
