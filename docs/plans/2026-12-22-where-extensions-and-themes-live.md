@@ -17,7 +17,7 @@ Decision, 2026-12-22. It extends the 2026-12-21 extension system (0.26.0).
    - Users fine-tune afterwards in Settings › Extensions.
    - Presets switch extensions only. Opt-ins that send data, such as Show lyrics, live quota and Devin Cloud, keep
      their own switches.
-5. **Outside programs extend Notchfly over its local surfaces, not by loading code into the app.** These surfaces
+5. **Outside programs extend lazyNotch over its local surfaces, not by loading code into the app.** These surfaces
    are already documented:
    - signals from a script;
    - the Agent tools MCP server;
@@ -48,8 +48,8 @@ Decision, 2026-12-22. It extends the 2026-12-21 extension system (0.26.0).
 - **Third-party themes.** If someone wants to publish a theme without a pull request, add a data theme format.
   - The format is a JSON file covering palette, typography, corners, motion and glow.
   - Its effects may only be chosen from the built-in `moments`, `creature`, `backdrop` and `framing` values.
-  - The app reads these files from `~/Library/Application Support/Notchfly/Themes/`.
-  - A community `notchfly-themes` repo could then hold JSON files only, never code.
+  - The app reads these files from `~/Library/Application Support/lazyNotch/Themes/`.
+  - A community `lazynotch-themes` repo could then hold JSON files only, never code.
 - **Third-party code extensions.** If someone wants to ship a code extension, make each extension a local Swift
   package that is still compiled into the app. Ship a plugin loader only if Apple adds a sanctioned mechanism for
   one.
@@ -58,6 +58,6 @@ Decision, 2026-12-22. It extends the 2026-12-21 extension system (0.26.0).
 
 The user and developer docs are in `site/docs/`:
 
-- `develop/index.html` covers how Notchfly is put together;
+- `develop/index.html` covers how lazyNotch is put together;
 - `develop/extension.html` explains how to build an extension;
 - `develop/theme.html` explains how to build a theme.

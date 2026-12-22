@@ -53,6 +53,8 @@
         <li><a href="develop/index.html">How lazyNotch is put together</a></li>
         <li><a href="develop/extension.html">Build an extension</a></li>
         <li><a href="develop/theme.html">Build a theme</a></li>
+        <li><a href="develop/contribute.html">Contribute</a></li>
+        <li><a href="https://github.com/harshaanNihal/lazynotch">Source on GitHub</a></li>
       </ul>
   </nav>
   <main id="content">
@@ -176,7 +178,7 @@
     <h2 id="build">Build and install</h2>
     <h3>The build fails, or fails on the commit count</h3>
     <p><strong>Cause.</strong> The script reads the commit count from git, so a ZIP download does not build.</p>
-    <p><strong>Fix.</strong> Use <code>git clone &lt;repository-url&gt;</code>. On failure the script prints up to 20 <code>error:</code> lines and writes <code>build.log</code>.</p>
+    <p><strong>Fix.</strong> Use <code>git clone https://github.com/harshaanNihal/lazynotch.git</code>. On failure the script prints up to 20 <code>error:</code> lines and writes <code>build.log</code>.</p>
     <h3>lazyNotch can't find my Claude folder</h3>
     <p><strong>Cause.</strong> The app finds it itself unless you use a custom location.</p>
     <p><strong>Fix.</strong> Set <code>CLAUDE_CONFIG_DIR</code> in the shell that runs <code>scripts/build-local.sh --install</code>. The script passes it to the launched app.</p>

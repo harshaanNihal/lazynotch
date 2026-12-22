@@ -53,6 +53,8 @@
         <li><a href="../develop/index.html" aria-current="page">How lazyNotch is put together</a></li>
         <li><a href="../develop/extension.html">Build an extension</a></li>
         <li><a href="../develop/theme.html">Build a theme</a></li>
+        <li><a href="../develop/contribute.html">Contribute</a></li>
+        <li><a href="https://github.com/harshaanNihal/lazynotch">Source on GitHub</a></li>
       </ul>
   </nav>
   <main id="content">
@@ -92,7 +94,7 @@
         <tr><td><code>lazynotch/lazynotch/</code></td><td>The app source. Folders: <code>Core/</code>, <code>Models/</code>, <code>Services/</code>, <code>Views/</code>, <code>UI/</code>, <code>Theme/</code>, <code>Extensions/</code>, <code>Intents/</code>, <code>Resources/</code> and the string catalog <code>Localizable.xcstrings</code>.</td></tr>
         <tr><td><code>lazynotch/Tests/</code></td><td>The XCTest suites, plus <code>ExtensionBoundaryAllowlist.txt</code>.</td></tr>
         <tr><td><code>lazynotch/lazynotch.xcodeproj</code></td><td>The Xcode project. App folders are synchronised groups, so a new Swift file there needs no project edit.</td></tr>
-        <tr><td><code>scripts/</code></td><td><code>build-local.sh</code>, <code>test.sh</code>, <code>new-theme.sh</code>, <code>shots.sh</code>, <code>theme-previews.sh</code>, <code>fire_state.sh</code> and release helpers.</td></tr>
+        <tr><td><code>scripts/</code></td><td><code>build-local.sh</code>, <code>test.sh</code>, <code>new-theme.sh</code>, <code>new-extension.sh</code>, <code>check-site.py</code>, <code>shots.sh</code>, <code>theme-previews.sh</code>, <code>fire_state.sh</code>.</td></tr>
         <tr><td><code>site/</code></td><td>The website and these docs.</td></tr>
         <tr><td><code>docs/</code>, <code>design/</code></td><td>Plans and research, and captured screenshots.</td></tr>
         <tr><td><code>DESIGN.md</code>, <code>PRODUCT.md</code>, <code>README.md</code>, <code>CONTRIBUTING.md</code></td><td>Design rules, product notes and contributor entry points.</td></tr>
@@ -172,14 +174,14 @@
     </ul>
     <h3>When to revisit</h3>
     <ul>
-      <li><strong>Third-party themes.</strong> If someone wants to publish a theme without a pull request, add a data theme format: a JSON file covering palette, typography, corners, motion and glow, whose effects may only be chosen from the built-in <code>moments</code>, <code>creature</code>, <code>backdrop</code> and <code>framing</code> values. The app would read these files from <code>~/Library/Application Support/lazyNotch/Themes/</code>, and a community <code>notchfly-themes</code> repository could hold JSON only, never code.</li>
+      <li><strong>Third-party themes.</strong> If someone wants to publish a theme without a pull request, add a data theme format: a JSON file covering palette, typography, corners, motion and glow, whose effects may only be chosen from the built-in <code>moments</code>, <code>creature</code>, <code>backdrop</code> and <code>framing</code> values. The app would read these files from <code>~/Library/Application Support/lazyNotch/Themes/</code>, and a community <code>lazynotch-themes</code> repository could hold JSON only, never code.</li>
       <li><strong>Third-party code extensions.</strong> Make each extension a local Swift package that is still compiled into the app. Ship a plugin loader only if Apple adds a sanctioned mechanism for one.</li>
     </ul>
 
     <h2 id="build-test">Build, test and capture</h2>
     <p>You need macOS 15 or later, Xcode and git. Clone the repository, because the build number is the git commit count and a ZIP cannot supply it.</p>
 <div class="code-label">Terminal</div>
-<pre tabindex="0"><code>git clone &lt;repository-url&gt;
+<pre tabindex="0"><code>git clone https://github.com/harshaanNihal/lazynotch.git
 cd lazynotch
 scripts/build-local.sh            # Release build into build/, log in build.log
 scripts/build-local.sh --install  # also replaces /Applications/lazyNotch.app and relaunches</code></pre>

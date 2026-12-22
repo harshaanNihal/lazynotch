@@ -2,9 +2,9 @@
 
 <p align="center">lazyNotch sits in your MacBook notch, shows what your coding agents are doing, and tells you when one needs you.</p>
 
-<p align="center"><a href="#install">Install</a> • <a href="#what-is-in-the-panel">Panel</a> • <a href="#which-agents-it-sees">Agents</a> • <a href="#how-it-works">How it works</a> • <a href="#what-notchfly-reads-and-sends">Privacy</a> • <a href="#development">Development</a> • <a href="site/docs/index.html">Full docs</a></p>
+<p align="center"><a href="#install">Install</a> • <a href="#what-is-in-the-panel">Panel</a> • <a href="#which-agents-it-sees">Agents</a> • <a href="#how-it-works">How it works</a> • <a href="#what-lazynotch-reads-and-sends">Privacy</a> • <a href="#development">Development</a> • <a href="https://harshaannihal.github.io/lazynotch/docs/index.html">Full docs</a></p>
 
-lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent's creature, and the panel shows one for each session. A creature turns amber when its agent needs you. Click the notch to open the panel. A new install starts with **Fleet** and the Night and Daylight themes; Setup offers **Minimal** or **Everything**, and you switch single extensions such as **Day**, **Music**, **Screens**, **Rewrite** and **Dispatch** on or off in Settings, then **Extensions**. Most of what lazyNotch shows is read on this Mac, and the exceptions are listed in [What lazyNotch reads and sends](#what-notchfly-reads-and-sends). There is no download and no self-update, so you build it from source.
+lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent's creature, and the panel shows one for each session. A creature turns amber when its agent needs you. Click the notch to open the panel. A new install starts with **Fleet** and the Night and Daylight themes; Setup offers **Minimal** or **Everything**, and you switch single extensions such as **Day**, **Music**, **Screens**, **Rewrite** and **Dispatch** on or off in Settings, then **Extensions**. Most of what lazyNotch shows is read on this Mac, and the exceptions are listed in [What lazyNotch reads and sends](#what-lazynotch-reads-and-sends). There is no download and no self-update, so you build it from source.
 
 <p align="center">
   <img src="assets/theme-gallery.png" width="560" alt="Theme gallery cards for Night, Daylight, Minimal Mono, Neo Mirai, Lab, Fern, Velvet, Linen, Phosphor, Constellation, Sticker, Volt Brutal, Volt Paper, Swiss Signal, Swiss Carbon, Prism and Quartz. Each card shows a black notch strip with three creatures, working, needs you with an alert mark, and resting, above a sample session named Refactor auth flow and the pack's backdrop.">
@@ -84,7 +84,7 @@ The interface follows your system language, and it ships in English, Japanese, K
 
 ## Extensions and themes
 
-Extensions and extra themes are add-ons that ship inside the app ([Extensions overview](site/docs/extensions/index.html)). There is nothing to download: you add one by switching it on, and you remove it by switching it off. An extension that is off starts nothing, holds no data in memory and makes no requests.
+Extensions and extra themes are add-ons that ship inside the app ([Extensions overview](https://harshaannihal.github.io/lazynotch/docs/extensions/index.html)). There is nothing to download: you add one by switching it on, and you remove it by switching it off. An extension that is off starts nothing, holds no data in memory and makes no requests.
 
 **Add one to your lazyNotch.** Open Settings, then **Extensions**. Under **Features** and **Themes**, switch on what you want. An extension with its own settings shows a link such as **Day settings ›** while it is on. Setup on a new install offers the ones that add a tab: Day, Music, Screens, Rewrite and Dispatch (Dispatch only when Herdr or tmux is installed).
 
@@ -195,7 +195,7 @@ scripts/test.sh          # run the focused suites, the default preset
 scripts/test.sh all      # run every suite
 ```
 
-The full guide is in [site/docs](site/docs/index.html): how lazyNotch is put together, [build an extension](site/docs/develop/extension.html) and [build a theme](site/docs/develop/theme.html). [CONTRIBUTING.md](CONTRIBUTING.md) covers code style and pull requests. Report bugs and ideas in [the issue tracker](https://github.com/harshaanNihal/lazynotch/issues).
+The full guide is in [the docs](https://harshaannihal.github.io/lazynotch/docs/index.html): how lazyNotch is put together, [build an extension](https://harshaannihal.github.io/lazynotch/docs/develop/extension.html) and [build a theme](https://harshaannihal.github.io/lazynotch/docs/develop/theme.html). [CONTRIBUTING.md](CONTRIBUTING.md) covers code style and pull requests. Report bugs and ideas in [the issue tracker](https://github.com/harshaanNihal/lazynotch/issues).
 
 The app had other names during development, so older ones remain in a few places: the MCP server is named `notchdeck`, the cost ledgers sit in a `NotchDeck` folder, and the signing certificate says Notchfly.
 
