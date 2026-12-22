@@ -82,7 +82,7 @@
     </details>
 
     <h2 id="summary">The short version</h2>
-    <p>Most of what lazyNotch shows is read on this Mac and stays here. Agent hook events go to a local socket only. A new install, with no setting changed, only asks your <code>gh</code> CLI about the branch of any session in a Git repository. Everything else on the network is opt-in or comes from an extension you switch on.</p>
+    <p>Most of what lazyNotch shows is read on this Mac and stays here. Agent hook events go to a local socket only. A new install, with no setting changed, only asks your <code>gh</code> CLI about the branch of any session in a Git repository. Everything else on the network is opt-in or comes from an extension you switch on: turning on <strong>Spend</strong> adds <code>models.dev</code>, and turning on <strong>Music</strong> can download Spotify artwork while Spotify plays.</p>
     <div class="callout privacy"><span class="callout-title">Privacy</span><p>lazyNotch has no update check. Every host it can contact is listed on this page and on the <strong>What lazyNotch touches</strong> screen.</p></div>
 
     <h2 id="reads">What lazyNotch reads</h2>
@@ -91,7 +91,7 @@
   <tbody>
     <tr><td>Agent hook events</td><td>After you click <strong>Connect</strong> in Setup, or switch a provider on</td><td>The local socket only.</td></tr>
     <tr><td>Running agent processes, names and folders</td><td><strong>Show agents without hooks</strong> is on (default)</td><td>Stays on this Mac. It runs <code>ps</code> inside hooks to find the terminal.</td></tr>
-    <tr><td>Transcripts and local databases of connected agents</td><td>A connected agent has a session</td><td>Stays on this Mac. This is how the panel shows prompts, replies, helpers and context size: Claude Code transcripts, and the local databases of Codex, Devin and T3 Code.</td></tr>
+    <tr><td>Transcripts and local databases of connected agents</td><td>A connected agent has a session</td><td>Stays on this Mac. This is how the panel shows prompts, replies, helpers and context size: Claude Code transcripts, and the local databases of Codex, Devin and T3 Code. Devin&rsquo;s, <code>~/.local/share/devin/cli/sessions.db</code>, is read about once a second while a helper call is in flight. T3 Code&rsquo;s, <code>~/.t3/userdata/statev2.sqlite</code>, is looked up once if lazyNotch missed the start of a delegation.</td></tr>
     <tr><td>Session logs of Claude Code, Codex and Devin</td><td><a href="extensions/spend.html">Spend</a> is on (default off)</td><td>Stays on this Mac. Read to add up tokens and cost.</td></tr>
     <tr><td>Session files of agents without hooks</td><td><strong>Agent activity</strong> is on (default off)</td><td>Stays on this Mac. Read for their last prompt and reply.</td></tr>
     <tr><td>Calendar and Reminders</td><td><a href="extensions/day.html">Day</a> is on (default off)</td><td>Stays on this Mac. macOS asks for access from the buttons on the Day page.</td></tr>
@@ -117,7 +117,7 @@
     <tr><td><code>api.anthropic.com</code>, usage and Messages</td><td><strong>Claude live quota</strong> is on (default off)</td><td>Your Claude Code login asks the usage endpoint. A fallback sends a one-token request to the Messages API.</td></tr>
     <tr><td><code>api.anthropic.com</code>, profile</td><td><strong>Show Claude account</strong> is on (default off)</td><td>Once per login, to show who is signed in.</td></tr>
     <tr><td><code>chatgpt.com</code></td><td><strong>Codex live quota</strong> is on (default off on a new install, on after an upgrade that already had preferences)</td><td>Your Codex login asks the ChatGPT usage endpoint.</td></tr>
-    <tr><td><code>api.devin.ai</code></td><td>You connect <strong>Devin Cloud</strong> with an API key (default off)</td><td>The key, and your Devin Cloud sessions' titles, pull requests, messages and spend.</td></tr>
+    <tr><td><code>api.devin.ai</code></td><td>You connect <strong>Devin Cloud</strong> with an API key (default off)</td><td>The key, which lazyNotch keeps in your Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend.</td></tr>
     <tr><td>Anthropic, through your <code>claude</code> CLI</td><td>You run a rewrite</td><td>The text you rewrite.</td></tr>
     <tr><td>The URLs you add</td><td>You add them under Local services</td><td>Each URL is checked. Only http and https URLs are kept.</td></tr>
   </tbody>

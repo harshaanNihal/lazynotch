@@ -62,7 +62,7 @@
     <h1>Install and first run</h1>
     <p class="lede">Build lazyNotch from source, connect your agents, and choose which extensions to switch on.</p>
     <dl class="glance">
-      <div><dt>What it is</dt><dd>A source build. There is no signed release and no auto-update.</dd></div>
+      <div><dt>What it is</dt><dd>A source build. There is no signed or notarized release and no auto-update.</dd></div>
       <div><dt>Needs</dt><dd>macOS 26.6 or later, Xcode 27.3 or later, git, and one of Claude Code, Codex or Devin</dd></div>
       <div><dt>Defaults</dt><dd>No hooks installed and every extension off until you finish Setup</dd></div>
       <div><dt>Settings</dt><dd>Settings &rsaquo; Providers to reconnect, Settings &rsaquo; Extensions to add features</dd></div>
@@ -129,8 +129,8 @@ scripts/build-local.sh --install</code></pre>
       <li>Choose the agents to watch with each row's switch. On a first run the default Claude account, Codex and Devin start on. Click <strong>Show changes</strong> to preview the files and the JSON that lazyNotch will write. A Claude profile marked <strong>Never touch</strong> shows only its title and path and cannot be selected.</li>
       <li>Under <strong>Extensions</strong>, switch on what you want in the panel: <strong>Day</strong>, <strong>Music</strong>, <strong>Screens</strong>, <strong>Rewrite</strong>, and <strong>Dispatch</strong> (shown only when Herdr or tmux is installed). All start off. Or use a <a href="#presets">preset</a>.</li>
       <li>Click <strong>Connect</strong>. lazyNotch adds its hooks for the agents you chose, and only then. If Setup finds no supported agent, the button reads <strong>Continue</strong>, and you connect later in <strong>Settings &rsaquo; Providers</strong>. After Connect, a dim line reads &ldquo;No keyboard shortcut is set. You can set one in Settings &rsaquo; General.&rdquo; while no shortcut is set.</li>
-      <li class="optional"><span class="tag">Codex only</span> Step <strong>Approve Codex hooks</strong> appears. In Codex run <code>/hooks</code> and approve the lazyNotch hook under <strong>SessionStart</strong>, <strong>UserPromptSubmit</strong> and <strong>Stop</strong>, then send a message in a new Codex chat. Codex ignores the hooks until you do. The buttons <strong>Open in Terminal</strong>, <strong>Copy command</strong> and <strong>Check again</strong> help.</li>
-      <li>Under <strong>Check the connection</strong>, click <strong>Send a test</strong>. The button reads <strong>Testing&hellip;</strong> while it waits for up to five seconds. A pass shows that the provider's hook reached lazyNotch, and leaves no card in Fleet. The test runs one hook, the first connected one that is not Codex. Codex cannot be tested from here, and its creature wakes on its first real event.</li>
+      <li class="optional"><span class="tag">Codex only</span> Step <strong>Approve Codex hooks</strong> appears. In Codex run <code>/hooks</code> and approve <code>lazynotch-codex-hook.sh</code> under <strong>SessionStart</strong>, <strong>UserPromptSubmit</strong> and <strong>Stop</strong>, then send a message in a new Codex chat. Codex ignores the hooks until you do. The buttons <strong>Open in Terminal</strong>, <strong>Copy command</strong> and <strong>Check again</strong> help.</li>
+      <li>Under <strong>Check the connection</strong>, click <strong>Send a test</strong>. The button reads <strong>Testing&hellip;</strong> while it waits for up to five seconds. A pass shows a line that starts with <strong>Event received</strong>, which means the provider's hook reached lazyNotch, and leaves no card in Fleet. The test runs one hook, the first connected one that is not Codex. Codex cannot be tested from here, and its creature wakes on its first real event.</li>
       <li>Click <strong>Done</strong>. While the test has not passed, the button reads <strong>Skip test</strong>. Start an agent session and send a prompt. A creature for that session appears in the notch.</li>
     </ol>
     <p>The second button is <strong>Skip for now</strong> on a first run. It turns every hook off, marks Setup complete, and Setup does not return by itself. To run it again, open <strong>Settings &rsaquo; Providers</strong> and click <strong>Run setup again</strong>. On a re-run each agent starts from what is connected now, and the second button reads <strong>Close</strong>.</p>
@@ -148,6 +148,7 @@ scripts/build-local.sh --install</code></pre>
 
     <h2 id="update">Update</h2>
     <p>There is no update feed. Pull the repository, then run <code>scripts/build-local.sh --install</code> again. The Settings footer shows the installed version.</p>
+    <p>A new install starts with Fleet, Night and Daylight only. An install from before version 0.26 keeps every feature it had on and gets every theme switched on. A theme or extension added in a later version starts off, and you switch it on in <strong>Settings &rsaquo; Extensions</strong>.</p>
 
     <h2 id="uninstall">Uninstall</h2>
     <ol class="steps">
@@ -163,7 +164,6 @@ scripts/build-local.sh --install</code></pre>
       <ul>
         <li>The signing script also accepts the older certificate name <strong>NotchDeck Local Dev</strong>.</li>
         <li>Uninstall also removes <code>~/.lazynotch/</code> and <code>~/.notchdeck/</code> if present.</li>
-        <li>A feature that was on before version 0.26 stays on after an upgrade. A new install starts with everything off.</li>
       </ul>
     </details>
 
