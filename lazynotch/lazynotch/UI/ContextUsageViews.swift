@@ -34,6 +34,8 @@ struct ContextUsage: Equatable {
 /// Session-list form: a short bar and the token count.
 struct ContextUsageBar: View {
     let usage: ContextUsage
+    /// Hidden, the count keeps its width, so the bar stays put while a control sits in its place.
+    var showsCount = true
 
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -57,6 +59,7 @@ struct ContextUsageBar: View {
                 .foregroundColor(usage.tint)
                 .contentTransition(.numericText())
                 .animation(Motion.select(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion), value: usage.usedLabel)
+                .opacity(showsCount ? 1 : 0)
         }
         .help(usage.usedOfWindowLabel)
         .accessibilityElement(children: .ignore)

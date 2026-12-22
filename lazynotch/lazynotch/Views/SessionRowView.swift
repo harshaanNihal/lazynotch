@@ -72,17 +72,24 @@ struct SessionRowView: View {
                     Spacer(minLength: 0)
 
                     if let contextTokens = session.contextTokens {
-                        ContextUsageBar(usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens))
+                        ContextUsageBar(
+                            usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens),
+                            showsCount: !showsDismiss
+                        )
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                // While the button shows, the last stretch dissolves beneath it rather than colliding with it.
+                // The button takes the token count's place. A row without a count dissolves its text before the button instead.
                 .mask(alignment: .trailing) {
+                    let yields = showsDismiss && session.contextTokens == nil
                     HStack(spacing: 0) {
                         Rectangle()
-                        LinearGradient(colors: [.black, showsDismiss ? .clear : .black], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: 24 * panelScale)
+                        LinearGradient(colors: [.black, yields ? .clear : .black], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 16 * panelScale)
+                        Rectangle()
+                            .fill(yields ? .clear : .black)
+                            .frame(width: Self.dismissSize * panelScale)
                     }
                 }
             }
@@ -96,7 +103,7 @@ struct SessionRowView: View {
                     .panelIcon(size: 11)
                     .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
                     .opacity(showsDismiss ? 1 : 0)
-                    .frame(width: 24 * panelScale, height: 24 * panelScale)
+                    .frame(width: Self.dismissSize * panelScale, height: Self.dismissSize * panelScale)
                     .contentShape(Rectangle())
             }
             .allowsHitTesting(showsDismiss)
@@ -176,7 +183,10 @@ struct SessionRowView: View {
         return (String(text[...slash]), String(file))
     }
 
-    private var showsDismiss: Bool { isHovered || isSelected || isTrashHovered }
+    private static let dismissSize: CGFloat = 24
+
+    /// Only under the pointer: the last opened session stays selected, and its row should keep its count.
+    private var showsDismiss: Bool { isHovered || isTrashHovered }
 
     private var leads: Bool { isLead && mood == .needsYou }
 
