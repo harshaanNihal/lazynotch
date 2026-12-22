@@ -151,7 +151,8 @@ struct SessionFeedView: View {
                                 // Scrolled down to a strip too thin to read, it goes entirely; the last whole line keeps it.
                                 .visualEffect { [panelScale] content, proxy in
                                     let shown = proxy.frame(in: .scrollView).maxY
-                                    return content.opacity(min(max((shown / panelScale - 32) / 8, 0), 1))
+                                    let visible: CGFloat = (shown / panelScale - 32) / 8
+                                    return content.opacity(Double(min(max(visible, 0), 1)))
                                 }
                                 .padding(.bottom, 8 * panelScale)
                             }
