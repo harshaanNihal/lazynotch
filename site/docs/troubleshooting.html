@@ -93,6 +93,9 @@
     <h3>Codex agents never show up</h3>
     <p><strong>Cause.</strong> Codex ignores lazyNotch's hooks until you approve them. Codex may also report them disabled, or only some of the three hooks may be installed.</p>
     <p><strong>Fix.</strong> In Codex run <code>/hooks</code> and approve the lazyNotch hook under <strong>SessionStart</strong>, <strong>UserPromptSubmit</strong> and <strong>Stop</strong>, using the helper in Providers (<strong>Open in Terminal</strong>, <strong>Copy command</strong>, <strong>Check again</strong>). Then send a message in a new Codex chat, since existing chats may need to be reopened. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.</p>
+    <h3>A card says it can&rsquo;t be answered here anymore</h3>
+    <p><strong>Cause.</strong> The request waited more than 285 seconds, so the panel can only show it.</p>
+    <p><strong>Fix.</strong> Choose <strong>Open terminal</strong> on the card, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, and answer there.</p>
     <h3>I can't answer a Codex or Devin request from the notch</h3>
     <p><strong>Cause.</strong> lazyNotch can approve and answer only for Claude Code. Codex shows activity and some waits, and Devin shows activity only.</p>
     <p><strong>Fix.</strong> Answer in Codex itself. Devin waits are not seen.</p>
@@ -113,6 +116,12 @@
     <h3>I can't find lazyNotch, there is no Dock icon</h3>
     <p><strong>Cause.</strong> lazyNotch runs without a Dock icon.</p>
     <p><strong>Fix.</strong> Click the notch, or open lazyNotch again from Spotlight. Turn on <strong>Show in the menu bar</strong> in <strong>Settings &rsaquo; General</strong> for a menu-bar item, or record a <strong>Toggle panel</strong> shortcut there.</p>
+    <h3>The usage ring is missing, or shows only one provider</h3>
+    <p><strong>Cause.</strong> <strong>Usage ring</strong> is set to one provider. If that provider is off, signed out or has no figure, the ring is hidden.</p>
+    <p><strong>Fix.</strong> Choose <strong>Automatic</strong>, or another provider, in <strong>Settings &rsaquo; Appearance &rsaquo; Usage ring</strong>. The line under the preview says why nothing shows.</p>
+    <h3>Float panel is partly hidden behind the camera</h3>
+    <p><strong>Cause.</strong> The button sits just left of the camera housing. At a display resolution scaled for more space, the housing can cover part of it.</p>
+    <p><strong>Fix.</strong> Click the part you can see, or use the default display resolution.</p>
     <h3>The notch disappears in a fullscreen app</h3>
     <p><strong>Cause.</strong> <strong>Hide in fullscreen apps</strong> is on. It hides the closed notch and hover while a fullscreen window is on the notch screen.</p>
     <p><strong>Fix.</strong> Turn it off in <strong>Settings &rsaquo; Appearance</strong> if you want the notch there. While it is on, the notch comes back by itself whenever an agent needs you.</p>

@@ -109,7 +109,7 @@
     <div class="table-wrap"><table>
   <thead><tr><th>What you see</th><th>What it means</th></tr></thead>
   <tbody>
-    <tr><td>A creature in the left ear and a usage ring in the right ear</td><td>The default resting state. The creature stands for your latest agent. The ring is your tightest usage limit.</td></tr>
+    <tr><td>A creature in the left ear and a usage ring in the right ear</td><td>The default resting state. The creature stands for your latest agent. By default the ring is your fullest usage limit.</td></tr>
     <tr><td>A smaller, tighter band with nothing in the ears</td><td>Compact idle. No agent is running and there is nothing for the ears to show, because <strong>Show ears when no agent is running</strong> is off or no usage figure exists. The band shrinks slightly.</td></tr>
     <tr><td>A creature that is alive and moving</td><td>That agent is working.</td></tr>
     <tr><td>A glowing amber creature, the project name in amber in the left ear and a count with the ring on the right</td><td>An agent needs you. Open the panel and answer. In the Night theme an amber glow also leaks along the notch edge.</td></tr>
@@ -143,7 +143,7 @@
   <thead><tr><th>Content</th><th>What it shows</th></tr></thead>
   <tbody>
     <tr><td>Latest agent</td><td>A creature for the agent that last did something. Its colour shows its mood.</td></tr>
-    <tr><td>Usage ring</td><td>A ring for your tightest usage limit. See <a href="#usage">Usage ring and line</a>.</td></tr>
+    <tr><td>Usage ring</td><td>A ring for your fullest usage limit, or for one provider&rsquo;s. See <a href="#usage">Usage ring and line</a>.</td></tr>
     <tr><td>Usage line</td><td>A thin coloured line along the notch edge in place of an icon.</td></tr>
     <tr><td>Focus &amp; next meeting</td><td>The Focus clock while a session runs, else a meeting that starts within 15 minutes, else a paused clock, else a <strong>Focus session complete</strong> tick for 60 seconds. It is listed only while the Day extension is on.</td></tr>
     <tr><td>Claude, Codex, Devin</td><td>That provider&rsquo;s creature, with the mood of its active session.</td></tr>
@@ -178,7 +178,8 @@
 
 
     <h2 id="usage">Usage ring and line</h2>
-    <p>The ring and line show while at least one provider has usage on: <strong>Claude live quota</strong> or <strong>Codex live quota</strong> in <strong>Settings &rsaquo; Connections</strong>, or Devin, which reads local data. The <strong>Usage ring</strong> shows the tightest limit across your enabled Claude accounts, Codex, Devin and Antigravity. It turns red at 90% or more. At that point the ring grows and shows the percentage inside it. Beside the ring it can also show a percentage, or a time-to-exhaustion such as <strong>25m</strong> or <strong>1h</strong> when you are on pace to run out before the limit resets.</p>
+    <p>The ring and line show while at least one provider has usage on: <strong>Claude live quota</strong> or <strong>Codex live quota</strong> in <strong>Settings &rsaquo; Connections</strong>, or Devin, which reads local data. By default, the <strong>Usage ring</strong> shows the fullest limit across your enabled Claude accounts, Codex, Devin and Antigravity. It turns red at 90% or more. At that point the ring grows and shows the percentage inside it. Beside the ring it can also show a percentage, or a time-to-exhaustion such as <strong>25m</strong> or <strong>1h</strong> when you are on pace to run out before the limit resets.</p>
+    <p>To follow one provider only, open <strong>Settings &rsaquo; Appearance &rsaquo; Usage ring</strong> and choose it under <strong>Show</strong>. <strong>Automatic</strong> is the default. With a provider chosen, the ring, its tooltip and the usage view it opens follow that provider alone. If it is off, signed out or has no figure, the ring is hidden. The panel&rsquo;s usage footer still warns about the other providers. See <a href="settings.html#usage-ring">Settings reference</a>.</p>
     <p>The <strong>Usage line</strong> is the same figure drawn as a 2 pt coloured line along the notch edge. Click the ring to open the usage view. <a href="fleet.html#usage-footer">Fleet and agents</a> says where the figures come from.</p>
     <p>If a refresh fails after earlier success, the old figures stay visible dimmed until their window resets.</p>
     <figure>
@@ -272,6 +273,7 @@
     <tr><td>Show ears when no agent is running</td><td>On</td><td>Keeps the ears visible while nothing runs. Off gives compact idle.</td></tr>
     <tr><td>On screens without a notch</td><td>Notch</td><td>Notch band or Pill on displays with no hardware notch.</td></tr>
     <tr><td>Hide in fullscreen apps</td><td>Off</td><td>Hides the closed notch over fullscreen windows.</td></tr>
+    <tr><td>Usage ring (<strong>Settings &rsaquo; Appearance</strong>)</td><td>Automatic</td><td>Whose limit the ring and line show: the fullest of every provider, or one provider.</td></tr>
     <tr><td>Main usage bar</td><td>Session</td><td>Which window the usage bar uses. Choose Session or Weekly.</td></tr>
     <tr><td>Live ears (<strong>Settings &rsaquo; Alerts</strong>)</td><td>On</td><td>Shows agent name and status beside the notch.</td></tr>
     <tr><td>Mark a working agent quiet after</td><td>5 min</td><td>Off, 5, 10 or 15 minutes. Shows a word like <strong>quiet 5m</strong> in the ears and flock. No sound.</td></tr>

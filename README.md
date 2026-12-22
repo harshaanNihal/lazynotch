@@ -141,7 +141,7 @@ flowchart TD
 ```
 
 - The hook script exits without output when the socket is missing or not owned by you, so an agent never waits on lazyNotch while the app is closed.
-- For a Claude Code permission request in an interactive session, the hook waits up to 290 seconds while you answer in the notch.
+- For a Claude Code permission request in an interactive session, the hook waits up to 290 seconds while you answer in the notch. After 285 seconds the card stays on screen to read, and you answer in the terminal.
 - Herdr panes and scanned processes join the same roster, and a session with hooks hides its own pane and process.
 
 ## Send a signal from your own script

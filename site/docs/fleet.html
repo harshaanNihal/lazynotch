@@ -125,34 +125,44 @@
     <ol>
       <li><strong>The header bar.</strong> A <strong>Back</strong> button on subpages, a bell to <strong>Mute</strong> or <strong>Unmute</strong> sounds, a pin to <strong>Pin panel</strong> or <strong>Unpin panel</strong>, <strong>Settings</strong> and <strong>Close</strong>.</li>
       <li><strong>The page tabs.</strong> <strong>Fleet</strong>, then a tab for each extension you have on.</li>
-      <li><strong>Signal pills</strong>, if a script has sent any. See <a href="#signals">Signals from scripts</a>.</li>
-      <li><strong>The headline.</strong> <strong>All quiet</strong>, <strong>N agents at work</strong> or <strong>N agents need you</strong>. It turns amber while any agent needs you.</li>
+      <li><strong>The headline.</strong> <strong>All quiet</strong>, <strong>N agents at work</strong> or <strong>N agents need you</strong>. It turns amber while any agent needs you. A banner for a hook that stopped reporting sits under it.</li>
       <li><strong>The flock.</strong> A strip of creatures, one for each session.</li>
+      <li><strong>A Focus pill</strong>, if the Day extension is holding finished-agent sounds.</li>
+      <li><strong>A file collision banner</strong>, if two agents edit the same file.</li>
+      <li><strong>Signal pills</strong>, if a script has sent any. See <a href="#signals">Signals from scripts</a>.</li>
       <li><strong>The music strip</strong>, if the Music extension is on and a track is loaded. It is hidden when you select a creature or only one session shows.</li>
-      <li><strong>Banners</strong> for hook problems and file collisions, and a Focus pill if the Day extension is holding finished-agent sounds.</li>
-      <li><strong>The session feed</strong> for the selected creature, including any permission request or question.</li>
+      <li><strong>The session list</strong>, when two or more agents are active and you have not picked one. Otherwise <strong>the session feed</strong> for one agent, including any permission request or question.</li>
       <li><strong>The usage footer.</strong></li>
     </ol>
     <p>With no sessions, Fleet says <strong>No agents yet</strong> and <strong>Start one in a terminal and it shows up here.</strong> If no hooks are connected it says <strong>lazyNotch needs its hooks to see your agents.</strong> See <a href="#hooks">Connecting hooks</a>.</p>
 
     <h2 id="sessions">Session rows and the feed</h2>
-    <p>Click a creature, or press <kbd>Up</kbd> or <kbd>Down</kbd>, to see that session.</p>
+    <p>Click a creature or a row, or press <kbd>Up</kbd> or <kbd>Down</kbd>, to see that session.</p>
+    <p>An open conversation gets most of the panel&rsquo;s height. The headline gives way to a short count beside the page tabs, such as <strong>1 needs you &middot; 1 busy</strong>, and the flock shrinks to one line of small creatures with their names. <strong>Approve N read-only</strong> and the hook banner still show above it when they apply.</p>
     <h3>Session rows</h3>
-    <p>A row shows the session&rsquo;s label and, in smaller type, your latest prompt. It also shows a preview of the latest tool or reply. With two or more Claude accounts enabled, a coloured badge shows which account it belongs to. The dismiss button reads <strong>Dismiss from lazyNotch (the agent keeps running)</strong>. It removes the row and nothing else.</p>
+    <p>A row shows the session&rsquo;s label and, in smaller type, your latest prompt. It also shows a preview of the latest tool or reply. With two or more Claude accounts enabled, a coloured badge shows which account it belongs to. Where lazyNotch knows how full the session&rsquo;s context is, a short bar and a token count sit at the right.</p>
+    <p>Point at a row and a <strong>&#10005;</strong> button appears. The bar and token count slide left, so you can read them beside it. The button&rsquo;s tooltip reads <strong>Dismiss from lazyNotch (the agent keeps running)</strong>. It removes the row and nothing else.</p>
     <h3>The feed</h3>
-    <p>The selected session&rsquo;s feed shows, as they apply:</p>
+    <p>The feed reads as a chat. Your messages and your answers sit on the right in bubbles. The agent&rsquo;s replies are plain text on the left, and each tool call takes one quiet line.</p>
+    <p>Above the conversation, one header line shows the session&rsquo;s name, the provider and how long it has run, a small context ring (point at it for the numbers) and the mode, where it has one: <strong>Plan Mode</strong>, <strong>Accept Edits</strong>, <strong>Auto</strong>, <strong>Don&rsquo;t Ask</strong>, <strong>Bypass</strong>, <strong>Read Only</strong>, <strong>Default</strong> or <strong>Full Access</strong>. Under it, as they apply:</p>
     <ul>
-      <li>The session&rsquo;s mode, where it has one: <strong>Plan Mode</strong>, <strong>Accept Edits</strong>, <strong>Auto</strong>, <strong>Don&rsquo;t Ask</strong>, <strong>Bypass</strong>, <strong>Read Only</strong>, <strong>Default</strong> or <strong>Full Access</strong>.</li>
-      <li>The Git branch and pull request badge, when <strong>Show Git branch &amp; PR</strong> is on. A diff summary badge opens the repository in Finder when you click it.</li>
       <li>A <strong>Finished</strong> line with the time and a file or failure count.</li>
+      <li>The Git branch and pull request badge, when <strong>Show Git branch &amp; PR</strong> is on.</li>
+      <li>The number of running helpers.</li>
+      <li>The uncommitted changes as lines added and removed. Point at it for the file count, or click it to show the repository in Finder.</li>
       <li>A <strong>Cache cools in m:ss</strong> countdown for an idle Claude session, in the last minute of its prompt cache.</li>
+    </ul>
+    <p>The conversation itself holds:</p>
+    <ul>
+      <li>Your latest message. It shows up to ten lines while it is nearly alone in the feed, and five after that. Click it to read all of it.</li>
+      <li>Replies. A closed reply shows about eight lines, and the newest shows more. Where one is cut, it fades and shows an arrow. Click it to open or close it.</li>
+      <li>Tool calls. In an unbroken run, the newest two stay and older finished ones fold into <strong>N earlier tool calls</strong>, with any failures counted. Click the line to open it.</li>
+      <li>Answers you gave from the card. They name the question&rsquo;s short label where every question has one, and otherwise read <strong>You answered</strong> with your answer or the number of questions.</li>
       <li>Running helpers (subagents), and delegates from T3 Code.</li>
-      <li>Your latest prompt, up to three lines.</li>
-      <li>Recent replies, tool calls and answers you gave.</li>
     </ul>
     <p>When two agents edit the same file, a collision banner appears with <strong>More options</strong> and <strong>Mute for this repo</strong>. When a hook stops reporting, a banner names the agent. If the Command Line Tools are missing, it reads <strong>Command Line Tools missing: hooks can&rsquo;t run</strong>. Run <code>xcode-select --install</code> in Terminal, then choose <strong>Reconnect</strong> in <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>.</p>
     <h3>Reply and jump</h3>
-    <p>Type in <strong>Reply to this agent&hellip;</strong> and press the arrow button (<strong>Send to agent</strong>), or press <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> to focus the field. Replies reach a session running in Herdr, tmux or WezTerm. While a request is blocking, the field says <strong>Answer the request above first</strong>. If delivery fails you see <strong>Couldn&rsquo;t send. Open the terminal (&#8984;J).</strong> Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> to jump to the agent&rsquo;s terminal tab or pane.</p>
+    <p>Type in <strong>Reply to this agent&hellip;</strong> and press the arrow button (<strong>Send to agent</strong>), or press <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> to focus the field. Replies reach a session running in Herdr, tmux or WezTerm. While a request card is showing, the field says <strong>Answer the request above first</strong>. If an agent is waiting and lazyNotch has no card for it, <strong>Answer in the terminal</strong> appears beside the waiting line, and it jumps there. If delivery fails you see <strong>Couldn&rsquo;t send. Open the terminal (&#8984;J).</strong> Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> to jump to the agent&rsquo;s terminal tab or pane.</p>
     <details class="more">
       <summary>Details: row and feed limits</summary>
       <p>A reply preview on a row is cut at 50 characters. The feed keeps the last 10 replies, last 20 tool calls and last 5 answers you gave. The prompt cache lasts 5 minutes.</p>
@@ -174,7 +184,10 @@
   </tbody>
 </table></div>
     <p>A <code>Write</code> or <code>Edit</code> request shows an inline diff. A plan request shows the plan in a scrollable box. Long commands scroll. A question shows numbered options from <strong>1.</strong> to <strong>9.</strong>, a <strong>Type something</strong> field for your own answer, and arrows with a count such as <strong>(1/3)</strong> when it asks several questions. If several agents wait, the feed says <strong>1 of 3 waiting</strong>.</p>
-    <p>lazyNotch sorts risk on your Mac and sends nothing anywhere to do it.</p>
+    <p>lazyNotch sorts risk on your Mac and sends nothing anywhere to do it. A card too tall for its space scrolls, and its edge fades to show there is more. Long option names and descriptions wrap in full.</p>
+    <h3>When the card can no longer answer</h3>
+    <p>The panel can answer a request for 285 seconds, just under five minutes. After that the card stays, so you can still read it, and says <strong>This can&rsquo;t be answered here anymore. Answer in the terminal.</strong> Choose <strong>Open terminal</strong>, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>.</p>
+    <p>All the questions show at once, with their options to read but not to click. A permission request shows no <strong>Yes</strong> or <strong>No</strong>. The agent still counts as needing you. The card goes when the agent moves on, for example when you answer, decline or interrupt it in the terminal.</p>
 
     <h2 id="answering">How to answer</h2>
     <ul>
@@ -193,7 +206,6 @@
       <summary>Details: timings and limits</summary>
       <ul>
         <li>The danger allow button fills over 0.6 seconds. In the double-press fallback, press twice within 3 seconds.</li>
-        <li>A request the agent stopped waiting for clears from the card after about 285 seconds, and the session stays waiting.</li>
         <li>Approval history keeps the 50 most recent decisions.</li>
       </ul>
     </details>
@@ -250,9 +262,10 @@
       <li>A pace tick: <strong>On pace for 60% by reset</strong>, or <strong>On pace to run out before reset</strong>, with a time-to-exhaustion.</li>
       <li><strong>Fast</strong> and <strong>Extra usage</strong> badges when they apply.</li>
       <li>Buttons for the other limits, such as weekly.</li>
+      <li>A note such as <strong>Claude weekly at 95%</strong> when another limit is at 80% or more and is not the one on the bar.</li>
       <li>For Devin, <strong>No daily or weekly quota</strong> or <strong>No spending cap</strong> when there is no limit.</li>
     </ul>
-    <p>Click the bar or the closed-notch ring to open the usage detail. <strong>Reload usage</strong> refreshes it. On failure an action appears, such as <strong>Retry</strong>, <strong>Reconnect</strong> or <strong>Open Claude Code</strong>. <strong>Main usage bar</strong> in <strong>Settings &rsaquo; Appearance</strong> picks Session (default) or Weekly.</p>
+    <p>Click the bar or the closed-notch ring to open the usage detail. The ring follows <a href="notch.html#usage">the provider you choose for it</a>, and this footer still warns about all of them. <strong>Reload usage</strong> refreshes it. On failure an action appears, such as <strong>Retry</strong>, <strong>Reconnect</strong> or <strong>Open Claude Code</strong>. <strong>Main usage bar</strong> in <strong>Settings &rsaquo; Appearance</strong> picks Session (default) or Weekly.</p>
     <p>If a refresh fails, the last numbers stay visible, dimmed, until their window resets.</p>
     <div class="callout privacy"><span class="callout-title">Privacy</span><p>Live quota is opt-in. <strong>Claude live quota</strong> reads your Claude Code login from the Keychain and asks <code>api.anthropic.com</code>. <strong>Codex live quota</strong> reads <code>~/.codex/auth.json</code> and asks <code>chatgpt.com</code>. Both are off on a fresh install and carry a use-at-your-own-risk notice in the app. Token and cost charts from local files work without either. See <a href="settings.html#quota">Live Claude quota</a>.</p></div>
     <details class="more">
