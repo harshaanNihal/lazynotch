@@ -101,6 +101,7 @@
     <tr><td>Your terminal tabs</td><td><strong>Terminal tabs</strong> is on (default)</td><td>AppleScript asks iTerm2 and Terminal for the exact tab. It never reads or types into your terminal. macOS asks for Automation permission once.</td></tr>
     <tr><td>Listening localhost ports</td><td><a href="extensions/local-services.html">Local services</a> is on and you open its settings</td><td>Runs <code>lsof</code> to suggest services. Stays on this Mac.</td></tr>
     <tr><td>Claude Code login from the Keychain</td><td><strong>Claude live quota</strong> is on (default off)</td><td>Sent to Anthropic, see below.</td></tr>
+    <tr><td>Devin quota from <code>~/Library/Application Support/Devin/User/globalStorage/state.vscdb</code></td><td>Always, when the file exists</td><td>Stays on this Mac.</td></tr>
     <tr><td>Codex login from <code>~/.codex/auth.json</code></td><td><strong>Codex live quota</strong> is on (default off on a new install)</td><td>Sent to ChatGPT, see below.</td></tr>
   </tbody>
 </table></div>
@@ -143,7 +144,14 @@
       <li><code>~/.notchdeck/</code>: the Antigravity relay and token log, only if you connect Antigravity. Connecting also changes the <code>statusLine</code> key of <code>~/.gemini/antigravity-cli/settings.json</code>, after a backup.</li>
       <li><code>~/Library/Caches/Notchfly/</code>: a link to the bundled media helper, while Music is on.</li>
     </ul>
-    <p>NotchDeck and Notchfly are older names of the app, and some folders keep them. Hooks are added to your agents' config files only after you connect them. lazyNotch can also run Herdr commands, when Herdr is available, to find and control panes.</p>
+    <p>NotchDeck and Notchfly are older names of the app, and some folders keep them.</p>
+    <p>Hooks are added to your agents' config files only after you connect them. These files change:</p>
+    <ul>
+      <li>Claude Code: <code>settings.json</code> and <code>hooks/lazynotch-hook.sh</code> in each connected account's folder, such as <code>~/.claude</code>, plus the shared script <code>~/Library/Application Support/lazyNotch/hooks/lazynotch-hook.sh</code>.</li>
+      <li>Codex: <code>hooks.json</code>, <code>config.toml</code> and <code>hooks/lazynotch-codex-hook.sh</code> in <code>~/.codex</code>.</li>
+      <li>Devin: <code>config.json</code> and <code>hooks/lazynotch-devin-hook.sh</code> in <code>~/.config/devin</code>.</li>
+    </ul>
+    <p>lazyNotch can also run Herdr commands, when Herdr is available, to find and control panes.</p>
 
     <h2 id="ledger">The What lazyNotch touches screen</h2>
     <p>Open <strong>Settings &rsaquo; What lazyNotch touches</strong>. It lists, in order:</p>
