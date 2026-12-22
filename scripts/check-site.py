@@ -40,8 +40,8 @@ for path, page in pages.items():
             problems.append(f"{name}: {link} does not exist")
         elif url.fragment and target in pages and url.fragment not in pages[target].ids:
             problems.append(f"{name}: {link} has no such anchor")
-    for leak in re.findall(r"/Users/[a-z]\w*|[\w.+-]+@[\w-]+\.\w{2,}", texts[path]):
-        if leak not in ("/Users/you", "/Users/name"):
+    for leak in re.findall(r"/Users/\w+|[\w.+-]+@[\w-]+\.(?!png|jpg|svg|webp)\w{2,}", texts[path]):
+        if leak not in ("/Users/you", "/Users/name", "/Users/sample"):
             problems.append(f"{name}: personal detail {leak!r}")
 
 print("\n".join(problems) or f"{len(pages)} pages, all links and anchors resolve")

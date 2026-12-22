@@ -63,7 +63,7 @@
     <p class="lede">Pick the right route for your change, build lazyNotch locally, follow the repository rules and send a pull request.</p>
     <dl class="glance">
       <div><dt>Branch</dt><dd>Branch from <code>planner</code> and target <code>planner</code> on GitHub.</dd></div>
-      <div><dt>Needs</dt><dd>macOS 15 or later, Xcode and git. A ZIP download does not build.</dd></div>
+      <div><dt>Needs</dt><dd>macOS 15 or later, Xcode 26 or later, and git. A ZIP download does not build.</dd></div>
       <div><dt>Tests</dt><dd><code>CI=1 scripts/test.sh all</code></dd></div>
       <div><dt>Licence</dt><dd>GPL-3.0-only</dd></div>
     </dl>
@@ -95,7 +95,7 @@
     </table></div>
 
     <h2 id="setup">Get it running</h2>
-    <p>You need macOS 15 or later, Xcode and git. Fork the repository on GitHub and clone your fork with git. A ZIP download does not build because the build script reads the commit count from git.</p>
+    <p>You need macOS 15 or later, Xcode 26 or later, and git. Fork the repository on GitHub and clone your fork with git. A ZIP download does not build because the build script reads the commit count from git.</p>
     <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>git clone https://github.com/&lt;your-username&gt;/lazynotch.git
 cd lazynotch
@@ -109,7 +109,7 @@ scripts/build-local.sh</code></pre>
       <li><strong>Fill in the pack.</strong> Replace the placeholder palette hexes and comment in <code>ThemePack+Ember.swift</code>, then set typography, avatar, corners, motion, glow and any optional backdrop, creature or framing. Keep the alive colour at least 25 degrees clear of amber, provider tones and fault, keep text inks at 4.5:1 on ground and well, and keep <code>slateDeep</code> and <code>bandSlateDeep</code> at 3:1 on ground and black. If you add a custom creature, set <code>avatar: .dot</code>. See <a href="theme.html#fields">Fill in the pack</a> and <a href="theme.html#contrast">Contrast rules</a>.</li>
       <li class="optional"><span class="tag">Optional</span> <strong>Pair a light and dark twin.</strong> Scaffold the second half, set <code>twinId</code> on each pack, set <code>colorScheme: .light</code> on the light pack and merge both pack ids into one <code>ThemeExtension</code> entry. See <a href="theme.html#twins">Twins</a>.</li>
       <li><strong>Add strings, fonts and pack lists.</strong> Add <code>momentsLabel</code> (plus <code>accentLabel</code> if new, and the creature label if you enabled one) to <code>lazynotch/lazynotch/Localizable.xcstrings</code> in <code>ja</code>, <code>ko</code>, <code>vi</code>, <code>zh-Hans</code> and <code>zh-Hant</code>. Drop any custom <code>.ttf</code> font and its licence file into <code>Resources/Fonts/</code>. Update <code>DESIGN.md</code>, <code>PRODUCT.md</code> and <code>README.md</code> with the new pack. See <a href="theme.html#strings-fonts">Strings and fonts</a>.</li>
-      <li><strong>Run tests and render previews.</strong> Run <code>CI=1 scripts/test.sh all</code>, then run <code>scripts/theme-previews.sh</code> twice and compare the outputs so you catch any frame that reads the clock while paused. Optionally capture stills from a Debug build with <code>scripts/shots.sh --only ember</code>. See <a href="theme.html#tests">Tests</a> and <a href="theme.html#stills">Capture stills</a>.</li>
+      <li><strong>Run tests and render previews.</strong> Run <code>CI=1 scripts/test.sh all</code>, then run <code>scripts/theme-previews.sh ember-a /tmp/ember-a</code> and <code>scripts/theme-previews.sh ember-b /tmp/ember-b</code>. The two folders must match; a difference means something moves while it should be paused. Attach the images of your theme to the pull request. Optionally capture stills from a Debug build with <code>scripts/shots.sh --only ember</code>. See <a href="theme.html#tests">Tests</a> and <a href="theme.html#stills">Capture stills</a>.</li>
       <li><strong>Open the pull request.</strong> Commit on a branch from <code>planner</code> and open a pull request targeting <code>planner</code>.</li>
     </ol>
 

@@ -34,7 +34,7 @@ There is no signed or notarized lazyNotch release, and the app does not update i
 You need:
 
 - macOS 15 or later.
-- Xcode and git. The project was created with Xcode 26.0. The script reads the commit count from git, so a ZIP download does not build.
+- Xcode 26 or later, and git. The script reads the commit count from git, so a ZIP download does not build.
 - At least one of Claude Code, Codex or Devin.
 - Optional: Herdr or tmux, only for **Dispatch**.
 
@@ -94,9 +94,9 @@ Extensions and extra themes are add-ons that ship inside the app ([Extensions ov
 
 ### Write a new extension or theme
 
-Extensions are compiled into the app: macOS's hardened runtime does not load code plugins, so a new one is a code change and a rebuild, in this repo.
+Contributions are welcome. Extensions and themes are compiled into the app, so a new one is a code change and a rebuild, in this repo. Open an issue before you build an extension; a theme can go straight to a pull request. [Contribute](https://harshaannihal.github.io/lazynotch/docs/develop/contribute.html) has the steps.
 
-A **feature extension** lives in its own folder, `lazynotch/lazynotch/Extensions/<Name>/`. To add one:
+A **feature extension** lives in its own folder, `lazynotch/lazynotch/Extensions/<Name>/`. `scripts/new-extension.sh <id> "<Name>" "<Summary>" <sf-symbol>` writes the starting files and does steps 1, 2 and 4. The parts are:
 
 1. Add a case to `ExtensionID` in [`Extensions/Host/ExtensionID.swift`](lazynotch/lazynotch/Extensions/Host/ExtensionID.swift) with its on/off key (`extension.<id>`).
 2. Add a `FeatureExtension` to `Extensions.all` in [`Extensions/Host/Extensions.swift`](lazynotch/lazynotch/Extensions/Host/Extensions.swift): name, one-line summary, SF Symbol, and optionally its panel tab (`page`), its settings screen, an availability check with a `requirement` line, and `activate` and `deactivate`. The list order is the order on the Extensions screen.
@@ -104,7 +104,7 @@ A **feature extension** lives in its own folder, `lazynotch/lazynotch/Extensions
 4. If it has settings, add its view to [`ExtensionSettingsView`](lazynotch/lazynotch/Extensions/Host/ExtensionSettingsView.swift).
 5. Translate its name and summary in `Localizable.xcstrings`, then run `scripts/test.sh all`. `ExtensionBoundaryTests` checks that core code does not reach into extension folders beyond the allowlist in `lazynotch/Tests/ExtensionBoundaryAllowlist.txt`.
 
-A **theme** starts with `scripts/new-theme.sh <id> "<Display Name>" <dark|light>`, which writes the pack into `lazynotch/lazynotch/Extensions/Themes/` and registers it. Then add a `ThemeExtension` for it to `ThemeExtension.all` in [`Extensions/Host/ThemeExtension.swift`](lazynotch/lazynotch/Extensions/Host/ThemeExtension.swift), with both halves of a twin pair in one entry. [lazynotch/lazynotch/Theme/Packs/README.md](lazynotch/lazynotch/Theme/Packs/README.md) has the full checklist, and [DESIGN.md](DESIGN.md) holds the theme rules.
+A **theme** starts with `scripts/new-theme.sh <id> "<Display Name>" <dark|light>`, which writes the pack into `lazynotch/lazynotch/Extensions/Themes/` and registers it. The script also adds its `ThemeExtension` in [`Extensions/Host/ThemeExtension.swift`](lazynotch/lazynotch/Extensions/Host/ThemeExtension.swift); merge both halves of a twin pair into one entry. [lazynotch/lazynotch/Theme/Packs/README.md](lazynotch/lazynotch/Theme/Packs/README.md) has the full checklist, and [DESIGN.md](DESIGN.md) holds the theme rules.
 
 ## Which agents it sees
 
@@ -171,7 +171,9 @@ The same setting lets Claude Code call lazyNotch's tools: `notify`, `add_task`, 
 | The playing track | **Music** on, which is off after a new install | Stays on this Mac. When lazyNotch asks Spotify directly, it downloads the artwork from the image address Spotify reports. |
 | Song title, artist and album | **Show lyrics** on, which is off by default (Settings › Extensions › Music) | `lrclib.net`, once per song, only for Music and Spotify |
 | Running agent processes, names and folders | **Show agents without hooks** on, which is the default | Stays on this Mac |
-| Agent session files | **Agent activity** on, which is off by default | Stays on this Mac |
+| Transcripts and local databases of connected agents | While a connected agent has a session | Stays on this Mac. The panel's prompts, replies and context size come from here. |
+| Session logs of Claude Code, Codex and Devin | **Spend** on, which is off after a new install | Stays on this Mac |
+| Session files of agents without hooks | **Agent activity** on, which is off by default | Stays on this Mac |
 | Clipboard text | **Rewrite** on | Read every second into memory on this Mac |
 | Text you rewrite | When you run a rewrite | Anthropic, through your own `claude` CLI |
 | Screenshot folder | **Screens** on | Stays on this Mac |

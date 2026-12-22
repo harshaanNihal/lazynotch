@@ -179,13 +179,13 @@
     </ul>
 
     <h2 id="build-test">Build, test and capture</h2>
-    <p>You need macOS 15 or later, Xcode and git. Clone the repository, because the build number is the git commit count and a ZIP cannot supply it.</p>
+    <p>You need macOS 15 or later, Xcode 26 or later, and git. Clone the repository, because the build number is the git commit count and a ZIP cannot supply it.</p>
 <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>git clone https://github.com/harshaanNihal/lazynotch.git
 cd lazynotch
 scripts/build-local.sh            # Release build into build/, log in build.log
 scripts/build-local.sh --install  # also replaces /Applications/lazyNotch.app and relaunches</code></pre>
-    <p><code>build-local.sh</code> signs with a self-signed identity named <code>Notchfly Local Dev</code> (or the older <code>NotchDeck Local Dev</code>) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 <code>error:</code> lines and points to <code>build.log</code>. You can also open <code>lazynotch/lazynotch.xcodeproj</code> in Xcode and run it.</p>
+    <p><code>build-local.sh</code> signs with a self-signed identity named <code>Notchfly Local Dev</code> (or the older <code>NotchDeck Local Dev</code>) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 <code>error:</code> lines and points to <code>build.log</code>. Use the script rather than Xcode&rsquo;s Run button, which tries to sign with the project&rsquo;s own developer team.</p>
 <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>scripts/test.sh          # focused: a fixed list of 23 suites
 scripts/test.sh all      # the full suite</code></pre>

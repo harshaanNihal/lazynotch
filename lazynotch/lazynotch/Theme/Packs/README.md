@@ -22,7 +22,7 @@ It validates lowercase kebab-case `id`, refuses collisions, generates `Extension
 | 7 | `DESIGN.md`: a pack subsection, a Signature Moments line and the pack's hue in the Provider Hue Rule sentence. `PRODUCT.md`: the pack list in the Theming bullet | always | prose |
 
 Check with the full suite, then render the previews twice (`scripts/theme-previews.sh <label> <abs dir>`) and run
-`swift docs/research/<round>/pxdiff.swift <dirA> <dirB>`: an effect that reads the clock while `animates` is false shows up there.
+`swift docs/research/2026-12-18-themes-2/pxdiff.swift <dirA> <dirB>`: an effect that reads the clock while `animates` is false shows up there.
 
 ## What a pack can set
 

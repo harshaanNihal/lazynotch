@@ -61,3 +61,7 @@ __pycache__/
 # Screenshot library (screens carry real calendar, music and usage data)
 design/shots/
 design/shots-after/
+
+# Local copies of your preferences and rendered previews, written by scripts/shots.sh and theme-previews.sh
+design/shots-state/
+docs/research/**/previews/

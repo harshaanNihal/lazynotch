@@ -14,7 +14,7 @@ Themes and extensions are compiled into the app. There is no plugin loading, so 
 
 ## Build it
 
-You need macOS 15 or later, Xcode (CI uses 26.3) and git. No Apple developer account.
+You need macOS 15 or later, Xcode 26 or later (CI uses 26.3), and git. No Apple developer account.
 
 Fork the repo on GitHub, then:
 
@@ -74,14 +74,24 @@ The arguments are id, name, summary and SF Symbol. It scaffolds an extension wit
 - Text users see goes in `Localizable.xcstrings`.
 - Amber (needs you) and the agents' brand colours are reserved.
 - Anything new that sends data over the network is off by default, and listed on the [privacy page](https://harshaannihal.github.io/lazynotch/docs/privacy.html) and in Settings under **What lazyNotch touches**.
-- No new dependencies without discussing them first.
+- No new dependencies without discussing them first, and no changes to the prebuilt files in the repository.
 - Screenshots show sample data (previews or capture mode), never a real screen.
 - Keep pull requests small and match the code around you. `@MainActor` is the default isolation.
 - Hooks in an agent's config are written by the app's installers. Change those, not your own config by hand.
 
 ## Translations
 
-The app ships in English plus `ja`, `ko`, `vi`, `zh-Hans` and `zh-Hant`. Do what you can and list what you couldn't translate in your pull request. The localization tests stay red until every string has all five, and that is not a reason to hold back a pull request.
+The app ships in English plus `ja`, `ko`, `vi`, `zh-Hans` and `zh-Hant`. A new entry looks like this; copy the block for each language:
+
+```json
+"Ember glow" : {
+  "localizations" : {
+    "ja" : { "stringUnit" : { "state" : "translated", "value" : "…" } }
+  }
+}
+```
+
+Do what you can and list what you couldn't translate in your pull request. The localization tests stay red until every string has all five, and that is not a reason to hold back a pull request.
 
 ## Licence and credits
 
