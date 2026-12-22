@@ -112,7 +112,14 @@ final class AntigravityUsageStore {
     // The isolated-deinit back-deploy shim aborts on macOS 15; this deinit only releases stored properties.
     nonisolated deinit {}
 
-    static let shared = AntigravityUsageStore()
+    // Tests run inside the app, so the default folders are the user's own and the ring would show their real quota.
+    static let shared = AntigravityUsageStore(statusline: testHostStatusline ?? AntigravityStatusline())
+
+    private static var testHostStatusline: AntigravityStatusline? {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil else { return nil }
+        let empty = FileManager.default.temporaryDirectory.appendingPathComponent("lazynotch-test-antigravity", isDirectory: true)
+        return AntigravityStatusline(home: empty, supportDirectory: empty)
+    }
 
     private(set) var status: AntigravityStatus?
     /// Whether the CLI's statusline currently runs lazyNotch's relay.
