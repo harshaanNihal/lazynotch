@@ -225,7 +225,7 @@
     <tr><td>Devin</td><td>States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in <strong>Settings &rsaquo; Connections &rsaquo; Providers</strong>. No permission cards. Cloud polling talks to <code>api.devin.ai</code> and the key is kept in your Keychain.</td></tr>
     <tr><td>Hookless agents</td><td>Agents without hooks that lazyNotch finds running on this Mac: <code>claude</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>, <code>aider</code>, <code>cursor-agent</code>, <code>amp</code>, <code>goose</code> and <code>qwen</code>.</td></tr>
     <tr><td>Antigravity</td><td>No hooks. Its usage and quota arrive through a local statusline file.</td></tr>
-    <tr><td>Herdr panes</td><td>Any agent Herdr reports in a pane. lazyNotch runs <code>herdr agent list</code>, only when Herdr is installed, and shows the pane as working, needs you or idle.</td></tr>
+    <tr><td>Herdr panes</td><td>lazyNotch runs <code>herdr agent list</code>, only when Herdr is installed, and shows an agent in a pane as working, needs you or idle. A Claude Code, Codex or Devin pane with no hooked session does not show as a pane. The exception is a Claude pane whose activity <strong>Agent activity</strong> can read.</td></tr>
   </tbody>
 </table></div>
     <p>A hookless agent has no permission cards and cannot be answered from the notch. Click it to see its folder and mood. If <strong>Agent activity</strong> is on, you also see the last prompt and reply, for Claude only, read from its session files on this Mac. That setting is off by default. <strong>Show agents without hooks</strong> is on by default. A process or Herdr pane that belongs to a hooked session is listed once, under the hooked session.</p>
@@ -242,7 +242,7 @@
     <p>In T3 Code, a chat&rsquo;s delegates run as Claude sessions of their own. lazyNotch shows each delegate as a row in the feed of the chat that started it. A delegate that needs you also gets its own creature. The chat&rsquo;s finish is announced only once it hands back its final result. If lazyNotch missed the start of a delegation, it looks the delegate up once in T3 Code&rsquo;s local database <code>~/.t3/userdata/statev2.sqlite</code>.</p>
 
     <h3>Devin Cloud sessions</h3>
-    <p>Devin sessions that run on Devin&rsquo;s servers show once you paste a Devin API key under <strong>Settings &rsaquo; Providers &rsaquo; Devin Cloud</strong>. lazyNotch then asks Devin&rsquo;s API every 10 seconds while one works, every 30 while they only wait on you, and every minute otherwise.</p>
+    <p>Devin sessions that run on Devin&rsquo;s servers show once you paste a Devin API key under <strong>Settings &rsaquo; Providers &rsaquo; Devin Cloud</strong>. lazyNotch then asks Devin&rsquo;s API every 10 seconds while one works, every 30 while they only wait on you, and every minute otherwise. If Devin limits the rate, it waits five minutes.</p>
     <ul>
       <li>A cloud session&rsquo;s creature carries a <strong>cloud</strong> caption.</li>
       <li>Its feed shows the last prompt and Devin&rsquo;s replies, and its child sessions show as helpers.</li>
