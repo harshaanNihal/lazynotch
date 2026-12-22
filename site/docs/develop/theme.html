@@ -242,7 +242,7 @@ ThemeExtension(id: "velvet-linen", packIds: ["velvet", "linen"]),</code></pre>
     <p><span class="tag">Optional</span> For a custom font, drop the <code>.ttf</code> into <code>Resources/Fonts/</code> with its licence file (the existing ones are <code>OFL-ChakraPetch.txt</code> and <code>OFL-AzeretMono.txt</code>). Every <code>.ttf</code> is registered at launch, so no code is needed. Name the family in <code>ThemeTypography(customFamily:)</code>.</p>
 
     <h2 id="tests">Tests</h2>
-    <p>Optionally add <code>Tests/ThemePack&lt;Name&gt;Tests.swift</code> with exact hexes and style, like <code>ThemePackVelvetTests</code>. Then run the registry, contract, extension and localization suites, and the full suite. The default <code>scripts/test.sh</code> runs these suites too, and <code>all</code> runs the rest.</p>
+    <p>Optionally add <code>Tests/ThemePack&lt;Name&gt;Tests.swift</code> with exact hexes and style, like <code>ThemePackVelvetTests</code>. Then run the registry, contract, extension and localization suites, and the full suite. The default <code>scripts/test.sh</code> leaves out <code>ThemeContractTests</code>, so finish with <code>all</code>.</p>
     <div class="code-label">Terminal</div>
 <pre tabindex="0"><code>xcodebuild test -project lazynotch/lazynotch.xcodeproj -scheme lazynotch \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath build/test \
