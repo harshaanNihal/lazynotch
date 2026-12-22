@@ -33,8 +33,8 @@ There is no signed or notarized lazyNotch release, and the app does not update i
 
 You need:
 
-- macOS 15 or later.
-- Xcode 26 or later, and git. The script reads the commit count from git, so a ZIP download does not build.
+- macOS 26.6 or later to build it, because Xcode 27.3 needs that. The built app runs on macOS 15 or later.
+- Xcode 27.3 or later, and git. Xcode 26.3 cannot compile it. The script reads the commit count from git, so a ZIP download does not build.
 - At least one of Claude Code, Codex or Devin.
 - Optional: Herdr or tmux, only for **Dispatch**.
 

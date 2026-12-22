@@ -14,7 +14,7 @@ Themes and extensions are compiled into the app. There is no plugin loading, so 
 
 ## Build it
 
-You need macOS 15 or later, Xcode 26 or later (CI uses 26.3), and git. No Apple developer account.
+You need macOS 26.6 or later, Xcode 27.3 or later (CI uses 27.3), and git. No Apple developer account.
 
 Fork the repo on GitHub, then:
 

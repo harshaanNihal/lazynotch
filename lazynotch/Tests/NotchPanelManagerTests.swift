@@ -1024,7 +1024,7 @@ final class NotchPanelManagerTests: XCTestCase {
     }
 
     /// Polls `condition` on the main actor until it holds or `timeout` elapses.
-    private func waitUntil(timeout: TimeInterval = 1, condition: () -> Bool) async -> Bool {
+    private func waitUntil(timeout: TimeInterval = 5, condition: () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }

@@ -63,7 +63,7 @@
     <p class="lede">Build lazyNotch from source, connect your agents, and choose which extensions to switch on.</p>
     <dl class="glance">
       <div><dt>What it is</dt><dd>A source build. There is no signed release and no auto-update.</dd></div>
-      <div><dt>Needs</dt><dd>macOS 15 or later, Xcode, git, and one of Claude Code, Codex or Devin</dd></div>
+      <div><dt>Needs</dt><dd>macOS 26.6 or later, Xcode 27.3 or later, git, and one of Claude Code, Codex or Devin</dd></div>
       <div><dt>Defaults</dt><dd>No hooks installed and every extension off until you finish Setup</dd></div>
       <div><dt>Settings</dt><dd>Settings &rsaquo; Providers to reconnect, Settings &rsaquo; Extensions to add features</dd></div>
     </dl>
@@ -94,8 +94,8 @@
 
     <h2 id="requirements">Requirements</h2>
     <ul>
-      <li>macOS 15 or later.</li>
-      <li>Xcode 26 or later, and git. The build script reads the commit count from git, so a ZIP download does not build.</li>
+      <li>macOS 26.6 or later to build it, because Xcode 27.3 needs that. The built app runs on macOS 15 or later.</li>
+      <li>Xcode 27.3 or later, and git. Xcode 26.3 cannot compile it. The build script reads the commit count from git, so a ZIP download does not build.</li>
       <li>At least one of Claude Code, Codex or Devin.</li>
       <li>Optional: Herdr or tmux, only for <a href="extensions/dispatch.html">Dispatch</a>.</li>
     </ul>
