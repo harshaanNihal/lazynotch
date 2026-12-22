@@ -157,6 +157,8 @@ final class AntigravityStatuslineTests: XCTestCase {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
         process.arguments = ["-I", statusline.relayURL.path]
+        // The test host's own environment can break the python3 shim on CI.
+        process.environment = ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory()]
         let input = Pipe(), output = Pipe()
         process.standardInput = input
         process.standardOutput = output

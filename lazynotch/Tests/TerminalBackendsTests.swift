@@ -536,6 +536,8 @@ final class TerminalBackendsTests: XCTestCase {
         let envCheck = Process()
         envCheck.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
         envCheck.arguments = ["-I", "-c", "import json, socket"]
+        // The test host's own environment can break the python3 shim on CI.
+        envCheck.environment = ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory()]
         envCheck.standardOutput = Pipe()
         envCheck.standardError = Pipe()
         try envCheck.run()
