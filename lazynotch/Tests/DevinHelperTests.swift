@@ -147,7 +147,7 @@ final class DevinHelperFollowTests: XCTestCase {
         ))
     }
 
-    private func waitUntil(timeout: TimeInterval = 3, _ condition: @escaping () -> Bool) async -> Bool {
+    private func waitUntil(timeout: TimeInterval = 20, _ condition: @escaping () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }

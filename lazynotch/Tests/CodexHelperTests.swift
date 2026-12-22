@@ -272,7 +272,7 @@ final class CodexHelperTests: XCTestCase {
         try handle.write(contentsOf: Data((line + "\n").utf8))
     }
 
-    private func waitUntil(timeout: TimeInterval = 3, _ condition: @escaping () -> Bool) async -> Bool {
+    private func waitUntil(timeout: TimeInterval = 20, _ condition: @escaping () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }

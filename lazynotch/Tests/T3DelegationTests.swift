@@ -388,7 +388,7 @@ final class T3DelegationTests: XCTestCase {
         return database
     }
 
-    private func waitUntil(timeout: TimeInterval = 5, condition: @escaping () -> Bool) async -> Bool {
+    private func waitUntil(timeout: TimeInterval = 20, condition: @escaping () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }

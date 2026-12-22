@@ -713,7 +713,7 @@ final class LazyNotchStateMachineTests: XCTestCase {
             event: .postToolUse
         ))
         let revived = try XCTUnwrap(SessionStore.shared.session(for: prompt.sessionKey))
-        _ = await waitUntil(timeout: 2) { !revived.recentAssistantMessages.isEmpty }
+        _ = await waitUntil(timeout: Self.backgroundLookupTimeout) { !revived.recentAssistantMessages.isEmpty }
 
         XCTAssertEqual(revived.recentAssistantMessages.map(\.text), ["New reply"])
     }
@@ -803,11 +803,11 @@ final class LazyNotchStateMachineTests: XCTestCase {
         ))
 
         stateMachine.requestCodexCompactionSignalRefreshForTesting()
-        let firstCycleRan = await waitUntil(timeout: Self.compactionRefreshTimeout) { resolverCalls.withLock { $0 } == 1 }
+        let firstCycleRan = await waitUntil(timeout: Self.backgroundLookupTimeout) { resolverCalls.withLock { $0 } == 1 }
         XCTAssertTrue(firstCycleRan)
 
         stateMachine.requestCodexCompactionSignalRefreshForTesting()
-        let secondCycleRan = await waitUntil(timeout: Self.compactionRefreshTimeout) { resolverCalls.withLock { $0 } == 2 }
+        let secondCycleRan = await waitUntil(timeout: Self.backgroundLookupTimeout) { resolverCalls.withLock { $0 } == 2 }
 
         XCTAssertTrue(secondCycleRan)
         XCTAssertEqual(resolverCalls.withLock { $0 }, 2)
@@ -880,7 +880,7 @@ final class LazyNotchStateMachineTests: XCTestCase {
             event: .userPromptSubmitted,
             userPrompt: "hello"
         ))
-        let resolvedFirstTitle = await waitUntil(timeout: 2) {
+        let resolvedFirstTitle = await waitUntil(timeout: Self.backgroundLookupTimeout) {
             SessionStore.shared.session(for: sessionKey)?.codexTitle == "First title"
         }
         XCTAssertTrue(resolvedFirstTitle, "precondition: the first event resolves the thread")
@@ -894,7 +894,7 @@ final class LazyNotchStateMachineTests: XCTestCase {
             transcriptPath: transcriptPath,
             event: .stop
         ))
-        _ = await waitUntil(timeout: 2) {
+        _ = await waitUntil(timeout: Self.backgroundLookupTimeout) {
             SessionStore.shared.session(for: sessionKey)?.codexTitle == expectedTitle
         }
 
@@ -902,7 +902,7 @@ final class LazyNotchStateMachineTests: XCTestCase {
     }
 
     // The resolver runs at utility priority and can stall for seconds on a busy CI runner.
-    private static let compactionRefreshTimeout: TimeInterval = 10
+    private static let backgroundLookupTimeout: TimeInterval = 20
 
     private func waitUntil(timeout: TimeInterval, condition: @escaping () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)

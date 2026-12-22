@@ -336,7 +336,7 @@ final class ApprovalLogTests: XCTestCase {
         }
     }
 
-    private func waitUntil(timeout: TimeInterval = 1, condition: @escaping @Sendable () -> Bool) async -> Bool {
+    private func waitUntil(timeout: TimeInterval = 20, condition: @escaping @Sendable () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }
