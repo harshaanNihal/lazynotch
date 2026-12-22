@@ -72,6 +72,7 @@
       <nav aria-label="On this page">
         <ul>
         <li><a href="#before">Before you start</a></li>
+        <li><a href="#scaffold">Scaffold it</a></li>
         <li><a href="#steps">Steps</a></li>
         <li><a href="#checklist">Checklist</a></li>
         </ul>
@@ -96,6 +97,13 @@
       </tbody>
     </table></div>
     <p>If your extension has no tab or no settings, skip those steps. Spend has neither.</p>
+
+    <h2 id="scaffold">Scaffold it</h2>
+    <p>One command does the folder, store, settings view, <code>ExtensionID</code> case, catalog entry, settings case and a test (steps 1 to 5 and the test). Run it from the repository root; add <code>--dry-run</code> to see the file list first. The id is lowerCamelCase.</p>
+<div class="code-label">Terminal</div>
+<pre tabindex="0"><code>scripts/new-extension.sh weather "Weather" \
+    "The forecast, next to your agents." cloud.sun</code></pre>
+    <p>It adds no tab. The test run fails on <code>LocalizationCoverageTests</code> until you translate the name and summary (see Localize). The steps below explain what it wrote and cover the rest.</p>
 
     <h2 id="steps">Steps</h2>
     <ol class="steps">
@@ -165,7 +173,7 @@ static func resumeIfCreated() {
 case .day: DaySettingsView()
 // ...
 case .weather: WeatherSettingsView()
-case .screens, .dispatch, .spend: EmptyView() // no settings
+case .screens, .spend: EmptyView() // no settings
 }</code></pre>
         Nothing else is needed. <strong>Settings › Extensions</strong> reads the catalog, so the row, its switch, the quiet <strong>Weather settings</strong> row and the screen title all appear on their own. For an entirely separate screen, add a <code>SettingsScreen</code> case instead, as Local services does (<code>settings: .localServices</code>), and handle it in <code>PanelSettingsView</code>.</li>
 
@@ -206,7 +214,7 @@ case .screens, .dispatch, .spend: EmptyView() // no settings
           <li>the tab title;</li>
           <li>every user-visible string in its views.</li>
         </ul>
-        The <strong>Weather settings</strong> row text is built from a catalog key that already exists. <code>LocalizationCoverageTests</code> catches missing translations for keys that are in the catalog, but nothing catches a missing name or summary, so check those by hand.</li>
+        The <strong>Weather settings</strong> row text is built from a catalog key that already exists. <code>LocalizationCoverageTests</code> fails on a name, summary or requirement that is missing or untranslated, and on any catalog key without all five languages. It does not notice a view string that was never added to the catalog, so check those by hand.</li>
 
       <li class="optional"><span class="tag">Optional</span> <strong>Wire the hand-written lists.</strong> A new extension usually also needs a look at:
         <ul>
