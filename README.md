@@ -86,7 +86,7 @@ Then follow [Build an extension](https://harshaannihal.github.io/lazynotch/docs/
 
 ## Credits
 
-lazyNotch started as a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban, with design inspiration from [Claude Island](https://github.com/farouqaldori/claude-island). Go gopher designed by Renee French, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Pixel gophers by Egon Elbre, CC0. Ferris the Rustacean by Karen Rustad Tölva, CC0. Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0. More sources and licences: [mascots](lazynotch/lazynotch/Extensions/Mascots/CREDITS.md), [icons](docs/third-party-licenses.md) and [third-party code](THIRD_PARTY.md).
+lazyNotch started as a fork of [Notchi](https://github.com/sk-ruban/notchi) by sk-ruban. Licences for the bundled [mascots](lazynotch/lazynotch/Extensions/Mascots/CREDITS.md), [icons](docs/third-party-licenses.md) and [third-party code](THIRD_PARTY.md) are in the repo.
 
 ## License
 

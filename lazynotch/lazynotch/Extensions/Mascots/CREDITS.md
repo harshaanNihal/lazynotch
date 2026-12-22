@@ -13,5 +13,6 @@ Every image in `Mascots.xcassets` and every drawing in this folder, with its sou
 Notes:
 - Ferris is covered by CC0. The Rust logo is a separate trademark and is not used.
 - The Go logo is a trademark and is not used; only the gopher mascot is.
-- Required credit text, repeated in the README Credits section (the app itself shows only its version):
-  "Go gopher designed by Renee French, CC BY 4.0. Pixel gophers by Egon Elbre, CC0. Ferris the Rustacean by Karen Rustad Tölva, CC0. Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0."
+- Required credit text. This file is where it is given; the README and docs link here:
+  "Go gopher designed by Renee French, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Claude, Codex and Devin mascots from Notchi by sk-ruban, GPL-3.0."
+- Also used, with no credit required (CC0): pixel gophers by Egon Elbre, Ferris the Rustacean by Karen Rustad Tölva.
