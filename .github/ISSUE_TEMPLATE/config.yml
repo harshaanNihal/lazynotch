@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Contributing Guide
+  - name: Contributing guide
     url: https://github.com/harshaanNihal/lazynotch/blob/planner/CONTRIBUTING.md
-    about: Read this before opening a pull request
+    about: Build the app and send a theme, extension or fix
+  - name: Documentation and troubleshooting
+    url: https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html
+    about: Check here first if something is not working
+  - name: Report a security problem
+    url: https://github.com/harshaanNihal/lazynotch/security/advisories/new
+    about: Report privately, never in a public issue

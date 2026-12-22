@@ -1,7 +1,11 @@
-name: Feature Request
-description: Suggest an idea or improvement for lazyNotch
+name: Feature request
+description: Suggest an improvement to lazyNotch
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: For a new theme or a new extension, use the matching proposal form.
+
   - type: textarea
     id: proposal
     attributes:
@@ -13,6 +17,14 @@ body:
     id: problem
     attributes:
       label: What problem would this solve?
-      description: Optional context on where lazyNotch falls short today.
     validations:
-      required: false
+      required: true
+
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "Yes"
+        - Maybe, with some pointers
+        - "No"

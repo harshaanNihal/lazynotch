@@ -1,48 +1,95 @@
 # Contributing to lazyNotch
 
-Thanks for your interest in contributing! This document covers how to report bugs, suggest features, and submit pull requests.
+Themes, extensions, fixes, docs and translations are all welcome. You don't need permission to start something small.
 
-## Quick Guide
+## What goes where
 
-### I found a bug
+| You want to | Do this |
+|---|---|
+| Fix a bug, improve docs, add a theme | Open a pull request |
+| Add an extension or make a larger change | [Open an issue](https://github.com/harshaanNihal/lazynotch/issues/new/choose) first, so you don't build something that won't be merged |
+| Report a security problem | Follow [SECURITY.md](SECURITY.md). No public issue |
 
-Search [existing issues](https://github.com/harshaanNihal/lazynotch/issues) first. If it hasn't been reported, open an issue with steps to reproduce, your macOS version, and any relevant logs.
+Themes and extensions are compiled into the app. There is no plugin loading, so each one arrives as a pull request. A program outside the app can use [signals, the Agent tools MCP server or Local services URLs](https://harshaannihal.github.io/lazynotch/docs/develop/index.html) instead.
 
-### I have an idea for a feature
+## Build it
 
-Open an issue describing what you'd like to see and why. Let's discuss scope and approach before any code gets written.
+You need macOS 15 or later, Xcode (CI uses 26.3) and git. No Apple developer account.
 
-### I'd like to contribute code
+Fork the repo on GitHub, then:
 
-1. Find an existing issue (or open one first to discuss your idea)
-2. Comment on the issue to let others know you're working on it
-3. Submit a PR that references the issue
+```sh
+git clone https://github.com/YOUR-USERNAME/lazynotch.git
+cd lazynotch
+git switch -c my-theme planner
+scripts/build-local.sh --install
+```
 
-Pull requests without a corresponding issue may be closed or sit indefinitely.
+This builds the app, replaces `/Applications/lazyNotch.app` and launches it. A ZIP download does not build. Use the script rather than Xcode's Run button, which tries to sign with the project's own developer team.
 
-## Local Development
+## Your first theme
 
-1. Clone the repo
-2. Open `lazynotch/lazynotch.xcodeproj` in Xcode
-3. Build and run (`⌘R`)
+1. Scaffold it. The id is lowercase kebab-case, and the last argument is `dark` or `light`.
 
-The app adds its Claude Code hooks after Setup completes, so start a Claude Code session to see it in action.
+   ```sh
+   scripts/new-theme.sh ember "Ember" dark
+   ```
 
-## Code Style
+2. Edit `lazynotch/lazynotch/Extensions/Themes/ThemePack+Ember.swift`. Replace the placeholder colours. Leave amber alone: it means an agent needs you.
+3. Add the new text (at least the `momentsLabel`) to `lazynotch/lazynotch/Localizable.xcstrings`. See [Translations](#translations).
+4. Run `scripts/build-local.sh --install`. In Settings, switch your theme on under **Extensions**, then pick it under **Appearance**.
+5. Test it.
 
-- Match existing patterns — read through the codebase before making changes
-- `@MainActor` is the default isolation (project-wide setting)
-- Prefer small, focused PRs over broad refactors
-- Don't add unnecessary dependencies
+   ```sh
+   CI=1 scripts/test.sh all
+   ```
 
-## Hook Safety
+   No signing certificate is needed.
 
-**Never manually edit `~/.claude/settings.json`.** Hook changes go through:
-- `lazynotch/lazynotch/Resources/lazynotch-hook.sh` (the hook script)
-- `lazynotch/lazynotch/Services/HookInstaller.swift` (hook registration)
+6. Render previews with sample data, and attach your theme's images to the pull request.
 
-Rebuild and relaunch the app to apply hook changes.
+   ```sh
+   scripts/theme-previews.sh ember /tmp/ember
+   ```
 
-## License
+7. Commit, push to your fork and open a pull request against `planner`.
 
-By contributing, you agree that your contributions will be licensed under GPL-3.0-only.
+[Build a theme](https://harshaannihal.github.io/lazynotch/docs/develop/theme.html) covers contrast rules, light and dark pairs, custom drawing, fonts and the design notes to update.
+
+## Your first extension
+
+Open an issue first. Then:
+
+```sh
+scripts/new-extension.sh weather "Weather" "The forecast, next to your agents." cloud.sun
+```
+
+The arguments are id, name, summary and SF Symbol. It scaffolds an extension without a tab. [Build an extension](https://harshaannihal.github.io/lazynotch/docs/develop/extension.html) covers the rest, including adding a tab.
+
+## Rules every pull request meets
+
+- An extension that is off builds nothing, runs nothing and holds no memory.
+- Core code does not name extension types. Route through `Extensions/Host/`. `ExtensionBoundaryTests` checks this, and its allowlist should only get shorter.
+- Tests never write `UserDefaults.standard`. Use a private suite.
+- Text users see goes in `Localizable.xcstrings`.
+- Amber (needs you) and the agents' brand colours are reserved.
+- Anything new that sends data over the network is off by default, and listed on the [privacy page](https://harshaannihal.github.io/lazynotch/docs/privacy.html) and in Settings under **What lazyNotch touches**.
+- No new dependencies without discussing them first.
+- Screenshots show sample data (previews or capture mode), never a real screen.
+- Keep pull requests small and match the code around you. `@MainActor` is the default isolation.
+- Hooks in an agent's config are written by the app's installers. Change those, not your own config by hand.
+
+## Translations
+
+The app ships in English plus `ja`, `ko`, `vi`, `zh-Hans` and `zh-Hant`. Do what you can and list what you couldn't translate in your pull request. The localization tests stay red until every string has all five, and that is not a reason to hold back a pull request.
+
+## Licence and credits
+
+Your contribution is licensed under GPL-3.0-only. Art, fonts and icons need a compatible licence and a credit:
+
+- Mascot art: `lazynotch/lazynotch/Extensions/Mascots/CREDITS.md`
+- Icons: `docs/third-party-licenses.md`
+- Fonts: a licence file next to the font in `lazynotch/lazynotch/Resources/Fonts/`
+- Third-party code: `THIRD_PARTY.md`
+
+Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).

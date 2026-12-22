@@ -1,0 +1,47 @@
+name: Extension proposal
+description: Agree on a new extension before you build it
+labels: ["extension"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Extensions are compiled into the app. See [how to build one](https://harshaannihal.github.io/lazynotch/docs/develop/extension.html). If a script outside the app could do the job, signals, the Agent tools MCP server or Local services URLs may be enough.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What would it do, and for whom?
+    validations:
+      required: true
+
+  - type: textarea
+    id: surface
+    attributes:
+      label: Where does it show up?
+      description: A panel tab, a settings screen, the closed notch, or something else.
+    validations:
+      required: true
+
+  - type: textarea
+    id: data
+    attributes:
+      label: What does it read or send?
+      description: Files, permissions, network hosts, background work. Write "nothing" if so.
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: New dependencies or assets
+
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "Yes"
+        - Maybe, with some pointers
+        - "No"
+    validations:
+      required: true

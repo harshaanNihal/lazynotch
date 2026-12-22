@@ -1,0 +1,33 @@
+name: Theme proposal
+description: Share a theme idea. A finished theme can go straight to a pull request.
+labels: ["theme"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You don't need to open this first. [Build a theme](https://harshaannihal.github.io/lazynotch/docs/develop/theme.html) and send a pull request if you like.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: Name, mood, colours, dark or light or both.
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Sketches or images you have the right to share. Say where any art or font comes from and its licence.
+
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "Yes"
+        - Maybe, with some pointers
+        - "No"
+    validations:
+      required: true

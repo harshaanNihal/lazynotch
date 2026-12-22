@@ -217,7 +217,7 @@ scripts/test.sh all      # the full suite</code></pre>
       <li>Simplified Chinese (<code>zh-Hans</code>)</li>
       <li>Traditional Chinese (<code>zh-Hant</code>)</li>
     </ul>
-    <p><code>LocalizationCoverageTests</code> enforces this. One gap: nothing fails when an extension&rsquo;s name or summary in <code>Extensions.all</code> is missing from the catalog; the UI quietly falls back to English. Add those keys by hand.</p>
+    <p><code>LocalizationCoverageTests</code> enforces this, and it also fails when an extension&rsquo;s name, summary or requirement in <code>Extensions.all</code> is missing from the catalog. If you cannot translate into all five, say so in your pull request; see <a href="contribute.html#rules">Contribute</a>.</p>
 
     <h2 id="defaults">Tests never write real preferences</h2>
     <p>A test must never write <code>UserDefaults.standard</code>. Use a private suite per test and pass it in, as <code>ExtensionsTests</code> does. <code>ExtensionsTests.testNoTestWritesTheRealExtensionPreferences</code> fails any test file that writes an extension key to the standard defaults. Tests read the repository&rsquo;s own sources with <code>#filePath</code>, which is how the boundary, pack registry and localization tests work.</p>
