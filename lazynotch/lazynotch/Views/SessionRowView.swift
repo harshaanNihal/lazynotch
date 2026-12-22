@@ -12,6 +12,8 @@ struct SessionRowView: View {
     let onDelete: () -> Void
 
     @Environment(\.panelScale) private var panelScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isAnimationPaused) private var isAnimationPaused
     @State private var isTrashHovered = false
 
     var body: some View {
@@ -73,14 +75,15 @@ struct SessionRowView: View {
 
                     if let contextTokens = session.contextTokens {
                         ContextUsageBar(
-                            usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens),
-                            showsCount: !showsDismiss
+                            usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens)
                         )
+                        // Steps aside for the button, so the count can still be read.
+                        .padding(.trailing, showsDismiss ? (Self.dismissSize + 2) * panelScale : 0)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                // The button takes the token count's place. A row without a count dissolves its text before the button instead.
+                // The token meter makes room for the button. A row without one dissolves its text before the button instead.
                 .mask(alignment: .trailing) {
                     let yields = showsDismiss && session.contextTokens == nil
                     HStack(spacing: 0) {
@@ -92,6 +95,7 @@ struct SessionRowView: View {
                             .frame(width: Self.dismissSize * panelScale)
                     }
                 }
+                .animation(dismissAnimation, value: showsDismiss)
             }
             .buttonStyle(PressableButtonStyle())
             .accessibilityLabel(title)
@@ -103,6 +107,7 @@ struct SessionRowView: View {
                     .panelIcon(size: 11)
                     .foregroundColor(isTrashHovered ? TerminalColors.red : TerminalColors.dimmedText)
                     .opacity(showsDismiss ? 1 : 0)
+                    .animation(dismissAnimation, value: showsDismiss)
                     .frame(width: Self.dismissSize * panelScale, height: Self.dismissSize * panelScale)
                     .contentShape(Rectangle())
             }
@@ -187,6 +192,10 @@ struct SessionRowView: View {
 
     /// Only under the pointer: the last opened session stays selected, and its row should keep its count.
     private var showsDismiss: Bool { isHovered || isTrashHovered }
+
+    private var dismissAnimation: Animation? {
+        Motion.holds(ThemeStore.shared.resolved.motion, reduceMotion: reduceMotion, isAnimationPaused: isAnimationPaused) ? nil : .easeOut(duration: 0.16)
+    }
 
     private var leads: Bool { isLead && mood == .needsYou }
 
