@@ -178,8 +178,6 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
         var id: String { day }
     }
 
-    static let shadedModelCount = 2
-
     let provider: AgentProvider
     let entries: [DayEntry]
     let topModel: String?
@@ -252,8 +250,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
         provider: AgentProvider, buckets: DayModelBuckets,
         windowStart: Date, today: Date = Date(), end: Date? = nil,
         calendar: Calendar, granularity: CostGranularity = .day,
-        earliestDate: Date? = nil,
-        shadedModelCount: Int = shadedModelCount) -> DailyCostReport
+        earliestDate: Date? = nil) -> DailyCostReport
     {
         let startDay = calendar.startOfDay(for: windowStart)
         let lastDay = calendar.startOfDay(for: end ?? today)
@@ -301,7 +298,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
             }
         }
 
-        let shadedModels = Array(rankedModels(in: windowTotalsByModel).prefix(shadedModelCount))
+        let shadedModels = rankedModels(in: windowTotalsByModel)
         let entries = periods.map { period -> DayEntry in
             var totals = ModelTokenTotals()
             for t in period.models.values { totals += t }
@@ -320,8 +317,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
 
     static func make(
         provider: AgentProvider, buckets: DayModelBuckets,
-        range: CostRange, now: Date, calendar: Calendar,
-        shadedModelCount: Int = shadedModelCount) -> DailyCostReport
+        range: CostRange, now: Date, calendar: Calendar) -> DailyCostReport
     {
         guard let bounds = range.bounds(now: now, buckets: buckets, calendar: calendar) else {
             return DailyCostReport(
@@ -332,9 +328,11 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
             provider: provider, buckets: buckets,
             windowStart: bounds.start, today: now, end: bounds.end,
             calendar: calendar, granularity: range.granularity,
-            earliestDate: bounds.earliestDay, shadedModelCount: shadedModelCount)
+            earliestDate: bounds.earliestDay)
     }
 
+    /// One segment per model. None are folded together: a new model starts at the bottom of the window's ranking
+    /// and would hide on the very days it did most of the work.
     static func segments(
         for models: [String: ModelTokenTotals], shadedModels: [String], tokenBased: Bool = false) -> [Segment]
     {
@@ -344,21 +342,6 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
             if let totals = models[model], value(totals) > 0 {
                 result.append(Segment(rank: rank, costUSD: totals.costUSD, models: [model], tokens: totals.totalTokens))
             }
-        }
-        let others = models.filter { !shadedModels.contains($0.key) && value($0.value) > 0 }
-        if !others.isEmpty {
-            let names = others
-                .sorted { lhs, rhs in
-                    value(lhs.value) != value(rhs.value)
-                        ? value(lhs.value) > value(rhs.value)
-                        : lhs.key < rhs.key
-                }
-                .map(\.key)
-            result.append(Segment(
-                rank: shadedModels.count,
-                costUSD: others.values.reduce(0) { $0 + $1.costUSD },
-                models: names,
-                tokens: others.values.reduce(0) { $0 + $1.totalTokens }))
         }
         return result
     }
@@ -391,7 +374,7 @@ nonisolated struct DailyCostReport: Equatable, Sendable {
             provider: provider, buckets: seriesBuckets,
             windowStart: windowStart, today: today, end: end,
             calendar: calendar, granularity: granularity,
-            earliestDate: earliestDate, shadedModelCount: series.count)
+            earliestDate: earliestDate)
         let order = Dictionary(series.enumerated().map { ($0.element.key, $0.offset) }, uniquingKeysWith: { first, _ in first })
         var windowTotalsByModel: [String: ModelTokenTotals] = [:]
         for entry in base.entries {

@@ -577,7 +577,7 @@ final class DailyCostReportTests: XCTestCase {
         XCTAssertEqual(modelColumn, ["Opus 4.8", "Opus 4.8", "Opus 4.8"])
     }
 
-    func testSegmentsShadeWindowTopTwoModelsAndFoldRestIntoOther() {
+    func testSegmentsNameEveryModelInWindowRankOrder() {
         var buckets: DayModelBuckets = [:]
         buckets["2026-06-22"] = [
             "claude-opus-4": ModelTokenTotals(
@@ -599,18 +599,36 @@ final class DailyCostReportTests: XCTestCase {
             windowStart: day("2026-06-22"), today: day("2026-06-24"), calendar: cal)
 
         let first = report.entries[0].segments
-        XCTAssertEqual(first.map(\.rank), [0, 1, 2])
+        XCTAssertEqual(first.map(\.rank), [0, 1, 2, 3])
         XCTAssertEqual(first[0].costUSD, 9.0, accuracy: 1e-9)
         XCTAssertEqual(first[1].costUSD, 4.0, accuracy: 1e-9)
-        XCTAssertEqual(first[2].costUSD, 3.0, accuracy: 1e-9)
-        XCTAssertEqual(first[0].models, ["claude-opus-4"])
-        XCTAssertEqual(first[2].models, ["claude-fable-5", "claude-haiku-4"])
+        XCTAssertEqual(first[2].costUSD, 2.0, accuracy: 1e-9)
+        XCTAssertEqual(first.map(\.models), [["claude-opus-4"], ["claude-sonnet-4"], ["claude-fable-5"], ["claude-haiku-4"]])
 
         XCTAssertEqual(
             report.entries[2].segments,
             [DailyCostReport.Segment(rank: 1, costUSD: 3.0, models: ["claude-sonnet-4"], tokens: 15)])
 
         XCTAssertEqual(report.entries[1].segments, [])
+    }
+
+    /// A model released today ranks low over the window, but leads the day it did most of the work.
+    func testNewModelIsNamedAndLeadsItsDaysTooltip() throws {
+        func cost(_ dollars: Int) -> ModelTokenTotals {
+            ModelTokenTotals(input: 10, output: 5, costNanos: dollars * 1_000_000_000, requestCount: 1, pricedCount: 1)
+        }
+        let buckets: DayModelBuckets = [
+            "2026-06-22": ["claude-opus-5-5": cost(900), "claude-fable-5-2": cost(600), "claude-sonnet-5-5": cost(300)],
+            "2026-06-23": ["claude-opus-5-5": cost(27), "claude-sonnet-5-5": cost(28), "claude-opus-5-6": cost(72)],
+        ]
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let report = DailyCostReport.make(
+            provider: .claude, buckets: buckets,
+            windowStart: day("2026-06-22"), today: day("2026-06-23"), calendar: cal)
+
+        let rows = CostDashboardView.tooltipSegments(try XCTUnwrap(report.entries.last), in: report)
+        XCTAssertEqual(rows.map(\.models), [["claude-opus-5-6"], ["claude-sonnet-5-5"], ["claude-opus-5-5"]])
     }
 
     func testCombinedReportStacksProvidersAndRanksRealModels() {

@@ -100,9 +100,9 @@ final class CostRangeTests: XCTestCase {
         XCTAssertEqual(previousYear.entries[10].day, "2025-11")
         XCTAssertEqual(previousYear.entries[10].costUSD, 5.5, accuracy: 1e-9)
         XCTAssertEqual(previousYear.windowCostUSD, 10.5, accuracy: 1e-9)
-        XCTAssertEqual(previousYear.shadedModels, ["claude-opus-4", "claude-fable-5"])
-        // In Nov 2025, opus (rank 0) and fable (rank 1) are shaded; sonnet & haiku fold into Other (rank 2).
-        XCTAssertEqual(previousYear.entries[10].segments.map(\.rank), [0, 1, 2])
+        XCTAssertEqual(previousYear.shadedModels, ["claude-opus-4", "claude-fable-5", "claude-sonnet-4", "claude-haiku-4"])
+        // November has no sonnet (rank 2), and haiku keeps its own rank.
+        XCTAssertEqual(previousYear.entries[10].segments.map(\.rank), [0, 1, 3])
         XCTAssertEqual(previousYear.entries[10].segments.last?.models, ["claude-haiku-4"])
 
         let currentYear = DailyCostReport.make(

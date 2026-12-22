@@ -336,11 +336,10 @@ struct CostDashboardView: View {
         var totals: [String: (color: Color, value: Double)] = [:]
         for entry in r.entries {
             for s in entry.segments {
-                let name = segmentSeries(s)?.name
-                    ?? (s.models.count == 1 ? CostStatFormatter.modelName(s.models[0]) : String(localized: "Other"))
+                let name = segmentName(s)
                 if totals[name] == nil {
                     order.append(name)
-                    totals[name] = (segmentColor(s, reportProvider: r.provider), 0)
+                    totals[name] = (segmentColor(s, in: r), 0)
                 }
                 totals[name]?.value += r.chartValue(s)
             }
@@ -384,10 +383,9 @@ struct CostDashboardView: View {
         }
     }
 
-    private func shade(rank: Int, provider: AgentProvider) -> Color {
-        let series = ChartSeries(rawValue: provider.rawValue) ?? .claude
-        let shades = ChartPalette.current.shades(for: series)
-        return shades[min(rank, shades.count - 1)]
+    private func shade(rank: Int, in r: DailyCostReport) -> Color {
+        let series = ChartSeries(rawValue: r.provider.rawValue) ?? .claude
+        return ChartPalette.shade(rank: rank, of: r.shadedModels.count, in: ChartPalette.current.shades(for: series))
     }
 
     private func segmentSeries(_ s: DailyCostReport.Segment) -> CostSeries? {
@@ -395,8 +393,12 @@ struct CostDashboardView: View {
         return series.first { $0.key == key }
     }
 
-    private func segmentColor(_ s: DailyCostReport.Segment, reportProvider: AgentProvider) -> Color {
-        segmentSeries(s)?.color ?? shade(rank: s.rank, provider: reportProvider)
+    private func segmentName(_ s: DailyCostReport.Segment) -> String {
+        segmentSeries(s)?.name ?? s.models.first.map { CostStatFormatter.modelName($0) } ?? "—"
+    }
+
+    private func segmentColor(_ s: DailyCostReport.Segment, in r: DailyCostReport) -> Color {
+        segmentSeries(s)?.color ?? shade(rank: s.rank, in: r)
     }
 
     nonisolated static func dayTokensTitle(dayLabel: String, bundle: Bundle = .main) -> String {
@@ -519,20 +521,17 @@ struct CostDashboardView: View {
         return provider.isTokenBased ? tokens : "\(CostStatFormatter.usd(s.costUSD)) · \(tokens)"
     }
 
+    /// That day's biggest first, since the tooltip only has room for four.
+    static func tooltipSegments(_ e: DailyCostReport.DayEntry, in r: DailyCostReport) -> [DailyCostReport.Segment] {
+        e.segments.sorted { r.chartValue($0) > r.chartValue($1) }
+    }
+
     private func tooltipRows(
         _ e: DailyCostReport.DayEntry, r: DailyCostReport) -> [(color: Color, label: String)]
     {
-        e.segments.map { s in
-            let name: String
-            if let series = segmentSeries(s) {
-                name = series.name
-            } else if s.models.count == 1 {
-                name = CostStatFormatter.modelName(s.models[0])
-            } else {
-                name = String(localized: "Other")
-            }
-            return (segmentColor(s, reportProvider: r.provider),
-                    String(localized: "\(name) \(Self.segmentDetail(s, provider: r.provider))", comment: "A chart tooltip row: the model or account name, then its cost or token count."))
+        Self.tooltipSegments(e, in: r).map { s in
+            (segmentColor(s, in: r),
+             String(localized: "\(segmentName(s)) \(Self.segmentDetail(s, provider: r.provider))", comment: "A chart tooltip row: the model or account name, then its cost or token count."))
         }
     }
 
@@ -611,7 +610,7 @@ struct CostDashboardView: View {
                         x: .value("Period", e.date, unit: unit),
                         yStart: .value("Cost", s.yStart * scale),
                         yEnd: .value("Cost", s.yEnd * scale))
-                        .foregroundStyle(segmentColor(s.segment, reportProvider: r.provider))
+                        .foregroundStyle(segmentColor(s.segment, in: r))
                         .opacity(selected == nil || selected?.id == e.id ? 1 : Self.unselectedDayOpacity)
                 }
                 if r.granularity != .month, calendar.isDate(e.date, inSameDayAs: now), e.requestCount > 0 {

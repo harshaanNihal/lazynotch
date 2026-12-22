@@ -65,6 +65,15 @@ final class ChartPaletteTests: XCTestCase {
         XCTAssertEqual(c.shades(for: .devin).count, 3)
     }
 
+    func testRanksPastTheShadesStayDistinct() {
+        let (c, _) = fresh()
+        let shades = c.shades(for: .claude)
+        XCTAssertEqual((0..<3).map { ChartPalette.shade(rank: $0, of: 3, in: shades).hexString }, shades.map(\.hexString))
+        let six = (0..<6).map { ChartPalette.shade(rank: $0, of: 6, in: shades).hexString }
+        XCTAssertEqual(Set(six).count, 6)
+        XCTAssertEqual([six.first, six.last], [shades.first?.hexString, shades.last?.hexString])
+    }
+
     func testSettingsKeyDefaultsToBrandAndResetClears() {
         let (c, d) = fresh()
         XCTAssertNil(d.string(forKey: AppSettings.chartPaletteKey))

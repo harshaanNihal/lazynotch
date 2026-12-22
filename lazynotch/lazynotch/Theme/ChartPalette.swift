@@ -135,6 +135,15 @@ final class ChartPalette {
         }
     }
 
+    /// The colour of one rank out of `count`. Past the shades there are, the ranks spread evenly from the first to the last.
+    static func shade(rank: Int, of count: Int, in shades: [Color]) -> Color {
+        let last = shades.count - 1
+        guard count > shades.count else { return shades[min(rank, last)] }
+        let position = Double(min(rank, count - 1)) / Double(count - 1) * Double(last)
+        let lower = min(Int(position), last - 1)
+        return ThemePalette.mix(shades[lower], shades[lower + 1], position - Double(lower))
+    }
+
     /// Dark to light, as the stacked-bar ranks use them.
     func shades(for series: ChartSeries, in palette: ThemePalette = ThemeStore.shared.resolved.palette) -> [Color] {
         if Self.isLight(palette) {
