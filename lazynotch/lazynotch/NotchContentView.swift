@@ -46,6 +46,7 @@ struct NotchContentView: View {
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.ring.rawValue
+    @AppStorage(AppSettings.ringProviderKey) private var chosenRingProvider: AgentProvider?
     @AppStorage(AppSettings.showDaySectionKey) private var dayOn = false
     @AppStorage(AppSettings.showMusicSectionKey) private var musicOn = false
     @State private var nav = PanelNavigation()
@@ -189,7 +190,8 @@ struct NotchContentView: View {
             ears: ears, ringSession: ringSession, left: leftContent, right: rightContent,
             readoutShowsText: earReadouts.current.map { !earReadouts.drawsAsLabels($0) } ?? false,
             readoutStatus: earReadouts.current?.status,
-            showsEars: !isCompactIdle
+            showsEars: !isCompactIdle,
+            only: chosenRingProvider
         )
     }
 
@@ -199,7 +201,8 @@ struct NotchContentView: View {
             defaultClaude: usageService,
             codex: codexUsageService,
             devin: devinUsageService,
-            preferring: ears.ringProvider
+            preferring: ears.ringProvider,
+            only: chosenRingProvider
         )
     }
 
@@ -431,7 +434,7 @@ struct NotchContentView: View {
             // Never inside the expanded, island or compact branches: ear values feed the leak and island mode in every state.
             EarModelFeed(
                 sessionStore: sessionStore, earReadouts: earReadouts, left: leftContent, right: rightContent,
-                isExpanded: isExpanded, onChange: earsChanged
+                chosenRingProvider: chosenRingProvider, isExpanded: isExpanded, onChange: earsChanged
             )
         }
         .modifier(IslandHooks(growth: islandGrowth, wantsNowPlaying: wantsNowPlaying, mode: islandMode, isIsland: isIsland, onIslandOpen: { updateKeyboardFocus(for: true) }))
@@ -719,7 +722,7 @@ struct NotchContentView: View {
             nav.openUsage(.init(provider: .claude))
         case "settings":
             nav.openSettings(keepingSession: true)
-        case "settings-general", "settings-extensions", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy":
+        case "settings-general", "settings-extensions", "settings-appearance", "settings-alerts", "settings-services", "settings-approvals", "settings-privacy", "settings-ring":
             nav.openSettings(keepingSession: true)
             nav.setSettingsPath([Self.debugSettingsScreen(route)])
         case "settings-themes", "settings-themes-core":
@@ -748,6 +751,7 @@ struct NotchContentView: View {
         case "settings-services": .localServices
         case "settings-approvals": .approvals
         case "settings-privacy": .privacy
+        case "settings-ring": .usageRing
         default: .general
         }
     }
@@ -868,6 +872,7 @@ struct NotchContentView: View {
         return EarModel.current(
             sessions: store.fleetSessions, store: store, readout: EarReadoutController.shared.current,
             left: slot(AppSettings.notchLeftContentKey, .latest), right: slot(AppSettings.notchRightContentKey, .ring),
+            chosenRingProvider: AppSettings.ringProvider,
             isExpanded: NotchPanelManager.shared.isExpanded
         )
     }

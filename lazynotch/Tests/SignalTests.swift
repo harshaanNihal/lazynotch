@@ -46,7 +46,7 @@ final class SignalTests: XCTestCase {
     func testRingUsesDevinUsageWithoutClaudeLiveQuota() {
         let devin = DevinUsageService(readUsage: { _ in nil }, now: { Date() }, isDesktopRunning: { false })
         devin.currentUsage = QuotaPeriod(utilization: 20, resetDate: Date().addingTimeInterval(3600))
-        let window = UsageWindow.tightest(defaultClaude: ClaudeUsageService(), codex: nil, devin: devin, preferring: .devin)
+        let window = UsageWindow.tightest(defaultClaude: ClaudeUsageService(), codex: nil, devin: devin, preferring: .devin, only: nil)
         XCTAssertEqual(window?.percentage, 20)
     }
 }

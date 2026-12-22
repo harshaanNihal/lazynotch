@@ -136,6 +136,7 @@ struct PanelSettingsView: View {
         case .appearance: String(localized: "Appearance")
         case .alerts: String(localized: "Alerts")
         case .themes: String(localized: "Theme")
+        case .usageRing: String(localized: "Usage ring")
         case .localServices: String(localized: "Local services")
         case .extension(let id): Extensions.feature(id)?.name
         case .approvals: String(localized: "Approval history")
@@ -151,7 +152,7 @@ struct PanelSettingsView: View {
         case .general, .extensions, .appearance, .alerts: "App"
         case .extension: "Extensions"
         case .providers: "Connections"
-        case .themes: "Appearance"
+        case .themes, .usageRing: "Appearance"
         case .localServices, .approvals, .privacy: "Agents & data"
         case .claudeAccount, .devinCloud: "Providers"
         }
@@ -173,6 +174,8 @@ struct PanelSettingsView: View {
             SettingsAlertsView()
         case .themes:
             ThemesSettingsView(path: $path)
+        case .usageRing:
+            RingSettingsView()
         case .localServices:
             LocalServicesSettingsView()
         case .extension(let id):

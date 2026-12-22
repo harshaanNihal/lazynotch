@@ -40,6 +40,7 @@ struct AppSettings {
     static let showFocusInNotchKey = "showFocusInNotch"
     static let expandedPanelScaleKey = "expandedPanelScale"
     static let mainUsageBarPeriodKey = "mainUsageBarPeriod"
+    static let ringProviderKey = "ringProvider"
     static let costRangeKey = "costRange"
     static let clipsLayoutKey = "clipsLayout"
     static let showDaySectionKey = "showDaySection"
@@ -214,6 +215,21 @@ struct AppSettings {
 
     static func mainUsageBarPeriod(fromRaw raw: String?) -> MainUsageBarPeriod {
         MainUsageBarPeriod(rawValue: raw ?? "") ?? .session
+    }
+
+    /// The one provider the closed-notch ring shows; nil is Automatic, the fullest limit of every provider.
+    static var ringProvider: AgentProvider? {
+        get { ringProvider(in: .standard) }
+        set { setRingProvider(newValue, in: .standard) }
+    }
+
+    static func ringProvider(in defaults: UserDefaults) -> AgentProvider? {
+        defaults.string(forKey: ringProviderKey).flatMap(AgentProvider.init(rawValue:))
+    }
+
+    /// Automatic is stored as no value at all.
+    static func setRingProvider(_ provider: AgentProvider?, in defaults: UserDefaults) {
+        defaults.set(provider?.rawValue, forKey: ringProviderKey)
     }
 
     static func clipsLayout(in defaults: UserDefaults = .standard) -> ClipsLayout {

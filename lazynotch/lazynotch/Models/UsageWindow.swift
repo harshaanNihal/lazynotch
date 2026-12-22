@@ -68,20 +68,23 @@ struct UsageWindow: Equatable {
         }
     }
 
-    /// The fullest fresh window across every provider and enabled Claude account. `defaultClaude` stands in for the default account.
+    /// The fullest fresh window across every provider and enabled Claude account, or across `only`'s own when the
+    /// ring is set to one provider. `defaultClaude` stands in for the default account.
     @MainActor
     static func tightest(
         defaultClaude: ClaudeUsageService,
         codex: CodexUsageService?,
         devin: DevinUsageService?,
-        preferring: AgentProvider
+        preferring: AgentProvider,
+        only: AgentProvider? = AppSettings.ringProvider
     ) -> UsageWindow? {
         // Each provider counts only while it is on, so the ring needs no single master switch.
         var usages: [any ProviderUsage] = ClaudeUsageServices.shared.enabledServices(replacingDefaultWith: defaultClaude)
         if let codex { usages.append(codex) }
         if let devin { usages.append(devin) }
         usages.append(AntigravityUsageStore.shared)
-        return tightest(all(usages.filter(\.isEnabled)), preferring: preferring)
+        let windows = all(usages.filter(\.isEnabled)).filter { only == nil || $0.source == only }
+        return tightest(windows, preferring: preferring)
     }
 }
 
@@ -89,18 +92,20 @@ struct UsageWindow: Equatable {
 /// so the notch never compacts away a ring the view would draw.
 enum CollapsedRing {
     /// The fullest fresh window across every provider, account and Antigravity; failing that, the ring provider's
-    /// own usage, including "unlimited". `session` is the one the ring follows, `nil` when idle.
+    /// own usage, including "unlimited". `session` is the one the ring follows, `nil` when idle. With `only` set,
+    /// both readings come from that provider and no other.
     @MainActor
     static func content(
         for session: SessionData?,
         claude: ClaudeUsageService = .shared,
         codex: CodexUsageService = .shared,
-        devin: DevinUsageService = .shared
+        devin: DevinUsageService = .shared,
+        only: AgentProvider? = AppSettings.ringProvider
     ) -> NotchContentView.CollapsedRingContent? {
-        let provider = NotchContentView.collapsedRingProvider(
+        let provider = only ?? NotchContentView.collapsedRingProvider(
             spriteSession: session, effectiveSession: nil, lastUsedProvider: AppSettings.lastUsedAgentProvider
         )
-        if let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider) {
+        if let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider, only: only) {
             return .percentage(window.percentage)
         }
         let ringClaude = ClaudeUsageServices.shared.service(forSession: session)

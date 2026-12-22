@@ -9,6 +9,7 @@ extension EarModel {
         readout: EarReadout?,
         left: NotchSlotContent,
         right: NotchSlotContent,
+        chosenRingProvider: AgentProvider?,
         isExpanded: Bool
     ) -> EarModel {
         make(
@@ -16,7 +17,7 @@ extension EarModel {
             selection: store.selectedSessionKey.map { Selection(key: $0, at: store.selectedAt) },
             label: { store.shortLabel(for: $0) },
             readout: readout,
-            settings: .current(left: left, right: right),
+            settings: .current(left: left, right: right, chosenRingProvider: chosenRingProvider),
             isExpanded: isExpanded,
             isSetupShowing: SetupState.shared.isSetupShowing
         )
@@ -30,6 +31,7 @@ struct EarModelFeed: View {
     var earReadouts: EarReadoutController
     var left: NotchSlotContent
     var right: NotchSlotContent
+    var chosenRingProvider: AgentProvider?
     var isExpanded: Bool
     var onChange: (EarModel) -> Void
 
@@ -38,7 +40,7 @@ struct EarModelFeed: View {
         let sessions = sessionStore.fleetSessions
         let model = EarModel.current(
             sessions: sessions, store: sessionStore, readout: earReadouts.current,
-            left: left, right: right, isExpanded: isExpanded
+            left: left, right: right, chosenRingProvider: chosenRingProvider, isExpanded: isExpanded
         )
         Color.clear
             .onChange(of: model, initial: true) { _, model in onChange(model) }

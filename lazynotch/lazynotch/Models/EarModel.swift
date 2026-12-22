@@ -24,15 +24,18 @@ struct EarModel: Equatable {
         var showNowPlaying: Bool
         var closedNotch: ClosedNotchMode.Settings
         var lastUsedProvider: AgentProvider
+        /// The provider the ring is set to; nil is Automatic.
+        var chosenRingProvider: AgentProvider? = nil
 
         @MainActor
-        static func current(left: NotchSlotContent, right: NotchSlotContent) -> Settings {
+        static func current(left: NotchSlotContent, right: NotchSlotContent, chosenRingProvider: AgentProvider?) -> Settings {
             Settings(
                 left: left, right: right,
                 usageEnabled: AppSettings.isUsageEnabled,
                 showNowPlaying: AppSettings.showNowPlayingInNotch(in: .standard),
                 closedNotch: .current(),
-                lastUsedProvider: AppSettings.lastUsedAgentProvider
+                lastUsedProvider: AppSettings.lastUsedAgentProvider,
+                chosenRingProvider: chosenRingProvider
             )
         }
     }
@@ -131,7 +134,7 @@ struct EarModel: Equatable {
             leakSide: leftWaits == rightWaits ? .both : (leftWaits ? .left : .right),
             showsSetupPlaceholder: isSetupShowing && sessions.isEmpty,
             ringSessionId: ringSession?.id,
-            ringProvider: ringSession?.provider ?? settings.lastUsedProvider,
+            ringProvider: settings.chosenRingProvider ?? ringSession?.provider ?? settings.lastUsedProvider,
             defaults: Defaults(usageEnabled: settings.usageEnabled, showNowPlaying: settings.showNowPlaying, closedNotch: settings.closedNotch)
         )
     }
@@ -259,11 +262,13 @@ struct EarRingModel: Equatable {
         claude: ClaudeUsageService = .shared,
         codex: CodexUsageService = .shared,
         devin: DevinUsageService = .shared,
-        claudeServices: ClaudeUsageServices = .shared
+        claudeServices: ClaudeUsageServices = .shared,
+        only: AgentProvider? = AppSettings.ringProvider
     ) -> EarRingModel {
         let debug = DebugEarHooks.ringContent
-        let provider = ears.ringProvider
-        let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider)
+        // `ears` catches up one pass after the setting changes, so the choice is read here too.
+        let provider = only ?? ears.ringProvider
+        let window = UsageWindow.tightest(defaultClaude: claude, codex: codex, devin: devin, preferring: provider, only: only)
         let ringClaude = claudeServices.service(forSession: ringSession)
         let ringUsage = ProviderUsages.make(claude: ringClaude, codex: codex, devin: devin)[provider]
         let fallback = NotchContentView.collapsedRingContent(isUsageEnabled: ringUsage?.isEnabled ?? false, usage: ringUsage)

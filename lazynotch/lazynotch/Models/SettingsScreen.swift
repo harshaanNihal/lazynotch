@@ -5,6 +5,7 @@ enum SettingsScreen: Hashable {
     case appearance
     case alerts
     case themes
+    case usageRing
     case localServices
     /// A feature extension's own settings, reached from its row on the Extensions screen.
     case `extension`(ExtensionID)

@@ -5,6 +5,7 @@ struct SettingsAppearanceView: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.hideInFullscreenKey) private var hideInFullscreen = false
+    @AppStorage(AppSettings.ringProviderKey) private var ringProvider: AgentProvider?
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -33,6 +34,14 @@ struct SettingsAppearanceView: View {
             ClosedNotchPreview()
 
             NotchLayoutSettingsView()
+
+            SettingsNavigationRow(
+                icon: "circle.dashed",
+                title: "Usage ring",
+                value: ringProvider?.displayName ?? String(localized: "Automatic")
+            ) {
+                path.append(.usageRing)
+            }
 
             NotchlessShapeSettingsView()
 

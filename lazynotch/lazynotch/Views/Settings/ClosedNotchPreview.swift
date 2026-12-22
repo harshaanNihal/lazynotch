@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// The closed notch at 0.8 scale with sample data, so Appearance changes show where they land.
+/// The Usage ring page sets `showsRealRing` to draw the closed notch's own reading instead of the sample one.
 /// Composed from the same pieces as the real ears (UsageRingView, GlowPet) and the same geometry as NotchPanelManager.
 struct ClosedNotchPreview: View {
     /// Optional explicit notch size (for offscreen previews); nil reads `NotchPanelManager.shared.notchSize`.
     var previewNotchSize: CGSize? = nil
+    var showsRealRing = false
 
     /// Fallback used when `NotchPanelManager.shared.notchSize` has not been measured yet (e.g. headless test hosts).
     static let defaultPreviewNotchSize = CGSize(width: NSScreen.nonNotchWidth, height: ThemePalette.defaultBandHeight)
@@ -16,6 +18,7 @@ struct ClosedNotchPreview: View {
     @AppStorage(AppSettings.showSpriteWhenIdleKey) private var showSpriteWhenIdle = true
     @AppStorage(AppSettings.showNowPlayingInNotchKey) private var showNowPlaying = true
     @AppStorage(AppSettings.showFocusInNotchKey) private var showFocus = true
+    @AppStorage(AppSettings.ringProviderKey) private var ringProvider: AgentProvider?
     @Environment(\.isAnimationPaused) private var isAnimationPaused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -27,7 +30,13 @@ struct ClosedNotchPreview: View {
 
     /// The real ring also shows for Codex or Devin usage alone.
     private var usageOn: Bool {
-        claudeUsageOn || UsageWindow.tightest(defaultClaude: .shared, codex: .shared, devin: .shared, preferring: .claude) != nil
+        claudeUsageOn || UsageWindow.tightest(defaultClaude: .shared, codex: .shared, devin: .shared, preferring: .claude, only: nil) != nil
+    }
+
+    /// What the ring slots and the usage line draw; nil draws neither.
+    private var ringContent: NotchContentView.CollapsedRingContent? {
+        if showsRealRing { return CollapsedRing.content(for: nil, only: ringProvider) }
+        return usageOn ? .percentage(Self.samplePercent) : nil
     }
 
     var body: some View {
@@ -77,13 +86,14 @@ struct ClosedNotchPreview: View {
         let sideWidth = NotchConstants.sideWidth(notchHeight: notch.height)
         let sideOffset = NotchConstants.earIconOffset(sideWidth: sideWidth)
         let radii = NotchConstants.closedCornerRadii
-        let percent = EarLayout.visiblePercent(Self.samplePercent, readoutShowing: false)
+        let ring = ringContent
+        let percent = EarLayout.visiblePercent(Self.percent(of: ring), readoutShowing: false)
         // Each ear grows for its own ring percentage, as the real notch does (`NotchContentView.earLabelGrowth(side:ring:)`).
         let labelGrowth = { (slot: NotchSlotContent) -> CGFloat in
-            guard usageOn, slot == .ring || slot == .agenda else { return 0 }
+            guard let ring, slot == .ring || slot == .agenda else { return 0 }
             return EarLayout.labelGrowth(
                 count: nil, percentText: percent.map(EarLayout.percentText), sideWidth: sideWidth, closedTop: radii.top, closedBottom: radii.bottom,
-                spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true)
+                spriteOffset: 15, ringOffset: sideOffset, ringHalf: UsageRingView.outerRadius(for: ring, percentLabelOutside: true)
             )
         }
         let islandGrowth = IslandLayout.growth(for: island, timeWidth: IslandLayout.focusTimeWidth)
@@ -99,9 +109,9 @@ struct ClosedNotchPreview: View {
                 IslandEars(mode: island, growth: islandGrowth, height: notch.height)
             } else {
                 HStack(spacing: 0) {
-                    slot(left, side: -1, sideWidth: sideWidth, height: notch.height)
+                    slot(left, ring: ring, side: -1, sideWidth: sideWidth, height: notch.height)
                     Color.clear.frame(width: notch.width - radii.top - sideWidth)
-                    slot(right, side: 1, sideWidth: sideWidth, height: notch.height)
+                    slot(right, ring: ring, side: 1, sideWidth: sideWidth, height: notch.height)
                 }
                 .offset(x: (leftGrowth - rightGrowth) / 2)
             }
@@ -113,8 +123,8 @@ struct ClosedNotchPreview: View {
         .overlay {
             if island.isIsland {
                 IslandProgressLine(mode: island, shape: shape(isPill), outside: !isPill && manager.screenHasNotch)
-            } else if usageOn && (left == .line || right == .line) {
-                UsageLineView(content: .percentage(42), shape: shape(isPill), outside: !isPill && manager.screenHasNotch)
+            } else if let ring, left == .line || right == .line {
+                UsageLineView(content: ring, shape: shape(isPill), outside: !isPill && manager.screenHasNotch)
             }
         }
         .scaleEffect(Self.scale)
@@ -127,7 +137,7 @@ struct ClosedNotchPreview: View {
         .animation(animation, value: leftRaw)
         .animation(animation, value: rightRaw)
         .animation(animation, value: usePill)
-        .animation(animation, value: usageOn)
+        .animation(animation, value: ring)
         .animation(animation, value: showSpriteWhenIdle)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Closed notch preview"))
@@ -149,20 +159,30 @@ struct ClosedNotchPreview: View {
         return AnyShape(NotchShape(topCornerRadius: radii.top, bottomCornerRadius: radii.bottom))
     }
 
+    /// The number beside the ring, held to 0...100 like the real ear's; "unlimited" has none.
+    private static func percent(of ring: NotchContentView.CollapsedRingContent?) -> Int? {
+        guard case .percentage(let value) = ring else { return nil }
+        return min(max(value, 0), 100)
+    }
+
     @ViewBuilder
-    private func slot(_ content: NotchSlotContent, side: CGFloat, sideWidth: CGFloat, height: CGFloat) -> some View {
-        Group {
+    private func slot(
+        _ content: NotchSlotContent, ring: NotchContentView.CollapsedRingContent?, side: CGFloat, sideWidth: CGFloat, height: CGFloat
+    ) -> some View {
+        // A stack, not a Group: an empty slot keeps its width, so the other side doesn't move.
+        ZStack {
             switch content {
             case .nothing, .line:
                 Color.clear
             case .ring, .agenda:
                 // With usage off the real ear shows no ring, so the preview shows none either.
-                if usageOn {
-                    UsageRingView(content: .percentage(Self.samplePercent), percentLabelOutside: true)
+                if let ring {
+                    UsageRingView(content: ring, percentLabelOutside: true)
                         .overlay {
-                            let text = EarLayout.percentText(Self.samplePercent)
-                            EarPercentLabel(text: text)
-                                .offset(x: side * (UsageRingView.outerRadius(for: .percentage(Self.samplePercent), percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
+                            if let text = Self.percent(of: ring).map({ EarLayout.percentText($0) }) {
+                                EarPercentLabel(text: text)
+                                    .offset(x: side * (UsageRingView.outerRadius(for: ring, percentLabelOutside: true) + EarLayout.labelGap + EarLayout.labelWidth(text, size: EarLayout.percentSize) / 2))
+                            }
                         }
                         .offset(x: side * NotchConstants.earIconOffset(sideWidth: sideWidth))
                 }

@@ -150,13 +150,14 @@ struct ExpandedPanelView: View {
         sessionStore.activeSessionCount >= 2 && !nav.route.showsSessionActivity
     }
 
-    /// The same window the closed-notch ring shows.
+    /// The window the closed-notch ring shows on Automatic. Never narrowed to the ring's chosen provider, so the footer still warns about the others.
     private var tightestUsageWindow: UsageWindow? {
         UsageWindow.tightest(
             defaultClaude: usageService,
             codex: codexUsageService,
             devin: devinUsageService,
-            preferring: AppSettings.lastUsedAgentProvider
+            preferring: AppSettings.lastUsedAgentProvider,
+            only: nil
         )
     }
 
