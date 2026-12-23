@@ -704,7 +704,7 @@ nonisolated enum AgentHoursScanner {
         windowEnd: Date
     ) -> (bySession: [String: [Date]], earliest: Date?, sawBeforeWindow: Bool) {
         let countBeforeQuery = "SELECT EXISTS(SELECT 1 FROM message_nodes WHERE created_at < \(Int64(windowStart.timeIntervalSince1970)));"
-        let sawBefore = CodexFileSystem.runSQLite(query: countBeforeQuery, databasePath: databaseURL.path, readOnly: true) == "1"
+        let sawBefore = CodexFileSystem.runSQLite(query: countBeforeQuery, databasePath: databaseURL.path) == "1"
 
         let marker = "lazynotch-devin-hours-end"
         let query = """
@@ -720,7 +720,7 @@ nonisolated enum AgentHoursScanner {
               AND json_extract(chat_message, '$.role') IN ('user', 'assistant');
             SELECT '\(marker)';
             """
-        guard let output = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path, readOnly: true) else {
+        guard let output = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path) else {
             return ([:], nil, sawBefore)
         }
         var rows = output.split(separator: "\n")
