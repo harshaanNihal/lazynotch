@@ -1,4 +1,5 @@
 import Foundation
+import os
 import XCTest
 @testable import lazynotch
 
@@ -81,7 +82,7 @@ final class ClaudeCLIResolverTests: XCTestCase {
         XCTAssertEqual(resolution.source, .shell)
     }
 
-    func testClaudeConfigDirectoryResolverDoesNotCacheFallbackResults() {
+    func testClaudeConfigDirectoryResolverProbesAgainOnceAFailureIsOldEnough() {
         let scenarios: [(name: String, probeOutputs: [String?])] = [
             ("both probes fail", [nil, nil, "/tmp/from-shell\n"]),
             ("login probe unset then interactive probe fails", ["\n", nil, "\n", "/tmp/from-shell\n"]),
@@ -106,13 +107,39 @@ final class ClaudeCLIResolverTests: XCTestCase {
                 }
             )
 
-            let firstResolution = ClaudeConfigDirectoryResolver.resolve()
-            let secondResolution = ClaudeConfigDirectoryResolver.resolve()
+            let start = Date(timeIntervalSince1970: 1_000_000)
+            let firstResolution = ClaudeConfigDirectoryResolver.resolve(now: { start })
+            let probesAfterFailure = probeCall
+            let soonAfter = ClaudeConfigDirectoryResolver.resolve(now: { start.addingTimeInterval(1) })
+            XCTAssertEqual(soonAfter.source, .fallback, name)
+            XCTAssertEqual(probeCall, probesAfterFailure, "a recent failure must not spawn shells again: \(name)")
+            let secondResolution = ClaudeConfigDirectoryResolver.resolve(
+                now: { start.addingTimeInterval(ClaudeConfigDirectoryResolver.failureRetryInterval + 1) }
+            )
 
             XCTAssertEqual(firstResolution.source, .fallback, name)
             XCTAssertEqual(secondResolution.path, "/tmp/from-shell", name)
             XCTAssertEqual(secondResolution.source, .shell, name)
         }
+    }
+
+    func testLookupsMadeTogetherShareOneFailingProbe() {
+        let probes = OSAllocatedUnfairLock(initialState: 0)
+        ClaudeConfigDirectoryResolver.testHooks = .init(
+            environment: { ["SHELL": "/mock/zsh"] },
+            isExecutableFile: { $0 == "/mock/zsh" },
+            runProcess: { _, _, _ in
+                probes.withLock { $0 += 1 }
+                Thread.sleep(forTimeInterval: 0.05)
+                return nil
+            }
+        )
+
+        DispatchQueue.concurrentPerform(iterations: 6) { _ in
+            _ = ClaudeConfigDirectoryResolver.resolve()
+        }
+
+        XCTAssertEqual(probes.withLock { $0 }, 2, "one login and one interactive shell for all six lookups")
     }
 
     func testClaudeConfigDirectoryResolverCachesVerifiedDefaultFallbackResults() {

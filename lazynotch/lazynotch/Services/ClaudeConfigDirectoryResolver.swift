@@ -36,13 +36,21 @@ enum ClaudeConfigDirectoryResolver {
         label: "com.lazynotch.app.claudeConfigResolver.state"
     )
     nonisolated(unsafe) private static var state = State()
+    /// How long a failed probe is remembered. A slow shell can hold a thread for several seconds per probe, and
+    /// every session asks, so repeating it at once would use up the background threads.
+    nonisolated static let failureRetryInterval: TimeInterval = 30
+    // One probe at a time; whoever waited reuses its result.
+    nonisolated private static let probeLock = NSLock()
 
     nonisolated static var testHooks: TestHooks {
         get {
             stateQueue.sync { state.testHooks }
         }
         set {
-            stateQueue.sync { state.testHooks = newValue }
+            stateQueue.sync {
+                state.testHooks = newValue
+                state.generation += 1
+            }
         }
     }
 
@@ -59,10 +67,20 @@ enum ClaudeConfigDirectoryResolver {
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude", isDirectory: true)
     }
 
-    nonisolated static func resolve() -> ClaudeConfigDirectoryResolution {
+    nonisolated static func resolve(now: () -> Date = { Date() }) -> ClaudeConfigDirectoryResolution {
+        if let cachedResolution = currentState().cachedResolution {
+            return cachedResolution
+        }
+        return probeLock.withLock { probe(now: now) }
+    }
+
+    nonisolated private static func probe(now: () -> Date) -> ClaudeConfigDirectoryResolution {
         let snapshot = currentState()
         if let cachedResolution = snapshot.cachedResolution {
             return cachedResolution
+        }
+        if let failure = snapshot.failure, now().timeIntervalSince(failure.at) < failureRetryInterval {
+            return failure.resolution
         }
 
         let hooks = snapshot.testHooks
@@ -88,8 +106,13 @@ enum ClaudeConfigDirectoryResolver {
             }
         }
 
-        if resolved.shouldCache {
-            updateState { $0.cachedResolution = resolved }
+        // Timed from when the probe ended, because a failing one can take several seconds.
+        let failure = resolved.shouldCache ? nil : (resolution: resolved, at: now())
+        updateState {
+            // The hooks changed while this probe ran, so its answer is about the old ones.
+            guard $0.generation == snapshot.generation else { return }
+            if resolved.shouldCache { $0.cachedResolution = resolved }
+            $0.failure = failure
         }
         return resolved
     }
@@ -98,6 +121,8 @@ enum ClaudeConfigDirectoryResolver {
         updateState {
             $0.testHooks = TestHooks.live(commandTimeout: commandTimeout)
             $0.cachedResolution = nil
+            $0.failure = nil
+            $0.generation += 1
         }
     }
 
@@ -115,6 +140,8 @@ enum ClaudeConfigDirectoryResolver {
 
     nonisolated private struct State {
         var cachedResolution: ClaudeConfigDirectoryResolution?
+        var failure: (resolution: ClaudeConfigDirectoryResolution, at: Date)?
+        var generation = 0
         var testHooks = TestHooks.live(commandTimeout: commandTimeout)
     }
 
