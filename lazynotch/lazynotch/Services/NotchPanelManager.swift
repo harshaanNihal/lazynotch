@@ -41,7 +41,6 @@ final class NotchPanelManager {
     private let isMouseButtonDown: @MainActor () -> Bool
     private let activeSessionCountProvider: @MainActor () -> Int
     private let collapsedRingVisibleProvider: @MainActor () -> Bool
-    private let anyNeedsYouProvider: @MainActor () -> Bool
     private let frontmostIsSelfProvider: @MainActor () -> Bool
     private let fullscreenWindowDetector: @MainActor (NSScreen?) -> Bool
     private let mouseLocationProvider: @MainActor () -> CGPoint
@@ -142,18 +141,11 @@ final class NotchPanelManager {
     /// The exact notch shape from the system bezel path, or nil if unavailable
     private(set) var systemNotchPath: CGPath?
 
-    /// A fullscreen window is up and the setting is on, whether or not a needs-you session has put the notch back.
-    private var isInFullscreen: Bool {
-        AppSettings.hideInFullscreen(in: userDefaults) && hasFullscreenWindowOnScreen && !frontmostAppIsSelf
-    }
-
     var isHiddenForFullscreen: Bool {
         _ = hideInFullscreenEnabled
-        // Cheap checks first: this runs on every hit test and mouse move, and the needs-you provider walks the sessions.
         return AppSettings.hideInFullscreen(in: userDefaults)
             && hasFullscreenWindowOnScreen
             && !frontmostAppIsSelf
-            && !anyNeedsYouProvider()
     }
 
     private var collapsedBaseRect: CGRect {
@@ -251,14 +243,13 @@ final class NotchPanelManager {
             }
             return CollapsedRing.content(for: nil, only: AppSettings.ringProvider) != nil
         },
-        anyNeedsYouProvider: @escaping @MainActor () -> Bool = {
-            SessionStore.shared.sessions.values.contains { $0.state.task == .waiting }
-        },
         frontmostIsSelfProvider: @escaping @MainActor () -> Bool = {
             NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier
         },
         fullscreenWindowDetector: @escaping @MainActor (NSScreen?) -> Bool = { screen in
             guard let screen else { return false }
+            if let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
+               DisplayPolicy.showsFullscreenSpace(on: id) { return true }
             return DisplayPolicy.hasFullscreenWindow(
                 onScreenBounds: NotchPanelManager.cgBounds(for: screen),
                 frontmostPID: NSWorkspace.shared.frontmostApplication?.processIdentifier,
@@ -289,7 +280,6 @@ final class NotchPanelManager {
         self.isMouseButtonDown = isMouseButtonDown
         self.activeSessionCountProvider = activeSessionCountProvider
         self.collapsedRingVisibleProvider = collapsedRingVisibleProvider
-        self.anyNeedsYouProvider = anyNeedsYouProvider
         self.frontmostIsSelfProvider = frontmostIsSelfProvider
         self.fullscreenWindowDetector = fullscreenWindowDetector
         self.mouseLocationProvider = mouseLocationProvider
@@ -643,17 +633,17 @@ final class NotchPanelManager {
         refreshIdleMode()
     }
 
-    /// Called when fullscreen ends, even if a needs-you session had already brought the notch back (`AttentionDelivery` replays held finishes).
+    /// Called when fullscreen ends (`AttentionDelivery` replays held finishes).
     var onFullscreenCleared: (() -> Void)?
 
     func refreshFullscreenState() {
-        let wasInFullscreen = isInFullscreen
+        let wasHidden = isHiddenForFullscreen
         frontmostAppIsSelf = frontmostIsSelfProvider()
         hasFullscreenWindowOnScreen = fullscreenWindowDetector(currentScreen)
         if isHiddenForFullscreen && isCollapsedHovered {
             setCollapsedHovered(false)
         }
-        if wasInFullscreen && !isInFullscreen { onFullscreenCleared?() }
+        if wasHidden && !isHiddenForFullscreen { onFullscreenCleared?() }
     }
 
     private func refreshHideInFullscreenIfPreferenceChanged() {

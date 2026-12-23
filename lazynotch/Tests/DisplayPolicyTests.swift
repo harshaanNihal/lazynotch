@@ -148,28 +148,16 @@ final class DisplayPolicyTests: XCTestCase {
         XCTAssertEqual(screenFrame.maxY - offset, frame.maxY, accuracy: 0.001)
     }
 
-    // MARK: - Fullscreen Hiding Truth Table
+    // MARK: - Fullscreen
 
-    func testFullscreenHidingTruthTable() {
-        for hasFullscreen in [false, true] {
-            for frontmostIsSelf in [false, true] {
-                for anyNeedsYou in [false, true] {
-                    for enabled in [false, true] {
-                        let expected = enabled && hasFullscreen && !frontmostIsSelf && !anyNeedsYou
-                        XCTAssertEqual(
-                            DisplayPolicy.shouldHideForFullscreen(
-                                hasFullscreenWindow: hasFullscreen,
-                                frontmostIsSelf: frontmostIsSelf,
-                                anyNeedsYou: anyNeedsYou,
-                                enabled: enabled
-                            ),
-                            expected,
-                            "Mismatch for hasFullscreen=\(hasFullscreen) frontmostIsSelf=\(frontmostIsSelf) anyNeedsYou=\(anyNeedsYou) enabled=\(enabled)"
-                        )
-                    }
-                }
-            }
-        }
+    func testOnlyAFullscreenSpaceOnTheNotchDisplayCounts() {
+        func display(_ id: String, _ type: Int) -> [String: Any] { ["Display Identifier": id, "Current Space": ["type": type]] }
+
+        XCTAssertTrue(DisplayPolicy.showsFullscreenSpace([display("A", 4)], displayUUID: "A"))
+        XCTAssertFalse(DisplayPolicy.showsFullscreenSpace([display("A", 0)], displayUUID: "A"))
+        XCTAssertFalse(DisplayPolicy.showsFullscreenSpace([display("A", 0), display("B", 4)], displayUUID: "A"))
+        XCTAssertTrue(DisplayPolicy.showsFullscreenSpace([display("Main", 4)], displayUUID: "A"))
+        XCTAssertFalse(DisplayPolicy.showsFullscreenSpace([], displayUUID: "A"))
     }
 
     /// Measured on a 14-inch MacBook Pro: the fullscreen window sits below the notch and the app owns the top strip.
@@ -275,7 +263,6 @@ final class DisplayPolicyTests: XCTestCase {
         defaults.set(true, forKey: AppSettings.hideInFullscreenKey)
 
         var hasFullscreen = true
-        var needsYou = false
 
         let manager = NotchPanelManager(
             notificationCenter: NotificationCenter(),
@@ -283,7 +270,6 @@ final class DisplayPolicyTests: XCTestCase {
             userDefaults: defaults,
             activeSessionCountProvider: { 1 },
             collapsedRingVisibleProvider: { true },
-            anyNeedsYouProvider: { needsYou },
             frontmostIsSelfProvider: { false },
             fullscreenWindowDetector: { _ in hasFullscreen },
             startEventMonitors: false,
@@ -305,51 +291,14 @@ final class DisplayPolicyTests: XCTestCase {
         manager.handleMouseDownForTesting(at: CGPoint(x: notchRect.midX, y: notchRect.midY))
         XCTAssertFalse(manager.isExpanded)
 
-        // When an agent needs the user, the notch unhides and reacts to clicks.
-        needsYou = true
-        XCTAssertFalse(manager.isHiddenForFullscreen)
-        XCTAssertEqual(manager.activeCollapsedRect, notchRect)
-        manager.handleMouseDownForTesting(at: CGPoint(x: notchRect.midX, y: notchRect.midY))
-        XCTAssertTrue(manager.isExpanded)
-
-        // When fullscreen exits, notch remains unhidden.
-        manager.collapse()
-        needsYou = false
+        // When fullscreen exits, the notch comes back and reacts to clicks.
         hasFullscreen = false
         manager.refreshFullscreenState()
         XCTAssertFalse(manager.isHiddenForFullscreen)
+        XCTAssertEqual(manager.activeCollapsedRect, notchRect)
         XCTAssertEqual(manager.collapsedTrackingRect, trackingRectWhileHidden)
-    }
-
-    @MainActor
-    func testNeedsYouProviderIsNotAskedUnlessFullscreenHidingCanApply() {
-        let defaults = makeDefaults()
-        var asked = 0
-        var hasFullscreen = false
-        let manager = NotchPanelManager(
-            notificationCenter: NotificationCenter(),
-            workspaceNotificationCenter: NotificationCenter(),
-            userDefaults: defaults,
-            activeSessionCountProvider: { 1 },
-            collapsedRingVisibleProvider: { true },
-            anyNeedsYouProvider: { asked += 1; return false },
-            frontmostIsSelfProvider: { false },
-            fullscreenWindowDetector: { _ in hasFullscreen },
-            startEventMonitors: false,
-            observeExternalState: false
-        )
-
-        // Feature off, then on without a fullscreen window: the hot path must not walk the sessions.
-        XCTAssertFalse(manager.isHiddenForFullscreen)
-        defaults.set(true, forKey: AppSettings.hideInFullscreenKey)
-        manager.refreshFullscreenState()
-        XCTAssertFalse(manager.isHiddenForFullscreen)
-        XCTAssertEqual(asked, 0)
-
-        hasFullscreen = true
-        manager.refreshFullscreenState()
-        XCTAssertTrue(manager.isHiddenForFullscreen)
-        XCTAssertGreaterThan(asked, 0)
+        manager.handleMouseDownForTesting(at: CGPoint(x: notchRect.midX, y: notchRect.midY))
+        XCTAssertTrue(manager.isExpanded)
     }
 
     private func makeDefaults() -> UserDefaults {

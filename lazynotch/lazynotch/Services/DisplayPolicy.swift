@@ -1,3 +1,4 @@
+import ColorSync
 import CoreGraphics
 import Foundation
 
@@ -59,13 +60,26 @@ nonisolated enum DisplayPolicy {
         )
     }
 
-    static func shouldHideForFullscreen(
-        hasFullscreenWindow: Bool,
-        frontmostIsSelf: Bool,
-        anyNeedsYou: Bool,
-        enabled: Bool
-    ) -> Bool {
-        enabled && hasFullscreenWindow && !frontmostIsSelf && !anyNeedsYou
+    /// `displays` is `CGSCopyManagedDisplaySpaces`; a current space of type 4 is a fullscreen one. With one set of spaces
+    /// for all displays there is a single entry, named "Main".
+    static func showsFullscreenSpace(_ displays: [[String: Any]], displayUUID: String?) -> Bool {
+        let display = displays.first { $0["Display Identifier"] as? String == displayUUID }
+            ?? displays.first { $0["Display Identifier"] as? String == "Main" }
+        return (display?["Current Space"] as? [String: Any])?["type"] as? Int == 4
+    }
+
+    /// Asks the window server, because window bounds can't tell: Chrome in fullscreen keeps a menu bar window on screen.
+    /// The calls are private, so they are looked up at run time and a missing one reads as "not fullscreen".
+    static func showsFullscreenSpace(on displayID: CGDirectDisplayID) -> Bool {
+        typealias MainConnection = @convention(c) () -> Int32
+        typealias CopySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
+        guard let skyLight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY),
+              let connection = dlsym(skyLight, "CGSMainConnectionID"),
+              let copySpaces = dlsym(skyLight, "CGSCopyManagedDisplaySpaces"),
+              let displays = unsafeBitCast(copySpaces, to: CopySpaces.self)(unsafeBitCast(connection, to: MainConnection.self)())?
+              .takeRetainedValue() as? [[String: Any]] else { return false }
+        let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue()
+        return showsFullscreenSpace(displays, displayUUID: uuid.map { CFUUIDCreateString(nil, $0) as String })
     }
 
     static func containsFullscreenWindow(
