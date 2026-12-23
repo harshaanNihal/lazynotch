@@ -678,8 +678,10 @@ final class HookScriptImportIsolationTests: XCTestCase {
 
     // The hook sleeps 50 ms between its five reads of a transcript that hasn't recorded the prompt yet.
     private static let codexTranscriptPollingDelay: TimeInterval = 0.2
-    // Half the polling delay: far above one read of a small transcript, far enough below the wait that noise can't hide it.
-    private static let codexTranscriptLookupWithoutPollingLimit: TimeInterval = codexTranscriptPollingDelay / 2
+    // A busy Mac adds more noise than half of 0.2 s, so the test that expects no polling runs a copy of the hook
+    // that sleeps ten times as long: polling would add 2 s, and the limit is half of that.
+    private static let stretchedPollingSleep = "time.sleep(0.5)"
+    private static let codexTranscriptLookupWithoutPollingLimit: TimeInterval = codexTranscriptPollingDelay * 10 / 2
     // The fastest of a few runs keeps a slow process launch from passing for, or hiding, the polling delay.
     private static let hookTimingSampleCount = 3
 
@@ -688,12 +690,20 @@ final class HookScriptImportIsolationTests: XCTestCase {
     private static let codexUserMessageItemLine = #"{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","content":[{"type":"text","text":"an earlier prompt"}]}}}"#
     private static let codexAgentMessageItemLine = #"{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"AgentMessage","text":"done"}}}"#
 
-    private func fastestCodexPromptHookRun(_ prompt: String, transcriptLines: [String], sessionId: String) async throws -> TimeInterval {
+    private func fastestCodexPromptHookRun(
+        _ prompt: String, transcriptLines: [String], sessionId: String, stretchingPolls: Bool = false
+    ) async throws -> TimeInterval {
         let transcript = try XCTUnwrap(stagingDirectory).appendingPathComponent("\(sessionId).jsonl")
         try Data((transcriptLines.joined(separator: "\n") + "\n").utf8).write(to: transcript)
         let socketPath = uniqueSocketPath()
         try await startServer(at: socketPath, recorder: EventRecorder())
         let script = try stageScript(named: "lazynotch-codex-hook", socketPath: socketPath)
+        if stretchingPolls {
+            let source = try String(contentsOf: script, encoding: .utf8)
+            XCTAssertEqual(source.components(separatedBy: "time.sleep(0.05)").count, 2, "the hook's one polling sleep")
+            try source.replacingOccurrences(of: "time.sleep(0.05)", with: Self.stretchedPollingSleep)
+                .write(to: script, atomically: false, encoding: .utf8)
+        }
         let workspace = try makeShadowedWorkspace()
         let payload = #"{"hook_event_name":"UserPromptSubmit","session_id":"\#(sessionId)","cwd":"/tmp","transcript_path":"\#(transcript.path)","prompt":"\#(prompt)"}"#
 
@@ -706,7 +716,7 @@ final class HookScriptImportIsolationTests: XCTestCase {
         return fastest
     }
 
-    func testCodexHookAddsLessThanHalfItsTranscriptPollingDelayForAPromptAfterAUserMessageItem() async throws {
+    func testCodexHookDoesNotPollForAPromptAfterAUserMessageItem() async throws {
         try skipUnlessStdlibPythonRuns()
         // Current Codex records a prompt as a UserMessage item only after UserPromptSubmit hooks finish.
         let transcriptLines = [
@@ -718,8 +728,12 @@ final class HookScriptImportIsolationTests: XCTestCase {
         ]
 
         // A blank prompt skips the transcript lookup, so it times everything else the hook does.
-        let withoutLookup = try await fastestCodexPromptHookRun("", transcriptLines: transcriptLines, sessionId: "codex-item-baseline")
-        let withLookup = try await fastestCodexPromptHookRun("a new prompt", transcriptLines: transcriptLines, sessionId: "codex-item-prompt")
+        let withoutLookup = try await fastestCodexPromptHookRun(
+            "", transcriptLines: transcriptLines, sessionId: "codex-item-baseline", stretchingPolls: true
+        )
+        let withLookup = try await fastestCodexPromptHookRun(
+            "a new prompt", transcriptLines: transcriptLines, sessionId: "codex-item-prompt", stretchingPolls: true
+        )
 
         XCTAssertLessThan(withLookup - withoutLookup, Self.codexTranscriptLookupWithoutPollingLimit)
     }
