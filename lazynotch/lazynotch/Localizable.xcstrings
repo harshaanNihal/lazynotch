@@ -11852,6 +11852,41 @@
         }
       }
     },
+    "Connected agents": {
+      "comment": "What lazyNotch touches: row title for agents with hooks.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続中のエージェント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 에이전트"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tác tử đã kết nối"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接的智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接的代理"
+          }
+        }
+      }
+    },
     "Connected. lazyNotch has received activity from Codex.": {
       "localizations": {
         "ja": {
@@ -20597,6 +20632,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "亞麻色"
+          }
+        }
+      }
+    },
+    "link to the bundled media helper, while Music is on": {
+      "comment": "What lazyNotch touches: describes ~/Library/Caches/Notchfly/.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同梱のメディアヘルパーへのリンク（音楽がオンの間）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악이 켜져 있는 동안 번들 미디어 도우미에 대한 링크"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "liên kết tới trình trợ giúp phương tiện đi kèm, khi Nhạc đang bật"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指向内置媒体助手的链接（音乐开启时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指向內建媒體輔助程式的連結（音樂開啟時）"
           }
         }
       }
@@ -30207,6 +30277,41 @@
         }
       }
     },
+    "Reads Claude Code, Codex and Devin session logs to add up tokens and cost.": {
+      "comment": "What lazyNotch touches: hint under Session logs · Spend.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code、Codex、Devin のセッションログを読み取り、トークンと費用を集計します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code, Codex, Devin 세션 로그를 읽어 토큰과 비용을 합산합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc nhật ký phiên của Claude Code, Codex và Devin để cộng token và chi phí."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取 Claude Code、Codex 和 Devin 的会话日志，统计令牌和费用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取 Claude Code、Codex 和 Devin 的工作階段記錄，統計權杖和費用。"
+          }
+        }
+      }
+    },
     "Reads the clipboard every second": {
       "extractionState": "stale",
       "localizations": {
@@ -30307,6 +30412,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "每秒讀取剪貼簿（僅在記憶體中，略過密碼管理器）。關閉後將隱藏「改寫」區段。"
+          }
+        }
+      }
+    },
+    "Reads the transcripts and local databases of agents you connect, for prompts, replies and context size. Stays on this Mac.": {
+      "comment": "What lazyNotch touches: hint under Connected agents.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続したエージェントの会話記録とローカルデータベースを読み取り、プロンプト、返信、コンテキストサイズを表示します。データはこの Mac から出ません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결한 에이전트의 대화 기록과 로컬 데이터베이스를 읽어 프롬프트, 답변, 컨텍스트 크기를 표시합니다. 데이터는 이 Mac에만 남습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc bản ghi hội thoại và cơ sở dữ liệu cục bộ của các tác tử bạn kết nối để hiển thị câu lệnh, câu trả lời và kích thước ngữ cảnh. Dữ liệu chỉ ở trên máy Mac này."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取你所连接的智能体的会话记录和本地数据库，用于显示提示词、回复和上下文大小。数据只留在这台 Mac 上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取你所連接的代理的對話記錄和本機資料庫，用來顯示提示詞、回覆和上下文大小。資料只留在這台 Mac 上。"
           }
         }
       }
@@ -34089,6 +34229,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "工作階段"
+          }
+        }
+      }
+    },
+    "Session logs · Spend": {
+      "comment": "What lazyNotch touches: what the Spend extension reads.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションログ · 費用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세션 로그 · 지출"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhật ký phiên · Chi phí"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话日志 · 花费"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作階段記錄 · 花費"
           }
         }
       }
@@ -43965,36 +44140,36 @@
         }
       }
     },
-    "lazyNotch and NotchDeck are lazyNotch's older names; the folders keep them.": {
+    "Notchfly and NotchDeck are lazyNotch's older names; the folders keep them.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "lazyNotch と NotchDeck は lazyNotch の以前の名前です。フォルダにはそのまま残ります。"
+            "value": "Notchfly と NotchDeck は lazyNotch の以前の名前です。フォルダにはそのまま残ります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "lazyNotch와 NotchDeck은 lazyNotch의 이전 이름이며, 폴더에는 그대로 남아 있습니다."
+            "value": "Notchfly와 NotchDeck은 lazyNotch의 이전 이름이며, 폴더에는 그대로 남아 있습니다."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "lazyNotch và NotchDeck là tên cũ của lazyNotch; các thư mục vẫn giữ tên đó."
+            "value": "Notchfly và NotchDeck là tên cũ của lazyNotch; các thư mục vẫn giữ tên đó."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "lazyNotch 和 NotchDeck 是 lazyNotch 的旧名称，文件夹中仍沿用。"
+            "value": "Notchfly 和 NotchDeck 是 lazyNotch 的旧名称，文件夹中仍沿用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "lazyNotch 和 NotchDeck 是 lazyNotch 的舊名稱，檔案夾中仍沿用。"
+            "value": "Notchfly 和 NotchDeck 是 lazyNotch 的舊名稱，檔案夾中仍沿用。"
           }
         }
       }

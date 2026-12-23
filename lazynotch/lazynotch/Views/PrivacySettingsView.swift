@@ -104,6 +104,8 @@ struct PrivacySettingsView: View {
                 )
             }
 
+            connectedAgentsRow
+            spendLogsRow
             clipboardRow
             screenshotsRow
             calendarRow
@@ -246,6 +248,17 @@ struct PrivacySettingsView: View {
         }
     }
 
+    private var connectedAgentsRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRowView(icon: "text.bubble", title: "Connected agents") { EmptyView() }
+            SettingsHint("Reads the transcripts and local databases of agents you connect, for prompts, replies and context size. Stays on this Mac.")
+        }
+    }
+
+    private var spendLogsRow: some View {
+        extensionRead(.spend, icon: "chart.bar", title: "Session logs · Spend", hint: "Reads Claude Code, Codex and Devin session logs to add up tokens and cost.")
+    }
+
     private var clipboardRow: some View {
         extensionRead(.rewrite, icon: "doc.on.clipboard", title: "Clipboard · Rewrite", hint: "Reads the clipboard every second (memory only, skips password managers).", receipt: String(localized: "\(ClipboardHistory.shared.entries.count) in memory"))
     }
@@ -313,8 +326,9 @@ struct PrivacySettingsView: View {
             ledgerPath("~/Library/Application Support/lazyNotch/", "notes, approvals log, socket, rewrite chips, sounds", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Application Support/NotchDeck/", "per-provider cost ledgers", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.secondaryText)
+            ledgerPath("~/Library/Caches/Notchfly/", "link to the bundled media helper, while Music is on", color: TerminalColors.secondaryText)
             ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
-            SettingsHint("lazyNotch and NotchDeck are lazyNotch's older names; the folders keep them.")
+            SettingsHint("Notchfly and NotchDeck are lazyNotch's older names; the folders keep them.")
         }
     }
 
