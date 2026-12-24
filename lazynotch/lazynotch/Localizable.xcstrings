@@ -137,70 +137,36 @@
         }
       }
     },
-    "Voice typing needs macOS 26": {
+    "Needs macOS 26": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "音声入力には macOS 26 が必要です"
+            "value": "macOS 26 が必要です"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "음성 입력에는 macOS 26이 필요합니다"
+            "value": "macOS 26 필요"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhập bằng giọng nói cần macOS 26"
+            "value": "Cần macOS 26"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "语音输入需要 macOS 26"
+            "value": "需要 macOS 26"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "語音輸入需要 macOS 26"
-          }
-        }
-      }
-    },
-    "Voice typing needs macOS 26.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音声入力には macOS 26 が必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "음성 입력에는 macOS 26이 필요합니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhập bằng giọng nói cần macOS 26."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "语音输入需要 macOS 26。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "語音輸入需要 macOS 26。"
+            "value": "需要 macOS 26"
           }
         }
       }

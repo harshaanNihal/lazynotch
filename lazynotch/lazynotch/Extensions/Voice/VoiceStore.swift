@@ -69,6 +69,8 @@ final class VoiceStore {
     @ObservationIgnored private let environment: Environment
     @ObservationIgnored private var monitor: VoiceKeyMonitor?
     @ObservationIgnored private var listener: VoiceListening?
+    /// The app the words are for: the one in front when the hold began, in case another takes over while speaking.
+    @ObservationIgnored private var target: pid_t?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     /// Bumped on every reset, so work left over from an earlier dictation changes nothing.
     @ObservationIgnored private var session = 0
@@ -93,11 +95,6 @@ final class VoiceStore {
         guard #available(macOS 26, *) else { return }
         let language = UserDefaults.standard.string(forKey: Self.languageKey) ?? ""
         Task { await VoiceListener.prepare(language: language) }
-    }
-
-    /// Picks up Accessibility granted since the monitors went in.
-    func refreshMonitor() {
-        monitor?.start()
     }
 
     func stop() {
@@ -136,10 +133,9 @@ final class VoiceStore {
         length = 0
         guard !environment.isSecureInput() else { return show(Self.secureMessage) }
         if let missing = environment.missingPermission() { return show(missing) }
-        guard let listener = environment.listener() else {
-            return show(String(localized: "Voice typing needs macOS 26"))
-        }
+        guard let listener = environment.listener() else { return }
         self.listener = listener
+        target = environment.frontApp()
         state = .starting
         environment.setEscape(true)
         let session = session
@@ -216,7 +212,6 @@ final class VoiceStore {
     private func finish(atLimit: Bool) {
         guard case .listening(_, _, let startedAt) = state, let listener else { return }
         length = Date().timeIntervalSince(startedAt)
-        let target = environment.frontApp()
         state = .finishing(text: heard)
         let session = session
         run { store in
@@ -238,22 +233,21 @@ final class VoiceStore {
                 guard session == store.session else { return }
                 text = VoiceTidy.accept(reply.map(Self.oneLine), for: spoken) ?? spoken
             }
-            store.deliver(text, to: target, atLimit: atLimit)
+            store.deliver(text, atLimit: atLimit)
         }
     }
 
-    private func deliver(_ text: String, to target: pid_t?, atLimit: Bool) {
+    private func deliver(_ text: String, atLimit: Bool) {
         environment.setEscape(false)
         if atLimit {
             environment.inserter.copy(text)
             show(String(localized: "Stopped at 2 minutes. Copied to the clipboard."))
-        } else if environment.isSecureInput() {
-            show(Self.secureMessage)
-        } else if environment.frontApp() != target {
+        } else if environment.isSecureInput() || environment.frontApp() != target {
             environment.inserter.copy(text)
             show(String(localized: "Copied"))
         } else {
-            environment.inserter.paste(text)
+            // The space keeps the next dictation from running into this one.
+            environment.inserter.paste(text + " ")
             heard = text
             state = .done
             close(after: Self.doneLingers)

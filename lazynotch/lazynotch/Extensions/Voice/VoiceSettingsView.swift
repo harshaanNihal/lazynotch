@@ -16,8 +16,6 @@ struct VoiceSettingsView: View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
             if #available(macOS 26, *) {
                 settings
-            } else {
-                SettingsHint("Voice typing needs macOS 26.")
             }
         }
     }
@@ -85,7 +83,6 @@ struct VoiceSettingsView: View {
     private func refresh() {
         microphone = AVCaptureDevice.authorizationStatus(for: .audio)
         isTrusted = ModifierDoubleTapService.isTrusted()
-        VoiceStore.shared.refreshMonitor()
     }
 
     private func allowMicrophone() {

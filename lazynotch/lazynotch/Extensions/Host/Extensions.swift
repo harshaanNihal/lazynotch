@@ -111,7 +111,10 @@ enum Extensions {
         FeatureExtension(
             id: .voice, name: String(localized: "Voice typing"),
             summary: String(localized: "Hold right Option, speak, and your words are typed at the cursor."),
-            symbol: "mic", settings: .extension(.voice),
+            symbol: "mic",
+            isAvailable: { if #available(macOS 26, *) { true } else { false } },
+            requirement: String(localized: "Needs macOS 26"),
+            settings: .extension(.voice),
             activate: { VoiceStore.shared.start() },
             deactivate: { VoiceStore.stopIfCreated() }
         ),

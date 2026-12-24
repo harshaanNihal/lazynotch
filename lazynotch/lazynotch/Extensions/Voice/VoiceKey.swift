@@ -53,7 +53,7 @@ final class VoiceKeyMonitor {
     private var monitors: [Any] = []
     private var activationObserver: NSObjectProtocol?
     private var holdTask: Task<Void, Never>?
-    /// Global monitors installed before Accessibility was granted stay deaf, so they are rebuilt once trust arrives.
+    /// Global monitors installed without Accessibility stay deaf, so they are rebuilt whenever trust changes.
     private var installedWhileTrusted = false
 
     init(onAction: @escaping (VoiceKeyDetector.Action) -> Void) {
@@ -71,15 +71,17 @@ final class VoiceKeyMonitor {
             }
         }
         if !monitors.isEmpty {
-            guard !installedWhileTrusted, ModifierDoubleTapService.isTrusted() else { return }
+            guard installedWhileTrusted != ModifierDoubleTapService.isTrusted() else { return }
             removeMonitors()
         }
         installedWhileTrusted = ModifierDoubleTapService.isTrusted()
         detector = VoiceKeyDetector()
-        let global = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
+        // A click or drag with ⌥ held is not speech either.
+        let events: NSEvent.EventTypeMask = [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        let global = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
-        let local = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
+        let local = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
             return event
         }
@@ -99,9 +101,9 @@ final class VoiceKeyMonitor {
     }
 
     private func handle(_ event: NSEvent) {
-        let action = event.type == .keyDown
-            ? detector.keyPressed()
-            : detector.flagsChanged(keyCode: event.keyCode, flags: event.modifierFlags.rawValue)
+        let action = event.type == .flagsChanged
+            ? detector.flagsChanged(keyCode: event.keyCode, flags: event.modifierFlags.rawValue)
+            : detector.keyPressed()
         guard let action else { return }
         holdTask?.cancel()
         guard action == .arm else { return onAction(action) }

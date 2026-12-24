@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 import IOKit.hidsystem
 @testable import lazynotch
@@ -206,7 +207,7 @@ final class VoiceExtensionTests: XCTestCase {
         await rig.dictate("hello there")
         XCTAssertEqual(rig.store.state, .done)
         XCTAssertEqual(rig.pastes, 1)
-        XCTAssertEqual(rig.pasted, "hello there")
+        XCTAssertEqual(rig.pasted, "hello there ")
         XCTAssertFalse(rig.escapeHeld)
         await rig.wait { rig.clock.isWaiting(VoiceStore.doneLingers) }
         rig.clock.fire(VoiceStore.doneLingers)
@@ -216,7 +217,7 @@ final class VoiceExtensionTests: XCTestCase {
     func testNewlinesAreNeverPasted() async {
         let rig = Rig()
         await rig.dictate("rm this\nnow\n")
-        XCTAssertEqual(rig.pasted, "rm this now")
+        XCTAssertEqual(rig.pasted, "rm this now ")
     }
 
     func testCancelPastesNothingAndReleasesTheMicrophone() async {
@@ -303,7 +304,7 @@ final class VoiceExtensionTests: XCTestCase {
         await rig.wait { rig.clock.isWaiting(VoiceStore.finishLimit) }
         rig.clock.fire(VoiceStore.finishLimit)
         await rig.wait { rig.store.state == .done }
-        XCTAssertEqual(rig.pasted, "words so far")
+        XCTAssertEqual(rig.pasted, "words so far ")
         XCTAssertTrue(rig.next.isCancelled)
     }
 
@@ -332,7 +333,7 @@ final class VoiceExtensionTests: XCTestCase {
         XCTAssertTrue(rig.listeners.isEmpty)
     }
 
-    func testSecureTypingRefusesAtTheStartAndBeforePasting() async {
+    func testSecureTypingRefusesAtTheStartAndCopiesAtTheEnd() async {
         let rig = Rig()
         rig.secure = true
         rig.store.hold()
@@ -343,19 +344,22 @@ final class VoiceExtensionTests: XCTestCase {
         await rig.speak()
         rig.secure = true
         rig.store.release()
-        await rig.wait { rig.store.state == .message(VoiceStore.secureMessage) }
-        XCTAssertEqual(rig.pastes, 0)
-        XCTAssertNil(rig.pasted)
-    }
-
-    func testAChangedFrontAppCopies() async {
-        let rig = Rig()
-        await rig.speak()
-        rig.store.release()
-        rig.front = 2
         await rig.wait { if case .message = rig.store.state { true } else { false } }
         XCTAssertEqual(rig.pastes, 0)
         XCTAssertEqual(rig.pasted, "hello there")
+    }
+
+    func testAChangedFrontAppCopies() async {
+        for switchesWhileSpeaking in [true, false] {
+            let rig = Rig()
+            await rig.speak()
+            if switchesWhileSpeaking { rig.front = 2 }
+            rig.store.release()
+            rig.front = 2
+            await rig.wait { if case .message = rig.store.state { true } else { false } }
+            XCTAssertEqual(rig.pastes, 0)
+            XCTAssertEqual(rig.pasted, "hello there")
+        }
     }
 
     // MARK: - Tidy
@@ -378,7 +382,7 @@ final class VoiceExtensionTests: XCTestCase {
         rig.tidyOn = true
         rig.tidyReply = "Ship it on Friday."
         await rig.dictate("um ship it on friday")
-        XCTAssertEqual(rig.pasted, "Ship it on Friday.")
+        XCTAssertEqual(rig.pasted, "Ship it on Friday. ")
     }
 
     func testAFailedOrOversizedTidyPastesThePlainText() async {
@@ -388,7 +392,7 @@ final class VoiceExtensionTests: XCTestCase {
             rig.tidyReply = reply
             await rig.dictate("ship it on friday")
             XCTAssertEqual(rig.tidyCalls, 1)
-            XCTAssertEqual(rig.pasted, "ship it on friday")
+            XCTAssertEqual(rig.pasted, "ship it on friday ")
         }
     }
 
@@ -402,7 +406,7 @@ final class VoiceExtensionTests: XCTestCase {
         await rig.wait { rig.clock.isWaiting(VoiceTidy.timeLimit) }
         rig.clock.fire(VoiceTidy.timeLimit)
         await rig.wait { rig.store.state == .done }
-        XCTAssertEqual(rig.pasted, "ship it on friday")
+        XCTAssertEqual(rig.pasted, "ship it on friday ")
     }
 
     // MARK: - Pasteboard
@@ -458,6 +462,19 @@ final class VoiceExtensionTests: XCTestCase {
         await restore(clock)
 
         XCTAssertEqual(pasteboard.string(forType: .string), "newer")
+    }
+
+    func testAMicrophoneWithManyChannelsIsNotSilent() throws {
+        let layout = try XCTUnwrap(AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | 4))
+        let natural = AVAudioFormat(standardFormatWithSampleRate: 48_000, channelLayout: layout)
+        let speech = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: natural, frameCapacity: 4800))
+        buffer.frameLength = 4800
+        for index in 0..<4800 { buffer.floatChannelData?[0][index] = 0.5 * sinf(Float(index) * 0.06) }
+        let converter = try XCTUnwrap(VoiceAudio.converter(from: natural, to: speech))
+        let output = try XCTUnwrap(VoiceAudio.convert(buffer, with: converter, to: speech))
+        let samples = try XCTUnwrap(output.int16ChannelData?[0])
+        XCTAssertGreaterThan((0..<Int(output.frameLength)).map { samples[$0] }.max() ?? 0, 10_000)
     }
 
     func testTheCurrentLayoutHasAKeyForPaste() {

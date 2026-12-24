@@ -6,7 +6,7 @@ import Carbon.HIToolbox
 final class VoiceInserter {
     /// nspasteboard.org marks: clipboard managers, lazyNotch's own history included, leave these alone.
     static let markers = ["org.nspasteboard.TransientType", "org.nspasteboard.ConcealedType"]
-    static let restoreDelay: Duration = .milliseconds(400)
+    static let restoreDelay: Duration = .seconds(1)
 
     private typealias Items = [[(NSPasteboard.PasteboardType, Data)]]
 
@@ -82,8 +82,8 @@ final class VoiceInserter {
 
     /// Falls back to the ASCII layout for scripts without a "v" (Cyrillic, kana), then to the US position.
     static func pasteKeyCode() -> CGKeyCode {
-        for source in [TISCopyCurrentKeyboardLayoutInputSource(), TISCopyCurrentASCIICapableKeyboardLayoutInputSource()] {
-            if let source = source?.takeRetainedValue(), let code = keyCode(typing: "v", in: source) { return code }
+        for copySource in [TISCopyCurrentKeyboardLayoutInputSource, TISCopyCurrentASCIICapableKeyboardLayoutInputSource] {
+            if let source = copySource()?.takeRetainedValue(), let code = keyCode(typing: "v", in: source) { return code }
         }
         return CGKeyCode(kVK_ANSI_V)
     }

@@ -58,6 +58,7 @@ final class VoiceListener: VoiceListening {
     ) async throws {
         let transcriber = SpeechTranscriber(locale: await Self.locale(for: language), preset: .progressiveTranscription)
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
+            Task { [language] in await Self.prepare(language: language) }
             throw VoiceUnavailable(errorDescription: String(localized: "The speech model isn't ready yet. Try again in a moment."))
         }
         let analyzer = SpeechAnalyzer(modules: [transcriber])
@@ -94,9 +95,8 @@ final class VoiceListener: VoiceListening {
         let natural = microphone.outputFormat(forBus: 0)
         // A Mac with no microphone reports an empty format, and `installTap` would crash on it.
         guard natural.sampleRate > 0, natural.channelCount > 0,
-              let converter = AVAudioConverter(from: natural, to: format)
+              let converter = VoiceAudio.converter(from: natural, to: format)
         else { throw VoiceUnavailable(errorDescription: String(localized: "No microphone found")) }
-        converter.primeMethod = .none
         microphone.installTap(
             onBus: 0, bufferSize: 2048, format: natural,
             block: VoiceAudio.tap(converter: converter, format: format, input: input, onLevel: onLevel)
@@ -156,6 +156,14 @@ nonisolated enum VoiceAudio {
             let level = level(of: buffer)
             Task { @MainActor in onLevel(level) }
         }
+    }
+
+    static func converter(from natural: AVAudioFormat, to format: AVAudioFormat) -> AVAudioConverter? {
+        let converter = AVAudioConverter(from: natural, to: format)
+        converter?.primeMethod = .none
+        // More than two channels would otherwise convert to silence.
+        converter?.channelMap = [0]
+        return converter
     }
 
     static func convert(_ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter, to format: AVAudioFormat) -> AVAudioPCMBuffer? {
