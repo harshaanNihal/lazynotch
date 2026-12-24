@@ -10,6 +10,9 @@ final class VoiceBandPanel {
     private static let rippleRoom: CGFloat = 14
     static let extraWidth: CGFloat = 44
     static let lineHeight: CGFloat = 28
+    /// Under the notch when the words are for an agent: its name and the words, then the countdown too.
+    static let agentHeight: CGFloat = 44
+    static let countdownHeight: CGFloat = 64
 
     private var panel: NSPanel?
     private var announced: VoiceState?
@@ -29,11 +32,13 @@ final class VoiceBandPanel {
         let left = max(Self.extraWidth, manager.earGrowthLeft)
         let right = max(Self.extraWidth, manager.earGrowthRight)
         let band = CGSize(width: notch.width + left + right, height: notch.height + Self.lineHeight)
+        // The window is kept from one dictation to the next, so it is always sized for the tallest state.
+        let height = notch.height + Self.countdownHeight + Self.rippleRoom
         let frame = CGRect(
             x: notch.minX - left - Self.margin,
-            y: notch.maxY - band.height - Self.rippleRoom,
+            y: notch.maxY - height,
             width: band.width + Self.margin * 2,
-            height: band.height + Self.rippleRoom
+            height: height
         )
 
         let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -60,6 +65,10 @@ final class VoiceBandPanel {
         switch state {
         case .done: AccessibilityNotification.Announcement(String(localized: "Typed")).post()
         case .message(let text): AccessibilityNotification.Announcement(text).post()
+        case .sending:
+            guard let name = VoiceStore.shared.agent?.name else { return }
+            AccessibilityNotification.Announcement(String(localized: "Sending to \(name). Press Escape to stop.")).post()
+        case .sent(let name): AccessibilityNotification.Announcement(String(localized: "Sent to \(name)")).post()
         default: return announced = nil
         }
         announced = state

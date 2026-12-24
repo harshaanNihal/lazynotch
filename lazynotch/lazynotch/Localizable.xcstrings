@@ -1,6 +1,822 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "No agent to send to": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信できるエージェントがありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보낼 수 있는 에이전트가 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có tác tử nào để gửi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可发送的智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有可傳送的代理"
+          }
+        }
+      }
+    },
+    "%@ is waiting for an answer first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は先に回答を待っています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 먼저 답변을 기다리고 있습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đang chờ bạn trả lời trước"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在先等待回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在先等待回覆"
+          }
+        }
+      }
+    },
+    "%@ is still working": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ はまだ作業中です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 아직 작업 중입니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vẫn đang làm việc"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 仍在工作"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 仍在工作"
+          }
+        }
+      }
+    },
+    "Turn on iTerm2 in Voice typing settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声入力の設定で iTerm2 をオンにしてください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 입력 설정에서 iTerm2를 켜세요"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật iTerm2 trong cài đặt Nhập bằng giọng nói"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在语音输入设置中开启 iTerm2"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在語音輸入設定中開啟 iTerm2"
+          }
+        }
+      }
+    },
+    "Can't send to %@. Works in Herdr, tmux and WezTerm": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に送信できません。Herdr、tmux、WezTerm で使えます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 보낼 수 없습니다. Herdr, tmux, WezTerm에서 작동합니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể gửi tới %@. Dùng được trong Herdr, tmux và WezTerm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发送给 %@。支持 Herdr、tmux 和 WezTerm"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法傳送給 %@。支援 Herdr、tmux 和 WezTerm"
+          }
+        }
+      }
+    },
+    "Can't send to %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に送信できません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 보낼 수 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể gửi tới %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发送给 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法傳送給 %@"
+          }
+        }
+      }
+    },
+    "Check %@. Copied.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を確認してください。コピーしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 확인하세요. 복사했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy kiểm tra %@. Đã sao chép."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查 %@。已复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請檢查 %@。已複製。"
+          }
+        }
+      }
+    },
+    "Allow iTerm2 under Automation in System Settings. Copied.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定の「オートメーション」で iTerm2 を許可してください。コピーしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정의 자동화에서 iTerm2를 허용하세요. 복사했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép iTerm2 trong mục Tự động hóa ở Cài đặt hệ thống. Đã sao chép."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在系统设置的“自动化”中允许 iTerm2。已复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在系統設定的「自動化」中允許 iTerm2。已複製。"
+          }
+        }
+      }
+    },
+    "Couldn't send. Copied.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信できませんでした。コピーしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내지 못했습니다. 복사했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gửi được. Đã sao chép."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发送。已复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法傳送。已複製。"
+          }
+        }
+      }
+    },
+    "Sending to %@. Press Escape to stop.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に送信します。Escape キーで中止できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 보내는 중입니다. 중지하려면 Escape를 누르세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang gửi tới %@. Nhấn Escape để dừng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将发送给 %@。按 Escape 键停止。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即將傳送給 %@。按 Escape 鍵停止。"
+          }
+        }
+      }
+    },
+    "To": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宛先"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "받는 사람"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi tới"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发给"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳給"
+          }
+        }
+      }
+    },
+    "Sent to": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信先"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보냄:"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã gửi tới"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送给"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送給"
+          }
+        }
+      }
+    },
+    "· finished": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 완료"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· đã xong"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 已完成"
+          }
+        }
+      }
+    },
+    "Sending in %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒後に送信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld초 후 전송"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi sau %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒后发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒後傳送"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中止"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중지"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "Talk to agents": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントに話しかける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트에게 말하기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nói với tác tử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与智能体对话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與代理對話"
+          }
+        }
+      }
+    },
+    "Hold the right Command key, speak, and let go. The words are sent to an agent after a short countdown; Esc stops it. Works in Herdr, tmux and WezTerm.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右の Command キーを押しながら話して、離します。短いカウントダウンの後、言葉がエージェントに送信されます。Esc で中止できます。Herdr、tmux、WezTerm で使えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오른쪽 Command 키를 누른 채 말한 뒤 놓으세요. 짧은 카운트다운 후 에이전트에게 전송되며 Esc로 중지합니다. Herdr, tmux, WezTerm에서 작동합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ phím Command bên phải, nói, rồi thả ra. Lời nói được gửi tới tác tử sau một lúc đếm ngược ngắn; nhấn Esc để dừng. Dùng được trong Herdr, tmux và WezTerm."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住右侧 Command 键说话，然后松开。短暂倒计时后，内容会发送给智能体；按 Esc 停止。支持 Herdr、tmux 和 WezTerm。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住右側 Command 鍵說話，然後放開。短暫倒數後，內容會傳送給代理；按 Esc 停止。支援 Herdr、tmux 和 WezTerm。"
+          }
+        }
+      }
+    },
+    "Type into iTerm2": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iTerm2 に入力する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iTerm2에 입력"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập vào iTerm2"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向 iTerm2 输入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入到 iTerm2"
+          }
+        }
+      }
+    },
+    "lazyNotch types your spoken message into the agent's iTerm2 tab and presses Return. Needs Terminal tabs on.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch は話したメッセージをエージェントの iTerm2 タブに入力し、Return を押します。「ターミナルのタブ」をオンにする必要があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch가 말한 메시지를 에이전트의 iTerm2 탭에 입력하고 Return을 누릅니다. 터미널 탭이 켜져 있어야 합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch gõ lời bạn nói vào tab iTerm2 của tác tử rồi nhấn Return. Cần bật Tab terminal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 会把你说的话输入到智能体所在的 iTerm2 标签页并按下 Return。需要开启“终端标签页”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 會把你說的話輸入到代理所在的 iTerm2 分頁並按下 Return。需要開啟「終端機分頁」。"
+          }
+        }
+      }
+    },
+    "Open iTerm2, then switch this on, so macOS can ask.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS が確認できるように、iTerm2 を開いてからオンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS가 물어볼 수 있도록 iTerm2를 연 다음 켜세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở iTerm2 rồi bật mục này để macOS có thể hỏi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先打开 iTerm2 再开启此项，以便 macOS 询问权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先打開 iTerm2 再開啟此項，讓 macOS 能詢問權限。"
+          }
+        }
+      }
+    },
+    "Allow iTerm2 under System Settings › Privacy & Security › Automation.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定 › プライバシーとセキュリティ › オートメーションで iTerm2 を許可してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정 › 개인정보 보호 및 보안 › 자동화에서 iTerm2를 허용하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép iTerm2 trong Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Tự động hóa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“系统设置 › 隐私与安全性 › 自动化”中允许 iTerm2。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「系統設定 › 隱私權與安全性 › 自動化」中允許 iTerm2。"
+          }
+        }
+      }
+    },
+    "Listens only while you hold right Option, or right Command with Talk to agents, on this Mac. Audio and words are never saved or logged.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右の Option キー（「エージェントに話しかける」では右の Command キー）を押している間だけ、この Mac 上で聞き取ります。音声と言葉は保存もログ記録もしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오른쪽 Option 키(에이전트에게 말하기는 오른쪽 Command 키)를 누르는 동안에만 이 Mac에서 듣습니다. 음성과 내용은 저장하거나 기록하지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ nghe khi bạn giữ phím Option bên phải, hoặc Command bên phải với Nói với tác tử, ngay trên máy Mac này. Âm thanh và lời nói không bao giờ được lưu hay ghi nhật ký."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在按住右侧 Option 键（与智能体对话时为右侧 Command 键）时在此 Mac 上聆听。音频和文字绝不保存或记录。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅在按住右側 Option 鍵（與代理對話時為右側 Command 鍵）時在此 Mac 上聆聽。音訊和文字絕不儲存或記錄。"
+          }
+        }
+      }
+    },
+    "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. With Type into iTerm2 on, spoken messages are typed there too. Asks for Automation permission once.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleScript で iTerm2 とターミナルのタブを操作し、該当のタブに直接移動します。「iTerm2 に入力する」がオンの場合は、話したメッセージもそこに入力します。オートメーションの許可を一度だけ求めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleScript로 iTerm2와 터미널 탭을 제어해 해당 탭으로 바로 이동합니다. iTerm2에 입력이 켜져 있으면 말한 메시지도 그곳에 입력합니다. 자동화 권한을 한 번 요청합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khiển tab iTerm2 và Terminal bằng AppleScript để chuyển đến đúng tab. Khi bật Nhập vào iTerm2, lời bạn nói cũng được gõ vào đó. Chỉ hỏi quyền Tự động hóa một lần."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 AppleScript 控制 iTerm2 和终端标签页，以跳转到确切的标签页。开启“向 iTerm2 输入”后，口述消息也会输入到那里。只请求一次自动化权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過 AppleScript 控制 iTerm2 和終端機分頁，以跳到確切的分頁。開啟「輸入到 iTerm2」後，口述訊息也會輸入到那裡。僅要求一次自動化權限。"
+          }
+        }
+      }
+    },
+    "• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 音声入力：エージェントに話したメッセージはそのターミナルに入力され、そこに入力した内容と同じようにプロバイダへ送られます（「エージェントに話しかける」がオンの場合のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 음성 입력: 에이전트에게 말한 메시지는 해당 터미널에 입력되며, 직접 입력한 것처럼 제공업체로 전송됩니다(에이전트에게 말하기가 켜진 경우만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Nhập bằng giọng nói: lời bạn nói với tác tử được gõ vào terminal của nó và gửi tới nhà cung cấp như mọi nội dung gõ ở đó, chỉ khi bật Nói với tác tử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 语音输入：对智能体说的话会输入到它的终端，并像在那里键入的任何内容一样发送给其提供商（仅当开启“与智能体对话”时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 語音輸入：對代理說的話會輸入到它的終端機，並像在那裡輸入的任何內容一樣傳送給其供應商（僅在開啟「與代理對話」時）"
+          }
+        }
+      }
+    },
     "Voice typing": {
       "localizations": {
         "ja": {
@@ -711,40 +1527,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "麥克風 · 語音輸入"
-          }
-        }
-      }
-    },
-    "Listens only while you hold right Option, on this Mac. Audio and words are never saved or logged.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右の Option キーを押している間だけ、この Mac 上で聞き取ります。音声と言葉は保存もログ記録もしません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오른쪽 Option 키를 누르는 동안에만 이 Mac에서 듣습니다. 오디오와 내용은 저장하거나 기록하지 않습니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chỉ nghe khi bạn giữ phím Option bên phải, xử lý trên máy Mac này. Âm thanh và lời nói không bao giờ được lưu hay ghi nhật ký."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅在按住右侧 Option 键时聆听，并在此 Mac 上处理。音频和文字绝不会保存或记录。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "僅在按住右側 Option 鍵時聆聽，並在此 Mac 上處理。音訊和文字絕不會儲存或記錄。"
           }
         }
       }
@@ -12904,40 +13686,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "以 AppleScript 控制 iTerm2 與終端機分頁，以跳至確切的分頁（僅詢問一次自動化權限）"
-          }
-        }
-      }
-    },
-    "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AppleScript で iTerm2 とターミナルのタブを操作し、該当のタブに直接移動します。オートメーションの許可を一度だけ求めます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AppleScript로 iTerm2와 터미널의 탭을 제어해 정확한 탭으로 이동합니다. 자동화 권한을 한 번 요청합니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Điều khiển các tab của iTerm2 và Terminal bằng AppleScript để nhảy đúng tab. Chỉ hỏi quyền Tự động hóa một lần."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过 AppleScript 控制 iTerm2 和终端的标签页，以跳转到确切的标签页。只会请求一次自动化权限。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "透過 AppleScript 控制 iTerm2 和終端機的分頁，以跳至確切的分頁。只會要求一次自動化權限。"
           }
         }
       }

@@ -80,6 +80,19 @@ private final class Rig {
     var keyIsDown = true
     var missing: String?
     var escapeHeld = false
+    var talkOn = true
+    var choice = VoiceAgentChoice.agent(Rig.claude)
+    /// What a later look at the agent finds; nil means nothing changed.
+    var later: VoiceAgentChoice?
+    var sends: [String] = []
+    var sendResult = VoiceSendResult.sent
+    var sinceOtherInput: TimeInterval = .infinity
+    var time = Date(timeIntervalSince1970: 1_000_000)
+
+    static let claude = VoiceAgent(
+        key: ProviderSessionKey(provider: .claude, rawSessionId: "a"), name: "notchi", isFinished: false,
+        target: .tmux(socket: "/tmp/s", pane: "%1"), processId: 42, processStartedAt: 7
+    )
     private(set) var store: VoiceStore!
 
     static var pasteboards: [NSPasteboard] = []
@@ -107,7 +120,17 @@ private final class Rig {
             missingPermission: { [self] in missing },
             isSecureInput: { [self] in secure },
             frontApp: { [self] in front },
-            isKeyDown: { [self] in keyIsDown },
+            isKeyDown: { [self] _ in keyIsDown },
+            talkIsOn: { [self] in talkOn },
+            chooseAgent: { [self] in choice },
+            checkAgent: { [self] _ in later ?? choice },
+            send: { [self] text, _, stillThere in
+                guard stillThere() != nil else { return .notAttempted }
+                sends.append(text)
+                return sendResult
+            },
+            secondsSinceOtherInput: { [self] in sinceOtherInput },
+            now: { [self] in time },
             setEscape: { [self] in escapeHeld = $0 },
             sleep: { [clock] in try await clock.sleep($0) },
             present: { _ in }
@@ -366,6 +389,160 @@ final class VoiceExtensionTests: XCTestCase {
             XCTAssertEqual(rig.pastes, 0)
             XCTAssertEqual(rig.pasted, "hello there")
         }
+    }
+
+    // MARK: - Talk to agents
+
+    private func countDown(_ rig: Rig, _ words: String = "run the tests") async {
+        rig.next.final = words
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.store.release()
+        await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
+    }
+
+    private func finishCountDown(_ rig: Rig) async {
+        rig.clock.fire(VoiceStore.countdown)
+        await rig.wait { if case .sending = rig.store.state { false } else if case .delivering = rig.store.state { false } else { true } }
+    }
+
+    func testRightCommandStartsLeftDoesNotAndCommandCCancels() {
+        let right = NSEvent.ModifierFlags.command.rawValue | UInt(NX_DEVICERCMDKEYMASK)
+        let left = NSEvent.ModifierFlags.command.rawValue | UInt(NX_DEVICELCMDKEYMASK)
+        var key = VoiceKeyDetector(.command)
+        XCTAssertNil(key.flagsChanged(keyCode: 55, flags: left))
+        XCTAssertNil(key.holdElapsed())
+        XCTAssertNil(key.flagsChanged(keyCode: 54, flags: right | rightOption))
+        XCTAssertNil(key.holdElapsed())
+        XCTAssertEqual(key.flagsChanged(keyCode: 54, flags: right), .arm)
+        XCTAssertEqual(key.keyPressed(), .cancel)
+        XCTAssertNil(key.holdElapsed())
+        XCTAssertEqual(key.flagsChanged(keyCode: 54, flags: right), .arm)
+        XCTAssertEqual(key.holdElapsed(), .start)
+        XCTAssertEqual(key.flagsChanged(keyCode: 54, flags: 0), .finish)
+
+        var option = VoiceKeyDetector()
+        XCTAssertNil(option.flagsChanged(keyCode: 61, flags: rightOption | right))
+        XCTAssertNil(option.holdElapsed())
+    }
+
+    func testTheSwitchOffIgnoresRightCommand() {
+        let rig = Rig()
+        rig.talkOn = false
+        rig.store.hold(.command)
+        XCTAssertEqual(rig.store.state, .idle)
+        XCTAssertTrue(rig.listeners.isEmpty)
+    }
+
+    func testNoTargetOpensNoMicrophone() {
+        let rig = Rig()
+        rig.choice = .none("notchi is still working")
+        rig.store.hold(.command)
+        XCTAssertEqual(rig.store.state, .message("notchi is still working"))
+        XCTAssertTrue(rig.listeners.isEmpty)
+    }
+
+    func testTheCountdownSendsExactlyOnceAndNeverPastesOrTidies() async {
+        let rig = Rig()
+        rig.tidyOn = true
+        await countDown(rig, "run the tests\nand fix them")
+        XCTAssertTrue(rig.escapeHeld)
+        XCTAssertEqual(rig.sends, [])
+        rig.secure = true
+        rig.front = 2
+        await finishCountDown(rig)
+        XCTAssertEqual(rig.store.state, .sent("notchi"))
+        rig.clock.fire(VoiceStore.countdown)
+        rig.store.release()
+        XCTAssertEqual(rig.sends, ["run the tests and fix them"])
+        XCTAssertEqual(rig.pastes, 0)
+        XCTAssertEqual(rig.tidyCalls, 0)
+        XCTAssertNil(rig.pasted)
+        XCTAssertFalse(rig.escapeHeld)
+    }
+
+    func testEscapeInTheCountdownSendsNothing() async {
+        let rig = Rig()
+        await countDown(rig)
+        rig.store.cancelInProgress()
+        XCTAssertEqual(rig.store.state, .idle)
+        XCTAssertFalse(rig.escapeHeld)
+        rig.clock.fire(VoiceStore.countdown)
+        for _ in 0..<100 { await Task.yield() }
+        XCTAssertEqual(rig.sends, [])
+    }
+
+    func testANewHoldDropsTheCountdown() async {
+        let rig = Rig()
+        await countDown(rig)
+        rig.next = FakeListener()
+        await rig.speak()
+        rig.clock.fire(VoiceStore.countdown)
+        for _ in 0..<100 { await Task.yield() }
+        XCTAssertEqual(rig.sends, [])
+    }
+
+    func testAnythingChangedByZeroSendsNothingAndCopies() async {
+        let moved = VoiceAgent(
+            key: Rig.claude.key, name: "notchi", isFinished: false,
+            target: .tmux(socket: "/tmp/s", pane: "%2"), processId: 42, processStartedAt: 7
+        )
+        for change in [{ (rig: Rig) in rig.later = .none("waiting") }, { $0.later = .agent(moved) }, { $0.talkOn = false }] {
+            let rig = Rig()
+            await countDown(rig)
+            change(rig)
+            await finishCountDown(rig)
+            XCTAssertEqual(rig.sends, [])
+            XCTAssertEqual(rig.pasted, "run the tests")
+        }
+    }
+
+    func testAFailedSendCopiesAndIsNotRetried() async {
+        for result in [VoiceSendResult.notAttempted, .uncertain, .denied] {
+            let rig = Rig()
+            rig.sendResult = result
+            await countDown(rig)
+            await finishCountDown(rig)
+            guard case .message = rig.store.state else { return XCTFail("\(rig.store.state)") }
+            XCTAssertEqual(rig.sends.count, 1)
+            XCTAssertEqual(rig.pasted, "run the tests")
+            XCTAssertEqual(rig.pastes, 0)
+        }
+    }
+
+    func testTwoMinutesCopiesAndNeverSends() async {
+        let rig = Rig()
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening && rig.clock.isWaiting(VoiceStore.maximumLength) }
+        rig.clock.fire(VoiceStore.maximumLength)
+        await rig.wait { if case .message = rig.store.state { true } else { false } }
+        XCTAssertEqual(rig.pasted, "hello there")
+        XCTAssertEqual(rig.sends, [])
+        XCTAssertFalse(rig.clock.isWaiting(VoiceStore.countdown))
+    }
+
+    /// ⌘Space or ⌘Tab may reach no monitor: the input clock and the front app say so, at the poll and at release.
+    func testAnUnseenShortcutCancelsARightCommandHold() async {
+        for (atRelease, change) in [true, false].flatMap({ atRelease in
+            [{ (rig: Rig) in rig.sinceOtherInput = 0.1 }, { $0.front = 2 }].map { (atRelease, $0) }
+        }) {
+            let rig = Rig()
+            rig.store.hold(.command)
+            await rig.wait { rig.isListening && rig.clock.isWaiting(VoiceStore.keyPoll) }
+            change(rig)
+            if atRelease { rig.store.release() } else { rig.clock.fire(VoiceStore.keyPoll) }
+            await rig.wait { rig.store.state == .idle }
+            XCTAssertTrue(rig.next.isCancelled)
+            XCTAssertEqual(rig.sends, [])
+        }
+    }
+
+    func testTypingIgnoresOtherInput() async {
+        let rig = Rig()
+        rig.sinceOtherInput = 0
+        await rig.dictate("hello there")
+        XCTAssertEqual(rig.pasted, "hello there ")
+        XCTAssertEqual(rig.sends, [])
     }
 
     // MARK: - Tidy

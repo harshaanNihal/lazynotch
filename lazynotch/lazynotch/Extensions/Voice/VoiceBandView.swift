@@ -14,7 +14,7 @@ struct VoiceBandView: View {
 
     var body: some View {
         let palette = ThemeStore.shared.resolved.palette
-        let height = isGrown || isStill ? notchHeight + VoiceBandPanel.lineHeight : notchHeight
+        let height = isGrown || isStill ? notchHeight + extraHeight : notchHeight
         ZStack(alignment: .top) {
             TimelineView(.animation(paused: isStill || amplitude == 0)) { context in
                 let time = isStill ? 0 : context.date.timeIntervalSinceReferenceDate
@@ -35,18 +35,101 @@ struct VoiceBandView: View {
                 .padding(.leading, 17)
                 .padding(.trailing, 13)
                 .frame(height: notchHeight)
-                line
-                    .frame(width: bandWidth - 48, height: VoiceBandPanel.lineHeight - 6)
-                    .opacity(isGrown || isStill ? 1 : 0)
+                Group {
+                    if let agent = store.agent, !isMessage {
+                        agentLines(agent)
+                    } else {
+                        line
+                            .frame(width: bandWidth - 48, height: VoiceBandPanel.lineHeight - 6)
+                    }
+                }
+                .opacity(isGrown || isStill ? 1 : 0)
             }
         }
         .frame(width: bandWidth, height: height, alignment: .top)
         .foregroundColor(palette.bandInk)
+        .animation(isStill ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: extraHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear {
             withAnimation(isStill ? nil : .spring(response: 0.3, dampingFraction: 0.8)) { isGrown = true }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var isMessage: Bool {
+        if case .message = store.state { true } else { false }
+    }
+
+    private var extraHeight: CGFloat {
+        guard store.agent != nil, !isMessage else { return VoiceBandPanel.lineHeight }
+        return switch store.state {
+        case .sending, .delivering: VoiceBandPanel.countdownHeight
+        default: VoiceBandPanel.agentHeight
+        }
+    }
+
+    /// Who it is for, the words, and while counting down how to stop it.
+    @ViewBuilder
+    private func agentLines(_ agent: VoiceAgent) -> some View {
+        recipient(agent)
+            .frame(width: bandWidth - 48, height: 16)
+            .padding(.top, 1)
+        words
+            .frame(width: bandWidth - 48, height: 20)
+            .padding(.top, 2)
+        if case .sending(_, let until) = store.state {
+            countdown(until: until)
+        }
+    }
+
+    private func recipient(_ agent: VoiceAgent) -> some View {
+        var isSent = false
+        if case .sent = store.state { isSent = true }
+        return HStack(spacing: 4) {
+            (isSent ? Text("Sent to") : Text("To"))
+                .opacity(0.65)
+            Text(verbatim: agent.name)
+                .fontWeight(.semibold)
+                .truncationMode(.middle)
+                .layoutPriority(-1)
+            if agent.isFinished, !isSent {
+                Text("· finished")
+                    .opacity(0.65)
+            }
+        }
+        .lineLimit(1)
+        .panelFont(size: 10.5)
+    }
+
+    @ViewBuilder
+    private func countdown(until: Date) -> some View {
+        let total = VoiceStore.countdown / .seconds(1)
+        TimelineView(.periodic(from: until.addingTimeInterval(-total), by: 0.1)) { context in
+            HStack(spacing: 12) {
+                Text("Sending in \(max(1, Int(until.timeIntervalSince(context.date).rounded(.up))))")
+                    .opacity(0.65)
+                HStack(spacing: 4) {
+                    Text(verbatim: "esc")
+                        .padding(.horizontal, 6)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(0.14)))
+                    Text("Stop")
+                        .opacity(0.65)
+                }
+            }
+            .panelFont(size: 10, tabular: true)
+        }
+        .frame(height: 16)
+        .padding(.top, 1)
+        if !isStill {
+            TimelineView(.animation) { context in
+                Capsule()
+                    .fill(ThemeStore.shared.resolved.palette.bandAlive)
+                    .scaleEffect(x: min(1, max(0, until.timeIntervalSince(context.date) / total)))
+            }
+            .frame(width: bandWidth - 48, height: 2)
+            .padding(.top, 4)
+            .accessibilityHidden(true)
+        }
     }
 
     private var amplitude: CGFloat {
@@ -74,7 +157,7 @@ struct VoiceBandView: View {
                     Text(Self.clock(context.date.timeIntervalSince(startedAt)))
                 }
             case .finishing: Text(Self.clock(store.length))
-            case .done:
+            case .done, .sent:
                 Image(systemName: "checkmark")
                     .foregroundColor(ThemeStore.shared.resolved.palette.bandAlive)
                     .accessibilityHidden(true)
@@ -114,11 +197,14 @@ struct VoiceBandView: View {
                 stops: [.init(color: .clear, location: 0), .init(color: .black, location: 34 / width)],
                 startPoint: .leading, endPoint: .trailing
             ))
-            .opacity(store.state == .starting ? 0 : store.state == .done || isFinishing ? 0.65 : 1)
+            .opacity(store.state == .starting ? 0 : isDimmed ? 0.65 : 1)
     }
 
-    private var isFinishing: Bool {
-        if case .finishing = store.state { true } else { false }
+    private var isDimmed: Bool {
+        switch store.state {
+        case .done, .finishing, .delivering, .sent: true
+        default: false
+        }
     }
 
     static func clock(_ seconds: TimeInterval) -> String {

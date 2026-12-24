@@ -10,6 +10,10 @@ nonisolated enum VoiceState: Equatable, Sendable {
     case finishing(text: String)
     case done
     case message(String)
+    /// A message for an agent: counting down (Esc stops it), being written (nothing can), written.
+    case sending(text: String, until: Date)
+    case delivering(text: String)
+    case sent(String)
 }
 
 /// One dictation from key down to typed words. Built on first use, so an off extension costs nothing.
@@ -18,6 +22,9 @@ nonisolated enum VoiceState: Equatable, Sendable {
 final class VoiceStore {
     static let languageKey = "voiceLanguage"
     static let tidyKey = "voiceTidyWithClaude"
+    static let talkKey = "voiceTalkToAgents"
+    static let iTermKey = "voiceTypesIntoITerm"
+    static let countdown: Duration = .milliseconds(2400)
     static let maximumLength: Duration = .seconds(120)
     static let finishLimit: Duration = .seconds(3)
     static let keyPoll: Duration = .milliseconds(250)
@@ -35,7 +42,13 @@ final class VoiceStore {
         var missingPermission: () -> String?
         var isSecureInput: () -> Bool
         var frontApp: () -> pid_t?
-        var isKeyDown: () -> Bool
+        var isKeyDown: (VoiceKey) -> Bool
+        var talkIsOn: () -> Bool
+        var chooseAgent: () -> VoiceAgentChoice
+        var checkAgent: (ProviderSessionKey) -> VoiceAgentChoice
+        var send: (String, VoiceAgent, @escaping @MainActor () -> VoiceAgent?) async -> VoiceSendResult
+        var secondsSinceOtherInput: () -> TimeInterval
+        var now: () -> Date
         var setEscape: (Bool) -> Void
         var sleep: (Duration) async throws -> Void
         var present: (VoiceState) -> Void
@@ -66,6 +79,11 @@ final class VoiceStore {
     /// How long the last dictation was, once it is over.
     private(set) var length: TimeInterval = 0
 
+    /// Who the words are for; nil when they are typed at the cursor.
+    private(set) var agent: VoiceAgent?
+
+    @ObservationIgnored private var key = VoiceKey.option
+    @ObservationIgnored private var heldSince = Date.distantPast
     @ObservationIgnored private let environment: Environment
     @ObservationIgnored private var monitor: VoiceKeyMonitor?
     @ObservationIgnored private var listener: VoiceListening?
@@ -85,7 +103,9 @@ final class VoiceStore {
     func start() {
         guard !CaptureMode.isOn else { return }
         if monitor == nil {
-            monitor = VoiceKeyMonitor { [weak self] action in self?.handle(action) }
+            monitor = VoiceKeyMonitor(isCommandOn: environment.talkIsOn) { [weak self] key, action in
+                self?.handle(key, action)
+            }
         }
         monitor?.start()
         prepareModel()
@@ -105,13 +125,13 @@ final class VoiceStore {
 
     // MARK: - Keys
 
-    private func handle(_ action: VoiceKeyDetector.Action) {
+    private func handle(_ key: VoiceKey, _ action: VoiceKeyDetector.Action) {
         switch action {
         case .arm: break
-        case .start: hold()
-        case .finish: release()
+        case .start: hold(key)
+        case .finish: if key == self.key { release() }
         // Only while still speaking: typing é after letting go must not drop the text being finished.
-        case .cancel: if isHeld { cancel() }
+        case .cancel: if key == self.key, isHeld { cancel() }
         }
     }
 
@@ -122,18 +142,30 @@ final class VoiceStore {
         }
     }
 
-    /// Right ⌥ has been held long enough.
-    func hold() {
+    /// A key has been held long enough. A new hold drops a message still counting down.
+    func hold(_ key: VoiceKey = .option) {
+        guard key == .option || environment.talkIsOn() else { return }
         switch state {
-        case .idle, .done, .message: break
+        case .idle, .done, .message, .sent, .sending: break
         default: return
         }
         reset()
+        self.key = key
+        heldSince = environment.now()
+        agent = nil
         heard = ""
         length = 0
         guard !environment.isSecureInput() else { return show(Self.secureMessage) }
         if let missing = environment.missingPermission() { return show(missing) }
+        var chosen: VoiceAgent?
+        if key == .command {
+            switch environment.chooseAgent() {
+            case .agent(let found): chosen = found
+            case .none(let why): return show(why)
+            }
+        }
         guard let listener = environment.listener() else { return }
+        agent = chosen
         self.listener = listener
         target = environment.frontApp()
         state = .starting
@@ -159,7 +191,9 @@ final class VoiceStore {
             // A key-up can be lost; a microphone left on is worse than a dictation cut short.
             while session == store.session, store.isHeld {
                 guard (try? await store.environment.sleep(Self.keyPoll)) != nil else { return }
-                if session == store.session, !store.environment.isKeyDown() { return store.release() }
+                guard session == store.session else { return }
+                if store.wasShortcut { return store.cancel() }
+                if !store.environment.isKeyDown(store.key) { return store.release() }
             }
         }
         run { store in
@@ -168,11 +202,11 @@ final class VoiceStore {
         }
     }
 
-    /// Right ⌥ was let go.
+    /// The key was let go.
     func release() {
         switch state {
         case .starting: cancel()
-        case .listening: finish(atLimit: false)
+        case .listening: wasShortcut ? cancel() : finish(atLimit: false)
         default: break
         }
     }
@@ -180,9 +214,17 @@ final class VoiceStore {
     /// Esc, or another key while speaking.
     func cancelInProgress() {
         switch state {
-        case .starting, .listening, .finishing: cancel()
+        case .starting, .listening, .finishing, .sending: cancel()
         default: break
         }
+    }
+
+    /// Right ⌘ was part of a shortcut the monitors may not have seen: another app came forward, or a key or click
+    /// arrived since it went down.
+    private var wasShortcut: Bool {
+        guard key == .command else { return false }
+        let held = environment.now().timeIntervalSince(heldSince) + VoiceKeyDetector.holdDelay / .seconds(1)
+        return environment.frontApp() != target || environment.secondsSinceOtherInput() < held
     }
 
     // MARK: - Steps
@@ -225,7 +267,7 @@ final class VoiceStore {
                 store.state = .idle
                 return
             }
-            if store.environment.tidyIsOn(), VoiceTidy.isWorthIt(text) {
+            if store.agent == nil, store.environment.tidyIsOn(), VoiceTidy.isWorthIt(text) {
                 let spoken = text
                 let reply = await store.within(VoiceTidy.timeLimit) { [environment = store.environment] in
                     await environment.tidy(spoken)
@@ -233,7 +275,11 @@ final class VoiceStore {
                 guard session == store.session else { return }
                 text = VoiceTidy.accept(reply.map(Self.oneLine), for: spoken) ?? spoken
             }
-            store.deliver(text, atLimit: atLimit)
+            if let agent = store.agent, !atLimit {
+                store.countDown(text, to: agent)
+            } else {
+                store.deliver(text, atLimit: atLimit)
+            }
         }
     }
 
@@ -254,6 +300,44 @@ final class VoiceStore {
         }
     }
 
+    private func countDown(_ text: String, to agent: VoiceAgent) {
+        heard = text
+        state = .sending(text: text, until: environment.now().addingTimeInterval(Self.countdown / .seconds(1)))
+        let session = session
+        run { store in
+            guard (try? await store.environment.sleep(Self.countdown)) != nil, session == store.session else { return }
+            await store.send(text, to: agent, session: session)
+        }
+    }
+
+    private func send(_ text: String, to agent: VoiceAgent, session: Int) async {
+        // Read again before every write: the agent, the switches, and that nothing has stopped this.
+        let stillThere: @MainActor () -> VoiceAgent? = { [weak self] in
+            guard let self, session == self.session, environment.talkIsOn(),
+                  case .agent(let now) = environment.checkAgent(agent.key), now.target == agent.target else { return nil }
+            return now
+        }
+        var result = VoiceSendResult.notAttempted
+        if stillThere() != nil {
+            state = .delivering(text: text)
+            environment.setEscape(false)
+            result = await environment.send(text, agent, stillThere)
+        }
+        guard session == self.session else { return }
+        environment.setEscape(false)
+        guard result != .sent else {
+            state = .sent(agent.name)
+            return close(after: Self.doneLingers)
+        }
+        environment.inserter.copy(text)
+        let message = switch result {
+        case .uncertain: String(localized: "Check \(agent.name). Copied.")
+        case .denied: String(localized: "Allow iTerm2 under Automation in System Settings. Copied.")
+        default: String(localized: "Couldn't send. Copied.")
+        }
+        show(message)
+    }
+
     private func cancel() {
         reset()
         if state != .idle { state = .idle }
@@ -270,6 +354,7 @@ final class VoiceStore {
     }
 
     private func show(_ message: String) {
+        agent = nil
         state = .message(message)
         close(after: Self.messageLingers)
     }
@@ -346,7 +431,13 @@ extension VoiceStore.Environment {
             },
             isSecureInput: { IsSecureEventInputEnabled() },
             frontApp: { NSWorkspace.shared.frontmostApplication?.processIdentifier },
-            isKeyDown: VoiceKeyMonitor.isRightOptionDown,
+            isKeyDown: VoiceKeyMonitor.isDown,
+            talkIsOn: { UserDefaults.standard.bool(forKey: VoiceStore.talkKey) },
+            chooseAgent: { VoiceAgents.live.choose() },
+            checkAgent: { VoiceAgents.live.check(key: $0) },
+            send: { await VoiceSender.live.send($0, to: $1, stillThere: $2) },
+            secondsSinceOtherInput: VoiceKeyMonitor.secondsSinceOtherInput,
+            now: { Date() },
             setEscape: { escape.set($0) },
             sleep: { try await Task.sleep(for: $0) },
             present: { band.present($0) }

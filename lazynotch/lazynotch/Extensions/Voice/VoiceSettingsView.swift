@@ -7,6 +7,9 @@ import SwiftUI
 struct VoiceSettingsView: View {
     @AppStorage(VoiceStore.languageKey) private var language = ""
     @AppStorage(VoiceStore.tidyKey) private var tidy = false
+    @AppStorage(VoiceStore.talkKey) private var talk = false
+    @AppStorage(VoiceStore.iTermKey) private var iTerm = false
+    @State private var needsITerm = false
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var isTrusted = ModifierDoubleTapService.isTrusted()
     @State private var languages: [(id: String, name: String)] = []
@@ -42,6 +45,23 @@ struct VoiceSettingsView: View {
         }
 
         SettingsToggleRow(
+            icon: "paperplane", title: "Talk to agents",
+            hint: "Hold the right Command key, speak, and let go. The words are sent to an agent after a short countdown; Esc stops it. Works in Herdr, tmux and WezTerm.",
+            isOn: talk, action: { talk.toggle() }
+        )
+        if talk {
+            SettingsToggleRow(
+                icon: "terminal", title: "Type into iTerm2",
+                hint: "lazyNotch types your spoken message into the agent's iTerm2 tab and presses Return. Needs Terminal tabs on.",
+                isOn: iTerm, action: toggleITerm
+            )
+            if needsITerm { SettingsHint("Open iTerm2, then switch this on, so macOS can ask.") }
+            if iTerm, TerminalAutomationDenials.shared.denied.contains(TerminalBackends.itermBundleId) {
+                SettingsHint("Allow iTerm2 under System Settings › Privacy & Security › Automation.")
+            }
+        }
+
+        SettingsToggleRow(
             icon: "wand.and.stars", title: "Tidy with Claude",
             hint: "Fixes punctuation and filler words. Sends the text to Anthropic and uses a little of your Claude plan.",
             isOn: tidy, action: { tidy.toggle() }
@@ -55,6 +75,22 @@ struct VoiceSettingsView: View {
         // Coming back from System Settings.
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)) { _ in
             refresh()
+        }
+    }
+
+    /// This click is the only place the Automation question for iTerm2 is asked.
+    private func toggleITerm() {
+        needsITerm = false
+        guard !iTerm else { return iTerm = false }
+        Task {
+            let status = await Task.detached { VoiceSender.iTermPermission(ask: true) }.value
+            guard status != OSStatus(procNotFound) else { return needsITerm = true }
+            iTerm = true
+            let denied = status == OSStatus(errAEEventNotPermitted)
+            TerminalAutomationDenials.shared.record(
+                .init(value: denied ? nil : "ok", errorNumber: denied ? TerminalBackends.AppleScriptOutcome.automationDeniedError : nil),
+                forApp: TerminalBackends.itermBundleId
+            )
         }
     }
 
