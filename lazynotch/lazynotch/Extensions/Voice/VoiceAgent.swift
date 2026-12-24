@@ -72,7 +72,9 @@ struct VoiceAgents {
         guard !session.isProcessing, session.task == .idle || session.task == .sleeping, lifecycle.helpers.isEmpty else {
             return .none(String(localized: "\(name) is still working"))
         }
-        guard !lifecycle.isUnconfirmed else { return .none(Self.cannot(name)) }
+        guard !lifecycle.isUnconfirmed else {
+            return .none(String(localized: "lazyNotch just started. Type to \(name) in its terminal once first"))
+        }
 
         var target = TerminalBackends.replyTarget(for: session, among: all)
         if target == nil {

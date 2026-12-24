@@ -364,7 +364,6 @@ struct PrivacySettingsView: View {
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on")
-                Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on")
                 Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
                 Text("• Voice typing: Apple's speech model, downloaded from Apple when you switch it on or change language")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")

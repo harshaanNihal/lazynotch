@@ -86,6 +86,7 @@ private final class Rig {
     var later: VoiceAgentChoice?
     var sends: [String] = []
     var sendResult = VoiceSendResult.sent
+    var sendHangs = false
     var sinceOtherInput: TimeInterval = .infinity
     var time = Date(timeIntervalSince1970: 1_000_000)
 
@@ -127,6 +128,7 @@ private final class Rig {
             send: { [self] text, _, stillThere in
                 guard stillThere() != nil else { return .notAttempted }
                 sends.append(text)
+                while sendHangs { await Task.yield() }
                 return sendResult
             },
             secondsSinceOtherInput: { [self] in sinceOtherInput },
@@ -470,6 +472,22 @@ final class VoiceExtensionTests: XCTestCase {
         rig.clock.fire(VoiceStore.countdown)
         for _ in 0..<100 { await Task.yield() }
         XCTAssertEqual(rig.sends, [])
+    }
+
+    func testNothingStopsOrRepeatsASendUnderWay() async {
+        let rig = Rig()
+        rig.sendHangs = true
+        await countDown(rig)
+        rig.clock.fire(VoiceStore.countdown)
+        await rig.wait { rig.sends.count == 1 }
+        XCTAssertFalse(rig.escapeHeld)
+        rig.store.cancelInProgress()
+        rig.store.hold(.command)
+        rig.store.hold(.option)
+        XCTAssertEqual(rig.store.state, .delivering(text: "run the tests"))
+        rig.sendHangs = false
+        await rig.wait { rig.store.state == .sent("notchi") }
+        XCTAssertEqual(rig.sends.count, 1)
     }
 
     func testANewHoldDropsTheCountdown() async {

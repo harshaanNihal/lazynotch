@@ -48298,6 +48298,40 @@
           }
         }
       }
+    },
+    "lazyNotch just started. Type to %@ in its terminal once first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch は起動したばかりです。先にターミナルで %@ に一度入力してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch가 방금 시작되었습니다. 먼저 터미널에서 %@에 한 번 입력하세요"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch vừa khởi động. Trước tiên hãy gõ cho %@ một lần trong terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 刚刚启动。请先在终端中向 %@ 输入一次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lazyNotch 剛剛啟動。請先在終端機中向 %@ 輸入一次"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

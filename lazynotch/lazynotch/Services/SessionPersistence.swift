@@ -12,8 +12,6 @@ nonisolated struct PersistedSession: Codable, Equatable, Sendable {
     var lastActivity: Date?
     var interactive: Bool?
     var sleeping: Bool?
-    /// Saved mid-turn or at a prompt. Absent in files written before it existed, which read as busy.
-    var busy: Bool?
     var transcriptPath: String?
     var processId: Int?
     var processStartedAt: TimeInterval?
@@ -48,8 +46,6 @@ extension PersistedSession {
             lastActivity: Self.minutePrecision(session.lastActivity),
             interactive: session.isInteractive,
             sleeping: session.task == .sleeping,
-            busy: session.isProcessing || session.lifecycle.isWaitingOnUser || session.lifecycle.isUnconfirmed
-                || !session.lifecycle.helpers.isEmpty || (session.task != .idle && session.task != .sleeping),
             transcriptPath: runtime.transcriptPath,
             processId: runtime.processId,
             processStartedAt: runtime.processStartedAt,

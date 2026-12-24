@@ -23,7 +23,7 @@ nonisolated enum TerminalTarget: Equatable, Sendable {
 }
 
 nonisolated enum TerminalBackends {
-    private static let herdrPanePattern = /w[0-9]+:p[0-9]+/
+    private static let herdrPanePattern = /w[0-9A-Za-z]+:p[0-9A-Za-z]+/
     private static let tmuxPanePattern = /%[0-9]+/
     private static let numericIdPattern = /[0-9]+/
     private static let itermUniqueIdPattern = /[0-9A-Fa-f-]{8,64}/
@@ -522,7 +522,7 @@ nonisolated enum TerminalBackends {
         return env
     }
 
-    static func weztermEnvironment(socket: String?) -> [String: String] {
+    private static func weztermEnvironment(socket: String?) -> [String: String] {
         if let socket {
             return cleanEnvironment(extra: ["WEZTERM_UNIX_SOCKET": socket])
         }

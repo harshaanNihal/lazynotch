@@ -42,7 +42,9 @@ nonisolated struct VoiceSender: Sendable {
             }
             guard status == noErr else { return .notAttempted }
         }
-        for (index, write) in writes(of: text, to: agent.target).enumerated() {
+        let writes = writes(of: text, to: agent.target)
+        guard !writes.isEmpty else { return .notAttempted }
+        for (index, write) in writes.enumerated() {
             if index > 0 { await pause() }
             var step = Step.refused
             if let now = stillThere(), now.target == agent.target,
@@ -137,7 +139,9 @@ nonisolated struct VoiceSender: Sendable {
     /// Writes without selecting the session or bringing iTerm2 forward. A nil `text` is Return.
     static func iTermScript(sessionId: String, tty: String, text: String?) -> String {
         let what = text.map(TerminalBackends.appleScriptLiteral) ?? "(character id 13)"
+        // Checked first: `tell` would open an iTerm2 that has just quit.
         return """
+        if application "iTerm2" is not running then return "miss"
         with timeout of 4 seconds
             tell application "iTerm2"
                 repeat with w in windows

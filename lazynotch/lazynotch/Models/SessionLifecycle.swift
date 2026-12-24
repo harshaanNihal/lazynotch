@@ -84,8 +84,8 @@ struct SessionLifecycle {
     /// Fixed at creation, but the reducer reads them: they decide watchers, usage triggers and the transcript revive.
     var cwd: String
     var isInteractive: Bool
-    /// Restored from a save made mid-turn or at a prompt: it may still be there, so nothing is typed into it
-    /// until a live hook event.
+    /// Restored after a relaunch: what it did meanwhile is unknown and it may be at a permission prompt, so nothing
+    /// is typed into it until its own next hook event.
     var isUnconfirmed = false
 
     init(cwd: String, isInteractive: Bool = true, lastActivity: Date) {

@@ -154,7 +154,11 @@ enum SessionReducer {
 
         case .sessionStarted, .promptSubmitted, .toolStarted, .toolFinished, .permissionRequested,
              .compacting, .turnEnded, .helperStarted, .helperStopped:
-            next.isUnconfirmed = false
+            // A helper's event says nothing about whether the agent itself is at a prompt.
+            switch observation.kind {
+            case .helperStarted, .helperStopped: break
+            default: if observation.helper == nil { next.isUnconfirmed = false }
+            }
             activity(&next, &effects, &rearm, observation: observation, previous: state, capabilities: capabilities, now: now, terminalFocused: terminalFocused, finishIsFinal: finishIsFinal)
         }
 
@@ -184,7 +188,7 @@ enum SessionReducer {
         next.unseen = next.isInteractive ? record.unseen : nil
         next.waitingSince = nil
         next.isProcessing = false
-        next.isUnconfirmed = record.busy != false
+        next.isUnconfirmed = true
         next.lastActivity = record.lastActivity ?? record.startedAt
         next.permissionMode = record.permissionMode ?? "default"
         next.promptBackfillAttempted = true

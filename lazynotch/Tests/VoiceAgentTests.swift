@@ -88,7 +88,7 @@ final class VoiceAgentTests: XCTestCase {
         XCTAssertNil(name(agents([session("a", terminal: iterm), session("b", terminal: iterm)], iTerm: true).choose()))
     }
 
-    func testITerm2NeedsItsSwitchAndTerminalTabs() {
+    func testITerm2NeedsItsSwitchAndTerminalTabs() async {
         let session = session(terminal: ["ITERM_SESSION_ID": "w0t0p0:ABCDEF12-3456"])
         XCTAssertEqual(name(agents([session], iTerm: true).choose()), "a")
         XCTAssertNil(name(agents([session]).choose()))
@@ -96,31 +96,25 @@ final class VoiceAgentTests: XCTestCase {
         // The reply field and Screens keep having no iTerm2 target.
         XCTAssertNil(TerminalBackends.replyTarget(for: session, among: [session]))
         XCTAssertFalse(TerminalTarget.iterm(sessionId: "ABCDEF12-3456").supportsReply)
+        let sent = await TerminalBackends.send(to: .iterm(sessionId: "ABCDEF12-3456"), text: "go")
+        XCTAssertFalse(sent)
     }
 
-    func testARestoredSessionIsRefusedUntilALiveHookEvent() {
+    /// Hooks are dropped while the app is down, so even a session saved at rest may be at a permission prompt by now.
+    func testARestoredSessionIsRefusedUntilItsOwnHookEvent() {
         let key = ProviderSessionKey(provider: .claude, rawSessionId: "r")
-        func restored(busy: Bool?) -> SessionLifecycle {
-            var record = PersistedSession(provider: .claude, sessionId: "r", cwd: "/tmp", startedAt: Date())
-            record.busy = busy
-            return SessionReducer.reduce(
-                SessionLifecycle(cwd: "/tmp", lastActivity: Date()),
-                AgentObservation(sessionKey: key, context: nil, kind: .restored(record)),
+        func after(_ state: SessionLifecycle, _ kind: AgentObservation.Kind, helper: HelperRef? = nil) -> SessionLifecycle {
+            SessionReducer.reduce(
+                state, AgentObservation(sessionKey: key, context: nil, kind: kind, helper: helper),
                 capabilities: AgentProvider.claude.capabilities, now: Date(), terminalFocused: false, finishIsFinal: true
             ).0
         }
-        XCTAssertFalse(restored(busy: false).isUnconfirmed)
-        XCTAssertTrue(restored(busy: nil).isUnconfirmed)
-        let waiting = restored(busy: true)
-        XCTAssertTrue(waiting.isUnconfirmed)
-        // Saved again before any hook event, it must not come back as free.
-        let saved = SessionData(sessionKey: key, cwd: "/tmp", lifecycle: waiting)
-        XCTAssertEqual(PersistedSession(saved).busy, true)
-        let live = SessionReducer.reduce(
-            waiting, AgentObservation(sessionKey: key, context: nil, kind: .sessionStarted),
-            capabilities: AgentProvider.claude.capabilities, now: Date(), terminalFocused: false, finishIsFinal: true
-        ).0
-        XCTAssertFalse(live.isUnconfirmed)
+        let record = PersistedSession(provider: .claude, sessionId: "r", cwd: "/tmp", startedAt: Date())
+        let restored = after(SessionLifecycle(cwd: "/tmp", lastActivity: Date()), .restored(record))
+        XCTAssertTrue(restored.isUnconfirmed)
+        XCTAssertTrue(after(after(restored, .helperStarted(id: "h")), .helperStopped(id: "h")).isUnconfirmed)
+        XCTAssertTrue(after(restored, .sessionStarted, helper: HelperRef(id: "h", type: nil)).isUnconfirmed)
+        XCTAssertFalse(after(restored, .sessionStarted).isUnconfirmed)
     }
 
     // MARK: - Writing
@@ -194,6 +188,9 @@ final class VoiceAgentTests: XCTestCase {
             }
         }
         let log = Log()
+        let gone = await send(sender(log, tty: nil), to: .iterm(sessionId: "ABCDEF12-3456"))
+        XCTAssertEqual(gone, .notAttempted)
+        XCTAssertEqual(log.scripts, [])
         let unknown = VoiceAgent(
             key: agent(paneTargets[0]).key, name: "a", isFinished: false, target: paneTargets[0],
             processId: nil, processStartedAt: nil
@@ -225,6 +222,11 @@ final class VoiceAgentTests: XCTestCase {
         XCTAssertEqual(writes(log).count, 1)
     }
 
+    func testNothingToWriteIsNeverSent() async {
+        let result = await send(sender(Log()), to: .appOnly)
+        XCTAssertEqual(result, .notAttempted)
+    }
+
     func testAShellCommandIsNeverTyped() async {
         let log = Log()
         let result = await send(sender(log), to: paneTargets[0], "!rm -rf build")
@@ -253,6 +255,7 @@ final class VoiceAgentTests: XCTestCase {
             ("miss" as String?, noErr, VoiceSendResult.notAttempted, 1),
             (nil, noErr, .uncertain, 1),
             ("ok", OSStatus(procNotFound), .notAttempted, 0),
+            ("ok", OSStatus(errAEEventNotPermitted), .denied, 0),
         ] {
             let log = Log()
             let result = await send(sender(log, scripted: scripted, permission: permission), to: target)
