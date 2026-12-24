@@ -1,0 +1,360 @@
+import AppKit
+import AVFoundation
+import Carbon.HIToolbox
+import Observation
+import SwiftUI
+
+nonisolated enum VoiceState: Equatable, Sendable {
+    case idle, starting
+    case listening(text: String, level: Float, startedAt: Date)
+    case finishing(text: String)
+    case done
+    case message(String)
+}
+
+/// One dictation from key down to typed words. Built on first use, so an off extension costs nothing.
+@MainActor
+@Observable
+final class VoiceStore {
+    static let languageKey = "voiceLanguage"
+    static let tidyKey = "voiceTidyWithClaude"
+    static let maximumLength: Duration = .seconds(120)
+    static let finishLimit: Duration = .seconds(3)
+    static let keyPoll: Duration = .milliseconds(250)
+    static let doneLingers: Duration = .seconds(1)
+    static let messageLingers: Duration = .milliseconds(2500)
+
+    /// Everything the store reaches outside itself, so tests need no microphone, keyboard or clock.
+    struct Environment {
+        /// Nil below macOS 26.
+        var listener: () -> VoiceListening?
+        var inserter: VoiceInserter
+        var tidy: (String) async -> String?
+        var tidyIsOn: () -> Bool
+        /// The message to show instead of listening, or nil when both permissions are granted.
+        var missingPermission: () -> String?
+        var isSecureInput: () -> Bool
+        var frontApp: () -> pid_t?
+        var isKeyDown: () -> Bool
+        var setEscape: (Bool) -> Void
+        var sleep: (Duration) async throws -> Void
+        var present: (VoiceState) -> Void
+    }
+
+    static let shared: VoiceStore = {
+        isCreated = true
+        return VoiceStore(.live)
+    }()
+    private(set) static var isCreated = false
+
+    /// Off: stop the work. Never builds the store to do it.
+    static func stopIfCreated() {
+        guard isCreated else { return }
+        shared.stop()
+    }
+
+    static func escapeIfCreated() {
+        guard isCreated else { return }
+        shared.cancelInProgress()
+    }
+
+    private(set) var state = VoiceState.idle {
+        didSet { environment.present(state) }
+    }
+    /// The words so far.
+    private(set) var heard = ""
+    /// How long the last dictation was, once it is over.
+    private(set) var length: TimeInterval = 0
+
+    @ObservationIgnored private let environment: Environment
+    @ObservationIgnored private var monitor: VoiceKeyMonitor?
+    @ObservationIgnored private var listener: VoiceListening?
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    /// Bumped on every reset, so work left over from an earlier dictation changes nothing.
+    @ObservationIgnored private var session = 0
+
+    init(_ environment: Environment) {
+        self.environment = environment
+    }
+
+    // MARK: - Switch
+
+    /// Runs at launch too, so it never prompts.
+    func start() {
+        guard !CaptureMode.isOn else { return }
+        if monitor == nil {
+            monitor = VoiceKeyMonitor { [weak self] action in self?.handle(action) }
+        }
+        monitor?.start()
+        prepareModel()
+    }
+
+    func prepareModel() {
+        guard #available(macOS 26, *) else { return }
+        let language = UserDefaults.standard.string(forKey: Self.languageKey) ?? ""
+        Task { await VoiceListener.prepare(language: language) }
+    }
+
+    /// Picks up Accessibility granted since the monitors went in.
+    func refreshMonitor() {
+        monitor?.start()
+    }
+
+    func stop() {
+        monitor?.stop()
+        monitor = nil
+        cancel()
+    }
+
+    // MARK: - Keys
+
+    private func handle(_ action: VoiceKeyDetector.Action) {
+        switch action {
+        case .arm: break
+        case .start: hold()
+        case .finish: release()
+        // Only while still speaking: typing é after letting go must not drop the text being finished.
+        case .cancel: if isHeld { cancel() }
+        }
+    }
+
+    private var isHeld: Bool {
+        switch state {
+        case .starting, .listening: true
+        default: false
+        }
+    }
+
+    /// Right ⌥ has been held long enough.
+    func hold() {
+        switch state {
+        case .idle, .done, .message: break
+        default: return
+        }
+        reset()
+        heard = ""
+        length = 0
+        guard !environment.isSecureInput() else { return show(Self.secureMessage) }
+        if let missing = environment.missingPermission() { return show(missing) }
+        guard let listener = environment.listener() else {
+            return show(String(localized: "Voice typing needs macOS 26"))
+        }
+        self.listener = listener
+        state = .starting
+        environment.setEscape(true)
+        let session = session
+        run { store in
+            do {
+                try await listener.start(
+                    onText: { [weak store] in store?.hear($0, session: session) },
+                    onLevel: { [weak store] in store?.level($0, session: session) },
+                    onFailure: { [weak store] in store?.fail(session: session) }
+                )
+            } catch {
+                guard session == store.session else { return }
+                store.reset()
+                store.show(error.localizedDescription)
+                return
+            }
+            guard session == store.session else { return listener.cancel() }
+            store.state = .listening(text: store.heard, level: 0, startedAt: Date())
+        }
+        run { store in
+            // A key-up can be lost; a microphone left on is worse than a dictation cut short.
+            while session == store.session, store.isHeld {
+                guard (try? await store.environment.sleep(Self.keyPoll)) != nil else { return }
+                if session == store.session, !store.environment.isKeyDown() { return store.release() }
+            }
+        }
+        run { store in
+            guard (try? await store.environment.sleep(Self.maximumLength)) != nil, session == store.session else { return }
+            store.finish(atLimit: true)
+        }
+    }
+
+    /// Right ⌥ was let go.
+    func release() {
+        switch state {
+        case .starting: cancel()
+        case .listening: finish(atLimit: false)
+        default: break
+        }
+    }
+
+    /// Esc, or another key while speaking.
+    func cancelInProgress() {
+        switch state {
+        case .starting, .listening, .finishing: cancel()
+        default: break
+        }
+    }
+
+    // MARK: - Steps
+
+    private func hear(_ text: String, session: Int) {
+        guard session == self.session else { return }
+        heard = text
+        switch state {
+        case .listening(_, let level, let startedAt): state = .listening(text: text, level: level, startedAt: startedAt)
+        case .finishing: state = .finishing(text: text)
+        default: break
+        }
+    }
+
+    private func level(_ level: Float, session: Int) {
+        guard session == self.session, case .listening(let text, _, let startedAt) = state else { return }
+        state = .listening(text: text, level: level, startedAt: startedAt)
+    }
+
+    private func fail(session: Int) {
+        guard session == self.session, state != .idle else { return }
+        reset()
+        show(String(localized: "The microphone stopped. Try again."))
+    }
+
+    private func finish(atLimit: Bool) {
+        guard case .listening(_, _, let startedAt) = state, let listener else { return }
+        length = Date().timeIntervalSince(startedAt)
+        let target = environment.frontApp()
+        state = .finishing(text: heard)
+        let session = session
+        run { store in
+            let final = await store.within(Self.finishLimit) { await listener.finish() }
+            guard session == store.session else { return }
+            if final == nil { listener.cancel() }
+            store.listener = nil
+            var text = Self.oneLine(final ?? store.heard)
+            guard !text.isEmpty else {
+                store.reset()
+                store.state = .idle
+                return
+            }
+            if store.environment.tidyIsOn(), VoiceTidy.isWorthIt(text) {
+                let spoken = text
+                let reply = await store.within(VoiceTidy.timeLimit) { [environment = store.environment] in
+                    await environment.tidy(spoken)
+                }
+                guard session == store.session else { return }
+                text = VoiceTidy.accept(reply.map(Self.oneLine), for: spoken) ?? spoken
+            }
+            store.deliver(text, to: target, atLimit: atLimit)
+        }
+    }
+
+    private func deliver(_ text: String, to target: pid_t?, atLimit: Bool) {
+        environment.setEscape(false)
+        if atLimit {
+            environment.inserter.copy(text)
+            show(String(localized: "Stopped at 2 minutes. Copied to the clipboard."))
+        } else if environment.isSecureInput() {
+            show(Self.secureMessage)
+        } else if environment.frontApp() != target {
+            environment.inserter.copy(text)
+            show(String(localized: "Copied"))
+        } else {
+            environment.inserter.paste(text)
+            heard = text
+            state = .done
+            close(after: Self.doneLingers)
+        }
+    }
+
+    private func cancel() {
+        reset()
+        if state != .idle { state = .idle }
+    }
+
+    /// Ends whatever is running and releases the microphone; the caller sets the next state.
+    private func reset() {
+        session += 1
+        tasks.forEach { $0.cancel() }
+        tasks = []
+        listener?.cancel()
+        listener = nil
+        environment.setEscape(false)
+    }
+
+    private func show(_ message: String) {
+        state = .message(message)
+        close(after: Self.messageLingers)
+    }
+
+    private func close(after delay: Duration) {
+        let session = session
+        run { store in
+            guard (try? await store.environment.sleep(delay)) != nil, session == store.session else { return }
+            store.state = .idle
+        }
+    }
+
+    private func run(_ work: @escaping @MainActor (VoiceStore) async -> Void) {
+        tasks.append(Task { [weak self] in
+            guard let self else { return }
+            await work(self)
+        })
+    }
+
+    /// The work's result, or nil after `limit`. Neither is waited for once the other wins, so a slow wind-down
+    /// costs the user nothing.
+    private func within(_ limit: Duration, _ work: @escaping @MainActor () async -> String?) async -> String? {
+        let (stream, first) = AsyncStream.makeStream(of: String?.self)
+        let job = Task { first.yield(await work()) }
+        let timer = Task { [sleep = environment.sleep] in
+            guard (try? await sleep(limit)) != nil else { return }
+            first.yield(nil)
+        }
+        defer {
+            job.cancel()
+            timer.cancel()
+        }
+        for await result in stream { return result }
+        return nil
+    }
+
+    /// No newline ever reaches the paste: in a terminal it would submit.
+    static func oneLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    static var secureMessage: String {
+        String(localized: "Secure typing is on, so voice typing can't type here")
+    }
+}
+
+extension VoiceStore.Environment {
+    static var live: Self {
+        let escape = VoiceEscapeKey()
+        let band = VoiceBandPanel()
+        return Self(
+            listener: {
+                guard #available(macOS 26, *) else { return nil }
+                return VoiceListener(language: UserDefaults.standard.string(forKey: VoiceStore.languageKey) ?? "")
+            },
+            inserter: VoiceInserter(
+                pasteboard: .general,
+                sendPaste: VoiceInserter.sendCommandV,
+                sleep: { try await Task.sleep(for: $0) }
+            ),
+            tidy: { try? await Extensions.askClaude(system: VoiceTidy.systemPrompt, user: $0) },
+            tidyIsOn: { UserDefaults.standard.bool(forKey: VoiceStore.tidyKey) },
+            missingPermission: {
+                if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized {
+                    return String(localized: "Allow the microphone in Voice typing settings")
+                }
+                if !ModifierDoubleTapService.isTrusted() {
+                    return String(localized: "Allow Accessibility in Voice typing settings")
+                }
+                return nil
+            },
+            isSecureInput: { IsSecureEventInputEnabled() },
+            frontApp: { NSWorkspace.shared.frontmostApplication?.processIdentifier },
+            isKeyDown: VoiceKeyMonitor.isRightOptionDown,
+            setEscape: { escape.set($0) },
+            sleep: { try await Task.sleep(for: $0) },
+            present: { band.present($0) }
+        )
+    }
+}

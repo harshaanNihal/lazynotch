@@ -1,0 +1,166 @@
+import SwiftUI
+
+/// The closed notch grown a line taller: the creature, the seconds, the words, and a lower edge that moves with
+/// the voice.
+struct VoiceBandView: View {
+    let store: VoiceStore
+    let bandWidth: CGFloat
+    let notchHeight: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isGrown = false
+
+    private var isStill: Bool { reduceMotion || ThemeStore.shared.resolved.motion == .still }
+
+    var body: some View {
+        let palette = ThemeStore.shared.resolved.palette
+        let height = isGrown || isStill ? notchHeight + VoiceBandPanel.lineHeight : notchHeight
+        ZStack(alignment: .top) {
+            TimelineView(.animation(paused: isStill || amplitude == 0)) { context in
+                let time = isStill ? 0 : context.date.timeIntervalSinceReferenceDate
+                let amplitude = isStill ? 0 : amplitude
+                ZStack {
+                    VoiceEdge(amplitude: amplitude, time: time).fill(.black)
+                    VoiceEdge(amplitude: amplitude, time: time, isLineOnly: true)
+                        .stroke(palette.bandAlive, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                        .opacity(lineOpacity)
+                }
+            }
+            VStack(spacing: 0) {
+                HStack {
+                    GlowPet(mood: .working, size: 15, onBand: true)
+                    Spacer()
+                    rightEar
+                }
+                .padding(.leading, 17)
+                .padding(.trailing, 13)
+                .frame(height: notchHeight)
+                line
+                    .frame(width: bandWidth - 48, height: VoiceBandPanel.lineHeight - 6)
+                    .opacity(isGrown || isStill ? 1 : 0)
+            }
+        }
+        .frame(width: bandWidth, height: height, alignment: .top)
+        .foregroundColor(palette.bandInk)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onAppear {
+            withAnimation(isStill ? nil : .spring(response: 0.3, dampingFraction: 0.8)) { isGrown = true }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var amplitude: CGFloat {
+        switch store.state {
+        case .listening(_, let level, _): 2 + CGFloat(level) * 9
+        case .finishing: 2.5
+        default: 0
+        }
+    }
+
+    private var lineOpacity: Double {
+        switch store.state {
+        case .starting, .listening: 1
+        case .finishing: 0.45
+        default: 0
+        }
+    }
+
+    @ViewBuilder
+    private var rightEar: some View {
+        Group {
+            switch store.state {
+            case .listening(_, _, let startedAt):
+                TimelineView(.periodic(from: startedAt, by: 1)) { context in
+                    Text(Self.clock(context.date.timeIntervalSince(startedAt)))
+                }
+            case .finishing: Text(Self.clock(store.length))
+            case .done:
+                Image(systemName: "checkmark")
+                    .foregroundColor(ThemeStore.shared.resolved.palette.bandAlive)
+                    .accessibilityHidden(true)
+            default: EmptyView()
+            }
+        }
+        .panelFont(size: 11, weight: .semibold, tabular: true)
+    }
+
+    @ViewBuilder
+    private var line: some View {
+        if case .message(let text) = store.state {
+            Text(text)
+                .panelFont(size: 11)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+        } else {
+            words
+        }
+    }
+
+    /// Centred while it fits; after that the newest words stay and the oldest fade out to the left.
+    private var words: some View {
+        let width = bandWidth - 48
+        let text = store.heard.isEmpty ? String(localized: "Listening…") : store.heard
+        return Text(text)
+            .panelFont(size: 12)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: width)
+            // Without this the line above is held to the band's width, and the newest words are cut off.
+            .fixedSize()
+            .frame(width: width, alignment: .trailing)
+            .animation(isStill ? nil : .easeOut(duration: 0.18), value: text)
+            .mask(LinearGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 34 / width)],
+                startPoint: .leading, endPoint: .trailing
+            ))
+            .opacity(store.state == .starting ? 0 : store.state == .done || isFinishing ? 0.65 : 1)
+    }
+
+    private var isFinishing: Bool {
+        if case .finishing = store.state { true } else { false }
+    }
+
+    static func clock(_ seconds: TimeInterval) -> String {
+        Duration.seconds(Int(max(0, seconds))).formatted(.time(pattern: .minuteSecond))
+    }
+}
+
+/// The closed notch's outline with a wavy lower edge; `isLineOnly` is that edge alone.
+struct VoiceEdge: Shape {
+    var amplitude: CGFloat
+    var time: TimeInterval
+    var isLineOnly = false
+
+    func path(in rect: CGRect) -> Path {
+        let flare: CGFloat = 6
+        let corner: CGFloat = 14
+        let width = rect.width
+        let height = rect.height
+        let span = width - 2 * (corner + flare)
+        var path = Path()
+        if isLineOnly {
+            path.move(to: CGPoint(x: corner + flare, y: height))
+        } else {
+            path.move(to: .zero)
+            path.addQuadCurve(to: CGPoint(x: flare, y: flare), control: CGPoint(x: flare, y: 0))
+            path.addLine(to: CGPoint(x: flare, y: height - corner))
+            path.addQuadCurve(to: CGPoint(x: flare + corner, y: height), control: CGPoint(x: flare, y: height))
+        }
+        for x in stride(from: corner + flare, through: width - corner - flare, by: 3) where span > 0 {
+            let u = (x - corner - flare) / span
+            // Zero at both ends, so the edge meets the corners.
+            let envelope = pow(max(0, sin(.pi * u)), 0.8)
+            let wave = 0.5 + 0.5 * sin(u * 19 + time * 9) * cos(u * 7 - time * 4)
+            path.addLine(to: CGPoint(x: x, y: height + amplitude * envelope * wave))
+        }
+        path.addLine(to: CGPoint(x: width - corner - flare, y: height))
+        if !isLineOnly {
+            path.addQuadCurve(to: CGPoint(x: width - flare, y: height - corner), control: CGPoint(x: width - flare, y: height))
+            path.addLine(to: CGPoint(x: width - flare, y: flare))
+            path.addQuadCurve(to: CGPoint(x: width, y: 0), control: CGPoint(x: width - flare, y: 0))
+            path.closeSubpath()
+        }
+        return path
+    }
+}
