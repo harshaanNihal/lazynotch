@@ -7,7 +7,7 @@ protocol VoiceListening: AnyObject {
     /// Throws when it can't start. `onFailure` reports a microphone that stops by itself.
     func start(
         onText: @escaping (String) -> Void,
-        onLevel: @escaping (Float) -> Void,
+        onLevel: @escaping @MainActor (Float) -> Void,
         onFailure: @escaping () -> Void
     ) async throws
     /// Releases the microphone at once, then returns the complete text.
@@ -53,7 +53,7 @@ final class VoiceListener: VoiceListening {
 
     func start(
         onText: @escaping (String) -> Void,
-        onLevel: @escaping (Float) -> Void,
+        onLevel: @escaping @MainActor (Float) -> Void,
         onFailure: @escaping () -> Void
     ) async throws {
         let transcriber = SpeechTranscriber(locale: await Self.locale(for: language), preset: .progressiveTranscription)
@@ -149,7 +149,6 @@ nonisolated enum VoiceAudio {
         converter: AVAudioConverter, format: AVAudioFormat,
         input: AsyncStream<AnalyzerInput>.Continuation, onLevel: @escaping @MainActor (Float) -> Void
     ) -> AVAudioNodeTapBlock {
-        nonisolated(unsafe) let onLevel = onLevel
         return { buffer, _ in
             if let converted = convert(buffer, with: converter, to: format) {
                 input.yield(AnalyzerInput(buffer: converted))

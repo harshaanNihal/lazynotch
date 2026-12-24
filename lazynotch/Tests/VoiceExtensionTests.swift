@@ -37,7 +37,7 @@ private final class FakeListener: VoiceListening {
 
     func start(
         onText: @escaping (String) -> Void,
-        onLevel: @escaping (Float) -> Void,
+        onLevel: @escaping @MainActor (Float) -> Void,
         onFailure: @escaping () -> Void
     ) async throws {
         self.onText = onText
@@ -313,6 +313,15 @@ final class VoiceExtensionTests: XCTestCase {
         rig.next.breakDown()
         guard case .message = rig.store.state else { return XCTFail("\(rig.store.state)") }
         XCTAssertTrue(rig.next.isCancelled)
+    }
+
+    func testAnErrorAfterLettingGoKeepsTheWords() async {
+        let rig = Rig()
+        await rig.speak()
+        rig.store.release()
+        rig.next.breakDown()
+        await rig.wait { rig.store.state == .done }
+        XCTAssertEqual(rig.pastes, 1)
     }
 
     func testAMissingPermissionOpensNoMicrophone() {

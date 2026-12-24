@@ -207,7 +207,8 @@ final class VoiceStore {
     }
 
     private func fail(session: Int) {
-        guard session == self.session, state != .idle else { return }
+        // After letting go the microphone is already closed: finishing keeps the words it has.
+        guard session == self.session, isHeld else { return }
         reset()
         show(String(localized: "The microphone stopped. Try again."))
     }
