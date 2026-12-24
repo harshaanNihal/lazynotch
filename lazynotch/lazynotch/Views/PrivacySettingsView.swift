@@ -108,6 +108,7 @@ struct PrivacySettingsView: View {
             spendLogsRow
             clipboardRow
             screenshotsRow
+            microphoneRow
             calendarRow
             processDiscoveryRow
             readReceipt(showHooklessAgents, String(localized: "\(hooklessFoundCount) found"))
@@ -267,6 +268,10 @@ struct PrivacySettingsView: View {
         extensionRead(.screens, icon: "photo.on.rectangle.angled", title: "Screenshots · Screens", hint: "Reads your screenshot folder (names and thumbnails, memory only).", receipt: String(localized: "\(ClipStore.shared.clips.count) listed"))
     }
 
+    private var microphoneRow: some View {
+        extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, on this Mac. Audio and words are never saved or logged.")
+    }
+
     private var calendarRow: some View {
         extensionRead(.day, icon: "calendar", title: "Calendar · Day", hint: "Reads Calendar and Reminders.", receipt: String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
     }
@@ -358,6 +363,8 @@ struct PrivacySettingsView: View {
                 receiptLine("• models.dev/api.json", "model pricing catalog, only while Spend is on", host: "models.dev", now: context.date)
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
+                Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
+                Text("• Voice typing: Apple's speech model, downloaded from Apple when you switch it on or change language")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
                 receiptLine("• lrclib.net/api/get", "song title, artist and album, only when Show lyrics is on", host: "lrclib.net", now: context.date)

@@ -43,6 +43,7 @@
         <li><a href="extensions/agent-tools.html">Agent tools</a></li>
         <li><a href="extensions/edge-glow.html">Edge glow</a></li>
         <li><a href="extensions/mascots.html">Mascots</a></li>
+        <li><a href="extensions/voice.html">Voice typing</a></li>
       </ul>
       <h2>Themes</h2>
       <ul>
@@ -65,7 +66,7 @@
       <div><dt>What it is</dt><dd>Every read and every network destination, with when it happens</dd></div>
       <div><dt>Where it lives</dt><dd>Settings &rsaquo; What lazyNotch touches</dd></div>
       <div><dt>Defaults</dt><dd>Only your <code>gh</code> CLI is asked, for Git branch and pull request. No update check.</dd></div>
-      <div><dt>Needs</dt><dd>Nothing. Keychain, Calendar, Automation and folder access are asked for only when you switch a feature on.</dd></div>
+      <div><dt>Needs</dt><dd>Nothing. Keychain, Calendar, Automation, folder, microphone and Accessibility access are asked for only when you use the feature that needs them.</dd></div>
     </dl>
     <details class="toc">
       <summary>On this page</summary>
@@ -98,7 +99,8 @@
     <tr><td>The playing track</td><td><a href="extensions/music.html">Music</a> is on (default off)</td><td>Stays on this Mac. macOS asks for Automation permission the first time lazyNotch queries a running Music or Spotify app.</td></tr>
     <tr><td>Screenshot folder (names and thumbnails)</td><td><a href="extensions/screens.html">Screens</a> is on (default off)</td><td>Stays on this Mac, in memory. macOS asks for folder access if the folder is in Desktop, Documents or Downloads.</td></tr>
     <tr><td>Clipboard text</td><td><a href="extensions/rewrite.html">Rewrite</a> is on (default off)</td><td>Read into memory on this Mac. It skips password managers.</td></tr>
-    <tr><td>Your terminal tabs</td><td><strong>Terminal tabs</strong> is on (default)</td><td>AppleScript asks iTerm2 and Terminal for the exact tab. It never reads or types into your terminal. macOS asks for Automation permission once.</td></tr>
+    <tr><td>The microphone</td><td><a href="extensions/voice.html">Voice typing</a> is on (default off) and you hold right Option</td><td>Turned into text on this Mac. Audio and text are never written to disk or to a log. The text is pasted through the clipboard, which is then restored.</td></tr>
+    <tr><td>Your terminal tabs</td><td><strong>Terminal tabs</strong> is on (default)</td><td>AppleScript asks iTerm2 and Terminal for the exact tab. These requests never read or type into your terminal. macOS asks for Automation permission once.</td></tr>
     <tr><td>Listening localhost ports</td><td><a href="extensions/local-services.html">Local services</a> is on and you open its settings</td><td>Runs <code>lsof</code> to suggest services. Stays on this Mac.</td></tr>
     <tr><td>Claude Code login from the Keychain</td><td><strong>Claude live quota</strong> is on (default off)</td><td>Sent to Anthropic, see below.</td></tr>
     <tr><td>Devin quota from <code>~/Library/Application Support/Devin/User/globalStorage/state.vscdb</code></td><td>Always, when the file exists</td><td>Stays on this Mac.</td></tr>
@@ -120,6 +122,8 @@
     <tr><td><code>chatgpt.com</code></td><td><strong>Codex live quota</strong> is on (default off on a new install, on after an upgrade that already had preferences)</td><td>Your Codex login asks the ChatGPT usage endpoint.</td></tr>
     <tr><td><code>api.devin.ai</code></td><td>You connect <strong>Devin Cloud</strong> with an API key (default off)</td><td>The key, which lazyNotch keeps in your Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend.</td></tr>
     <tr><td>Anthropic, through your <code>claude</code> CLI</td><td>You run a rewrite</td><td>The text you rewrite.</td></tr>
+    <tr><td>Apple</td><td>You switch Voice typing on or change its language (and at launch, if the model is missing)</td><td>A download of the speech model, handled by macOS. No audio or text.</td></tr>
+    <tr><td>Anthropic, through your <code>claude</code> CLI</td><td><strong>Tidy with Claude</strong> is on in Voice typing (default off) and you dictate four words or more</td><td>The dictated text.</td></tr>
     <tr><td>The URLs you add</td><td>You add them under Local services</td><td>Each URL is checked. Only http and https URLs are kept.</td></tr>
   </tbody>
 </table></div>
@@ -157,7 +161,7 @@
     <p>Open <strong>Settings &rsaquo; What lazyNotch touches</strong>. It lists, in order:</p>
     <ul>
       <li><strong>Adds hooks to</strong>: the config files that hold lazyNotch hooks, or <strong>None</strong>.</li>
-      <li><strong>Reads</strong>: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots and Calendar appear only while Rewrite, Screens or Day is on.</li>
+      <li><strong>Reads</strong>: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots, Microphone and Calendar appear only while Rewrite, Screens, Voice typing or Day is on.</li>
       <li><strong>Runs</strong>: the commands lazyNotch runs, including how many URLs Local services checks.</li>
       <li><strong>Writes and network</strong>: the folders above and every host lazyNotch sends data to. Beside each host, a receipt shows when it last reached that host since launch, so you can see that a host you never use was never contacted.</li>
     </ul>
