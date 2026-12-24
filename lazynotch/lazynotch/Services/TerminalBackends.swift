@@ -30,7 +30,7 @@ nonisolated enum TerminalBackends {
     private static let ttyPattern = /\/dev\/ttys[0-9]+/
 
     private static let kittyExtraPaths = ["/Applications/kitty.app/Contents/MacOS/kitty"]
-    private static let weztermExtraPaths = ["/Applications/WezTerm.app/Contents/MacOS/wezterm"]
+    static let weztermExtraPaths = ["/Applications/WezTerm.app/Contents/MacOS/wezterm"]
 
     static func target(
         herdrPaneId: String?,
@@ -522,7 +522,7 @@ nonisolated enum TerminalBackends {
         return env
     }
 
-    private static func weztermEnvironment(socket: String?) -> [String: String] {
+    static func weztermEnvironment(socket: String?) -> [String: String] {
         if let socket {
             return cleanEnvironment(extra: ["WEZTERM_UNIX_SOCKET": socket])
         }

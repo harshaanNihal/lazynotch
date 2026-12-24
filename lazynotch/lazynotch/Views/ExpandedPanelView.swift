@@ -424,6 +424,9 @@ struct ExpandedPanelView: View {
         .onChange(of: showHooklessAgents) { _, shown in
             if !shown { nav.hooklessGone() }
         }
+        .onChange(of: selectedHooklessTarget?.agentKind, initial: true) { _, kind in
+            sessionStore.openHooklessAgent = kind
+        }
         .onChange(of: selectedHooklessTarget) { _, target in
             if target == nil { nav.hooklessGone() }
         }
