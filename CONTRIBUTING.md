@@ -91,7 +91,7 @@ The app ships in English plus `ja`, `ko`, `vi`, `zh-Hans` and `zh-Hant`. A new e
 }
 ```
 
-Do what you can and list what you couldn't translate in your pull request. The localization tests stay red until every string has all five, and that is not a reason to hold back a pull request.
+Do what you can and list what you couldn't translate in your pull request. We translate the rest before it is merged. The localization tests stay red until every string has all five, and that is not a reason to hold back a pull request.
 
 ## Licence and credits
 
