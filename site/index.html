@@ -20,6 +20,8 @@
   --well: #161c36;
   --lime: #e9f7a1;
   --amber: #ffb454;
+  --needs: var(--amber);
+  --needs-light: #ffe2b0;
   --slate: #6d7499;
   --slate-text: #7e84a5;
   --deep-slate: #3a4266;
@@ -90,8 +92,13 @@ p { margin: 0; text-wrap: pretty; }
 .hero-copy { padding: clamp(56px, 9vw, 120px) 0 64px; }
 h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; max-width: 13ch; }
 .lede { margin-top: 24px; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--mist); max-width: 34rem; }
-.lime { color: var(--lime); }
-.amber { color: var(--amber); }
+.pop { display: block; position: relative; width: fit-content; color: var(--needs); }
+.pop canvas { position: absolute; max-width: none; touch-action: pan-y; }
+.is-popped { color: transparent; }
+@media print, (forced-colors: active) {
+  .pop { color: var(--needs); }
+  .pop canvas { display: none; }
+}
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; align-items: center; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px;
@@ -247,8 +254,8 @@ footer p + p { margin-top: 4px; }
     </div>
     <div class="wrap">
       <div class="hero-copy">
-        <h1>Know the moment an agent needs you.</h1>
-        <p class="lede">lazyNotch lives in your MacBook's notch. Every Claude Code, Codex or Devin session is a small creature that glows <span class="lime">lime</span> while it works and turns <span class="amber">amber</span> when it needs you. Approve it from the notch, without hunting for the terminal. Everything beyond that is an extension you switch on.</p>
+        <h1>Know the moment an agent <span class="pop" data-pop>needs you.</span></h1>
+        <p class="lede">lazyNotch lives in your MacBook's notch. Every Claude Code, Codex or Devin session is a small creature that glows while it works and changes colour when it needs you. Approve it from the notch, without hunting for the terminal. Everything beyond that is an extension you switch on.</p>
         <div class="actions">
           <a class="btn btn-go" href="docs/install.html">Build from source</a>
           <a class="btn btn-soon" href="docs/index.html" style="cursor:pointer"><b>Read the docs</b></a>
@@ -288,7 +295,7 @@ footer p + p { margin-top: 4px; }
         <li>
           <div>
             <h3>Answer from the notch</h3>
-            <p>When an agent asks permission, its creature turns amber, even with the notch closed. Open it and choose Yes or No, or press <kbd>⌘↩</kbd> to allow. Approvals from the notch work for Claude Code. Risky commands need a deliberate hold.</p>
+            <p>When an agent asks permission, its creature changes colour, even with the notch closed. Open it and choose Yes or No, or press <kbd>⌘↩</kbd> to allow. Approvals from the notch work for Claude Code. Risky commands need a deliberate hold.</p>
           </div>
         </li>
       </ol>
@@ -338,7 +345,7 @@ footer p + p { margin-top: 4px; }
       <div class="cards">
         <figure class="card">
           <div class="shot" style="aspect-ratio:auto"><img src="docs/img/fleet.png" width="808" height="880" loading="lazy" alt="The Fleet panel with one creature per agent session."></div>
-          <figcaption><h3>Fleet and moods</h3><p>One creature per session: lime while it works, slate when it rests, amber and raised when it needs you.</p><p class="note">Core.</p></figcaption>
+          <figcaption><h3>Fleet and moods</h3><p>One creature per session: bright while it works, dim when it rests, and raised in a new colour when it needs you.</p><p class="note">Core.</p></figcaption>
         </figure>
         <figure class="card">
           <div class="shot" style="aspect-ratio:auto"><img src="docs/img/permission.png" width="808" height="880" loading="lazy" alt="A permission request from an agent, with Yes and No options."></div>
@@ -459,5 +466,6 @@ footer p + p { margin-top: 4px; }
   }
 }
 </script>
+<script src="pop.js" defer></script>
 </body>
 </html>
