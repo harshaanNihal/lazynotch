@@ -100,6 +100,18 @@
     </ul>
     <p>The paste goes through the clipboard: lazyNotch puts the text there, presses <kbd>Command</kbd>&ndash;<kbd>V</kbd>, then restores what you had. The text is marked so that clipboard managers, lazyNotch&rsquo;s own history included, skip it.</p>
 
+    <h2 id="talk-to-agents">Talk to agents</h2>
+    <p>Off until you switch on <strong>Talk to agents</strong> in the Voice typing settings. Then hold <kbd>right Command</kbd>, speak and let go. The band shows the agent&rsquo;s name and your words, counts down, and types them into that agent&rsquo;s terminal followed by Return. The words go to the agent&rsquo;s provider like anything typed there.</p>
+    <ul>
+      <li><strong>Which agent.</strong> With the panel open, the agent you selected, and no other. With it closed, the first Claude agent that can take a message, finished ones you have not seen first.</li>
+      <li><strong>Only a resting agent.</strong> An agent that is working, waiting for an answer, or was mid-turn when lazyNotch restarted is not typed into, because Return could approve a permission request. Codex, Devin and agents without hooks can&rsquo;t be sent to.</li>
+      <li><strong>Where it works.</strong> Herdr, tmux and WezTerm. For iTerm2 also switch on <strong>Type into iTerm2</strong> (off by default); <strong>Terminal tabs</strong> must be on. macOS asks for Automation when you switch it on.</li>
+      <li><strong>Stopping it.</strong> <kbd>Esc</kbd> during the countdown sends nothing. Holding either key again drops the message and starts over. Once it is being typed it can&rsquo;t be stopped.</li>
+      <li><strong>If it can&rsquo;t be sent</strong>, the words are left on the clipboard. It is never retried. If the message says to check the agent, part of it may have arrived.</li>
+      <li>Another key or a click while you hold cancels, so right Command shortcuts keep working. Tidy with Claude is not used.</li>
+    </ul>
+    <p>Anything already typed in the agent&rsquo;s input box is sent along with your message.</p>
+
     <h2 id="what-you-see">What you see</h2>
     <p>The closed notch grows one line: your theme&rsquo;s creature, the seconds, and your words, newest always visible. The lower edge moves with your voice. A tick shows the text was typed. With Reduce Motion or the Still motion style the edge stays flat. It also shows over full-screen apps, and on a screen without a notch.</p>
 
@@ -114,7 +126,7 @@
 
     <h2 id="permissions">Permissions and network</h2>
     <p><strong>Microphone</strong> is used only while you hold the key. <strong>Accessibility</strong> lets lazyNotch notice the key in other apps and press <kbd>Command</kbd>&ndash;<kbd>V</kbd>. Both are asked for only from the buttons in the settings.</p>
-    <p>Speech is turned into text on this Mac. Audio and dictated text are never written to disk or to a log. The speech model is downloaded from Apple when you switch the extension on or change the language. With <strong>Tidy with Claude</strong> on, the text goes to Anthropic.</p>
+    <p>Speech is turned into text on this Mac. Audio and dictated text are never written to disk or to a log. The speech model is downloaded from Apple when you switch the extension on or change the language. With <strong>Tidy with Claude</strong> on, the text goes to Anthropic. A message spoken to an agent goes to that agent&rsquo;s provider.</p>
 
     <h2 id="when-its-off">When it&rsquo;s off</h2>
     <p>No key monitor, no window and no audio. The speech model stays on your Mac, where macOS manages it.</p>

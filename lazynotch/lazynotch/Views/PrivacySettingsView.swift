@@ -269,7 +269,7 @@ struct PrivacySettingsView: View {
     }
 
     private var microphoneRow: some View {
-        extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, on this Mac. Audio and words are never saved or logged.")
+        extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, or right Command with Talk to agents, on this Mac. Audio and words are never saved or logged.")
     }
 
     private var calendarRow: some View {
@@ -292,7 +292,7 @@ struct PrivacySettingsView: View {
 
     @ViewBuilder
     private var terminalTabsRow: some View {
-        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
+        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. With Type into iTerm2 on, spoken messages are typed there too. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
         if !TerminalJumpService.automationDenied.isEmpty {
             SettingsHint("macOS refused Automation for your terminal, so lazyNotch can't pick the exact tab. Allow it under Privacy & Security › Automation.")
             PanelTextAction(title: "Open System Settings") {
@@ -363,6 +363,8 @@ struct PrivacySettingsView: View {
                 receiptLine("• models.dev/api.json", "model pricing catalog, only while Spend is on", host: "models.dev", now: context.date)
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
+                Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on")
+                Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on")
                 Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
                 Text("• Voice typing: Apple's speech model, downloaded from Apple when you switch it on or change language")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")

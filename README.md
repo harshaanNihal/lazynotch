@@ -61,7 +61,7 @@ A new install starts with the Fleet tab, which shows your agents, and two themes
 | [Dispatch](https://harshaannihal.github.io/lazynotch/docs/extensions/dispatch.html) | Starts Claude on a task in tmux or Herdr, a terminal for agents |
 | [Spend](https://harshaannihal.github.io/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model |
 | [Mascots](https://harshaannihal.github.io/lazynotch/docs/extensions/mascots.html) | A character for each agent |
-| [Voice typing](https://harshaannihal.github.io/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and the words are typed at the cursor (macOS 26) |
+| [Voice typing](https://harshaannihal.github.io/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and the words are typed at the cursor; or talk to your agents with right Command (macOS 26) |
 | [Edge glow](https://harshaannihal.github.io/lazynotch/docs/extensions/edge-glow.html) | A soft glow when an agent needs you |
 | [Local services](https://harshaannihal.github.io/lazynotch/docs/extensions/local-services.html) | Status lights for your dev servers |
 | [Agent tools](https://harshaannihal.github.io/lazynotch/docs/extensions/agent-tools.html) | Lets scripts and agents show a status in Fleet or add a reminder |
