@@ -39,7 +39,7 @@ nonisolated enum DevinHelperReader {
             """
 
         guard FileManager.default.fileExists(atPath: databaseURL.path) else { return [] }
-        let output = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path, readOnly: true) ?? ""
+        let output = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path) ?? ""
         return output.split(separator: "\n").compactMap { row in
             let fields = row.split(separator: Character(CodexFileSystem.sqliteSeparator), omittingEmptySubsequences: false)
             guard fields.count == 3 else { return nil }

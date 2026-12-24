@@ -103,7 +103,7 @@ nonisolated final class DevinCostScanner {
             SELECT '\(Self.endOfRowsMarker)';
             """
 
-        guard let output = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path, readOnly: true) else {
+        guard let output = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path) else {
             return nil
         }
         var rows = output.split(separator: "\n")

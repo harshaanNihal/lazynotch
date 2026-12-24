@@ -64,7 +64,7 @@ nonisolated enum DevinUsageReader {
     static func readUsage(
         databasePath: String = stateDatabaseURL.path,
         now: Date,
-        runQuery: @Sendable (String, String) -> String? = { CodexFileSystem.runSQLite(query: $0, databasePath: $1, readOnly: true) }
+        runQuery: @Sendable (String, String) -> String? = { CodexFileSystem.runSQLite(query: $0, databasePath: $1) }
     ) -> DevinUsage? {
         guard let signature = databaseSignature(databasePath: databasePath) else { return nil }
 

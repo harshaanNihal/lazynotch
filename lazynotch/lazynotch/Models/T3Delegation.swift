@@ -102,7 +102,7 @@ nonisolated enum T3ThreadLineageReader {
               AND json_extract(payload_json, '$.lineage.relationshipToParent') = 'subagent'
             LIMIT 1;
             """
-        guard let row = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path, readOnly: true) else {
+        guard let row = CodexFileSystem.runSQLite(query: query, databasePath: databaseURL.path) else {
             return nil
         }
         let fields = row.split(separator: Character(CodexFileSystem.sqliteSeparator), omittingEmptySubsequences: false)

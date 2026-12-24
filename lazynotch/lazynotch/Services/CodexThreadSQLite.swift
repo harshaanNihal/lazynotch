@@ -116,11 +116,23 @@ nonisolated enum CodexFileSystem {
         .url
     }
 
-    static func runSQLite(query: String, databasePath: String, readOnly: Bool = false) -> String? {
+    /// An app that closed cleanly leaves no -wal file, and sqlite3 can't open its WAL database read-only without one.
+    /// `immutable` skips that step and all locking, which is safe only here: in WAL mode, no -wal means nobody is writing.
+    private static func isClosedWALDatabase(_ path: String) -> Bool {
+        guard !FileManager.default.fileExists(atPath: path + "-wal"),
+              let header = try? FileHandle(forReadingFrom: URL(fileURLWithPath: path)).read(upToCount: 20),
+              header.count == 20 else { return false }
+        return header[19] == 2 // The file format's "read version": 2 is WAL, 1 is a rollback journal.
+    }
+
+    /// Reads another app's database and never writes to it.
+    static func runSQLite(query: String, databasePath: String) -> String? {
+        let database = isClosedWALDatabase(databasePath)
+            ? URL(fileURLWithPath: databasePath).absoluteString + "?immutable=1"
+            : databasePath
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-        process.arguments = (readOnly ? ["-readonly"] : [])
-            + ["-batch", "-noheader", "-separator", sqliteSeparator, databasePath, query]
+        process.arguments = ["-readonly", "-batch", "-noheader", "-separator", sqliteSeparator, database, query]
 
         let stdoutPipe = Pipe()
         process.standardOutput = stdoutPipe
