@@ -63,6 +63,7 @@ private final class FakeListener: VoiceListening {
     }
 }
 
+/// The closures keep the rig alive on purpose: work a test cancels can still resume after the test is over.
 @MainActor
 private final class Rig {
     let clock = FakeClock()
@@ -81,37 +82,37 @@ private final class Rig {
     var escapeHeld = false
     private(set) var store: VoiceStore!
 
+    static var pasteboards: [NSPasteboard] = []
+
     init() {
+        Self.pasteboards.append(pasteboard)
         let inserter = VoiceInserter(
             pasteboard: pasteboard,
-            sendPaste: { [unowned self] in pastes += 1 },
+            sendPaste: { [self] in pastes += 1 },
             sleep: { [clock] in try await clock.sleep($0) }
         )
         store = VoiceStore(.init(
-            listener: { [unowned self] in
+            listener: { [self] in
                 listeners.append(next)
                 return next
             },
             inserter: inserter,
-            tidy: { [unowned self, clock] _ in
+            tidy: { [self, clock] _ in
                 tidyCalls += 1
                 let reply = tidyReply
-                // Nothing of the rig after this: a cancelled call resumes once the test is over.
                 if tidyHangs { try? await clock.sleep(.seconds(999)) }
                 return reply
             },
-            tidyIsOn: { [unowned self] in tidyOn },
-            missingPermission: { [unowned self] in missing },
-            isSecureInput: { [unowned self] in secure },
-            frontApp: { [unowned self] in front },
-            isKeyDown: { [unowned self] in keyIsDown },
-            setEscape: { [unowned self] in escapeHeld = $0 },
+            tidyIsOn: { [self] in tidyOn },
+            missingPermission: { [self] in missing },
+            isSecureInput: { [self] in secure },
+            frontApp: { [self] in front },
+            isKeyDown: { [self] in keyIsDown },
+            setEscape: { [self] in escapeHeld = $0 },
             sleep: { [clock] in try await clock.sleep($0) },
             present: { _ in }
         ))
     }
-
-    deinit { pasteboard.releaseGlobally() }
 
     var pasted: String? { pasteboard.string(forType: .string) }
 
@@ -145,6 +146,11 @@ private final class Rig {
 final class VoiceExtensionTests: XCTestCase {
     private let rightOption = NSEvent.ModifierFlags.option.rawValue | UInt(NX_DEVICERALTKEYMASK)
     private let leftOption = NSEvent.ModifierFlags.option.rawValue | UInt(NX_DEVICELALTKEYMASK)
+
+    override func tearDown() async throws {
+        Rig.pasteboards.forEach { $0.releaseGlobally() }
+        Rig.pasteboards = []
+    }
 
     // MARK: - Switch
 
