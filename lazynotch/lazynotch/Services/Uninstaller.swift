@@ -225,7 +225,8 @@ struct Uninstaller {
     private func performKeychainCleanup(into report: inout UninstallReport) {
         let service = LegacyCleanup.legacyKeychainService
         var removedAny = false
-        for account in LegacyCleanup.legacyKeychainAccounts + [KeychainManager.devinCloudTokenAccount] {
+        for account in LegacyCleanup.legacyKeychainAccounts
+            + [KeychainManager.devinCloudTokenAccount, KeychainManager.claudeAPIKeyAccount] {
             if runStep(label: "Delete Keychain item (\(service): \(account))", into: &report, {
                 let ok = try dependencies.deleteKeychainItem(service, account)
                 if !ok {
