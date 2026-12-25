@@ -63,12 +63,60 @@ struct VoiceKeyDetector {
     }
 }
 
+/// Right ⌥ and right ⌘ held together, for Control the Mac. It starts when the second goes down and ends when either
+/// comes up; any other key or modifier meanwhile cancels. Pure, like the detector above.
+struct VoiceChordDetector {
+    typealias Action = VoiceKeyDetector.Action
+    private enum Phase { case idle, armed, holding }
+    private var phase = Phase.idle
+
+    var isDown: Bool { phase != .idle }
+
+    mutating func flagsChanged(keyCode: UInt16, flags: UInt) -> Action? {
+        let both = VoiceKey.allCases.allSatisfy { flags & $0.rightMask != 0 }
+        guard both else {
+            defer { phase = .idle }
+            switch phase {
+            case .idle: return nil
+            case .armed: return .cancel
+            case .holding: return .finish
+            }
+        }
+        let others = !NSEvent.ModifierFlags(rawValue: flags).intersection([.control, .shift]).isEmpty
+            || VoiceKey.allCases.contains { flags & $0.leftMask != 0 }
+        if others { return spoil() }
+        // A fresh press of one of the two, not another modifier coming up while both stay down.
+        guard phase == .idle, VoiceKey.allCases.contains(where: { keyCode == UInt16($0.keyCode) }) else { return nil }
+        phase = .armed
+        return .arm
+    }
+
+    mutating func keyPressed() -> Action? { spoil() }
+
+    mutating func holdElapsed() -> Action? {
+        guard phase == .armed else { return nil }
+        phase = .holding
+        return .start
+    }
+
+    private mutating func spoil() -> Action? {
+        guard phase != .idle else { return nil }
+        phase = .idle
+        return .cancel
+    }
+}
+
 /// The event monitors behind the detector. They exist only while the extension is on.
 @MainActor
 final class VoiceKeyMonitor {
     private let onAction: (VoiceKey, VoiceKeyDetector.Action) -> Void
     /// Off, right ⌘ is not looked at.
     private let isCommandOn: () -> Bool
+    /// Off, the two keys together are not looked at.
+    private let isControlOn: () -> Bool
+    private let onControl: (VoiceKeyDetector.Action) -> Void
+    private var chord = VoiceChordDetector()
+    private var chordTask: Task<Void, Never>?
     private var detectors: [VoiceKey: VoiceKeyDetector] = [:]
     private var monitors: [Any] = []
     private var activationObserver: NSObjectProtocol?
@@ -76,8 +124,14 @@ final class VoiceKeyMonitor {
     /// Global monitors installed without Accessibility stay deaf, so they are rebuilt whenever trust changes.
     private var installedWhileTrusted = false
 
-    init(isCommandOn: @escaping () -> Bool, onAction: @escaping (VoiceKey, VoiceKeyDetector.Action) -> Void) {
+    init(
+        isCommandOn: @escaping () -> Bool, isControlOn: @escaping () -> Bool = { false },
+        onControl: @escaping (VoiceKeyDetector.Action) -> Void = { _ in },
+        onAction: @escaping (VoiceKey, VoiceKeyDetector.Action) -> Void
+    ) {
         self.isCommandOn = isCommandOn
+        self.isControlOn = isControlOn
+        self.onControl = onControl
         self.onAction = onAction
     }
 
@@ -97,6 +151,7 @@ final class VoiceKeyMonitor {
         }
         installedWhileTrusted = ModifierDoubleTapService.isTrusted()
         detectors = [:]
+        chord = VoiceChordDetector()
         // A click or drag with ⌥ held is not speech either.
         let events: NSEvent.EventTypeMask = [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
         let global = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] event in
@@ -119,9 +174,18 @@ final class VoiceKeyMonitor {
         monitors.forEach { NSEvent.removeMonitor($0) }
         monitors = []
         holdTasks.values.forEach { $0.cancel() }
+        chordTask?.cancel()
     }
 
-    private func handle(_ event: NSEvent) {
+    func handle(_ event: NSEvent) {
+        var together: VoiceKeyDetector.Action?
+        if isControlOn() {
+            together = event.type == .flagsChanged
+                ? chord.flagsChanged(keyCode: event.keyCode, flags: event.modifierFlags.rawValue)
+                : chord.keyPressed()
+        } else {
+            chord = VoiceChordDetector()
+        }
         for key in VoiceKey.allCases where key == .option || isCommandOn() {
             var detector = detectors[key] ?? VoiceKeyDetector(key)
             let action = event.type == .flagsChanged
@@ -130,6 +194,8 @@ final class VoiceKeyMonitor {
             detectors[key] = detector
             guard let action else { continue }
             holdTasks[key]?.cancel()
+            // With both keys down, one key's "cancel" is the other arriving, not a reason to drop the words.
+            if chord.isDown { continue }
             guard action == .arm else {
                 onAction(key, action)
                 continue
@@ -139,6 +205,17 @@ final class VoiceKeyMonitor {
                 guard !Task.isCancelled, let self, let start = detectors[key]?.holdElapsed() else { return }
                 onAction(key, start)
             }
+        }
+        guard let together else { return }
+        chordTask?.cancel()
+        // The second key was only tapped: the first one's dictation is cancelled after all.
+        if together == .cancel { VoiceKey.allCases.forEach { onAction($0, .cancel) } }
+        onControl(together)
+        guard together == .arm else { return }
+        chordTask = Task { [weak self] in
+            try? await Task.sleep(for: VoiceKeyDetector.holdDelay)
+            guard !Task.isCancelled, let self, let start = chord.holdElapsed() else { return }
+            onControl(start)
         }
     }
 
@@ -160,6 +237,8 @@ final class VoiceKeyMonitor {
 /// while a dictation is in progress or a message is counting down.
 @MainActor
 final class VoiceEscapeKey {
+    /// One set of hot keys, for dictation and for a job.
+    static let shared = VoiceEscapeKey()
     private var refs: [EventHotKeyRef] = []
 
     func set(_ on: Bool) {

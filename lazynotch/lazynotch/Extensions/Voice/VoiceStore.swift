@@ -16,6 +16,33 @@ nonisolated enum VoiceState: Equatable, Sendable {
     case sent(String)
 }
 
+/// What a two-key hold reaches in Control the Mac. The defaults do nothing, and nothing is built while it is off.
+struct MacControlHooks {
+    var isOn: () -> Bool = { false }
+    var isAsking: () -> Bool = { false }
+    /// The hold started: fix the app and window.
+    var begin: () -> Void = {}
+    var finish: (String) -> Void = { _ in }
+    /// Ends a job quietly.
+    var drop: () -> Void = {}
+    /// Esc.
+    var stop: () -> Void = {}
+    /// Both keys went down or came up, for a card's "hold to say yes".
+    var keys: (Bool) -> Void = { _ in }
+
+    static var live: Self {
+        Self(
+            isOn: { UserDefaults.standard.bool(forKey: MacControlStore.switchKey) },
+            isAsking: { MacControlStore.isCreated && MacControlStore.shared.isAsking },
+            begin: { MacControlStore.shared.begin() },
+            finish: { MacControlStore.shared.finish($0) },
+            drop: { if MacControlStore.isCreated { MacControlStore.shared.drop() } },
+            stop: { if MacControlStore.isCreated { MacControlStore.shared.stop() } },
+            keys: { if MacControlStore.isCreated { MacControlStore.shared.keys(down: $0) } }
+        )
+    }
+}
+
 /// One dictation from key down to typed words. Built on first use, so an off extension costs nothing.
 @MainActor
 @Observable
@@ -52,6 +79,7 @@ final class VoiceStore {
         var setEscape: (Bool) -> Void
         var sleep: (Duration) async throws -> Void
         var present: (VoiceState) -> Void
+        var control = MacControlHooks()
     }
 
     static let shared: VoiceStore = {
@@ -82,6 +110,9 @@ final class VoiceStore {
     /// Who the words are for; nil when they are typed at the cursor.
     private(set) var agent: VoiceAgent?
 
+    /// Both keys are held: the words are a job for Control the Mac.
+    private(set) var isControlling = false
+
     @ObservationIgnored private var key = VoiceKey.option
     @ObservationIgnored private var heldSince = Date.distantPast
     @ObservationIgnored private let environment: Environment
@@ -103,7 +134,10 @@ final class VoiceStore {
     func start() {
         guard !CaptureMode.isOn else { return }
         if monitor == nil {
-            monitor = VoiceKeyMonitor(isCommandOn: environment.talkIsOn) { [weak self] key, action in
+            monitor = VoiceKeyMonitor(
+                isCommandOn: environment.talkIsOn, isControlOn: environment.control.isOn,
+                onControl: { [weak self] in self?.handleControl($0) }
+            ) { [weak self] key, action in
                 self?.handle(key, action)
             }
         }
@@ -120,6 +154,7 @@ final class VoiceStore {
     func stop() {
         monitor?.stop()
         monitor = nil
+        environment.control.drop()
         cancel()
     }
 
@@ -129,10 +164,34 @@ final class VoiceStore {
         switch action {
         case .arm: break
         case .start: hold(key)
-        case .finish: if key == self.key { release() }
+        case .finish: if key == self.key, !isControlling { release() }
         // Only while still speaking: typing é after letting go must not drop the text being finished.
-        case .cancel: if key == self.key, isHeld { cancel() }
+        case .cancel: if key == self.key, isHeld, !isControlling { cancel() }
         }
+    }
+
+    func handleControl(_ action: VoiceKeyDetector.Action) {
+        switch action {
+        case .arm: environment.control.keys(true)
+        // With a card up, the two keys are its yes, not a new job.
+        case .start: if !environment.control.isAsking() { holdControl() }
+        case .finish:
+            environment.control.keys(false)
+            if isControlling { release() }
+        case .cancel:
+            environment.control.keys(false)
+            if isControlling, isHeld { cancel() }
+        }
+    }
+
+    /// The second key came: a dictation already started changes into a job, keeping its words.
+    private func holdControl() {
+        guard isHeld else { return hold(.option, forControl: true) }
+        guard !isControlling else { return }
+        isControlling = true
+        agent = nil
+        environment.setEscape(false)
+        environment.control.begin()
     }
 
     private var isHeld: Bool {
@@ -143,13 +202,15 @@ final class VoiceStore {
     }
 
     /// A key has been held long enough. A new hold drops a message still counting down.
-    func hold(_ key: VoiceKey = .option) {
-        guard key == .option || environment.talkIsOn() else { return }
+    func hold(_ key: VoiceKey = .option, forControl: Bool = false) {
+        guard forControl || key == .option || environment.talkIsOn() else { return }
         switch state {
         case .idle, .done, .message, .sent, .sending: break
         default: return
         }
         reset()
+        environment.control.drop()
+        isControlling = false
         self.key = key
         heldSince = environment.now()
         agent = nil
@@ -158,7 +219,7 @@ final class VoiceStore {
         guard !environment.isSecureInput() else { return show(Self.secureMessage) }
         if let missing = environment.missingPermission() { return show(missing) }
         var chosen: VoiceAgent?
-        if key == .command {
+        if key == .command, !forControl {
             switch environment.chooseAgent() {
             case .agent(let found): chosen = found
             case .none(let why): return show(why)
@@ -168,8 +229,10 @@ final class VoiceStore {
         agent = chosen
         self.listener = listener
         target = environment.frontApp()
+        isControlling = forControl
         state = .starting
-        environment.setEscape(true)
+        // Not while the two keys are held: Option-Command-Esc is Force Quit.
+        if forControl { environment.control.begin() } else { environment.setEscape(true) }
         let session = session
         run { store in
             do {
@@ -193,7 +256,10 @@ final class VoiceStore {
                 guard (try? await store.environment.sleep(Self.keyPoll)) != nil else { return }
                 guard session == store.session else { return }
                 if store.wasShortcut { return store.cancel() }
-                if !store.environment.isKeyDown(store.key) { return store.release() }
+                let isStillDown = store.isControlling
+                    ? VoiceKey.allCases.allSatisfy(store.environment.isKeyDown)
+                    : store.environment.isKeyDown(store.key)
+                if !isStillDown { return store.release() }
             }
         }
         run { store in
@@ -206,13 +272,17 @@ final class VoiceStore {
     func release() {
         switch state {
         case .starting: cancel()
-        case .listening: wasShortcut ? cancel() : finish(atLimit: false)
+        case .listening:
+            guard !wasShortcut else { return cancel() }
+            if isControlling { environment.setEscape(true) }
+            finish(atLimit: false)
         default: break
         }
     }
 
     /// Esc, or another key while speaking.
     func cancelInProgress() {
+        environment.control.stop()
         switch state {
         case .starting, .listening, .finishing, .sending: cancel()
         default: break
@@ -222,7 +292,7 @@ final class VoiceStore {
     /// Right ⌘ was part of a shortcut the monitors may not have seen: another app came forward, or a key or click
     /// arrived since it went down.
     private var wasShortcut: Bool {
-        guard key == .command else { return false }
+        guard key == .command || isControlling else { return false }
         let held = environment.now().timeIntervalSince(heldSince) + VoiceKeyDetector.holdDelay / .seconds(1)
         return environment.frontApp() != target || environment.secondsSinceOtherInput() < held
     }
@@ -262,6 +332,14 @@ final class VoiceStore {
             if final == nil { listener.cancel() }
             store.listener = nil
             var text = Self.oneLine(final ?? store.heard)
+            if store.isControlling {
+                if atLimit { return store.show(String(localized: "Stopped at 2 minutes")) }
+                store.reset()
+                store.isControlling = false
+                store.state = .idle
+                if text.isEmpty { store.environment.control.drop() } else { store.environment.control.finish(text) }
+                return
+            }
             guard !text.isEmpty else {
                 store.reset()
                 store.state = .idle
@@ -339,6 +417,7 @@ final class VoiceStore {
     }
 
     private func cancel() {
+        dropControl()
         reset()
         if state != .idle { state = .idle }
     }
@@ -353,7 +432,14 @@ final class VoiceStore {
         environment.setEscape(false)
     }
 
+    private func dropControl() {
+        guard isControlling else { return }
+        isControlling = false
+        environment.control.drop()
+    }
+
     private func show(_ message: String) {
+        dropControl()
         agent = nil
         state = .message(message)
         close(after: Self.messageLingers)
@@ -406,7 +492,6 @@ final class VoiceStore {
 
 extension VoiceStore.Environment {
     static var live: Self {
-        let escape = VoiceEscapeKey()
         let band = VoiceBandPanel()
         return Self(
             listener: {
@@ -438,9 +523,10 @@ extension VoiceStore.Environment {
             send: { await VoiceSender.live.send($0, to: $1, stillThere: $2) },
             secondsSinceOtherInput: VoiceKeyMonitor.secondsSinceOtherInput,
             now: { Date() },
-            setEscape: { escape.set($0) },
+            setEscape: { VoiceEscapeKey.shared.set($0) },
             sleep: { try await Task.sleep(for: $0) },
-            present: { band.present($0) }
+            present: { band.present($0) },
+            control: .live
         )
     }
 }

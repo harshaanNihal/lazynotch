@@ -87,6 +87,9 @@ private final class Rig {
     var sends: [String] = []
     var sendResult = VoiceSendResult.sent
     var sendHangs = false
+    /// What the store told Control the Mac.
+    var control: [String] = []
+    var isAsking = false
     var sinceOtherInput: TimeInterval = .infinity
     var time = Date(timeIntervalSince1970: 1_000_000)
 
@@ -135,7 +138,16 @@ private final class Rig {
             now: { [self] in time },
             setEscape: { [self] in escapeHeld = $0 },
             sleep: { [clock] in try await clock.sleep($0) },
-            present: { _ in }
+            present: { _ in },
+            control: .init(
+                isOn: { true },
+                isAsking: { [self] in isAsking },
+                begin: { [self] in control.append("begin") },
+                finish: { [self] in control.append("finish \($0)") },
+                drop: { [self] in control.append("drop") },
+                stop: { [self] in control.append("stop") },
+                keys: { [self] in control.append($0 ? "down" : "up") }
+            )
         ))
     }
 
@@ -175,6 +187,61 @@ final class VoiceExtensionTests: XCTestCase {
     override func tearDown() async throws {
         Rig.pasteboards.forEach { $0.releaseGlobally() }
         Rig.pasteboards = []
+    }
+
+    // MARK: - Control the Mac
+
+    private func controlled(_ rig: Rig) -> [String] { rig.control.filter { !["drop", "down", "up"].contains($0) } }
+
+    func testBothKeysMakeAJobThatIsNeverPastedAndEscIsHeldOnlyAfterLettingGo() async {
+        let rig = Rig()
+        rig.next.final = "add milk"
+        rig.store.handleControl(.arm)
+        rig.store.handleControl(.start)
+        await rig.wait { rig.isListening }
+        XCTAssertTrue(rig.store.isControlling)
+        XCTAssertFalse(rig.escapeHeld, "Option-Command-Esc is Force Quit")
+        rig.store.handleControl(.finish)
+        XCTAssertTrue(rig.escapeHeld)
+        await rig.wait { rig.control.contains("finish add milk") }
+        XCTAssertEqual(rig.pastes, 0)
+        XCTAssertEqual(controlled(rig), ["begin", "finish add milk"])
+    }
+
+    func testALateSecondKeySwitchesTheDictationAndKeepsItsWords() async {
+        for first in VoiceKey.allCases {
+            let rig = Rig()
+            rig.next.final = "move it"
+            rig.store.hold(first)
+            await rig.wait { rig.isListening }
+            rig.store.handleControl(.start)
+            XCTAssertNil(rig.store.agent)
+            XCTAssertFalse(rig.escapeHeld)
+            XCTAssertEqual(rig.listeners.count, 1)
+            rig.store.handleControl(.finish)
+            await rig.wait { rig.control.contains("finish move it") }
+            XCTAssertEqual(rig.pastes, 0)
+            XCTAssertTrue(rig.sends.isEmpty)
+        }
+    }
+
+    func testWithACardUpTheTwoKeysAreItsAnswerNotANewJob() {
+        let rig = Rig()
+        rig.isAsking = true
+        rig.store.handleControl(.arm)
+        rig.store.handleControl(.start)
+        rig.store.handleControl(.finish)
+        XCTAssertEqual(rig.control, ["down", "up"])
+        XCTAssertEqual(rig.listeners.count, 0)
+    }
+
+    func testEscAndAPlainDictationBothReachARunningJob() async {
+        let rig = Rig()
+        rig.store.cancelInProgress()
+        XCTAssertEqual(rig.control, ["stop"])
+        await rig.speak()
+        XCTAssertTrue(rig.control.contains("drop"))
+        XCTAssertFalse(rig.store.isControlling)
     }
 
     // MARK: - Switch
