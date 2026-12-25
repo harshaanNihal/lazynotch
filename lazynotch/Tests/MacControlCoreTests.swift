@@ -312,3 +312,14 @@ final class MacControlCoreTests: XCTestCase {
         XCTAssertNil(MacControlCore.appCommand("open"))
     }
 }
+
+/// The walk and the row reader over values: what the live layer shares with these tests.
+final class MacControlRowTests: XCTestCase {
+    func testARowGivesItsButtonsAndOneLineOfText() {
+        let row = MacControlTree.row(FakeNode(role: "AXRow", children: [
+            FakeNode(role: "AXStaticText", value: "Invoice"), FakeNode(role: "AXStaticText", value: "more"), button("Delete"),
+        ]))
+        XCTAssertEqual(row.buttons.map(\.0.name), ["Delete"])
+        XCTAssertEqual(row.text, "Invoice")
+    }
+}

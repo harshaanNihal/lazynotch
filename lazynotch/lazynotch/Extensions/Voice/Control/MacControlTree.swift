@@ -65,25 +65,11 @@ nonisolated enum MacControlTree {
                 continue
             }
             if role == "AXRow" {
-                var buttons: [(Node, [Int])] = []
-                var texts: [Node] = []
-                var inner = [(node, path)]
-                var index = 0
-                while index < inner.count, index < rowLimit, seen < MacControlCore.maximumElements {
-                    let (item, itemPath) = inner[index]
-                    index += 1
-                    seen += 1
-                    if ["AXButton", "AXCheckBox"].contains(item.role) { buttons.append((item, itemPath)) }
-                    if ["AXStaticText", "AXTextField"].contains(item.role), item.subrole != "AXSecureTextField" { texts.append(item) }
-                    if item.role != "AXWebArea" {
-                        inner += item.children.enumerated().map { ($0.element, itemPath + [$0.offset]) }
-                    }
-                }
-                guard !buttons.isEmpty else { continue }
-                let rowText = texts.lazy.map { $0.value.isEmpty ? $0.name : $0.value }.first { !$0.isEmpty } ?? ""
-                for (button, buttonPath) in buttons {
+                let row = row(node, path: path, limit: min(rowLimit, max(1, MacControlCore.maximumElements - seen + 1)))
+                seen += row.count - 1
+                for (button, buttonPath) in row.buttons {
                     var element = element(button, inDialog: inDialog)
-                    element.rowText = rowText
+                    element.rowText = row.text
                     add(element, button, buttonPath)
                 }
                 continue
@@ -122,6 +108,26 @@ nonisolated enum MacControlTree {
             reading.nodes[offset + 1] = entry.node
         }
         return reading
+    }
+
+    /// A list row's buttons and, only when it has one, the line of text that tells it from the others.
+    static func row<Node: MacControlNode>(_ row: Node, path: [Int] = [], limit: Int = rowLimit)
+        -> (buttons: [(Node, [Int])], text: String, count: Int) {
+        var buttons: [(Node, [Int])] = []
+        var texts: [Node] = []
+        var inner = [(row, path)]
+        var index = 0
+        while index < inner.count, index < limit {
+            let (item, itemPath) = inner[index]
+            index += 1
+            if ["AXButton", "AXCheckBox"].contains(item.role) { buttons.append((item, itemPath)) }
+            if ["AXStaticText", "AXTextField"].contains(item.role), item.subrole != "AXSecureTextField" { texts.append(item) }
+            if item.role != "AXWebArea" {
+                inner += item.children.enumerated().map { ($0.element, itemPath + [$0.offset]) }
+            }
+        }
+        let text = buttons.isEmpty ? "" : texts.lazy.map { $0.value.isEmpty ? $0.name : $0.value }.first { !$0.isEmpty } ?? ""
+        return (buttons, text, index)
     }
 
     /// The static texts inside a compose body, a line each, in order.
