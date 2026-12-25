@@ -109,6 +109,7 @@ struct PrivacySettingsView: View {
             clipboardRow
             screenshotsRow
             microphoneRow
+            frontWindowRow
             calendarRow
             processDiscoveryRow
             readReceipt(showHooklessAgents, String(localized: "\(hooklessFoundCount) found"))
@@ -269,7 +270,11 @@ struct PrivacySettingsView: View {
     }
 
     private var microphoneRow: some View {
-        extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, or right Command with Talk to agents, on this Mac. Audio and words are never saved or logged.")
+        extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, right Command with Talk to agents, or both with Control the Mac, on this Mac. Audio and words are never saved or logged.")
+    }
+
+    private var frontWindowRow: some View {
+        extensionRead(.voice, icon: "cursorarrow.click.2", title: "Front window · Control the Mac", hint: "Only with Control the Mac on: when you ask, reads the text of the front window of TextEdit, Notes, Reminders, Calendar or a new Mail message, and presses buttons there.")
     }
 
     private var calendarRow: some View {
@@ -365,6 +370,7 @@ struct PrivacySettingsView: View {
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on")
                 Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
+                receiptLine("• api.anthropic.com/v1/messages", "Control the Mac: what you asked and the front window's text, with your own API key, only while it is on", host: "api.anthropic.com", now: context.date)
                 Text("• Voice typing: Apple's speech model, downloaded from Apple when you switch it on or change language")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")

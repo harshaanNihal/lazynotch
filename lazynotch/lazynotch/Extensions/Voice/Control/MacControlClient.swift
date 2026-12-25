@@ -31,6 +31,7 @@ nonisolated struct MacControlClient: Sendable {
 
         let data: Data
         let response: URLResponse
+        NetworkReceipts.note(request.url)
         do {
             (data, response) = try await send(request)
         } catch let error as URLError {

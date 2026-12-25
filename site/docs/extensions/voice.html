@@ -63,7 +63,7 @@
     <h1>Voice typing</h1>
     <p class="lede">Hold the right Option key, speak, and let go. Your words are typed at the cursor in any app.</p>
     <dl class="glance">
-      <div><dt>What it is</dt><dd>Dictation by holding a key, transcribed on this Mac by Apple&rsquo;s speech model. No Claude tokens unless you turn on Tidy.</dd></div>
+      <div><dt>What it is</dt><dd>Dictation by holding a key, transcribed on this Mac by Apple&rsquo;s speech model. No Claude tokens unless you turn on Tidy or Control the Mac.</dd></div>
       <div><dt>Turn it on</dt><dd>Settings &rsaquo; Extensions &rsaquo; Voice typing</dd></div>
       <div><dt>Defaults</dt><dd>Off</dd></div>
       <div><dt>Needs</dt><dd>macOS 26, Microphone and Accessibility</dd></div>
@@ -74,6 +74,7 @@
         <ul>
         <li><a href="#turn-it-on">Turn it on</a></li>
         <li><a href="#how-to-use-it">How to use it</a></li>
+        <li><a href="#control-the-mac">Control the Mac</a></li>
         <li><a href="#what-you-see">What you see</a></li>
         <li><a href="#settings">Settings</a></li>
         <li><a href="#permissions">Permissions and network</a></li>
@@ -112,6 +113,19 @@
     </ul>
     <p>Anything already typed in the agent&rsquo;s input box is sent along with your message. lazyNotch can&rsquo;t see that box: a leading <code>!</code> there would run your words as a shell command, and an open picker such as <code>/model</code> would receive them.</p>
 
+    <h2 id="control-the-mac">Control the Mac</h2>
+    <p>Off until you switch on <strong>Control the Mac</strong> in the Voice typing settings and paste your own Claude API key there. Then hold <kbd>right Option</kbd> and <kbd>right Command</kbd> together, say what to do, and let go. lazyNotch reads the text of the front window, sends it to Claude with your words, and presses buttons or changes text there.</p>
+    <ul>
+      <li><strong>Where it works.</strong> TextEdit, Notes, Reminders, Calendar, and Mail in a new message only. Saying &ldquo;open&rdquo; or &ldquo;close&rdquo; and an app&rsquo;s name works for any app, in English, without Claude.</li>
+      <li><strong>What you see.</strong> A list of the steps under the notch, each ticked as it is done, and a frame on the item about to be touched.</li>
+      <li><strong>Asking first.</strong> Deleting, sending and other presses that can&rsquo;t be taken back show a card with what will happen. Click it, or hold both keys until it goes. <kbd>Esc</kbd> says no, and so does waiting 30 seconds.</li>
+      <li><strong>Auto-send.</strong> Off by default. When on, a Mail message is shown for 4 seconds and then sent unless you stop it. That is all the time you have to notice a wrong recipient, and text in the window can sway what gets written. You can switch it on the card too; switching it on counts from the next job.</li>
+      <li><strong>Stopping.</strong> <kbd>Esc</kbd>, typing, clicking, or changing the window stops the job. What was already done stays done. Changed text can be undone once, from the last card.</li>
+      <li><strong>Limits.</strong> One window, up to 10 steps, one call to Claude and 60 seconds a job, and 50 jobs a day unless you change it. If lazyNotch can&rsquo;t be sure what to press or write, it stops and says so.</li>
+      <li><strong>It can be wrong.</strong> The window&rsquo;s text goes to Claude as it is. Read the card before you say yes.</li>
+      <li><strong>Mail&rsquo;s message body</strong> is typed into Mail, on one line, and only added to what is there.</li>
+    </ul>
+
     <h2 id="what-you-see">What you see</h2>
     <p>The closed notch grows one line: your theme&rsquo;s creature, the seconds, and your words, newest always visible. The lower edge moves with your voice. A tick shows the text was typed. With Reduce Motion or the Still motion style the edge stays flat. It also shows over full-screen apps, and on a screen without a notch.</p>
 
@@ -120,13 +134,17 @@
       <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
       <tbody>
         <tr><td>Language</td><td>Same as this Mac</td><td>The language you speak. US English when there is no model for the Mac&rsquo;s language.</td></tr>
+        <tr><td>Control the Mac</td><td>Off</td><td>Both right keys do what you say in the front window. See <a href="#control-the-mac">Control the Mac</a>.</td></tr>
+        <tr><td>Claude API key</td><td>None</td><td>Your own key, kept in the Keychain, with a <strong>Remove</strong> button. Anthropic bills each job to it.</td></tr>
+        <tr><td>Before sending</td><td>Ask first</td><td><strong>Ask first</strong> or <strong>Auto-send</strong>.</td></tr>
+        <tr><td>Jobs per day</td><td>50</td><td>How many jobs may call Claude in a day.</td></tr>
         <tr><td>Tidy with Claude</td><td>Off</td><td>Sends each dictation of four words or more to Claude Haiku, through your <code>claude</code> CLI, to fix punctuation, casing and filler words. Uses a little of your plan. If it fails or takes over 8 seconds, the plain text is typed.</td></tr>
       </tbody>
     </table></div>
 
     <h2 id="permissions">Permissions and network</h2>
     <p><strong>Microphone</strong> is used only while you hold the key. <strong>Accessibility</strong> lets lazyNotch notice the key in other apps and press <kbd>Command</kbd>&ndash;<kbd>V</kbd>. Both are asked for only from the buttons in the settings.</p>
-    <p>Speech is turned into text on this Mac. Audio and dictated text are never written to disk or to a log. The speech model is downloaded from Apple when you switch the extension on or change the language. With <strong>Tidy with Claude</strong> on, the text goes to Anthropic. A message spoken to an agent goes to that agent&rsquo;s provider.</p>
+    <p>Speech is turned into text on this Mac. Audio and dictated text are never written to disk or to a log. The speech model is downloaded from Apple when you switch the extension on or change the language. With <strong>Tidy with Claude</strong> on, the text goes to Anthropic. A message spoken to an agent goes to that agent&rsquo;s provider. With <strong>Control the Mac</strong> on, what you asked and the front window&rsquo;s text go to <code>api.anthropic.com</code> with your API key; lazyNotch writes neither them, the reply nor the key to a log.</p>
 
     <h2 id="when-its-off">When it&rsquo;s off</h2>
     <p>No key monitor, no window and no audio. The speech model stays on your Mac, where macOS manages it.</p>

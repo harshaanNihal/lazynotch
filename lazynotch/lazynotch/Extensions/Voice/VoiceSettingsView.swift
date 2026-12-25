@@ -61,6 +61,8 @@ struct VoiceSettingsView: View {
             }
         }
 
+        MacControlSettingsView()
+
         SettingsToggleRow(
             icon: "wand.and.stars", title: "Tidy with Claude",
             hint: "Fixes punctuation and filler words. Sends the text to Anthropic and uses a little of your Claude plan.",
