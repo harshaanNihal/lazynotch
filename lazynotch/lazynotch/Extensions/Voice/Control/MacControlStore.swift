@@ -57,6 +57,7 @@ final class MacControlStore {
     static let settle: Duration = .milliseconds(300)
     static let messageLingers: Duration = .seconds(4)
     static let undoLingers: Duration = .seconds(8)
+    static let framePoll: Duration = .milliseconds(200)
 
     /// Everything the job reaches outside itself, so tests need no app, key, network or clock.
     struct Environment {
@@ -98,6 +99,7 @@ final class MacControlStore {
     @ObservationIgnored private var answer: AsyncStream<Bool>.Continuation?
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var holdTimer: Task<Void, Never>?
+    @ObservationIgnored private var frameWatch: Task<Void, Never>?
 
     private struct Job {
         var app: MacControlApp?
@@ -191,7 +193,7 @@ final class MacControlStore {
         tasks = []
         job = Job()
         environment.setEscape(false)
-        environment.highlight(nil)
+        unframe()
     }
 
     // MARK: - The card's answers
@@ -411,11 +413,33 @@ final class MacControlStore {
 
     /// The frame goes on the item and stays long enough to be seen.
     private func show(_ id: Int, session: Int) async throws {
-        let frame = await environment.access.frame(of: id)
-        try alive(session)
-        environment.highlight(frame)
+        try await frame(id, session: session)
         try await environment.sleep(Self.pace)
         try await check(session)
+    }
+
+    /// Frames the item, and takes the frame away if its window moves from under it.
+    private func frame(_ id: Int, session: Int) async throws {
+        let access = environment.access
+        let window = job.id
+        let item = await access.frame(of: id)
+        let placed = await access.windowFrame(window)
+        try alive(session)
+        environment.highlight(item)
+        frameWatch?.cancel()
+        frameWatch = Task { [weak self, environment] in
+            while !Task.isCancelled {
+                guard (try? await environment.sleep(Self.framePoll)) != nil, !Task.isCancelled else { return }
+                let now = await access.windowFrame(window)
+                guard let self, session == self.session, !Task.isCancelled else { return }
+                if now != placed { return unframe() }
+            }
+        }
+    }
+
+    private func unframe() {
+        frameWatch?.cancel()
+        environment.highlight(nil)
     }
 
     private func edit(_ step: MacControlStep, listed: MacControlElement, session: Int) async throws {
@@ -526,8 +550,7 @@ final class MacControlStore {
         } else {
             expire(after: Self.cardExpires, saying: false)
         }
-        environment.highlight(await environment.access.frame(of: element.id))
-        try alive(session)
+        try await frame(element.id, session: session)
         state = .asking(card)
         var isYes = false
         for await reply in answers {
@@ -632,7 +655,7 @@ final class MacControlStore {
 
     private func finished(_ message: String, canUndo: Bool = false) {
         environment.setEscape(false)
-        environment.highlight(nil)
+        unframe()
         state = .done(message, canUndo: canUndo)
         close(after: canUndo ? Self.undoLingers : Self.messageLingers)
     }

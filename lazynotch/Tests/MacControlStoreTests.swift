@@ -54,7 +54,8 @@ private final class FakeAccess: MacControlAccessing, @unchecked Sendable {
         return true
     }
     func frame(of id: Int) async -> CGRect? { CGRect(x: id, y: 0, width: 1, height: 1) }
-    func windowFrame(_ window: Int) async -> CGRect? { nil }
+    var placed = CGRect.zero
+    func windowFrame(_ window: Int) async -> CGRect? { placed }
     func focusBody(_ id: Int, atEnd: Bool) async -> Bool {
         done.append("cursor \(atEnd ? "end" : "top")")
         return bodySelects
@@ -99,6 +100,7 @@ private final class Rig {
     var states: [MacControlState] = []
     var escape = false
     var highlights = 0
+    var isFramed = false
     private var waiting: [(Duration, AsyncStream<Void>.Continuation)] = []
     let defaults: UserDefaults
     private let suite = "com.lazynotch.app.tests.control.\(UUID().uuidString)"
@@ -140,7 +142,10 @@ private final class Rig {
             },
             setEscape: { [self] in escape = $0 },
             present: { [self] in states.append($0) },
-            highlight: { [self] in if $0 != nil { highlights += 1 } }
+            highlight: { [self] in
+                isFramed = $0 != nil
+                if isFramed { highlights += 1 }
+            }
         ))
     }
 
@@ -501,6 +506,21 @@ final class MacControlStoreTests: XCTestCase {
         await rig.run()
         XCTAssertEqual(rig.card?.rows.map(\.text), ["New Message", "sam@example.com", "Late", "See you soon"])
         XCTAssertEqual(rig.card?.isSend, true)
+    }
+
+    // MARK: - The frame
+
+    func testTheFrameIsOnTheItemAndGoesWhenTheWindowMoves() async {
+        let rig = Rig()
+        rig.access.elements = [button(1, "Delete")]
+        rig.reply = steps(press(1, "Delete"))
+        await rig.run()
+        XCTAssertTrue(rig.isFramed)
+        await rig.wait { rig.isWaiting(MacControlStore.framePoll) }
+        rig.access.placed = CGRect(x: 40, y: 0, width: 10, height: 10)
+        rig.fire(MacControlStore.framePoll)
+        await rig.wait { !rig.isFramed }
+        rig.store.refuse()
     }
 
     // MARK: - Auto-send

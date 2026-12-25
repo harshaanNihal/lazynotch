@@ -183,7 +183,8 @@ struct VoiceBandView: View {
     /// Centred while it fits; after that the newest words stay and the oldest fade out to the left.
     private var words: some View {
         let width = bandWidth - 48
-        let text = store.heard.isEmpty ? String(localized: "Listening…") : store.heard
+        let waiting = store.isControlling ? String(localized: "What should I do?") : String(localized: "Listening…")
+        let text = store.heard.isEmpty ? waiting : store.heard
         return Text(text)
             .panelFont(size: 12)
             .lineLimit(1)

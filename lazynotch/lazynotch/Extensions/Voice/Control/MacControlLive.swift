@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 /// The store's real surroundings.
 extension MacControlStore.Environment {
     static var live: Self {
+        let panel = MacControlPanel()
         return Self(
             access: MacControlAccessibility(),
             key: { KeychainManager.getClaudeAPIKey() },
@@ -27,8 +28,8 @@ extension MacControlStore.Environment {
             now: { Date() },
             sleep: { try await Task.sleep(for: $0) },
             setEscape: { VoiceEscapeKey.shared.set($0) },
-            present: { _ in },
-            highlight: { _ in }
+            present: { panel.present($0) },
+            highlight: { panel.highlight($0) }
         )
     }
 }
