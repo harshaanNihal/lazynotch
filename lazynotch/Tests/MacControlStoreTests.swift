@@ -20,6 +20,7 @@ private final class FakeAccess: MacControlAccessing, @unchecked Sendable {
     var onPress: (Int) -> Void = { _ in }
     var onType: (String) -> Void = { _ in }
     var typedChunks: [String] = []
+    var typedTo: Set<pid_t> = []
     /// What typing does to the body; by default it lands at the end.
     var land: (String, String) -> String = { $0 + $1 }
 
@@ -63,6 +64,7 @@ private final class FakeAccess: MacControlAccessing, @unchecked Sendable {
     func bodyHasFocus(_ id: Int, of pid: pid_t) async -> Bool { bodyFocused }
     func type(_ chunk: String, to pid: pid_t) async -> Bool {
         typedChunks.append(chunk)
+        typedTo.insert(pid)
         if let body = elements.firstIndex(where: \.isWebArea) { elements[body].value = land(elements[body].value, chunk) }
         onType(chunk)
         return true
@@ -543,6 +545,19 @@ final class MacControlStoreTests: XCTestCase {
         XCTAssertEqual(rig.access.done, ["press 1"])
     }
 
+    func testEscOrDontSendDuringTheCountdownSendsNothing() async {
+        for answer in [{ (rig: Rig) in rig.store.stop() }, { $0.store.refuse() }] {
+            let rig = Rig()
+            await send(rig)
+            await rig.wait { rig.isWaiting(MacControlStore.autoSend) }
+            answer(rig)
+            rig.fire(MacControlStore.autoSend)
+            for _ in 0..<200 { await Task.yield() }
+            XCTAssertNil(rig.card)
+            XCTAssertEqual(rig.access.done, [])
+        }
+    }
+
     func testAClickOrKeyDuringTheCountdownStopsIt() async {
         let rig = Rig()
         await send(rig)
@@ -656,6 +671,7 @@ final class MacControlStoreTests: XCTestCase {
         await rig.run()
         XCTAssertEqual(rig.access.typedChunks.joined(), "Sorry, I will be ten minutes late. See you there.")
         XCTAssertTrue(rig.access.typedChunks.allSatisfy { $0.utf16.count <= 16 && !$0.contains(where: \.isNewline) })
+        XCTAssertEqual(rig.access.typedTo, [Rig.mail.pid])
         XCTAssertEqual(rig.access.done, ["cursor top"])
         XCTAssertEqual(rig.message, String(localized: "Done"))
     }
@@ -754,6 +770,15 @@ final class MacControlKeyTests: XCTestCase {
         XCTAssertNil(chord.flagsChanged(keyCode: 56, flags: option | command))
         _ = chord.flagsChanged(keyCode: 54, flags: 0)
         XCTAssertNil(chord.flagsChanged(keyCode: 54, flags: option | command | NSEvent.ModifierFlags.shift.rawValue))
+    }
+
+    func testWhileTheSwitchIsOffTheLiveHooksBuildNothing() {
+        let hooks = MacControlHooks.live
+        hooks.drop()
+        hooks.stop()
+        hooks.keys(true)
+        XCTAssertFalse(hooks.isAsking())
+        XCTAssertFalse(MacControlStore.isCreated)
     }
 
     private func event(_ code: UInt16, _ flags: UInt) -> NSEvent {

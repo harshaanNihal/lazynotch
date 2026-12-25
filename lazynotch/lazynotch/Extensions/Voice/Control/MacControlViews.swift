@@ -126,7 +126,7 @@ struct MacControlBandView: View {
         HStack(spacing: 6) {
             Text("or hold right Option and right Command").opacity(0.65)
             escCap
-            Text("Stop").opacity(0.65)
+            Text(card.isSend && card.sendsAt == nil ? "Don't send" : "Stop").opacity(0.65)
         }
         .panelFont(size: 10)
         .lineLimit(1)
