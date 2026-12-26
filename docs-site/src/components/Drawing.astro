@@ -81,6 +81,7 @@ const link = (to: string) => {
   const go = (n: number) => {
     history.pushState(null, '', n ? `#part-${n}` : location.pathname + location.search);
     draw(n);
+    if (n) board.scrollIntoView({ block: 'nearest' });
   };
 
   links.forEach((a, i) =>
