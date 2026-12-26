@@ -166,6 +166,46 @@ final class CursorHookInstallerTests: XCTestCase {
         XCTAssertNil(CursorHookInstaller.removableBackupURL(in: cursorDirectory), "the copy may be all the user has left")
     }
 
+    func testDisconnectRemovesAFileLazyNotchMadeAndBacksUpNothing() throws {
+        let config = CursorHookInstaller.configURL(in: cursorDirectory)
+        XCTAssertTrue(CursorHookInstaller.installIfNeeded(in: cursorDirectory))
+
+        CursorHookInstaller.uninstall(in: cursorDirectory)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: config.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: config.path + HookFile.backupSuffix))
+    }
+
+    func testAFileLazyNotchMadeIsKeptOnceItHoldsSomethingElse() throws {
+        let config = CursorHookInstaller.configURL(in: cursorDirectory)
+        XCTAssertTrue(CursorHookInstaller.installIfNeeded(in: cursorDirectory))
+        var json = try Self.object(Data(contentsOf: config))
+        json["note"] = "mine"
+        try JSONSerialization.data(withJSONObject: json).write(to: config)
+
+        CursorHookInstaller.uninstall(in: cursorDirectory)
+
+        XCTAssertEqual(try Self.object(Data(contentsOf: config))["note"] as? String, "mine")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: config.path + HookFile.backupSuffix), "no copy of our own entries")
+    }
+
+    func testAnEmptyFileTheUserHadIsKept() throws {
+        let config = CursorHookInstaller.configURL(in: cursorDirectory)
+        try Data(#"{"version":1,"hooks":{}}"#.utf8).write(to: config)
+        XCTAssertTrue(CursorHookInstaller.installIfNeeded(in: cursorDirectory))
+
+        CursorHookInstaller.uninstall(in: cursorDirectory)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: config.path))
+    }
+
+    func testTheBackupIsNotRemovableWhileHooksJSONIsMissing() throws {
+        let config = CursorHookInstaller.configURL(in: cursorDirectory)
+        try Data("{}".utf8).write(to: URL(fileURLWithPath: config.path + HookFile.backupSuffix))
+
+        XCTAssertNil(CursorHookInstaller.removableBackupURL(in: cursorDirectory), "it may be all the user has")
+    }
+
     // MARK: Events
 
     func testEventsBecomeWhatTheNotchShows() throws {
