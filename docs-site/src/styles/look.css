@@ -212,7 +212,7 @@ footer .meta { margin-top: 2rem; }
 html:not(.js) :is(.mac-foot, .find, site-search) { display: none; }
 @media (max-width: 56.24rem) {
   /* Not scroll-padding: that would scroll the page when a button on the Mac takes focus. */
-  .walk-text :is(h2, li, a, button) { scroll-margin-top: 380px; }
+  .walk-text :is(h2, li, a, button) { scroll-margin-top: 420px; }
   .walk { display: flex; flex-direction: column; gap: 0; padding: 0; }
   .stage { order: -1; top: 44px; height: auto; z-index: 2; align-self: stretch; padding: 12px 14px; gap: 8px; }
   .stage .mac { aspect-ratio: auto; height: 340px; border-width: 7px; }
