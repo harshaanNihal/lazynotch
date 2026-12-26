@@ -292,7 +292,7 @@ struct PanelSettingsView: View {
                 codex: codexSetup?.readiness,
                 lastEventAt: health.lastEventAtByProvider,
                 pythonOK: health.pythonOK,
-                socketExists: FileManager.default.fileExists(atPath: SocketServer.socketPath),
+                isListening: SocketServer.shared.isListening,
                 permissions: ExtensionPermissions.current()
             )),
             checkAgain: checkSetupAgain,

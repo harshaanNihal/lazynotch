@@ -13,7 +13,7 @@ final class SetupCheckTests: XCTestCase {
     private func rows(_ agents: [HookHealthItem], codex: CodexHookReadiness? = .approved, events: [AgentProvider: Date] = [:],
                       python: Bool? = true, socket: Bool = true, permissions: [SetupCheck.Permission] = []) -> [SetupCheck.Row] {
         SetupCheck.rows(SetupCheck.Inputs(agents: agents, codex: codex, lastEventAt: events, pythonOK: python,
-                                          socketExists: socket, permissions: permissions, now: now, locale: Locale(identifier: "en_US")))
+                                          isListening: socket, permissions: permissions, now: now, locale: Locale(identifier: "en_US")))
     }
 
     private func agent(_ rows: [SetupCheck.Row]) -> SetupCheck.Row { rows.first { $0.group == .agents }! }

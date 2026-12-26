@@ -69,7 +69,7 @@ nonisolated enum SetupCheck {
         /// Only since the app started.
         var lastEventAt: [AgentProvider: Date]
         var pythonOK: Bool?
-        var socketExists: Bool
+        var isListening: Bool
         var permissions: [Permission]
         var now = Date()
         var locale = Locale.current
@@ -147,7 +147,7 @@ nonisolated enum SetupCheck {
         case nil:
             Row(id: "python", group: .thisMac, status: .checking, title: String(localized: "Python for the hooks"), detail: String(localized: "Checking…"))
         }
-        let socket = inputs.socketExists
+        let socket = inputs.isListening
             ? Row(id: "socket", group: .thisMac, status: .works, title: String(localized: "lazyNotch is listening"))
             : Row(id: "socket", group: .thisMac, status: .problem, title: String(localized: "lazyNotch isn't listening"),
                   detail: String(localized: "Quit lazyNotch and open it again"), fix: .docs("connection"))
