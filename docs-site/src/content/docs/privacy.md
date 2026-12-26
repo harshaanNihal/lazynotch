@@ -55,7 +55,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | The key, which lazyNotch keeps in your Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend. |
 | Anthropic, through your `claude` CLI | You run a rewrite | The text you rewrite. |
 | The URLs you add | You add them under Local services | Each URL is checked. Only http and https URLs are kept. |
-| `api.github.com/repos/harshaanNihal/lazynotch/releases/latest` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for the latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
+| `api.github.com` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for this project's latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
 
 :::caution[Warning]
 The live quota switches use your subscription logins. Anthropic restricts third-party use of subscription logins, so use **Claude live quota** at your own risk. Cost and token totals from local logs work without it.
