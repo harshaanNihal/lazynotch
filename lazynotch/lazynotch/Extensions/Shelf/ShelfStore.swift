@@ -35,6 +35,10 @@ final class ShelfStore {
     }
 
     private(set) var items: [ShelfItem] = []
+    /// The saved list could not be read whole; the tab says so.
+    private(set) var couldNotReadList = false
+    /// The old list still has to be moved aside, so the next save doesn't overwrite it.
+    @ObservationIgnored private var mustSetAside = false
     /// nil in capture mode: sample items only, nothing read or written.
     private let file: URL?
 
@@ -46,7 +50,17 @@ final class ShelfStore {
             }
             return
         }
-        items = (try? JSONDecoder().decode([ShelfItem].self, from: Data(contentsOf: file))) ?? []
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        let entries = try? JSONDecoder().decode([Entry].self, from: Data(contentsOf: file))
+        items = entries?.compactMap(\.item) ?? []
+        couldNotReadList = entries.map { $0.count > items.count } ?? true
+        mustSetAside = couldNotReadList
+    }
+
+    /// One saved entry; a bad one doesn't take the others with it.
+    private struct Entry: Decodable {
+        let item: ShelfItem?
+        init(from decoder: Decoder) { item = try? ShelfItem(from: decoder) }
     }
 
     /// Keeps files and folders; anything else is ignored. A file already kept moves to the front. Returns how many were kept.
@@ -122,6 +136,11 @@ final class ShelfStore {
 
     private func save() {
         guard let file else { return }
+        if mustSetAside, FileManager.default.fileExists(atPath: file.path) {
+            // rename replaces an older copy in one step. If it fails, nothing is written over the unread list.
+            guard rename(file.path, file.path + ".damaged") == 0 else { return }
+        }
+        mustSetAside = false
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(items).write(to: file, options: .atomic)
     }
@@ -138,8 +157,34 @@ enum ShelfActions {
         return true
     }
 
-    /// The same send Screens uses: the path is typed into the agent's prompt and submitted.
-    static func give(_ url: URL, toAgent id: String, name: String) async -> String {
-        await ScreenHandoff.give(url, toAgent: id) ? String(localized: "Given to \(name)") : String(localized: "Couldn't send")
+    /// The agents a Shelf file can go to: only those at rest, as Return could approve a permission request that
+    /// has just appeared. Herdr-only agents have no session, so their mood is all there is.
+    static func resting(_ members: [FlockMember], sessions: [SessionData]) -> [FlockMember] {
+        members.filter { member in
+            (member.mood == .idle || member.mood == .asleep)
+                && sessions.first { $0.id == member.id }?.isResting ?? true
+        }
+    }
+
+    static func restingAgents() -> [FlockMember] {
+        resting(ScreenHandoff.liveTargets(), sessions: SessionStore.shared.sortedSessions)
+    }
+
+    /// The same send Screens uses: the path is typed into the agent's prompt and submitted. Who is resting is
+    /// asked again here, at the moment of the drop or the pick.
+    static func give(
+        _ url: URL,
+        toAgent id: String,
+        name: String,
+        targets: @MainActor () -> [FlockMember] = restingAgents,
+        resolve: @MainActor (FlockMember) -> TerminalTarget? = ScreenHandoff.target(for:),
+        send: (TerminalTarget, String) async -> Bool = { await TerminalBackends.send(to: $0, text: $1) },
+        namesAreHidden: () -> Bool = { CallQuiet.shared.isHidden }
+    ) async -> String {
+        guard await ScreenHandoff.give(url, toAgent: id, targets: targets, resolve: resolve, send: send) else {
+            return String(localized: "Couldn't send")
+        }
+        // Asked after the send: a call may have started while it ran.
+        return namesAreHidden() ? String(localized: "Sent") : String(localized: "Given to \(name)")
     }
 }

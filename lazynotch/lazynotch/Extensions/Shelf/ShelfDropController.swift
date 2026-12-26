@@ -37,6 +37,7 @@ final class ShelfDropController {
     private var geometry = ShelfBandGeometry(notch: .zero)
     private var watchdog: Task<Void, Never>?
     private var closing: Task<Void, Never>?
+    private var namesWatch: Task<Void, Never>?
     private let pasteboard = NSPasteboard(name: .drag)
 
     var isWatching: Bool { monitor != nil }
@@ -111,7 +112,7 @@ final class ShelfDropController {
     private func show(fileCount: Int) {
         guard panel == nil else { return }
         let sessions = SessionStore.shared.sortedSessions
-        model.agents = ScreenHandoff.liveTargets()
+        model.agents = ShelfActions.restingAgents()
         model.places = ShelfPlace.offered(
             agents: model.agents.map { member in
                 (member.id, member.title, sessions.first { $0.id == member.id }?.lastActivity ?? .distantPast)
@@ -140,10 +141,27 @@ final class ShelfDropController {
         panel.orderFrontRegardless()
         self.panel = panel
         NotchPanelManager.shared.fileDragBandShowing = true
+        // A resting pointer sends no events, so a call that starts now is noticed here.
+        namesWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { return }
+                self?.closeIfNamesHidden()
+            }
+        }
+    }
+
+    @discardableResult
+    private func closeIfNamesHidden() -> Bool {
+        guard panel != nil, ShelfPlace.mustClose(model.places, namesAreHidden: CallQuiet.shared.isHidden) else { return false }
+        finish()
+        return true
     }
 
     private func hide() {
         guard let panel else { return }
+        namesWatch?.cancel()
+        namesWatch = nil
         panel.orderOut(nil)
         self.panel = nil
         NotchPanelManager.shared.fileDragBandShowing = false
@@ -159,6 +177,7 @@ final class ShelfDropController {
     private func drop(_ urls: [URL], at point: CGPoint) -> Bool {
         guard closing == nil, !urls.isEmpty, let index = geometry.place(at: point, count: model.places.count) else { return false }
         let place = model.places[index]
+        guard !closeIfNamesHidden() else { return false }
         switch place {
         case .keep:
             say(ShelfStore.shared.add(urls) > 0 ? String(localized: "Kept") : String(localized: "Couldn't keep"))

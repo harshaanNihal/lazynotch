@@ -92,6 +92,10 @@ final class SessionData: Identifiable {
         LazyNotchState(task: task)
     }
     var isProcessing: Bool { lifecycle.isProcessing }
+    /// A turn or a background helper is running; a helper can raise a permission prompt while its parent looks idle.
+    var isWorking: Bool { isProcessing || !(task == .idle || task == .sleeping) || !lifecycle.helpers.isEmpty }
+    /// Sitting at its input box, as far as lazyNotch knows: the only time a path may be typed and Return pressed.
+    var isResting: Bool { !lifecycle.isWaitingOnUser && !isWorking && !lifecycle.isUnconfirmed }
     /// Local turn history that feeds the mascot's emotion; no prompt text.
     var lastTurnEndedAt: Date? { lifecycle.lastTurnEndedAt }
     var lastTurnWasClean: Bool { lifecycle.lastTurnWasClean }

@@ -4,13 +4,14 @@ import UniformTypeIdentifiers
 /// The Shelf tab: kept files as tiles. Everything a drag does here also has a button.
 struct ShelfView: View {
     var store: ShelfStore = .shared
-    @State private var agents: [FlockMember] = []
     /// What a tile last had to say: a missing file, or how a send went.
     @State private var notes: [ShelfItem.ID: String] = [:]
     @Environment(\.panelScale) private var panelScale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10 * panelScale) {
+        // Read here, so the menus follow agents starting and finishing work.
+        let agents = store.items.isEmpty ? [] : ShelfActions.restingAgents()
+        return VStack(alignment: .leading, spacing: 10 * panelScale) {
             HStack(alignment: .lastTextBaseline, spacing: 12 * panelScale) {
                 PanelHeadline(Self.headline(count: store.items.count))
                 Spacer(minLength: 0)
@@ -18,6 +19,11 @@ struct ShelfView: View {
                 if !store.items.isEmpty {
                     PanelTextAction(title: "Clear", role: .quiet, size: .small) { store.clear() }
                 }
+            }
+            if store.couldNotReadList {
+                Text("Couldn't read all of the saved list. The old file is kept.")
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
             }
             if store.items.isEmpty {
                 Text("Drag a file to the notch to keep it here.")
@@ -30,7 +36,7 @@ struct ShelfView: View {
                         alignment: .leading,
                         spacing: 12 * panelScale
                     ) {
-                        ForEach(store.items) { tile($0) }
+                        ForEach(store.items) { tile($0, agents: agents) }
                     }
                 }
             }
@@ -38,11 +44,7 @@ struct ShelfView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .dropDestination(for: URL.self) { urls, _ in store.add(urls) > 0 }
-        .onAppear {
-            notes = store.quietProblems()
-            agents = ScreenHandoff.liveTargets()
-        }
-        .onChange(of: SessionStore.shared.stableSessions.map(\.id)) { agents = ScreenHandoff.liveTargets() }
+        .onAppear { notes = store.quietProblems() }
     }
 
     static func headline(count: Int) -> String {
@@ -51,7 +53,7 @@ struct ShelfView: View {
         return String(AttributedString(localized: "^[\(count) file](inflect: true)").characters)
     }
 
-    private func tile(_ item: ShelfItem) -> some View {
+    private func tile(_ item: ShelfItem, agents: [FlockMember]) -> some View {
         VStack(spacing: 3 * panelScale) {
             VStack(spacing: 3 * panelScale) {
                 // The icon comes from the name alone, so opening the page touches no file.
@@ -102,7 +104,7 @@ struct ShelfView: View {
                     .help(String(localized: "Copy"))
                     .accessibilityLabel(String(localized: "Copy \(item.name)"))
                 Button { store.remove(item) } label: { Image(systemName: "xmark") }
-                    .help(String(localized: "Remove"))
+                    .help(String(localized: "Remove from the Shelf"))
                     .accessibilityLabel(String(localized: "Remove \(item.name)"))
             }
             .buttonStyle(PressableButtonStyle())
