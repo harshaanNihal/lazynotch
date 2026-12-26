@@ -20,9 +20,10 @@ struct RingSettingsView: View {
 
             SettingsKicker("Show")
 
-            SettingsPicker(rowCount: AgentProvider.allCases.count + 1) {
+            let providers = AgentProvider.allCases.filter { $0.integration.usage != nil }
+            SettingsPicker(rowCount: providers.count + 1) {
                 option(nil)
-                ForEach(AgentProvider.allCases, id: \.self) { option($0) }
+                ForEach(providers, id: \.self) { option($0) }
             }
         }
     }

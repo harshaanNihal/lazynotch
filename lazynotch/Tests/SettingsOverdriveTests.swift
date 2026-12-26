@@ -15,7 +15,7 @@ final class SettingsOverdriveTests: XCTestCase {
 
     func testSetupTestPayloadIsAnInertSessionStart() throws {
         let id = SetupHookTest.sessionIdPrefix + "abc"
-        let data = SetupHookTest.payload(sessionId: id, cwd: "/tmp")
+        let data = SetupHookTest.payload(sessionId: id, cwd: "/tmp", provider: .claude)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
         XCTAssertEqual(object["hook_event_name"], "SessionStart")
         XCTAssertEqual(object["session_id"], id)
@@ -156,7 +156,7 @@ final class SetupHookTestFireTests: XCTestCase {
         try "#!/bin/bash\ncat > \"\(output.path)\"\n".write(to: script, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
 
-        let payload = SetupHookTest.payload(sessionId: SetupHookTest.sessionIdPrefix + "fire", cwd: "/tmp")
+        let payload = SetupHookTest.payload(sessionId: SetupHookTest.sessionIdPrefix + "fire", cwd: "/tmp", provider: .claude)
         XCTAssertTrue(SetupHookTest.fire(script: script, payload: payload))
 
         let deadline = Date().addingTimeInterval(5)

@@ -433,17 +433,21 @@ enum SessionReducer {
                     description: SessionEvent.spawnDescription(rawInput)
                 )
             }
-            next.recordPostToolUse(tool: call.name, toolUseId: call.id, success: succeeded, helperId: helper?.id, now: now)
+            next.recordPostToolUse(tool: call.name, toolInput: rawInput, toolUseId: call.id, success: succeeded, helperId: helper?.id, now: now)
             rearm = settlePendingQuestion(&next, afterToolEventFrom: helper?.id, now: now) || rearm
             if helper == nil, fromHook, let transcriptPath { effects.append(.syncTranscript(path: transcriptPath)) }
 
-        case .turnEnded(let reply, let running):
+        case .turnEnded(let reply, let running, let reportedFailure):
             if let running {
                 next.reconcileHelpers(running: running, now: now)
             } else {
                 next.pruneStaleHelpers(now: now, staleAfter: SessionLifecycle.staleHelperInterval)
             }
             next.clearHelperSpawns()
+            if reportedFailure {
+                next.lastTurnWasClean = false
+                next.cleanTurnStreak = 0
+            }
             if next.task != .idle { effects.append(.refreshDiff) }
             // A background helper can still be waiting on its card after the parent's turn ends: the parent keeps
             // waiting, and the finish is not announced over the open card.
@@ -452,7 +456,7 @@ enum SessionReducer {
             } else {
                 rearm = next.clearPendingQuestions() || rearm
                 rearm = next.updateTask(.idle, now: now) || rearm
-                let failed = endedOnError(
+                let failed = reportedFailure || endedOnError(
                     lastFinished: next.recentEvents.last { $0.status != .running },
                     lastReplyAt: next.recentAssistantMessages.last?.timestamp,
                     since: next.promptSubmitTime ?? .distantPast

@@ -21,7 +21,8 @@ struct AgentObservation {
         case permissionRequested(ToolCall, suggestions: [AnyCodable]?, requestId: String?)
         case compacting
         /// `runningHelpers`: the helpers Claude still lists as running; nil when the provider doesn't say.
-        case turnEnded(reply: AssistantMessage?, runningHelpers: [RunningSubagent]? = nil)  // reply: Devin's last_assistant_message
+        /// `failed`: the provider said the turn ended on an error (Cursor).
+        case turnEnded(reply: AssistantMessage?, runningHelpers: [RunningSubagent]? = nil, failed: Bool = false)  // reply: Devin's last_assistant_message
         case helperStarted(id: String)                  // anonymous ids are made at normalisation, not in the reducer
         case helperStopped(id: String?)
         /// These tool calls, recorded as the parent's, were really the observation's helper's (Devin reports them so).

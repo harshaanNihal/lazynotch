@@ -22,6 +22,10 @@ except:
 if os.environ.get('DEVIN_PROJECT_DIR') and not input_data.get('transcript_path'):
     sys.exit(0)
 
+# Cursor runs Claude's hooks too and has its own. Keyed on the payload: Claude Code in Cursor's terminal still counts.
+if input_data.get('cursor_version'):
+    sys.exit(0)
+
 hook_event = input_data.get('hook_event_name', '')
 
 output = {

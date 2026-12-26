@@ -361,6 +361,12 @@ struct PanelSettingsView: View {
                 }
             }
             devinCloudRow
+            hookProviderRow(for: .cursor, status: hookStatus(.cursor))
+            if let cursorHealth = HookHealthService.shared.item(for: .cursor) {
+                HookHealthRow(item: cursorHealth) {
+                    reconnectHook(cursorHealth)
+                }
+            }
             if AntigravityUsageStore.shared.statusline.isAvailable {
                 antigravityRow
             }
@@ -615,7 +621,8 @@ struct PanelSettingsView: View {
     }
 
     private func flockMembers() -> [ProvidersFlock.Member] {
-        [(AgentProvider.claude, hookStatus(.claude)), (.codex, hookStatus(.codex)), (.devin, hookStatus(.devin))]
+        [(AgentProvider.claude, hookStatus(.claude)), (.codex, hookStatus(.codex)), (.devin, hookStatus(.devin)),
+         (.cursor, hookStatus(.cursor))]
             .filter { $0.1 != .providerUnavailable }
             .map { provider, status in
                 ProvidersFlock.Member(
@@ -627,7 +634,7 @@ struct PanelSettingsView: View {
     }
 
     private func availableHookStates() -> [AgentHookInstallStatus] {
-        [hookStatus(.claude), hookStatus(.codex), hookStatus(.devin)].filter { status in
+        [hookStatus(.claude), hookStatus(.codex), hookStatus(.devin), hookStatus(.cursor)].filter { status in
             status != .providerUnavailable
         }
     }

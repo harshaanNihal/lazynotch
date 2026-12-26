@@ -91,7 +91,7 @@ struct PanelUsageFooter: View {
         case .claude: return { claudeUsageService.retryNow() }
         case .codex: return { codexUsageService.retryNow() }
         case .devin: return { devinUsageService.retryNow() }
-        case .antigravity: return nil
+        case .cursor, .antigravity: return nil
         }
     }
 
@@ -114,7 +114,7 @@ struct PanelUsageFooter: View {
                     pendingConfirmation = .codex
                 }
             }
-        case .devin, .antigravity:
+        case .devin, .cursor, .antigravity:
             return nil
         }
     }

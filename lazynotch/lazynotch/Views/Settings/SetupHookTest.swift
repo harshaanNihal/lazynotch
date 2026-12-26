@@ -23,6 +23,7 @@ nonisolated enum SetupHookTest {
         switch provider {
         case .claude: HookInstaller.sharedHookScriptURL()
         case .devin: DevinHookInstaller.hookScriptURL
+        case .cursor: CursorHookInstaller.scriptURL()
         case .antigravity: nil
         case .codex: nil
         }
@@ -32,8 +33,11 @@ nonisolated enum SetupHookTest {
         rawSessionId.hasPrefix(sessionIdPrefix)
     }
 
-    static func payload(sessionId: String, cwd: String) -> Data {
-        let object = ["hook_event_name": "SessionStart", "session_id": sessionId, "cwd": cwd]
+    static func payload(sessionId: String, cwd: String, provider: AgentProvider) -> Data {
+        let object: [String: Any] = provider == .cursor
+            ? ["hook_event_name": "sessionStart", "conversation_id": sessionId, "session_id": sessionId,
+               "cursor_version": "lazyNotch-test", "workspace_roots": [cwd]]
+            : ["hook_event_name": "SessionStart", "session_id": sessionId, "cwd": cwd]
         return (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
     }
 

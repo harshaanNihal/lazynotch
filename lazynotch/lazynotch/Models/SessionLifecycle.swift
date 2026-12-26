@@ -208,14 +208,16 @@ struct SessionLifecycle {
         }
     }
 
-    mutating func recordPostToolUse(tool: String?, toolUseId: String?, success: Bool, helperId: String? = nil, now: Date) {
+    mutating func recordPostToolUse(tool: String?, toolInput: [String: Any]? = nil, toolUseId: String?, success: Bool, helperId: String? = nil, now: Date) {
         let status: ToolStatus = success ? .success : .error
         updateEvents(ofHelper: helperId) { events in
             if let toolUseId, let index = events.lastIndex(where: { $0.toolUseId == toolUseId && $0.status == .running }) {
                 events[index].status = status
             } else {
+                // A provider with no PreToolUse hook (Cursor) has only this event to describe the call.
                 events.append(SessionEvent(
-                    timestamp: now, type: "PostToolUse", tool: tool, status: status, toolUseId: toolUseId, description: nil
+                    timestamp: now, type: "PostToolUse", tool: tool, status: status, toolUseId: toolUseId,
+                    description: SessionEvent.deriveDescription(tool: tool, toolInput: toolInput)
                 ))
             }
         }

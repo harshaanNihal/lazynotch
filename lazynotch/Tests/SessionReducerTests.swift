@@ -263,6 +263,13 @@ final class SessionReducerTests: XCTestCase {
         XCTAssertTrue(effects.contains(.syncTranscript(path: "/tmp/t.jsonl")))
     }
 
+    func testATurnTheProviderReportsAsFailedReadsAsFailed() {
+        let (next, _) = reduce(working(), hook(.turnEnded(reply: nil, failed: true)))
+
+        XCTAssertEqual(next.unseen, .failed)
+        XCTAssertFalse(next.lastTurnWasClean)
+    }
+
     func testFailedToolMakesTheTurnUnclean() {
         var state = working()
         state.recordPreToolUse(tool: "Bash", toolInput: nil, toolUseId: "t1", now: t0)

@@ -44,6 +44,26 @@ enum NormalizedAgentEvent: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    nonisolated static func cursorEvent(named rawValue: String) -> Self? {
+        switch rawValue {
+        case "sessionStart":
+            .sessionStarted
+        case "beforeSubmitPrompt":
+            .userPromptSubmitted
+        // A failed tool call ends the tool, not the turn, as with Claude.
+        case "postToolUse", "postToolUseFailure":
+            .postToolUse
+        case "subagentStop":
+            .subagentStop
+        case "stop", "stopFailure":
+            .stop
+        case "sessionEnd":
+            .sessionEnded
+        default:
+            nil
+        }
+    }
+
     nonisolated static func devinEvent(named rawValue: String) -> Self? {
         switch rawValue {
         case "SessionStart":
