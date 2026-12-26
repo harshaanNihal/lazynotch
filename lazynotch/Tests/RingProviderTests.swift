@@ -151,7 +151,7 @@ final class RingProviderTests: XCTestCase {
         }
         AppSettings.setRingProvider(nil, in: defaults)
         XCTAssertNil(defaults.object(forKey: AppSettings.ringProviderKey))
-        defaults.set("cursor", forKey: AppSettings.ringProviderKey)
+        defaults.set("zed", forKey: AppSettings.ringProviderKey)
         XCTAssertNil(AppSettings.ringProvider(in: defaults))
     }
 }
