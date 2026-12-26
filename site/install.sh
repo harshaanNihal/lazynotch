@@ -27,7 +27,11 @@ ask_quit() {
 # The app finds the Claude folder itself, so a one-off CLAUDE_CONFIG_DIR is not passed on.
 open_app() { (unset CLAUDE_CONFIG_DIR; open -a "$target"); }
 
-app_version() { /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$1/Contents/Info.plist" 2>/dev/null; }
+# PlistBuddy reports a missing file on stdout, where it would be read as a version.
+app_version() {
+  [ -f "$1/Contents/Info.plist" ] &&
+    /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$1/Contents/Info.plist" 2>/dev/null
+}
 signed_by_us() {
   codesign --verify --deep --strict \
     -R="identifier \"com.lazynotch.app\" and certificate leaf = H\"$CERT_SHA1\"" "$1" >/dev/null 2>&1
