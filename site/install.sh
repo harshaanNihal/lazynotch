@@ -43,11 +43,35 @@ Run  xcode-select --install  , wait for it to finish, then run this command agai
   [ -d "$dir" ] && [ -w "$dir" ] || fail "you cannot write to $dir. Sign in as an administrator of this Mac and try again."
 }
 
-is_current() {
-  local have
-  [ -d "$target" ] && signed_by_us "$target" || return 1
-  have="$(app_version "$target")" || return 1
-  [ "$(printf '%s\n%s\n' "$have" "$VERSION" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)" = "$have" ]
+# One install at a time. The lock folder holds a file named after the owner's process id, so a lock left by a dead
+# run is taken over, and rmdir cannot remove a lock that a live run has just made.
+take_lock() {
+  local holder busy="another install is running. If there is none, delete $dir/.lazyNotch-lock and try again."
+  lock="$dir/.lazyNotch-lock"
+  if ! mkdir "$lock" 2>/dev/null; then
+    for holder in $(ls "$lock" 2>/dev/null); do
+      ps -p "$holder" >/dev/null 2>&1 && fail "$busy"
+      rm -f "${lock:?}/${holder:?}"
+    done
+    rmdir "$lock" 2>/dev/null
+    mkdir "$lock" 2>/dev/null || fail "$busy"
+  fi
+  : >"$lock/$$" && [ "$(ls "$lock")" = "$$" ] || fail "$busy"
+}
+
+# What a killed run left behind. Only called while holding the lock, so no running install owns these.
+recover() {
+  local left
+  for left in "$dir"/.lazyNotch-old-*; do
+    [ -e "$left" ] || continue
+    if [ -e "$target" ]; then
+      rm -rf "${left:?}"
+    else
+      mv "$left" "$target" || fail "your previous lazyNotch is at $left. Rename it to $target."
+      say "Put back the lazyNotch that an interrupted install had moved aside."
+    fi
+  done
+  rm -rf "${dir:?}"/.lazyNotch-new-*
 }
 
 download() {
@@ -79,6 +103,10 @@ cleanup() {
   if [ "$reopen" = 1 ] && [ -d "$target" ]; then open_app; fi
   [ -n "$staged" ] && rm -rf "$staged"
   [ -n "$tmp" ] && rm -rf "$tmp"
+  if [ -n "$lock" ]; then
+    rm -f "${lock:?}/$$"
+    rmdir "$lock" 2>/dev/null
+  fi
   return 0
 }
 
@@ -89,16 +117,29 @@ main() {
 
   dir="${LAZYNOTCH_INSTALL_DIR:-/Applications}"
   target="$dir/lazyNotch.app"
-  tmp="" staged="" old="" reopen=0
+  tmp="" staged="" old="" lock="" reopen=0
   check_mac
-
-  if is_current; then
-    say "lazyNotch $(app_version "$target") is already up to date."
-    return 0
-  fi
 
   trap cleanup EXIT
   trap 'exit 130' INT TERM HUP
+  take_lock
+  recover
+
+  local have
+  have="$(app_version "$target")"
+  if [ "$have" != "$VERSION" ] &&
+    [ "$(printf '%s\n%s\n' "$have" "$VERSION" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)" = "$have" ]; then
+    fail "a newer lazyNotch ($have) is already in $dir. Nothing was changed."
+  fi
+  if signed_by_us "$target"; then
+    if [ "$have" = "$VERSION" ]; then
+      say "lazyNotch $have is already up to date."
+      return 0
+    fi
+  elif [ -e "$target" ]; then
+    say "Replacing a copy of lazyNotch from another source (not signed by this project's release certificate)."
+  fi
+
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/lazynotch.XXXXXX")" || fail "could not make a temporary folder."
 
   say "Downloading lazyNotch $VERSION..."
@@ -126,6 +167,8 @@ https://github.com/harshaanNihal/lazynotch/security/advisories/new"
     done
     reopen=1
   fi
+
+  signed_by_us "$staged" || fail "the copy made in $dir failed the signature check. Run this command again."
 
   if [ -e "$target" ]; then
     old="$dir/.lazyNotch-old-$$"
