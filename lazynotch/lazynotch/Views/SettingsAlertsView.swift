@@ -10,6 +10,7 @@ struct SettingsAlertsView: View {
     @AppStorage(AppSettings.quietWatchMinutesKey) private var quietWatchMinutes = QuietWatchDelay.five.rawValue
 
     @Environment(\.panelScale) private var panelScale
+    private var quiet: CallQuiet { .shared }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
@@ -39,6 +40,12 @@ struct SettingsAlertsView: View {
                 options: QuietWatchDelay.allCases, name: \.label,
                 hint: "Shows a word like “quiet 5m” in the ears and flock. No sound."
             )
+
+            SettingsKicker("Quiet")
+
+            SettingsToggleRow(icon: "phone", title: "Quiet during calls", hint: "Hides names and messages and turns sounds off while a call app or browser uses the microphone.", isOn: quiet.duringCalls, action: { quiet.duringCalls.toggle() })
+
+            SettingsToggleRow(icon: "moon", title: "Quiet now", hint: "The same, until you turn it off or quit lazyNotch.", isOn: quiet.quietNow, action: { quiet.quietNow.toggle() })
 
             SettingsKicker("Ears")
 
