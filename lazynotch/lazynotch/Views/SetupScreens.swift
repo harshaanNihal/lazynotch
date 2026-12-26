@@ -245,10 +245,10 @@ struct SetupConnectedScreen: View {
     }
 
     private var line: String {
-        if connected.isEmpty { return String(localized: "Connect agents later in Settings › Providers.") }
-        if waitsForCodex { return String(localized: "One step left for Codex.") }
-        if isDoneMain { return String(localized: "lazyNotch tells you when an agent needs you.") }
-        return String(localized: "Checking the connection.")
+        SetupView.connectedLine(
+            connected: connected, pythonMissing: pythonMissing, waitsForCodex: waitsForCodex,
+            isDoneMain: isDoneMain, isRunningTest: isRunningTest, testOutcome: testOutcome
+        )
     }
 
     /// One creature per connected agent: asleep until that agent's first real hook event lands.

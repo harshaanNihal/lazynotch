@@ -58,6 +58,8 @@ struct SetupView: View {
             seedSelections(isRerun: rerun)
             codexEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .codex))
             devinEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .devin))
+            // Closing the panel cancelled the test, so reopening runs it again.
+            if Self.needsTest(didConnect: didConnect, isRunning: setup.isRunningTest, outcome: setup.testOutcome) { sendTest() }
         }
         .onChange(of: setup.testOutcome) { _, outcome in
             if let outcome { AccessibilityNotification.Announcement(SetupHookTest.message(for: outcome)).post() }
@@ -226,6 +228,10 @@ struct SetupView: View {
             : String(localized: "Turn on at least one agent to connect.")
     }
 
+    static func needsTest(didConnect: Bool, isRunning: Bool, outcome: SetupHookTest.Outcome?) -> Bool {
+        didConnect && !isRunning && outcome == nil
+    }
+
     /// A re-run's switched-off agent loses its hooks. A first run only leaves it alone.
     static func disconnects(isRerun: Bool, isConnected: Bool, isOn: Bool) -> Bool {
         isRerun && isConnected && !isOn
@@ -237,6 +243,19 @@ struct SetupView: View {
     }
 
     /// Done is the main button once everything connected has reported, or nothing is left for the user to do.
+    /// The line under the connected screen's title: one per state.
+    static func connectedLine(
+        connected: [AgentProvider], pythonMissing: Bool, waitsForCodex: Bool, isDoneMain: Bool,
+        isRunningTest: Bool, testOutcome: SetupHookTest.Outcome?
+    ) -> String {
+        if connected.isEmpty { return String(localized: "Connect agents later in Settings › Providers.") }
+        if pythonMissing { return String(localized: "Python for the hooks is missing") }
+        if waitsForCodex { return String(localized: "One step left for Codex.") }
+        if isDoneMain { return String(localized: "lazyNotch tells you when an agent needs you.") }
+        if !isRunningTest, testOutcome != nil { return String(localized: "The test didn't get through.") }
+        return String(localized: "Checking the connection.")
+    }
+
     static func isDoneMain(connected: [AgentProvider], awake: Set<AgentProvider>, waitsForCodex: Bool, testCompleted: Bool) -> Bool {
         if connected.allSatisfy(awake.contains) { return true }
         if waitsForCodex { return false }
