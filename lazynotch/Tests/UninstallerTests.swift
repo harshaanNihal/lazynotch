@@ -304,4 +304,44 @@ final class UninstallerTests: XCTestCase {
         """
         XCTAssertEqual(CodexHookInstaller.removeFeatureFlag(in: otherSectionOnly), otherSectionOnly)
     }
+
+    func testUninstallRemovesCursorHooksAndTheBackupButRemovingHooksKeepsTheBackup() {
+        var events: [String] = []
+        let home = URL(fileURLWithPath: "/tmp/uninstaller-cursor-home", isDirectory: true)
+        let backup = home.appendingPathComponent(".cursor/hooks.json.lazynotch-bak")
+        var dependencies = Uninstaller.Dependencies(
+            refreshClaudeAccounts: { [] },
+            excludedAccountKeys: { [] },
+            isClaudeHookInstalled: { _ in false },
+            removeClaudeHooks: { _ in },
+            sharedHookScriptURL: { home },
+            fileExists: { _ in false },
+            removeFile: { events.append("file:\($0.lastPathComponent)") },
+            setClaudeHooksDisabled: {},
+            isCodexInstalled: { false },
+            uninstallCodex: {},
+            isDevinInstalled: { false },
+            uninstallDevin: {},
+            stopServices: {},
+            deleteKeychainItem: { _, _ in false },
+            applicationSupportDirectory: { home },
+            cachesDirectory: { home },
+            homeDirectory: { home },
+            deleteDirectory: { _ in },
+            bundleIdentifier: { nil },
+            removeUserDefaultsDomain: { _ in }
+        )
+        dependencies.hasCursorHooks = { true }
+        dependencies.uninstallCursor = { events.append("cursor") }
+        dependencies.cursorBackupURL = { backup }
+        let uninstaller = Uninstaller(dependencies: dependencies, captureMode: false)
+
+        uninstaller.removeAllHooks()
+        XCTAssertEqual(events, ["cursor"])
+
+        events = []
+        uninstaller.uninstall()
+        XCTAssertEqual(events, ["cursor", "file:hooks.json.lazynotch-bak"])
+    }
+
 }

@@ -193,4 +193,20 @@ final class SetupState {
             fragment: json
         )
     }
+
+    nonisolated static func cursorPreview(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> HookPreview {
+        let cursorDir = home.appendingPathComponent(".cursor", isDirectory: true)
+        let scriptURL = CursorHookInstaller.scriptURL(in: cursorDir)
+        let data = CursorHookInstaller.upsertConfig(from: nil, scriptPath: scriptURL.path)
+        let json = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        return HookPreview(
+            files: [
+                abbreviatingHome(CursorHookInstaller.configURL(in: cursorDir), home: home),
+                abbreviatingHome(scriptURL, home: home),
+            ],
+            fragment: json
+        )
+    }
 }

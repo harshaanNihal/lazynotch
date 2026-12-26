@@ -310,8 +310,8 @@ struct UsageDetailView: View {
                 UsageMetrics.periodDisplay(title: String(localized: "Daily"), usage: devinUsage.currentUsage, isStale: devinUsage.isUsageStale, length: UsageMetrics.dayLength),
                 UsageMetrics.periodDisplay(title: String(localized: "Weekly"), usage: devinUsage.currentWeeklyUsage, isStale: devinUsage.isUsageStale, length: UsageMetrics.weekLength),
             ].compactMap { $0 }
-        case .antigravity:
-            // Antigravity has its own tab and never resolves as the provider here.
+        case .cursor, .antigravity:
+            // Cursor has no usage; Antigravity has its own tab and never resolves as the provider here.
             return []
         }
     }
@@ -380,6 +380,7 @@ struct UsageDetailView: View {
             return (selectedClaudeAccount?.cost ?? costStore).lastScan
         case .provider(.codex): return codexCostStore.lastScan
         case .provider(.devin): return devinCostStore.lastScan
+        case .provider(.cursor): return nil
         case .provider(.antigravity), .antigravity: return antigravity?.costStore.lastScan
         case .all: return allStoreScans.compactMap { $0 }.min()
         }
@@ -406,7 +407,7 @@ struct UsageDetailView: View {
         case .provider(.claude): Self.statusLine(selectedClaudeUsage)
         case .provider(.codex): Self.statusLine(codexUsage)
         case .provider(.devin): Self.statusLine(devinUsage)
-        case .provider(.antigravity), .antigravity, .all: nil
+        case .provider(.cursor), .provider(.antigravity), .antigravity, .all: nil
         }
     }
 
@@ -415,7 +416,7 @@ struct UsageDetailView: View {
         case .provider(.claude): selectedClaudeUsage.retryNow()
         case .provider(.codex): codexUsage.retryNow()
         case .provider(.devin): devinUsage.retryNow()
-        case .provider(.antigravity), .antigravity, .all: break
+        case .provider(.cursor), .provider(.antigravity), .antigravity, .all: break
         }
     }
 
@@ -423,7 +424,7 @@ struct UsageDetailView: View {
         switch resolvedTab {
         case .provider(.claude): selectedClaudeUsage.connectAndStartPolling()
         case .provider(.codex): codexUsage.connectAndStartPolling()
-        case .provider(.devin), .provider(.antigravity), .antigravity, .all: break
+        case .provider(.devin), .provider(.cursor), .provider(.antigravity), .antigravity, .all: break
         }
     }
 
@@ -915,6 +916,7 @@ struct UsageDetailView: View {
         case .codex: storeReport(codexCostStore)
         case .devin: storeReport(devinCostStore)
         case .antigravity: antigravityReport
+        case .cursor: nil
         }
     }
 

@@ -36,7 +36,7 @@ enum MascotKind: String, CaseIterable, Identifiable, Sendable {
 
 /// An agent family that can have its own mascot. Hooked and unhooked agents of one family share a slot.
 enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
-    case claude, codex, devin, antigravity
+    case claude, codex, devin, cursor, antigravity
 
     var id: String { rawValue }
 
@@ -45,6 +45,7 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case .claude: self = .claude
         case .codex: self = .codex
         case .devin: self = .devin
+        case .cursor: self = .cursor
         case .antigravity: self = .antigravity
         }
     }
@@ -55,6 +56,7 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case "claude", "claude-code": self = .claude
         case "codex": self = .codex
         case "devin": self = .devin
+        case "cursor", "cursor-agent": self = .cursor
         case "agy", "antigravity", "gemini": self = .antigravity
         default: return nil
         }
@@ -65,6 +67,7 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case .claude: "Claude"
         case .codex: "Codex"
         case .devin: "Devin"
+        case .cursor: "Cursor"
         case .antigravity: "Antigravity"
         }
     }
@@ -74,6 +77,7 @@ enum MascotSlot: String, CaseIterable, Identifiable, Sendable {
         case .claude: .claude
         case .codex: .codex
         case .devin: .devin
+        case .cursor: .bot
         case .antigravity: .gopherPixel
         }
     }

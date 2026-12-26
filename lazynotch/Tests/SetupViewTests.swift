@@ -25,7 +25,7 @@ final class SetupViewTests: XCTestCase {
 
         XCTAssertFalse(completed)
         XCTAssertTrue(AppSettings.areHooksEnabled(for: .codex, in: defaults))
-        for provider in AgentProvider.hooked {
+        for provider in AgentProvider.hooked where !provider.capabilities.connectsOnRequest {
             XCTAssertTrue(AppSettings.areHooksEnabled(for: provider, in: defaults))
         }
     }

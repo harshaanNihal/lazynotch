@@ -29,6 +29,10 @@ struct Uninstaller {
         var uninstallCodex: StepAction
         var isDevinInstalled: @MainActor () -> Bool
         var uninstallDevin: StepAction
+        // Off by default, like Antigravity below: a test's fake dependencies never reach the real ~/.cursor.
+        var hasCursorHooks: @MainActor () -> Bool = { false }
+        var uninstallCursor: StepAction = {}
+        var cursorBackupURL: () -> URL? = { nil }
         // Off by default so a test's fake dependencies never reach the real Antigravity settings.
         var isAntigravityConnected: @MainActor () -> Bool = { false }
         var disconnectAntigravity: StepAction = {}
@@ -70,6 +74,12 @@ struct Uninstaller {
                     DevinHookInstaller.uninstall()
                     AppSettings.setHooksEnabled(false, for: .devin)
                 },
+                hasCursorHooks: { CursorHookInstaller.hasLeftovers() },
+                uninstallCursor: {
+                    CursorHookInstaller.uninstall()
+                    AppSettings.setHooksEnabled(false, for: .cursor)
+                },
+                cursorBackupURL: { CursorHookInstaller.removableBackupURL() },
                 isAntigravityConnected: {
                     let statusline = AntigravityStatusline()
                     return statusline.isInstalled || FileManager.default.fileExists(atPath: statusline.backupURL.path)
@@ -154,6 +164,13 @@ struct Uninstaller {
 
         // 1. Remove hooks only from non-excluded accounts and providers that have lazyNotch hooks.
         performHookRemoval(into: &report)
+        // Full uninstall only: removing hooks alone keeps the user's copy of hooks.json.
+        if let backup = dependencies.cursorBackupURL() {
+            let backupPath = Dependencies.abbreviate(backup)
+            runStep(label: "Delete \(backupPath)", removedItem: backupPath, into: &report) {
+                try dependencies.removeFile(backup)
+            }
+        }
 
         // 2. Delete lazyNotch's own Keychain items only (never "Claude Code-credentials").
         performKeychainCleanup(into: &report)
@@ -210,6 +227,13 @@ struct Uninstaller {
             let devinPath = Dependencies.abbreviate(DevinHookInstaller.configURL)
             runStep(label: "Remove Devin hooks (\(devinPath))", removedItem: devinPath, into: &report) {
                 try dependencies.uninstallDevin()
+            }
+        }
+
+        if dependencies.hasCursorHooks() {
+            let cursorPath = Dependencies.abbreviate(CursorHookInstaller.configURL())
+            runStep(label: "Remove Cursor hooks (\(cursorPath))", removedItem: cursorPath, into: &report) {
+                try dependencies.uninstallCursor()
             }
         }
 
@@ -321,11 +345,13 @@ struct Uninstaller {
         excludedKeys: Set<String> = ClaudeAccountStore.excludedKeys(),
         isClaudeHookInstalled: (URL) -> Bool = { HookInstaller.isHookInstalled(inAccount: $0) },
         isCodexInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .codex) },
-        isDevinInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .devin) }
+        isDevinInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .devin) },
+        isCursorInstalled: () -> Bool = { IntegrationCoordinator.shared.isInstalled(for: .cursor) }
     ) -> [String] {
         hookConfigPaths(
             accounts: accounts, excludedKeys: excludedKeys,
-            isClaudeHookInstalled: isClaudeHookInstalled, isCodexInstalled: isCodexInstalled, isDevinInstalled: isDevinInstalled
+            isClaudeHookInstalled: isClaudeHookInstalled, isCodexInstalled: isCodexInstalled, isDevinInstalled: isDevinInstalled,
+            isCursorInstalled: isCursorInstalled
         )
     }
 
@@ -335,7 +361,8 @@ struct Uninstaller {
             accounts: accounts, excludedKeys: excludedKeys,
             isClaudeHookInstalled: { HookInstaller.isHookInstalled(inAccount: $0) },
             isCodexInstalled: { IntegrationCoordinator.shared.isInstalled(for: .codex) },
-            isDevinInstalled: { IntegrationCoordinator.shared.isInstalled(for: .devin) }
+            isDevinInstalled: { IntegrationCoordinator.shared.isInstalled(for: .devin) },
+            isCursorInstalled: { IntegrationCoordinator.shared.isInstalled(for: .cursor) }
         )
     }
 
@@ -344,7 +371,8 @@ struct Uninstaller {
         excludedKeys: Set<String>,
         isClaudeHookInstalled: (URL) -> Bool,
         isCodexInstalled: () -> Bool,
-        isDevinInstalled: () -> Bool
+        isDevinInstalled: () -> Bool,
+        isCursorInstalled: () -> Bool
     ) -> [String] {
         var paths: [String] = []
         for account in accounts where !excludedKeys.contains(account.key) {
@@ -357,6 +385,9 @@ struct Uninstaller {
         }
         if isDevinInstalled() {
             paths.append(Dependencies.abbreviate(DevinHookInstaller.configURL))
+        }
+        if isCursorInstalled() {
+            paths.append(Dependencies.abbreviate(CursorHookInstaller.configURL()))
         }
         return paths
     }

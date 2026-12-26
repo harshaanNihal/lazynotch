@@ -224,7 +224,7 @@ final class HookHealthService {
                 return
             }
             _ = ClaudeAccountStore.shared.setLazyNotchEnabled(true, for: account)
-        case .codex, .devin:
+        case .codex, .devin, .cursor:
             _ = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: item.provider)
         case .antigravity:
             break // no hooks, so never a health row

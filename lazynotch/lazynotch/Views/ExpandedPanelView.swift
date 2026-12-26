@@ -351,7 +351,7 @@ struct ExpandedPanelView: View {
                                             ClaudeUsageServices.shared.connectAndStartPolling()
                                         case .codex:
                                             CodexUsageService.shared.connectAndStartPolling()
-                                        case .devin, .antigravity:
+                                        case .devin, .cursor, .antigravity:
                                             break
                                         }
                                     },
@@ -723,7 +723,7 @@ struct ExpandedPanelView: View {
         contextSession: SessionData?,
         lastUsedProvider: AgentProvider
     ) -> AgentProvider {
-        requestedProvider ?? contextSession?.provider ?? lastUsedProvider
+        requestedProvider ?? contextSession.flatMap { $0.provider.integration.usage == nil ? nil : $0.provider } ?? lastUsedProvider
     }
 
     static func runningHelpersHeaderText(count: Int, bundle: Bundle = .main) -> String {

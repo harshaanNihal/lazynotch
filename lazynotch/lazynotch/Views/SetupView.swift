@@ -17,6 +17,7 @@ struct SetupView: View {
     @State private var claudeSelections: [String: Bool] = [:]
     @State private var codexEnabled = true
     @State private var devinEnabled = true
+    @State private var cursorEnabled = false
     /// Setup was already complete when the wizard appeared: it is a re-run from Settings, not first run.
     @State private var isRerun = false
     @State private var expandedPreviews: Set<String> = []
@@ -27,6 +28,7 @@ struct SetupView: View {
     @State private var isClaudeAvailable = false
     @State private var isCodexAvailable = false
     @State private var isDevinAvailable = false
+    @State private var isCursorAvailable = false
     /// Hook previews are built once, when a row is first expanded, not on every render.
     @State private var previews: [String: SetupState.HookPreview] = [:]
 
@@ -55,9 +57,11 @@ struct SetupView: View {
             isClaudeAvailable = coordinator.isProviderAvailable(for: .claude)
             isCodexAvailable = coordinator.isProviderAvailable(for: .codex)
             isDevinAvailable = coordinator.isProviderAvailable(for: .devin)
+            isCursorAvailable = coordinator.isProviderAvailable(for: .cursor)
             seedSelections(isRerun: rerun)
-            codexEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .codex))
-            devinEnabled = Self.initialSelection(isRerun: rerun, firstRun: true, current: AppSettings.areHooksEnabled(for: .devin))
+            codexEnabled = Self.initialToggle(for: .codex, isRerun: rerun)
+            devinEnabled = Self.initialToggle(for: .devin, isRerun: rerun)
+            cursorEnabled = Self.initialToggle(for: .cursor, isRerun: rerun)
             // Closing the panel cancelled the test, so reopening runs it again.
             if Self.needsTest(didConnect: didConnect, isRunning: setup.isRunningTest, outcome: setup.testOutcome) { sendTest() }
         }
@@ -147,6 +151,14 @@ struct SetupView: View {
                 isConnected: AppSettings.areHooksEnabled(for: .devin)
             ))
         }
+        if isCursorAvailable {
+            result.append(SetupChoice(
+                id: "cursor", provider: .cursor, name: AgentProvider.cursor.displayName,
+                files: ["~/.cursor/hooks.json"],
+                isOn: cursorEnabled,
+                isConnected: AppSettings.areHooksEnabled(for: .cursor)
+            ))
+        }
         return result
     }
 
@@ -154,6 +166,7 @@ struct SetupView: View {
         switch id {
         case "codex": codexEnabled.toggle()
         case "devin": devinEnabled.toggle()
+        case "cursor": cursorEnabled.toggle()
         default:
             guard let account = accountStore.accounts.first(where: { "claude-\($0.key)" == id }) else { return }
             let isOn = !(claudeSelections[account.key] ?? account.isDefault)
@@ -304,6 +317,7 @@ struct SetupView: View {
         switch id {
         case "codex": return SetupState.codexPreview()
         case "devin": return SetupState.devinPreview()
+        case "cursor": return SetupState.cursorPreview()
         default:
             return accountStore.accounts.first { "claude-\($0.key)" == id }
                 .map { SetupState.claudePreview(accountDirectory: $0.directory) }
@@ -323,6 +337,14 @@ struct SetupView: View {
     /// A re-run starts from what is connected now; first run starts from the defaults.
     static func initialSelection(isRerun: Bool, firstRun: Bool, current: Bool) -> Bool {
         isRerun ? current : firstRun
+    }
+
+    static func initialToggle(for provider: AgentProvider, isRerun: Bool, defaults: UserDefaults = .standard) -> Bool {
+        initialSelection(
+            isRerun: isRerun,
+            firstRun: !provider.capabilities.connectsOnRequest,
+            current: AppSettings.areHooksEnabled(for: provider, in: defaults)
+        )
     }
 
     private func applyConnect() {
@@ -364,6 +386,16 @@ struct SetupView: View {
                 IntegrationCoordinator.shared.setHooksEnabled(false, for: .devin)
             }
             AppSettings.setHooksEnabled(false, for: .devin)
+        }
+
+        if isCursorAvailable && cursorEnabled {
+            let status = IntegrationCoordinator.shared.installHooksIfNeededStatus(for: .cursor)
+            AppSettings.setHooksEnabled(status == .installed, for: .cursor)
+        } else {
+            if shouldDisconnect(.cursor, isAvailable: isCursorAvailable, isOn: cursorEnabled) {
+                IntegrationCoordinator.shared.setHooksEnabled(false, for: .cursor)
+            }
+            AppSettings.setHooksEnabled(false, for: .cursor)
         }
 
         SetupState.completeSetup()
@@ -416,7 +448,8 @@ struct SetupView: View {
 
             let payload = SetupHookTest.payload(
                 sessionId: sessionId,
-                cwd: FileManager.default.homeDirectoryForCurrentUser.path
+                cwd: FileManager.default.homeDirectoryForCurrentUser.path,
+                provider: provider
             )
             guard let script = SetupHookTest.scriptURL(for: provider),
                   SetupHookTest.fire(script: script, payload: payload) else {

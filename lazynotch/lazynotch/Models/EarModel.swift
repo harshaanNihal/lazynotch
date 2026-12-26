@@ -282,7 +282,7 @@ struct EarRingModel: Equatable {
         case .claude: ringClaude.isUsageStale
         case .codex: codex.isUsageStale
         case .devin: devin.isUsageStale
-        case .antigravity: false
+        case .cursor, .antigravity: false
         }
         // The pace projection reads the samples `UsagePaceStore` already keeps for the ring's window; no timer of its own.
         let now = Date()
@@ -314,7 +314,7 @@ struct EarRingModel: Equatable {
         switch window.source {
         case .claude: return claudeServices.first { $0.windows.contains(window) }.map(UsagePaceStore.claudeKey(for:))
         case .codex, .devin: return window.source.rawValue
-        case .antigravity: return nil
+        case .cursor, .antigravity: return nil
         }
     }
 }
