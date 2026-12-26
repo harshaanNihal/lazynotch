@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build this fork for this Mac only, no Apple developer account needed. Signs with the self-signed
-# "Notchfly Local Dev" (or the older "NotchDeck Local Dev") identity when the login keychain has one, so macOS permissions (Calendar,
+# Build this fork for this Mac only, no Apple developer account needed. Signs with the self-signed "lazyNotch"
+# (the release certificate), "Notchfly Local Dev" or the older "NotchDeck Local Dev" identity when the login keychain has one, so macOS permissions (Calendar,
 # Reminders, Keychain) survive rebuilds; falls back to ad-hoc, which resets them every build.
 # Hardened runtime is off; it only matters for notarized distribution.
 #
@@ -31,6 +31,9 @@ fi
 for name in "Notchfly Local Dev" "NotchDeck Local Dev"; do
   if security find-certificate -c "$name" >/dev/null 2>&1; then identity="$name"; break; fi
 done
+# "lazyNotch" comes first, matched by its exact name: -c above would also take any name that merely contains it.
+release_identity="$(security find-identity -p codesigning 2>/dev/null | awk -F '"' '$2 == "lazyNotch" { split($1, f, " "); print f[2]; exit }' || true)"
+identity="${release_identity:-$identity}"
 
 xcodebuild -project "$root/lazynotch/lazynotch.xcodeproj" -scheme lazynotch -configuration Release \
   -derivedDataPath "$root/build" \
