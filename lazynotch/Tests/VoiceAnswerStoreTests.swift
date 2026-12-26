@@ -110,4 +110,88 @@ final class VoiceAnswerStoreTests: XCTestCase {
         XCTAssertFalse(answer(one, "  "))
         await assertNothingSent(one)
     }
+
+    // MARK: - Which question
+
+    private func questions(_ sessions: [SessionData], open: CardVoice.Card? = nil, panel: Bool = false) -> VoiceQuestions {
+        VoiceQuestions(all: sessions, openCard: open, isPanelOpen: panel, name: { $0.rawSessionId })
+    }
+
+    private func isQuestion(_ choice: VoiceQuestionChoice, _ card: Card) -> Bool {
+        if case .question(let question) = choice { question.requestId == card.requestId && question.key == card.key } else { false }
+    }
+
+    private func isRefused(_ choice: VoiceQuestionChoice) -> Bool {
+        if case .refused = choice { true } else { false }
+    }
+
+    private func onScreen(_ card: Card) -> CardVoice.Card {
+        CardVoice.Card(sessionKey: card.key, requestId: card.requestId)
+    }
+
+    func testWhichQuestionIsAnswered() async {
+        let one = await card()
+        let two = await card()
+        let permission = await card(.permissionRequest, tool: "Bash")
+        let many = await card(questions: ["Which path?", "Which colour?"])
+
+        // Panel closed: the only one asking; a waiting permission is not asking.
+        XCTAssertTrue(isQuestion(questions([permission.session, one.session]).choose(), one))
+        XCTAssertTrue(isRefused(questions([one.session, two.session]).choose()))
+        XCTAssertEqual(questions([permission.session]).choose(), .none)
+        XCTAssertEqual(questions([]).choose(), .none)
+        XCTAssertTrue(isRefused(questions([many.session]).choose()))
+
+        // Panel open: the card on screen, and nothing unseen.
+        let all = [one.session, two.session, permission.session, many.session]
+        XCTAssertTrue(isQuestion(questions(all, open: onScreen(two), panel: true).choose(), two))
+        XCTAssertEqual(questions([one.session], panel: true).choose(), .none)
+        XCTAssertTrue(isRefused(questions(all, open: onScreen(permission), panel: true).choose()))
+        XCTAssertTrue(isRefused(questions(all, open: onScreen(many), panel: true).choose()))
+        let readOnly = CardVoice.Card(sessionKey: one.key, requestId: nil)
+        XCTAssertTrue(isRefused(questions(all, open: readOnly, panel: true).choose()))
+        let stale = CardVoice.Card(sessionKey: one.key, requestId: "an-earlier-request")
+        XCTAssertTrue(isRefused(questions(all, open: stale, panel: true).choose()))
+
+        store.expireInteractionRequest(two.requestId)
+        XCTAssertTrue(isRefused(questions(all, open: onScreen(two), panel: true).choose()))
+        XCTAssertFalse(questions(all).isStillAsked(VoiceQuestion(
+            key: two.key, requestId: two.requestId, name: "two", question: "Which path?", options: []
+        )))
+        XCTAssertNil(two.session.pendingQuestionResponseContext)
+    }
+
+    func testAPermissionCardIsRefusedBeforeListeningAndNothingReachesTheHook() async {
+        let permission = await card(.permissionRequest, tool: "Bash")
+        for panel in [true, false] {
+            let choice = questions([permission.session], open: onScreen(permission), panel: panel).choose()
+            if case .question = choice { XCTFail("a permission request must never be a question") }
+        }
+        await assertNothingSent(permission)
+    }
+
+    func testTheCardDrawsOnlyWhileThereAreWordsOnTheWay() {
+        let question = VoiceQuestion(key: ProviderSessionKey(provider: .claude, rawSessionId: "q"), requestId: "r", name: "q", question: "?", options: [])
+        let now = Date()
+        XCTAssertEqual(VoiceQuestions.cardAnswer(question, .starting)?.phase, .listening(level: 0))
+        XCTAssertEqual(VoiceQuestions.cardAnswer(question, .sending(text: "a", until: nil))?.phase, .waitingForReturn)
+        XCTAssertEqual(VoiceQuestions.cardAnswer(question, .sending(text: "a", until: now))?.words, "a")
+        for state: VoiceState in [.idle, .message("no"), .sent("q"), .done] {
+            XCTAssertNil(VoiceQuestions.cardAnswer(question, state))
+        }
+        XCTAssertNil(VoiceQuestions.cardAnswer(nil, .starting))
+    }
+
+    func testAReplacedCardLeavingDoesNotClearTheNewOne() {
+        let voice = CardVoice()
+        let key = ProviderSessionKey(provider: .claude, rawSessionId: "q")
+        let old = CardVoice.Card(sessionKey: key, requestId: "1")
+        let new = CardVoice.Card(sessionKey: key, requestId: "2")
+        voice.appeared(old)
+        voice.appeared(new)
+        voice.disappeared(old)
+        XCTAssertEqual(voice.openCard, new)
+        voice.disappeared(new)
+        XCTAssertNil(voice.openCard)
+    }
 }

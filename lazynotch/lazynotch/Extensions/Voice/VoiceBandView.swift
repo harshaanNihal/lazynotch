@@ -36,7 +36,9 @@ struct VoiceBandView: View {
                 .padding(.trailing, 13)
                 .frame(height: notchHeight)
                 Group {
-                    if let agent = store.agent, !isMessage {
+                    if let question = store.question, !isMessage {
+                        answerLines(question)
+                    } else if let agent = store.agent, !isMessage {
                         agentLines(agent)
                     } else {
                         line
@@ -61,6 +63,7 @@ struct VoiceBandView: View {
     }
 
     private var extraHeight: CGFloat {
+        if store.question != nil, !isMessage { return VoiceBandPanel.answerHeight }
         guard store.agent != nil, !isMessage else { return VoiceBandPanel.lineHeight }
         return switch store.state {
         case .sending, .delivering: VoiceBandPanel.countdownHeight
@@ -74,6 +77,34 @@ struct VoiceBandView: View {
         recipient(agent)
             .frame(width: bandWidth - 48, height: 16)
             .padding(.top, 1)
+        words
+            .frame(width: bandWidth - 48, height: 20)
+            .padding(.top, 2)
+        if case .sending(_, let until) = store.state {
+            countdown(until: until)
+        }
+    }
+
+    @ViewBuilder
+    private func answerLines(_ question: VoiceQuestion) -> some View {
+        let isSent = if case .sent = store.state { true } else { false }
+        HStack(spacing: 4) {
+            (isSent ? Text("Sent to") : Text("Answering"))
+                .opacity(0.65)
+            Text(verbatim: question.name)
+                .fontWeight(.semibold)
+                .truncationMode(.middle)
+        }
+        .lineLimit(1)
+        .panelFont(size: 10.5)
+        .frame(width: bandWidth - 48, height: 16)
+        .padding(.top, 1)
+        Text(verbatim: question.question)
+            .panelFont(size: 11)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .frame(width: bandWidth - 48, height: 30)
+            .padding(.top, 2)
         words
             .frame(width: bandWidth - 48, height: 20)
             .padding(.top, 2)
@@ -102,12 +133,22 @@ struct VoiceBandView: View {
     }
 
     @ViewBuilder
-    private func countdown(until: Date) -> some View {
+    private func countdown(until: Date?) -> some View {
         let total = VoiceStore.countdown / .seconds(1)
-        TimelineView(.periodic(from: until.addingTimeInterval(-total), by: 0.1)) { context in
+        TimelineView(.periodic(from: until?.addingTimeInterval(-total) ?? .now, by: 0.1)) { context in
             HStack(spacing: 12) {
-                Text("Sending in \(max(1, Int(until.timeIntervalSince(context.date).rounded(.up))))")
-                    .opacity(0.65)
+                if let until {
+                    Text("Sending in \(max(1, Int(until.timeIntervalSince(context.date).rounded(.up))))")
+                        .opacity(0.65)
+                } else {
+                    HStack(spacing: 4) {
+                        Text(verbatim: "return")
+                            .padding(.horizontal, 6)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(0.14)))
+                        Text("Send")
+                            .opacity(0.65)
+                    }
+                }
                 HStack(spacing: 4) {
                     Text(verbatim: "esc")
                         .padding(.horizontal, 6)
@@ -120,7 +161,7 @@ struct VoiceBandView: View {
         }
         .frame(height: 16)
         .padding(.top, 1)
-        if !isStill {
+        if let until, !isStill {
             TimelineView(.animation) { context in
                 Capsule()
                     .fill(ThemeStore.shared.resolved.palette.bandAlive)

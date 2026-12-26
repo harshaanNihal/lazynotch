@@ -123,7 +123,10 @@ enum Extensions {
     /// Hot keys an extension holds only while it needs them; the shortcut service's handler passes them on.
     static let escapeHotKeySignature: OSType = 0x4E545658
 
-    static func handleEscapeHotKey() { VoiceStore.escapeIfCreated() }
+    /// Esc, or Return while spoken words wait for it.
+    static func handleEscapeHotKey(id: UInt32 = 0) {
+        if id >= VoiceEscapeKey.returnID { VoiceStore.confirmIfCreated() } else { VoiceStore.escapeIfCreated() }
+    }
 
     /// Rewrite's one-shot Claude call, for another extension to use.
     static func askClaude(system: String, user: String) async throws -> String {

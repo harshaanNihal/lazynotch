@@ -92,6 +92,13 @@ private final class Rig {
     var isAsking = false
     var sinceOtherInput: TimeInterval = .infinity
     var time = Date(timeIntervalSince1970: 1_000_000)
+    var asked = VoiceQuestionChoice.none
+    var stillAsked = true
+    var answers: [String] = []
+    var answerIsTaken = true
+    var sendsByItself = true
+    var returnHeld = false
+    var agentLookups = 0
 
     static let claude = VoiceAgent(
         key: ProviderSessionKey(provider: .claude, rawSessionId: "a"), name: "notchi", isFinished: false,
@@ -126,7 +133,10 @@ private final class Rig {
             frontApp: { [self] in front },
             isKeyDown: { [self] _ in keyIsDown },
             talkIsOn: { [self] in talkOn },
-            chooseAgent: { [self] in choice },
+            chooseAgent: { [self] in
+                agentLookups += 1
+                return choice
+            },
             checkAgent: { [self] _ in later ?? choice },
             send: { [self] text, _, stillThere in
                 guard stillThere() != nil else { return .notAttempted }
@@ -147,7 +157,15 @@ private final class Rig {
                 drop: { [self] in control.append("drop") },
                 stop: { [self] in control.append("stop") },
                 keys: { [self] in control.append($0 ? "down" : "up") }
-            )
+            ),
+            sendsByItself: { [self] in sendsByItself },
+            setReturn: { [self] in returnHeld = $0 },
+            chooseQuestion: { [self] in asked },
+            isStillAsked: { [self] _ in stillAsked },
+            answer: { [self] _, text in
+                answers.append(text)
+                return answerIsTaken
+            }
         ))
     }
 
@@ -187,6 +205,143 @@ final class VoiceExtensionTests: XCTestCase {
     override func tearDown() async throws {
         Rig.pasteboards.forEach { $0.releaseGlobally() }
         Rig.pasteboards = []
+    }
+
+    // MARK: - Answer by voice
+
+    private static let question = VoiceQuestion(
+        key: ProviderSessionKey(provider: .claude, rawSessionId: "q"), requestId: "r1", name: "sorter",
+        question: "Which path?", options: ["Fast", "Careful"]
+    )
+
+    /// Holds right ⌘ on a question, says `words` and lets go, up to the countdown or the wait for Return.
+    private func answering(_ words: String, _ rig: Rig) async {
+        rig.asked = .question(Self.question)
+        rig.next.final = words
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.store.release()
+        await rig.wait { if case .sending = rig.store.state { true } else { false } }
+    }
+
+    private func assertNothingTypedOrSent(_ rig: Rig, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(rig.agentLookups, 0, file: file, line: line)
+        XCTAssertEqual(rig.sends, [], file: file, line: line)
+        XCTAssertEqual(rig.pastes, 0, file: file, line: line)
+        XCTAssertEqual(rig.tidyCalls, 0, file: file, line: line)
+    }
+
+    func testAnAnswerGoesWordForWordToItsCardAndNowhereElse() async {
+        let rig = Rig()
+        rig.tidyOn = true
+        await answering("um the second one please", rig)
+        XCTAssertEqual(rig.store.question, Self.question)
+        XCTAssertEqual(rig.answers, [])
+        await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
+        rig.clock.fire(VoiceStore.countdown)
+        await rig.wait { rig.store.state == .sent("sorter") }
+        XCTAssertEqual(rig.answers, ["um the second one please"])
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testEscDuringTheCountdownSendsNoAnswer() async {
+        let rig = Rig()
+        await answering("yes", rig)
+        rig.store.cancelInProgress()
+        rig.clock.fire(VoiceStore.countdown)
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(rig.answers, [])
+        XCTAssertNil(rig.store.question)
+        XCTAssertFalse(rig.escapeHeld)
+    }
+
+    func testARefusedQuestionNeverListensOrFallsBackToAMessage() {
+        let rig = Rig()
+        rig.asked = .refused("Answer this one with a click")
+        rig.store.hold(.command)
+        XCTAssertEqual(rig.store.state, .message("Answer this one with a click"))
+        XCTAssertTrue(rig.listeners.isEmpty)
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testAnAnswerTheStoreRefusesIsCopiedAndSaidSo() async {
+        let rig = Rig()
+        rig.answerIsTaken = false
+        await answering("yes", rig)
+        await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
+        rig.clock.fire(VoiceStore.countdown)
+        await rig.wait { if case .message = rig.store.state { true } else { false } }
+        XCTAssertEqual(rig.pasted, "yes")
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testAtTheTimeLimitAnAnswerIsOnlyCopied() async {
+        let rig = Rig()
+        rig.asked = .question(Self.question)
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening && rig.clock.isWaiting(VoiceStore.maximumLength) }
+        rig.clock.fire(VoiceStore.maximumLength)
+        await rig.wait { if case .message = rig.store.state { true } else { false } }
+        XCTAssertEqual(rig.pasted, "hello there")
+        XCTAssertEqual(rig.answers, [])
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testASecondKeyDropsTheQuestion() async {
+        let rig = Rig()
+        rig.asked = .question(Self.question)
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.store.handleControl(.start)
+        XCTAssertNil(rig.store.question)
+    }
+
+    func testWithoutSendingByItselfReturnSendsOnce() async {
+        let rig = Rig()
+        rig.sendsByItself = false
+        await answering("yes", rig)
+        XCTAssertEqual(rig.store.state, .sending(text: "yes", until: nil))
+        XCTAssertTrue(rig.returnHeld)
+        XCTAssertFalse(rig.clock.isWaiting(VoiceStore.countdown))
+        rig.store.confirm()
+        rig.store.confirm()
+        await rig.wait { rig.store.state == .sent("sorter") }
+        XCTAssertEqual(rig.answers, ["yes"])
+        XCTAssertFalse(rig.returnHeld)
+    }
+
+    func testReturnAlsoSendsAMessage() async {
+        let rig = Rig()
+        rig.sendsByItself = false
+        rig.next.final = "run the tests"
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.store.release()
+        await rig.wait { rig.returnHeld }
+        XCTAssertEqual(rig.sends, [])
+        rig.store.confirm()
+        await rig.wait { rig.store.state == .sent("notchi") }
+        XCTAssertEqual(rig.sends, ["run the tests"])
+    }
+
+    func testWaitingForReturnGivesTheKeyBackWhenTheQuestionGoesOrTimeRunsOut() async {
+        for goes in [true, false] {
+            let rig = Rig()
+            rig.sendsByItself = false
+            await answering("yes", rig)
+            let wait = goes ? VoiceStore.keyPoll : VoiceStore.returnLimit
+            rig.stillAsked = !goes
+            // Fired until it lands: the hold's own key poll may still be asleep on the same duration.
+            await rig.wait {
+                if case .message = rig.store.state { return true }
+                rig.clock.fire(wait)
+                return false
+            }
+            XCTAssertFalse(rig.returnHeld)
+            XCTAssertEqual(rig.pasted, "yes")
+            rig.store.confirm()
+            XCTAssertEqual(rig.answers, [])
+        }
     }
 
     // MARK: - Control the Mac
@@ -250,6 +405,7 @@ final class VoiceExtensionTests: XCTestCase {
         let before = VoiceStore.isCreated
         Extensions.feature(.voice)?.deactivate()
         Extensions.handleEscapeHotKey()
+        Extensions.handleEscapeHotKey(id: VoiceEscapeKey.returnID)
         XCTAssertEqual(VoiceStore.isCreated, before)
     }
 

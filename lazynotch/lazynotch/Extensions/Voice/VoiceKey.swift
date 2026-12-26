@@ -235,11 +235,23 @@ final class VoiceKeyMonitor {
 
 /// Esc, ⌥Esc and ⌘Esc (⌥ or ⌘ is still held while speaking) as hot keys, so the front app never sees them. Held only
 /// while a dictation is in progress or a message is counting down.
+///
+/// `returnKey` is Return and Enter alone, held only while words wait for it. Never ⌘↩, which approves a permission.
 @MainActor
 final class VoiceEscapeKey {
     /// One set of hot keys, for dictation and for a job.
-    static let shared = VoiceEscapeKey()
+    static let shared = VoiceEscapeKey([(kVK_Escape, 0), (kVK_Escape, optionKey), (kVK_Escape, cmdKey)], firstID: 0)
+    static let returnKey = VoiceEscapeKey([(kVK_Return, 0), (kVK_ANSI_KeypadEnter, 0)], firstID: returnID)
+    /// Hot key ids from here up are Return, below it Esc; both share one signature.
+    static let returnID: UInt32 = 10
+    private let keys: [(code: Int, modifiers: Int)]
+    private let firstID: UInt32
     private var refs: [EventHotKeyRef] = []
+
+    private init(_ keys: [(code: Int, modifiers: Int)], firstID: UInt32) {
+        self.keys = keys
+        self.firstID = firstID
+    }
 
     func set(_ on: Bool) {
         guard on == refs.isEmpty else { return }
@@ -248,10 +260,10 @@ final class VoiceEscapeKey {
             refs = []
             return
         }
-        for (index, modifiers) in [0, optionKey, cmdKey].enumerated() {
+        for (index, key) in keys.enumerated() {
             var ref: EventHotKeyRef?
-            let id = EventHotKeyID(signature: Extensions.escapeHotKeySignature, id: UInt32(index))
-            RegisterEventHotKey(UInt32(kVK_Escape), UInt32(modifiers), id, GetApplicationEventTarget(), 0, &ref)
+            let id = EventHotKeyID(signature: Extensions.escapeHotKeySignature, id: firstID + UInt32(index))
+            RegisterEventHotKey(UInt32(key.code), UInt32(key.modifiers), id, GetApplicationEventTarget(), 0, &ref)
             if let ref { refs.append(ref) }
         }
     }

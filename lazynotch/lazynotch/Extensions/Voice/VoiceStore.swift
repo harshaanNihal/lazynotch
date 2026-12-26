@@ -10,8 +10,9 @@ nonisolated enum VoiceState: Equatable, Sendable {
     case finishing(text: String)
     case done
     case message(String)
-    /// A message for an agent: counting down (Esc stops it), being written (nothing can), written.
-    case sending(text: String, until: Date)
+    /// A message or an answer for an agent: counting down, or waiting for Return when `until` is nil (Esc stops
+    /// either), being written (nothing can), written.
+    case sending(text: String, until: Date?)
     case delivering(text: String)
     case sent(String)
 }
@@ -51,6 +52,9 @@ final class VoiceStore {
     static let tidyKey = "voiceTidyWithClaude"
     static let talkKey = "voiceTalkToAgents"
     static let iTermKey = "voiceTypesIntoITerm"
+    static let autoSendKey = "voiceSendsByItself"
+    /// Return is taken from every app while words wait for it, so they do not wait forever.
+    static let returnLimit: Duration = .seconds(60)
     static let countdown: Duration = .milliseconds(2400)
     static let maximumLength: Duration = .seconds(120)
     static let finishLimit: Duration = .seconds(3)
@@ -80,6 +84,12 @@ final class VoiceStore {
         var sleep: (Duration) async throws -> Void
         var present: (VoiceState) -> Void
         var control = MacControlHooks()
+        /// Off: the words wait for Return instead of the countdown.
+        var sendsByItself: () -> Bool = { true }
+        var setReturn: (Bool) -> Void = { _ in }
+        var chooseQuestion: () -> VoiceQuestionChoice = { .none }
+        var isStillAsked: (VoiceQuestion) -> Bool = { _ in false }
+        var answer: (VoiceQuestion, String) -> Bool = { _, _ in false }
     }
 
     static let shared: VoiceStore = {
@@ -99,6 +109,16 @@ final class VoiceStore {
         shared.cancelInProgress()
     }
 
+    static func confirmIfCreated() {
+        guard isCreated else { return }
+        shared.confirm()
+    }
+
+    /// The card or the panel came or went: the same state, drawn again.
+    func redraw() {
+        environment.present(state)
+    }
+
     private(set) var state = VoiceState.idle {
         didSet { environment.present(state) }
     }
@@ -107,8 +127,10 @@ final class VoiceStore {
     /// How long the last dictation was, once it is over.
     private(set) var length: TimeInterval = 0
 
-    /// Who the words are for; nil when they are typed at the cursor.
+    /// Who the words are for; nil when they are typed at the cursor or answer a question.
     private(set) var agent: VoiceAgent?
+    /// The question the words answer. They are never typed anywhere.
+    private(set) var question: VoiceQuestion?
 
     /// Both keys are held: the words are a job for Control the Mac.
     private(set) var isControlling = false
@@ -123,6 +145,7 @@ final class VoiceStore {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     /// Bumped on every reset, so work left over from an earlier dictation changes nothing.
     @ObservationIgnored private var session = 0
+    @ObservationIgnored private var awaitsReturn = false
 
     init(_ environment: Environment) {
         self.environment = environment
@@ -190,6 +213,7 @@ final class VoiceStore {
         guard !isControlling else { return }
         isControlling = true
         agent = nil
+        question = nil
         environment.setEscape(false)
         environment.control.begin()
     }
@@ -219,14 +243,21 @@ final class VoiceStore {
         guard !environment.isSecureInput() else { return show(Self.secureMessage) }
         if let missing = environment.missingPermission() { return show(missing) }
         var chosen: VoiceAgent?
+        var asked: VoiceQuestion?
         if key == .command, !forControl {
-            switch environment.chooseAgent() {
-            case .agent(let found): chosen = found
-            case .none(let why): return show(why)
+            switch environment.chooseQuestion() {
+            case .question(let found): asked = found
+            case .refused(let why): return show(why)
+            case .none:
+                switch environment.chooseAgent() {
+                case .agent(let found): chosen = found
+                case .none(let why): return show(why)
+                }
             }
         }
         guard let listener = environment.listener() else { return }
         agent = chosen
+        question = asked
         self.listener = listener
         target = environment.frontApp()
         isControlling = forControl
@@ -345,6 +376,11 @@ final class VoiceStore {
                 store.state = .idle
                 return
             }
+            // Before tidying and typing: an answer is word for word, and only ever goes to its card.
+            if store.question != nil {
+                guard !atLimit else { return store.keepAtLimit(text) }
+                return store.countDown(text)
+            }
             if store.agent == nil, store.environment.tidyIsOn(), VoiceTidy.isWorthIt(text) {
                 let spoken = text
                 let reply = await store.within(VoiceTidy.timeLimit) { [environment = store.environment] in
@@ -353,8 +389,8 @@ final class VoiceStore {
                 guard session == store.session else { return }
                 text = VoiceTidy.accept(reply.map(Self.oneLine), for: spoken) ?? spoken
             }
-            if let agent = store.agent, !atLimit {
-                store.countDown(text, to: agent)
+            if store.agent != nil, !atLimit {
+                store.countDown(text)
             } else {
                 store.deliver(text, atLimit: atLimit)
             }
@@ -364,8 +400,7 @@ final class VoiceStore {
     private func deliver(_ text: String, atLimit: Bool) {
         environment.setEscape(false)
         if atLimit {
-            environment.inserter.copy(text)
-            show(String(localized: "Stopped at 2 minutes. Copied to the clipboard."))
+            keepAtLimit(text)
         } else if environment.isSecureInput() || environment.frontApp() != target {
             environment.inserter.copy(text)
             show(String(localized: "Copied"))
@@ -378,14 +413,78 @@ final class VoiceStore {
         }
     }
 
-    private func countDown(_ text: String, to agent: VoiceAgent) {
+    private func keepAtLimit(_ text: String) {
+        environment.setEscape(false)
+        environment.inserter.copy(text)
+        show(String(localized: "Stopped at 2 minutes. Copied to the clipboard."))
+    }
+
+    private func countDown(_ text: String) {
         heard = text
-        state = .sending(text: text, until: environment.now().addingTimeInterval(Self.countdown / .seconds(1)))
         let session = session
+        guard environment.sendsByItself() else { return waitForReturn(text) }
+        state = .sending(text: text, until: environment.now().addingTimeInterval(Self.countdown / .seconds(1)))
         run { store in
             guard (try? await store.environment.sleep(Self.countdown)) != nil, session == store.session else { return }
-            await store.send(text, to: agent, session: session)
+            await store.submit(text, session: session)
         }
+    }
+
+    private func waitForReturn(_ text: String) {
+        awaitsReturn = true
+        environment.setReturn(true)
+        state = .sending(text: text, until: nil)
+        let session = session
+        run { store in
+            guard (try? await store.environment.sleep(Self.returnLimit)) != nil, session == store.session,
+                  store.awaitsReturn else { return }
+            store.giveUp(text, String(localized: "Not sent. Copied."))
+        }
+        run { store in
+            // The question can be answered elsewhere while the words wait; Return then goes back at once.
+            while session == store.session, store.awaitsReturn, let question = store.question {
+                guard (try? await store.environment.sleep(Self.keyPoll)) != nil, session == store.session,
+                      store.awaitsReturn else { return }
+                if !store.environment.isStillAsked(question) {
+                    return store.giveUp(text, String(localized: "That question isn't waiting anymore. Copied."))
+                }
+            }
+        }
+    }
+
+    private func giveUp(_ text: String, _ message: String) {
+        reset()
+        environment.inserter.copy(text)
+        show(message)
+    }
+
+    /// Return, while words wait for it.
+    func confirm() {
+        guard awaitsReturn, case .sending(let text, _) = state else { return }
+        awaitsReturn = false
+        environment.setReturn(false)
+        let session = session
+        run { await $0.submit(text, session: session) }
+    }
+
+    private func submit(_ text: String, session: Int) async {
+        guard session == self.session else { return }
+        if let question {
+            answer(question, with: text)
+        } else if let agent {
+            await send(text, to: agent, session: session)
+        }
+    }
+
+    private func answer(_ question: VoiceQuestion, with text: String) {
+        guard environment.talkIsOn() else { return cancel() }
+        environment.setEscape(false)
+        guard environment.answer(question, text) else {
+            environment.inserter.copy(text)
+            return show(String(localized: "Couldn't answer. The question may be gone. Copied."))
+        }
+        state = .sent(question.name)
+        close(after: Self.doneLingers)
     }
 
     private func send(_ text: String, to agent: VoiceAgent, session: Int) async {
@@ -429,6 +528,9 @@ final class VoiceStore {
         tasks = []
         listener?.cancel()
         listener = nil
+        question = nil
+        awaitsReturn = false
+        environment.setReturn(false)
         environment.setEscape(false)
     }
 
@@ -441,6 +543,7 @@ final class VoiceStore {
     private func show(_ message: String) {
         dropControl()
         agent = nil
+        question = nil
         state = .message(message)
         close(after: Self.messageLingers)
     }
@@ -493,6 +596,7 @@ final class VoiceStore {
 extension VoiceStore.Environment {
     static var live: Self {
         let band = VoiceBandPanel()
+        CardVoice.shared.onCardsChange = { if VoiceStore.isCreated { VoiceStore.shared.redraw() } }
         return Self(
             listener: {
                 guard #available(macOS 26, *) else { return nil }
@@ -525,8 +629,28 @@ extension VoiceStore.Environment {
             now: { Date() },
             setEscape: { VoiceEscapeKey.shared.set($0) },
             sleep: { try await Task.sleep(for: $0) },
-            present: { band.present($0) },
-            control: .live
+            present: { state in
+                let question = VoiceStore.shared.question
+                CardVoice.shared.answer = VoiceQuestions.cardAnswer(question, state)
+                // The card shows the words itself, and its "You answered" line once it is gone.
+                var isOnCard = false
+                if let question, NotchPanelManager.shared.isExpanded {
+                    if case .sent = state {
+                        isOnCard = true
+                    } else {
+                        isOnCard = CardVoice.shared.openCard?.requestId == question.requestId
+                    }
+                }
+                band.present(state, isHidden: isOnCard)
+            },
+            control: .live,
+            sendsByItself: { UserDefaults.standard.object(forKey: VoiceStore.autoSendKey) as? Bool ?? true },
+            setReturn: { VoiceEscapeKey.returnKey.set($0) },
+            chooseQuestion: { VoiceQuestions.live.choose() },
+            isStillAsked: { VoiceQuestions.live.isStillAsked($0) },
+            answer: {
+                SessionStore.shared.answerQuestionByVoice(sessionKey: $0.key, requestId: $0.requestId, text: $1)
+            }
         )
     }
 }

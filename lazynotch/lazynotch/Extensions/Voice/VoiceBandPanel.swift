@@ -13,13 +13,16 @@ final class VoiceBandPanel {
     /// Under the notch when the words are for an agent: its name and the words, then the countdown too.
     static let agentHeight: CGFloat = 44
     static let countdownHeight: CGFloat = 64
+    /// An answer also shows the question, on two lines.
+    static let answerHeight: CGFloat = 96
 
     private var panel: NSPanel?
     private var announced: VoiceState?
 
-    func present(_ state: VoiceState) {
+    /// Hidden: a card shows the words, and the band only speaks to VoiceOver.
+    func present(_ state: VoiceState, isHidden: Bool = false) {
         announce(state)
-        guard state != .idle else {
+        guard state != .idle, !isHidden else {
             panel?.orderOut(nil)
             panel = nil
             return
@@ -33,7 +36,7 @@ final class VoiceBandPanel {
         let right = max(Self.extraWidth, manager.earGrowthRight)
         let band = CGSize(width: notch.width + left + right, height: notch.height + Self.lineHeight)
         // The window is kept from one dictation to the next, so it is always sized for the tallest state.
-        let height = notch.height + Self.countdownHeight + Self.rippleRoom
+        let height = notch.height + Self.answerHeight + Self.rippleRoom
         let frame = CGRect(
             x: notch.minX - left - Self.margin,
             y: notch.maxY - height,
@@ -65,9 +68,15 @@ final class VoiceBandPanel {
         switch state {
         case .done: AccessibilityNotification.Announcement(String(localized: "Typed")).post()
         case .message(let text): AccessibilityNotification.Announcement(text).post()
-        case .sending:
-            guard let name = VoiceStore.shared.agent?.name else { return }
-            AccessibilityNotification.Announcement(String(localized: "Sending to \(name). Press Escape to stop.")).post()
+        case .sending(_, let until):
+            let store = VoiceStore.shared
+            guard let name = store.question?.name ?? store.agent?.name else { return }
+            let message = if until == nil {
+                String(localized: "Press Return to send to \(name), or Escape to stop.")
+            } else {
+                String(localized: "Sending to \(name). Press Escape to stop.")
+            }
+            AccessibilityNotification.Announcement(message).post()
         case .sent(let name): AccessibilityNotification.Announcement(String(localized: "Sent to \(name)")).post()
         default: return announced = nil
         }
