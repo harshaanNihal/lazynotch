@@ -74,6 +74,23 @@ extension SessionStore {
         return true
     }
 
+    /// The only way voice answers anything. `requestId` is the card that was there when the key went down; a
+    /// permission request is never answered here, and the words are always the user's own answer.
+    @discardableResult
+    func answerQuestionByVoice(sessionKey: ProviderSessionKey, requestId: String, text: String) -> Bool {
+        guard let session = sessions[sessionKey],
+              let context = session.pendingQuestionResponseContext,
+              context.requestId == requestId,
+              context.kind == .askUserQuestion,
+              session.pendingQuestions.count == 1,
+              session.pendingQuestions[0].takesOwnAnswer,
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
+        }
+        // No option index, ever: a permission card could only be answered by one.
+        return answerPendingQuestions(in: sessionKey, selectedOptionIndexesByQuestion: [:], customAnswersByQuestion: [0: text])
+    }
+
     private func answerPermissionRequest(
         session: SessionData,
         context: PendingQuestionResponseContext,
