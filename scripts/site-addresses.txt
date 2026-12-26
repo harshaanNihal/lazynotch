@@ -1,4 +1,4 @@
-# Every docs address published before the move to Starlight (commit 7836d113): pages and in-page anchors.
+# Every docs address published, starting with those from before the move to Starlight (commit 7836d113): pages and in-page anchors.
 # scripts/check-site.py fails if one stops resolving. Paths are relative to the assembled site.
 docs/develop/contribute.html
 docs/develop/contribute.html#pick
@@ -226,3 +226,25 @@ docs/troubleshooting.html#permissions
 docs/troubleshooting.html#extensions
 docs/troubleshooting.html#build
 docs/troubleshooting.html#more
+# Added later.
+docs/start.html
+docs/first-session.html
+docs/update-uninstall.html
+docs/concepts/how-it-works.html
+docs/concepts/agents-and-sessions.html
+docs/concepts/hooks.html
+docs/concepts/core-and-extensions.html
+docs/guides/claude-code.html
+docs/guides/codex.html
+docs/guides/devin.html
+docs/guides/several-claude-accounts.html
+docs/guides/tmux-and-herdr.html
+docs/guides/no-notch-or-several-screens.html
+docs/guides/quiet-setup.html
+docs/guides/own-scripts.html
+docs/faq.html
+docs/glossary.html
+docs/files-and-events.html
+docs/whats-new.html
+docs/install.html#command
+docs/troubleshooting.html#check-my-setup

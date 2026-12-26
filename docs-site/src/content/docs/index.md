@@ -7,9 +7,9 @@ lazyNotch sits in your MacBook notch, shows what your coding agents are doing, a
 
 <dl class="glance">
 <div><dt>What you get</dt><dd>Fleet, plus the Night and Daylight themes.</dd></div>
-<div><dt>Add more</dt><dd>Settings › Extensions, or the Minimal and Everything presets in Setup.</dd></div>
+<div><dt>Add more</dt><dd>Settings › Extensions, or the Minimal and Everything presets there and in Setup.</dd></div>
 <div><dt>Off costs nothing</dt><dd>An extension that is off uses no CPU and no memory: it starts nothing and makes no requests.</dd></div>
-<div><dt>Needs</dt><dd>Building needs macOS 26.6 or later and Xcode 27.3 or later. The built app runs on macOS 15 or later.</dd></div>
+<div><dt>Needs</dt><dd>macOS 15 or later on Apple silicon. Building it yourself needs macOS 26.6 and Xcode 27.3.</dd></div>
 </dl>
 
 ## What lazyNotch is {#what-it-is}
@@ -34,13 +34,14 @@ It also helps when:
 
 Do not use it when:
 
-- You want a signed download or automatic updates. There is neither, so you build it from source: [Install and first run](/lazynotch/docs/install.html) has the steps.
-- Your Mac runs a macOS older than 15.
+- You need an app that Apple has notarized, or automatic updates. There is neither: [Install and first run](/lazynotch/docs/install.html#limit) explains. There is no update check unless you switch it on.
+- Your Mac runs a macOS older than 15, or has an Intel processor.
 - You need live activity from an agent other than Claude Code, Codex or Devin. Other agents show as present, or by pane state through Herdr.
 
 ## Start here {#start-here}
 
-- [Install and first run](/lazynotch/docs/install.html)<br>Build it, connect your agents, send a test.
+- [5-minute start](/lazynotch/docs/start.html)<br>Install it, connect an agent, see it in the notch.
+- [Install and first run](/lazynotch/docs/install.html)<br>What the install command checks, building from source, Setup.
 - [The notch](/lazynotch/docs/notch.html)<br>What the closed notch and the panel show.
 - [Extensions overview](/lazynotch/docs/extensions/index.html)<br>Day, Music, Screens and the rest, and how to switch them on.
 - [Themes](/lazynotch/docs/themes.html)<br>Seventeen looks, and how to pick one.
@@ -50,7 +51,7 @@ Do not use it when:
 
 The core is Fleet, which shows each session’s activity and takes your answers to permission requests, plus the Night and Daylight themes. Everything else is an extension. An extension that is off holds no data in memory and makes no requests.
 
-A new install starts with the core only, and Setup offers the extensions that add a tab. Pages under Using lazyNotch describe the core, and each extension has its own page.
+A new install starts with the core only, and Setup offers the extensions that add a tab under **Customize**. Pages under Using lazyNotch describe the core, and each extension has its own page.
 
 ## Credits and licence {#credits}
 

@@ -24,7 +24,25 @@ export default defineConfig({
         { icon: 'github', label: 'Source on GitHub', href: 'https://github.com/harshaanNihal/lazynotch' },
       ],
       sidebar: [
-        { label: 'Get started', items: [page('Overview', 'index'), page('Install and first run', 'install')] },
+        {
+          label: 'Get started',
+          items: [
+            page('Overview', 'index'),
+            page('5-minute start', 'start'),
+            page('Install and first run', 'install'),
+            page('Your first session', 'first-session'),
+            page('Update and uninstall', 'update-uninstall'),
+          ],
+        },
+        {
+          label: 'Concepts',
+          items: [
+            page('How it works', 'concepts/how-it-works'),
+            page('Agents and sessions', 'concepts/agents-and-sessions'),
+            page('Hooks', 'concepts/hooks'),
+            page('Core and extensions', 'concepts/core-and-extensions'),
+          ],
+        },
         {
           label: 'Using lazyNotch',
           items: [
@@ -32,8 +50,21 @@ export default defineConfig({
             page('Fleet and agents', 'fleet'),
             page('Keyboard and mouse', 'keyboard'),
             page('Settings reference', 'settings'),
+            page('Themes', 'themes'),
             page('What lazyNotch reads and sends', 'privacy'),
-            page('Troubleshooting', 'troubleshooting'),
+          ],
+        },
+        {
+          label: 'Guides',
+          items: [
+            page('Claude Code', 'guides/claude-code'),
+            page('Codex', 'guides/codex'),
+            page('Devin', 'guides/devin'),
+            page('Several Claude accounts', 'guides/several-claude-accounts'),
+            page('tmux and Herdr', 'guides/tmux-and-herdr'),
+            page('No notch, or several screens', 'guides/no-notch-or-several-screens'),
+            page('Make it quiet', 'guides/quiet-setup'),
+            page('Your own scripts', 'guides/own-scripts'),
           ],
         },
         {
@@ -52,7 +83,6 @@ export default defineConfig({
             page('Mascots', 'extensions/mascots'),
           ],
         },
-        { label: 'Themes', items: [page('Themes', 'themes')] },
         {
           label: 'Build on lazyNotch',
           items: [
@@ -61,6 +91,16 @@ export default defineConfig({
             page('Build a theme', 'develop/theme'),
             page('Contribute', 'develop/contribute'),
             { label: 'Source on GitHub', link: 'https://github.com/harshaanNihal/lazynotch' },
+          ],
+        },
+        {
+          label: 'Help and reference',
+          items: [
+            page('Troubleshooting', 'troubleshooting'),
+            page('Questions and answers', 'faq'),
+            page('Glossary', 'glossary'),
+            page('Files and events', 'files-and-events'),
+            page('What\'s new', 'whats-new'),
           ],
         },
       ],

@@ -54,11 +54,11 @@ While a feature is on and has its own settings, a quiet link such as **Day setti
 
 **Dispatch** needs Herdr or tmux. If neither is installed, its row is greyed out and the hint reads **Needs Herdr or tmux**.
 
-First-run Setup offers **Day**, **Music**, **Screens** and **Rewrite**, and **Dispatch** when Herdr or tmux is installed, all off by default. It offers no theme switches. Everything else is reached from this screen later.
+Under **Customize**, first-run Setup offers **Day**, **Music**, **Screens** and **Rewrite**, and **Dispatch** when Herdr or tmux is installed, all off by default. It offers no theme switches. Everything else is reached from this screen later.
 
 ## Presets {#presets}
 
-Two actions at the top of **Settings › Extensions**, and in first-run Setup, set every switch at once.
+Two actions at the top of **Settings › Extensions**, and under **Customize** in Setup, set every switch at once.
 
 | Preset | What it does |
 | --- | --- |

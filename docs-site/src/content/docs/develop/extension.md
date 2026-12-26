@@ -165,7 +165,7 @@ It adds no tab. The test run fails on `LocalizationCoverageTests` until you tran
     - `Views/PrivacySettingsView.swift`: the per-extension read line.
     - `Services/Uninstaller.swift`: the stop calls.
     - `scripts/shots.sh`: the `exts` list, so captures turn your extension on.
-    - User docs: a page under `site/docs/extensions/`, and `README.md` if the change is user-visible.
+    - User docs: a page under `docs-site/src/content/docs/extensions/`, and `README.md` if the change is user-visible.
 12. **Test it.** Copy the `ExtensionsTests` pattern. Create a private `UserDefaults` suite per test, pass the defaults suite and a stub catalog to `Extensions.set` and `activateEnabled`, and assert that activation happens once and deactivation once.
 
     ```swift title="Tests/ExtensionsTests.swift"

@@ -25,7 +25,7 @@ You follow one real session and learn what the notch tells you at each point. Yo
 
 Claude Code asks before some tool calls. Which ones depends on its permission mode and your rules.
 
-1. When it asks, the creature shows that it **needs you**, and you hear a sound unless a setting keeps it quiet.
+1. When it asks, the creature shows that it **needs you**. By default you hear no sound while your terminal is in front.
 2. Click the notch. You see a card with the command and two choices, **Yes** and **No**.
 3. Read the command. Then click **Yes**, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span>. The card goes, and the agent continues.
 4. If you choose **No**, the agent is told that you refused.

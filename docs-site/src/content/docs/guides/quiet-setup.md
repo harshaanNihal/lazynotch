@@ -25,7 +25,7 @@ In **Settings › Alerts**:
 - Keep **Remind me once if an agent is still waiting** off.
 - Set **Mark a working agent quiet after** to **Off**.
 
-The creature still shows **needs you**. That is the one signal you cannot miss.
+The creature still shows **needs you**, whatever you switch off here.
 
 ## Less motion and touch {#motion}
 

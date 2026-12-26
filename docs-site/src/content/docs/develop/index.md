@@ -8,7 +8,7 @@ The layout of the repository, how extensions and themes plug in, and the command
 <dl class="glance">
 <div><dt>Where things live</dt><dd>Extensions and themes are in this repository and compiled into the app. <a href="#where-they-live">Decision and reasoning</a></dd></div>
 <div><dt>Extending</dt><dd>Open a pull request, or use signals, the Agent tools MCP server or Local services URLs. There is no runtime plugin loading.</dd></div>
-<div><dt>Builds</dt><dd>One build. Setup offers two presets, Minimal and Everything.</dd></div>
+<div><dt>Builds</dt><dd>One build. Setup offers two presets, Minimal and Everything, under Customize.</dd></div>
 <div><dt>Recipes</dt><dd><a href="/lazynotch/docs/develop/extension.html">Build an extension</a>, <a href="/lazynotch/docs/develop/theme.html">Build a theme</a></dd></div>
 </dl>
 
@@ -22,7 +22,8 @@ lazyNotch is a macOS 15 or later app written in Swift and SwiftUI. Everything be
 | `lazynotch/Tests/` | The XCTest suites, plus `ExtensionBoundaryAllowlist.txt`. |
 | `lazynotch/lazynotch.xcodeproj` | The Xcode project. App folders are synchronised groups, so a new Swift file there needs no project edit. |
 | `scripts/` | `build-local.sh`, `test.sh`, `new-theme.sh`, `new-extension.sh`, `check-site.py`, `shots.sh`, `theme-previews.sh`, `fire_state.sh`. |
-| `site/` | The website and these docs. |
+| `site/` | The website. |
+| `docs-site/` | These docs, an Astro Starlight site. |
 | `docs/`, `design/` | Plans and research, and captured screenshots. |
 | `DESIGN.md`, `PRODUCT.md`, `README.md`, `CONTRIBUTING.md` | Design rules, product notes and contributor entry points. |
 

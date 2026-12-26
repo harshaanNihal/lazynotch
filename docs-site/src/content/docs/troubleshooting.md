@@ -7,15 +7,25 @@ Find the symptom, see the cause, apply the fix.
 
 <dl class="glance">
 <div><dt>What it is</dt><dd>Symptoms, causes and fixes, grouped by area</dd></div>
-<div><dt>Start here</dt><dd>Settings › Providers: check the provider row, then <strong>Reconnect</strong></dd></div>
+<div><dt>Start here</dt><dd>Settings › Providers: check the provider row, then <strong>Reconnect</strong>, or <strong>Check my setup</strong></dd></div>
 <div><dt>Report a bug</dt><dd><strong>Copy diagnostics</strong> in Settings › Providers</dd></div>
 </dl>
+
+## Check my setup {#check-my-setup}
+
+One screen that shows what works and what needs you.
+
+1. Open **Settings › Providers** and click **Check my setup**. You see a count, such as **3 of 4 work. 1 need you.**, then one line per check under **Agents**, **This Mac** and **Permissions**.
+2. Click **Fix** on a line that needs you. It reconnects the hook, opens the Codex steps or Setup, or opens the right page in System Settings. **Open docs** opens this page.
+3. Click **Check again**.
+
+**Copy report** copies diagnostics that you can share. Opening the screen never makes macOS ask for a permission. Permissions show only for features that are on. macOS does not let lazyNotch read Automation access, so those lines report only a refusal.
 
 ## Agents and hooks {#connection}
 
 ### No creature appears for my agent
 
-**Cause.** lazyNotch installs hooks only when you finish Setup, and only for the agents you chose. **Skip for now** turns every hook off. The provider may also be switched off, or its CLI not found.
+**Cause.** lazyNotch installs hooks only when you finish Setup, and only for the agents you chose. **Not now** turns every hook off. The provider may also be switched off, or its CLI not found.
 
 **Fix.** Open **Settings › Providers** and look at the provider row. A **Not found** badge means the CLI is missing. Otherwise switch the row on, or click **Run setup again**. Then start a new agent session, because a creature waits asleep until its first real hook event.
 
@@ -29,7 +39,7 @@ Find the symptom, see the cause, apply the fix.
 
 **Cause.** The hook script did not run or could not reach the app.
 
-**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then click **Send a test** again. The test needs Claude Code or Devin connected, because it cannot test Codex.
+**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then run **Run setup again** to repeat the test. The test needs Claude Code or Devin connected, because it cannot test Codex.
 
 ### Codex agents never show up
 
@@ -221,9 +231,9 @@ Find the symptom, see the cause, apply the fix.
 
 ### lazyNotch can't find my Claude folder
 
-**Cause.** The app finds it itself unless you use a custom location.
+**Cause.** The app asks your login shell for `CLAUDE_CONFIG_DIR`, and uses `~/.claude` without one. A value given for one launch, such as to the build script, is gone the next time lazyNotch opens.
 
-**Fix.** Set `CLAUDE_CONFIG_DIR` in the shell that runs `scripts/build-local.sh --install`. The script passes it to the launched app.
+**Fix.** Add `export CLAUDE_CONFIG_DIR="$HOME/<your folder>"` to your shell's startup file, such as `~/.zshrc`. Then quit lazyNotch and open it again. See [Several Claude accounts](/lazynotch/docs/guides/several-claude-accounts.html#default-folder).
 
 ## Still stuck {#more}
 

@@ -21,7 +21,7 @@ Choose the route that fits what you want to change or connect.
 | A theme | One Swift file in `lazynotch/lazynotch/Extensions/Themes/`, plus registry and string entries. | Start with `scripts/new-theme.sh` and follow [Build a theme](/lazynotch/docs/develop/theme.html). |
 | An extension | A folder in `lazynotch/lazynotch/Extensions/` and a few registrations in `Extensions/Host/`. | Open an issue first. Then start with `scripts/new-extension.sh` and follow [Build an extension](/lazynotch/docs/develop/extension.html). |
 | A connection from your own tool | Nothing in the app. Your own script, MCP client or local server. | Use signals or the Agent tools MCP server ([Agent tools](/lazynotch/docs/extensions/agent-tools.html)), or watch URLs in [Local services](/lazynotch/docs/extensions/local-services.html). |
-| A fix, translation or docs page | The relevant app source, `lazynotch/lazynotch/Localizable.xcstrings` or files under `site/docs/`. | Make the change on a branch from `planner`, test it and open a pull request. |
+| A fix, translation or docs page | The relevant app source, `lazynotch/lazynotch/Localizable.xcstrings` or files under `docs-site/src/content/docs/`. | Make the change on a branch from `planner`, test it and open a pull request. |
 
 ## Get it running {#setup}
 
@@ -66,7 +66,7 @@ Branch from `planner` and target `planner` when you open your pull request. Befo
 CI=1 scripts/test.sh all
 ```
 
-GitHub runs `scripts/test.sh all` on pull requests to `planner` (changes limited to `docs/`, `site/` or Markdown files skip the Xcode workflow; for site changes, check links and anchors with `scripts/check-site.py`). A maintainer reviews and merges your pull request. New extensions and themes ship in the next version switched off until the user switches them on in **Settings › Extensions**.
+GitHub runs `scripts/test.sh all` on pull requests to `planner` (changes limited to `docs/`, `docs-site/`, `site/` or Markdown files skip the Xcode workflow; for site changes, check links and anchors with `scripts/check-site.py`). A maintainer reviews and merges your pull request. New extensions and themes ship in the next version switched off until the user switches them on in **Settings › Extensions**.
 
 ## Why there is no plugin folder {#why-compiled}
 

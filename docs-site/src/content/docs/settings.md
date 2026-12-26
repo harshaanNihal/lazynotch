@@ -64,6 +64,7 @@ Every global shortcut is off until you record one. Click the button, then press 
 | Launch at login | Off | Registers lazyNotch as a macOS login item. If macOS refuses, the error shows under the row. |
 | Show in the menu bar | Off | Adds a bolt item with **Open lazyNotch**, **Settings…** and **Quit lazyNotch**. |
 | Keep Mac awake while agents work | Off | Stops the Mac from sleeping while an agent is working. |
+| Tell me about new versions | Off | Asks GitHub once a day for the latest release. When a newer one exists, shows **Version … is available.** and **Copy update command**. Nothing is downloaded or installed. |
 | Retire sleeping sessions | 5h | Removes a sleeping agent from the flock after 30m, 1h, 2h, 5h, 12h or 24h. **Off** keeps them forever. A retired session returns when it sends its next event. |
 | Panel keys | Collapsed | An expandable list of the panel shortcuts. See [Panel keys](#panel-keys). |
 
@@ -170,7 +171,7 @@ One row per Claude account, then Codex and Devin. A **Devin Cloud** row appears 
 
 A Claude row's chevron opens the account screen with **Name**, **Colour** (Orange, Blue, Green, Purple, Pink or Teal), **Folder** and **Never touch** (default off). With **Never touch** on, lazyNotch adds no hooks to that account and runs no Rewrite with it.
 
-Under each provider, a health row shows **Last event &lt;time&gt;** or **No events yet**, a red reason when broken, and a **Reconnect** button. **Copy diagnostics** copies a report. **Run setup again** reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See [Troubleshooting](/lazynotch/docs/troubleshooting.html).
+Under each provider, a health row shows **Last event &lt;time&gt;** or **No events yet**, a red reason when broken, and a **Reconnect** button. **Copy diagnostics** copies a report. **Check my setup** shows [what works](/lazynotch/docs/troubleshooting.html#check-my-setup). **Run setup again** reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See [Troubleshooting](/lazynotch/docs/troubleshooting.html).
 
 <details class="more">
 <summary>Details: Devin Cloud polling</summary>
