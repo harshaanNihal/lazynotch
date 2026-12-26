@@ -368,7 +368,7 @@ struct PrivacySettingsView: View {
                 receiptLine("• models.dev/api.json", "model pricing catalog, only while Spend is on", host: "models.dev", now: context.date)
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
-                Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on")
+                Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there; a spoken answer to a question goes back through its card instead. Only with Talk to agents on")
                 Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
                 receiptLine("• api.anthropic.com/v1/messages", "Control the Mac: what you asked and the front window's text, with your own API key, only while it is on", host: "api.anthropic.com", now: context.date)
                 Text("• Voice typing: Apple's speech model, downloaded from Apple when you switch it on or change language")

@@ -5,7 +5,7 @@ import IOKit.hidsystem
 
 /// Sleeps that end only when a test says so.
 @MainActor
-private final class FakeClock {
+final class FakeClock {
     private var waiting: [(Duration, AsyncStream<Void>.Continuation)] = []
 
     func sleep(_ duration: Duration) async throws {
@@ -25,7 +25,7 @@ private final class FakeClock {
 }
 
 @MainActor
-private final class FakeListener: VoiceListening {
+final class FakeListener: VoiceListening {
     var holdsStart = false
     var hangsOnFinish = false
     var final = "hello there"
@@ -65,7 +65,7 @@ private final class FakeListener: VoiceListening {
 
 /// The closures keep the rig alive on purpose: work a test cancels can still resume after the test is over.
 @MainActor
-private final class Rig {
+final class VoiceRig {
     let clock = FakeClock()
     var listeners: [FakeListener] = []
     var next = FakeListener()
@@ -81,7 +81,7 @@ private final class Rig {
     var missing: String?
     var escapeHeld = false
     var talkOn = true
-    var choice = VoiceAgentChoice.agent(Rig.claude)
+    var choice = VoiceAgentChoice.agent(VoiceRig.claude)
     /// What a later look at the agent finds; nil means nothing changed.
     var later: VoiceAgentChoice?
     var sends: [String] = []
@@ -92,6 +92,16 @@ private final class Rig {
     var isAsking = false
     var sinceOtherInput: TimeInterval = .infinity
     var time = Date(timeIntervalSince1970: 1_000_000)
+    var asked = VoiceQuestionChoice.none
+    /// The real chooser and store, in place of the fakes above.
+    var chooser: (() -> VoiceQuestionChoice)?
+    var answerer: ((VoiceQuestion, String) -> Bool)?
+    var stillAsked = true
+    var answers: [String] = []
+    var answerIsTaken = true
+    var sendsByItself = true
+    var returnHeld = false
+    var agentLookups = 0
 
     static let claude = VoiceAgent(
         key: ProviderSessionKey(provider: .claude, rawSessionId: "a"), name: "notchi", isFinished: false,
@@ -126,7 +136,10 @@ private final class Rig {
             frontApp: { [self] in front },
             isKeyDown: { [self] _ in keyIsDown },
             talkIsOn: { [self] in talkOn },
-            chooseAgent: { [self] in choice },
+            chooseAgent: { [self] in
+                agentLookups += 1
+                return choice
+            },
             checkAgent: { [self] _ in later ?? choice },
             send: { [self] text, _, stillThere in
                 guard stillThere() != nil else { return .notAttempted }
@@ -147,7 +160,15 @@ private final class Rig {
                 drop: { [self] in control.append("drop") },
                 stop: { [self] in control.append("stop") },
                 keys: { [self] in control.append($0 ? "down" : "up") }
-            )
+            ),
+            sendsByItself: { [self] in sendsByItself },
+            setReturn: { [self] in returnHeld = $0 },
+            chooseQuestion: { [self] in chooser?() ?? asked },
+            isStillAsked: { [self] _ in stillAsked },
+            answer: { [self] question, text in
+                answers.append(text)
+                return answerer?(question, text) ?? answerIsTaken
+            }
         ))
     }
 
@@ -185,16 +206,153 @@ final class VoiceExtensionTests: XCTestCase {
     private let leftOption = NSEvent.ModifierFlags.option.rawValue | UInt(NX_DEVICELALTKEYMASK)
 
     override func tearDown() async throws {
-        Rig.pasteboards.forEach { $0.releaseGlobally() }
-        Rig.pasteboards = []
+        VoiceRig.pasteboards.forEach { $0.releaseGlobally() }
+        VoiceRig.pasteboards = []
+    }
+
+    // MARK: - Answer by voice
+
+    private static let question = VoiceQuestion(
+        key: ProviderSessionKey(provider: .claude, rawSessionId: "q"), requestId: "r1", name: "sorter",
+        question: "Which path?", options: ["Fast", "Careful"]
+    )
+
+    /// Holds right ⌘ on a question, says `words` and lets go, up to the countdown or the wait for Return.
+    private func answering(_ words: String, _ rig: VoiceRig) async {
+        rig.asked = .question(Self.question)
+        rig.next.final = words
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.store.release()
+        await rig.wait { if case .sending = rig.store.state { true } else { false } }
+    }
+
+    private func assertNothingTypedOrSent(_ rig: VoiceRig, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(rig.agentLookups, 0, file: file, line: line)
+        XCTAssertEqual(rig.sends, [], file: file, line: line)
+        XCTAssertEqual(rig.pastes, 0, file: file, line: line)
+        XCTAssertEqual(rig.tidyCalls, 0, file: file, line: line)
+    }
+
+    func testAnAnswerGoesWordForWordToItsCardAndNowhereElse() async {
+        let rig = VoiceRig()
+        rig.tidyOn = true
+        await answering("um the second one please", rig)
+        XCTAssertEqual(rig.store.question, Self.question)
+        XCTAssertEqual(rig.answers, [])
+        await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
+        rig.clock.fire(VoiceStore.countdown)
+        await rig.wait { rig.store.state == .sent("sorter") }
+        XCTAssertEqual(rig.answers, ["um the second one please"])
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testEscDuringTheCountdownSendsNoAnswer() async {
+        let rig = VoiceRig()
+        await answering("yes", rig)
+        rig.store.cancelInProgress()
+        rig.clock.fire(VoiceStore.countdown)
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(rig.answers, [])
+        XCTAssertNil(rig.store.question)
+        XCTAssertFalse(rig.escapeHeld)
+    }
+
+    func testARefusedQuestionNeverListensOrFallsBackToAMessage() {
+        let rig = VoiceRig()
+        rig.asked = .refused("Answer this one with a click")
+        rig.store.hold(.command)
+        XCTAssertEqual(rig.store.state, .message("Answer this one with a click"))
+        XCTAssertTrue(rig.listeners.isEmpty)
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testAnAnswerTheStoreRefusesIsCopiedAndSaidSo() async {
+        let rig = VoiceRig()
+        rig.answerIsTaken = false
+        await answering("yes", rig)
+        await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
+        rig.clock.fire(VoiceStore.countdown)
+        await rig.wait { if case .message = rig.store.state { true } else { false } }
+        XCTAssertEqual(rig.pasted, "yes")
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testAtTheTimeLimitAnAnswerIsOnlyCopied() async {
+        let rig = VoiceRig()
+        rig.asked = .question(Self.question)
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening && rig.clock.isWaiting(VoiceStore.maximumLength) }
+        rig.clock.fire(VoiceStore.maximumLength)
+        await rig.wait { if case .message = rig.store.state { true } else { false } }
+        XCTAssertEqual(rig.pasted, "hello there")
+        XCTAssertEqual(rig.answers, [])
+        assertNothingTypedOrSent(rig)
+    }
+
+    func testASecondKeyDropsTheQuestion() async {
+        let rig = VoiceRig()
+        rig.asked = .question(Self.question)
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.store.handleControl(.start)
+        XCTAssertNil(rig.store.question)
+    }
+
+    func testWithoutSendingByItselfReturnSendsOnce() async {
+        let rig = VoiceRig()
+        rig.sendsByItself = false
+        await answering("yes", rig)
+        XCTAssertEqual(rig.store.state, .sending(text: "yes", until: nil))
+        XCTAssertTrue(rig.returnHeld)
+        XCTAssertFalse(rig.clock.isWaiting(VoiceStore.countdown))
+        rig.store.confirm()
+        rig.store.confirm()
+        await rig.wait { rig.store.state == .sent("sorter") }
+        XCTAssertEqual(rig.answers, ["yes"])
+        XCTAssertFalse(rig.returnHeld)
+    }
+
+    func testReturnAlsoSendsAMessage() async {
+        let rig = VoiceRig()
+        rig.sendsByItself = false
+        rig.next.final = "run the tests"
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.store.release()
+        await rig.wait { rig.returnHeld }
+        XCTAssertEqual(rig.sends, [])
+        rig.store.confirm()
+        await rig.wait { rig.store.state == .sent("notchi") }
+        XCTAssertEqual(rig.sends, ["run the tests"])
+    }
+
+    func testWaitingForReturnGivesTheKeyBackWhenTheQuestionGoesOrTimeRunsOut() async {
+        for goes in [true, false] {
+            let rig = VoiceRig()
+            rig.sendsByItself = false
+            await answering("yes", rig)
+            let wait = goes ? VoiceStore.keyPoll : VoiceStore.returnLimit
+            rig.stillAsked = !goes
+            // Fired until it lands: the hold's own key poll may still be asleep on the same duration.
+            await rig.wait {
+                if case .message = rig.store.state { return true }
+                rig.clock.fire(wait)
+                return false
+            }
+            XCTAssertFalse(rig.returnHeld)
+            XCTAssertEqual(rig.pasted, "yes")
+            rig.store.confirm()
+            XCTAssertEqual(rig.answers, [])
+        }
     }
 
     // MARK: - Control the Mac
 
-    private func controlled(_ rig: Rig) -> [String] { rig.control.filter { !["drop", "down", "up"].contains($0) } }
+    private func controlled(_ rig: VoiceRig) -> [String] { rig.control.filter { !["drop", "down", "up"].contains($0) } }
 
     func testBothKeysMakeAJobThatIsNeverPastedAndEscIsHeldOnlyAfterLettingGo() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.next.final = "add milk"
         rig.store.handleControl(.arm)
         rig.store.handleControl(.start)
@@ -210,7 +368,7 @@ final class VoiceExtensionTests: XCTestCase {
 
     func testALateSecondKeySwitchesTheDictationAndKeepsItsWords() async {
         for first in VoiceKey.allCases {
-            let rig = Rig()
+            let rig = VoiceRig()
             rig.next.final = "move it"
             rig.store.hold(first)
             await rig.wait { rig.isListening }
@@ -226,7 +384,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testWithACardUpTheTwoKeysAreItsAnswerNotANewJob() {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.isAsking = true
         rig.store.handleControl(.arm)
         rig.store.handleControl(.start)
@@ -236,7 +394,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testEscAndAPlainDictationBothReachARunningJob() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.store.cancelInProgress()
         XCTAssertEqual(rig.control, ["stop"])
         await rig.speak()
@@ -250,6 +408,7 @@ final class VoiceExtensionTests: XCTestCase {
         let before = VoiceStore.isCreated
         Extensions.feature(.voice)?.deactivate()
         Extensions.handleEscapeHotKey()
+        Extensions.handleEscapeHotKey(id: VoiceEscapeKey.returnID)
         XCTAssertEqual(VoiceStore.isCreated, before)
     }
 
@@ -301,7 +460,7 @@ final class VoiceExtensionTests: XCTestCase {
     // MARK: - Dictation
 
     func testFinishPastesOnce() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.dictate("hello there")
         XCTAssertEqual(rig.store.state, .done)
         XCTAssertEqual(rig.pastes, 1)
@@ -313,13 +472,13 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testNewlinesAreNeverPasted() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.dictate("rm this\nnow\n")
         XCTAssertEqual(rig.pasted, "rm this now ")
     }
 
     func testCancelPastesNothingAndReleasesTheMicrophone() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.speak()
         XCTAssertTrue(rig.escapeHeld)
         rig.store.cancelInProgress()
@@ -330,14 +489,14 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testEmptySpeechPastesNothing() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.dictate("  ")
         XCTAssertEqual(rig.store.state, .idle)
         XCTAssertEqual(rig.pastes, 0)
     }
 
     func testReleaseWhileStartingTearsDown() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.next.holdsStart = true
         rig.store.hold()
         await rig.wait { rig.clock.isWaiting(VoiceStore.keyPoll) }
@@ -350,7 +509,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testALostKeyUpCountsAsARelease() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.speak()
         rig.keyIsDown = false
         await rig.wait { rig.clock.isWaiting(VoiceStore.keyPoll) }
@@ -360,7 +519,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testTwoMinutesCopiesInsteadOfPasting() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.speak()
         await rig.wait { rig.clock.isWaiting(VoiceStore.maximumLength) }
         rig.clock.fire(VoiceStore.maximumLength)
@@ -370,7 +529,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testAHoldDuringDoneStartsAtOnce() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.dictate("first")
         XCTAssertEqual(rig.store.state, .done)
         rig.next = FakeListener()
@@ -379,7 +538,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testAHoldDuringAMessageStartsAtOnce() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.secure = true
         rig.store.hold()
         rig.secure = false
@@ -387,14 +546,14 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testAHoldWhileBusyIsIgnored() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.speak()
         rig.store.hold()
         XCTAssertEqual(rig.listeners.count, 1)
     }
 
     func testAHungFinishFallsBackToTheWordsHeard() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.next.hangsOnFinish = true
         await rig.speak()
         rig.next.say("words so far")
@@ -407,7 +566,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testABrokenMicrophoneEndsWithAMessage() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.speak()
         rig.next.breakDown()
         guard case .message = rig.store.state else { return XCTFail("\(rig.store.state)") }
@@ -415,7 +574,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testAnErrorAfterLettingGoKeepsTheWords() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.speak()
         rig.store.release()
         rig.next.breakDown()
@@ -424,7 +583,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testAMissingPermissionOpensNoMicrophone() {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.missing = "Allow the microphone"
         rig.store.hold()
         XCTAssertEqual(rig.store.state, .message("Allow the microphone"))
@@ -432,7 +591,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testSecureTypingRefusesAtTheStartAndCopiesAtTheEnd() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.secure = true
         rig.store.hold()
         XCTAssertEqual(rig.store.state, .message(VoiceStore.secureMessage))
@@ -449,7 +608,7 @@ final class VoiceExtensionTests: XCTestCase {
 
     func testAChangedFrontAppCopies() async {
         for switchesWhileSpeaking in [true, false] {
-            let rig = Rig()
+            let rig = VoiceRig()
             await rig.speak()
             if switchesWhileSpeaking { rig.front = 2 }
             rig.store.release()
@@ -462,7 +621,7 @@ final class VoiceExtensionTests: XCTestCase {
 
     // MARK: - Talk to agents
 
-    private func countDown(_ rig: Rig, _ words: String = "run the tests") async {
+    private func countDown(_ rig: VoiceRig, _ words: String = "run the tests") async {
         rig.next.final = words
         rig.store.hold(.command)
         await rig.wait { rig.isListening }
@@ -470,7 +629,7 @@ final class VoiceExtensionTests: XCTestCase {
         await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
     }
 
-    private func finishCountDown(_ rig: Rig) async {
+    private func finishCountDown(_ rig: VoiceRig) async {
         rig.clock.fire(VoiceStore.countdown)
         await rig.wait { if case .sending = rig.store.state { false } else if case .delivering = rig.store.state { false } else { true } }
     }
@@ -496,7 +655,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testTheSwitchOffIgnoresRightCommand() {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.talkOn = false
         rig.store.hold(.command)
         XCTAssertEqual(rig.store.state, .idle)
@@ -504,7 +663,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testNoTargetOpensNoMicrophone() {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.choice = .none("notchi is still working")
         rig.store.hold(.command)
         XCTAssertEqual(rig.store.state, .message("notchi is still working"))
@@ -512,7 +671,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testTheCountdownSendsExactlyOnceAndNeverPastesOrTidies() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.tidyOn = true
         await countDown(rig, "run the tests\nand fix them")
         XCTAssertTrue(rig.escapeHeld)
@@ -531,7 +690,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testEscapeInTheCountdownSendsNothing() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await countDown(rig)
         rig.store.cancelInProgress()
         XCTAssertEqual(rig.store.state, .idle)
@@ -542,7 +701,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testNothingStopsOrRepeatsASendUnderWay() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.sendHangs = true
         await countDown(rig)
         rig.clock.fire(VoiceStore.countdown)
@@ -558,7 +717,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testANewHoldDropsTheCountdown() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await countDown(rig)
         rig.next = FakeListener()
         await rig.speak()
@@ -569,11 +728,11 @@ final class VoiceExtensionTests: XCTestCase {
 
     func testAnythingChangedByZeroSendsNothingAndCopies() async {
         let moved = VoiceAgent(
-            key: Rig.claude.key, name: "notchi", isFinished: false,
+            key: VoiceRig.claude.key, name: "notchi", isFinished: false,
             target: .tmux(socket: "/tmp/s", pane: "%2"), processId: 42, processStartedAt: 7
         )
-        for change in [{ (rig: Rig) in rig.later = .none("waiting") }, { $0.later = .agent(moved) }, { $0.talkOn = false }] {
-            let rig = Rig()
+        for change in [{ (rig: VoiceRig) in rig.later = .none("waiting") }, { $0.later = .agent(moved) }, { $0.talkOn = false }] {
+            let rig = VoiceRig()
             await countDown(rig)
             change(rig)
             await finishCountDown(rig)
@@ -584,7 +743,7 @@ final class VoiceExtensionTests: XCTestCase {
 
     func testAFailedSendCopiesAndIsNotRetried() async {
         for result in [VoiceSendResult.notAttempted, .uncertain, .denied] {
-            let rig = Rig()
+            let rig = VoiceRig()
             rig.sendResult = result
             await countDown(rig)
             await finishCountDown(rig)
@@ -596,7 +755,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testTwoMinutesCopiesAndNeverSends() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.store.hold(.command)
         await rig.wait { rig.isListening && rig.clock.isWaiting(VoiceStore.maximumLength) }
         rig.clock.fire(VoiceStore.maximumLength)
@@ -609,9 +768,9 @@ final class VoiceExtensionTests: XCTestCase {
     /// ⌘Space or ⌘Tab may reach no monitor: the input clock and the front app say so, at the poll and at release.
     func testAnUnseenShortcutCancelsARightCommandHold() async {
         for (atRelease, change) in [true, false].flatMap({ atRelease in
-            [{ (rig: Rig) in rig.sinceOtherInput = 0.1 }, { $0.front = 2 }].map { (atRelease, $0) }
+            [{ (rig: VoiceRig) in rig.sinceOtherInput = 0.1 }, { $0.front = 2 }].map { (atRelease, $0) }
         }) {
-            let rig = Rig()
+            let rig = VoiceRig()
             rig.store.hold(.command)
             await rig.wait { rig.isListening && rig.clock.isWaiting(VoiceStore.keyPoll) }
             change(rig)
@@ -623,7 +782,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testTypingIgnoresOtherInput() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.sinceOtherInput = 0
         await rig.dictate("hello there")
         XCTAssertEqual(rig.pasted, "hello there ")
@@ -633,20 +792,20 @@ final class VoiceExtensionTests: XCTestCase {
     // MARK: - Tidy
 
     func testTidyOffNeverCallsClaude() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         await rig.dictate("one two three four five")
         XCTAssertEqual(rig.tidyCalls, 0)
     }
 
     func testShortTextSkipsTidy() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.tidyOn = true
         await rig.dictate("yes please do")
         XCTAssertEqual(rig.tidyCalls, 0)
     }
 
     func testTidiedTextIsPasted() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.tidyOn = true
         rig.tidyReply = "Ship it on Friday."
         await rig.dictate("um ship it on friday")
@@ -655,7 +814,7 @@ final class VoiceExtensionTests: XCTestCase {
 
     func testAFailedOrOversizedTidyPastesThePlainText() async {
         for reply in [nil, "", String(repeating: "long ", count: 40)] {
-            let rig = Rig()
+            let rig = VoiceRig()
             rig.tidyOn = true
             rig.tidyReply = reply
             await rig.dictate("ship it on friday")
@@ -665,7 +824,7 @@ final class VoiceExtensionTests: XCTestCase {
     }
 
     func testASlowTidyPastesThePlainText() async {
-        let rig = Rig()
+        let rig = VoiceRig()
         rig.tidyOn = true
         rig.tidyHangs = true
         rig.next.final = "ship it on friday"

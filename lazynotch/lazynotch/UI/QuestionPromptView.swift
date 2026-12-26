@@ -22,6 +22,8 @@ struct QuestionPromptView: View {
     let onOpenTerminal: (() -> Void)?
     /// Denies the permission request with a reason for the agent: the deny option's index, then the typed text.
     let onDenyWithReason: ((Int, String) -> Bool)?
+    /// How voice knows this card is on screen.
+    let voiceCard: CardVoice.Card?
     @State private var isEnteringDenyReason = false
     @State private var denyReason = ""
     @State private var allowHintShakePhase: CGFloat = 0
@@ -59,7 +61,8 @@ struct QuestionPromptView: View {
         onSubmitAnswers: (([Int: Int], [Int: String]) -> Bool)? = nil,
         onAnswerInAgent: (() -> Void)? = nil,
         onOpenTerminal: (() -> Void)? = nil,
-        onDenyWithReason: ((Int, String) -> Bool)? = nil
+        onDenyWithReason: ((Int, String) -> Bool)? = nil,
+        voiceCard: CardVoice.Card? = nil
     ) {
         self.questions = questions
         self.provider = provider
@@ -73,6 +76,7 @@ struct QuestionPromptView: View {
         self.onAnswerInAgent = onAnswerInAgent
         self.onOpenTerminal = onOpenTerminal
         self.onDenyWithReason = onDenyWithReason
+        self.voiceCard = voiceCard
     }
 
     private var clampedIndex: Int {
@@ -149,7 +153,12 @@ struct QuestionPromptView: View {
                 endHold()
             }
         }
-        .onDisappear { endHold(); disarm() }
+        .onAppear { if let voiceCard { CardVoice.shared.appeared(voiceCard) } }
+        .onDisappear {
+            endHold()
+            disarm()
+            if let voiceCard { CardVoice.shared.disappeared(voiceCard) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .lazyNotchQuestionOptionShortcut)) { notification in
             guard let optionNumber = notification.object as? Int,
                   Self.answersNumberKeys(isPermissionRequest: isPermissionRequest) else { return }
@@ -413,7 +422,9 @@ struct QuestionPromptView: View {
                             if isGuarded { confirmTwice(index) } else { selectOption(index: index) }
                         }
                     } else {
-                        if editingFreeTextQuestionIndex == clampedIndex {
+                        if let voiceAnswer {
+                            voiceRow(voiceAnswer)
+                        } else if editingFreeTextQuestionIndex == clampedIndex {
                             freeTextInputRow(index: index, option: option)
                         } else {
                             Button {
@@ -438,6 +449,16 @@ struct QuestionPromptView: View {
                     PanelTextAction(title: "Open terminal", role: .quiet, size: .small, trailing: { KeyCap(text: "⌘J") }, action: onOpenTerminal)
                 }
             }
+            if let voiceAnswer {
+                voiceHint(voiceAnswer.phase)
+            } else if offersVoice {
+                HStack(spacing: 6 * panelScale) {
+                    KeyCap(text: "right ⌘")
+                    Text("hold to speak")
+                }
+                .panelFont(size: 10, weight: .medium)
+                .foregroundColor(TerminalColors.secondaryText)
+            }
             // Its own line, under the answers: beside Yes, No and Open terminal it doesn't fit the card.
             if isPermissionRequest, onDenyWithReason != nil {
                 if isEnteringDenyReason {
@@ -448,6 +469,92 @@ struct QuestionPromptView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// What is being said to this card, and no other.
+    private var voiceAnswer: CardVoice.Answer? {
+        guard !isPermissionRequest, let answer = CardVoice.shared.answer, answer.requestId == voiceCard?.requestId else {
+            return nil
+        }
+        return answer
+    }
+
+    private var offersVoice: Bool {
+        voiceCard?.requestId != nil && onSubmitAnswers != nil && !isPermissionRequest && !isExpired
+            && questions.count == 1 && current.takesOwnAnswer && CardVoice.isOn
+    }
+
+    /// The free-text row, filled by voice. The theme's accent, never amber: nothing here needs you more than before.
+    private func voiceRow(_ answer: CardVoice.Answer) -> some View {
+        let accent = ThemeStore.shared.resolved.palette.aliveInk
+        let level: Float? = if case .listening(let level) = answer.phase { level } else { nil }
+        return HStack(spacing: 8 * panelScale) {
+            if let level {
+                HStack(spacing: 2 * panelScale) {
+                    ForEach(Array([0.6, 1, 0.75].enumerated()), id: \.offset) { _, weight in
+                        Capsule()
+                            .fill(accent)
+                            .frame(width: 2 * panelScale, height: (3 + 9 * CGFloat(min(max(level, 0), 1)) * weight) * panelScale)
+                    }
+                }
+                .frame(height: 12 * panelScale)
+                .animation(motionOff ? nil : .easeOut(duration: 0.1), value: level)
+            }
+            Group {
+                if answer.words.isEmpty {
+                    Text("Listening…").foregroundColor(TerminalColors.secondaryText)
+                } else {
+                    Text(verbatim: answer.words).foregroundColor(TerminalColors.primaryText)
+                }
+            }
+            .panelFont(size: 11, weight: .medium)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 8 * panelScale)
+        .padding(.vertical, 6 * panelScale)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(accent.opacity(0.14))
+        .overlay(alignment: .bottomLeading) {
+            if case .counting(let from, let until) = answer.phase {
+                TimelineView(.animation(paused: motionOff)) { context in
+                    let left = until.timeIntervalSince(context.date) / max(until.timeIntervalSince(from), 0.001)
+                    Rectangle()
+                        .fill(accent)
+                        .frame(height: 2)
+                        .scaleEffect(x: motionOff ? 1 : min(1, max(0, left)), anchor: .leading)
+                }
+                .accessibilityHidden(true)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: themedRadius(6), style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func voiceHint(_ phase: CardVoice.Answer.Phase) -> some View {
+        HStack(spacing: 6 * panelScale) {
+            switch phase {
+            case .listening:
+                KeyCap(text: "right ⌘")
+                Text("listening")
+            case .writing:
+                EmptyView()
+            case .counting(let from, let until):
+                TimelineView(.periodic(from: from, by: 0.1)) { context in
+                    Text("Sending in \(max(1, Int(until.timeIntervalSince(context.date).rounded(.up))))")
+                }
+                .fixedSize()
+                KeyCap(text: "esc")
+                Text("Stop")
+            case .waitingForReturn:
+                KeyCap(text: "Return")
+                Text("Send")
+                KeyCap(text: "esc")
+                Text("Stop")
+            }
+        }
+        .panelFont(size: 10, weight: .medium) { $0.monospacedDigit() }
+        .foregroundColor(TerminalColors.secondaryText)
     }
 
     /// A two-choice permission request sits side by side; multi-option requests or requests with descriptions stack so nothing clips.

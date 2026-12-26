@@ -9,6 +9,7 @@ struct VoiceSettingsView: View {
     @AppStorage(VoiceStore.tidyKey) private var tidy = false
     @AppStorage(VoiceStore.talkKey) private var talk = false
     @AppStorage(VoiceStore.iTermKey) private var iTerm = false
+    @AppStorage(VoiceStore.autoSendKey) private var sendsByItself = true
     @State private var needsITerm = false
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var isTrusted = ModifierDoubleTapService.isTrusted()
@@ -46,10 +47,15 @@ struct VoiceSettingsView: View {
 
         SettingsToggleRow(
             icon: "paperplane", title: "Talk to agents",
-            hint: "Hold the right Command key, speak, and let go. The words are sent to an agent after a short countdown; Esc stops it. Works in Herdr, tmux and WezTerm.",
+            hint: "Hold the right Command key, speak, and let go. The words are sent to an agent after a short countdown; Esc stops it. Works in Herdr, tmux and WezTerm. When an agent asks a question, your words answer it instead.",
             isOn: talk, action: { talk.toggle() }
         )
         if talk {
+            SettingsToggleRow(
+                icon: "timer", title: "Send by itself after a moment",
+                hint: "Messages and answers go after a short countdown. Off: press Return to send.",
+                isOn: sendsByItself, action: { sendsByItself.toggle() }
+            )
             SettingsToggleRow(
                 icon: "terminal", title: "Type into iTerm2",
                 hint: "lazyNotch types your spoken message into the agent's iTerm2 tab and presses Return. Needs Terminal tabs on.",

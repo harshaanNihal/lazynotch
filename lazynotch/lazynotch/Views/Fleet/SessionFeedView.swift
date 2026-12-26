@@ -303,7 +303,11 @@ struct SessionFeedView: View {
                 ? { TerminalJumpService.shared.jump(to: session) }
                 : nil,
             onOpenTerminal: { TerminalJumpService.shared.jump(to: session) },
-            onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil
+            onDenyWithReason: hasContext ? { send([0: $0], [:], $1) } : nil,
+            voiceCard: CardVoice.Card(
+                sessionKey: sessionKey,
+                requestId: session.pendingQuestionResponseContext?.requestId ?? session.expiredQuestionRequestId
+            )
         )
         // A new request is a new card: an armed "press again" must never carry over to another agent's request.
         .id([session.id, session.pendingQuestionResponseContext?.requestId ?? session.expiredQuestionRequestId ?? ""])
