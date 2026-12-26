@@ -12,6 +12,8 @@ const current = all.find((l) => l.isCurrent);
 const mood = currentSlug(sidebar) === 'index' ? 'working' : currentSlug(sidebar) === 'start' ? 'asleep' : 'idle';
 ---
 
+<!-- Before the first paint: without JavaScript the search buttons and the Mac's controls stay hidden. -->
+<script is:inline>document.documentElement.classList.add('js')</script>
 <header class="band">
   <a class="home" href={all[0].href}>lazyNotch docs</a>
   <Search />

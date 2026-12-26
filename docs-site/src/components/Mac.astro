@@ -2,11 +2,13 @@
 // The working Mac. Every label is one the app shows (SetupScreens, QuestionPromptView).
 import { creature } from '../look/creature';
 
-interface Props { scene: 'term' | 'needs' }
+// The status line and the two controls under the screen belong to the website, not to the app.
+interface Props { scene: 'term' | 'needs'; caption: string }
 const ears = [['working', 'working'], ['wire', 'working'], ['refused', 'working'], ['done', 'idle']] as const;
 ---
 
-<div class="mac" data-s={Astro.props.scene} data-pagefind-ignore>
+<div class="mac-try" role="group" aria-label="A picture of lazyNotch you can try" data-pagefind-ignore>
+<div class="mac" data-s={Astro.props.scene}>
   <svg class="hill" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q110 10 230 58T440 40T600 66V160H0Z" /><path d="M0 116Q150 66 300 108T600 92V160H0Z" /></svg>
   <svg class="wire" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true"><path d="M200 232C190 150 196 90 214 34" /></svg>
   <div class="term">
@@ -65,14 +67,30 @@ Downloading lazyNotch…
     </div>
   </div>
 </div>
+<p class="mac-foot"><span>{Astro.props.caption}</span> <button type="button" class="again" data-go="needs">Try again</button></p>
+<p class="mac-status sr-only" role="status"></p>
+</div>
 
 <script>
   import { show } from '../look/mac';
 
-  document.querySelectorAll<HTMLElement>('.mac').forEach((mac) =>
-    mac.addEventListener('click', (e) => {
+  const said: Record<string, string> = {
+    connected: 'Claude Code is connected. One step left for Codex.',
+    working: 'Setup is done. Claude is working.',
+    done: 'Yes. All tests pass.',
+    refused: 'Refused. The agent is told.',
+    needs: 'Claude needs you: allow npm test?',
+  };
+  document.querySelectorAll<HTMLElement>('.mac-try').forEach((box) =>
+    box.addEventListener('click', (e) => {
       const go = (e.target as Element).closest<HTMLElement>('[data-go]');
-      if (go) show(mac, go.dataset.go!);
+      if (!go) return;
+      show(box.querySelector<HTMLElement>('.mac')!, go.dataset.go!);
+      box.querySelector('.mac-status')!.textContent = said[go.dataset.go!];
+      // The clicked button is usually gone now: move to the next one that shows, else to the group.
+      const next = [...box.querySelectorAll('button')].find((b) => getComputedStyle(b).visibility === 'visible' && b.getClientRects().length);
+      box.tabIndex = -1;
+      (next ?? box).focus({ preventScroll: true });
     }),
   );
 </script>

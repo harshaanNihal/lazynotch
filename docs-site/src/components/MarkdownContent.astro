@@ -20,8 +20,7 @@ if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${
       <Default><slot /></Default>
     </div>
     <div class="stage cloth">
-      <Mac scene="term" />
-      <p>Click Connect, Yes and No to try it.</p>
+      <Mac scene="term" caption="Click Connect, Done, Yes and No to try it." />
     </div>
   </div>
 ) : after !== undefined ? (
@@ -41,6 +40,8 @@ if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${
     const heads = [...walk.querySelectorAll<HTMLElement>('.walk-text h2[id]')];
     let at = '';
     const pick = () => {
+      // Someone tabbing through the Mac keeps their scene, even when the page scrolls to show the button.
+      if (mac.parentElement!.querySelector(':focus-visible')) return;
       const line = innerHeight * (innerWidth < 900 ? 0.75 : 0.5);
       const id = heads.filter((h) => h.getBoundingClientRect().top < line).at(-1)?.id ?? '';
       if (id === at) return;

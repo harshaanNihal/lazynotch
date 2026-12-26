@@ -197,14 +197,19 @@ footer .meta { margin-top: 2rem; }
 .docs-frame[data-kind='walk'] main > .content-panel + .content-panel { padding: 0 0 60px; }
 .docs-frame[data-kind='walk'] { --edge: max(40px, calc(50vw - 600px)); }
 .walk { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 56px; padding-left: var(--edge); }
-.walk-text { padding: 60px 0 30vh; min-width: 0; }
+/* Enough room below the last heading for the Mac to stay put while its last scene is on. */
+.walk-text { padding: 60px 0 60vh; min-width: 0; }
 .walk-text h1 { margin: 0; font-size: 3.2rem; line-height: 1.06; font-weight: 600; text-wrap: balance; }
 .walk-text .lede { margin: 16px 0 28px; color: var(--mut); font-size: 1.12rem; }
 .walk-text .sl-markdown-content > .sl-heading-wrapper.level-h2 { margin-top: 22vh; }
 /* Edit link, previous/next and the licence line, under the text column. */
 .docs-frame[data-kind='walk'] .sl-container > :not(.walk) { max-width: calc(440px + var(--edge)); padding-left: var(--edge); }
 .stage { position: sticky; top: 44px; align-self: start; height: calc(100vh - 44px); display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 0 34px; }
-.stage > p { margin: 0; text-align: center; font-weight: 600; font-size: 15px; }
+.mac-try { min-width: 0; }
+.mac-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 10px 0 0; text-align: center; font-weight: 600; font-size: 15px; }
+.again { padding: 4px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.mac:not([data-s='done'], [data-s='refused']) ~ .mac-foot .again { visibility: hidden; }
+html:not(.js) :is(.mac-foot, .find, site-search) { display: none; }
 @media (max-width: 56.24rem) {
   /* Not scroll-padding: that would scroll the page when a button on the Mac takes focus. */
   .walk-text :is(h2, li, a, button) { scroll-margin-top: 380px; }
@@ -324,8 +329,12 @@ a.part:focus-visible .num circle { stroke: #dcec8f; stroke-width: 5; }
 ol.plain { list-style: none; margin: 1.2rem 0 0; padding: 0; counter-reset: part; }
 ol.plain li { counter-increment: part; padding: 10px 0; border-bottom: 1px solid var(--sl-color-gray-5); }
 ol.plain li:target { background: var(--lin2); }
-ol.plain b::before { content: counter(part) '. '; }
-ol.plain span { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+ol.plain li > b::before { content: counter(part) '. '; }
+ol.plain li > span { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; }
+.part-text h4 { margin: 10px 0 0; font-size: 1rem; font-weight: 600; }
+.part-text p { margin: 6px 0 0; }
+/* The same width the drawing's script zooms from: there the text is beside the drawing. */
+@media (min-width: 900px) { html.js .part-text { display: none; } }
 @media (min-width: 72rem) {
   .board { width: min(1200px, 100vw - 48px); margin-left: 50%; translate: -50% 0; z-index: 2; }
 }
