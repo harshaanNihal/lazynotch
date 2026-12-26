@@ -1,0 +1,230 @@
+---
+title: "Troubleshooting"
+description: "Find the symptom, see the cause, apply the fix."
+---
+
+Find the symptom, see the cause, apply the fix.
+
+<dl class="glance">
+<div><dt>What it is</dt><dd>Symptoms, causes and fixes, grouped by area</dd></div>
+<div><dt>Start here</dt><dd>Settings › Providers: check the provider row, then <strong>Reconnect</strong></dd></div>
+<div><dt>Report a bug</dt><dd><strong>Copy diagnostics</strong> in Settings › Providers</dd></div>
+</dl>
+
+## Agents and hooks {#connection}
+
+### No creature appears for my agent
+
+**Cause.** lazyNotch installs hooks only when you finish Setup, and only for the agents you chose. **Skip for now** turns every hook off. The provider may also be switched off, or its CLI not found.
+
+**Fix.** Open **Settings › Providers** and look at the provider row. A **Not found** badge means the CLI is missing. Otherwise switch the row on, or click **Run setup again**. Then start a new agent session, because a creature waits asleep until its first real hook event.
+
+### A provider health row is red, or says “No events yet”
+
+**Cause.** The hook did not reach lazyNotch. The row shows a reason when it is broken.
+
+**Fix.** Click **Reconnect** on the health row. If it says to run `xcode-select --install`, Python is missing: run that in Terminal to install the Command Line Tools, then choose **Reconnect**. **Copy diagnostics** copies a report you can share.
+
+### Setup says “No event from &lt;Provider&gt; within 5 seconds”
+
+**Cause.** The hook script did not run or could not reach the app.
+
+**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then click **Send a test** again. The test needs Claude Code or Devin connected, because it cannot test Codex.
+
+### Codex agents never show up
+
+**Cause.** Codex ignores lazyNotch's hooks until you approve them. Codex may also report them disabled, or only some of the three hooks may be installed.
+
+**Fix.** In Codex run `/hooks` and approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**, using the helper in Providers (**Open in Terminal**, **Copy command**, **Check again**). Then send a message in a new Codex chat, since existing chats may need to be reopened. If Codex says its hooks are disabled and your organization manages them, your administrator may need to enable them. If it cannot find all three hooks, turn the Codex switch off and on to reinstall them.
+
+### A card says it can’t be answered here anymore
+
+**Cause.** The request waited more than 285 seconds, so the panel can only show it.
+
+**Fix.** Choose **Open terminal** on the card, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, and answer there.
+
+### I can't answer a Codex or Devin request from the notch
+
+**Cause.** lazyNotch can approve and answer only for Claude Code. Codex shows activity and some waits, and Devin shows activity only.
+
+**Fix.** Answer in Codex itself. Devin waits are not seen.
+
+### An agent shows as present but with no activity
+
+**Cause.** It runs without hooks, so lazyNotch found the process but is not connected to it.
+
+**Fix.** Connect it in **Settings › Providers**. To see what it is doing without hooks, turn on **Agent activity** in **What lazyNotch touches**. To hide such agents, turn off **Show agents without hooks**.
+
+### A Claude account is missing or untouched
+
+**Cause.** The account is marked **Never touch**, or its folder was not found.
+
+**Fix.** Open the account in **Settings › Providers** and turn off **Never touch**. If the screen reads “This account is no longer on this Mac.”, the folder is gone.
+
+### A working agent shows “quiet 5m”
+
+**Cause.** The agent has sent no events for the time set in **Mark a working agent quiet after**. It is a hint, with no sound.
+
+**Fix.** Check the terminal. Change the time, or choose **Off**, in **Settings › Alerts**.
+
+### A session I finished is gone
+
+**Cause.** **Retire sleeping sessions** removes a sleeping agent after 5 hours by default.
+
+**Fix.** Choose a longer time or **Off** in **Settings › General**. A retired session returns when it sends its next event.
+
+## Notch and panel {#panel}
+
+### I can't find lazyNotch, there is no Dock icon
+
+**Cause.** lazyNotch runs without a Dock icon.
+
+**Fix.** Click the notch, or open lazyNotch again from Spotlight. Turn on **Show in the menu bar** in **Settings › General** for a menu-bar item, or record a **Toggle panel** shortcut there.
+
+### The usage ring is missing, or shows only one provider
+
+**Cause.** **Usage ring** is set to one provider. If that provider is off, signed out or has no figure, the ring is hidden.
+
+**Fix.** Choose **Automatic**, or another provider, in **Settings › Appearance › Usage ring**. The line under the preview says why nothing shows.
+
+### Float panel is partly hidden behind the camera
+
+**Cause.** The button sits just left of the camera housing. At a display resolution scaled for more space, the housing can cover part of it.
+
+**Fix.** Click the part you can see, or use the default display resolution.
+
+### The notch disappears in a fullscreen app
+
+**Cause.** **Hide in fullscreen apps** is on. It hides the closed notch and hover while a fullscreen window is on the notch screen.
+
+**Fix.** Turn it off in **Settings › Appearance** if you want the notch there.
+
+### My screen has no notch and I see a band
+
+**Cause.** On a screen without a notch lazyNotch draws a notch-shaped band.
+
+**Fix.** Choose **Pill** under **On screens without a notch** in **Settings › Appearance** for a pill.
+
+### The notch is on the wrong display
+
+**Cause.** **Screen** is on **Automatic**, which uses the built-in or main display.
+
+**Fix.** Choose **Follow active display** or a named display under **Screen** in **Settings › General**.
+
+### A shortcut does nothing, or is refused
+
+**Cause.** All global shortcuts are off until you record one. A shortcut needs <kbd>Cmd</kbd>, <kbd>Opt</kbd> or <kbd>Ctrl</kbd>, and one already used by another action is refused with a beep.
+
+**Fix.** Record it again in **Settings › General**. The Rewrite shortcut also needs the Rewrite extension on.
+
+### Double-tap does not open the panel
+
+**Cause.** **Open with a double-tap** needs Accessibility access.
+
+**Fix.** Turn it on, then allow lazyNotch in **System Settings › Privacy &amp; Security › Accessibility**. The row reads **Accessibility is on.** once macOS trusts the app. lazyNotch checks again each time it becomes active.
+
+### I can't type in the panel
+
+**Cause.** **Keyboard focus when the panel opens** may be on **Never**, or the panel opened by hover or automatically. Those opens do not take your typing.
+
+**Fix.** Click a text field, or set the option to **When I open it** or **Always** in **Settings › General**.
+
+### No sound when an agent finishes
+
+**Cause.** The sound is muted, **Quiet while a terminal is in front** is on, you are already in that agent's pane, or a Focus session holds the sound.
+
+**Fix.** Click the bell in the panel header to unmute. Turn off **Quiet while a terminal is in front** to hear every finished reply, or check **Hold finished-agent sounds during Focus** under Day settings.
+
+### The panel text is small or large
+
+**Cause.** **Panel size** is on **Automatic**, which picks Large only at 1100 points of visible screen height or more.
+
+**Fix.** Choose **Standard** or **Large** in **Settings › Appearance**.
+
+## Permissions {#permissions}
+
+### macOS asks for Calendar, Reminders or Keychain access after every rebuild
+
+**Cause.** You built with ad hoc signing, so macOS sees each build as a different app.
+
+**Fix.** Create the self-signed certificate **Notchfly Local Dev** in your login keychain and rebuild. See [Install and first run](/lazynotch/docs/install.html#signing).
+
+### Music says “Music needs permission”
+
+**Cause.** macOS refused lazyNotch Automation access to Music and Spotify.
+
+**Fix.** Allow lazyNotch under **System Settings › Privacy &amp; Security › Automation**, then play something. The **Open System Settings** button on that screen goes there. Browser audio needs no permission.
+
+### Jumping to a terminal tab does not pick the exact tab
+
+**Cause.** macOS refused Automation for your terminal, so **Terminal tabs** cannot control iTerm2 or Terminal.
+
+**Fix.** Allow it under **Privacy &amp; Security › Automation**. **What lazyNotch touches** has an **Open System Settings** button for this.
+
+### Day says to turn on Calendar or Reminders access
+
+**Cause.** Access was denied. Calendar and Reminders are asked for separately, and Day works with either.
+
+**Fix.** Use the **Open System Settings** action on the Day page, or allow lazyNotch under **Privacy &amp; Security** for Calendars or Reminders.
+
+### Screens says it can't read the screenshot folder
+
+**Cause.** The folder is in Desktop, Documents or Downloads and you refused access.
+
+**Fix.** Allow it under **System Settings › Privacy &amp; Security › Files &amp; Folders**. If the folder does not exist, pick another in the Screenshot app's Options.
+
+## Extensions {#extensions}
+
+### A tab I expected is missing
+
+**Cause.** Its extension is off. Every feature starts off on a new install.
+
+**Fix.** Turn it on in **Settings › Extensions**, or use the **Everything** preset. See [Extensions overview](/lazynotch/docs/extensions/index.html).
+
+### Dispatch is greyed out
+
+**Cause.** The row reads **Needs Herdr or tmux** because neither is installed. **Everything** skips it for the same reason.
+
+**Fix.** Install Herdr or tmux, then switch Dispatch on.
+
+### Lyrics do not show
+
+**Cause.** **Show lyrics** is off by default. Lyrics also come only for Music and Spotify tracks, never browser tracks, and only synced lyrics.
+
+**Fix.** Turn on **Show lyrics** in **Settings › Extensions › Music**. It sends the title, artist and album to `lrclib.net`. See [What lazyNotch reads and sends](/lazynotch/docs/privacy.html).
+
+### Screens still shows the old folder after I changed the screenshot location
+
+**Cause.** lazyNotch reads the folder when Screens is turned on, at launch, and when you open the Screens page. It does not watch for the change.
+
+**Fix.** Open the Screens page.
+
+### Agent tools shows “Move lazyNotch to Applications first”
+
+**Cause.** The app runs from a translocated location, so it cannot give a stable command.
+
+**Fix.** Move lazyNotch to `/Applications` and open it from there.
+
+### lazyNotch stopped using my music or Focus slots on the notch
+
+**Cause.** While music plays or a Focus session runs, the closed notch shows it instead of your left and right slots.
+
+**Fix.** They return when it stops.
+
+## Build and install {#build}
+
+### The build fails, or fails on the commit count
+
+**Cause.** The script reads the commit count from git, so a ZIP download does not build.
+
+**Fix.** Use `git clone https://github.com/harshaanNihal/lazynotch.git`. On failure the script prints up to 20 `error:` lines and writes `build.log`.
+
+### lazyNotch can't find my Claude folder
+
+**Cause.** The app finds it itself unless you use a custom location.
+
+**Fix.** Set `CLAUDE_CONFIG_DIR` in the shell that runs `scripts/build-local.sh --install`. The script passes it to the launched app.
+
+## Still stuck {#more}
+
+Open **Settings › Providers** and click **Copy diagnostics**, then report the problem in the issue tracker of the repository you cloned.
