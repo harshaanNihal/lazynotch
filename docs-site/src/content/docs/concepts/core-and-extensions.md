@@ -17,7 +17,7 @@ This is enough to see every session and answer Claude Code from the notch.
 
 ## Extensions {#extensions}
 
-An extension is one feature with one switch in **Settings › Extensions**. There are ten feature extensions, such as **Day**, **Music** and **Spend**, and eleven theme extensions. All are off on a new install.
+An extension is one feature with one switch in **Settings › Extensions**. There are twelve feature extensions, such as **Day**, **Music** and **Spend**, and eleven theme extensions. All are off on a new install.
 
 <figure class="not-content">
 <svg role="img" viewBox="0 0 320 362" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">
@@ -35,10 +35,10 @@ An extension is one feature with one switch in **Settings › Extensions**. Ther
 <line x1="160" y1="176" x2="160" y2="200" stroke="currentColor" stroke-width="1.5"/>
 <path d="M156 199L160 206L164 199Z" fill="currentColor"/>
 <rect x="10" y="208" width="300" height="86" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
-<text x="160.0" y="229" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">10 feature extensions</text>
-<text x="160.0" y="248" font-size="13" text-anchor="middle" fill="currentColor">Day, Music, Screens, Rewrite,</text>
+<text x="160.0" y="229" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">12 feature extensions</text>
+<text x="160.0" y="248" font-size="13" text-anchor="middle" fill="currentColor">Day, Music, Screens, Shelf, Rewrite,</text>
 <text x="160.0" y="266" font-size="13" text-anchor="middle" fill="currentColor">Dispatch, Spend, Local services,</text>
-<text x="160.0" y="284" font-size="13" text-anchor="middle" fill="currentColor">Agent tools, Edge glow, Mascots</text>
+<text x="160.0" y="284" font-size="13" text-anchor="middle" fill="currentColor">Agent tools, Edge glow, Mascots, Voice</text>
 <rect x="10" y="306" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
 <text x="160.0" y="327" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">11 theme extensions</text>
 <text x="160.0" y="346" font-size="13" text-anchor="middle" fill="currentColor">15 more themes</text>

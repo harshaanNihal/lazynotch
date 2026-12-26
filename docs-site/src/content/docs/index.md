@@ -14,7 +14,7 @@ lazyNotch sits in your MacBook notch, shows what your coding agents are doing, a
 
 ## What lazyNotch is {#what-it-is}
 
-lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent’s creature. A creature turns amber when its agent needs you.
+lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config. It can watch [Cursor](/lazynotch/docs/guides/cursor.html) too, once you switch it on. It also lists other agent processes it finds running. Each agent session gets a creature, a small glowing character. With the panel closed, the left side of the notch shows the latest agent’s creature. A creature turns amber when its agent needs you.
 
 Click the notch to open the panel, which shows one creature for each session. You answer Claude Code permission requests there. [What lazyNotch reads and sends](/lazynotch/docs/privacy.html) lists what leaves this Mac.
 
@@ -36,14 +36,14 @@ Do not use it when:
 
 - You need an app that Apple has notarized, or automatic updates. There is neither: [Install and first run](/lazynotch/docs/install.html#limit) explains. There is no update check unless you switch it on.
 - Your Mac runs a macOS older than 15, or has an Intel processor.
-- You need live activity from an agent other than Claude Code, Codex or Devin. lazyNotch only shows that they run. With Herdr, a terminal tool for agents, it also shows working, needs you or idle.
+- You need live activity from an agent other than Claude Code, Codex, Devin or Cursor. lazyNotch only shows that they run. With Herdr, a terminal tool for agents, it also shows working, needs you or idle.
 
 ## Start here {#start-here}
 
 - [5-minute start](/lazynotch/docs/start.html)<br>Install it, connect an agent, see it in the notch.
 - [Install and first run](/lazynotch/docs/install.html)<br>What the install command checks, building from source, Setup.
 - [The notch](/lazynotch/docs/notch.html)<br>What the closed notch and the panel show.
-- [Extensions overview](/lazynotch/docs/extensions/index.html)<br>Day, Music, Screens and the rest, and how to switch them on.
+- [Extensions overview](/lazynotch/docs/extensions/index.html)<br>Day, Music, Screens, Voice typing, Shelf and the rest, and how to switch them on.
 - [Themes](/lazynotch/docs/themes.html)<br>Seventeen looks (Night, Daylight and fifteen from the eleven theme extensions), and how to pick one.
 - [Build on lazyNotch](/lazynotch/docs/develop/index.html)<br>How it is put together, and how to add an extension or theme.
 

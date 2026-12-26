@@ -139,6 +139,13 @@ Sounds, reminders and the live readout beside the notch.
 
 The bell button in the panel header mutes and unmutes sounds. With Day on, **Hold finished-agent sounds during Focus** also holds them.
 
+### Quiet {#quiet}
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Quiet during calls | On | Hides names and messages and turns sounds off while a call app or browser uses the microphone. See [Quiet during calls](/lazynotch/docs/guides/quiet-setup.html#calls). |
+| Quiet now | Off | The same, until you turn it off or quit lazyNotch. |
+
 ## Extensions {#extensions}
 
 The screen opens with the **Minimal** and **Everything** presets (see [Install and first run](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. Each feature's settings are on its own page.
@@ -148,10 +155,12 @@ The screen opens with the **Minimal** and **Everything** presets (see [Install a
 | Day | Off | Calendar, reminders, notes and a focus timer. See [Day](/lazynotch/docs/extensions/day.html). |
 | Music | Off | Now playing in the panel and the closed notch. See [Music](/lazynotch/docs/extensions/music.html). |
 | Screens | Off | Your latest screenshots, one tap away. See [Screens](/lazynotch/docs/extensions/screens.html). |
+| Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
 | Rewrite | Off | Rewrite what you copied, with a shortcut. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
 | Dispatch | Off | Start an agent in Herdr or tmux from the panel. With both installed, Dispatch settings chooses which. The row is disabled and reads **Needs Herdr or tmux** when neither is installed. See [Dispatch](/lazynotch/docs/extensions/dispatch.html). |
 | Spend | Off | What your agents cost, by day and by model. See [Spend](/lazynotch/docs/extensions/spend.html). |
 | Mascots | Off | Give each agent its own character. See [Mascots](/lazynotch/docs/extensions/mascots.html). |
+| Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
 | Edge glow | Off | A soft glow at the screen edge when an agent needs you. See [Edge glow](/lazynotch/docs/extensions/edge-glow.html). |
 | Agent tools | Off | Let agents add reminders and show you a note. See [Agent tools](/lazynotch/docs/extensions/agent-tools.html). |
 | Local services | Off | Lights for the dev servers you run. See [Local services](/lazynotch/docs/extensions/local-services.html). |
@@ -159,13 +168,14 @@ The screen opens with the **Minimal** and **Everything** presets (see [Install a
 
 ## Providers {#providers}
 
-One row per Claude account, then Codex and Devin. A **Devin Cloud** row appears too, and an Antigravity row appears only when its statusline is available, which means the folder `~/.gemini/antigravity-cli` exists. Each row has a status badge and a switch, except Devin Cloud, which has a status badge and opens its own screen. On installs the hook in the agent's config, and off removes it. If the install fails, the switch stays off and the badge shows **Error**. A provider whose CLI is missing shows **Not found** and is disabled.
+One row per Claude account, then Codex, Devin and Cursor. A **Devin Cloud** row appears too, and an Antigravity row appears only when its statusline is available, which means the folder `~/.gemini/antigravity-cli` exists. Each row has a status badge and a switch, except Devin Cloud, which has a status badge and opens its own screen. On installs the hook in the agent's config, and off removes it. If the install fails, the switch stays off and the badge shows **Error**. A provider whose CLI is missing shows **Not found** and is disabled.
 
 | Provider | What you get |
 | --- | --- |
 | Claude | Approve and answer here. |
 | Codex | Activity and some waits. Answer in Codex. |
 | Devin | Activity only. Waits are not seen. |
+| Cursor | Activity only. Waits are not seen. Off until you switch it on. See [Cursor](/lazynotch/docs/guides/cursor.html). |
 | Antigravity | Usage only. An opt-in that points the Antigravity CLI statusline at lazyNotch. Turning it off restores it. |
 | Devin Cloud | Sessions on Devin's servers, with an API key. Paste a personal access token on its screen. lazyNotch keeps it in the Keychain and asks `api.devin.ai`. Buttons: **Get an API key**, and **Disconnect** or **Forget key**. |
 

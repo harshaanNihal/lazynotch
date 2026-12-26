@@ -14,6 +14,7 @@ const PART_OF: Record<string, number> = {
   'guides/claude-code': 6,
   'guides/codex': 6,
   'guides/devin': 6,
+  'guides/cursor': 6,
   extensions: 7,
   'concepts/core-and-extensions': 7,
   'develop/extension': 7,
@@ -74,7 +75,7 @@ export const PARTS: { title: string; text: string[]; head: string; note: string;
   {
     title: 'Your agents',
     text: [
-      'lazyNotch watches Claude Code, Codex and Devin through hooks it adds to their config, and it lists other agent processes it finds running.',
+      'lazyNotch watches Claude Code, Codex and Devin, and Cursor if you switch it on, through hooks it adds to their config, and it lists other agent processes it finds running.',
       'A hookless agent, such as <code>gemini</code> or <code>aider</code>, has no permission cards, and you cannot answer it from the notch.',
     ],
     head: 'Codex needs one more step',
@@ -83,7 +84,7 @@ export const PARTS: { title: string; text: string[]; head: string; note: string;
   {
     title: 'Extensions',
     text: [
-      'Extensions add features to Fleet: Day, Music, Screens, Spend and six more. Each is off until you switch it on.',
+      'Extensions add features to Fleet: Day, Music, Screens, Spend and eight more. Each is off until you switch it on.',
       'An extension that is off costs nothing. It starts no timers, watchers or helper processes and makes no requests.',
     ],
     head: 'Two presets',

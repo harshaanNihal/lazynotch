@@ -9,7 +9,7 @@ Every read and every network destination, when it happens and where the data goe
 <div><dt>What it is</dt><dd>Every read and every network destination, with when it happens</dd></div>
 <div><dt>Where it lives</dt><dd>Settings › What lazyNotch touches</dd></div>
 <div><dt>Defaults</dt><dd>Only your <code>gh</code> CLI is asked, for Git branch and pull request. No update check unless you switch it on.</dd></div>
-<div><dt>Needs</dt><dd>Nothing. Keychain, Calendar, Automation and folder access are asked for only when you switch a feature on.</dd></div>
+<div><dt>Needs</dt><dd>Nothing. Keychain, Calendar, Automation, folder, microphone and Accessibility access are asked for only when you use the feature that needs them.</dd></div>
 </dl>
 
 ## The short version {#summary}
@@ -25,6 +25,7 @@ lazyNotch makes no update check unless you switch it on. Every host it can conta
 | What | When | Where it stays |
 | --- | --- | --- |
 | Agent hook events | After you click **Connect** in Setup, or switch a provider on | The local socket only. |
+| Which apps are using the microphone | **Quiet during calls** is on (default) | Stays on this Mac. A flag per app is read. Nothing is listened to or recorded. |
 | Running agent processes, names and folders | **Show agents without hooks** is on (default) | Stays on this Mac. It runs `ps` inside hooks to find the terminal. |
 | Transcripts and local databases of connected agents | A connected agent has a session | Stays on this Mac. This is how the panel shows prompts, replies, helpers and context size: Claude Code transcripts, and the local databases of Codex, Devin and T3 Code. Devin’s, `~/.local/share/devin/cli/sessions.db`, is read about once a second while a helper call is in flight. T3 Code’s, `~/.t3/userdata/statev2.sqlite`, is looked up once if lazyNotch missed the start of a delegation. |
 | Session logs of Claude Code, Codex and Devin | [Spend](/lazynotch/docs/extensions/spend.html) is on (default off) | Stays on this Mac. Read to add up tokens and cost. |
@@ -33,7 +34,12 @@ lazyNotch makes no update check unless you switch it on. Every host it can conta
 | The playing track | [Music](/lazynotch/docs/extensions/music.html) is on (default off) | Stays on this Mac. macOS asks for Automation permission the first time lazyNotch queries a running Music or Spotify app. |
 | Screenshot folder (names and thumbnails) | [Screens](/lazynotch/docs/extensions/screens.html) is on (default off) | Stays on this Mac, in memory. macOS asks for folder access if the folder is in Desktop, Documents or Downloads. |
 | Clipboard text | [Rewrite](/lazynotch/docs/extensions/rewrite.html) is on (default off) | Read into memory on this Mac. It skips password managers. |
-| Your terminal tabs | **Terminal tabs** is on (default) | AppleScript asks iTerm2 and Terminal for the exact tab. It never reads or types into your terminal. macOS asks for Automation permission once. |
+| Mouse drags and the dragged file’s path | [Shelf](/lazynotch/docs/extensions/shelf.html) is on (default off) | Stays on this Mac. For files you keep, their location, name and date are saved. No copy of the file. |
+| The microphone | [Voice typing](/lazynotch/docs/extensions/voice.html) is on (default off) and you hold right Option, or right Command with **Talk to agents** on | Turned into text on this Mac. Audio and text are never written to disk or to a log. Typed text goes through the clipboard, which is then restored. |
+| Your agent’s terminal | **Talk to agents** is on in Voice typing (default off) and you hold right Command | Your words are typed into that agent’s Herdr, tmux or WezTerm pane, followed by Return, after a countdown or when you press Return. They go to the agent’s provider like anything typed there. A spoken answer to a question goes back through its card instead. If words can’t be sent, they are left on the clipboard. |
+| The text of the front window of TextEdit, Notes, Reminders, Calendar or a new Mail message | **Control the Mac** is on in Voice typing (default off) and you hold right Option and right Command | Read through Accessibility when you ask, never from password fields, and sent to Anthropic with your words. lazyNotch then presses buttons and changes text in that window, asking first for anything it can’t take back (a Mail send goes after 4 seconds if you choose **Auto-send**). None of it is written to disk or to a log. |
+| iTerm2 | **Talk to agents**, **Type into iTerm2** (default off) and **Terminal tabs** are all on, and you speak to an agent running in iTerm2 | AppleScript types your spoken message into that agent’s tab, then Return, without bringing iTerm2 forward. It never reads the tab’s contents. |
+| Your terminal tabs | **Terminal tabs** is on (default) | AppleScript asks iTerm2 and Terminal for the exact tab. These requests never read your terminal, and they type into it only as the **iTerm2** row above says. macOS asks for Automation permission once. |
 | Listening localhost ports | [Local services](/lazynotch/docs/extensions/local-services.html) is on and you open its settings | Runs `lsof` to suggest services. Stays on this Mac. |
 | Claude Code login from the Keychain | **Claude live quota** is on (default off) | Sent to Anthropic, see below. |
 | Devin quota from `~/Library/Application Support/Devin/User/globalStorage/state.vscdb` | Always, when the file exists | Stays on this Mac. |
@@ -54,6 +60,9 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `chatgpt.com` | **Codex live quota** is on (default off on a new install, on after an upgrade that already had preferences) | Your Codex login asks the ChatGPT usage endpoint. |
 | `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | The key, which lazyNotch keeps in your Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend. |
 | Anthropic, through your `claude` CLI | You run a rewrite | The text you rewrite. |
+| `api.anthropic.com`, Messages | **Control the Mac** is on in Voice typing (default off) and you give it a job | What you asked, and the front window’s title and text, with your own Claude API key, which lazyNotch keeps in your Keychain. Opening or closing an app sends nothing. |
+| Apple | You switch Voice typing on or change its language (and at launch, if the model is missing) | A download of the speech model, handled by macOS. No audio or text. |
+| Anthropic, through your `claude` CLI | **Tidy with Claude** is on in Voice typing (default off) and you dictate four words or more | The dictated text. |
 | The URLs you add | You add them under Local services | Each URL is checked. Only http and https URLs are kept. |
 | `api.github.com` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for this project's latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
 
@@ -74,7 +83,7 @@ The live quota switches use your subscription logins. Anthropic restricts third-
 Screens sends nothing over the network. Sending a screenshot to an agent types its file path into a terminal. lazyNotch does not upload the image.
 
 <figure class="not-content">
-<svg role="img" viewBox="0 0 320 650" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">
+<svg role="img" viewBox="0 0 320 708" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">
 <title>What goes over the network</title>
 <rect x="10" y="4" width="300" height="32" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
 <text x="160.0" y="25" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">lazyNotch on your Mac</text>
@@ -95,7 +104,7 @@ Screens sends nothing over the network. Sending a screenshot to an agent types i
 <text x="160.0" y="286" font-size="13" text-anchor="middle" fill="currentColor">Music, for artwork</text>
 <rect x="10" y="304" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
 <text x="160.0" y="325" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">api.anthropic.com</text>
-<text x="160.0" y="344" font-size="13" text-anchor="middle" fill="currentColor">Claude quota or account name</text>
+<text x="160.0" y="344" font-size="13" text-anchor="middle" fill="currentColor">quota, account name, Control the Mac</text>
 <rect x="10" y="362" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
 <text x="160.0" y="383" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">chatgpt.com</text>
 <text x="160.0" y="402" font-size="13" text-anchor="middle" fill="currentColor">Codex live quota</text>
@@ -104,13 +113,16 @@ Screens sends nothing over the network. Sending a screenshot to an agent types i
 <text x="160.0" y="460" font-size="13" text-anchor="middle" fill="currentColor">Devin Cloud</text>
 <rect x="10" y="478" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
 <text x="160.0" y="499" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Anthropic, through claude</text>
-<text x="160.0" y="518" font-size="13" text-anchor="middle" fill="currentColor">when you run a rewrite</text>
+<text x="160.0" y="518" font-size="13" text-anchor="middle" fill="currentColor">rewrite, or Tidy with Claude</text>
 <rect x="10" y="536" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
 <text x="160.0" y="557" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">URLs you add</text>
 <text x="160.0" y="576" font-size="13" text-anchor="middle" fill="currentColor">Local services</text>
 <rect x="10" y="594" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
 <text x="160.0" y="615" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">api.github.com</text>
 <text x="160.0" y="634" font-size="13" text-anchor="middle" fill="currentColor">Tell me about new versions</text>
+<rect x="10" y="652" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="673" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Apple</text>
+<text x="160.0" y="692" font-size="13" text-anchor="middle" fill="currentColor">Voice typing speech model</text>
 </svg>
 <figcaption>Solid: on by default. Dashed: only after you switch it on or use it.</figcaption>
 </figure>
@@ -121,7 +133,7 @@ The install command is not part of the app: it downloads the app from GitHub whe
 
 Folders it writes in your home folder, and commands it may run.
 
-- `~/Library/Application Support/lazyNotch/`: notes, the approvals log, the socket, Rewrite chips and your custom sounds.
+- `~/Library/Application Support/lazyNotch/`: notes, the approvals log, the socket, Rewrite chips, your custom sounds and the Shelf list.
 - `~/Library/Application Support/NotchDeck/`: per-provider cost ledgers.
 - `~/Library/Caches/CostUsage/`: the cost cache and price snapshots.
 - `~/.notchdeck/`: the Antigravity relay and token log, only if you connect Antigravity. Connecting also changes the `statusLine` key of `~/.gemini/antigravity-cli/settings.json`, after a backup.
@@ -134,6 +146,7 @@ Hooks are added to your agents' config files only after you connect them. These 
 - Claude Code: `settings.json` and `hooks/lazynotch-hook.sh` in each connected account's folder, such as `~/.claude`, plus the shared script `~/Library/Application Support/lazyNotch/hooks/lazynotch-hook.sh`.
 - Codex: `hooks.json`, `config.toml` and `hooks/lazynotch-codex-hook.sh` in `~/.codex`.
 - Devin: `config.json` and `hooks/lazynotch-devin-hook.sh` in `~/.config/devin`.
+- Cursor, only if you connect it: `hooks.json`, its backup and `hooks/lazynotch-cursor-hook.sh` in `~/.cursor`. Cursor sends your email address with each event, and lazyNotch’s script does not pass it on.
 
 lazyNotch can also run Herdr commands, when Herdr is available, to find and control panes.
 
@@ -142,7 +155,7 @@ lazyNotch can also run Herdr commands, when Herdr is available, to find and cont
 Open **Settings › What lazyNotch touches**. It lists, in order:
 
 - **Adds hooks to**: the config files that hold lazyNotch hooks, or **None**.
-- **Reads**: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots and Calendar appear only while Rewrite, Screens or Day is on.
+- **Reads**: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots, dragged files, Microphone, Front window and Calendar appear only while Rewrite, Screens, Shelf, Voice typing or Day is on.
 - **Runs**: the commands lazyNotch runs, including how many URLs Local services checks.
 - **Writes and network**: the folders above and every host lazyNotch sends data to. Beside most hosts, a receipt shows when lazyNotch last reached that host since launch. **Rewrite**, **Git PR** and **Spotify artwork** have no receipt.
 

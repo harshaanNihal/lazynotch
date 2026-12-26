@@ -13,7 +13,7 @@ Look up where lazyNotch keeps its files, and what it does with each event.
 <rect x="10" y="4" width="300" height="68" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
 <text x="160.0" y="25" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Your agents' config</text>
 <text x="160.0" y="44" font-size="13" text-anchor="middle" fill="currentColor">hooks, and a .lazynotch-bak copy</text>
-<text x="160.0" y="62" font-size="13" text-anchor="middle" fill="currentColor">~/.claude  ~/.codex  ~/.config/devin</text>
+<text x="160.0" y="62" font-size="13" text-anchor="middle" fill="currentColor">~/.claude ~/.codex ~/.config/devin ~/.cursor</text>
 <rect x="10" y="84" width="300" height="86" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
 <text x="160.0" y="105" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Application Support</text>
 <text x="160.0" y="124" font-size="13" text-anchor="middle" fill="currentColor">~/Library/Application Support/</text>
@@ -42,6 +42,7 @@ Look up where lazyNotch keeps its files, and what it does with each event.
 | Claude Code | `settings.json` and `hooks/lazynotch-hook.sh` in each connected account folder, such as `~/.claude` |
 | Codex | `~/.codex/hooks.json`, `~/.codex/config.toml`, `~/.codex/hooks/lazynotch-codex-hook.sh` |
 | Devin | `~/.config/devin/config.json`, `~/.config/devin/hooks/lazynotch-devin-hook.sh` |
+| Cursor, only if connected | `~/.cursor/hooks.json`, `~/.cursor/hooks/lazynotch-cursor-hook.sh` |
 | Antigravity, only if connected | `~/.gemini/antigravity-cli/settings.json`, with a copy in `settings.json.notchdeck-backup` |
 
 The first change to an existing file keeps a copy beside it, ending in `.lazynotch-bak`.
@@ -57,6 +58,7 @@ The first change to an existing file keeps a copy beside it, ending in `.lazynot
 | `~/Library/Application Support/lazyNotch/planner-notes.md` | Day notes |
 | `~/Library/Application Support/lazyNotch/rewrite-actions.json` | Your Rewrite actions |
 | `~/Library/Application Support/lazyNotch/Sounds/` | Sounds you added |
+| `~/Library/Application Support/lazyNotch/shelf.json` | Where your [Shelf](/lazynotch/docs/extensions/shelf.html) files are, once you keep one |
 | `~/Library/Application Support/NotchDeck/CostLedger/` | Cost history for Spend |
 | `~/Library/Caches/CostUsage/` | Cost cache and price lists |
 | `~/Library/Caches/Notchfly/` | A link to the media helper, for Music |
@@ -78,5 +80,16 @@ The first change to an existing file keeps a copy beside it, ending in `.lazynot
 | `SubagentStart`, `SubagentStop` | Yes | | | Adds and ends a helper |
 | `Stop` | Yes | Yes | Yes | Ends the turn |
 | `SessionEnd` | Yes | | Yes | Removes the session |
+
+Cursor uses its own event names.
+
+| Cursor event | What lazyNotch does |
+| --- | --- |
+| `sessionStart` | Notes the session |
+| `beforeSubmitPrompt` | Shows your prompt and marks it working |
+| `postToolUse`, `postToolUseFailure` | Adds a tool line, after the tool has run |
+| `subagentStop` | Nothing to show: Cursor sends no start for a helper here |
+| `stop` | Ends the turn, as failed when Cursor reports an error |
+| `sessionEnd` | Removes the session |
 
 [Hooks](/lazynotch/docs/concepts/hooks.html) says what each message contains.

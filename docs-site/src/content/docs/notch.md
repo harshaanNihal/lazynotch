@@ -41,9 +41,13 @@ The closed notch is a dark band around the hardware notch, with an ear on each s
 
 A creature’s colour is its mood: amber and glowing for needs you, alive for busy, dim for resting, dark for asleep. The same four moods are used on the [Fleet](/lazynotch/docs/fleet.html) tab.
 
+## Quiet {#quiet}
+
+During a call, or with **Quiet now** on, the closed notch shows one creature on the left and, on the right, how many agents need you. No names, words, ring, song or countdown show. The panel is covered until you click **Show**. See [Quiet during calls](/lazynotch/docs/guides/quiet-setup.html#calls).
+
 ## Which state wins {#priority}
 
-The closed notch shows one thing at a time. From highest to lowest priority:
+The closed notch shows one thing at a time, except that [quiet](#quiet) replaces all of this. From highest to lowest priority:
 
 1. **An agent needs you.** It always wins. It also folds an open compact music player so the needs-you ears show.
 2. **A Focus session**, running or paused, if **Show Focus in the notch** is on.

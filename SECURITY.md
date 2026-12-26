@@ -36,4 +36,4 @@ An app you download in a browser is blocked by Gatekeeper, because it is not not
 ## Out of scope
 
 - What a program already running as your user can do by design, such as sending signals or calling lazyNotch's tools while **Agent tools** is on. Report it if it can approve a request or reach a credential.
-- Problems in the agents themselves (Claude Code, Codex, Devin). Report those to their makers.
+- Problems in the agents themselves (Claude Code, Codex, Devin, Cursor). Report those to their makers.

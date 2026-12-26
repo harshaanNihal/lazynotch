@@ -31,7 +31,7 @@ The app had other names during development, so older ones remain in a few places
 
 ## How an event reaches the notch {#event-path}
 
-Claude Code, Codex and Devin run a hook on each event. The event then travels this way.
+Claude Code, Codex, Devin and Cursor run a hook on each event. The event then travels this way.
 
 1. The hook script, which runs on `/usr/bin/python3`, passes the event to a Unix socket that the app owns, `~/Library/Application Support/lazyNotch/lazynotch.sock`. It exits without output when the socket is missing or not owned by you.
 2. `SocketServer` receives it.
@@ -45,7 +45,7 @@ Claude Code, Codex and Devin run a hook on each event. The event then travels th
 
 The core is Fleet (the agent list, the notch, approvals and hooks) plus the Night and Daylight themes. Everything else is an extension with one on or off switch, stored as a Bool in `UserDefaults`.
 
-- A feature extension lives in `lazynotch/lazynotch/Extensions/<Name>/`. There are ten: Day, Music, Screens, Rewrite, Dispatch, Spend, Mascots, Edge glow, Agent tools and Local services.
+- A feature extension lives in `lazynotch/lazynotch/Extensions/<Name>/`. There are twelve: Day, Music, Screens, Rewrite, Dispatch, Spend, Mascots, Edge glow, Agent tools, Local services, Voice typing and Shelf.
 - Theme packs other than Night and Daylight live in `lazynotch/lazynotch/Extensions/Themes/`.
 - `lazynotch/lazynotch/Extensions/Host/` is the seam between the core and the extensions. It is the only place that knows every extension.
 - Night and Daylight live in `lazynotch/lazynotch/Theme/Packs/`.
@@ -56,7 +56,7 @@ Four types in `Extensions/Host/` define the system.
 
 <dl class="terms">
 <dt><code>ExtensionID</code></dt>
-<dd>An enum of the ten feature extensions, in Settings order. Each case has a <code>key</code>. Older features keep their pre-extension key (for example <code>showDaySection</code>) so a downgrade sees the same value; new ones use <code>extension.&lt;id&gt;</code>. <code>isOn(in:)</code> is safe from any thread, including the socket server’s hook handling. The keys are deliberately not registered as defaults, so a missing key reads as off.</dd>
+<dd>An enum of the twelve feature extensions, in Settings order. Each case has a <code>key</code>. Older features keep their pre-extension key (for example <code>showDaySection</code>) so a downgrade sees the same value; new ones use <code>extension.&lt;id&gt;</code>. <code>isOn(in:)</code> is safe from any thread, including the socket server’s hook handling. The keys are deliberately not registered as defaults, so a missing key reads as off.</dd>
 <dt><code>Extensions.all</code></dt>
 <dd>The catalog: one <code>FeatureExtension</code> per ID, in the order <strong>Settings › Extensions</strong> lists them. A test requires one entry per <code>ExtensionID</code> in <code>allCases</code> order. Each entry has an <code>id</code>, <code>name</code>, <code>summary</code>, SF Symbol and optional <code>page</code> (the panel tab), <code>isAvailable</code>, <code>requirement</code>, <code>settings</code>, <code>activate</code> and <code>deactivate</code>.</dd>
 <dt><code>Extensions.set(_:on:)</code></dt>

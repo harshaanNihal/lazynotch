@@ -51,7 +51,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** The hook script did not run or could not reach the app.
 
-**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then click **Send again**. If Setup is closed, open **Settings › Providers** and click **Run setup again**. The test needs Claude Code or Devin connected, because it cannot test Codex.
+**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then click **Send again**. If Setup is closed, open **Settings › Providers** and click **Run setup again**. The test needs Claude Code, Devin or Cursor connected, because it cannot test Codex.
 
 ### Codex agents never show up
 
@@ -64,6 +64,18 @@ One screen that shows what works and what needs you.
 **Cause.** The request waited more than 285 seconds, so the panel can only show it.
 
 **Fix.** Choose **Open terminal** on the card, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, and answer there.
+
+### A Cursor chat no longer shows as a Claude agent
+
+**Cause.** Cursor also runs hooks made for Claude Code, so a Cursor chat could appear as a Claude agent. lazyNotch now ignores those.
+
+**Fix.** Switch on Cursor in **Settings › Providers**. See [Cursor](/lazynotch/docs/guides/cursor.html).
+
+### Cursor wants approval and the notch does not say so
+
+**Cause.** lazyNotch cannot see Cursor waiting for approval.
+
+**Fix.** Check Cursor. See [Cursor](/lazynotch/docs/guides/cursor.html#limits).
 
 ### I can't answer a Codex or Devin request from the notch
 
@@ -96,6 +108,12 @@ One screen that shows what works and what needs you.
 **Fix.** Choose a longer time or **Off** in **Settings › General**. A retired session returns when it sends its next event.
 
 ## Notch and panel {#panel}
+
+### Names are gone and there is no sound
+
+**Cause.** [Quiet](/lazynotch/docs/guides/quiet-setup.html#calls) is on. A listed call app or a browser is using the microphone, or **Quiet now** is on.
+
+**Fix.** Click the notch, then **Show**, **Not in a call** or **Turn off Quiet now**. To stop it for calls, switch off **Quiet during calls** in **Settings › Alerts**.
 
 ### I can't find lazyNotch, there is no Dock icon
 
@@ -232,6 +250,18 @@ One screen that shows what works and what needs you.
 **Cause.** While music plays or a Focus session runs, the closed notch shows it instead of your left and right slots.
 
 **Fix.** They return when it stops.
+
+### Right Command does nothing, or is refused
+
+**Cause.** **Talk to agents** is off, or the notch says why: the agent is busy, the card can't be answered by voice, or names are hidden for a call.
+
+**Fix.** Read the line under the notch. See [Talk to agents](/lazynotch/docs/extensions/voice.html#talk-to-agents) and [Answer by voice](/lazynotch/docs/extensions/voice.html#answer-by-voice).
+
+### A Shelf file says “File is gone”
+
+**Cause.** It was deleted, it is in the Trash, or its disk is not connected.
+
+**Fix.** Click **Remove** on the file, or bring the file back. See [Shelf](/lazynotch/docs/extensions/shelf.html#remembers).
 
 ## Build and install {#build}
 

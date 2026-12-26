@@ -17,7 +17,7 @@ You learn how lazyNotch knows what your agents do, so you can trust what you see
 <title>How an event reaches the notch</title>
 <rect x="10" y="4" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
 <text x="160.0" y="25" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Your agent</text>
-<text x="160.0" y="44" font-size="13" text-anchor="middle" fill="currentColor">Claude Code, Codex or Devin</text>
+<text x="160.0" y="44" font-size="13" text-anchor="middle" fill="currentColor">Claude Code, Codex, Devin, Cursor</text>
 <line x1="40" y1="56" x2="40" y2="80" stroke="currentColor" stroke-width="1.5"/>
 <path d="M36 79L40 86L44 79Z" fill="currentColor"/>
 <text x="52" y="75.0" font-size="13" text-anchor="start" fill="currentColor">runs a hook on an event</text>

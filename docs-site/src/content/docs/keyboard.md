@@ -22,6 +22,17 @@ Global shortcuts work from any app. All of them are unset by default, so nothing
 | Next agent waiting | Not set | Opens the panel on the next agent that needs you. |
 | Rewrite (**Settings › Extensions › Rewrite**) | Not set | Opens Rewrite with the copied text loaded. It does nothing unless the Rewrite extension is on. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
 
+### Keys you hold to speak {#hold-to-speak}
+
+These are fixed keys. They work from any app while [Voice typing](/lazynotch/docs/extensions/voice.html) is on. They cannot be changed.
+
+| Hold or press | What it does |
+| --- | --- |
+| Hold right <kbd>Opt</kbd> | Types what you say at the cursor when you let go. <kbd>Esc</kbd> cancels. |
+| Hold right <kbd>Cmd</kbd> | With **Talk to agents** on (off by default): sends what you say to an agent, or answers its question. <kbd>Esc</kbd> stops it. See [Answer by voice](/lazynotch/docs/extensions/voice.html#answer-by-voice). |
+| Hold right <kbd>Opt</kbd> and right <kbd>Cmd</kbd> | With **Control the Mac** on (off by default): does what you say in the front window. <kbd>Esc</kbd> stops it. |
+| <kbd>Return</kbd> or <kbd>Enter</kbd> | Sends spoken words that are waiting, when **Send by itself after a moment** is off. It is taken from every app while they wait, at most 20 seconds. |
+
 ### Record a shortcut
 
 1. Open **Settings › General**. The two shortcuts are under **Keyboard shortcuts**.
@@ -38,7 +49,7 @@ It needs macOS Accessibility access. Turning it on asks for it. Until it is gran
 
 ## Panel keys {#panel-keys}
 
-These keys are fixed and work while the panel is open and has the keyboard. Most do nothing while a text field has focus, so you can type freely. **Settings › General › Panel keys** lists them in the app.
+These keys are fixed and work while the panel is open and has the keyboard. Most do nothing while a text field has focus, so you can type freely. During [quiet](/lazynotch/docs/guides/quiet-setup.html#calls), the approve, deny, jump and reply keys do nothing until you click **Show**. **Settings › General › Panel keys** lists them in the app.
 
 | Keys | What it does |
 | --- | --- |

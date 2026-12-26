@@ -9,7 +9,7 @@ See every agent session, answer permission requests and questions, and read your
 <div><dt>What it is</dt><dd>The first panel tab. Every agent session, your answers to permission requests, and your usage.</dd></div>
 <div><dt>Where it lives</dt><dd>Click the notch. Fleet is always the first tab.</dd></div>
 <div><dt>Defaults</dt><dd>Sleeping sessions retire after 5 hours. Live quota is off. Hookless agents are listed.</dd></div>
-<div><dt>Needs</dt><dd>Hooks for Claude Code, Codex and Devin. Command Line Tools for the hook script.</dd></div>
+<div><dt>Needs</dt><dd>Hooks for Claude Code, Codex, Devin and, if you switch it on, Cursor. Command Line Tools for the hook script.</dd></div>
 </dl>
 
 ## Creatures and their states {#creatures}
@@ -151,6 +151,8 @@ If the answer cannot reach the agent, the card says **Couldn’t send. Answer in
 
 </details>
 
+With [Talk to agents](/lazynotch/docs/extensions/voice.html#answer-by-voice) on, you can also speak your own answer to a question. A permission request can never be answered by voice.
+
 ## Alerts, sounds and haptics {#alerts}
 
 Set these in **Settings › Alerts**. The bell in the panel header mutes and unmutes sounds.
@@ -177,6 +179,7 @@ Set these in **Settings › Alerts**. The bell in the panel header mutes and unm
 | Claude Code | The full set: states, permission and question cards, helpers, transcripts, and one badge per Claude account when you use several config folders (colours Orange, Blue, Green, Purple, Pink, Teal). |
 | Codex | States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Some permission requests show as **needs you**. Answer them in Codex. |
 | Devin | States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in **Settings › Providers**. No permission cards. Cloud polling talks to `api.devin.ai` and the key is kept in your Keychain. |
+| Cursor | Off until you switch it on. Prompts and tool calls from the Cursor app. No permission cards, and it cannot show Cursor waiting. See [Cursor](/lazynotch/docs/guides/cursor.html). |
 | Hookless agents | Agents without hooks that lazyNotch finds running on this Mac: `claude`, `codex`, `gemini`, `opencode`, `aider`, `cursor-agent`, `amp`, `goose` and `qwen`. |
 | Antigravity | No hooks. Its usage and quota arrive through a local statusline file. |
 | Herdr panes | lazyNotch runs `herdr agent list`, only when Herdr is installed, and shows an agent in a pane as working, needs you or idle. A Claude Code, Codex or Devin pane with no hooked session does not show as a pane. The exception is a Claude pane whose activity **Agent activity** can read. |

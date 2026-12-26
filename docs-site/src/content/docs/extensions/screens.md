@@ -110,7 +110,7 @@ Screens makes no network requests. It reads file names, dates and thumbnails, an
 - The **Screens** tab goes, and the Quick Look keys and the hover <kbd>Space</kbd> shortcut do nothing.
 - Your screenshot files are never touched, moved or deleted by lazyNotch.
 
-Dropping a file onto a creature on Fleet works only while Screens is on. With Screens off, a drop does nothing.
+Dropping a file onto a creature on Fleet works while Screens or [Shelf](/lazynotch/docs/extensions/shelf.html) is on. With both off, a drop does nothing.
 
 ## Related {#related}
 
