@@ -108,6 +108,7 @@ struct PrivacySettingsView: View {
             spendLogsRow
             clipboardRow
             screenshotsRow
+            shelfRow
             microphoneRow
             frontWindowRow
             calendarRow
@@ -269,6 +270,10 @@ struct PrivacySettingsView: View {
         extensionRead(.screens, icon: "photo.on.rectangle.angled", title: "Screenshots · Screens", hint: "Reads your screenshot folder (names and thumbnails, memory only).", receipt: String(localized: "\(ClipStore.shared.clips.count) listed"))
     }
 
+    private var shelfRow: some View {
+        extensionRead(.shelf, icon: "tray", title: "Dragged files · Shelf", hint: "Notices when you drag a file, so the notch can offer places to drop it. Keeps bookmarks, names and dates of the files you keep, never copies.")
+    }
+
     private var microphoneRow: some View {
         extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, right Command with Talk to agents, or both with Control the Mac, on this Mac. Audio and words are never saved or logged.")
     }
@@ -338,6 +343,7 @@ struct PrivacySettingsView: View {
             ledgerPath("~/Library/Caches/CostUsage/", "cost cache and pricing snapshots", color: TerminalColors.secondaryText)
             ledgerPath("~/Library/Caches/Notchfly/", "link to the bundled media helper, while Music is on", color: TerminalColors.secondaryText)
             ledgerPath("~/.notchdeck/", "Antigravity relay and token log, only if connected", color: TerminalColors.secondaryText)
+            ledgerPath("~/Library/Application Support/lazyNotch/shelf.json", "the files you put on the Shelf, only once you keep one", color: TerminalColors.secondaryText)
             SettingsHint("Notchfly and NotchDeck are lazyNotch's older names; the folders keep them.")
         }
     }

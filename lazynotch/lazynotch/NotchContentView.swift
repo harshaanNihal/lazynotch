@@ -738,6 +738,7 @@ struct NotchContentView: View {
             // With NOTCHDECK_DEMO_SELECT: the selected session's feed, where its request card lives.
             nav.showSession()
         case "clips": showAskPage(); nav.openAux(.clips)
+        case "shelf": showAskPage(); nav.openAux(.shelf)
         case "day-today", "day-focus", "day-notes":
             UserDefaults.standard.set(String(route.dropFirst(4)), forKey: PlannerSection.storageKey)
             showAskPage(); nav.openAux(.planner)
@@ -770,6 +771,7 @@ struct NotchContentView: View {
         case "day", "day-today", "day-focus", "day-notes": .planner
         case "media": .media
         case "clips": .clips
+        case "shelf": .shelf
         default: nil
         }
     }

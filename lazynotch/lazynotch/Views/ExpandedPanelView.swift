@@ -321,6 +321,9 @@ struct ExpandedPanelView: View {
                             } else if auxPage == .ask {
                                 auxPageContent { AskView() }
                                     .transition(primaryContentTransition)
+                            } else if auxPage == .shelf {
+                                auxPageContent { Extensions.shelfPage }
+                                    .transition(primaryContentTransition)
                             } else if isShowingUsageDetail {
                                 usageDetailContent
                                     .transition(primaryContentTransition)
