@@ -43,6 +43,7 @@ struct NotchContentView: View {
     var haptics: HapticService = .shared
     var earReadouts: EarReadoutController = .shared
     var animationVisibility: AnimationVisibility = .shared
+    var quiet: CallQuiet = .shared
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
     @AppStorage(AppSettings.notchLeftContentKey) private var leftContentRaw = NotchSlotContent.latest.rawValue
     @AppStorage(AppSettings.notchRightContentKey) private var rightContentRaw = NotchSlotContent.ring.rawValue
@@ -76,12 +77,13 @@ struct NotchContentView: View {
     private var collapsedMode: NotchPanelManager.CollapsedMode { panelManager.collapsedMode }
     private var isIsland: Bool { panelManager.isIsland }
     private var isCompactIdle: Bool { !isExpanded && !isIsland && collapsedMode == .compactIdle }
+    // While quiet the slots are a creature and nothing else: no ring, usage line or meeting.
     private var leftContent: NotchSlotContent {
-        NotchSlotContent(rawValue: leftContentRaw) ?? .latest
+        quiet.isQuiet ? .latest : NotchSlotContent(rawValue: leftContentRaw) ?? .latest
     }
 
     private var rightContent: NotchSlotContent {
-        NotchSlotContent(rawValue: rightContentRaw) ?? .ring
+        quiet.isQuiet ? .nothing : NotchSlotContent(rawValue: rightContentRaw) ?? .ring
     }
 
     private var collapsedHoverHorizontalInset: CGFloat {
@@ -318,7 +320,7 @@ struct NotchContentView: View {
             readoutShowing: earReadouts.current != nil,
             focusPhase: dayOn ? FocusTimer.shared.phase : .idle,
             nowPlaying: musicOn ? NowPlayingService.shared.current : nil,
-            settings: .current()
+            settings: .current(isQuiet: quiet.isQuiet)
         )
     }
 
@@ -360,7 +362,7 @@ struct NotchContentView: View {
 
     /// What one ear gains for the labels it carries: the count, the percentage beside its ring and the roll call.
     private func earLabelGrowth(side: EarModel.Side, ring: EarRingModel) -> CGFloat {
-        guard !isExpanded else { return 0 }
+        guard !isExpanded, !quiet.isQuiet else { return 0 }
         // A borrowed left slot draws the waiting creature, not the ring, so it reserves no percentage width.
         let slot = side == .left ? (ears.leftIsTemporary ? NotchSlotContent.latest : leftContent) : rightContent
         return EarLayout.labelGrowth(
@@ -388,6 +390,8 @@ struct NotchContentView: View {
     /// True when a side's slot draws nothing at all (no creature, no ring, no label), so it can give its width back.
     private func earIsEmpty(side: EarModel.Side, ring: EarRingModel) -> Bool {
         guard !isExpanded, !isIsland, shownIsland == nil else { return false }
+        // The right slot holds only the count while quiet.
+        if quiet.isQuiet { return side == .right && ears.needsYouCount == 0 }
         if side == .left && (ears.leftIsTemporary || ears.showsSetupPlaceholder) { return false }
         return EarLayout.slotIsEmpty(
             side == .left ? leftContent : rightContent,
@@ -515,6 +519,11 @@ struct NotchContentView: View {
         .task { settleLeakIfNeeded() }
         .onChange(of: ears.needsYouCount) { old, new in leakNeedsYouChanged(from: old, to: new) }
         .onChange(of: isExpanded) { _, _ in settleLeakIfNeeded() }
+        .onChange(of: quiet.isQuiet, initial: true) { _, isQuiet in
+            guard isQuiet else { return }
+            earReadouts.cancel()
+            if panelManager.isIsland { panelManager.collapse() }
+        }
         .onChange(of: panelManager.isCollapsedHovered) { _, hovered in
             // Reaching for a readout shouldn't erase it: hold it while the pointer is on the notch, clear it on the way out.
             if hovered { earReadouts.freeze() } else if earReadouts.isFrozen { earReadouts.cancel() }
@@ -587,6 +596,7 @@ struct NotchContentView: View {
             updateKeyboardFocus(for: expanded)
             if expanded { earReadouts.cancel() }
             if !expanded {
+                quiet.revealed = false
                 nav.collapse()
                 hoveredSessionId = nil
             }
@@ -616,7 +626,7 @@ struct NotchContentView: View {
                     // The collapsed ears fade out while the panel is open; their buttons are not there to reach.
                     .accessibilityHidden(isExpanded)
 
-                if isIsland {
+                if isIsland && !quiet.isQuiet {
                     IslandPlayerView(scale: panelScale)
                         .environment(\.panelScale, panelScale)
                         .frame(
@@ -630,14 +640,20 @@ struct NotchContentView: View {
                     Spacer()
                         .frame(height: notchSize.height * (panelScale - 1) + headroom * panelScale)
 
-                    ExpandedPanelView(
-                        sessionStore: sessionStore,
-                        usageService: usageService,
-                        codexUsageService: CodexUsageService.shared,
-                        devinUsageService: DevinUsageService.shared,
-                        nav: $nav,
-                        hoveredSessionId: $hoveredSessionId
-                    )
+                    QuietGate(
+                        quiet: quiet, route: nav.route,
+                        sessions: sessionStore.needsYouFirstSessions, needsYouCount: ears.needsYouCount,
+                        settingsPath: Binding(get: { nav.route.settingsPath }, set: { nav.setSettingsPath($0) })
+                    ) {
+                        ExpandedPanelView(
+                            sessionStore: sessionStore,
+                            usageService: usageService,
+                            codexUsageService: CodexUsageService.shared,
+                            devinUsageService: DevinUsageService.shared,
+                            nav: $nav,
+                            hoveredSessionId: $hoveredSessionId
+                        )
+                    }
                     .environment(\.panelScale, panelScale)
                     .frame(
                         width: NotchConstants.expandedPanelContentWidth * panelScale,
@@ -649,7 +665,8 @@ struct NotchContentView: View {
 
             if isExpanded {
                 PanelHeaderBar(
-                    showsBack: shouldShowBackButton,
+                    // Back on the cover would move a route nobody can see.
+                    showsBack: shouldShowBackButton && (!quiet.isHidden || nav.route.isSettings),
                     showsGear: !nav.route.isSettings,
                     isMuted: isMuted,
                     isPinned: panelManager.isPinned,
@@ -682,7 +699,7 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private var earReadoutOverlay: some View {
-        if !isExpanded, shownIsland == nil, let readout = earReadouts.current, max(earGrowthLeft, earGrowthRight) > 0 {
+        if !isExpanded, !quiet.isQuiet, shownIsland == nil, let readout = earReadouts.current, max(earGrowthLeft, earGrowthRight) > 0 {
             EarReadoutOverlay(
                 readout: readout, showsAsk: earReadouts.showsAsk, nameOnly: earReadouts.drawsAsLabels(readout),
                 growthLeft: earGrowthLeft, growthRight: earGrowthRight,
@@ -704,7 +721,7 @@ struct NotchContentView: View {
             left: leftContent, right: rightContent,
             isExpanded: isExpanded, isCollapsedHovered: panelManager.isCollapsedHovered,
             isStill: isStill, motionOff: motionOff,
-            isIsland: isIsland, isCompactIdle: isCompactIdle, showsIslandEars: shownIsland != nil,
+            isIsland: isIsland, isCompactIdle: isCompactIdle, showsIslandEars: shownIsland != nil, isQuiet: quiet.isQuiet,
             compactContentWidth: compactContentWidth, leftShrink: earShrinkLeft, rightShrink: earShrinkRight, headerSpritesPaused: isCollapsedHeaderSpriteAnimationPaused
         )
     }
@@ -794,6 +811,8 @@ struct NotchContentView: View {
     }
 
     private func openSession(_ sessionId: String) {
+        // The next-waiting hotkey lands here: no jump to a terminal the quiet panel has not shown.
+        guard !quiet.isHidden else { return }
         guard sessionStore.activeSessionCount >= 2 else {
             nav.leaveAuxAndUsage()
             if let sessionKey = ProviderSessionKey(stableId: sessionId),
