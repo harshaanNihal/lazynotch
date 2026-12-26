@@ -1,8 +1,9 @@
 import Foundation
 import os.log
 
-/// The `hooks` object the Claude, Codex and Devin configs share:
+/// The `hooks` object of an agent config. Claude, Codex and Devin nest the commands:
 /// `{"hooks": {"<event>": [{"matcher": …, "hooks": [{"type": "command", "command": …}]}]}}`.
+/// Cursor's entries are flat: `{"version": 1, "hooks": {"<event>": [{"command": …}]}}`.
 /// `isManaged` tells whether a hook command is lazynotch's.
 nonisolated enum HookConfigJSON {
     /// The config to edit: empty for a missing or blank file, nil when it isn't a JSON object.
@@ -45,13 +46,16 @@ nonisolated enum HookConfigJSON {
 
         return hooks.values.contains { value in
             guard let entries = value as? [[String: Any]] else { return false }
-            return entries.contains { entry in
-                guard let entryHooks = entry["hooks"] as? [[String: Any]] else { return false }
-                return entryHooks.contains { hook in
-                    (hook["command"] as? String).map(isManaged) == true
-                }
-            }
+            return entries.contains { commands(in: $0).contains(where: isManaged) }
         }
+    }
+
+    /// The commands an entry runs: its nested hooks', or its own when the entry is flat.
+    static func commands(in entry: [String: Any]) -> [String] {
+        guard let nested = entry["hooks"] as? [[String: Any]] else {
+            return [entry["command"] as? String].compactMap { $0 }
+        }
+        return nested.compactMap { $0["command"] as? String }
     }
 
     // WHY: Prune only lazynotch's hook commands instead of dropping the whole
@@ -60,7 +64,7 @@ nonisolated enum HookConfigJSON {
     static func pruneManagedHooks(from entries: [[String: Any]], isManaged: (String) -> Bool) -> [[String: Any]] {
         entries.compactMap { entry in
             guard let entryHooks = entry["hooks"] as? [[String: Any]] else {
-                return entry
+                return commands(in: entry).contains(where: isManaged) ? nil : entry
             }
 
             let filteredHooks = entryHooks.filter { hook in
