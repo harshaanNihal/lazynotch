@@ -29,6 +29,8 @@ struct HookHealthItem: Identifiable, Equatable {
     let isReconnectable: Bool
     /// The python3 probe failed, so Reconnect can't repair this alone: the Command Line Tools are missing.
     let isPythonMissing: Bool
+    /// Hooks are meant to be there: the agent or account is switched on.
+    let isConnected: Bool
 
     init(
         id: String,
@@ -38,7 +40,8 @@ struct HookHealthItem: Identifiable, Equatable {
         state: HookHealthState,
         lastEventAt: Date? = nil,
         isReconnectable: Bool = false,
-        isPythonMissing: Bool = false
+        isPythonMissing: Bool = false,
+        isConnected: Bool = true
     ) {
         self.id = id
         self.provider = provider
@@ -48,6 +51,7 @@ struct HookHealthItem: Identifiable, Equatable {
         self.lastEventAt = lastEventAt
         self.isReconnectable = isReconnectable
         self.isPythonMissing = isPythonMissing
+        self.isConnected = isConnected
     }
 }
 
@@ -151,7 +155,8 @@ final class HookHealthService {
                 state: state,
                 lastEventAt: lastEventAtByProvider[.claude],
                 isReconnectable: state.isBroken && !isExcluded,
-                isPythonMissing: state.isBroken && pythonOK == false
+                isPythonMissing: state.isBroken && pythonOK == false,
+                isConnected: shouldHaveHooks
             ))
         }
 
@@ -159,8 +164,9 @@ final class HookHealthService {
         for provider in AgentProvider.hooked where provider != .claude && coordinator.isProviderAvailable(for: provider) {
             let scriptExecutable = coordinator.hookScriptURL(for: provider)
                 .map { fileManager.isExecutableFile(atPath: $0.path) } ?? false
+            let isOn = AppSettings.areHooksEnabled(for: provider)
             let state = Self.status(
-                shouldHaveHooks: AppSettings.areHooksEnabled(for: provider),
+                shouldHaveHooks: isOn,
                 isExcluded: false,
                 configHasHooks: coordinator.isInstalled(for: provider),
                 scriptExecutable: scriptExecutable,
@@ -172,7 +178,8 @@ final class HookHealthService {
                 state: state,
                 lastEventAt: lastEventAtByProvider[provider],
                 isReconnectable: state.isBroken,
-                isPythonMissing: state.isBroken && pythonOK == false
+                isPythonMissing: state.isBroken && pythonOK == false,
+                isConnected: isOn
             ))
         }
 

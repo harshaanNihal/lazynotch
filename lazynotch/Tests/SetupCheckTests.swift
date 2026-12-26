@@ -1,0 +1,101 @@
+import XCTest
+@testable import lazynotch
+
+final class SetupCheckTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func item(_ provider: AgentProvider, _ state: HookHealthState = .healthy, account: String? = nil,
+                      connected: Bool = true, pythonMissing: Bool = false) -> HookHealthItem {
+        HookHealthItem(id: provider.rawValue + (account ?? ""), provider: provider, accountName: account, state: state,
+                       isPythonMissing: pythonMissing, isConnected: connected)
+    }
+
+    private func rows(_ agents: [HookHealthItem], codex: CodexHookReadiness? = .approved, events: [AgentProvider: Date] = [:],
+                      python: Bool? = true, socket: Bool = true, permissions: [SetupCheck.Permission] = []) -> [SetupCheck.Row] {
+        SetupCheck.rows(SetupCheck.Inputs(agents: agents, codex: codex, lastEventAt: events, pythonOK: python,
+                                          socketExists: socket, permissions: permissions, now: now, locale: Locale(identifier: "en_US")))
+    }
+
+    private func agent(_ rows: [SetupCheck.Row]) -> SetupCheck.Row { rows.first { $0.group == .agents }! }
+
+    func testAConnectedAgentWorksAndAnEventIsOnlyCountedSinceLaunch() {
+        let quiet = agent(rows([item(.claude)]))
+        XCTAssertEqual(quiet.status, .works)
+        XCTAssertEqual(quiet.detail, "No events since lazyNotch opened")
+        XCTAssertNil(quiet.fix)
+
+        let heard = agent(rows([item(.claude)], events: [.claude: now.addingTimeInterval(-240)]))
+        XCTAssertEqual(heard.title, "Claude Code sends events")
+        XCTAssertTrue(heard.when?.contains("4") == true, heard.when ?? "")
+    }
+
+    func testSeveralClaudeAccountsAreNamedAndShareNoEventTime() {
+        let result = rows([item(.claude, account: "claude"), item(.claude, account: "claude-team")], events: [.claude: now])
+        XCTAssertEqual(result.filter { $0.group == .agents }.map(\.title), ["Claude Code · claude is connected", "Claude Code · claude-team is connected"])
+        XCTAssertNil(result.first?.detail)
+    }
+
+    func testBrokenHooksOfferReconnectAndOffAccountsAreLeftOut() {
+        let result = rows([item(.claude, .broken("Hook script missing")), item(.devin, .unknown("Off"), connected: false)])
+        XCTAssertEqual(result.filter { $0.group == .agents }.count, 1)
+        XCTAssertEqual(agent(result).status, .problem)
+        XCTAssertEqual(agent(result).fix, .reconnect("claude"))
+    }
+
+    func testNoConnectedAgentAsksForSetup() {
+        XCTAssertEqual(agent(rows([item(.claude, .unknown("Off"), connected: false)])).fix, .runSetup)
+    }
+
+    func testEveryCodexReadiness() {
+        let expected: [(CodexHookReadiness?, SetupCheck.Status, SetupCheck.Fix?)] = [
+            (.approved, .works, nil), (.needsApproval, .problem, .codexSteps), (.disabled, .problem, .codexSteps),
+            (.notRegistered, .problem, .reconnect("codex")), (.unverified, .neutral, .codexSteps), (nil, .checking, nil),
+        ]
+        for (readiness, status, fix) in expected {
+            let row = agent(rows([item(.codex)], codex: readiness))
+            XCTAssertEqual(row.status, status, String(describing: readiness))
+            XCTAssertEqual(row.fix, fix, String(describing: readiness))
+        }
+        // An event proves the hook runs when the check itself can't say.
+        for readiness in [CodexHookReadiness.unverified, nil] {
+            XCTAssertEqual(agent(rows([item(.codex)], codex: readiness, events: [.codex: now])).status, .works)
+        }
+    }
+
+    func testMissingPythonIsOneProblemNotOnePerAgent() {
+        let broken = item(.claude, .broken("python3 unavailable"), pythonMissing: true)
+        let result = rows([broken, item(.devin, .broken("python3 unavailable"), pythonMissing: true)], python: false)
+        XCTAssertEqual(SetupCheck.summary(result), SetupCheck.Summary(works: 1, needsYou: 1))
+        XCTAssertEqual(result.first { $0.id == "python" }?.fix, .docs("connection"))
+    }
+
+    func testCheckingCountsAsNeitherAndAMissingSocketIsAProblem() {
+        let result = rows([item(.claude, .unknown("Checking python3…"))], python: nil, socket: false)
+        XCTAssertEqual(result.map(\.status), [.checking, .checking, .problem])
+        XCTAssertEqual(SetupCheck.summary(result), SetupCheck.Summary(works: 0, needsYou: 1))
+    }
+
+    func testEveryPermissionState() {
+        let expected: [(SetupCheck.Permission, SetupCheck.Status, SetupCheck.Fix?)] = [
+            (.calendar(.granted), .works, nil), (.calendar(.denied), .problem, .settings(.calendars)), (.calendar(.notAsked), .neutral, nil),
+            (.reminders(.granted), .works, nil), (.reminders(.denied), .problem, .settings(.reminders)), (.reminders(.notAsked), .neutral, nil),
+            (.accessibility(trusted: true), .works, nil), (.accessibility(trusted: false), .problem, .settings(.accessibility)),
+            (.musicAutomation(refused: true), .neutral, .settings(.automation)), (.musicAutomation(refused: false), .neutral, nil),
+            (.terminalAutomation(refused: true), .neutral, .settings(.automation)), (.terminalAutomation(refused: false), .neutral, nil),
+            (.screenshotFolder(.opened), .neutral, nil), (.screenshotFolder(.refused), .neutral, .settings(.filesAndFolders)),
+            (.screenshotFolder(.missing), .neutral, nil), (.screenshotFolder(.notTried), .neutral, nil),
+        ]
+        for (permission, status, fix) in expected {
+            let row = rows([item(.claude)], permissions: [permission]).last!
+            XCTAssertEqual(row.group, .permissions)
+            XCTAssertEqual(row.status, status, String(describing: permission))
+            XCTAssertEqual(row.fix, fix, String(describing: permission))
+        }
+    }
+
+    func testDocsActionOpensTroubleshootingAtTheAnchor() {
+        XCTAssertEqual(SetupCheck.Fix.docs("connection").docsURL?.absoluteString,
+                       "https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html#connection")
+        XCTAssertNil(SetupCheck.Fix.codexSteps.docsURL)
+    }
+}
