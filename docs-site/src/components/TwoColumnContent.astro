@@ -8,7 +8,7 @@ const kind = slug === 'index' ? 'home' : slug === 'start' ? 'walk' : 'doc';
 const group = sidebar.find((g) => g.type === 'group' && g.entries.some((e) => e.type === 'link' && e.isCurrent));
 ---
 
-<div class="frame" data-kind={kind}>
+<div class="docs-frame" data-kind={kind}>
   {kind === 'doc' && group?.type === 'group' && (
     <nav class="section-list" aria-label={group.label}>
       <div>
