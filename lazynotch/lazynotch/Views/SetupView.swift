@@ -10,6 +10,7 @@ struct SetupView: View {
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusicSection = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewriteSection = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClipsSection = false
+    @AppStorage(ExtensionID.shelf.key) private var showShelfSection = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatchSection = false
 
     private var accountStore: ClaudeAccountStore { .shared }
@@ -174,6 +175,7 @@ struct SetupView: View {
                 extraToggle(String(localized: "Day · calendar & focus"), name: String(localized: "Day"), isOn: switchFor(.day, showDaySection))
                 extraToggle(String(localized: "Music · now playing"), name: String(localized: "Music"), isOn: switchFor(.music, showMusicSection))
                 extraToggle(String(localized: "Screens · screenshots"), name: String(localized: "Screens"), isOn: switchFor(.screens, showClipsSection))
+                extraToggle(String(localized: "Shelf · files"), name: String(localized: "Shelf"), isOn: switchFor(.shelf, showShelfSection))
                 extraToggle(String(localized: "Rewrite · clipboard"), name: String(localized: "Rewrite"), isOn: switchFor(.rewrite, showRewriteSection))
                 if DispatchBackend.isInstalled {
                     extraToggle(String(localized: "Dispatch · start agents"), name: String(localized: "Dispatch"), isOn: switchFor(.dispatch, showDispatchSection))

@@ -6,6 +6,7 @@ struct SectionDeckPreview: View {
     @AppStorage(AppSettings.showDaySectionKey) private var showDay = false
     @AppStorage(AppSettings.showMusicSectionKey) private var showMusic = false
     @AppStorage(AppSettings.showClipsSectionKey) private var showClips = false
+    @AppStorage(ExtensionID.shelf.key) private var showShelf = false
     @AppStorage(AppSettings.showRewriteSectionKey) private var showRewrite = false
     @AppStorage(AppSettings.showDispatchSectionKey) private var showDispatch = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

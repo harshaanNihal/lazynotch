@@ -9,11 +9,14 @@ struct ScreenDropTarget: ViewModifier {
     @Environment(\.panelScale) private var panelScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Shelf files are dragged onto creatures too, so either extension opens them.
+    private static var takesDrops: Bool { ExtensionID.screens.isOn() || ExtensionID.shelf.isOn() }
+
     func body(content: Content) -> some View {
         content
             .offset(y: isHopping ? -7 * panelScale : 0)
             .dropDestination(for: URL.self) { urls, _ in
-                guard ExtensionID.screens.isOn(), let url = urls.first, url.isFileURL, ScreenHandoff.target(for: member) != nil else { return false }
+                guard Self.takesDrops, let url = urls.first, url.isFileURL, ScreenHandoff.target(for: member) != nil else { return false }
                 targetId = nil
                 // The creature only hops once the terminal has taken the path.
                 Task { @MainActor in
@@ -21,7 +24,7 @@ struct ScreenDropTarget: ViewModifier {
                 }
                 return true
             } isTargeted: { isOver in
-                if isOver, ExtensionID.screens.isOn(), ScreenHandoff.target(for: member) != nil {
+                if isOver, Self.takesDrops, ScreenHandoff.target(for: member) != nil {
                     targetId = member.id
                 } else if targetId == member.id {
                     targetId = nil

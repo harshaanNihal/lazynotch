@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// One feature extension: what the Extensions screen lists, and how it starts and stops.
 struct FeatureExtension: Identifiable {
@@ -118,6 +119,13 @@ enum Extensions {
             activate: { VoiceStore.shared.start() },
             deactivate: { VoiceStore.stopIfCreated() }
         ),
+        FeatureExtension(
+            id: .shelf, name: String(localized: "Shelf"),
+            summary: String(localized: "Keep files at the notch, to AirDrop or give to an agent."),
+            symbol: "tray", page: .shelf,
+            activate: { ShelfDropController.shared.start() },
+            deactivate: { ShelfDropController.stopIfCreated() }
+        ),
     ]
 
     /// Hot keys an extension holds only while it needs them; the shortcut service's handler passes them on.
@@ -129,6 +137,9 @@ enum Extensions {
     static func askClaude(system: String, user: String) async throws -> String {
         try await ClaudeAskRunner.run(ClaudeAskRequest(systemPrompt: system, userMessage: user))
     }
+
+    /// The Shelf tab, so core views need not name the extension's types.
+    static var shelfPage: some View { ShelfView() }
 
     static func feature(_ id: ExtensionID) -> FeatureExtension? { all.first { $0.id == id } }
 
