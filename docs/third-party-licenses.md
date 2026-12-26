@@ -10,6 +10,9 @@ You may obtain a copy of the license at:
 
     http://www.apache.org/licenses/LICENSE-2.0
 
+The package's own licence and NOTICE files (which credit the MIT-licensed artwork
+and code it builds on) are copied in `third_party/pierre-trees/`.
+
 The icons were extracted from the package's SVG sprite sheet and converted to
 individual template assets (fills normalized for tinting). No other
 modifications were made to the artwork.
