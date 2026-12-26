@@ -10,7 +10,7 @@ This is a small open source project, so there is no promised response time.
 
 ## Supported versions
 
-Only the latest version on the `planner` branch is supported. There is no self-update: run the install command again, or pull and build.
+Only the latest version on the `planner` branch is supported. There is no self-update: run the install command again, or pull and build. There is no update check unless you switch on **Tell me about new versions**, which only asks GitHub for the latest release number.
 
 ## How downloads are signed
 

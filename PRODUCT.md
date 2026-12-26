@@ -28,7 +28,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 - Bundle identifier: `com.lazynotch.app` (preferences, the Keychain service and hook scoping depend on it).
 - Profiles marked "Never touch" never get hooks, Rewrite or Dispatch. (On the maintainer's machine, `~/.claude` is one; this is a setting, not a hard-coded rule.)
 - The public download is signed with a self-signed certificate and is not notarized (there is no paid Apple account), so it is installed with `site/install.sh`, and shipping it requires GPL-3.0 compliance (the upstream license).
-- No auto-update: Sparkle is removed (it carried the original project's signing key). Shipping needs its own feed and key, or a store; no App Store yet.
+- No auto-update: Sparkle is removed (it carried the original project's signing key). There is no update check unless you switch it on (Settings > General > Tell me about new versions, off by default): it asks GitHub once a day for the latest release number and downloads nothing. Shipping updates needs its own feed and key, or a store; no App Store yet.
 
 ## Brand Commitments
 - Name must contain the word "notch" so it is findable. Name: **lazyNotch**. Formerly NotchDeck, then Notchfly (renamed 2026-12-10 and 2026-12-22).

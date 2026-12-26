@@ -158,7 +158,7 @@ struct Uninstaller {
         // 2. Delete lazyNotch's own Keychain items only (never "Claude Code-credentials").
         performKeychainCleanup(into: &report)
 
-        // 3. Stop socket server and delete ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/.
+        // 3. Stop socket server and delete ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/ and Notchfly/, ~/.lazynotch/.
         runStep(label: "Stop background services", into: &report) {
             try dependencies.stopServices()
         }
@@ -246,6 +246,7 @@ struct Uninstaller {
             Self.validatedApplicationSupportLazyNotchURL(in: dependencies.applicationSupportDirectory()),
             Self.validatedApplicationSupportNotchDeckURL(in: dependencies.applicationSupportDirectory()),
             Self.validatedCachesCostUsageURL(in: dependencies.cachesDirectory()),
+            Self.validatedCachesNotchflyURL(in: dependencies.cachesDirectory()),
             Self.validatedFallbackLazyNotchURL(in: dependencies.homeDirectory()),
             Self.validatedChildURL(named: ".notchdeck", in: dependencies.homeDirectory()),
         ].compactMap { $0 }
@@ -291,6 +292,11 @@ struct Uninstaller {
 
     nonisolated static func validatedCachesCostUsageURL(in caches: URL?) -> URL? {
         validatedChildURL(named: "CostUsage", in: caches)
+    }
+
+    /// Holds the link to the bundled media helper.
+    nonisolated static func validatedCachesNotchflyURL(in caches: URL?) -> URL? {
+        validatedChildURL(named: "Notchfly", in: caches)
     }
 
     nonisolated static func validatedFallbackLazyNotchURL(in home: URL) -> URL? {

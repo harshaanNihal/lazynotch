@@ -120,8 +120,8 @@ Views/SessionRowView.swift: MascotSlot
 Views/Settings/ClosedNotchPreview.swift: FocusTimer
 Views/Settings/ClosedNotchPreview.swift: NowPlayingService
 Views/Settings/SectionDeckPreview.swift: DispatchBackend
+Views/SetupScreens.swift: MascotSlot
 Views/SetupView.swift: DispatchBackend
-Views/SetupView.swift: MascotSlot
 Views/ThemeCustomizeSection.swift: MascotSettings
 Views/ThemeCustomizeSection.swift: MascotSlot
 Views/UsageDetailView.swift: AgentHoursView

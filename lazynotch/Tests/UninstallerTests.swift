@@ -241,6 +241,39 @@ final class UninstallerTests: XCTestCase {
         XCTAssertNil(Uninstaller.validatedCachesCostUsageURL(in: nil))
     }
 
+    func testUninstallRemovesOnlyTheNotchflyCacheFolderAndNotWhatItLinksTo() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("uninstall-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let caches = root.appendingPathComponent("Caches")
+        let notchfly = caches.appendingPathComponent("Notchfly")
+        let neighbour = caches.appendingPathComponent("NotchflyOther")
+        let helper = root.appendingPathComponent("App/MediaRemoteAdapter.framework")
+        for url in [notchfly, neighbour, helper] {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
+        try FileManager.default.createSymbolicLink(
+            at: notchfly.appendingPathComponent("MediaRemoteAdapter.framework"), withDestinationURL: helper)
+        let nowhere = root.appendingPathComponent("nothing")
+        let dependencies = Uninstaller.Dependencies(
+            refreshClaudeAccounts: { [] }, excludedAccountKeys: { [] }, isClaudeHookInstalled: { _ in false },
+            removeClaudeHooks: { _ in }, sharedHookScriptURL: { nowhere },
+            fileExists: { FileManager.default.fileExists(atPath: $0.path) }, removeFile: { _ in },
+            setClaudeHooksDisabled: {}, isCodexInstalled: { false }, uninstallCodex: {},
+            isDevinInstalled: { false }, uninstallDevin: {}, stopServices: {},
+            deleteKeychainItem: { _, _ in true }, applicationSupportDirectory: { nowhere },
+            cachesDirectory: { caches }, homeDirectory: { nowhere },
+            deleteDirectory: { try FileManager.default.removeItem(at: $0) },
+            bundleIdentifier: { nil }, removeUserDefaultsDomain: { _ in }
+        )
+
+        let report = Uninstaller(dependencies: dependencies, captureMode: false).uninstall()
+
+        XCTAssertTrue(report.succeeded)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: notchfly.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: neighbour.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: helper.path))
+    }
+
     func testCodexFeatureFlagRemovalDropsOnlyNotchDeckAddedFeaturesSection() {
         let addedByNotchDeck = """
         model = "gpt-5.4"

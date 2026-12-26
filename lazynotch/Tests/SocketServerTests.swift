@@ -276,6 +276,18 @@ final class SocketServerTests: XCTestCase {
         XCTAssertTrue(originalServerReceivedEvent)
     }
 
+    func testOnlyTheCopyThatOwnsTheSocketSaysItIsListening() async throws {
+        let (server, listeningPath) = try await makeServer(clientReadTimeout: 0.5, recorder: EventRecorder())
+        let duplicate = SocketServer(socketPath: listeningPath, clientReadTimeout: 0.5)
+        activeServers.append((duplicate, listeningPath))
+        duplicate.start { _, _ in nil }
+
+        XCTAssertTrue(server.isListening)
+        XCTAssertFalse(duplicate.isListening, "the socket file exists, but this copy hears nothing")
+        server.stop()
+        XCTAssertFalse(server.isListening)
+    }
+
     func testStoppingTheListeningServerRemovesItsSocketFile() async throws {
         let (server, listeningPath) = try await makeServer(clientReadTimeout: 0.5, recorder: EventRecorder())
 

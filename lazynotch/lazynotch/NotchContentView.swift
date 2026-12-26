@@ -569,6 +569,9 @@ struct NotchContentView: View {
             case "dispatch": AskStore.shared.isAgentMode = true; showAskPage()
             case "settings": nav.openSettings(keepingSession: false)
             case "back": goBack()
+            case "checkSetup":
+                nav.openSettings(keepingSession: false)
+                nav.setSettingsPath([.providers, .checkSetup])
             default:
                 #if DEBUG
                 if openDebugRoute(route) { break }

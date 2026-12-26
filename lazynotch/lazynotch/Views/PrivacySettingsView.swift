@@ -360,6 +360,7 @@ struct PrivacySettingsView: View {
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
+                receiptLine("• api.github.com/repos/harshaanNihal/lazynotch/releases/latest", "latest version, once a day, only when Tell me about new versions is on", host: "api.github.com", now: context.date)
                 receiptLine("• lrclib.net/api/get", "song title, artist and album, only when Show lyrics is on", host: "lrclib.net", now: context.date)
                 if localServiceCount > 0 {
                     Text("• \(localServicesCountLabel) configured in Local Services")
@@ -406,7 +407,7 @@ struct PrivacySettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("• lazyNotch hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)")
                 Text("• lazyNotch's own Keychain entries (com.lazynotch.app)")
-                Text("• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/, and ~/.notchdeck/ if present")
+                Text("• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/ and Notchfly/, ~/.lazynotch/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.lazynotch.app)")
             }
             .panelFont(size: 10)
