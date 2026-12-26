@@ -149,6 +149,10 @@ final class VoiceStore {
     @ObservationIgnored private var session = 0
     @ObservationIgnored private var awaitsReturn = false
 
+    /// Who the band names: nobody while names are hidden, when only the user's own words show.
+    var shownAgent: VoiceAgent? { environment.namesAreHidden() ? nil : agent }
+    var shownQuestion: VoiceQuestion? { environment.namesAreHidden() ? nil : question }
+
     init(_ environment: Environment) {
         self.environment = environment
     }
@@ -434,6 +438,8 @@ final class VoiceStore {
     }
 
     private func waitForReturn(_ text: String) {
+        // Return is never taken while names are hidden: the card it would answer can't be seen.
+        guard !environment.namesAreHidden() else { return giveUp(text, String(localized: "Not sent. Copied.")) }
         awaitsReturn = true
         environment.setReturn(true)
         state = .sending(text: text, until: nil)
@@ -444,11 +450,14 @@ final class VoiceStore {
             store.giveUp(text, String(localized: "Not sent. Copied."))
         }
         run { store in
-            // The question can be answered elsewhere while the words wait; Return then goes back at once.
-            while session == store.session, store.awaitsReturn, let question = store.question {
+            // Return goes back at once when the words can't be sent from here anymore.
+            while session == store.session, store.awaitsReturn {
                 guard (try? await store.environment.sleep(Self.keyPoll)) != nil, session == store.session,
                       store.awaitsReturn else { return }
-                if !store.environment.isStillAsked(question) {
+                if store.environment.namesAreHidden() || !store.environment.talkIsOn() {
+                    return store.giveUp(text, String(localized: "Not sent. Copied."))
+                }
+                if let question = store.question, !store.environment.isStillAsked(question) {
                     return store.giveUp(text, String(localized: "That question isn't waiting anymore. Copied."))
                 }
             }
@@ -472,6 +481,7 @@ final class VoiceStore {
 
     private func submit(_ text: String, session: Int) async {
         guard session == self.session else { return }
+        guard !environment.namesAreHidden() else { return giveUp(text, String(localized: "Not sent. Copied.")) }
         if let question {
             answer(question, with: text)
         } else if let agent {
@@ -511,6 +521,7 @@ final class VoiceStore {
         }
         environment.inserter.copy(text)
         let message = switch result {
+        case .uncertain where environment.namesAreHidden(): String(localized: "Check the agent. Copied.")
         case .uncertain: String(localized: "Check \(agent.name). Copied.")
         case .denied: String(localized: "Allow iTerm2 under Automation in System Settings. Copied.")
         default: String(localized: "Couldn't send. Copied.")

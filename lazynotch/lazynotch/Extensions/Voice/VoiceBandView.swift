@@ -36,9 +36,9 @@ struct VoiceBandView: View {
                 .padding(.trailing, 13)
                 .frame(height: notchHeight)
                 Group {
-                    if let question = store.question, !isMessage {
+                    if let question = store.shownQuestion, !isMessage {
                         answerLines(question)
-                    } else if let agent = store.agent, !isMessage {
+                    } else if let agent = store.shownAgent, !isMessage {
                         agentLines(agent)
                     } else {
                         line
@@ -63,8 +63,8 @@ struct VoiceBandView: View {
     }
 
     private var extraHeight: CGFloat {
-        if store.question != nil, !isMessage { return VoiceBandPanel.answerHeight }
-        guard store.agent != nil, !isMessage else { return VoiceBandPanel.lineHeight }
+        if store.shownQuestion != nil, !isMessage { return VoiceBandPanel.answerHeight }
+        guard store.shownAgent != nil, !isMessage else { return VoiceBandPanel.lineHeight }
         return switch store.state {
         case .sending, .delivering: VoiceBandPanel.countdownHeight
         default: VoiceBandPanel.agentHeight
