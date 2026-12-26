@@ -31,16 +31,21 @@ lazyNotch never listens. It only reads which apps are using the microphone. It o
 
 - **Closed notch.** One creature on the left, and on the right the number of agents that need you. No names, words, usage ring, song or countdown.
 - **Panel.** A cover with a creature for each session (up to six, then a number) and how many need you.
-- **Sounds.** Alert sounds, the Focus chime and short readouts beside the notch are off. They are not played later. VoiceOver says only how many agents need you.
+- **Sounds.** Alert sounds and the chime at the end of a Focus session are off. They are not played later.
+- **Readouts.** Short words beside the notch, such as **done**, do not appear.
+- **VoiceOver** says only how many agents need you.
 - **Keys.** The panel’s approve, deny, jump and reply keys do nothing.
 
 The [edge glow](/lazynotch/docs/extensions/edge-glow.html), if you switched it on, still lights. Settings screens that hold no names still open. The others stay covered. Voice typing and Control the Mac still work, and they show your words.
 
 ### See it or end it
 
+Click the notch. The covered panel has these buttons:
+
 - **Show** uncovers the panel until you close it.
 - **Not in a call** ends quiet for as long as the microphone stays in use. The next call is quiet again.
-- **Quiet now**, in **Settings › Alerts**, hides the same things until you turn it off or quit lazyNotch. Use it when there is no call to detect.
+
+**Quiet now**, in **Settings › Alerts**, hides the same things until you turn it off or quit lazyNotch. Use it when there is no call to detect. The covered panel then has a **Turn off Quiet now** button.
 
 While the panel is covered, [talking to agents](/lazynotch/docs/extensions/voice.html#talk-to-agents) with right Command is refused until you click **Show**. A file dragged to the notch is offered to [Keep and AirDrop](/lazynotch/docs/extensions/shelf.html#drop) only, with no agents.
 

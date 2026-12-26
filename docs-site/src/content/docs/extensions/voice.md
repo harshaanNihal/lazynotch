@@ -36,7 +36,7 @@ To check the words first, switch off **Send by itself after a moment**. See [Sen
 
 - **Which agent.** With the panel open, the agent you selected, and no other. With it closed, the first Claude Code agent that can take a message. Finished ones you have not seen come first.
 - **Only a resting agent.** An agent that is working or waiting for you is not typed into, because Return could approve a permission request. After lazyNotch restarts, type to an agent in its terminal once before you speak to it. Codex, Devin, Cursor and agents without hooks can’t be sent to.
-- **Where it works.** Herdr, tmux and WezTerm. For iTerm2 also switch on **Type into iTerm2** (off by default). **Terminal tabs** must be on. macOS asks for Automation when you switch it on.
+- **Where it works.** [Herdr](/lazynotch/docs/glossary.html), tmux and WezTerm. For iTerm2 also switch on **Type into iTerm2** (off by default). **Terminal tabs** in **Settings › Agents & data** must be on too, as it is by default. macOS asks for Automation when you switch it on.
 - **Stopping it.** <kbd>Esc</kbd> during the countdown sends nothing. Holding right Command or right Option again drops the message and starts over. Once it is being typed it can’t be stopped.
 - **If it can’t be sent**, the words are left on the clipboard. It is never retried. If the message says to check the agent, part of it may have arrived.
 - Another key, a click or scrolling while you hold cancels, so right Command shortcuts keep working. Tidy with Claude is not used.
@@ -84,8 +84,8 @@ Off until you switch on **Control the Mac** in the Voice typing settings and pas
 
 - **Where it works.** TextEdit, Notes, Reminders, Calendar, and Mail in a new message only. Saying “open” or “close” and an app’s name works for any app, in English, without Claude.
 - **What you see.** A list of the steps under the notch, each ticked as it is done, and a frame on the item about to be touched.
-- **Asking first.** Deleting, sending and other presses that can’t be taken back show a card with what will happen. Click it, or hold both keys until it goes. <kbd>Esc</kbd> says no, and so does waiting 30 seconds.
-- **Auto-send.** Off by default. When on, a Mail message is shown for 4 seconds and then sent unless you stop it. That is all the time you have to notice a wrong recipient, and text in the window can sway what gets written. You can switch it on from the card too. It counts from the next job.
+- **Asking first.** Deleting, sending and other presses that can’t be taken back show a card with what will happen. To say yes, click it, or hold both keys again until the card closes. <kbd>Esc</kbd> says no, and so does waiting 30 seconds.
+- **Auto-send.** Off by default. When on, a Mail message is shown for 4 seconds and then sent unless you stop it. That is all the time you have to notice a wrong recipient. The window’s text goes to Claude too, so words in it can change what Claude writes. You can switch it on from the card as well; it then applies from the next job.
 - **Stopping.** <kbd>Esc</kbd>, typing, clicking, or changing the window stops the job. What was already done stays done. Changed text can be undone once, from the last card, unless the job also wrote in Mail’s message body.
 - **Limits.** One window, up to 10 steps, one call to Claude and 60 seconds a job, and 50 jobs a day unless you change it. If lazyNotch can’t be sure what to press or write, it stops and says so.
 - **It can be wrong.** The window’s text goes to Claude as it is. Read the card before you say yes.

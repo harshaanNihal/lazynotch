@@ -27,7 +27,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** This copy of lazyNotch does not receive what your hooks send. Often a second copy is open and receives it instead.
 
-**Fix.** Quit every copy of lazyNotch, then open one.
+**Fix.** Quit every copy of lazyNotch, then open one. **Quit lazyNotch** is at the bottom of Settings. A copy you cannot see is listed in Activity Monitor.
 
 ### “Python for the hooks is missing”
 
@@ -39,7 +39,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** lazyNotch installs hooks only when you finish Setup, and only for the agents you chose. **Not now** turns every hook off. The provider may also be switched off, or its CLI not found.
 
-**Fix.** Open **Settings › Providers** and look at the provider row. A **Not found** badge means the CLI is missing. Otherwise switch the row on, or click **Run setup again**. Then start a new agent session, because a creature waits asleep until its first real hook event.
+**Fix.** Open **Settings › Providers** and look at the provider row. A **Not found** badge means the agent’s command-line tool is missing or, for Cursor, that there is no <code>~/.cursor</code> folder. Otherwise switch the row on, or click **Run setup again**. Then start a new agent session, because a creature waits asleep until its first real hook event.
 
 ### A provider health row is red, or says “No events yet”
 
@@ -159,7 +159,7 @@ One screen that shows what works and what needs you.
 
 ### Double-tap does not open the panel
 
-**Cause.** **Open with a double-tap** needs Accessibility access.
+**Cause.** **Open with a double-tap** opens the panel when you tap Ctrl or Opt twice. It needs Accessibility access.
 
 **Fix.** Turn it on, then allow lazyNotch in **System Settings › Privacy &amp; Security › Accessibility**. The row reads **Accessibility is on.** once macOS trusts the app. lazyNotch checks again each time it becomes active.
 

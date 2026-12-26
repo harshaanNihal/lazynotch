@@ -12,11 +12,11 @@ Cursor support has not yet been tried with a real Cursor chat, or with every Cur
 Cursor is off until you switch it on.
 
 1. Open **Settings › Providers** and switch on the **Cursor** row. The badge reads **Installed**.
-2. Send a prompt to Cursor’s agent. A creature appears in the notch.
+2. Send a prompt to Cursor’s agent. A [creature](/lazynotch/docs/glossary.html), the small character for that session, appears in the notch.
 
 A **Not found** badge means there is no <code>~/.cursor</code> folder on this Mac. When the folder exists, first-run Setup lists Cursor too, switched off.
 
-The hook needs Apple’s Command Line Tools, for <code>python3</code>.
+The [hook](/lazynotch/docs/glossary.html), the script that reports to lazyNotch, needs Apple’s Command Line Tools, for <code>python3</code>.
 
 ## What you see {#shows}
 
