@@ -47326,7 +47326,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "lazyNotch 正在接聽"
+            "value": "lazyNotch 正在監聽"
           }
         }
       }
@@ -47360,7 +47360,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "lazyNotch 未在接聽"
+            "value": "lazyNotch 未在監聽"
           }
         }
       }
@@ -47506,31 +47506,31 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "カレンダー (Day 用)"
+            "value": "カレンダー (日 用)"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "캘린더, Day용"
+            "value": "캘린더, 일용"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lịch, cho Day"
+            "value": "Lịch, cho Ngày"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "日历（用于 Day）"
+            "value": "日历（用于 日）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "行事曆（供 Day 使用）"
+            "value": "行事曆（供 日 使用）"
           }
         }
       }
@@ -47574,31 +47574,31 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リマインダー (Day 用)"
+            "value": "リマインダー (日 用)"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "미리 알림, Day용"
+            "value": "미리 알림, 일용"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lời nhắc, cho Day"
+            "value": "Lời nhắc, cho Ngày"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "提醒事项（用于 Day）"
+            "value": "提醒事项（用于 日）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "提醒事項（供 Day 使用）"
+            "value": "提醒事項（供 日 使用）"
           }
         }
       }
@@ -47744,31 +47744,31 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オートメーション (ミュージック用)"
+            "value": "オートメーション (音楽 用)"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "자동화, Music용"
+            "value": "자동화, 음악용"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tự động hóa, cho Music"
+            "value": "Tự động hóa, cho Nhạc"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自动化（用于 Music）"
+            "value": "自动化（用于 音乐）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自動化（供 Music 使用）"
+            "value": "自動化（供 音樂 使用）"
           }
         }
       }
@@ -47812,31 +47812,31 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スクリーンショットのフォルダ (Screens 用)"
+            "value": "スクリーンショットのフォルダ (画面 用)"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "스크린샷 폴더, Screens용"
+            "value": "스크린샷 폴더, 화면용"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thư mục ảnh chụp màn hình, cho Screens"
+            "value": "Thư mục ảnh chụp màn hình, cho Màn hình"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "截屏文件夹（用于 Screens）"
+            "value": "截屏文件夹（用于 屏幕）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "截圖檔案夾（供 Screens 使用）"
+            "value": "截圖檔案夾（供 螢幕 使用）"
           }
         }
       }
@@ -48621,6 +48621,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "• ~/Library/Application Support/lazyNotch/ 和 NotchDeck/、~/Library/Caches/CostUsage/、~/Library/Caches/Notchfly/、~/.lazynotch/，以及存在時的 ~/.notchdeck/"
+          }
+        }
+      }
+    },
+    "%lld of %lld works.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 件中 %1$lld 件が正常です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld개 중 %1$lld개가 작동합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld mục hoạt động."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 项中有 %1$lld 项正常。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 項中有 %1$lld 項正常。"
+          }
+        }
+      }
+    },
+    "Needs attention": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要対応"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 필요"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần xử lý"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要处理"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要處理"
           }
         }
       }

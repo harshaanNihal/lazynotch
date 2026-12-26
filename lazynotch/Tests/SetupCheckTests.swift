@@ -107,4 +107,38 @@ final class SetupCheckTests: XCTestCase {
                        "https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html#connection")
         XCTAssertNil(SetupCheck.Fix.codexSteps.docsURL)
     }
+    func testOneWorkingThingIsSingular() {
+        func text(_ works: Int, _ needsYou: Int) -> String {
+            SetupCheckView.summaryText(SetupCheck.Summary(works: works, needsYou: needsYou))
+        }
+        XCTAssertEqual(text(1, 0), "1 of 1 works.")
+        XCTAssertEqual(text(1, 2), "1 of 3 works. 2 need you.")
+        XCTAssertEqual(text(2, 1), "2 of 3 work. 1 needs you.")
+    }
+
+    func testAProblemRowIsNotReadAsWaiting() {
+        XCTAssertEqual(SetupCheckView.statusWord(.problem), "Needs attention")
+    }
+
+    func testPermissionRowsNameExtensionsAsTheSetupListDoes() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lazynotch/Localizable.xcstrings")
+        let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: [String: Any]])
+        func value(_ key: String, _ locale: String) throws -> String {
+            let localizations = try XCTUnwrap(strings[key]?["localizations"] as? [String: [String: Any]], key)
+            let unit = try XCTUnwrap(localizations[locale]?["stringUnit"] as? [String: Any], "\(key) \(locale)")
+            return try XCTUnwrap(unit["value"] as? String)
+        }
+        let pairs = [
+            ("Calendar, for Day", "Day · calendar & focus"), ("Reminders, for Day", "Day · calendar & focus"),
+            ("Automation, for Music", "Music · now playing"), ("Screenshot folder, for Screens", "Screens · screenshots"),
+        ]
+        for locale in ["ja", "ko", "vi", "zh-Hans", "zh-Hant"] {
+            for (row, section) in pairs {
+                let name = try XCTUnwrap(value(section, locale).components(separatedBy: " · ").first)
+                XCTAssertTrue(try value(row, locale).contains(name), "\(row) \(locale) should say \(name)")
+            }
+        }
+    }
 }

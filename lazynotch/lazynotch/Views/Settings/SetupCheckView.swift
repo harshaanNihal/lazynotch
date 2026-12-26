@@ -42,9 +42,12 @@ struct SetupCheckView: View {
         }
     }
 
-    private var summaryText: String {
-        let summary = SetupCheck.summary(rows)
-        let works = String(localized: "\(summary.works) of \(summary.total) work.")
+    private var summaryText: String { Self.summaryText(SetupCheck.summary(rows)) }
+
+    static func summaryText(_ summary: SetupCheck.Summary) -> String {
+        let works = summary.works == 1
+            ? String(localized: "\(summary.works) of \(summary.total) works.")
+            : String(localized: "\(summary.works) of \(summary.total) work.")
         guard summary.needsYou > 0 else { return works }
         return works + " " + String(localized: "\(summary.needsYou) need you.")
     }
@@ -81,7 +84,7 @@ struct SetupCheckView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: [row.title, statusWord(row.status), row.detail, row.when].compactMap { $0 }.joined(separator: ", ")))
+            .accessibilityLabel(Text(verbatim: [row.title, Self.statusWord(row.status), row.detail, row.when].compactMap { $0 }.joined(separator: ", ")))
 
             if let action = row.fix {
                 let isDocs = action.docsURL != nil
@@ -108,10 +111,10 @@ struct SetupCheckView: View {
             .foregroundColor(color)
     }
 
-    private func statusWord(_ status: SetupCheck.Status) -> String? {
+    static func statusWord(_ status: SetupCheck.Status) -> String? {
         switch status {
         case .works: String(localized: "Works")
-        case .problem: String(localized: "Needs you")
+        case .problem: String(localized: "Needs attention")
         case .neutral, .checking: nil
         }
     }
