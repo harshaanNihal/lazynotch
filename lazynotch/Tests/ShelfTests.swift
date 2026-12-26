@@ -118,6 +118,17 @@ final class ShelfStoreTests: XCTestCase {
         if built { XCTAssertFalse(ShelfDropController.shared.isWatching) }
     }
 
+    func testCreaturesTakeADropWhileScreensOrShelfIsOn() {
+        let suite = "com.lazynotch.app.tests.shelf.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for (screens, shelf) in [(false, false), (true, false), (false, true), (true, true)] {
+            defaults.set(screens, forKey: ExtensionID.screens.key)
+            defaults.set(shelf, forKey: ExtensionID.shelf.key)
+            XCTAssertEqual(ScreenDropTarget.takesDrops(in: defaults), screens || shelf, "screens \(screens), shelf \(shelf)")
+        }
+    }
+
     func testTheTabShowsOnlyWhileOn() {
         func pages(_ on: Bool) -> [AuxPage?] {
             PanelPageTabs.visibleTabs(showDay: false, showMusic: false, showClips: false, showRewrite: false, showDispatch: false, canDispatch: false, showShelf: on).map(\.page)
@@ -133,6 +144,10 @@ final class ShelfStoreTests: XCTestCase {
         let store = ShelfStore(file: nil)
         let model = ShelfBandModel()
         model.notchHeight = 38
+        model.agents = [
+            FlockMember(id: "a", title: "lighthouse", mood: .working, startedAt: nil),
+            FlockMember(id: "b", title: "harbor", mood: .idle, startedAt: nil),
+        ]
         model.places = ShelfPlace.offered(agents: [("a", "lighthouse", Date()), ("b", "harbor", .distantPast)], fileCount: 1)
         model.hovered = model.places[2]
         func save(_ name: String, _ view: some View, size: CGSize) throws {

@@ -30,8 +30,9 @@ struct ShelfBandGeometry: Equatable {
 
     static let width: CGFloat = 440
     static let placesHeight: CGFloat = 96
-    /// How far below the notch a drag is noticed. Never sideways: that is the menu bar.
-    static let reach: CGFloat = 28
+    /// How far below the notch a drag is noticed: a few points, as anything further hides what is under the notch.
+    /// Never sideways: that is the menu bar.
+    static let reach: CGFloat = 6
     /// The notch shape's sides stand this far in from the band's edges; the columns sit between them.
     static let side = NotchConstants.openedCornerRadii.top
 

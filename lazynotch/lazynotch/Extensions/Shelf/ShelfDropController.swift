@@ -6,6 +6,8 @@ import SwiftUI
 @Observable
 final class ShelfBandModel {
     var places: [ShelfPlace] = []
+    /// The offered agents, for their creatures.
+    var agents: [FlockMember] = []
     var hovered: ShelfPlace?
     /// "Kept", "Given to …": the band's last word before it closes.
     var message: String?
@@ -88,8 +90,8 @@ final class ShelfDropController {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 releasedFor = NSEvent.pressedMouseButtons & 1 == 0 ? releasedFor + 1 : 0
-                // One tick of grace: the drop arrives just after the button comes up.
-                if releasedFor == 2 { break }
+                // Some grace: the drop arrives just after the button comes up.
+                if releasedFor == 4 { break }
             }
             guard !Task.isCancelled, let self else { return }
             self.watchdog = nil
@@ -108,7 +110,14 @@ final class ShelfDropController {
 
     private func show(fileCount: Int) {
         guard panel == nil else { return }
-        model.places = ShelfPlace.offered(agents: Self.liveAgents(), fileCount: fileCount)
+        let sessions = SessionStore.shared.sortedSessions
+        model.agents = ScreenHandoff.liveTargets()
+        model.places = ShelfPlace.offered(
+            agents: model.agents.map { member in
+                (member.id, member.title, sessions.first { $0.id == member.id }?.lastActivity ?? .distantPast)
+            },
+            fileCount: fileCount
+        )
         model.hovered = nil
         model.message = nil
         model.notchHeight = geometry.notch.height
@@ -175,13 +184,6 @@ final class ShelfDropController {
             try? await Task.sleep(for: .seconds(message == nil ? 10 : 1.2))
             guard !Task.isCancelled else { return }
             self?.finish()
-        }
-    }
-
-    private static func liveAgents() -> [(id: String, name: String, lastActive: Date)] {
-        let sessions = SessionStore.shared.sortedSessions
-        return ScreenHandoff.liveTargets().map { member in
-            (member.id, member.title, sessions.first { $0.id == member.id }?.lastActivity ?? .distantPast)
         }
     }
 }
@@ -268,7 +270,12 @@ struct ShelfBandView: View {
         }
         let shape = RoundedRectangle(cornerRadius: 12)
         return VStack(spacing: 6) {
-            Image(systemName: symbol).renderingMode(.template).font(.system(size: 18, weight: .medium))
+            if case .agent(let id, _) = place, let agent = model.agents.first(where: { $0.id == id }) {
+                GlowPet(mood: agent.mood, size: 20, glowSpread: 0.22, onBand: true, label: agent.title, revealRank: 0, mascotSlot: agent.mascotSlot)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: symbol).font(.system(size: 18, weight: .medium))
+            }
             Text(verbatim: title)
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .lineLimit(1)

@@ -13,12 +13,12 @@ struct SectionDeckPreview: View {
 
     private static let scale: CGFloat = 0.7
 
-    private var deck: [Bool] { [showDay, showMusic, showClips, showRewrite, showDispatch] }
+    private var deck: [Bool] { [showDay, showMusic, showClips, showRewrite, showDispatch, showShelf] }
 
     private var tabNames: [String] {
         PanelPageTabs.visibleTabs(
             showDay: showDay, showMusic: showMusic, showClips: showClips, showRewrite: showRewrite,
-            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil
+            showDispatch: showDispatch, canDispatch: DispatchBackend.current != nil, showShelf: showShelf
         ).map(\.title)
     }
 

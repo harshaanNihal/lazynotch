@@ -83,7 +83,7 @@ struct ShelfView: View {
                 guard let url = url(of: item) else { return NSItemProvider() }
                 return NSItemProvider(object: url as NSURL)
             }
-            HStack(spacing: 10 * panelScale) {
+            HStack(spacing: 8 * panelScale) {
                 Button { airDrop(item) } label: { Image(systemName: "dot.radiowaves.left.and.right") }
                     .help(String(localized: "AirDrop"))
                     .accessibilityLabel(String(localized: "AirDrop \(item.name)"))
@@ -98,6 +98,9 @@ struct ShelfView: View {
                     .fixedSize()
                     .help(String(localized: "Give to an agent"))
                     .accessibilityLabel(String(localized: "Give \(item.name) to an agent"))
+                Button { copy(item) } label: { Image(systemName: "doc.on.doc") }
+                    .help(String(localized: "Copy"))
+                    .accessibilityLabel(String(localized: "Copy \(item.name)"))
                 Button { store.remove(item) } label: { Image(systemName: "xmark") }
                     .help(String(localized: "Remove"))
                     .accessibilityLabel(String(localized: "Remove \(item.name)"))
@@ -115,6 +118,15 @@ struct ShelfView: View {
         if case .at(let url) = file { return url }
         if let problem = file.problem { AccessibilityNotification.Announcement(problem).post() }
         return nil
+    }
+
+    /// The button for dragging a tile out: the file goes to the clipboard, ready to paste anywhere.
+    private func copy(_ item: ShelfItem) {
+        guard let url = url(of: item) else { return }
+        NSPasteboard.general.clearContents()
+        let message = NSPasteboard.general.writeObjects([url as NSURL]) ? String(localized: "Copied") : String(localized: "Couldn't copy")
+        notes[item.id] = message
+        AccessibilityNotification.Announcement(message).post()
     }
 
     private func airDrop(_ item: ShelfItem) {

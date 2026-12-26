@@ -242,7 +242,7 @@ panel_shot() {
   esac
   # Capture mode turns every extension on unless NOTCHDECK_EXTENSIONS lists them. Shoot today's default tab row;
   # Rewrite, Screens and Local services are off by default, so only their own shots turn them on.
-  local exts=day,music,dispatch,spend,mascots,themes
+  local exts=day,music,dispatch,spend,mascots,shelf,themes
   case $route in
     rewrite) exts+=,rewrite ;;
     clips) exts+=,screens ;;
