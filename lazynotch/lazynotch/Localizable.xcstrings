@@ -48590,6 +48590,40 @@
           }
         }
       }
+    },
+    "Connect removes lazyNotch's hook from: %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続すると、次から lazyNotch のフックを削除します: %@。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결하면 다음에서 lazyNotch 훅을 제거합니다: %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối sẽ gỡ hook của lazyNotch khỏi: %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接会从以下项目中移除 lazyNotch 的钩子：%@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接會從以下項目移除 lazyNotch 的掛鉤：%@。"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

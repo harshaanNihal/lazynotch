@@ -11,6 +11,8 @@ struct SetupChoice: Identifiable, Equatable {
     var isPrimary = true
     var isExcluded = false
     var isOn: Bool
+    /// Its hook is installed now.
+    var isConnected = false
 }
 
 /// Before Connect: a short list with switches, and Customize behind it. Data in, actions out.
@@ -145,6 +147,12 @@ struct SetupChoiceScreen<Extras: View>: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 4 * panelScale) {
+            if let note = SetupView.removalNote(choices, isRerun: isRerun) {
+                Text(note)
+                    .panelFont(size: 11)
+                    .foregroundColor(TerminalColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 14 * panelScale) {
                 if choices.isEmpty {
                     // Nothing to connect: Connect would only report a false "Done".

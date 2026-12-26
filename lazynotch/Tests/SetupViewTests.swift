@@ -81,6 +81,42 @@ final class SetupViewTests: XCTestCase {
         XCTAssertFalse(SetupView.disconnects(isRerun: true, isConnected: true, isOn: true))
     }
 
+    func testAReRunNamesWhoseHookConnectWillRemove() {
+        var off = choice("Codex", on: false)
+        off.isConnected = true
+        var excluded = choice("Work", excluded: true, on: false)
+        excluded.isConnected = true
+        let choices = [choice("Claude"), off, excluded, choice("Devin", on: false)]
+
+        let note = SetupView.removalNote(choices, isRerun: true)
+        XCTAssertEqual(note?.contains("Codex"), true)
+        XCTAssertEqual(note?.contains("Work"), false)
+        XCTAssertEqual(note?.contains("Devin"), false)
+        XCTAssertNil(SetupView.removalNote(choices, isRerun: false))
+        XCTAssertNil(SetupView.removalNote([off], isRerun: true), "Connect is off, so it removes nothing")
+    }
+
+    func testReopeningAfterAClosedTestRunsItAgain() {
+        XCTAssertTrue(SetupView.needsTest(didConnect: true, isRunning: false, outcome: nil))
+        XCTAssertFalse(SetupView.needsTest(didConnect: true, isRunning: true, outcome: nil))
+        XCTAssertFalse(SetupView.needsTest(didConnect: true, isRunning: false, outcome: .received(.claude)))
+        XCTAssertFalse(SetupView.needsTest(didConnect: false, isRunning: false, outcome: nil))
+    }
+
+    func testTheConnectedLineMatchesEachState() {
+        func line(python: Bool = false, running: Bool = false, outcome: SetupHookTest.Outcome? = nil) -> String {
+            SetupView.connectedLine(
+                connected: [.claude], pythonMissing: python, waitsForCodex: false, isDoneMain: false,
+                isRunningTest: running, testOutcome: outcome
+            )
+        }
+        let testing = line(running: true)
+        let failed = line(outcome: .noEvent(.claude, reason: nil))
+        let noPython = line(python: true)
+        XCTAssertEqual(Set([testing, failed, noPython]).count, 3)
+        XCTAssertEqual(line(), testing, "about to start")
+    }
+
     func testCodexWaitsUntilApprovedOrHeard() {
         for readiness in [CodexHookReadiness.needsApproval, .disabled, .notRegistered, .unverified, nil] {
             XCTAssertTrue(SetupView.waitsForCodex(connected: true, readiness: readiness, heard: false))

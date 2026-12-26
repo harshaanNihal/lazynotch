@@ -126,7 +126,8 @@ struct SetupView: View {
                     files: [SetupState.abbreviatingHome(account.directory.appendingPathComponent("settings.json"))],
                     isPrimary: account.isDefault,
                     isExcluded: excluded,
-                    isOn: !excluded && (claudeSelections[account.key] ?? account.isDefault)
+                    isOn: !excluded && (claudeSelections[account.key] ?? account.isDefault),
+                    isConnected: account.isLazyNotchEnabled
                 ))
             }
         }
@@ -134,14 +135,16 @@ struct SetupView: View {
             result.append(SetupChoice(
                 id: "codex", provider: .codex, name: AgentProvider.codex.displayName,
                 files: ["~/.codex/hooks.json", "~/.codex/config.toml"],
-                isOn: codexEnabled
+                isOn: codexEnabled,
+                isConnected: AppSettings.areHooksEnabled(for: .codex)
             ))
         }
         if isDevinAvailable {
             result.append(SetupChoice(
                 id: "devin", provider: .devin, name: AgentProvider.devin.displayName,
                 files: ["~/.config/devin/config.json"],
-                isOn: devinEnabled
+                isOn: devinEnabled,
+                isConnected: AppSettings.areHooksEnabled(for: .devin)
             ))
         }
         return result
@@ -226,6 +229,16 @@ struct SetupView: View {
         return choices.allSatisfy(\.isExcluded)
             ? String(localized: "Every account found is set to Never touch.")
             : String(localized: "Turn on at least one agent to connect.")
+    }
+
+    /// Whose hook Connect will remove, or nil. Silent while Connect is off.
+    static func removalNote(_ choices: [SetupChoice], isRerun: Bool) -> String? {
+        guard blockedReason(choices) == nil else { return nil }
+        let names = choices
+            .filter { !$0.isExcluded && disconnects(isRerun: isRerun, isConnected: $0.isConnected, isOn: $0.isOn) }
+            .map(\.name)
+        guard !names.isEmpty else { return nil }
+        return String(localized: "Connect removes lazyNotch's hook from: \(names.joined(separator: ", ")).")
     }
 
     static func needsTest(didConnect: Bool, isRunning: Bool, outcome: SetupHookTest.Outcome?) -> Bool {
