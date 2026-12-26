@@ -193,8 +193,9 @@ final class HookHealthService {
         statuses = items
     }
 
-    func noteEvent(from provider: AgentProvider, at date: Date = Date()) {
-        lastEventAtByProvider[provider] = date
+    func noteEvent(from provider: AgentProvider, rawSessionId: String = "", at date: Date = Date()) {
+        // Setup fires its own test event; it must not count as the agent being heard from.
+        if !SetupHookTest.isTestSession(rawSessionId) { lastEventAtByProvider[provider] = date }
         // Recording the time is enough for a healthy row (the 30 s timer in `start()` and the panel/settings
         // refreshes catch it breaking); only a row that is broken now re-reads settings so it can recover.
         if statuses.contains(where: { $0.provider == provider && $0.state.isBroken }) {
