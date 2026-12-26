@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LazyNotchStateMachine.shared.restoreSessions()
             SessionStore.shared.startPersisting()
         }
+        CallQuiet.shared.startWatching()
         startProviderServices()
         if !CaptureMode.isOn { VersionCheck.shared.sync() }
         if !CaptureMode.isOn { HerdrService.shared.startPolling() }

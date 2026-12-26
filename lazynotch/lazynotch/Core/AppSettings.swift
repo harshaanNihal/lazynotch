@@ -29,6 +29,7 @@ struct AppSettings {
     static let quietWhenTerminalFocusedKey = "quietWhenTerminalFocused"
     static let isHapticFeedbackEnabledKey = "isHapticFeedbackEnabled"
     static let liveEarsKey = "liveEars"
+    static let quietDuringCallsKey = "quietDuringCalls"
     static let notchLeftContentKey = "notchLeftContent"
     static let notchRightContentKey = "notchRightContent"
     static let usePillOnNotchlessScreensKey = "usePillOnNotchlessScreens"
@@ -278,6 +279,7 @@ struct AppSettings {
             showGitBranchAndPullRequestKey: true,
             showHooklessAgentsKey: true,
             liveEarsKey: true,
+            quietDuringCallsKey: true,
             readHooklessAgentActivityKey: false,
             usePillOnNotchlessScreensKey: false,
             hideInFullscreenKey: false,
