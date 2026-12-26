@@ -153,6 +153,13 @@ if [ "$have_cert" = 1 ]; then
   fails "running app does not quit" good "did not quit" \
     'is_real_install() { true; }; is_running() { true; }; ask_quit() { :; }; sleep() { :; }'
 
+  # With no app there, a number in the folder's name must not pass for an installed version.
+  new_case
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/lazynotch-test.999XXXXXX")"
+  if run "$T/rel/good/install.sh" && same "$good" && clean
+  then ok "fresh install into a folder with a number in its name"; else bad "fresh install into a folder with a number in its name"; fi
+  rm -rf "${dir:?}"
+
   # A newer copy is never replaced, whoever signed it.
   newer="$(copy_app newer)"; set_version "$newer" 9.9.9; sign - "$newer"
   for app in "$newer" "$wrongver"; do
