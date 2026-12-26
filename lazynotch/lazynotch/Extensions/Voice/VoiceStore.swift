@@ -54,7 +54,7 @@ final class VoiceStore {
     static let iTermKey = "voiceTypesIntoITerm"
     static let autoSendKey = "voiceSendsByItself"
     /// Return is taken from every app while words wait for it, so they do not wait forever.
-    static let returnLimit: Duration = .seconds(60)
+    static let returnLimit: Duration = .seconds(20)
     static let countdown: Duration = .milliseconds(2400)
     static let maximumLength: Duration = .seconds(120)
     static let finishLimit: Duration = .seconds(3)
