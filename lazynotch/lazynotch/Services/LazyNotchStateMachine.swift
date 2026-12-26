@@ -71,7 +71,7 @@ final class LazyNotchStateMachine {
     }
 
     var dependencies = Dependencies.live
-    /// Read-only: Setup's "Send a test" watches for its own event here. It never alters the event.
+    /// Read-only: Setup's connection test watches for its own event here. It never alters the event.
     @ObservationIgnored var onObservation: ((AgentObservation) -> Void)?
 
     private static let syncDebounce: Duration = .milliseconds(100)

@@ -93,6 +93,15 @@ final class SetupCheckTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testNothingSwitchedOnReadsNoPermission() {
+        let suite = "com.lazynotch.app.tests.setupcheck.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(false, forKey: AppSettings.controlTerminalTabsKey)
+        XCTAssertEqual(ExtensionPermissions.current(in: defaults), [])
+    }
+
     func testDocsActionOpensTroubleshootingAtTheAnchor() {
         XCTAssertEqual(SetupCheck.Fix.docs("connection").docsURL?.absoluteString,
                        "https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html#connection")

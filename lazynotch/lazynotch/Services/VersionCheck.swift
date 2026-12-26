@@ -56,6 +56,11 @@ final class VersionCheck {
         guard timer == nil else { return }
         timer = Task { [weak self] in
             while !Task.isCancelled {
+                // "Uninstall everything" clears the setting without calling `sync()`; a due check would then spin.
+                if self?.isOn != true {
+                    self?.timer = nil
+                    return
+                }
                 guard let wait = self?.secondsUntilDue() else { return }
                 try? await Task.sleep(for: .seconds(wait))
                 guard !Task.isCancelled else { return }

@@ -24,7 +24,7 @@ enum ExtensionPermissions {
             }
             result.append(.screenshotFolder(folder))
         }
-        if AppSettings.doubleTapOpenEnabled() {
+        if AppSettings.doubleTapOpenEnabled(in: defaults) {
             result.append(.accessibility(trusted: ModifierDoubleTapService.isTrusted()))
         }
         if defaults.object(forKey: AppSettings.controlTerminalTabsKey) as? Bool ?? true {

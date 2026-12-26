@@ -33789,40 +33789,6 @@
         }
       }
     },
-    "Send a test": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "テストを送信"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "테스트 보내기"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gửi thử"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发送测试"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "傳送測試"
-          }
-        }
-      }
-    },
     "Send a test event": {
       "extractionState": "stale",
       "localizations": {
@@ -48052,7 +48018,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude アカウント %lld 件は「変更しない」です。"
+            "value": "Claude アカウント %lld 件は「触らない」です。"
           }
         },
         "ko": {
@@ -48064,19 +48030,19 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld tài khoản Claude được đặt là không bao giờ chạm vào."
+            "value": "%lld tài khoản Claude được đặt là Không chạm vào."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 个 Claude 账户设为“从不改动”。"
+            "value": "%lld 个 Claude 账户设为“禁止触碰”。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 個 Claude 帳號設為「永不更動」。"
+            "value": "%lld 個 Claude 帳號設為「禁止觸碰」。"
           }
         }
       }
@@ -48092,7 +48058,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맞춤 설정에서 확인하세요."
+            "value": "사용자화에서 확인하세요."
           }
         },
         "vi": {
@@ -48104,7 +48070,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在“自定义”中查看。"
+            "value": "请在“自定”中查看。"
           }
         },
         "zh-Hant": {
@@ -48120,7 +48086,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "見つかったアカウントはすべて「変更しない」です。"
+            "value": "見つかったアカウントはすべて「触らない」です。"
           }
         },
         "ko": {
@@ -48132,19 +48098,19 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mọi tài khoản tìm thấy đều được đặt là không bao giờ chạm vào."
+            "value": "Mọi tài khoản tìm thấy đều được đặt là Không chạm vào."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "找到的账户全部设为“从不改动”。"
+            "value": "找到的账户全部设为“禁止触碰”。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "找到的帳號全部設為「永不更動」。"
+            "value": "找到的帳號全部設為「禁止觸碰」。"
           }
         }
       }

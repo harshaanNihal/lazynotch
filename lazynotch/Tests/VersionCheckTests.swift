@@ -70,6 +70,24 @@ final class VersionCheckTests: XCTestCase {
         XCTAssertNil(defaults.string(forKey: VersionCheck.latestKey))
     }
 
+    func testTheTimerLivesOnlyWhileTheSwitchIsOn() async {
+        let check = make(Server())
+        defaults.set(true, forKey: VersionCheck.enabledKey)
+        check.sync()
+        XCTAssertNotNil(check.timer)
+        defaults.set(false, forKey: VersionCheck.enabledKey)
+        check.sync()
+        XCTAssertNil(check.timer)
+
+        // Cleared behind its back, as Uninstall does: the loop ends itself.
+        defaults.set(true, forKey: VersionCheck.enabledKey)
+        check.sync()
+        let timer = check.timer
+        defaults.removeObject(forKey: VersionCheck.enabledKey)
+        await timer?.value
+        XCTAssertNil(check.timer)
+    }
+
     func testTheRequestCarriesNothingAboutTheUser() {
         let request = VersionCheck.request()
         XCTAssertEqual(request.url?.absoluteString, "https://api.github.com/repos/harshaanNihal/lazynotch/releases/latest")

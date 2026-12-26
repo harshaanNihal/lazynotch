@@ -1,6 +1,6 @@
 import Foundation
 
-/// Setup's "Send a test": hands an installed hook script the same stdin an agent would, so the event
+/// Setup's connection test: hands an installed hook script the same stdin an agent would, so the event
 /// travels script → socket → app. It sends SessionStart, which for an unknown session leaves no card in Fleet.
 nonisolated enum SetupHookTest {
     static let timeoutSeconds = 5
