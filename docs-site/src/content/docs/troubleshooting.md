@@ -25,9 +25,9 @@ One screen that shows what works and what needs you.
 
 ### “lazyNotch isn't listening”
 
-**Cause.** The local socket that your hooks send to is missing.
+**Cause.** This copy of lazyNotch does not receive what your hooks send. Often a second copy is open and receives it instead.
 
-**Fix.** Quit lazyNotch and open it again.
+**Fix.** Quit every copy of lazyNotch, then open one.
 
 ### “Python for the hooks is missing”
 

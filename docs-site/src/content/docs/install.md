@@ -126,7 +126,7 @@ A new install starts with Fleet, Night and Daylight only. An install from before
 ## Uninstall {#uninstall}
 
 1. Open **Settings › What lazyNotch touches** and scroll to the bottom.
-2. Click **Uninstall lazyNotch…**. A card lists what goes: lazyNotch's hooks in your Claude, Codex and Devin configs (never your profiles or Claude Code logins), lazyNotch's own Keychain entries, its Application Support folders, `~/Library/Caches/CostUsage/`, and the app preferences (older folders are covered under [Older names and edge cases](#legacy)).
+2. Click **Uninstall lazyNotch…**. A card lists what goes: lazyNotch's hooks in your Claude, Codex and Devin configs (never your profiles or Claude Code logins), lazyNotch's own Keychain entries, its Application Support folders, `~/Library/Caches/CostUsage/` and `~/Library/Caches/Notchfly/`, and the app preferences (older folders are covered under [Older names and edge cases](#legacy)).
 3. Click **Uninstall everything**, or **Cancel**. The result screen reads **lazyNotch data removed**, or **Uninstall finished with errors** with the errors listed.
 4. Click **Quit**, then drag lazyNotch to the Trash. Uninstall does not delete the app itself.
 
