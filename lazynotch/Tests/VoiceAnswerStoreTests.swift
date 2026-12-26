@@ -114,7 +114,7 @@ final class VoiceAnswerStoreTests: XCTestCase {
     // MARK: - Which question
 
     private func questions(_ sessions: [SessionData], open: CardVoice.Card? = nil, panel: Bool = false) -> VoiceQuestions {
-        VoiceQuestions(all: sessions, openCard: open, isPanelOpen: panel, name: { $0.rawSessionId })
+        VoiceQuestions(all: sessions, fleet: sessions, openCard: open, isPanelOpen: panel, name: { $0.rawSessionId })
     }
 
     private func isQuestion(_ choice: VoiceQuestionChoice, _ card: Card) -> Bool {
@@ -168,6 +168,62 @@ final class VoiceAnswerStoreTests: XCTestCase {
             if case .question = choice { XCTFail("a permission request must never be a question") }
         }
         await assertNothingSent(permission)
+    }
+
+    func testAHiddenAgentIsNeitherAnsweredNorCounted() async {
+        let shown = await card()
+        let folded = await card()
+        var closed = questions([shown.session, folded.session])
+        closed.fleet = [shown.session]
+        XCTAssertTrue(isQuestion(closed.choose(), shown))
+        closed.fleet = []
+        XCTAssertEqual(closed.choose(), .none)
+    }
+
+    // MARK: - The voice store, on the real chooser and store
+
+    /// A rig whose question comes from the real chooser, with this card open, and whose answer goes to the real store.
+    private func rig(open card: Card) -> VoiceRig {
+        let rig = VoiceRig()
+        rig.chooser = { [self] in questions([card.session], open: onScreen(card), panel: true).choose() }
+        rig.answerer = { [store] in store.answerQuestionByVoice(sessionKey: $0.key, requestId: $0.requestId, text: $1) }
+        return rig
+    }
+
+    func testHoldingRightCommandOnAPermissionCardNeverListens() async {
+        let permission = await card(.permissionRequest, tool: "Bash")
+        for words in ["1", "yes", "allow"] {
+            let rig = rig(open: permission)
+            rig.next.final = words
+            rig.store.hold(.command)
+            rig.store.release()
+            XCTAssertTrue(rig.listeners.isEmpty, words)
+            XCTAssertEqual(rig.sends, [], words)
+            XCTAssertEqual(rig.pastes, 0, words)
+        }
+        await assertNothingSent(permission)
+    }
+
+    func testAPermissionArrivingDuringTheCountdownGetsNothing() async {
+        for words in ["1", "yes", "allow"] {
+            let id = "voice-answer-\(UUID().uuidString)"
+            let asked = await card(sessionId: id)
+            let rig = rig(open: asked)
+            rig.next.final = words
+            rig.store.hold(.command)
+            await rig.wait { rig.isListening }
+            rig.store.release()
+            await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
+            let permission = await card(.permissionRequest, tool: "Bash", sessionId: id)
+            rig.clock.fire(VoiceStore.countdown)
+            await rig.wait { if case .message = rig.store.state { true } else { false } }
+            XCTAssertEqual(rig.pasted, words)
+            XCTAssertEqual(rig.sends, [], words)
+            XCTAssertEqual(rig.pastes, 0, words)
+            XCTAssertEqual(permission.session.pendingQuestionResponseContext?.requestId, permission.requestId)
+            await assertNothingSent(permission)
+            rig.pasteboard.releaseGlobally()
+        }
     }
 
     func testTheCardDrawsOnlyWhileThereAreWordsOnTheWay() {

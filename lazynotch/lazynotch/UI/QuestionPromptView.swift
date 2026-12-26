@@ -539,8 +539,8 @@ struct QuestionPromptView: View {
                 Text("listening")
             case .writing:
                 EmptyView()
-            case .counting(_, let until):
-                TimelineView(.periodic(from: until, by: 0.1)) { context in
+            case .counting(let from, let until):
+                TimelineView(.periodic(from: from, by: 0.1)) { context in
                     Text("Sending in \(max(1, Int(until.timeIntervalSince(context.date).rounded(.up))))")
                 }
                 .fixedSize()

@@ -23,6 +23,8 @@ nonisolated enum VoiceQuestionChoice: Equatable, Sendable {
 @MainActor
 struct VoiceQuestions {
     var all: [SessionData]
+    /// The agents the panel lists; one folded under another cannot be opened.
+    var fleet: [SessionData]
     var openCard: CardVoice.Card?
     var isPanelOpen: Bool
     var name: (SessionData) -> String
@@ -31,6 +33,7 @@ struct VoiceQuestions {
         let store = SessionStore.shared
         return Self(
             all: store.sortedSessions,
+            fleet: store.fleetSessions,
             openCard: CardVoice.shared.openCard,
             isPanelOpen: NotchPanelManager.shared.isExpanded,
             name: { store.displaySessionLabel(for: $0) }
@@ -41,7 +44,7 @@ struct VoiceQuestions {
     /// has no card on screen, so nothing can be answered unseen.
     func choose() -> VoiceQuestionChoice {
         if isPanelOpen { return openCard.map(check) ?? .none }
-        let asking = all.filter {
+        let asking = fleet.filter {
             !$0.pendingQuestions.isEmpty && $0.pendingQuestionResponseContext?.kind == .askUserQuestion
         }
         guard let first = asking.first else { return .none }
