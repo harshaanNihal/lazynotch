@@ -78,7 +78,7 @@ Theme, panel size and what the closed notch shows.
 | Panel size | Automatic | **Standard**, **Large** or **Automatic**. Large is 1.25 times the panel and 1.125 times the text. Automatic picks Large when the visible screen height is at least 1100 points. |
 | Main usage bar | Session | **Session** or **Weekly**, for the usage bar at the foot of the panel. For Devin, Session shows as **Daily**. |
 | Show Git branch &amp; PR | On | Shows the branch and pull request for a session. The pull request lookup uses GitHub through your `gh` CLI. |
-| Hide in fullscreen apps | Off | Hides the closed notch and hover while a fullscreen window is on the notch screen and lazyNotch is not frontmost. The notch comes back while any agent needs you. |
+| Hide in fullscreen apps | Off | Hides the closed notch and hover while a fullscreen window is on the notch screen and lazyNotch is not frontmost. It stays hidden when an agent needs you; sounds and the edge glow still tell you. |
 | Notch left | Latest agent | What the left ear shows. Options: Latest agent, Usage ring, Usage line, Focus &amp; next meeting (listed only while Day is on), Claude, Codex, Devin, Nothing. |
 | Notch right | Usage ring | What the right ear shows. Same options. Picking one the other side uses offers **Swap**, and the two sides trade places. Picking one that conflicts, such as two agent creatures, offers **Replace**, and the other side falls back to Usage ring. |
 | Usage ring | Automatic | Whose limit the closed-notch ring shows. Opens the [Usage ring](#usage-ring) screen. |

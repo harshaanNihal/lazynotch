@@ -66,4 +66,5 @@ Step 4 removes:
 | A copy of each config file as it was before lazyNotch first changed it | Beside the file, ending in `.lazynotch-bak`, such as `~/.claude/settings.json.lazynotch-bak` | Keep it, or delete it. Check `~/.claude`, other Claude folders, `~/.codex` and `~/.config/devin`. |
 | The media helper link, if you used Music | `~/Library/Caches/Notchfly/` | Delete the folder. |
 | The MCP server, if you added it for Agent tools | Your Claude Code config | Run the **Remove** command from **Settings › Extensions › Agent tools settings** before you uninstall. |
+| A working folder, if you used Rewrite | `lazynotch-ask`, in the macOS temporary folder | Nothing. It is a temporary folder. |
 | Reminders you added | The Reminders app | They are yours. Delete them there if you want. |

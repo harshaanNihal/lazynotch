@@ -36,9 +36,9 @@ A notch is not required. On other screens, lazyNotch draws a small black bar at 
 
 lazyNotch opens. Then:
 
-1. Setup opens. Choose your agents, click **Customize** then **Show changes** to see the exact edits to their config files, then click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
+1. Setup opens with a switch for each agent and the files it will change. **Customize** has **Show changes**, the exact edits. Click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
 2. For Codex, run `/hooks` in Codex and approve the lazyNotch hook under all three events. Codex ignores it until you do.
-3. The Claude Code or Devin hook is tested by itself. Click **Done**. With only Codex connected, there is no test.
+3. The Claude Code or Devin hook is then tested by itself (**Send again** if it fails). With only Codex connected, there is no test. **Check my setup**, also under **Settings › Providers**, shows what still needs you.
 4. Send a prompt in any agent. Its creature appears in the notch.
 
 There is no Dock icon: click the notch to open the panel.
@@ -68,7 +68,7 @@ There are 17 [themes](https://harshaannihal.github.io/lazynotch/docs/themes.html
 
 ## Privacy
 
-Most of what lazyNotch shows is read on your Mac and stays there. It has no account, no analytics and no update check unless you switch it on. A new install contacts only GitHub, through your own `gh` CLI, to show the pull request of a session's branch. Everything else that uses the network is off until you switch it on. [What lazyNotch reads and sends](https://harshaannihal.github.io/lazynotch/docs/privacy.html) lists what it reads and every host it contacts.
+Most of what lazyNotch shows is read on your Mac and stays there. It has no account, no analytics, and no update check unless you switch it on. A new install contacts only GitHub, through your own `gh` CLI, to show the pull request of a session's branch. Everything else that uses the network is off until you switch it on. [What lazyNotch reads and sends](https://harshaannihal.github.io/lazynotch/docs/privacy.html) lists what it reads and every host it contacts.
 
 ## Build your own
 

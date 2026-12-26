@@ -30,7 +30,7 @@ Apple has not checked this app. [Install and first run](/lazynotch/docs/install.
 1. lazyNotch opens, and about two seconds later the panel shows **Watch your agents from the notch**, with a switch for each agent it found.
 2. Click **Connect**. You see a creature for each connected agent, and lazyNotch tests the connection by itself. A line that starts with **Event received** means the test passed.
 3. <span class="tag">Codex only</span> In Codex, run `/hooks` and approve the lazyNotch hook. The panel shows the steps under **Approve Codex hooks**. [Codex guide](/lazynotch/docs/guides/codex.html).
-4. Click **Done**. The panel shows Fleet.
+4. Click **Done**. Setup closes.
 
 ## Check it worked {#check}
 

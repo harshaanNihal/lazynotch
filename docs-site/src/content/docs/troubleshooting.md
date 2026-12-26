@@ -15,13 +15,25 @@ Find the symptom, see the cause, apply the fix.
 
 One screen that shows what works and what needs you.
 
-1. Open **Settings › Providers** and click **Check my setup**. You see a count, such as **3 of 4 work. 1 need you.**, then one line per check under **Agents**, **This Mac** and **Permissions**.
+1. Open **Settings › Providers** and click **Check my setup**. You see a count, such as **3 of 4 work. 1 needs you.**, then one line per check under **Agents**, **This Mac** and **Permissions**.
 2. Click **Fix** on a line that needs you. It reconnects the hook, opens the Codex steps or Setup, or opens the right page in System Settings. **Open docs** opens this page.
 3. Click **Check again**.
 
 **Copy report** copies diagnostics that you can share. Opening the screen never makes macOS ask for a permission. Permissions show only for features that are on. macOS does not let lazyNotch read Automation access, so those lines report only a refusal.
 
 ## Agents and hooks {#connection}
+
+### “lazyNotch isn't listening”
+
+**Cause.** The local socket that your hooks send to is missing.
+
+**Fix.** Quit lazyNotch and open it again.
+
+### “Python for the hooks is missing”
+
+**Cause.** Apple's Command Line Tools are not installed, and the hooks need their `python3`.
+
+**Fix.** Run `xcode-select --install` in Terminal, wait for it to finish, then click **Check again**.
 
 ### No creature appears for my agent
 
@@ -39,7 +51,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** The hook script did not run or could not reach the app.
 
-**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then run **Run setup again** to repeat the test. The test needs Claude Code or Devin connected, because it cannot test Codex.
+**Fix.** Follow the reason shown. Reconnect the provider in **Settings › Providers**, then click **Send again**. If Setup is closed, open **Settings › Providers** and click **Run setup again**. The test needs Claude Code or Devin connected, because it cannot test Codex.
 
 ### Codex agents never show up
 
