@@ -34,9 +34,12 @@ A **hooked** session comes from Claude Code, Codex or Devin with lazyNotch conne
 <rect x="10" y="4" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
 <text x="160.0" y="25" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Sleeping</text>
 <text x="160.0" y="44" font-size="13" text-anchor="middle" fill="currentColor">asleep</text>
-<line x1="160" y1="94" x2="160" y2="62" stroke="currentColor" stroke-width="1.5"/>
-<path d="M156 63L160 56L164 63Z" fill="currentColor"/>
-<text x="170" y="80" font-size="13" text-anchor="start" fill="currentColor">5 quiet minutes</text>
+<line x1="40" y1="56" x2="40" y2="88" stroke="currentColor" stroke-width="1.5"/>
+<path d="M36 87L40 94L44 87Z" fill="currentColor"/>
+<line x1="280" y1="94" x2="280" y2="62" stroke="currentColor" stroke-width="1.5"/>
+<path d="M276 63L280 56L284 63Z" fill="currentColor"/>
+<text x="50" y="72" font-size="13" text-anchor="start" fill="currentColor">next event</text>
+<text x="270" y="88" font-size="13" text-anchor="end" fill="currentColor">5 quiet minutes</text>
 <rect x="10" y="96" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
 <text x="160.0" y="117" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Idle</text>
 <text x="160.0" y="136" font-size="13" text-anchor="middle" fill="currentColor">resting</text>
@@ -58,6 +61,7 @@ A **hooked** session comes from Claude Code, Codex or Devin with lazyNotch conne
 <line x1="290" y1="282" x2="290" y2="246" stroke="currentColor" stroke-width="1.5"/>
 <path d="M286 247L290 240L294 247Z" fill="currentColor"/>
 <text x="80" y="266" font-size="13" text-anchor="start" fill="currentColor">asks / answered</text>
+<text x="240" y="266" font-size="13" text-anchor="end" fill="currentColor">compacts</text>
 <rect x="4" y="284" width="152" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
 <text x="80.0" y="305" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Needs you</text>
 <text x="80.0" y="324" font-size="13" text-anchor="middle" fill="currentColor">waiting</text>
