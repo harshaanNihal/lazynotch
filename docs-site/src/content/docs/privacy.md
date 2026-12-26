@@ -8,16 +8,16 @@ Every read and every network destination, when it happens and where the data goe
 <dl class="glance">
 <div><dt>What it is</dt><dd>Every read and every network destination, with when it happens</dd></div>
 <div><dt>Where it lives</dt><dd>Settings › What lazyNotch touches</dd></div>
-<div><dt>Defaults</dt><dd>Only your <code>gh</code> CLI is asked, for Git branch and pull request. No update check.</dd></div>
+<div><dt>Defaults</dt><dd>Only your <code>gh</code> CLI is asked, for Git branch and pull request. No update check unless you switch it on.</dd></div>
 <div><dt>Needs</dt><dd>Nothing. Keychain, Calendar, Automation and folder access are asked for only when you switch a feature on.</dd></div>
 </dl>
 
 ## The short version {#summary}
 
-Most of what lazyNotch shows is read on this Mac and stays here. Agent hook events go to a local socket only. A new install, with no setting changed, only asks your `gh` CLI about the branch of any session in a Git repository. Everything else on the network is opt-in or comes from an extension you switch on: turning on **Spend** adds `models.dev`, and turning on **Music** can download Spotify artwork while Spotify plays.
+Most of what lazyNotch shows is read on this Mac and stays here. Agent hook events go to a local socket only. A new install, with no setting changed, only asks your `gh` CLI about the branch of any session in a Git repository. Everything else on the network is opt-in or comes from an extension you switch on: **Tell me about new versions** adds `api.github.com`, turning on **Spend** adds `models.dev`, and turning on **Music** can download Spotify artwork while Spotify plays.
 
 :::tip[Privacy]
-lazyNotch has no update check. Every host it can contact is listed on this page and on the **What lazyNotch touches** screen.
+lazyNotch makes no update check unless you switch it on. Every host it can contact is listed on this page and on the **What lazyNotch touches** screen.
 :::
 
 ## What lazyNotch reads {#reads}
@@ -55,6 +55,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | The key, which lazyNotch keeps in your Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend. |
 | Anthropic, through your `claude` CLI | You run a rewrite | The text you rewrite. |
 | The URLs you add | You add them under Local services | Each URL is checked. Only http and https URLs are kept. |
+| `api.github.com/repos/harshaanNihal/lazynotch/releases/latest` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for the latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
 
 :::caution[Warning]
 The live quota switches use your subscription logins. Anthropic restricts third-party use of subscription logins, so use **Claude live quota** at your own risk. Cost and token totals from local logs work without it.
@@ -71,6 +72,50 @@ The live quota switches use your subscription logins. Anthropic restricts third-
 </details>
 
 Screens sends nothing over the network. Sending a screenshot to an agent types its file path into a terminal. lazyNotch does not upload the image.
+
+<figure class="not-content">
+<svg role="img" viewBox="0 0 320 650" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">
+<title>What goes over the network</title>
+<rect x="10" y="4" width="300" height="32" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
+<text x="160.0" y="25" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">lazyNotch on your Mac</text>
+<line x1="24" y1="38" x2="24" y2="64" stroke="currentColor" stroke-width="1.5"/>
+<path d="M20 63L24 70L28 63Z" fill="currentColor"/>
+<text x="36" y="59" font-size="13" text-anchor="start" fill="currentColor">sends only what is below</text>
+<rect x="10" y="72" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
+<text x="160.0" y="93" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">GitHub, through gh</text>
+<text x="160.0" y="112" font-size="13" text-anchor="middle" fill="currentColor">branch and pull request: on</text>
+<rect x="10" y="130" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="151" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">models.dev</text>
+<text x="160.0" y="170" font-size="13" text-anchor="middle" fill="currentColor">Spend</text>
+<rect x="10" y="188" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="209" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">lrclib.net</text>
+<text x="160.0" y="228" font-size="13" text-anchor="middle" fill="currentColor">Show lyrics</text>
+<rect x="10" y="246" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="267" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Spotify's image address</text>
+<text x="160.0" y="286" font-size="13" text-anchor="middle" fill="currentColor">Music, for artwork</text>
+<rect x="10" y="304" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="325" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">api.anthropic.com</text>
+<text x="160.0" y="344" font-size="13" text-anchor="middle" fill="currentColor">Claude quota or account name</text>
+<rect x="10" y="362" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="383" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">chatgpt.com</text>
+<text x="160.0" y="402" font-size="13" text-anchor="middle" fill="currentColor">Codex live quota</text>
+<rect x="10" y="420" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="441" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">api.devin.ai</text>
+<text x="160.0" y="460" font-size="13" text-anchor="middle" fill="currentColor">Devin Cloud</text>
+<rect x="10" y="478" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="499" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Anthropic, through claude</text>
+<text x="160.0" y="518" font-size="13" text-anchor="middle" fill="currentColor">when you run a rewrite</text>
+<rect x="10" y="536" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="557" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">URLs you add</text>
+<text x="160.0" y="576" font-size="13" text-anchor="middle" fill="currentColor">Local services</text>
+<rect x="10" y="594" width="300" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 3"/>
+<text x="160.0" y="615" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">api.github.com</text>
+<text x="160.0" y="634" font-size="13" text-anchor="middle" fill="currentColor">Tell me about new versions</text>
+</svg>
+<figcaption>Solid: on by default. Dashed: only after you switch it on or use it.</figcaption>
+</figure>
+
+The install command is not part of the app: it downloads the app from GitHub when you run it.
 
 ## What it writes and runs {#writes}
 
