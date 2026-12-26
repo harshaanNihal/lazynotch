@@ -54744,6 +54744,74 @@
           }
         }
       }
+    },
+    "Upcoming events: %lld. Open tasks due today or overdue: %lld.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今後の予定: %lld。今日が期限または期限切れの未完了タスク: %lld。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다가오는 일정: %lld. 오늘까지이거나 기한이 지난 할 일: %lld."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sự kiện sắp tới: %lld. Việc đến hạn hôm nay hoặc quá hạn: %lld."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将开始的日程：%lld。今天到期或已逾期的待办：%lld。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即將開始的行程：%lld。今天到期或已逾期的待辦：%lld。"
+          }
+        }
+      }
+    },
+    "Agents that need you: %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対応が必要なエージェント: %lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인이 필요한 에이전트: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tác tử cần bạn: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要你处理的智能体：%lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要你處理的代理：%lld"
+          }
+        }
+      }
     }
   },
   "version": "1.1"
