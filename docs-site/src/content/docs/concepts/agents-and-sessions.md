@@ -60,8 +60,8 @@ A **hooked** session comes from Claude Code, Codex or Devin with lazyNotch conne
 <path d="M246 275L250 282L254 275Z" fill="currentColor"/>
 <line x1="290" y1="282" x2="290" y2="246" stroke="currentColor" stroke-width="1.5"/>
 <path d="M286 247L290 240L294 247Z" fill="currentColor"/>
-<text x="80" y="266" font-size="13" text-anchor="start" fill="currentColor">asks / answered</text>
-<text x="240" y="266" font-size="13" text-anchor="end" fill="currentColor">compacts</text>
+<text x="80" y="256" font-size="13" text-anchor="start" fill="currentColor">asks / answered</text>
+<text x="240" y="274" font-size="13" text-anchor="end" fill="currentColor">compacts</text>
 <rect x="4" y="284" width="152" height="50" rx="6" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>
 <text x="80.0" y="305" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Needs you</text>
 <text x="80.0" y="324" font-size="13" text-anchor="middle" fill="currentColor">waiting</text>
