@@ -148,4 +148,4 @@ Open **Settings › What lazyNotch touches**. It lists, in order:
 
 ## Turn things off or remove them {#control}
 
-Switch the opt-ins off on the same screen, or switch an extension off in **Settings › Extensions**, which stops what it runs. **Remove all hooks** takes lazyNotch's hooks out of your agents' config files. **Uninstall lazyNotch…** removes the hooks, lazyNotch's Keychain entries, its folders, caches and preferences, and turns both live quota switches off. See [Install and first run](/lazynotch/docs/install.html#uninstall) for what it does to a shared bundle ID.
+Switch the opt-ins off on the same screen, or switch an extension off in **Settings › Extensions**, which stops what it runs. **Remove all hooks** takes lazyNotch's hooks out of your agents' config files. **Uninstall lazyNotch…** removes the hooks, lazyNotch's Keychain entries, its folders, its cost cache and its preferences, and turns both live quota switches off. [Update and uninstall](/lazynotch/docs/update-uninstall.html#left) lists what stays.

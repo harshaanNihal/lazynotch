@@ -85,7 +85,7 @@ The conversation itself holds:
 - Answers you gave from the card. They name the question’s short label where every question has one, and otherwise read **You answered** with your answer or the number of questions.
 - Running helpers (subagents), and delegates from T3 Code.
 
-When two agents edit the same file, a collision banner appears with **More options** and **Mute for this repo**. When a hook stops reporting, a banner names the agent. If the Command Line Tools are missing, it reads **Command Line Tools missing: hooks can’t run**. Run `xcode-select --install` in Terminal, then choose **Reconnect** in **Settings › Connections › Providers**.
+When two agents edit the same file, a collision banner appears with **More options** and **Mute for this repo**. When a hook stops reporting, a banner names the agent. If the Command Line Tools are missing, it reads **Command Line Tools missing: hooks can’t run**. Run `xcode-select --install` in Terminal, then choose **Reconnect** in **Settings › Providers**.
 
 ### Reply and jump
 
@@ -176,7 +176,7 @@ Set these in **Settings › Alerts**. The bell in the panel header mutes and unm
 | --- | --- |
 | Claude Code | The full set: states, permission and question cards, helpers, transcripts, and one badge per Claude account when you use several config folders (colours Orange, Blue, Green, Purple, Pink, Teal). |
 | Codex | States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Permission requests do not appear in the notch. Answer them in Codex. |
-| Devin | States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in **Settings › Connections › Providers**. No permission cards. Cloud polling talks to `api.devin.ai` and the key is kept in your Keychain. |
+| Devin | States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in **Settings › Providers**. No permission cards. Cloud polling talks to `api.devin.ai` and the key is kept in your Keychain. |
 | Hookless agents | Agents without hooks that lazyNotch finds running on this Mac: `claude`, `codex`, `gemini`, `opencode`, `aider`, `cursor-agent`, `amp`, `goose` and `qwen`. |
 | Antigravity | No hooks. Its usage and quota arrive through a local statusline file. |
 | Herdr panes | lazyNotch runs `herdr agent list`, only when Herdr is installed, and shows an agent in a pane as working, needs you or idle. A Claude Code, Codex or Devin pane with no hooked session does not show as a pane. The exception is a Claude pane whose activity **Agent activity** can read. |
@@ -216,7 +216,7 @@ Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. It
 
 ## Connecting hooks {#hooks}
 
-lazyNotch sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. It exits without output when the socket is missing or not owned by you, so an agent never waits on lazyNotch while the app is closed. Setup adds the hooks on first run: choose agents and click **Connect**. To add or remove them later, use **Settings › Connections › Providers**.
+lazyNotch sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. It exits without output when the socket is missing or not owned by you, so an agent never waits on lazyNotch while the app is closed. Setup adds the hooks on first run: choose agents and click **Connect**. To add or remove them later, use **Settings › Providers**.
 
 Each provider row shows a state: **Installed**, **Install**, **Not found**, **Error**, **Off**, **Needs approval** and so on, with a health line (**Last event** and a time, or **No events yet**) and **Reconnect** and **Copy diagnostics** actions. Codex needs a second approval inside Codex. lazyNotch turns on the `hooks` feature in the Codex config and will not write to a `hooks.json` it cannot parse. A Claude account marked **Never touch** is skipped.
 

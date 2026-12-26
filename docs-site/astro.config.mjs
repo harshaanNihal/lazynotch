@@ -17,7 +17,7 @@ export default defineConfig({
       title: 'lazyNotch docs',
       components: { Footer: './src/components/Footer.astro' },
       // Copy gives the block as shown, comment lines included.
-      expressiveCode: { frames: { removeCommentsWhenCopyingTerminalFrames: false } },
+      expressiveCode: { defaultProps: { wrap: true }, frames: { removeCommentsWhenCopyingTerminalFrames: false } },
       editLink: { baseUrl: 'https://github.com/harshaanNihal/lazynotch/edit/planner/docs-site/' },
       social: [
         { icon: 'laptop', label: 'lazyNotch home', href: '/lazynotch/' },
