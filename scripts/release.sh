@@ -44,7 +44,7 @@ security find-identity -p codesigning | grep -qi " $cert " ||
 if [ "$publish" = 1 ]; then
   # The release notes name HEAD as the source, so the tag on GitHub has to be that commit.
   remote="$(git ls-remote "https://github.com/$repo" "refs/tags/v$version" "refs/tags/v$version^{}" | tail -n 1 | cut -f 1)"
-  [ "$remote" = "$commit" ] || die "tag v$version on GitHub is missing or is not $commit. Push planner and the tag first."
+  [ "$remote" = "$commit" ] || die "tag v$version on GitHub is missing or is not $commit. Push only the tag first: pushing planner publishes the website."
   ! gh release view -R "$repo" "v$version" >/dev/null 2>&1 || die "release v$version already exists."
 fi
 
