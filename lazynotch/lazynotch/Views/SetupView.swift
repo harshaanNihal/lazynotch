@@ -255,7 +255,6 @@ struct SetupView: View {
         connected && !heard && readiness != .approved
     }
 
-    /// Done is the main button once everything connected has reported, or nothing is left for the user to do.
     /// The line under the connected screen's title: one per state.
     static func connectedLine(
         connected: [AgentProvider], pythonMissing: Bool, waitsForCodex: Bool, isDoneMain: Bool,
@@ -269,6 +268,7 @@ struct SetupView: View {
         return String(localized: "Checking the connection.")
     }
 
+    /// Done is the main button once everything connected has reported, or nothing is left for the user to do.
     static func isDoneMain(connected: [AgentProvider], awake: Set<AgentProvider>, waitsForCodex: Bool, testCompleted: Bool) -> Bool {
         if connected.allSatisfy(awake.contains) { return true }
         if waitsForCodex { return false }
