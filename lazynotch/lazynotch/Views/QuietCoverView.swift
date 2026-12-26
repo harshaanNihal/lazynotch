@@ -60,12 +60,7 @@ struct QuietCoverView: View {
             Spacer(minLength: 0)
             HStack(spacing: 10 * panelScale) {
                 ForEach(sessions.prefix(Self.maxCreatures), id: \.id) { session in
-                    GlowPet(
-                        mood: PetMood(task: session.state.task, isProcessing: session.isProcessing),
-                        size: 34 * panelScale, waitingSince: session.waitingSince,
-                        mascotSlot: MascotSlot(session.provider), emotion: session.mascotEmotion,
-                        compacting: session.state.task == .compacting
-                    )
+                    GlowPet(nameless: session, size: 34 * panelScale)
                 }
                 if sessions.count > Self.maxCreatures {
                     Text(verbatim: "+\(sessions.count - Self.maxCreatures)")
