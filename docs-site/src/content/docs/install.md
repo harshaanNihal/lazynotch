@@ -96,8 +96,8 @@ lazyNotch has no Dock icon. Click the notch to open the panel, or open lazyNotch
 
 Setup opens by itself about two seconds after launch on a new install. It does not take keyboard focus. lazyNotch installs no hooks until you finish Setup. On an existing install, Setup is marked complete and does not show.
 
-1. Read **Watch your agents from the notch**. Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on.
-2. <span class="tag">Optional</span> Click **Customize**. You see every Claude account, **Show changes** to preview the edit to each file, and switches for **Day**, **Music**, **Screens**, **Rewrite** and **Dispatch** (only with Herdr or tmux), with the [presets](#presets). The extensions start off. A Claude account marked **Never touch** cannot be selected.
+1. Read **Watch your agents from the notch**. Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on. [Cursor](/lazynotch/docs/guides/cursor.html) is listed if it is on this Mac, and starts off.
+2. <span class="tag">Optional</span> Click **Customize**. You see every Claude account, **Show changes** to preview the edit to each file, and switches for **Day**, **Music**, **Screens**, **Shelf**, **Rewrite** and **Dispatch** (only with Herdr or tmux), with the [presets](#presets). The extensions start off. A Claude account marked **Never touch** cannot be selected.
 3. Click **Connect**. lazyNotch adds its hooks for the agents you chose, and only then. When you run Setup again, switching a connected agent off and clicking **Connect** removes its hooks. If Setup finds no supported agent, the button reads **Continue**, and you connect later in **Settings › Providers**.
 4. <span class="tag">Codex only</span> Follow **Approve Codex hooks**: in Codex run `/hooks` and approve `lazynotch-codex-hook.sh` under **SessionStart**, **UserPromptSubmit** and **Stop**, then send a message in a new Codex chat.
 5. Watch **Check the connection**. The test runs by itself and waits for up to five seconds. A pass shows a line that starts with **Event received**. If it fails, fix what the line says and click **Send again**. The test uses one connected agent that is not Codex, because Codex cannot be tested from here.
@@ -129,7 +129,7 @@ A new install starts with Fleet, Night and Daylight only. An install from before
 ## Uninstall {#uninstall}
 
 1. Open **Settings › What lazyNotch touches** and scroll to the bottom.
-2. Click **Uninstall lazyNotch…**. A card lists what goes: lazyNotch's hooks in your Claude, Codex and Devin configs (never your profiles or Claude Code logins), lazyNotch's own Keychain entries, its Application Support folders, `~/Library/Caches/CostUsage/` and `~/Library/Caches/Notchfly/`, and the app preferences (older folders are covered under [Older names and edge cases](#legacy)).
+2. Click **Uninstall lazyNotch…**. A card lists what goes: lazyNotch's hooks in your Claude, Codex, Devin and Cursor configs (never your profiles or Claude Code logins), lazyNotch's own Keychain entries, its Application Support folders, `~/Library/Caches/CostUsage/` and `~/Library/Caches/Notchfly/`, and the app preferences (older folders are covered under [Older names and edge cases](#legacy)).
 3. Click **Uninstall everything**, or **Cancel**. The result screen reads **lazyNotch data removed**, or **Uninstall finished with errors** with the errors listed.
 4. Click **Quit**, then drag lazyNotch to the Trash. Uninstall does not delete the app itself.
 

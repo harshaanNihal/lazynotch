@@ -9,7 +9,7 @@ Extensions add features to Fleet. Each is off until you switch it on.
 <div><dt>What it is</dt><dd>Optional features for Fleet, each with one switch.</dd></div>
 <div><dt>Where it lives</dt><dd>Settings › Extensions</dd></div>
 <div><dt>Defaults</dt><dd>Everything beyond the core (Fleet, Night, Daylight) is off on a new install.</dd></div>
-<div><dt>Needs</dt><dd>Nothing until you use a feature. Dispatch needs Herdr or tmux.</dd></div>
+<div><dt>Needs</dt><dd>Nothing until you use a feature. Dispatch needs Herdr or tmux. Voice typing needs macOS 26.</dd></div>
 </dl>
 
 ## All feature extensions {#all-extensions}
@@ -21,6 +21,7 @@ Every feature starts off on a new install.
 | [Day](/lazynotch/docs/extensions/day.html) | Calendar, reminders, notes and a focus timer. | Off |
 | [Music](/lazynotch/docs/extensions/music.html) | Now playing in the panel and the closed notch. | Off |
 | [Screens](/lazynotch/docs/extensions/screens.html) | Your latest screenshots, one tap away. | Off |
+| [Shelf](/lazynotch/docs/extensions/shelf.html) | Keep files at the notch, to AirDrop or give to an agent. | Off |
 | [Rewrite](/lazynotch/docs/extensions/rewrite.html) | Rewrite what you copied, with a shortcut. | Off |
 | [Dispatch](/lazynotch/docs/extensions/dispatch.html) | Start an agent in Herdr or tmux from the panel. Needs Herdr or tmux. | Off |
 | [Spend](/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model. | Off |
@@ -28,6 +29,7 @@ Every feature starts off on a new install.
 | [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Let agents add reminders and show you a note. | Off |
 | [Edge glow](/lazynotch/docs/extensions/edge-glow.html) | A soft glow at the screen edge when an agent needs you. | Off |
 | [Mascots](/lazynotch/docs/extensions/mascots.html) | Give each agent its own character. | Off |
+| [Voice typing](/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. | Off |
 
 ## What an extension is {#what-an-extension-is}
 
@@ -50,11 +52,11 @@ If you upgraded from a build before extensions existed, your features keep the s
 2. Find the extension under **Features** or **Themes**. Each row has an icon, a name, a one-line hint and a switch.
 3. Flip the switch. The change applies at once.
 
-While a feature is on and has its own settings, a quiet link such as **Day settings** shows under its row. Day, Music, Rewrite, Mascots, Edge glow, Dispatch and Agent tools have one, and Local services has its own settings screen. Agent tools keeps its link while off, for its remove command. Screens and Spend have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
+While a feature is on and has its own settings, a quiet link such as **Day settings** shows under its row. Day, Music, Rewrite, Mascots, Edge glow, Dispatch, Agent tools and Voice typing have one, and Local services has its own settings screen. Agent tools keeps its link while off, for its remove command. Screens, Spend and Shelf have none. Rows follow switches you change elsewhere, such as in Setup or Privacy.
 
 **Dispatch** needs Herdr or tmux. If neither is installed, its row is greyed out and the hint reads **Needs Herdr or tmux**.
 
-Under **Customize**, first-run Setup offers **Day**, **Music**, **Screens** and **Rewrite**, and **Dispatch** when Herdr or tmux is installed, all off by default. It offers no theme switches. Everything else is reached from this screen later.
+Under **Customize**, first-run Setup offers **Day**, **Music**, **Screens**, **Shelf** and **Rewrite**, and **Dispatch** when Herdr or tmux is installed, all off by default. It offers no theme switches. Everything else is reached from this screen later.
 
 ## Presets {#presets}
 
@@ -63,7 +65,7 @@ Two actions at the top of **Settings › Extensions**, and under **Customize** i
 | Preset | What it does |
 | --- | --- |
 | Minimal | Switches every feature and every theme extension off. |
-| Everything | Switches every feature and every theme extension on, except Dispatch when neither Herdr nor tmux is installed. The hint says it also turns on 11 theme extensions, and that it may ask for Music and Desktop folder access. |
+| Everything | Switches every feature and every theme extension on, except what this Mac can’t run: Dispatch without Herdr or tmux, and Voice typing below macOS 26. The hint says it also turns on 11 theme extensions, and that it may ask for Music and Desktop folder access. |
 
 A preset flips switches only. It never changes a setting inside an extension, such as **Show lyrics**.
 

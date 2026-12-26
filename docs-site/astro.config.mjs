@@ -67,6 +67,7 @@ export default defineConfig({
             page('Claude Code', 'guides/claude-code'),
             page('Codex', 'guides/codex'),
             page('Devin', 'guides/devin'),
+            page('Cursor', 'guides/cursor'),
             page('Several Claude accounts', 'guides/several-claude-accounts'),
             page('tmux and Herdr', 'guides/tmux-and-herdr'),
             page('No notch, or several screens', 'guides/no-notch-or-several-screens'),
@@ -81,6 +82,7 @@ export default defineConfig({
             page('Day', 'extensions/day'),
             page('Music', 'extensions/music'),
             page('Screens', 'extensions/screens'),
+            page('Shelf', 'extensions/shelf'),
             page('Rewrite', 'extensions/rewrite'),
             page('Dispatch', 'extensions/dispatch'),
             page('Spend', 'extensions/spend'),
@@ -88,6 +90,7 @@ export default defineConfig({
             page('Agent tools', 'extensions/agent-tools'),
             page('Edge glow', 'extensions/edge-glow'),
             page('Mascots', 'extensions/mascots'),
+            page('Voice typing', 'extensions/voice'),
           ],
         },
         {

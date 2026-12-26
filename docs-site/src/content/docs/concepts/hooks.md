@@ -9,13 +9,14 @@ A hook is a command that an agent runs on an event. lazyNotch needs hooks becaus
 
 ## What is added {#added}
 
-Nothing is added until you click **Connect** in Setup, or switch a provider on in **Settings › Providers**. In Setup, **Customize** and then **Show changes** shows the edit first.
+Nothing is added until you click **Connect** in Setup, or switch a provider on in **Settings › Providers**. [Cursor](/lazynotch/docs/guides/cursor.html) starts switched off in both places. In Setup, **Customize** and then **Show changes** shows the edit first.
 
 | Agent | Config changed | Script added | Events |
 | --- | --- | --- | --- |
 | Claude Code | `settings.json` in each connected account folder, such as `~/.claude` | `~/Library/Application Support/lazyNotch/hooks/lazynotch-hook.sh`, plus a small forwarder at `hooks/lazynotch-hook.sh` in the account folder | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PreCompact`, `Stop`, `SubagentStart`, `SubagentStop` |
 | Codex | `~/.codex/hooks.json`, and `hooks = true` under `[features]` in `~/.codex/config.toml` | `~/.codex/hooks/lazynotch-codex-hook.sh` | `SessionStart`, `UserPromptSubmit`, `Stop` |
 | Devin | `~/.config/devin/config.json` | `~/.config/devin/hooks/lazynotch-devin-hook.sh` | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` |
+| Cursor, off until you switch it on | `~/.cursor/hooks.json` | `~/.cursor/hooks/lazynotch-cursor-hook.sh` | `sessionStart`, `sessionEnd`, `beforeSubmitPrompt`, `postToolUse`, `postToolUseFailure`, `subagentStop`, `stop` |
 
 lazyNotch keeps your own hooks and settings. The first time it writes over an existing file, it keeps a copy beside it, ending in `.lazynotch-bak`. If it cannot read a file safely, it leaves the file as it is.
 
@@ -32,6 +33,10 @@ The script sends a short JSON message to the app. For Claude Code it can hold:
 - details of helpers, when there are any
 
 Codex sends the session id, folder, transcript path, event, permission mode, your prompt and whether it has attachments, its process, and the terminal. Devin sends the session id, folder, event, your prompt, the tool and its input, the last reply at the end of a turn, and the terminal.
+
+Cursor sends the conversation id, folder, event, your prompt and whether it has file attachments, and the tool name, tool id and input. Long text in the input is cut at 2,000 characters, except the command. Cursor also gives the script your email address, which is not passed on.
+
+Cursor also runs hooks made for Claude Code. lazyNotch’s Claude Code hook ignores events that come from Cursor, so a Cursor chat does not appear as a Claude agent.
 
 The message goes to the app on your Mac and nowhere else.
 

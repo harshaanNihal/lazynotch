@@ -7,9 +7,49 @@ You keep seeing what your agents do, with fewer interruptions. Every switch here
 
 ## Already quiet by default {#default}
 
+- [**Quiet during calls**](#calls) is on: names and messages are hidden while you are in a call.
 - **Quiet while a terminal is in front** is on: no sound while you are in a terminal.
 - **Stay quiet when you're already in that agent's pane** is on: no sound and no glow for the pane you look at.
 - **Edge glow**, **Expand on hover** and the wait reminder are off.
+
+## Quiet during calls {#calls}
+
+While a call is on, lazyNotch hides names and messages and turns its sounds off, so a shared screen gives nothing away. It is on by default. The switch is **Quiet during calls** in **Settings › Alerts**.
+
+### What counts as a call
+
+A call means that one of these apps is using the microphone:
+
+- Zoom, Microsoft Teams, FaceTime, Slack, Discord and Webex
+- Safari, Chrome, Edge, Firefox, Arc and Brave
+
+It counts whether or not it is really a call. A voice search in a browser counts too. Dictation apps do not count, and neither does lazyNotch’s own voice typing.
+
+lazyNotch never listens. It only reads which apps are using the microphone. It opens no audio device and records nothing.
+
+### What is hidden
+
+- **Closed notch.** One creature on the left, and on the right the number of agents that need you. No names, words, usage ring, song or countdown.
+- **Panel.** A cover with a creature for each session (up to six, then a number) and how many need you.
+- **Sounds.** Alert sounds, the Focus chime and short readouts beside the notch are off. They are not played later. VoiceOver says only how many agents need you.
+- **Keys.** The panel’s approve, deny, jump and reply keys do nothing.
+
+The [edge glow](/lazynotch/docs/extensions/edge-glow.html), if you switched it on, still lights. Settings screens that hold no names still open. The others stay covered. Voice typing and Control the Mac still work, and they show your words.
+
+### See it or end it
+
+- **Show** uncovers the panel until you close it.
+- **Not in a call** ends quiet for as long as the microphone stays in use. The next call is quiet again.
+- **Quiet now**, in **Settings › Alerts**, hides the same things until you turn it off or quit lazyNotch. Use it when there is no call to detect.
+
+While the panel is covered, [talking to agents](/lazynotch/docs/extensions/voice.html#talk-to-agents) with right Command is refused until you click **Show**. A file dragged to the notch is offered to [Keep and AirDrop](/lazynotch/docs/extensions/shelf.html#drop) only, with no agents.
+
+### Limits
+
+- **Screen sharing without a call is not detected.** Use **Quiet now**.
+- **A call app that is not on the list is missed.**
+- **It can take about 5 seconds** to notice a call.
+- **It ends 10 to 15 seconds** after the microphone stops. A call app that lets go of the microphone when you mute can end quiet in the middle of a call.
 
 ## Turn sounds off {#sounds}
 

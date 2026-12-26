@@ -8,7 +8,7 @@ Mascots replaces the theme’s creature with a character sprite or icon for each
 <dl class="glance">
 <div><dt>What it is</dt><dd>Per-provider character sprites and icons on Fleet and optionally the closed notch.</dd></div>
 <div><dt>Turn it on</dt><dd>Settings › Extensions › Mascots</dd></div>
-<div><dt>Defaults</dt><dd>Off; Use in the notch: Off; Claude/Codex/Devin mascots &amp; pixel Go gopher</dd></div>
+<div><dt>Defaults</dt><dd>Off; Use in the notch: Off; Claude/Codex/Devin mascots, Bot for Cursor &amp; pixel Go gopher</dd></div>
 </dl>
 
 ## What it does {#what-it-does}
@@ -34,7 +34,7 @@ Mascots is off on a new install; upgrades from builds before extensions keep it 
 
 ## What you see {#what-you-see}
 
-Each slot — **Claude**, **Codex**, **Devin**, and **Antigravity** (matching `agy`, `antigravity`, and `gemini` processes and Herdr panes) — displays its chosen character in the **Fleet** flock strip, needs-you pop, session list, and (when **Use in the notch** is on) the closed-notch ear.
+Each slot (**Claude**, **Codex**, **Devin**, **Cursor**, and **Antigravity** (matching `agy`, `antigravity`, and `gemini` processes and Herdr panes) displays its chosen character in the **Fleet** flock strip, needs-you pop, session list, and (when **Use in the notch** is on) the closed-notch ear.
 
 - **Claude / Codex / Devin mascot:** Animated pixel sprites with bobbing and an amber `!` waiting state.
 - **Go gopher, pixel / 2-bit:** Blinks while idle.
@@ -65,7 +65,7 @@ The **Claude**, **Codex**, and **Devin** pixel mascots show five local emotions 
 
 ## How to use it {#how-to-use-it}
 
-- **Pick per-provider characters.** In **Settings › Extensions › Mascots settings** (or via the link from **Theme › Customize › Avatar**), click **Claude**, **Codex**, **Devin**, or **Antigravity** to expand its picker.
+- **Pick per-provider characters.** In **Settings › Extensions › Mascots settings** (or via the link from **Theme › Customize › Avatar**), click **Claude**, **Codex**, **Devin**, **Cursor** or **Antigravity** to expand its picker.
 - **Closed-notch behavior.** Leave **Use in the notch** off to keep the theme’s abstract creature beside the closed notch for quick mood-color reading, or switch it on to show mascots there too. Choosing a **Theme avatars** style applies in the closed notch even with **Use in the notch** off.
 
 <details class="more">
@@ -86,6 +86,7 @@ Open **Settings › Extensions › Mascots settings** while Mascots is on.
 | Claude | Claude mascot | Character or theme avatar used for Claude Code sessions. |
 | Codex | Codex mascot | Character or theme avatar used for Codex sessions. |
 | Devin | Devin mascot | Character or theme avatar used for Devin sessions. |
+| Cursor | Bot | Character or theme avatar used for Cursor sessions. |
 | Antigravity | Go gopher, pixel | Character or theme avatar used for Antigravity and Gemini sessions. |
 
 ## Permissions and network {#permissions}

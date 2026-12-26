@@ -27,11 +27,19 @@ No. See [No notch, or several screens](/lazynotch/docs/guides/no-notch-or-severa
 
 ## Which agents work? {#agents}
 
-Claude Code, Codex and Devin report activity through hooks. Other agents, such as `gemini`, `opencode` or `aider`, show as present. See [Agents lazyNotch sees](/lazynotch/docs/fleet.html#agents).
+Claude Code, Codex and Devin report activity through hooks. [Cursor](/lazynotch/docs/guides/cursor.html) does too, once you switch it on. Other agents, such as `gemini`, `opencode` or `aider`, show as present. See [Agents lazyNotch sees](/lazynotch/docs/fleet.html#agents).
 
 ## Why can't I answer Codex or Devin from the notch? {#answer}
 
-lazyNotch can answer only Claude Code. Answer Codex and Devin in their own window.
+lazyNotch can answer only Claude Code. Answer Codex, Devin and Cursor in their own window.
+
+## Can I answer by voice? {#voice}
+
+Yes, for a Claude Code question, with [Talk to agents](/lazynotch/docs/extensions/voice.html#answer-by-voice) on. Never for a permission request.
+
+## Does it listen to my calls? {#calls}
+
+No. [Quiet during calls](/lazynotch/docs/guides/quiet-setup.html#calls) only reads which apps are using the microphone.
 
 ## Does it slow my agents down? {#slow}
 
@@ -51,7 +59,7 @@ English, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese. I
 
 ## Is it made by Anthropic or OpenAI? {#affiliation}
 
-No. Claude Code, Codex and Devin belong to their owners, and lazyNotch is not affiliated with any of them.
+No. Claude Code, Codex, Devin and Cursor belong to their owners, and lazyNotch is not affiliated with any of them.
 
 ## Where do I report a problem? {#report}
 

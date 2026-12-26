@@ -7,6 +7,12 @@ The changes you can see, newest first.
 
 ## Next release {#next-release}
 
+- [Voice typing](/lazynotch/docs/extensions/voice.html), off by default: dictate, talk to agents, or control the Mac.
+- [Answer by voice](/lazynotch/docs/extensions/voice.html#answer-by-voice): hold right Command on a question card.
+- [Shelf](/lazynotch/docs/extensions/shelf.html), off by default: drop a file on the notch to keep, AirDrop or give it to an agent.
+- [Cursor](/lazynotch/docs/guides/cursor.html) sessions, off until you connect them.
+- Cursor also runs hooks made for Claude Code, so a Cursor chat could appear as a Claude agent. lazyNotch now ignores those. Such a chat shows only when Cursor is switched on.
+- [Quiet during calls](/lazynotch/docs/guides/quiet-setup.html#calls), on by default.
 - Install and update with one command.
 - Setup is shorter. It tests the connection by itself.
 - **Check my setup** in **Settings › Providers** shows what works and what needs you.

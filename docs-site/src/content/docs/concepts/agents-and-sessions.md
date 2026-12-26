@@ -9,14 +9,14 @@ You learn the words lazyNotch uses, and what each state tells you to do.
 
 | Word | Meaning |
 | --- | --- |
-| Agent | The tool you run: Claude Code, Codex, Devin, or another coding agent. |
+| Agent | The tool you run: Claude Code, Codex, Devin, Cursor, or another coding agent. |
 | Session | One run of an agent, usually one terminal or one chat. Two terminals give two sessions. |
 | Helper | A subagent that a session starts. It shows inside its session, not as a session of its own. |
 | Creature | The small character that stands for one session. |
 
 ## Hooked and hookless {#hooked}
 
-A **hooked** session comes from Claude Code, Codex or Devin with lazyNotch connected. It reports its own events. A **hookless** agent is one that lazyNotch only finds running, such as `gemini` or `aider`. It has no permission cards, and you cannot answer it from the notch. [Agents lazyNotch sees](/lazynotch/docs/fleet.html#agents) lists what you get from each.
+A **hooked** session comes from Claude Code, Codex, Devin or Cursor with lazyNotch connected. It reports its own events. A **hookless** agent is one that lazyNotch only finds running, such as `gemini` or `aider`. It has no permission cards, and you cannot answer it from the notch. [Agents lazyNotch sees](/lazynotch/docs/fleet.html#agents) lists what you get from each.
 
 ## The five states {#states}
 

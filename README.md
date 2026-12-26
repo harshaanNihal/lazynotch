@@ -10,7 +10,7 @@
   <sub>Recorded from the app with sample data.</sub>
 </p>
 
-lazyNotch watches Claude Code, Codex and Devin. Each session gets a small creature, and it turns amber when that agent needs you. Click the notch to see every session and answer Claude Code's permission requests without going to the terminal.
+lazyNotch watches Claude Code, Codex and Devin, and Cursor once you connect it. Each session gets a small creature, and it turns amber when that agent needs you. During calls, names and sounds are held back. Click the notch to see every session and answer Claude Code's permission requests without going to the terminal.
 
 It is free and open source.
 
@@ -38,7 +38,7 @@ lazyNotch opens. Then:
 
 1. Setup opens with a switch for each agent and the files it will change. **Customize** has **Show changes**, the exact edits. Click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
 2. For Codex, run `/hooks` in Codex and approve the lazyNotch hook under all three events. Codex ignores it until you do.
-3. The Claude Code or Devin hook is then tested by itself (**Send again** if it fails). With only Codex connected, there is no test. **Check my setup**, also under **Settings › Providers**, shows what still needs you.
+3. The Claude Code, Devin or Cursor hook is then tested by itself (**Send again** if it fails). With only Codex connected, there is no test. **Check my setup**, also under **Settings › Providers**, shows what still needs you.
 4. Send a prompt in any agent. Its creature appears in the notch.
 
 There is no Dock icon: click the notch to open the panel.
@@ -54,11 +54,12 @@ A new install starts with the Fleet tab, which shows your agents, and two themes
 | [Day](https://harshaannihal.github.io/lazynotch/docs/extensions/day.html) | Calendar, reminders, a focus timer and notes |
 | [Music](https://harshaannihal.github.io/lazynotch/docs/extensions/music.html) | What is playing, with controls and lyrics |
 | [Screens](https://harshaannihal.github.io/lazynotch/docs/extensions/screens.html) | Recent screenshots to copy or hand to an agent |
+| [Shelf](https://harshaannihal.github.io/lazynotch/docs/extensions/shelf.html) | Drop a file on the notch to keep it, AirDrop it or give it to an agent |
 | [Rewrite](https://harshaannihal.github.io/lazynotch/docs/extensions/rewrite.html) | Rewrites the text you copied, through your Claude CLI |
 | [Dispatch](https://harshaannihal.github.io/lazynotch/docs/extensions/dispatch.html) | Starts Claude on a task in tmux or Herdr, a terminal for agents |
 | [Spend](https://harshaannihal.github.io/lazynotch/docs/extensions/spend.html) | What your agents cost, by day and by model |
 | [Mascots](https://harshaannihal.github.io/lazynotch/docs/extensions/mascots.html) | A character for each agent |
-| [Voice typing](https://harshaannihal.github.io/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and the words are typed at the cursor; or talk to your agents with right Command (macOS 26) |
+| [Voice typing](https://harshaannihal.github.io/lazynotch/docs/extensions/voice.html) | Hold right Option, speak, and the words are typed at the cursor; or talk to your agents and answer their questions with right Command (macOS 26) |
 | [Edge glow](https://harshaannihal.github.io/lazynotch/docs/extensions/edge-glow.html) | A soft glow when an agent needs you |
 | [Local services](https://harshaannihal.github.io/lazynotch/docs/extensions/local-services.html) | Status lights for your dev servers |
 | [Agent tools](https://harshaannihal.github.io/lazynotch/docs/extensions/agent-tools.html) | Lets scripts and agents show a status in Fleet or add a reminder |
