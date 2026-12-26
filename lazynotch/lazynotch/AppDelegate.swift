@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             SessionStore.shared.startPersisting()
         }
         startProviderServices()
+        if !CaptureMode.isOn { VersionCheck.shared.sync() }
         if !CaptureMode.isOn { HerdrService.shared.startPolling() }
         SectionServices.startEnabled()
         Extensions.activateEnabled()

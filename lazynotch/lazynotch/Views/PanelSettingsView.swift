@@ -562,7 +562,7 @@ struct PanelSettingsView: View {
         refreshHookStatuses()
     }
 
-    /// lazyNotch has no update feed yet, so no update check; credits live in the README.
+    /// The version check is a switch under General; credits live in the README.
     private var footer: some View {
         HStack(alignment: .center) {
             Text("lazyNotch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")

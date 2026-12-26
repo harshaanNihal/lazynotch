@@ -11715,40 +11715,6 @@
         }
       }
     },
-    "Connect your agents": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "エージェントを接続"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "에이전트 연결"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kết nối tác tử của bạn"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "连接你的智能体"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "連接你的代理"
-          }
-        }
-      }
-    },
     "Connect your calendar to see what's next": {
       "localizations": {
         "ja": {
@@ -28619,40 +28585,6 @@
         }
       }
     },
-    "Pick the agents to watch. Each gets a small hook in its config.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "監視するエージェントを選びます。それぞれの設定に小さなフックを追加します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지켜볼 에이전트를 고르세요. 각 설정에 작은 훅이 추가됩니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chọn các agent cần theo dõi. Mỗi agent được thêm một hook nhỏ vào cấu hình."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择要关注的智能体。每个都会在其配置中添加一个小钩子。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "選擇要關注的代理。每個都會在其設定中加入一個小掛鉤。"
-          }
-        }
-      }
-    },
     "Pill": {
       "localizations": {
         "ja": {
@@ -33926,40 +33858,6 @@
         }
       }
     },
-    "Send a test event through the hook to see it arrive here.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フック経由でテストイベントを送信し、ここに届くか確認します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "훅으로 테스트 이벤트를 보내 여기에 도착하는지 확인하세요."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gửi một sự kiện thử qua hook để xem nó đến đây."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过钩子发送一个测试事件，看它是否到达这里。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "透過掛鉤傳送測試事件，看它是否抵達這裡。"
-          }
-        }
-      }
-    },
     "Send to %@": {
       "localizations": {
         "ja": {
@@ -35989,40 +35887,6 @@
         }
       }
     },
-    "Skip for now": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今はスキップ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지금은 건너뛰기"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bỏ qua lúc này"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂时跳过"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暫時略過"
-          }
-        }
-      }
-    },
     "Skip setup for now": {
       "localizations": {
         "ja": {
@@ -36053,40 +35917,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "暫時略過設定"
-          }
-        }
-      }
-    },
-    "Skip test": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "テストをスキップ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "테스트 건너뛰기"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bỏ qua kiểm tra"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跳过测试"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "略過測試"
           }
         }
       }
@@ -38223,40 +38053,6 @@
         }
       }
     },
-    "Testing…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "テスト中…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "테스트 중…"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang kiểm tra…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在测试…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在測試…"
-          }
-        }
-      }
-    },
     "Text": {
       "localizations": {
         "ja": {
@@ -39180,40 +38976,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "標題"
-          }
-        }
-      }
-    },
-    "To do": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未完了"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "할 일"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cần làm"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "待办"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "待辦"
           }
         }
       }
@@ -44310,40 +44072,6 @@
         }
       }
     },
-    "lazyNotch sits in your notch, shows what your coding agents are doing, and tells you when one needs you.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lazyNotch はノッチに常駐し、コーディングエージェントの動きを表示して、あなたの対応が必要なときに知らせます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lazyNotch는 노치에 머물며 코딩 에이전트가 하는 일을 보여 주고, 사용자가 필요할 때 알려 줍니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lazyNotch nằm ở notch, hiển thị các agent lập trình đang làm gì và báo cho bạn khi có agent cần bạn."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lazyNotch 常驻在刘海屏，显示你的编程智能体在做什么，并在有智能体需要你时提醒你。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lazyNotch 常駐在瀏海，顯示你的程式代理正在做什麼，並在有代理需要你時提醒你。"
-          }
-        }
-      }
-    },
     "lazyNotch won't add hooks to this account's settings or run Rewrite with it.": {
       "localizations": {
         "ja": {
@@ -48689,6 +48417,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "在終端機執行 xcode-select --install 安裝命令列工具，然後選擇「重新傳送」。"
+          }
+        }
+      }
+    },
+    "Tell me about new versions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいバージョンを知らせる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 버전 알려 주기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cho tôi khi có phiên bản mới"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本时告诉我"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本時告訴我"
+          }
+        }
+      }
+    },
+    "Asks GitHub once a day for the latest release. Nothing is downloaded or installed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 日 1 回、最新リリースを GitHub に問い合わせます。ダウンロードもインストールもしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하루에 한 번 GitHub에 최신 릴리스를 확인합니다. 아무것도 다운로드하거나 설치하지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỏi GitHub bản phát hành mới nhất mỗi ngày một lần. Không tải xuống hay cài đặt gì."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天向 GitHub 查询一次最新版本。不会下载或安装任何内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天向 GitHub 查詢一次最新版本。不會下載或安裝任何內容。"
+          }
+        }
+      }
+    },
+    "Version %@ is available.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バージョン %@ があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 버전을 사용할 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã có phiên bản %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@ 已发布。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@ 已推出。"
+          }
+        }
+      }
+    },
+    "Copy update command": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデート用コマンドをコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 명령 복사"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép lệnh cập nhật"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制更新命令"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製更新指令"
+          }
+        }
+      }
+    },
+    "latest version, once a day, only when Tell me about new versions is on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新バージョン。1 日 1 回、「新しいバージョンを知らせる」がオンのときのみ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최신 버전, 하루에 한 번, '새 버전 알려 주기'가 켜져 있을 때만"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "phiên bản mới nhất, mỗi ngày một lần, chỉ khi bật Báo cho tôi khi có phiên bản mới"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新版本，每天一次，仅在开启“有新版本时告诉我”时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新版本，每天一次，僅在開啟「有新版本時告訴我」時"
           }
         }
       }

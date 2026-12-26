@@ -71,7 +71,7 @@ There are 17 [themes](https://harshaannihal.github.io/lazynotch/docs/themes.html
 
 ## Privacy
 
-Most of what lazyNotch shows is read on your Mac and stays there. It has no account, no analytics and no update check. A new install contacts only GitHub, through your own `gh` CLI, to show the pull request of a session's branch. Everything else that uses the network is off until you switch it on. [What lazyNotch reads and sends](https://harshaannihal.github.io/lazynotch/docs/privacy.html) lists what it reads and every host it contacts.
+Most of what lazyNotch shows is read on your Mac and stays there. It has no account, no analytics, and no update check unless you switch it on. A new install contacts only GitHub, through your own `gh` CLI, to show the pull request of a session's branch. Everything else that uses the network is off until you switch it on. [What lazyNotch reads and sends](https://harshaannihal.github.io/lazynotch/docs/privacy.html) lists what it reads and every host it contacts.
 
 ## Build your own
 
