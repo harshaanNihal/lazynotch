@@ -553,7 +553,8 @@ struct NotchContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .notchDeckMoveSelection)) { note in
             guard let direction = note.object as? Int else { return }
             // Up/Down only switch sessions from Fleet, not under Settings, usage detail or an aux page.
-            guard nav.route.canMoveSelection,
+            // Selecting marks a finish as seen, so nothing is selected under the cover.
+            guard !quiet.isHidden, nav.route.canMoveSelection,
                   !SetupState.shared.isSetupShowing else { return }
             let sessions = sessionStore.needsYouFirstSessions
             guard !sessions.isEmpty else { return }
@@ -729,8 +730,10 @@ struct NotchContentView: View {
     private func openFromSprite(side: EarModel.Side) {
         guard !isExpanded else { return }
         guard let sessionId = (side == .left ? ears.left : ears.right)?.sessionId else { return }
-        sessionStore.selectSession(matchingStableId: sessionId)
-        nav.showSession()
+        if !quiet.isHidden {
+            sessionStore.selectSession(matchingStableId: sessionId)
+            nav.showSession()
+        }
         panelManager.expand()
     }
 
@@ -799,6 +802,7 @@ struct NotchContentView: View {
 
     /// The hatched creature's click: Fleet with that session selected even when it is the only one, no terminal jump.
     private func showInFleet(_ sessionId: String) {
+        guard !quiet.isHidden else { return }
         DispatchStore.shared.flightActive = true
         haptics.playSessionSelection()
         sessionStore.selectSession(matchingStableId: sessionId)
