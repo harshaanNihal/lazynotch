@@ -67,8 +67,11 @@ final class VoiceBandPanel {
         case .message(let text): AccessibilityNotification.Announcement(text).post()
         case .sending:
             guard let name = VoiceStore.shared.agent?.name else { return }
-            AccessibilityNotification.Announcement(String(localized: "Sending to \(name). Press Escape to stop.")).post()
-        case .sent(let name): AccessibilityNotification.Announcement(String(localized: "Sent to \(name)")).post()
+            AccessibilityNotification.Announcement(CallQuiet.shared.isQuiet
+                ? String(localized: "Sending. Press Escape to stop.")
+                : String(localized: "Sending to \(name). Press Escape to stop.")).post()
+        case .sent(let name):
+            AccessibilityNotification.Announcement(CallQuiet.shared.isQuiet ? String(localized: "Sent") : String(localized: "Sent to \(name)")).post()
         default: return announced = nil
         }
         announced = state

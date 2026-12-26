@@ -50,7 +50,7 @@ final class AttentionAnnouncer {
         let batch = pendingEvents
         pendingEvents = []
 
-        for message in Self.announcements(events: batch, lastAnnouncedAt: &lastAnnouncedAt) {
+        for message in Self.announcements(events: batch, lastAnnouncedAt: &lastAnnouncedAt, isQuiet: CallQuiet.shared.isQuiet) {
             postAnnouncement(message)
         }
     }
@@ -66,14 +66,15 @@ final class AttentionAnnouncer {
         )
     }
 
-    nonisolated static func announcements(events: [AttentionEvent]) -> [String] {
+    nonisolated static func announcements(events: [AttentionEvent], isQuiet: Bool = false) -> [String] {
         var lastAnnouncedAt: [ProviderSessionKey: Date] = [:]
-        return announcements(events: events, lastAnnouncedAt: &lastAnnouncedAt)
+        return announcements(events: events, lastAnnouncedAt: &lastAnnouncedAt, isQuiet: isQuiet)
     }
 
     nonisolated static func announcements(
         events: [AttentionEvent],
-        lastAnnouncedAt: inout [ProviderSessionKey: Date]
+        lastAnnouncedAt: inout [ProviderSessionKey: Date],
+        isQuiet: Bool = false
     ) -> [String] {
         let sorted = events.sorted { $0.timestamp < $1.timestamp }
         var eligible: [AttentionEvent] = []
@@ -88,6 +89,10 @@ final class AttentionAnnouncer {
         }
 
         guard !eligible.isEmpty else { return [] }
+        if isQuiet {
+            let waiting = Set(eligible.map(\.sessionKey)).count
+            return [waiting == 1 ? String(localized: "An agent needs you") : String(localized: "\(waiting) agents need you")]
+        }
 
         var result: [String] = []
         var index = 0

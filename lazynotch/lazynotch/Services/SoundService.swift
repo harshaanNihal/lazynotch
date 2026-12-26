@@ -50,11 +50,17 @@ final class SoundService {
         lastSoundTimes.removeValue(forKey: sessionKey)
     }
 
-    /// For alerts not tied to a session, such as a watched local service going down. Silent when muted.
+    /// For alerts not tied to a session, such as a watched local service going down. Silent when muted or quiet.
     func playAlertSound() {
         let selection = AppSettings.notificationSoundSelection
-        guard !AppSettings.isMuted, selection != .system(.none) else { return }
+        guard !CallQuiet.shared.isQuiet, !AppSettings.isMuted, selection != .system(.none) else { return }
         playSound(selection)
+    }
+
+    /// The end of a Focus run. It ignores Mute, as it always has, but not quiet.
+    func playFocusChime() {
+        guard !CallQuiet.shared.isQuiet else { return }
+        playSound(.system(.glass))
     }
 
     func previewSound(_ selection: NotificationSoundSelection) {
@@ -64,7 +70,11 @@ final class SoundService {
     // Tests drive real stop and permission events through the app; they must not chime on the developer's Mac.
     private static let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
+    /// What was last asked to play, so tests can see it without a sound.
+    private(set) var lastRequested: NotificationSoundSelection?
+
     private func playSound(_ selection: NotificationSoundSelection) {
+        lastRequested = selection
         guard !Self.isRunningTests else { return }
         switch selection {
         case .system(let sound):

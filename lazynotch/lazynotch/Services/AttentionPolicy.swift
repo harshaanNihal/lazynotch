@@ -22,6 +22,7 @@ struct AttentionContext {
     var glow = EdgeGlowSettings()
     var liveEars = true
     var hiddenForFullscreen = false
+    var isQuiet = false                 // CallQuiet: in a call, or "Quiet now"
 }
 
 /// What to do about a moment. There is deliberately no "open the panel" field: attention never opens the panel.
@@ -110,6 +111,11 @@ enum AttentionPolicy {
         case .focusReleased:
             decision.sound = context.soundSelected && !context.isMuted && !context.terminalFocused
         }
+        // Held for good, not replayed: no sound, and no ear readout since it carries a name and the ask.
+        if context.isQuiet {
+            decision.sound = false
+            decision.ear = nil
+        }
         return decision
     }
 
@@ -154,7 +160,8 @@ enum AttentionDelivery {
             ),
             glow: EdgeGlowSettings.load(),
             liveEars: AppSettings.liveEars,
-            hiddenForFullscreen: NotchPanelManager.shared.isHiddenForFullscreen
+            hiddenForFullscreen: NotchPanelManager.shared.isHiddenForFullscreen,
+            isQuiet: CallQuiet.shared.isQuiet
         ))
     }
 
