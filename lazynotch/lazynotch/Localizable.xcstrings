@@ -3061,40 +3061,6 @@
         }
       }
     },
-    "Hold the right Command key, speak, and let go. The words are sent to an agent after a short countdown; Esc stops it. Works in Herdr, tmux and WezTerm.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右の Command キーを押しながら話して、離します。短いカウントダウンの後、言葉がエージェントに送信されます。Esc で中止できます。Herdr、tmux、WezTerm で使えます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오른쪽 Command 키를 누른 채 말한 뒤 놓으세요. 짧은 카운트다운 후 에이전트에게 전송되며 Esc로 중지합니다. Herdr, tmux, WezTerm에서 작동합니다."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giữ phím Command bên phải, nói, rồi thả ra. Lời nói được gửi tới tác tử sau một lúc đếm ngược ngắn; nhấn Esc để dừng. Dùng được trong Herdr, tmux và WezTerm."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按住右侧 Command 键说话，然后松开。短暂倒计时后，内容会发送给智能体；按 Esc 停止。支持 Herdr、tmux 和 WezTerm。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按住右側 Command 鍵說話，然後放開。短暫倒數後，內容會傳送給代理；按 Esc 停止。支援 Herdr、tmux 和 WezTerm。"
-          }
-        }
-      }
-    },
     "Type into iTerm2": {
       "localizations": {
         "ja": {
@@ -3261,40 +3227,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "透過 AppleScript 控制 iTerm2 和終端機分頁，以跳到確切的分頁。開啟「輸入到 iTerm2」後，口述訊息也會輸入到那裡。僅要求一次自動化權限。"
-          }
-        }
-      }
-    },
-    "• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• 音声入力：エージェントに話したメッセージはそのターミナルに入力され、そこに入力した内容と同じようにプロバイダへ送られます（「エージェントに話しかける」がオンの場合のみ）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• 음성 입력: 에이전트에게 말한 메시지는 해당 터미널에 입력되며, 직접 입력한 것처럼 제공업체로 전송됩니다(에이전트에게 말하기가 켜진 경우만)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Nhập bằng giọng nói: lời bạn nói với tác tử được gõ vào terminal của nó và gửi tới nhà cung cấp như mọi nội dung gõ ở đó, chỉ khi bật Nói với tác tử"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• 语音输入：对智能体说的话会输入到它的终端，并像在那里键入的任何内容一样发送给其提供商（仅当开启“与智能体对话”时）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• 語音輸入：對代理說的話會輸入到它的終端機，並像在那裡輸入的任何內容一樣傳送給其供應商（僅在開啟「與代理對話」時）"
           }
         }
       }
@@ -50200,40 +50132,6 @@
         }
       }
     },
-    "• lazyNotch hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Claude、Codex、Devin の設定から lazyNotch のフック（プロファイルや Claude Code のログインには触れません）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Claude, Codex, Devin 설정의 lazyNotch 훅 (프로필이나 Claude Code 로그인은 건드리지 않습니다)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Hook lazyNotch trong cấu hình Claude, Codex và Devin (không động đến hồ sơ hay đăng nhập Claude Code)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Claude、Codex 和 Devin 配置中的 lazyNotch 钩子（不会触及配置文件或 Claude Code 登录）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Claude、Codex 和 Devin 設定中的 lazyNotch 掛鉤（不會觸及設定檔或 Claude Code 登入）"
-          }
-        }
-      }
-    },
     "• lazyNotch's own Keychain entries (com.lazynotch.app)": {
       "localizations": {
         "ja": {
@@ -52769,6 +52667,2046 @@
           "stringUnit": {
             "state": "translated",
             "value": "lazyNotch 剛剛啟動。請先在終端機中向 %@ 輸入一次"
+          }
+        }
+      }
+    },
+    "An agent needs you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントが待っています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 기다리고 있습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một tác tử cần bạn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有智能体需要你"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有代理需要你"
+          }
+        }
+      }
+    },
+    "1 agent needs you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 件のエージェントが待機中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트 1개가 기다리는 중"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 tác tử cần bạn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 个智能体需要你"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 個代理需要你"
+          }
+        }
+      }
+    },
+    "Keep files at the notch, to AirDrop or give to an agent.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルをノッチに置いておき、AirDrop で送ったりエージェントに渡したりできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 노치에 보관했다가 AirDrop으로 보내거나 에이전트에게 줄 수 있습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ tệp ở notch để gửi qua AirDrop hoặc đưa cho tác tử."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把文件放在刘海处，可隔空投送或交给智能体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把檔案放在瀏海處，可用 AirDrop 傳送或交給代理。"
+          }
+        }
+      }
+    },
+    "Dragged files · Shelf": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグしたファイル · シェルフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "드래그한 파일 · 선반"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đang kéo · Kệ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动的文件 · 置物架"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖移的檔案 · 置物架"
+          }
+        }
+      }
+    },
+    "Notices when you drag a file, so the notch can offer places to drop it. Keeps bookmarks, names and dates of the files you keep, never copies.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルのドラッグに気づき、ノッチにドロップ先を表示します。保存するのは置いたファイルのブックマーク、名前、日付だけで、コピーはしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 드래그하면 알아차려 노치에 놓을 곳을 표시합니다. 보관한 파일의 책갈피, 이름, 날짜만 저장하고 복사본은 만들지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận biết khi bạn kéo một tệp để notch hiện chỗ thả. Chỉ lưu dấu trang, tên và ngày của các tệp bạn giữ, không bao giờ sao chép tệp."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会察觉你在拖动文件，以便刘海显示可放置的位置。只保存所留文件的书签、名称和日期，从不复制文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "會察覺你在拖移檔案，以便瀏海顯示可放置的位置。只儲存所留檔案的書籤、名稱和日期，從不複製檔案。"
+          }
+        }
+      }
+    },
+    "Quiet during calls: reads which apps are using the microphone. Nothing is listened to or recorded.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話中は静かに：どのアプリがマイクを使用しているかを読み取ります。音声を聞いたり録音したりはしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 중 조용히: 어떤 앱이 마이크를 사용하는지 읽습니다. 아무것도 듣거나 녹음하지 않습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yên lặng khi gọi: đọc xem ứng dụng nào đang dùng micrô. Không nghe hay ghi âm gì cả."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通话时安静：读取哪些 App 正在使用麦克风。不会聆听或录制任何内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話時安靜：讀取哪些 App 正在使用麥克風。不會聆聽或錄製任何內容。"
+          }
+        }
+      }
+    },
+    "the files you put on the Shelf, only once you keep one": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェルフに置いたファイル（ファイルを置いた場合のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선반에 둔 파일(파일을 보관한 경우에만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "các tệp bạn đặt lên Kệ, chỉ khi bạn đã giữ một tệp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你放在置物架上的文件（仅在留存过文件后）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你放在置物架上的檔案（僅在留存過檔案後）"
+          }
+        }
+      }
+    },
+    "hooks.json, its backup and lazyNotch's hook script, only if Cursor is connected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks.json、そのバックアップ、lazyNotch のフックスクリプト（Cursor の接続時のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks.json, 백업 및 lazyNotch 훅 스크립트(Cursor가 연결된 경우에만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks.json, bản sao lưu của nó và tập lệnh hook của lazyNotch, chỉ khi đã kết nối Cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks.json、其备份和 lazyNotch 的钩子脚本（仅在已连接 Cursor 时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks.json、其備份和 lazyNotch 的掛鉤指令碼（僅在已連接 Cursor 時）"
+          }
+        }
+      }
+    },
+    "• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there; a spoken answer to a question goes back through its card instead. Only with Talk to agents on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 音声入力：エージェントに話したメッセージはそのターミナルに入力され、そこに入力した内容と同じようにプロバイダへ送られます。質問への音声の回答は、ターミナルではなくカードを通じて返されます（「エージェントに話しかける」がオンの場合のみ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 음성 입력: 에이전트에게 말한 메시지는 해당 터미널에 입력되며, 직접 입력한 것처럼 제공업체로 전송됩니다. 질문에 말로 한 답변은 터미널 대신 카드를 통해 전달됩니다(에이전트에게 말하기가 켜진 경우만)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Nhập bằng giọng nói: lời bạn nói với tác tử được gõ vào terminal của nó và gửi tới nhà cung cấp như mọi nội dung gõ ở đó; câu trả lời bằng giọng nói cho một câu hỏi thì được gửi lại qua thẻ của câu hỏi đó. Chỉ khi bật Nói với tác tử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 语音输入：对智能体说的话会输入到它的终端，并像在那里键入的任何内容一样发送给其提供商；用语音回答问题时，答案则通过问题卡片返回（仅当开启“与智能体对话”时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 語音輸入：對代理說的話會輸入到它的終端機，並像在那裡輸入的任何內容一樣傳送給其供應商；用語音回答問題時，答案則透過問題卡片傳回（僅在開啟「與代理對話」時）"
+          }
+        }
+      }
+    },
+    "• lazyNotch hooks from Claude, Codex, Devin, and Cursor configs (never touches profiles or Claude Code logins)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Claude、Codex、Devin、Cursor の設定から lazyNotch のフック（プロファイルや Claude Code のログインには触れません）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Claude, Codex, Devin, Cursor 설정의 lazyNotch 훅 (프로필이나 Claude Code 로그인은 건드리지 않습니다)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Hook lazyNotch trong cấu hình Claude, Codex, Devin và Cursor (không động đến hồ sơ hay đăng nhập Claude Code)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Claude、Codex、Devin 和 Cursor 配置中的 lazyNotch 钩子（不会触及配置文件或 Claude Code 登录）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Claude、Codex、Devin 和 Cursor 設定中的 lazyNotch 掛鉤（不會觸及設定檔或 Claude Code 登入）"
+          }
+        }
+      }
+    },
+    "• lazyNotch's Cursor hook script and the backup of ~/.cursor/hooks.json, if present": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• lazyNotch の Cursor 用フックスクリプトと ~/.cursor/hooks.json のバックアップ（ある場合）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• lazyNotch의 Cursor 훅 스크립트와 ~/.cursor/hooks.json 백업(있는 경우)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• Tập lệnh hook Cursor của lazyNotch và bản sao lưu của ~/.cursor/hooks.json, nếu có"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• lazyNotch 的 Cursor 钩子脚本和 ~/.cursor/hooks.json 的备份（如果存在）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• lazyNotch 的 Cursor 掛鉤指令碼和 ~/.cursor/hooks.json 的備份（如果存在）"
+          }
+        }
+      }
+    },
+    "hold to speak": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "押しながら話す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누른 채 말하기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "giữ để nói"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住说话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住說話"
+          }
+        }
+      }
+    },
+    "listening": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き取り中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "듣는 중"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đang nghe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在聆听"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在聆聽"
+          }
+        }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送"
+          }
+        }
+      }
+    },
+    "Turn off Quiet now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「今すぐ静かに」をオフにする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘지금 조용히’ 끄기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt Yên lặng ngay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭“立即安静”"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉「立即安靜」"
+          }
+        }
+      }
+    },
+    "Not in a call": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話中ではありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 중이 아님"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không phải đang gọi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不在通话中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不在通話中"
+          }
+        }
+      }
+    },
+    "Quiet now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ静かに"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 조용히"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yên lặng ngay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即安静"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即安靜"
+          }
+        }
+      }
+    },
+    "You're in a call": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話中です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 중입니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang trong cuộc gọi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你正在通话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你正在通話"
+          }
+        }
+      }
+    },
+    "Names and messages are hidden. Sounds are off.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前とメッセージは非表示、サウンドはオフです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름과 메시지를 숨기고 소리를 껐습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên và tin nhắn đang ẩn. Âm thanh đang tắt."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称和消息已隐藏，声音已关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱和訊息已隱藏，聲音已關閉。"
+          }
+        }
+      }
+    },
+    "Quiet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静かに"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "조용히"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yên lặng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安静"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安靜"
+          }
+        }
+      }
+    },
+    "Quiet during calls": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話中は静かに"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 중 조용히"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yên lặng khi gọi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通话时安静"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話時安靜"
+          }
+        }
+      }
+    },
+    "Hides names and messages and turns sounds off while a call app or browser uses the microphone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話アプリやブラウザがマイクを使用している間、名前とメッセージを隠し、サウンドをオフにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 앱이나 브라우저가 마이크를 사용하는 동안 이름과 메시지를 숨기고 소리를 끕니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn tên và tin nhắn, đồng thời tắt âm thanh khi ứng dụng gọi hoặc trình duyệt đang dùng micrô."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当通话 App 或浏览器使用麦克风时，隐藏名称和消息并关闭声音。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當通話 App 或瀏覽器使用麥克風時，隱藏名稱和訊息並關閉聲音。"
+          }
+        }
+      }
+    },
+    "The same, until you turn it off or quit lazyNotch.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ動作を、オフにするか lazyNotch を終了するまで続けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄거나 lazyNotch를 종료할 때까지 똑같이 동작합니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tương tự, cho đến khi bạn tắt hoặc thoát lazyNotch."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "效果相同，直到你关闭它或退出 lazyNotch。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "效果相同，直到你關閉它或結束 lazyNotch。"
+          }
+        }
+      }
+    },
+    "Shelf · files": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェルフ · ファイル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선반 · 파일"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kệ · tệp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置物架 · 文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置物架 · 檔案"
+          }
+        }
+      }
+    },
+    "Shelf": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェルフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선반"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kệ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置物架"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置物架"
+          }
+        }
+      }
+    },
+    "Kept": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관됨"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã giữ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已留存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已留存"
+          }
+        }
+      }
+    },
+    "Couldn't keep": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관할 수 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không giữ được"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法留存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法留存"
+          }
+        }
+      }
+    },
+    "Keep": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留存"
+          }
+        }
+      }
+    },
+    "AirDrop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔空投送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        }
+      }
+    },
+    "File is gone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが見つかりません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일이 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp không còn nữa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件已不存在"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案已不存在"
+          }
+        }
+      }
+    },
+    "Can't read this file": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルを読み取れません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일을 읽을 수 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được tệp này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取此文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取此檔案"
+          }
+        }
+      }
+    },
+    "Given to %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に渡しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 전달했습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã đưa cho %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已交给 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已交給 %@"
+          }
+        }
+      }
+    },
+    "Drag a file to the notch to keep it here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルをノッチにドラッグすると、ここに保管されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 노치로 드래그하면 여기에 보관됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo một tệp tới notch để giữ ở đây."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将文件拖到刘海处即可留存在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將檔案拖到瀏海處即可留存在這裡。"
+          }
+        }
+      }
+    },
+    "Add files…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを追加…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 추가…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm tệp…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加文件…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入檔案…"
+          }
+        }
+      }
+    },
+    "^[%lld file](inflect: true)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個のファイル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 %lld개"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tệp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個檔案"
+          }
+        }
+      }
+    },
+    "Nothing kept": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管中のファイルはありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관한 파일 없음"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa giữ gì"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有留存的文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有留存的檔案"
+          }
+        }
+      }
+    },
+    "AirDrop %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を AirDrop で送る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ AirDrop으로 보내기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi %@ qua AirDrop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔空投送 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 AirDrop 傳送 %@"
+          }
+        }
+      }
+    },
+    "Give to an agent": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントに渡す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트에게 주기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa cho tác tử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交给智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交給代理"
+          }
+        }
+      }
+    },
+    "Give %@ to an agent": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をエージェントに渡す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트에게 %@ 주기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa %@ cho tác tử"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将 %@ 交给智能体"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 %@ 交給代理"
+          }
+        }
+      }
+    },
+    "Copy %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 복사"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製 %@"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を取り除く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 제거"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa %@ khỏi Kệ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
+        }
+      }
+    },
+    "No agent can take it now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今受け取れるエージェントはいません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 받을 수 있는 에이전트가 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện không có tác tử nào nhận được"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前没有智能体可以接收"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前沒有代理可以接收"
+          }
+        }
+      }
+    },
+    "Several agents are asking. Open the one you mean.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数のエージェントが質問しています。答えたいものを開いてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여러 에이전트가 질문하고 있습니다. 답할 에이전트를 여세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhiều tác tử đang hỏi. Hãy mở tác tử bạn muốn trả lời."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有多个智能体在提问。请打开你要回答的那个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有多個代理在提問。請打開你要回答的那個。"
+          }
+        }
+      }
+    },
+    "This card doesn't take your own answer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このカードには自由な回答ができません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 카드에는 직접 답을 쓸 수 없습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thẻ này không nhận câu trả lời tự do"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此卡片不接受自定义回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此卡片不接受自訂回答"
+          }
+        }
+      }
+    },
+    "Several questions here. Answer them with a click.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問が複数あります。クリックで答えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "질문이 여러 개입니다. 클릭해서 답하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có nhiều câu hỏi ở đây. Hãy bấm để trả lời."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里有多个问题。请点按回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這裡有多個問題。請按一下回答。"
+          }
+        }
+      }
+    },
+    "Answer this one with a click": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはクリックで答えてください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이것은 클릭해서 답하세요"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy bấm để trả lời mục này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请点按来回答此项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請按一下來回答此項"
+          }
+        }
+      }
+    },
+    "That question isn't waiting anymore": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その質問はもう回答待ちではありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 질문은 더 이상 답을 기다리지 않습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Câu hỏi đó không còn chờ trả lời nữa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该问题已不再等待回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該問題已不再等待回答"
+          }
+        }
+      }
+    },
+    "Answer this one in the terminal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはターミナルで答えてください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이것은 터미널에서 답하세요"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy trả lời mục này trong terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在终端中回答此项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在終端機中回答此項"
+          }
+        }
+      }
+    },
+    "Press Return to send to %@, or Escape to stop.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return キーで %@ に送信、Escape キーで中止します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 보내려면 Return을, 중지하려면 Escape를 누르세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn Return để gửi tới %@, hoặc Escape để dừng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 键发送给 %@，或按 Escape 键停止。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 鍵傳送給 %@，或按 Escape 鍵停止。"
+          }
+        }
+      }
+    },
+    "Press Return to send, or Escape to stop.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return キーで送信、Escape キーで中止します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내려면 Return을, 중지하려면 Escape를 누르세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn Return để gửi, hoặc Escape để dừng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 键发送，或按 Escape 键停止。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 鍵傳送，或按 Escape 鍵停止。"
+          }
+        }
+      }
+    },
+    "Sending. Press Escape to stop.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信します。Escape キーで中止できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내는 중입니다. 중지하려면 Escape를 누르세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang gửi. Nhấn Escape để dừng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将发送。按 Escape 键停止。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即將傳送。按 Escape 鍵停止。"
+          }
+        }
+      }
+    },
+    "Sent": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보냈습니다"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã gửi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送"
+          }
+        }
+      }
+    },
+    "Answering": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答先"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답변 대상:"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang trả lời"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在回答"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在回答"
+          }
+        }
+      }
+    },
+    "Hold the right Command key, speak, and let go. The words are sent to an agent after a short countdown; Esc stops it. Works in Herdr, tmux and WezTerm. When an agent asks a question, your words answer it instead.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右の Command キーを押しながら話して、離します。短いカウントダウンの後、言葉がエージェントに送信されます。Esc で中止できます。Herdr、tmux、WezTerm で使えます。エージェントが質問しているときは、言葉がその回答になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오른쪽 Command 키를 누른 채 말한 뒤 놓으세요. 짧은 카운트다운 후 에이전트에게 전송되며 Esc로 중지합니다. Herdr, tmux, WezTerm에서 작동합니다. 에이전트가 질문 중이면 말한 내용이 그 답이 됩니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ phím Command bên phải, nói, rồi thả ra. Lời nói được gửi tới tác tử sau một lúc đếm ngược ngắn; nhấn Esc để dừng. Dùng được trong Herdr, tmux và WezTerm. Khi một tác tử đặt câu hỏi, lời bạn nói sẽ là câu trả lời."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住右侧 Command 键说话，然后松开。短暂倒计时后，内容会发送给智能体；按 Esc 停止。支持 Herdr、tmux 和 WezTerm。当智能体提问时，你说的话会作为回答。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住右側 Command 鍵說話，然後放開。短暫倒數後，內容會傳送給代理；按 Esc 停止。支援 Herdr、tmux 和 WezTerm。當代理提問時，你說的話會作為回答。"
+          }
+        }
+      }
+    },
+    "Send by itself after a moment": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "少し待ってから自動で送信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠시 후 자동으로 보내기"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự gửi sau giây lát"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "片刻后自动发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "片刻後自動傳送"
+          }
+        }
+      }
+    },
+    "Messages and answers go after a short countdown. Off: press Return to send.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージと回答は短いカウントダウンの後に送信されます。オフの場合は Return キーで送信します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메시지와 답변은 짧은 카운트다운 후 전송됩니다. 끄면 Return을 눌러 보냅니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn và câu trả lời được gửi sau một lúc đếm ngược ngắn. Khi tắt: nhấn Return để gửi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息和回答会在短暂倒计时后发送。关闭后：按 Return 键发送。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訊息和回答會在短暫倒數後傳送。關閉後：按 Return 鍵傳送。"
+          }
+        }
+      }
+    },
+    "Names are hidden. Open the panel and click Show.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前は非表示です。パネルを開いて「表示」をクリックしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름이 숨겨져 있습니다. 패널을 열고 ‘표시’를 클릭하세요."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên đang ẩn. Mở bảng và bấm Hiển thị."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称已隐藏。请打开面板并点按“显示”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱已隱藏。請打開面板並按一下「顯示」。"
+          }
+        }
+      }
+    },
+    "Not sent. Copied.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信していません。コピーしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내지 않았습니다. 복사했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa gửi. Đã sao chép."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送。已复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未傳送。已複製。"
+          }
+        }
+      }
+    },
+    "That question isn't waiting anymore. Copied.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その質問はもう回答待ちではありません。コピーしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 질문은 더 이상 답을 기다리지 않습니다. 복사했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Câu hỏi đó không còn chờ trả lời nữa. Đã sao chép."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该问题已不再等待回答。已复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該問題已不再等待回答。已複製。"
+          }
+        }
+      }
+    },
+    "Couldn't answer. The question may be gone. Copied.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答できませんでした。質問がなくなった可能性があります。コピーしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답하지 못했습니다. 질문이 사라졌을 수 있습니다. 복사했습니다."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không trả lời được. Câu hỏi có thể không còn nữa. Đã sao chép."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法回答。问题可能已消失。已复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法回答。問題可能已消失。已複製。"
           }
         }
       }

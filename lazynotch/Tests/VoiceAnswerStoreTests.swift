@@ -191,7 +191,7 @@ final class VoiceAnswerStoreTests: XCTestCase {
     }
 
     func testWhileNamesAreHiddenRightCommandNeverListensButDictationDoes() async {
-        let rig = rig(open: await card(.askUserQuestion))
+        let rig = rig(open: await card())
         rig.namesHidden = true
         rig.store.hold(.command)
         XCTAssertTrue(rig.listeners.isEmpty)
