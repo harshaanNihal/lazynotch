@@ -35,8 +35,8 @@ export -f open osascript pgrep
 cert="$(sed -n 's/^CERT_SHA1="\(.*\)"$/\1/p' "$installer")"
 requirement="identifier \"com.lazynotch.app\" and certificate leaf = H\"$cert\""
 have_cert=0
-security find-identity -p codesigning | grep -qi " $cert " &&
-  codesign --verify -R="$requirement" "$built" 2>/dev/null && have_cert=1
+security find-identity -p codesigning | grep -qi " $cert " && have_cert=1
+grep -qi "$cert" "$root/SECURITY.md" && ok "SECURITY.md names the installer's certificate" || bad "SECURITY.md certificate"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$built/Contents/Info.plist")"
 
 sign() { codesign --force --sign "$1" "$2" >/dev/null 2>&1 || { echo "signing $2 failed" >&2; exit 1; }; }
@@ -59,7 +59,7 @@ release() {
 }
 
 good="$(copy_app good)"
-[ "$have_cert" = 1 ] || sign - "$good"
+sign "$us" "$good"
 release good "$good"
 old="$(copy_app old)"; set_version "$old" 0.0.1; sign "$us" "$old"
 adhoc="$(copy_app adhoc)"; sign - "$adhoc"; release adhoc "$adhoc"
@@ -153,6 +153,52 @@ if [ "$have_cert" = 1 ]; then
   fails "running app does not quit" good "did not quit" \
     'is_real_install() { true; }; is_running() { true; }; ask_quit() { :; }; sleep() { :; }'
 
+  # A newer copy is never replaced, whoever signed it.
+  newer="$(copy_app newer)"; set_version "$newer" 9.9.9; sign - "$newer"
+  for app in "$newer" "$wrongver"; do
+    new_case
+    ditto "$app" "$dir/lazyNotch.app"
+    if ! run "$T/rel/good/install.sh" && grep -q "a newer lazyNotch (9.9.9)" "$T/out" && same "$app" && clean
+    then ok "newer copy kept (${app#"$T/apps/"})"; else bad "newer copy (${app#"$T/apps/"})"; fi
+  done
+  new_case
+  ditto "$adhoc" "$dir/lazyNotch.app"
+  if run "$T/rel/good/install.sh" && grep -q "from another source" "$T/out" && same "$good" && clean
+  then ok "same version from another source is replaced, and said so"; else bad "copy from another source"; fi
+
+  new_case old
+  sleep 30 & holder=$!
+  disown "$holder"
+  mkdir "$dir/.lazyNotch-lock" && : >"$dir/.lazyNotch-lock/$holder"
+  if ! run "$T/rel/good/install.sh" && grep -q "another install is running" "$T/out" && same "$old" &&
+    [ -e "$dir/.lazyNotch-lock/$holder" ]
+  then ok "a running install holds the lock"; else bad "lock held"; fi
+  kill "$holder"
+
+  # A dead process's lock and a half-made copy from a killed run.
+  new_case old
+  mkdir -p "$dir/.lazyNotch-lock" "$dir/.lazyNotch-new-1/junk" && : >"$dir/.lazyNotch-lock/999999"
+  if run "$T/rel/good/install.sh" && ! grep -q "another source" "$T/out" && same "$good" && clean
+  then ok "stale lock and leftover copy are cleared"; else bad "stale lock"; fi
+
+  fails "copy in the app folder is damaged" good "failed the signature check" \
+    'ditto() { command ditto "$@" || return; case "$*" in *lazyNotch-new-*) echo x >>"${!#}/Contents/Resources/lazynotch-hook.sh" ;; esac; }'
+
+  # kill -9 between the two renames: the next run puts the old app back, and finishes the job if it can.
+  killed='mv() { command mv "$@" || return; case "$2" in *lazyNotch-old-*) kill -9 $$ ;; esac; }'
+  for next in "download works" "download fails"; do
+    new_case old
+    { run "$T/rel/good/install.sh" "$killed"; } 2>/dev/null
+    [ ! -e "$dir/lazyNotch.app" ] || bad "kill -9 did not land between the renames"
+    # A killed run cannot remove its temporary folder; that one is the system's to clear.
+    mv "${T:?}/c/${n:?}/tmp" "$T/c/$n/killed-tmp" && mkdir "$T/c/$n/tmp"
+    if [ "$next" = "download works" ]; then
+      run "$T/rel/good/install.sh" && grep -q "Put back" "$T/out" && same "$good" && clean
+    else
+      ! SOURCE="$T/nowhere" run "$T/rel/good/install.sh" && grep -q "Put back" "$T/out" && same "$old" && clean
+    fi && ok "after kill -9 mid-swap, $next" || bad "after kill -9, $next"
+  done
+
   new_case
   if run "$T/rel/good/install.sh" && same "$good" && clean && [ ! -s "$TRIPWIRE" ]
   then ok "fresh install"; else bad "fresh install"; fi
@@ -165,7 +211,7 @@ if [ "$have_cert" = 1 ]; then
 
   : >"$T/c/$n/marker"
   if SOURCE="$T/nowhere" run "$T/rel/good/install.sh" && grep -q "already up to date" "$T/out" && same "$good" && clean &&
-    [ -z "$(find "$dir" -newer "$T/c/$n/marker")" ]
+    [ -z "$(find "$dir" -mindepth 1 -newer "$T/c/$n/marker")" ]
   then ok "already current: nothing downloaded or changed"; else bad "already current"; fi
 
   new_case old
@@ -214,7 +260,8 @@ fi
 fake="$T/fake" && mkdir -p "$fake/scripts" "$fake/site" "$fake/lazynotch/lazynotch.xcodeproj" "$T/bin"
 cp "$root/scripts/release.sh" "$root/scripts/build-local.sh" "$fake/scripts/"
 sed 's/^CERT_SHA1=.*/CERT_SHA1="0000000000000000000000000000000000000000"/' "$installer" >"$fake/site/install.sh"
-echo "MARKETING_VERSION = 1.0;" >"$fake/lazynotch/lazynotch.xcodeproj/project.pbxproj"
+echo "MARKETING_VERSION = 1.0.0;" >"$fake/lazynotch/lazynotch.xcodeproj/project.pbxproj"
+echo build/ >"$fake/.gitignore"
 printf '#!/bin/sh\necho called >>"%s"\n' "$T/gh-called" >"$T/bin/gh" && chmod +x "$T/bin/gh"
 g() { git -C "$fake" -c user.name=test -c user.email=test@invalid -c commit.gpgsign=false -c tag.gpgsign=false "$@"; }
 g init -q -b planner && g add . && g commit -qm one
@@ -225,9 +272,9 @@ refuses() { # <label> <expected message> <release.sh options...>
     [ ! -e "$T/gh-called" ] && [ ! -e "$fake/build" ]
   then ok "release refuses $label"; else bad "release refuses $label"; fi
 }
-refuses "an untagged HEAD" "not tagged v1.0"
-refuses "--publish on an untagged HEAD" "not tagged v1.0" --publish
-g tag v1.0
+refuses "an untagged HEAD" "not tagged v1.0.0"
+refuses "--publish on an untagged HEAD" "not tagged v1.0.0" --publish
+g tag v1.0.0
 refuses "a missing certificate" "never signed ad hoc"
 refuses "--publish without the certificate" "never signed ad hoc" --publish
 refuses "a missing certificate in a dry run" "never signed ad hoc" --dry-run
@@ -241,8 +288,47 @@ rm "$fake/stray"
 echo "# edited" >>"$fake/site/install.sh"
 refuses "an edited installer" "uncommitted changes"
 g checkout -q site/install.sh
-sed -i '' 's/^VERSION=.*/VERSION="1.0"/' "$fake/site/install.sh"
-refuses "nothing but the certificate when only the stamped lines differ" "never signed ad hoc"
+sed -i '' 's/1\.0\.0/1.0/' "$fake/lazynotch/lazynotch.xcodeproj/project.pbxproj"
+refuses "a two-part version" "three-part" --dry-run
+g checkout -q lazynotch
+
+# Past the local checks: stand-ins for the keychain list, the tag on GitHub and gh. Nothing here can reach GitHub,
+# and no confirmation is ever typed.
+mkdir -p "$T/pub"
+printf '#!/bin/sh\n[ "$1" = ls-remote ] || exec /usr/bin/git "$@"\nprintf "%%s\\tref\\n" "$(/usr/bin/git rev-parse HEAD)"\n' >"$T/pub/git"
+printf '#!/bin/sh\necho "$*" >>"%s"\n[ "$2" = view ] && [ -e "%s" ]\n' "$T/gh-log" "$T/exists" >"$T/pub/gh"
+printf '#!/bin/sh\necho "  1) 0000000000000000000000000000000000000000 \\"x\\""\n' >"$T/pub/security"
+chmod +x "$T/pub/git" "$T/pub/gh" "$T/pub/security"
+publish_run() { PATH="$T/pub:$PATH" "$fake/scripts/release.sh" "$@" >"$T/out" 2>&1 </dev/null; }
+untouched() { git -C "$fake" diff --quiet -- site/install.sh && ! grep -q "release create" "$T/gh-log" 2>/dev/null; }
+
+: >"$T/exists"
+if ! publish_run --publish && grep -q "already exists" "$T/out" && untouched && [ ! -e "$fake/build" ]
+then ok "release refuses --publish when the release exists"; else bad "existing release"; fi
+# The real keychain list from here on.
+mv "${T:?}/exists" "$T/exists.off" && mv "${T:?}/pub/security" "$T/security.off"
+
+if [ "$have_cert" = 1 ]; then
+  cp "$installer" "$fake/site/install.sh"
+  cp "$root/LICENSE" "$root/THIRD_PARTY.md" "$fake/"
+  for f in docs/third-party-licenses.md third_party/mediaremote-adapter/LICENSE third_party/pierre-trees/LICENSE.md \
+    third_party/pierre-trees/NOTICE.md lazynotch/lazynotch/Extensions/Mascots/CREDITS.md lazynotch/lazynotch/lazynotch.entitlements; do
+    mkdir -p "$fake/${f%/*}" && cp "$root/$f" "$fake/$f"
+  done
+  # Stands in for the build.
+  printf '#!/bin/sh\nmkdir -p build/Build/Products/Release && ditto "%s" build/Build/Products/Release/lazynotch.app\n' \
+    "$good" >"$fake/scripts/build-local.sh"
+  echo "MARKETING_VERSION = $version;" >"$fake/lazynotch/lazynotch.xcodeproj/project.pbxproj"
+  g add . && g commit -qm two && g tag -f "v$version" >/dev/null
+  if publish_run && grep -q "install.sh is unchanged" "$T/out" && untouched &&
+    grep -q "^VERSION=\"$version\"" "$fake/build/release/install.sh"
+  then ok "packaging alone leaves site/install.sh alone"; else bad "packaging alone"; fi
+  if ! publish_run --publish && grep -q "not confirmed" "$T/out" && untouched
+  then ok "declined --publish leaves site/install.sh alone"; else bad "declined publish"; fi
+else
+  skip "packaging and declined publish"
+fi
+cp "$root/scripts/build-local.sh" "$fake/scripts/"
 
 # build-local.sh messages, with a fake xcodebuild.
 xcodebuild_says() { printf '#!/bin/sh\n[ "$1" = -version ] && { %s; }\necho "$@" >"%s"\nexit 1\n' "$1" "$T/xcargs" >"$T/bin/xcodebuild"; chmod +x "$T/bin/xcodebuild"; }
@@ -252,9 +338,12 @@ build_says() { # <label> <expected message>
 }
 xcodebuild_says "exit 1"; build_says "build without Xcode" "Xcode is missing"
 xcodebuild_says "echo Xcode 27.2; exit 0"; build_says "build with old Xcode" "too old"
-rm -rf "$fake/.git"
+printf '#!/bin/sh\n[ "$1" = find-identity ] || exit 44\necho "  1) BBBB \\"lazyNotch test\\""\necho "  2) AAAA \\"lazyNotch\\" (CSSMERR_TP_NOT_TRUSTED)"\n' >"$T/bin/security"
+chmod +x "$T/bin/security"
+mv "${fake:?}/.git" "$T/fake-git"
 xcodebuild_says "echo Xcode 27.10; exit 0"; build_says "build from a source archive starts" "build failed"
 grep -q "CURRENT_PROJECT_VERSION=0 " "$T/xcargs" && ok "source archive gets build number 0" || bad "build number 0"
+grep -q "CODE_SIGN_IDENTITY=AAAA " "$T/xcargs" && ok 'build prefers the identity named exactly "lazyNotch"' || bad "identity choice"
 
 echo
 echo "$passed passed, $failed failed, $skipped skipped"
