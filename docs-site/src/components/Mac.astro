@@ -1,0 +1,78 @@
+---
+// The working Mac. Every label is one the app shows (SetupScreens, QuestionPromptView).
+import { creature } from '../look/creature';
+
+interface Props { scene: 'term' | 'needs' }
+const ears = [['working', 'working'], ['wire', 'working'], ['refused', 'working'], ['done', 'idle']] as const;
+---
+
+<div class="mac" data-s={Astro.props.scene} data-pagefind-ignore>
+  <svg class="hill" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70Q110 10 230 58T440 40T600 66V160H0Z" /><path d="M0 116Q150 66 300 108T600 92V160H0Z" /></svg>
+  <svg class="wire" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true"><path d="M200 232C190 150 196 90 214 34" /></svg>
+  <div class="term">
+    <b>Terminal</b>
+    <pre data-on="term">$ curl -fsSL …/install.sh | bash
+Downloading lazyNotch…
+<em>Installed lazyNotch</em></pre>
+    <pre data-on="setup connected">$ </pre>
+    <pre data-on="working wire">$ claude
+&gt; List the files here
+<em>Working…</em></pre>
+    <pre data-on="needs">$ claude
+&gt; Run the tests
+<em>Allow npm test?</em></pre>
+    <pre data-on="done">$ claude
+&gt; Run the tests
+<em>All tests pass.</em></pre>
+    <pre data-on="refused">$ claude
+&gt; Run the tests
+<em>Refused. The agent is told.</em></pre>
+  </div>
+  <div class="nt">
+    {ears.map(([s, m]) => <span class="ear" data-on={s} set:html={creature(m)} />)}
+    <svg class="ring" data-on="working wire refused" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="M10 3a7 7 0 0 1 7 7" /></svg>
+    <span class="who" data-on="done">my-project</span>
+    <span class="word" data-on="done">done</span>
+
+    <div class="pn" data-on="setup">
+      <h3>Watch your agents from the notch</h3>
+      <p class="s">Each one gets a small hook, written to the files below its name.</p>
+      <div class="rw"><span set:html={creature('asleep', 3)} /><span><b>Claude Code</b><code>~/.claude/settings.json</code></span><i class="sw" aria-label="On" role="img" /></div>
+      <div class="rw"><span set:html={creature('asleep', 4)} /><span><b>Codex</b><code>~/.codex/hooks.json<br />~/.codex/config.toml</code></span><i class="sw" aria-label="On" role="img" /></div>
+      <p class="acts foot"><button type="button" class="alive" data-go="connected">Connect</button><span>Customize</span><span class="end">Not now</span></p>
+      <p class="fine">Connect agents later in Settings › Providers.</p>
+    </div>
+
+    <div class="pn" data-on="connected">
+      <h3>Claude Code is connected</h3>
+      <p class="s">One step left for Codex.</p>
+      <p class="flock"><span set:html={creature('working', 3)} /><b>Claude</b><span set:html={creature('asleep', 4)} /><span>Codex</span></p>
+      <p class="cap">Approve Codex hooks</p>
+      <p class="s">Approve lazyNotch’s hooks to show your Codex agents.</p>
+      <p class="acts"><span class="alive">Open in Terminal</span><span>Check again</span></p>
+      <p class="cap">Check the connection</p>
+      <p class="ok">Event received: Claude’s hook reached lazyNotch.</p>
+      <p class="acts foot"><button type="button" data-go="working">Done</button><span class="end">Check my setup</span></p>
+    </div>
+
+    <div class="pn" data-on="needs">
+      <p class="bar"><b>Fleet</b><span class="amber">1 needs you</span></p>
+      <p class="session"><b>my-project</b><span>Claude · 0m</span></p>
+      <p class="cap amber">Permission Request · Bash</p>
+      <p class="cmd">npm test</p>
+      <p class="acts"><button type="button" class="amber" data-go="done">Yes</button><button type="button" data-go="refused">No</button><span>Open terminal</span></p>
+      <p class="acts"><span>Deny with reason</span></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { show } from '../look/mac';
+
+  document.querySelectorAll<HTMLElement>('.mac').forEach((mac) =>
+    mac.addEventListener('click', (e) => {
+      const go = (e.target as Element).closest<HTMLElement>('[data-go]');
+      if (go) show(mac, go.dataset.go!);
+    }),
+  );
+</script>

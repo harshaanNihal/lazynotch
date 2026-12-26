@@ -48,6 +48,12 @@ You learn how lazyNotch knows what your agents do, so you can trust what you see
 
 Events do not go over the network. Some features do use the network, and most are off until you switch them on: [What goes over the network](/lazynotch/docs/privacy.html#network).
 
+## The parts {#parts}
+
+The same path as a drawing of the app, in eight parts. Click a part to see what it does and which pages cover it.
+
+<div data-drawing></div>
+
 ## Other sources {#other-sources}
 
 Hooks are the main source, not the only one.

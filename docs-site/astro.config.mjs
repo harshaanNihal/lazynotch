@@ -15,7 +15,14 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'lazyNotch docs',
-      components: { Footer: './src/components/Footer.astro' },
+      components: {
+        Footer: './src/components/Footer.astro',
+        MarkdownContent: './src/components/MarkdownContent.astro',
+        PageFrame: './src/components/PageFrame.astro',
+        PageTitle: './src/components/PageTitle.astro',
+        TwoColumnContent: './src/components/TwoColumnContent.astro',
+      },
+      customCss: ['./src/styles/look.css'],
       // Copy gives the block as shown, comment lines included.
       expressiveCode: { defaultProps: { wrap: true }, frames: { removeCommentsWhenCopyingTerminalFrames: false } },
       editLink: { baseUrl: 'https://github.com/harshaanNihal/lazynotch/edit/planner/docs-site/' },

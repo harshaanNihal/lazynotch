@@ -1,0 +1,53 @@
+---
+// The top of a page: a cloth header, or on the front page the opening and the overview of all pages.
+import { drawing, VIEW } from '../look/drawing';
+import { PARTS, partOf } from '../look/parts';
+import { currentSlug, pages, slugOf } from '../look/site';
+import Mac from './Mac.astro';
+
+const { sidebar, entry } = Astro.locals.starlightRoute;
+const slug = currentSlug(sidebar);
+const { title, description } = entry.data;
+const part = slug === 'concepts/how-it-works' ? undefined : partOf(slug);
+const how = pages(sidebar).find((l) => slugOf(l.href) === 'concepts/how-it-works')!.href;
+const start = pages(sidebar).find((l) => slugOf(l.href) === 'start')!.href;
+---
+
+{slug === 'index' ? (
+  <>
+    <div class="opening cloth">
+      <div class="opening-in">
+        <div>
+          <h1 id="_top">lazyNotch</h1>
+          <p>{description}</p>
+          <p class="ways"><a class="go" href={start}>Start in 5 minutes</a><a href={how}>How it works</a></p>
+        </div>
+        <Mac scene="needs" />
+      </div>
+    </div>
+    <div class="overview" data-pagefind-ignore>
+      {sidebar.map((group) => group.type === 'group' && (
+        <section>
+          <h2>{group.label}</h2>
+          <ul>
+            {group.entries.map((l) => l.type === 'link' && l.href.startsWith('/') && slugOf(l.href) !== 'index' && <li><a href={l.href}>{l.label}</a></li>)}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </>
+) : slug !== 'start' && (
+  <div class="cloth-head cloth">
+    <div class="head-in">
+      <div>
+        <h1 id="_top">{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+      {part && (
+        <a class="mini" href={`${how}#part-${part}`} aria-label={`${PARTS[part - 1].title} in the drawing of lazyNotch`}>
+          <svg class="sheet" viewBox={VIEW} aria-hidden="true" set:html={drawing(part)} />
+        </a>
+      )}
+    </div>
+  </div>
+)}

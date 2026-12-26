@@ -250,3 +250,12 @@ docs/install.html#command
 docs/troubleshooting.html#check-my-setup
 docs/install.html#read-script
 docs/concepts/hooks.html#added
+docs/concepts/how-it-works.html#parts
+docs/concepts/how-it-works.html#part-1
+docs/concepts/how-it-works.html#part-2
+docs/concepts/how-it-works.html#part-3
+docs/concepts/how-it-works.html#part-4
+docs/concepts/how-it-works.html#part-5
+docs/concepts/how-it-works.html#part-6
+docs/concepts/how-it-works.html#part-7
+docs/concepts/how-it-works.html#part-8

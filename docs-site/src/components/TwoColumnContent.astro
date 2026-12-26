@@ -1,0 +1,22 @@
+---
+// Section list, text, "On this page". The front page and the 5-minute start use the full width.
+import { currentSlug } from '../look/site';
+
+const { sidebar, toc } = Astro.locals.starlightRoute;
+const slug = currentSlug(sidebar);
+const kind = slug === 'index' ? 'home' : slug === 'start' ? 'walk' : 'doc';
+const group = sidebar.find((g) => g.type === 'group' && g.entries.some((e) => e.type === 'link' && e.isCurrent));
+---
+
+<div class="frame" data-kind={kind}>
+  {kind === 'doc' && group?.type === 'group' && (
+    <nav class="section-list" aria-label={group.label}>
+      <div>
+        <b>{group.label}</b>
+        {group.entries.map((l) => l.type === 'link' && <a href={l.href} aria-current={l.isCurrent ? 'page' : undefined}>{l.label}</a>)}
+      </div>
+    </nav>
+  )}
+  {kind === 'doc' && toc && <aside class="on-this-page"><div><slot name="right-sidebar" /></div></aside>}
+  <slot />
+</div>

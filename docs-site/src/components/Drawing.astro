@@ -1,0 +1,132 @@
+---
+// The big drawing: a part zooms in with its text beside it. Below it, the same parts as a plain list.
+import { drawing, VIEW } from '../look/drawing';
+import { partLinks, PARTS } from '../look/parts';
+import { pages, slugOf } from '../look/site';
+
+const all = pages(Astro.locals.starlightRoute.sidebar);
+const link = (to: string) => {
+  const [slug, hash] = to.split('#');
+  const page = all.find((l) => slugOf(l.href) === slug);
+  if (!page) throw new Error(`no page ${slug}`);
+  return { href: hash ? `${page.href}#${hash}` : page.href, label: hash ? 'How to answer' : page.label };
+};
+---
+
+<div class="parts not-content">
+  <div class="board cloth">
+    <svg class="sheet" viewBox={VIEW} role="group" aria-label="A drawing of lazyNotch in eight parts" set:html={drawing()} />
+    {PARTS.map((p, i) => (
+      <article data-n={i + 1} hidden data-pagefind-ignore>
+        <button type="button" class="back">Whole drawing</button>
+        <h3>{p.title}</h3>
+        {p.text.map((t) => <p set:html={t} />)}
+        <h4>{p.head}</h4>
+        <p set:html={p.note} />
+        <h4>Pages about this part</h4>
+        <ul>{partLinks(i + 1).map((to) => <li><a href={link(to).href}>{link(to).label}</a></li>)}</ul>
+        <p class="turn">
+          {[(i + 7) % 8, (i + 1) % 8].map((j) => <button type="button" data-to={j + 1}>{j + 1}. {PARTS[j].title}</button>)}
+        </p>
+      </article>
+    ))}
+  </div>
+  <ol class="plain">
+    {PARTS.map((p, i) => (
+      <li id={`part-${i + 1}`}>
+        <b>{p.title}</b>
+        <span>{partLinks(i + 1).map((to) => <a href={link(to).href}>{link(to).label}</a>)}</span>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<script>
+  import { VIEW } from '../look/drawing';
+
+  const board = document.querySelector<HTMLElement>('.board')!;
+  const sheet = board.querySelector('svg')!;
+  const links = [...sheet.querySelectorAll<SVGAElement>('.part')];
+  const full = VIEW.split(' ').map(Number);
+  // What the drawing zooms to for each part.
+  const views = [[400, 96, 480, 300], [330, 230, 250, 260], [420, 220, 440, 330], [430, 440, 420, 220], [250, 330, 330, 300], [50, 430, 360, 330], [890, 150, 350, 300], [880, 560, 370, 230]];
+  const wide = matchMedia('(min-width: 900px)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let view = full.slice(), frame = 0, open = 0;
+
+  function fly(to: number[]) {
+    cancelAnimationFrame(frame);
+    const from = view.slice(), t0 = performance.now();
+    const step = (t: number) => {
+      const k = still.matches ? 1 : Math.min(1, Math.max(0, (t - t0) / 720)), ease = 1 - (1 - k) ** 4;
+      view = from.map((v, i) => v + (to[i] - v) * ease);
+      sheet.setAttribute('viewBox', view.join(' '));
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+
+  function draw(n: number) {
+    open = n;
+    board.toggleAttribute('data-zoom', !!n);
+    links.forEach((a, i) => a.classList.toggle('on', i === n - 1));
+    board.querySelectorAll<HTMLElement>('article').forEach((a) => {
+      a.hidden = +a.dataset.n! !== n;
+      if (!a.hidden) a.scrollTop = 0;
+    });
+    fly(n ? views[n - 1] : full);
+  }
+
+  const read = () => (wide.matches ? +(location.hash.match(/^#part-([1-8])$/)?.[1] ?? 0) : 0);
+  const go = (n: number) => {
+    history.pushState(null, '', n ? `#part-${n}` : location.pathname + location.search);
+    draw(n);
+  };
+
+  links.forEach((a, i) =>
+    a.addEventListener('click', (e) => {
+      // Narrow screens follow the link down to the plain list.
+      if (!wide.matches) return;
+      e.preventDefault();
+      go(i + 1);
+    }),
+  );
+  board.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const turn = t.closest<HTMLElement>('[data-to]');
+    if (turn) {
+      go(+turn.dataset.to!);
+      links[open - 1].focus({ preventScroll: true });
+    } else if (t.closest('.back') || (open && t === sheet)) {
+      links[open - 1]?.focus({ preventScroll: true });
+      go(0);
+    }
+  });
+  board.addEventListener('keydown', (e) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    // The panel scrolls with up and down.
+    if (!step || !wide.matches || (e.key.length > 7 && e.key !== 'ArrowRight' && (e.target as Element).closest('article'))) return;
+    const at = open || links.indexOf(document.activeElement as unknown as SVGAElement) + 1;
+    if (!at) return;
+    e.preventDefault();
+    const n = ((at - 1 + step + 8) % 8) + 1;
+    if (open) go(n);
+    links[n - 1].focus({ preventScroll: true });
+  });
+  // Capture, so this sees the menu and search still open and leaves Esc to them.
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !open || document.querySelector('details.drop[open], dialog[open]')) return;
+    links[open - 1].focus({ preventScroll: true });
+    go(0);
+  }, true);
+
+  const fromAddress = () => {
+    draw(read());
+    if (open) board.scrollIntoView({ block: 'center' });
+  };
+  addEventListener('popstate', fromAddress);
+  addEventListener('hashchange', fromAddress);
+  // After load, so it wins over the browser's own jump to the list item.
+  if (document.readyState === 'complete') fromAddress();
+  else addEventListener('load', () => setTimeout(fromAddress));
+</script>

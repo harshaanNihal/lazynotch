@@ -1,0 +1,54 @@
+---
+// Puts the working Mac beside the 5-minute start, and the drawing inside How it works.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import { currentSlug } from '../look/site';
+import Drawing from './Drawing.astro';
+import Mac from './Mac.astro';
+
+const { sidebar, entry } = Astro.locals.starlightRoute;
+const slug = currentSlug(sidebar);
+const marker = /<div data-drawing(?:="")?><\/div>/;
+const [before, after] = slug === 'concepts/how-it-works' ? (await Astro.slots.render('default')).split(marker) : [];
+if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${slug} lost its drawing marker`);
+---
+
+{slug === 'start' ? (
+  <div class="walk">
+    <div class="walk-text">
+      <h1 id="_top">{entry.data.title}</h1>
+      <p class="lede">{entry.data.description}</p>
+      <Default><slot /></Default>
+    </div>
+    <div class="stage cloth">
+      <Mac scene="term" />
+      <p>Click Connect, Yes and No to try it.</p>
+    </div>
+  </div>
+) : after !== undefined ? (
+  <Default><Fragment set:html={before} /><Drawing /><Fragment set:html={after} /></Default>
+) : (
+  <Default><slot /></Default>
+)}
+
+<script>
+  import { show } from '../look/mac';
+
+  const walk = document.querySelector('.walk');
+  if (walk) {
+    // Which scene each heading of the page stands for.
+    const scenes: Record<string, string> = { connect: 'setup', check: 'working', 'what-happened': 'wire', next: 'needs' };
+    const mac = walk.querySelector<HTMLElement>('.mac')!;
+    const heads = [...walk.querySelectorAll<HTMLElement>('.walk-text h2[id]')];
+    let at = '';
+    const pick = () => {
+      const line = innerHeight * (innerWidth < 900 ? 0.75 : 0.5);
+      const id = heads.filter((h) => h.getBoundingClientRect().top < line).at(-1)?.id ?? '';
+      if (id === at) return;
+      at = id;
+      show(mac, scenes[id] ?? 'term');
+    };
+    addEventListener('scroll', pick, { passive: true });
+    addEventListener('resize', pick);
+    pick();
+  }
+</script>

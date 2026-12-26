@@ -1,0 +1,67 @@
+---
+// The black band and the menu that drops out of the notch, on every page. The list is Starlight's own sidebar.
+import Search from '@astrojs/starlight/components/Search.astro';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+import config from 'virtual:starlight/user-config';
+import { creature } from '../look/creature';
+import { currentSlug, pages } from '../look/site';
+
+const { sidebar, entry } = Astro.locals.starlightRoute;
+const all = pages(sidebar);
+const current = all.find((l) => l.isCurrent);
+const mood = currentSlug(sidebar) === 'index' ? 'working' : currentSlug(sidebar) === 'start' ? 'asleep' : 'idle';
+---
+
+<header class="band">
+  <a class="home" href={all[0].href}>lazyNotch docs</a>
+  <Search />
+</header>
+<nav class="drop-nav" aria-label="Docs menu">
+  <details class="drop">
+    <summary>
+      <span class="pet" data-mood={mood}>
+        {(['asleep', 'idle', 'working', 'needs'] as const).map((m) => <span class={m} set:html={creature(m)} />)}
+      </span>
+      <span class="name">{current?.label ?? entry.data.title}</span>
+      <span class="hint">Menu</span>
+    </summary>
+    <div class="drop-in">
+      <button type="button" class="find">Search the docs</button>
+      <div class="menu">
+        {sidebar.map((group) => group.type === 'group' && (
+          <div>
+            <b>{group.label}</b>
+            {group.entries.map((l) => l.type === 'link' && <a href={l.href} aria-current={l.isCurrent ? 'page' : undefined}>{l.label}</a>)}
+          </div>
+        ))}
+      </div>
+      <div class="menu-foot">
+        <ThemeSelect />
+        {config.social?.map((l) => <a href={l.href}>{l.label}</a>)}
+      </div>
+    </div>
+  </details>
+</nav>
+<div class="main-frame"><slot /></div>
+
+<script>
+  const drop = document.querySelector<HTMLDetailsElement>('details.drop')!;
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !drop.open || document.querySelector('dialog[open]')) return;
+    drop.open = false;
+    drop.querySelector('summary')!.focus();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!drop.contains(e.target as Node)) drop.open = false;
+  });
+  // Also closes it for a link to a heading on this page.
+  drop.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) drop.open = false;
+  });
+  drop.querySelector('.find')!.addEventListener('click', (e) => {
+    // Otherwise Starlight reads this same click as "outside the dialog" and closes it again.
+    e.stopPropagation();
+    drop.open = false;
+    document.querySelector<HTMLButtonElement>('button[data-open-modal]')!.click();
+  });
+</script>
