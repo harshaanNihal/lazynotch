@@ -257,10 +257,10 @@ footer p + p { margin-top: 4px; }
         <h1>Know the moment an agent <span class="pop" data-pop>needs you.</span></h1>
         <p class="lede">lazyNotch lives in your MacBook's notch. Every Claude Code, Codex or Devin session is a small creature that glows while it works and changes colour when it needs you. Approve it from the notch, without hunting for the terminal. Everything beyond that is an extension you switch on.</p>
         <div class="actions">
-          <a class="btn btn-go" href="docs/install.html">Build from source</a>
+          <a class="btn btn-go" href="docs/start.html">Install</a>
           <a class="btn btn-soon" href="docs/index.html" style="cursor:pointer"><b>Read the docs</b></a>
         </div>
-        <p class="meta">Pre-release · no signed download or self-update, so you build it from source · free under GPL-3.0</p>
+        <p class="meta">Pre-release · one command to install, not notarized by Apple · no self-update · free under GPL-3.0</p>
       </div>
       <figure class="panel-shot">
         <img src="docs/img/permission.png" width="808" height="880" alt="The lazyNotch panel open under the notch, with a permission request from an agent and Yes and No options.">
@@ -274,7 +274,7 @@ footer p + p { margin-top: 4px; }
       <h2 id="start-h">Three steps to start</h2>
       <p class="sub">First, check you have what it needs.</p>
       <ul class="reqs">
-        <li><strong>macOS 15 Sequoia or later</strong><span>Sequoia is the oldest it supports.</span></li>
+        <li><strong>macOS 15 Sequoia or later</strong><span>On Apple silicon, with Apple's Command Line Tools.</span></li>
         <li><strong>A MacBook with a notch</strong><span>No notch, or on an external display? lazyNotch draws its own notch there, or a pill if you prefer.</span></li>
         <li><strong>At least one agent CLI</strong><span>Claude Code, Codex or Devin. Others show as present.</span></li>
       </ul>
@@ -282,14 +282,14 @@ footer p + p { margin-top: 4px; }
         <li>
           <div>
             <h3>Get it</h3>
-            <p>There's no signed download yet, so build it with Xcode. From the repository, run the build script. It builds the app, puts it in Applications and opens it. <a href="docs/install.html">Full install guide</a>.</p>
-            <div class="cmd"><code id="cmd">scripts/build-local.sh --install</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
+            <p>Run one command in Terminal. It downloads the app, checks it, puts it in Applications and opens it. Apple has not checked the app, so <a href="docs/install.html#limit">read what that means</a>, or <a href="docs/install.html#build">build from source</a>.</p>
+            <div class="cmd"><code id="cmd">curl -fsSL https://harshaannihal.github.io/lazynotch/install.sh | bash</code><button class="copy" type="button" data-copy="cmd">Copy</button></div>
           </div>
         </li>
         <li>
           <div>
             <h3>Connect your agents</h3>
-            <p>On first launch, Setup lists the agent CLIs it finds and offers a <b>Minimal</b> or <b>Everything</b> preset for extensions. You can see the exact change to each config file before it adds its hooks. Mark any Claude profile <b>Never touch</b> and it stays untouched.</p>
+            <p>On first launch, Setup lists the agent CLIs it finds. Under <b>Customize</b> you can see the exact change to each config file before it adds its hooks, and choose a <b>Minimal</b> or <b>Everything</b> preset. Mark any Claude profile <b>Never touch</b> and it stays untouched.</p>
           </div>
         </li>
         <li>
@@ -305,7 +305,7 @@ footer p + p { margin-top: 4px; }
   <section class="start" id="core" aria-labelledby="core-h">
     <div class="wrap">
       <h2 id="core-h">Core and extensions</h2>
-      <p class="sub">A new install starts small. Switch on only what you want in Settings › Extensions, or pick the Minimal or Everything preset in Setup. An extension that is off starts nothing, holds no data and makes no requests.</p>
+      <p class="sub">A new install starts small. Switch on only what you want in Settings › Extensions, or pick the Minimal or Everything preset. An extension that is off starts nothing, holds no data and makes no requests.</p>
       <div class="cols">
         <div class="col">
           <h3>Core, always there</h3>
@@ -387,7 +387,7 @@ footer p + p { margin-top: 4px; }
           <p>Free and open source. Read the <a href="docs/index.html">docs</a>, and see exactly what it reads and what it never touches before you install it. Want to add something? <a href="docs/develop/contribute.html">Build a theme or an extension</a> and open a pull request.</p>
         </div>
         <div class="actions">
-          <a class="btn btn-go" href="docs/install.html">Build from source</a>
+          <a class="btn btn-go" href="docs/start.html">Install</a>
           <a class="btn btn-soon" href="docs/index.html" style="cursor:pointer"><b>Read the docs</b></a>
           <a class="btn btn-soon" href="#privacy" style="cursor:pointer"><b>What it touches</b></a>
         </div>
