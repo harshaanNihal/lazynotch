@@ -20,8 +20,9 @@ While a call is on, lazyNotch hides names and messages and turns its sounds off,
 
 A call means that one of these apps is using the microphone:
 
-- Zoom, Microsoft Teams, FaceTime, Slack, Discord and Webex
-- Safari, Chrome, Edge, Firefox, Arc and Brave
+- Zoom, Microsoft Teams, FaceTime, Slack, Discord, Webex and Tuple
+- WhatsApp, Telegram, Signal, WeChat, Tencent Meeting, DingTalk, Lark or Feishu, LINE, KakaoTalk and Zalo
+- Safari, Chrome, Chromium, Edge, Firefox, Arc, Dia, Brave, Opera, Vivaldi, ChatGPT Atlas, Comet, Zen and Orion, with the usual beta and preview versions of the big ones
 
 It counts whether or not it is really a call. A voice search in a browser counts too. Dictation apps do not count, and neither does lazyNotch’s own voice typing.
 
@@ -36,18 +37,20 @@ lazyNotch never listens. It only reads which apps are using the microphone. It o
 - **VoiceOver** says only how many agents need you.
 - **Keys.** The panel’s approve, deny, jump and reply keys do nothing.
 
-The [edge glow](/lazynotch/docs/extensions/edge-glow.html), if you switched it on, still lights. Settings screens that hold no names still open. The others stay covered. Voice typing and Control the Mac still work, and they show your words.
+The [edge glow](/lazynotch/docs/extensions/edge-glow.html), if you switched it on, still lights. Settings screens that hold no names still open. The others stay covered. Voice typing and Control the Mac still work, and they show your words. A spoken message or answer to an agent that is still waiting when quiet starts is not sent: it is copied to the clipboard.
+
+Shortcuts and Siri give counts only, with no project names or meeting titles.
 
 ### See it or end it
 
 Click the notch. The covered panel has these buttons:
 
 - **Show** uncovers the panel until you close it.
-- **Not in a call** ends quiet for as long as the microphone stays in use. The next call is quiet again.
+- **Not in a call** ends quiet for the apps using the microphone at that moment. A call that starts in another app is quiet again, even while they still use it. An app you set aside counts again once no call app has used the microphone for 10 seconds.
 
 **Quiet now**, in **Settings › Alerts**, hides the same things until you turn it off or quit lazyNotch. Use it when there is no call to detect. The covered panel then has a **Turn off Quiet now** button.
 
-While the panel is covered, [talking to agents](/lazynotch/docs/extensions/voice.html#talk-to-agents) with right Command is refused until you click **Show**. A file dragged to the notch is offered to [Keep and AirDrop](/lazynotch/docs/extensions/shelf.html#drop) only, with no agents.
+While the panel is covered, [talking to agents](/lazynotch/docs/extensions/voice.html#talk-to-agents) with right Command is refused until you click **Show**. A file dragged to the notch is offered to [Keep and AirDrop](/lazynotch/docs/extensions/shelf.html#drop) only, with no agents. If quiet starts while the places are showing agents, they close.
 
 ### Limits
 
