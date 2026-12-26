@@ -17,8 +17,8 @@ final class AntigravityProviderTests: XCTestCase {
     }
 
     func testHookedExcludesAntigravityAndKeepsTheOldOrder() {
-        XCTAssertEqual(AgentProvider.hooked, [.claude, .codex, .devin])
-        XCTAssertEqual(AgentProvider.allCases, [.claude, .codex, .devin, .antigravity])
+        XCTAssertEqual(AgentProvider.hooked, [.claude, .codex, .devin, .cursor])
+        XCTAssertEqual(AgentProvider.allCases, [.claude, .codex, .devin, .cursor, .antigravity])
         XCTAssertFalse(AgentProvider.antigravity.capabilities.hooks)
         XCTAssertTrue(AgentProvider.hooked.allSatisfy(\.capabilities.hooks))
     }
@@ -28,7 +28,7 @@ final class AntigravityProviderTests: XCTestCase {
     }
 
     func testRawValuesAreTheOnesTheOldCostProviderWrote() {
-        XCTAssertEqual(AgentProvider.allCases.map(\.rawValue), ["claude", "codex", "devin", "antigravity"])
+        XCTAssertEqual(AgentProvider.allCases.map(\.rawValue), ["claude", "codex", "devin", "cursor", "antigravity"])
         XCTAssertEqual(try JSONDecoder().decode([AgentProvider].self, from: Data(#"["devin","antigravity"]"#.utf8)), [.devin, .antigravity])
         XCTAssertTrue(AgentProvider.antigravity.isTokenBased)
         XCTAssertFalse(AgentProvider.claude.isTokenBased)
