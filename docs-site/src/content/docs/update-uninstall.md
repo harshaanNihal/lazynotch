@@ -35,7 +35,7 @@ Nothing is downloaded or installed by this switch.
 1. In your clone, run `git pull`.
 2. Run `scripts/build-local.sh --install`. The new app replaces the one in `/Applications` and opens.
 
-See [Build from source](/lazynotch/docs/install.html#build). The install command replaces a source build with the released app.
+See [Build from source](/lazynotch/docs/install.html#build). The install command replaces a source build with the released app, unless the source build is newer; then it stops and changes nothing.
 
 ## Remove only the hooks {#remove-hooks}
 

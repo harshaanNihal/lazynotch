@@ -169,7 +169,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** You built with ad hoc signing, so macOS sees each build as a different app.
 
-**Fix.** Create the self-signed certificate **Notchfly Local Dev** in your login keychain and rebuild. See [Install and first run](/lazynotch/docs/install.html#signing).
+**Fix.** Create the self-signed certificate **lazyNotch** in your login keychain and rebuild. See [Install and first run](/lazynotch/docs/install.html#signing).
 
 ### Music says “Music needs permission”
 

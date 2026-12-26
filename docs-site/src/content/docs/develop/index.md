@@ -137,7 +137,7 @@ scripts/build-local.sh            # Release build into build/, log in build.log
 scripts/build-local.sh --install  # also replaces /Applications/lazyNotch.app and relaunches
 ```
 
-`build-local.sh` signs with a self-signed identity named `Notchfly Local Dev` (or the older `NotchDeck Local Dev`) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 `error:` lines and points to `build.log`. Use the script rather than Xcode’s Run button, which tries to sign with the project’s own developer team.
+`build-local.sh` signs with a self-signed identity named `lazyNotch` (or the older `Notchfly Local Dev` or `NotchDeck Local Dev`) if it is in your login keychain, and ad hoc otherwise. Ad-hoc signing makes macOS ask for Calendar, Reminders and Keychain access again after every rebuild. On failure it prints the first 20 `error:` lines and points to `build.log`. Use the script rather than Xcode’s Run button, which tries to sign with the project’s own developer team.
 
 ```sh title="Terminal"
 scripts/test.sh          # focused: a fixed list of 23 suites

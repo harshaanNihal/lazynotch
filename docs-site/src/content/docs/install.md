@@ -28,6 +28,9 @@ The command does this, and stops with a message if a check fails:
 
 1. Checks for macOS 15 or later, a Mac with Apple silicon, Apple's Command Line Tools, and that you can write to `/Applications`.
 2. If the copy in `/Applications` is current and signed by lazyNotch, it says **is already up to date** and stops.
+   - A newer copy there also stops it, and nothing changes.
+   - A copy not signed by the release certificate is replaced, after it says **Replacing a copy of lazyNotch from another source**.
+   - A second run at the same time stops with **another install is running**.
 3. Downloads one zip from this project's GitHub releases.
 4. Checks that the zip matches the SHA-256 written in the script, and that the app carries lazyNotch's signature and the expected version.
 5. Quits lazyNotch if it is running, puts the new app in `/Applications`, and opens it. If the swap fails, your old app comes back.
@@ -81,7 +84,7 @@ If the `CLAUDE_CONFIG_DIR` environment variable is set, the script passes it to 
 
 ## Signing and permissions {#signing}
 
-This applies to a source build. The script signs with a self-signed certificate named **Notchfly Local Dev** when your login keychain has one. A stable identity lets macOS recognise each rebuild as the same app, so the Calendar, Reminders and Keychain permissions you granted survive a rebuild.
+This applies to a source build. The script signs with a self-signed certificate named **lazyNotch** when your login keychain has one. A stable identity lets macOS recognise each rebuild as the same app, so the Calendar, Reminders and Keychain permissions you granted survive a rebuild.
 
 Without one of those certificates, the script signs ad hoc. macOS then asks again for Calendar, Reminders and Keychain access after each rebuild. The hardened runtime, a macOS protection, is off in both cases.
 
@@ -135,7 +138,7 @@ If you turned on **Agent tools**, run the remove command from the Agent tools se
 <details class="more" id="legacy">
 <summary>Older names and edge cases</summary>
 
-- The signing script also accepts the older certificate name **NotchDeck Local Dev**.
+- The signing script also accepts the older certificate names **Notchfly Local Dev** and **NotchDeck Local Dev**.
 - Uninstall also removes `~/.lazynotch/` and `~/.notchdeck/` if present.
 
 </details>
