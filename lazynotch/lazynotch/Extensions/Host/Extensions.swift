@@ -108,7 +108,27 @@ enum Extensions {
             activate: { LocalServiceMonitor.shared.start() },
             deactivate: { LocalServiceMonitor.shared.stop() }
         ),
+        FeatureExtension(
+            id: .voice, name: String(localized: "Voice typing"),
+            summary: String(localized: "Hold right Option, speak, and your words are typed at the cursor."),
+            symbol: "mic",
+            isAvailable: { if #available(macOS 26, *) { true } else { false } },
+            requirement: String(localized: "Needs macOS 26"),
+            settings: .extension(.voice),
+            activate: { VoiceStore.shared.start() },
+            deactivate: { VoiceStore.stopIfCreated() }
+        ),
     ]
+
+    /// Hot keys an extension holds only while it needs them; the shortcut service's handler passes them on.
+    static let escapeHotKeySignature: OSType = 0x4E545658
+
+    static func handleEscapeHotKey() { VoiceStore.escapeIfCreated() }
+
+    /// Rewrite's one-shot Claude call, for another extension to use.
+    static func askClaude(system: String, user: String) async throws -> String {
+        try await ClaudeAskRunner.run(ClaudeAskRequest(systemPrompt: system, userMessage: user))
+    }
 
     static func feature(_ id: ExtensionID) -> FeatureExtension? { all.first { $0.id == id } }
 

@@ -108,6 +108,8 @@ struct PrivacySettingsView: View {
             spendLogsRow
             clipboardRow
             screenshotsRow
+            microphoneRow
+            frontWindowRow
             calendarRow
             processDiscoveryRow
             readReceipt(showHooklessAgents, String(localized: "\(hooklessFoundCount) found"))
@@ -267,6 +269,14 @@ struct PrivacySettingsView: View {
         extensionRead(.screens, icon: "photo.on.rectangle.angled", title: "Screenshots · Screens", hint: "Reads your screenshot folder (names and thumbnails, memory only).", receipt: String(localized: "\(ClipStore.shared.clips.count) listed"))
     }
 
+    private var microphoneRow: some View {
+        extensionRead(.voice, icon: "mic", title: "Microphone · Voice typing", hint: "Listens only while you hold right Option, right Command with Talk to agents, or both with Control the Mac, on this Mac. Audio and words are never saved or logged.")
+    }
+
+    private var frontWindowRow: some View {
+        extensionRead(.voice, icon: "cursorarrow.click.2", title: "Front window · Control the Mac", hint: "Only with Control the Mac on: when you ask, reads the text of the front window of TextEdit, Notes, Reminders, Calendar or a new Mail message, and presses buttons there.")
+    }
+
     private var calendarRow: some View {
         extensionRead(.day, icon: "calendar", title: "Calendar · Day", hint: "Reads Calendar and Reminders.", receipt: String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
     }
@@ -287,7 +297,7 @@ struct PrivacySettingsView: View {
 
     @ViewBuilder
     private var terminalTabsRow: some View {
-        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
+        SettingsToggleRow(icon: "macwindow.on.rectangle", title: "Terminal tabs", hint: "Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. With Type into iTerm2 on, spoken messages are typed there too. Asks for Automation permission once.", isOn: controlTerminalTabs, action: { controlTerminalTabs.toggle() })
         if !TerminalJumpService.automationDenied.isEmpty {
             SettingsHint("macOS refused Automation for your terminal, so lazyNotch can't pick the exact tab. Allow it under Privacy & Security › Automation.")
             PanelTextAction(title: "Open System Settings") {
@@ -358,6 +368,10 @@ struct PrivacySettingsView: View {
                 receiptLine("• models.dev/api.json", "model pricing catalog, only while Spend is on", host: "models.dev", now: context.date)
                 receiptLine("• api.devin.ai/v3", "Devin Cloud sessions, only once you connect an API key", host: "api.devin.ai", now: context.date)
                 Text("• Rewrite: the text you rewrite, to Anthropic through your Claude CLI")
+                Text("• Voice typing: a message you speak to an agent is typed into its terminal and goes to its provider like anything typed there, only with Talk to agents on")
+                Text("• Voice typing: the dictated text, to Anthropic through your Claude CLI, only when Tidy with Claude is on")
+                receiptLine("• api.anthropic.com/v1/messages", "Control the Mac: what you asked and the front window's text, with your own API key, only while it is on", host: "api.anthropic.com", now: context.date)
+                Text("• Voice typing: Apple's speech model, downloaded from Apple when you switch it on or change language")
                 Text("• Git PR: GitHub, through your gh CLI, when Show Git branch & PR is on")
                 Text("• Spotify artwork: the image URL Spotify reports, only when Music falls back to Spotify")
                 receiptLine("• api.github.com/repos/harshaanNihal/lazynotch/releases/latest", "latest version, once a day, only when Tell me about new versions is on", host: "api.github.com", now: context.date)

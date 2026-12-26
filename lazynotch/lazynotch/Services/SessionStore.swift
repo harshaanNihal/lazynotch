@@ -13,6 +13,8 @@ final class SessionStore {
     private(set) var sessions: [ProviderSessionKey: SessionData] = [:]
     private(set) var selectedSessionKey: ProviderSessionKey?
     private(set) var selectedAt: Date?
+    /// The hookless agent whose screen is open in the panel, by name; nil when none is.
+    var openHooklessAgent: String?
     private var displaySessionNumbersById: [String: Int] = [:]
     private(set) var dependencies = SessionStoreDependencies.live
     private var refreshGenerations: [RefreshKey: Int] = [:]

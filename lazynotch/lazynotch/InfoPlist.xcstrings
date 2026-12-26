@@ -6,37 +6,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lazyNotch asks iTerm2 and Terminal to select the tab an agent runs in, and asks Music and Spotify which track is playing so it can show and control it. It never reads or types into your terminal."
+            "value" : "lazyNotch asks iTerm2 and Terminal to select the tab an agent runs in, and asks Music and Spotify which track is playing so it can show and control it. These requests never read your terminal. They type into it only while Type into iTerm2 is on in Voice typing: a message you speak is typed into the agent's iTerm2 tab, with Return, after a short countdown."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lazyNotch は、エージェントが動作しているタブを選択するために iTerm2 とターミナルに、再生中の曲を表示・操作するために Music と Spotify に問い合わせます。ターミナルの内容を読み取ったり、入力したりすることはありません。"
+            "value" : "lazyNotch は、エージェントが動作しているタブを選択するために iTerm2 とターミナルに、再生中の曲を表示・操作するために Music と Spotify に問い合わせます。これらの要求でターミナルの内容を読み取ることはありません。入力するのは音声入力の「iTerm2 に入力する」がオンの間だけで、話したメッセージを短いカウントダウンの後にエージェントの iTerm2 タブへ入力し、Return を押します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lazyNotch는 에이전트가 실행 중인 탭을 선택하기 위해 iTerm2와 터미널에 요청하고, 재생 중인 곡을 표시하고 제어하기 위해 음악과 Spotify에 어떤 곡이 재생 중인지 묻습니다. 터미널의 내용을 읽거나 입력하지 않습니다."
+            "value" : "lazyNotch는 에이전트가 실행 중인 탭을 선택하기 위해 iTerm2와 터미널에 요청하고, 재생 중인 곡을 표시하고 제어하기 위해 음악과 Spotify에 어떤 곡이 재생 중인지 묻습니다. 이 요청으로 터미널의 내용을 읽지 않습니다. 음성 입력에서 iTerm2에 입력이 켜진 동안에만 입력합니다. 말한 메시지를 짧은 카운트다운 후 에이전트의 iTerm2 탭에 입력하고 Return을 누릅니다."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lazyNotch nhờ iTerm2 và Terminal chọn tab mà tác tử đang chạy, và hỏi Nhạc và Spotify bài nào đang phát để hiển thị và điều khiển. lazyNotch không bao giờ đọc hay nhập nội dung vào terminal của bạn."
+            "value" : "lazyNotch nhờ iTerm2 và Terminal chọn tab mà tác tử đang chạy, và hỏi Nhạc và Spotify bài nào đang phát để hiển thị và điều khiển. Các yêu cầu này không bao giờ đọc nội dung terminal của bạn. Chúng chỉ gõ vào đó khi bật Nhập vào iTerm2 trong Nhập bằng giọng nói: lời bạn nói được gõ vào tab iTerm2 của tác tử, kèm Return, sau một lúc đếm ngược ngắn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lazyNotch 会请求 iTerm2 和“终端”选中智能体所在的标签页，并询问“音乐”和 Spotify 当前播放的曲目，以便显示和控制播放。它绝不会读取或向你的终端输入内容。"
+            "value" : "lazyNotch 会请求 iTerm2 和“终端”选中智能体所在的标签页，并询问“音乐”和 Spotify 当前播放的曲目，以便显示和控制播放。这些请求绝不会读取你的终端内容。仅当语音输入中的“向 iTerm2 输入”开启时才会输入：你说的话会在短暂倒计时后输入到智能体的 iTerm2 标签页并按下 Return。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lazyNotch 會請求 iTerm2 和「終端機」選取代理所在的分頁，並詢問「音樂」和 Spotify 目前播放的曲目，以便顯示和控制播放。它絕不會讀取或向你的終端機輸入內容。"
+            "value" : "lazyNotch 會請求 iTerm2 和「終端機」選取代理所在的分頁，並詢問「音樂」和 Spotify 目前播放的曲目，以便顯示和控制播放。這些請求絕不會讀取你的終端機內容。僅當語音輸入中的「輸入到 iTerm2」開啟時才會輸入：你說的話會在短暫倒數後輸入到代理的 iTerm2 分頁並按下 Return。"
           }
         }
       }
@@ -197,6 +197,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "當你的截圖檔案夾位於「下載項目」中時，lazyNotch 會在「螢幕」中顯示最近的截圖，並讀取存放在那裡的代理專案的 git 分支。它不會開啟其他檔案。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lazyNotch listens only while you hold right Option for voice typing, and turns your speech into text on this Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lazyNotch は音声入力のために右の Option キーを押している間だけ音声を聞き取り、この Mac 上でテキストに変換します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lazyNotch는 음성 입력을 위해 오른쪽 Option 키를 누르는 동안에만 듣고, 이 Mac에서 음성을 텍스트로 바꿉니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lazyNotch chỉ nghe khi bạn giữ phím Option bên phải để nhập bằng giọng nói, và chuyển lời nói thành văn bản trên máy Mac này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lazyNotch 仅在你按住右侧 Option 键进行语音输入时聆听，并在此 Mac 上将语音转为文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lazyNotch 僅在你按住右側 Option 鍵進行語音輸入時聆聽，並在此 Mac 上將語音轉為文字。"
           }
         }
       }
