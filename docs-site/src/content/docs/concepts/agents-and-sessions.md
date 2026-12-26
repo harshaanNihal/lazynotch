@@ -24,7 +24,7 @@ A **hooked** session comes from Claude Code, Codex or Devin with lazyNotch conne
 | --- | --- | --- | --- |
 | Working | Lively | A turn is running. | Nothing. |
 | Waiting, shown as **needs you** | Glows | A permission request or a question is open. | Answer it. |
-| Compacting | | The agent is shortening its conversation to free up context. | Nothing. |
+| Compacting | Lively | The agent is shortening its conversation to free up context. | Nothing. |
 | Idle | Resting | The turn is over. | Send the next prompt. |
 | Sleeping | Asleep | No events for 5 minutes. | Nothing. It wakes on the next event. |
 

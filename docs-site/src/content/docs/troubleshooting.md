@@ -223,7 +223,7 @@ One screen that shows what works and what needs you.
 
 ### Agent tools shows “Move lazyNotch to Applications first”
 
-**Cause.** The app runs from a translocated location, so it cannot give a stable command.
+**Cause.** macOS runs the app from a temporary copy ("translocation"), so it cannot give a stable command.
 
 **Fix.** Move lazyNotch to `/Applications` and open it from there.
 

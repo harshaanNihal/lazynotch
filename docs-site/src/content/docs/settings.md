@@ -14,7 +14,7 @@ Every screen in Settings, with each row and its default.
 
 ## Open Settings {#open}
 
-Click the gear in the panel header, press <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span> in the panel, or choose **Settings…** from the menu-bar item. <span class="keys"><kbd>Cmd</kbd>+<kbd>\[</kbd></span> goes back one screen, and at the root it leaves Settings. <span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> and <kbd>Esc</kbd> close the panel.
+Click the gear in the panel header, press <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span> in the panel, or choose **Settings…** from the menu-bar item. <span class="keys"><kbd>Cmd</kbd>+<kbd>\[</kbd></span> goes back one screen, and at the root it leaves Settings. <span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> closes the panel. <kbd>Esc</kbd> goes back one level, then closes it.
 
 The root list has three groups.
 

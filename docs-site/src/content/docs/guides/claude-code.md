@@ -19,7 +19,7 @@ You connect Claude Code and use everything lazyNotch can do with it. Claude Code
 - **Answer a question.** Click an option, or press <kbd>1</kbd> to <kbd>9</kbd>.
 - **Approve several read-only requests.** Press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span>.
 - **Jump to the terminal.** Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>.
-- **Reply without switching.** This works in Herdr, tmux and WezTerm: [tmux and Herdr](/lazynotch/docs/guides/tmux-and-herdr.html).
+- **Reply without switching.** This works in Herdr, tmux and WezTerm, tools that split a terminal into panes: [tmux and Herdr](/lazynotch/docs/guides/tmux-and-herdr.html).
 
 The panel shows the session's mode where it has one, such as **Plan Mode** or **Accept Edits**.
 
@@ -27,7 +27,7 @@ The panel shows the session's mode where it has one, such as **Plan Mode** or **
 
 | You want | Turn on | Notes |
 | --- | --- | --- |
-| Your usage limit in the notch | **Claude live quota** in **Settings › What lazyNotch touches** | Reads your Claude Code login. Read the warning there first. |
+| Your usage limit in the notch | **Claude live quota** in **Settings › What lazyNotch touches** | Reads your Claude Code login. The app warns that Anthropic restricts third-party use of subscription logins: use it at your own risk. |
 | Cost by day and model | [Spend](/lazynotch/docs/extensions/spend.html) | Reads local session logs. |
 | Claude to add reminders or post a note | [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Uses an MCP server. |
 | Start Claude from the panel | [Dispatch](/lazynotch/docs/extensions/dispatch.html) | Needs Herdr or tmux. |

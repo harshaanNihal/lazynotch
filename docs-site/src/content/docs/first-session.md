@@ -35,7 +35,7 @@ Claude Code asks before some tool calls. Which ones depends on its permission mo
 <figcaption>A permission request. Sample data.</figcaption>
 </figure>
 
-A request marked **Danger** needs more than one quick click: hold the allow button until it fills. See [How to answer](/lazynotch/docs/fleet.html#answering).
+A request marked **Danger** needs more than one quick click: hold **Yes** until it fills. lazyNotch marks a request this way when it is risky, for example when it deletes files or runs `sudo`. See [How to answer](/lazynotch/docs/fleet.html#answering).
 
 The notch can answer for 285 seconds. After that, answer in the terminal.
 

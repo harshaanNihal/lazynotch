@@ -3,7 +3,7 @@ title: "5-minute start"
 description: "Install lazyNotch with one command, connect an agent, and see it in the notch."
 ---
 
-In about five minutes you have lazyNotch in your notch, showing your first agent session. This is the shortest path. Each step links to the longer page.
+In about five minutes lazyNotch shows your first agent session. It lives in the notch, the black cut-out at the top of the screen. Each session gets a creature, a small glowing character. Click the notch to open the panel, the window below it. There is no Dock icon.
 
 ## What you need {#need}
 
@@ -15,6 +15,8 @@ A notch is not required. See [No notch, or several screens](/lazynotch/docs/guid
 
 ## Install {#install}
 
+The command downloads the app, checks its checksum and signature, and puts it in `/Applications`. Apple has not checked this app, so you can [read the script first](/lazynotch/docs/install.html#read-script).
+
 1. Open Terminal and run this command. You see **Downloading lazyNotch** with a version number, then **Installed lazyNotch**.
 
    ```sh title="Terminal"
@@ -23,20 +25,18 @@ A notch is not required. See [No notch, or several screens](/lazynotch/docs/guid
 
 2. If it stops and says the Command Line Tools are missing, run `xcode-select --install`, wait for it to finish, and run step 1 again.
 
-Apple has not checked this app. [Install and first run](/lazynotch/docs/install.html#command) says what the command checks and how to read the script first.
-
 ## Connect your agent {#connect}
 
 1. lazyNotch opens, and about two seconds later the panel shows **Watch your agents from the notch**, with a switch for each agent it found.
-2. Click **Connect**. You see a creature for each connected agent, and lazyNotch tests the connection by itself. A line that starts with **Event received** means the test passed.
-3. <span class="tag">Codex only</span> In Codex, run `/hooks` and approve the lazyNotch hook. The panel shows the steps under **Approve Codex hooks**. [Codex guide](/lazynotch/docs/guides/codex.html).
-4. Click **Done**. Setup closes.
+2. Click **Connect**. It adds hooks, small scripts that report to the app, to your agents' config files: [which files](/lazynotch/docs/concepts/hooks.html#added). You see a creature for each connected agent, and lazyNotch tests the connection by itself. A line that starts with **Event received** means the test passed.
+3. <span class="tag">Codex only</span> Under **Approve Codex hooks**, click **Open in Terminal**. In Codex, run `/hooks` and approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**. Click **Check again**, then send a message in a new Codex chat. The automatic test does not cover Codex.
+4. Click **Done**. Setup closes. To open Settings later, click the notch, then the gear.
 
 ## Check it worked {#check}
 
-1. Start a new agent session in a terminal, for example in `~/my-project`.
+1. Start a new agent session in a terminal, for example in `~/my-project`. A session that was already running may not report.
 2. Send a prompt, such as `List the files here`. A creature appears in the left side of the notch and moves while the agent works.
-3. Click the notch. The panel lists your session with your prompt.
+3. Click the notch. The panel opens on **Fleet**, its first tab, and lists your session with your prompt.
 
 If nothing appears, open **Settings › Providers** and click **Check my setup**. See [Check my setup](/lazynotch/docs/troubleshooting.html#check-my-setup).
 

@@ -83,7 +83,7 @@ If the `CLAUDE_CONFIG_DIR` environment variable is set, the script passes it to 
 
 This applies to a source build. The script signs with a self-signed certificate named **Notchfly Local Dev** when your login keychain has one. A stable identity lets macOS recognise each rebuild as the same app, so the Calendar, Reminders and Keychain permissions you granted survive a rebuild.
 
-Without one of those certificates, the script signs ad hoc. macOS then asks again for Calendar, Reminders and Keychain access after each rebuild. The hardened runtime is off in both cases.
+Without one of those certificates, the script signs ad hoc. macOS then asks again for Calendar, Reminders and Keychain access after each rebuild. The hardened runtime, a macOS protection, is off in both cases.
 
 :::note[Note]
 lazyNotch has no Dock icon. Click the notch to open the panel, or open lazyNotch again from Spotlight or Finder. You can also turn on **Show in the menu bar** in **Settings › General**.
