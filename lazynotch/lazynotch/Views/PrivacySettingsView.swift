@@ -407,7 +407,7 @@ struct PrivacySettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("• lazyNotch hooks from Claude, Codex, and Devin configs (never touches profiles or Claude Code logins)")
                 Text("• lazyNotch's own Keychain entries (com.lazynotch.app)")
-                Text("• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/, and ~/.notchdeck/ if present")
+                Text("• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/ and Notchfly/, ~/.lazynotch/, and ~/.notchdeck/ if present")
                 Text("• App preferences (com.lazynotch.app)")
             }
             .panelFont(size: 10)

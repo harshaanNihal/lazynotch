@@ -46222,40 +46222,6 @@
         }
       }
     },
-    "• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/, and ~/.notchdeck/ if present": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• ~/Library/Application Support/lazyNotch/ と NotchDeck/、~/Library/Caches/CostUsage/、~/.lazynotch/、および存在する場合は ~/.notchdeck/"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• ~/Library/Application Support/lazyNotch/ 및 NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/, 그리고 있는 경우 ~/.notchdeck/"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• ~/Library/Application Support/lazyNotch/ và NotchDeck/, ~/Library/Caches/CostUsage/, ~/.lazynotch/, và ~/.notchdeck/ nếu có"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• ~/Library/Application Support/lazyNotch/ 和 NotchDeck/、~/Library/Caches/CostUsage/、~/.lazynotch/，以及存在时的 ~/.notchdeck/"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• ~/Library/Application Support/lazyNotch/ 和 NotchDeck/、~/Library/Caches/CostUsage/、~/.lazynotch/，以及存在時的 ~/.notchdeck/"
-          }
-        }
-      }
-    },
     "• ~/Library/Application Support/lazyNotch/, ~/Library/Caches/CostUsage/, ~/.lazynotch/, and ~/.notchdeck/ if present": {
       "extractionState": "stale",
       "localizations": {
@@ -48621,6 +48587,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "連接會從以下項目移除 lazyNotch 的掛鉤：%@。"
+          }
+        }
+      }
+    },
+    "• ~/Library/Application Support/lazyNotch/ and NotchDeck/, ~/Library/Caches/CostUsage/ and Notchfly/, ~/.lazynotch/, and ~/.notchdeck/ if present": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/Library/Application Support/lazyNotch/ と NotchDeck/、~/Library/Caches/CostUsage/、~/Library/Caches/Notchfly/、~/.lazynotch/、および存在する場合は ~/.notchdeck/"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/Library/Application Support/lazyNotch/ 및 NotchDeck/, ~/Library/Caches/CostUsage/, ~/Library/Caches/Notchfly/, ~/.lazynotch/, 그리고 있는 경우 ~/.notchdeck/"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/Library/Application Support/lazyNotch/ và NotchDeck/, ~/Library/Caches/CostUsage/, ~/Library/Caches/Notchfly/, ~/.lazynotch/, và ~/.notchdeck/ nếu có"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/Library/Application Support/lazyNotch/ 和 NotchDeck/、~/Library/Caches/CostUsage/、~/Library/Caches/Notchfly/、~/.lazynotch/，以及存在时的 ~/.notchdeck/"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• ~/Library/Application Support/lazyNotch/ 和 NotchDeck/、~/Library/Caches/CostUsage/、~/Library/Caches/Notchfly/、~/.lazynotch/，以及存在時的 ~/.notchdeck/"
           }
         }
       }
