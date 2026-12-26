@@ -288,6 +288,15 @@ final class SocketServerTests: XCTestCase {
         XCTAssertFalse(server.isListening)
     }
 
+    func testAServerWhoseSocketFileIsGoneDoesNotSayItIsListening() async throws {
+        let (server, listeningPath) = try await makeServer(clientReadTimeout: 0.5, recorder: EventRecorder())
+        XCTAssertTrue(server.isListening)
+
+        unlink(listeningPath)
+
+        XCTAssertFalse(server.isListening, "no hook can reach a socket without its file")
+    }
+
     func testStoppingTheListeningServerRemovesItsSocketFile() async throws {
         let (server, listeningPath) = try await makeServer(clientReadTimeout: 0.5, recorder: EventRecorder())
 

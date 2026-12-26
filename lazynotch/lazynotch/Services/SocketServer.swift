@@ -91,7 +91,7 @@ nonisolated final class SocketServer: AgentHookEventSource, @unchecked Sendable 
     }
 
     /// True only while this process is the one listening: a second copy sees the socket file but hears nothing.
-    var isListening: Bool { serverQueue.sync { ownsSocketPath } }
+    var isListening: Bool { serverQueue.sync { ownsSocketPath && FileManager.default.fileExists(atPath: socketPath) } }
 
     func start(onEvent: @escaping AgentHookEnvelopeHandler) {
         serverQueue.async { [weak self] in
