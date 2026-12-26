@@ -1,8 +1,9 @@
 #!/bin/bash
-# Builds the signed release zip into build/release/ and writes its version and SHA-256 into site/install.sh.
+# Builds the signed release zip into build/release/, with a copy of site/install.sh stamped with its version and
+# SHA-256. site/install.sh itself is written only after a release has been created.
 #
 #   scripts/release.sh             build and package only; needs a clean planner checkout tagged v<MARKETING_VERSION>
-#   scripts/release.sh --dry-run   the same from any state, for testing; the zip says dry-run, site/install.sh is untouched
+#   scripts/release.sh --dry-run   the same from any state, for testing; the zip says dry-run
 #   scripts/release.sh --publish   package, then create the GitHub release after you type a confirmation
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,14 +25,12 @@ done
 [ "$dry$publish" != 11 ] || die "a dry run cannot be published."
 
 version="$(sed -n 's/.*MARKETING_VERSION = \(.*\);/\1/p' lazynotch/lazynotch.xcodeproj/project.pbxproj | sort -u)"
-[[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "expected one MARKETING_VERSION in the project, got: $version"
+# The app's new-version check reads only three-part tags.
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expected one three-part MARKETING_VERSION (1.2.3) in the project, got: $version"
 commit="$(git rev-parse HEAD)"
 
 if [ "$dry" = 0 ]; then
-  # A previous run leaves its stamped constants in the installer. Those three lines may differ, nothing else.
-  [ -z "$(git status --porcelain -- . ":(exclude)$installer")" ] &&
-    ! git diff HEAD -U0 -- "$installer" | sed '1,/^@@/d' | grep -E '^[-+]' | grep -vE '^[-+](VERSION|SHA256|URL)=' >/dev/null ||
-    die "the working tree has uncommitted changes."
+  [ -z "$(git status --porcelain)" ] || die "the working tree has uncommitted changes."
   git tag --points-at HEAD | grep -qx "v$version" || die "HEAD is not tagged v$version."
   [ "$(git symbolic-ref --short -q HEAD)" = planner ] || die "releases are made from the planner branch."
 fi
@@ -46,6 +45,7 @@ if [ "$publish" = 1 ]; then
   # The release notes name HEAD as the source, so the tag on GitHub has to be that commit.
   remote="$(git ls-remote "https://github.com/$repo" "refs/tags/v$version" "refs/tags/v$version^{}" | tail -n 1 | cut -f 1)"
   [ "$remote" = "$commit" ] || die "tag v$version on GitHub is missing or is not $commit. Push planner and the tag first."
+  ! gh release view -R "$repo" "v$version" >/dev/null 2>&1 || die "release v$version already exists."
 fi
 
 name="lazynotch-$version"
@@ -92,10 +92,7 @@ if [ "$dry" = 1 ]; then
   echo "DRY RUN: not a release. $installer is unchanged; the stamped copy is $out/install.sh"
   exit 0
 fi
-cat "$out/install.sh" > "$installer"
-echo "wrote version and checksum into $installer"
-
-[ "$publish" = 1 ] || { echo "Nothing was published. To publish: scripts/release.sh --publish"; exit 0; }
+[ "$publish" = 1 ] || { echo "Nothing was published and $installer is unchanged. To publish: scripts/release.sh --publish"; exit 0; }
 
 notes="Install or update (macOS 15 or later, Apple silicon):
 
@@ -118,4 +115,6 @@ read -r -p "Type 'publish v$version' to continue: " answer || answer=""
 [ "$answer" = "publish v$version" ] || die "not confirmed, nothing was published."
 gh release create -R "$repo" "v$version" "$out/$name.zip" "$out/$name.zip.sha256" \
   --verify-tag --title "lazyNotch $version" --notes "$notes"
+# Only now: a checksum in the installer must belong to a zip that is really there.
+cp "$out/install.sh" "$installer"
 echo "Published. Now commit $installer and push planner, so the install command serves this version."
