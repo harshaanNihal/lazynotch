@@ -8,7 +8,7 @@ nonisolated enum MacControlRisk {
 
     /// Whole words or their beginnings.
     private static let english = [
-        "send", "delet", "remov", "erase", "trash", #"bin\b"#, "pay", "buy", "order", "purchas", "install", "submit",
+        "send", "delet", "remov", "erase", "trash", "unsend", "resend", "repay", "uninstall", "reinstall", #"bin\b"#, "pay", "buy", "order", "purchas", "install", "submit",
         "post", "publish", "shar", "discard", "don.?t save", "repl", "forward", "sign ?out", "log ?out", "quit",
         "empty", "reset", "overwrit", "archiv", "unsubscri", "subscri", "declin", "accept", "leave", "block", "report",
         "confirm", "transfer", "donat", "check ?out", "wipe", "clear", "move to", "cancel (event|order|subscription|meeting)",
@@ -24,7 +24,7 @@ nonisolated enum MacControlRisk {
         "gửi", "xóa", "xoá", "thùng rác", "thanh toán", "mua", "đặt hàng", "cài đặt", "nộp", "đăng", "chia sẻ", "trả lời",
         "chuyển tiếp", "không lưu", "hủy", "huỷ", "bỏ",
         "发送", "删除", "移除", "抹掉", "废纸篓", "支付", "付款", "购买", "订购", "安装", "提交", "发布", "分享", "共享", "回复", "转发",
-        "退出登录", "注销", "不存储", "不保存", "丢弃", "清空",
+        "退出登录", "注销", "不存储", "不保存", "丢弃", "清空", "取消",
         "傳送", "寄出", "刪除", "清除", "垃圾桶", "購買", "訂購", "安裝", "發佈", "發布", "回覆", "轉寄", "登出", "不儲存", "捨棄",
     ]
 

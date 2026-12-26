@@ -13,8 +13,8 @@ nonisolated protocol MacControlAccessing: Sendable {
     /// The field or control with the cursor, when it is in that window. The same id for the same element.
     func focusedElement(of pid: pid_t, in window: Int) async -> MacControlElement?
     func press(_ id: Int) async -> Bool
-    /// Changes one range of a field and returns what the field says afterwards.
-    func replace(_ range: NSRange, with text: String, in id: Int) async -> String?
+    /// Changes one range of a field that still says `expected` and returns what it says afterwards. Nil: nothing was written.
+    func replace(_ range: NSRange, of expected: String, with text: String, in id: Int) async -> String?
     func confirm(_ id: Int) async -> Bool
     /// Screen points, from the top left of the main display.
     func frame(of id: Int) async -> CGRect?
@@ -22,14 +22,14 @@ nonisolated protocol MacControlAccessing: Sendable {
 
     /// Mail's compose body only: put the cursor in it, at its end or its top.
     func focusBody(_ id: Int, atEnd: Bool) async -> Bool
-    /// Whether the app's focused element is that web area or inside it.
-    func bodyHasFocus(_ id: Int, of pid: pid_t) async -> Bool
-    /// Types characters into Mail, and nothing but Mail.
-    func type(_ chunk: String, to pid: pid_t) async -> Bool
+    /// Types characters into Mail, and nothing but Mail, and only while the cursor is in that web area.
+    func type(_ chunk: String, into id: Int, of pid: pid_t) async -> MacControlTyping
 
     /// Forgets every element.
     func reset() async
 }
+
+nonisolated enum MacControlTyping: Sendable { case typed, cursorElsewhere, failed }
 
 /// One element of another app. Every read is its own Accessibility call, under the app's 1 s timeout.
 nonisolated struct MacControlAXNode: MacControlNode {
@@ -74,6 +74,7 @@ nonisolated struct MacControlAXNode: MacControlNode {
 
 /// The real thing. Only the two-key job builds it, and only while the switch is on.
 actor MacControlAccessibility: MacControlAccessing {
+    /// Set on the system-wide element, because on any other it covers that one element only.
     private static let timeout: Float = 1
     private static let settle: Duration = .milliseconds(300)
 
@@ -88,11 +89,11 @@ actor MacControlAccessibility: MacControlAccessing {
         return next
     }
 
-    private func application(_ pid: pid_t) -> AXUIElement {
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, Self.timeout)
-        return app
+    init() {
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), Self.timeout)
     }
+
+    private func application(_ pid: pid_t) -> AXUIElement { AXUIElementCreateApplication(pid) }
 
     /// `AXWindows` leaves out windows on other desktops; the focused window is there.
     func focusedWindow(of pid: pid_t) async -> Int? {
@@ -109,6 +110,10 @@ actor MacControlAccessibility: MacControlAccessing {
     /// Element ids from the walk start at 1, so they are moved past the window ids already handed out.
     func read(_ window: Int, isMail: Bool) async -> MacControlSnapshot? {
         guard let held = elements[window] else { return nil }
+        // Mail's main window is left unread: a compose window has its subject field right under the window.
+        if isMail, !MacControlAXNode(element: held).children.contains(where: { $0.identifier == MacControlCore.mailSubject }) {
+            return MacControlSnapshot()
+        }
         var reading = MacControlTree.read(MacControlAXNode(element: held), isMail: isMail)
         reading.snapshot.elements = reading.snapshot.elements.map { element in
             guard let node = reading.nodes[element.id] else { return element }
@@ -135,9 +140,10 @@ actor MacControlAccessibility: MacControlAccessing {
     func element(_ id: Int, in window: Int) async -> MacControlElement? {
         guard let held = elements[id], isIn(window, held) else { return nil }
         let node = MacControlAXNode(element: held)
-        guard !node.role.isEmpty else { return nil }
+        // A password field is never handed out.
+        guard !node.role.isEmpty, node.subrole != "AXSecureTextField" else { return nil }
         let before = listed[id]
-        var element = MacControlTree.element(node, id: id, inDialog: before?.inDialog ?? false)
+        var element = MacControlTree.element(node, id: id, inDialog: before?.inDialog ?? isInDialog(held))
         if element.isWebArea {
             let body = MacControlTree.text(in: node)
             element.name = before?.name ?? element.name
@@ -148,6 +154,18 @@ actor MacControlAccessibility: MacControlAccessing {
         if let before, !before.rowText.isEmpty { element.rowText = rowText(around: held) }
         if let before, before.role == "AXStaticText" { element.name = node.value.isEmpty ? node.name : node.value }
         return element
+    }
+
+    /// For a field that was not in the list. Cut off by the depth limit counts as a dialog, so it asks.
+    private func isInDialog(_ element: AXUIElement) -> Bool {
+        var current = element
+        for _ in 0..<25 {
+            let node = MacControlAXNode(element: current)
+            if MacControlTree.isDialog(role: node.role, subrole: node.subrole) { return true }
+            guard let parent = MacControlAXNode.elementValue(current, kAXParentAttribute) else { return false }
+            current = parent
+        }
+        return true
     }
 
     private func rowText(around element: AXUIElement) -> String {
@@ -177,16 +195,23 @@ actor MacControlAccessibility: MacControlAccessing {
     }
 
     /// A write can report success and change nothing, so the field is focused first and read back after.
-    func replace(_ range: NSRange, with text: String, in id: Int) async -> String? {
+    func replace(_ range: NSRange, of expected: String, with text: String, in id: Int) async -> String? {
         guard let element = elements[id] else { return nil }
         AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        try? await Task.sleep(for: Self.settle)
+        // A stop during the wait throws, and then nothing is written.
+        guard (try? await Task.sleep(for: Self.settle)) != nil,
+              MacControlCore.isSame(MacControlAXNode(element: element).value, expected) else { return nil }
         var cf = CFRange(location: range.location, length: range.length)
         guard let value = AXValueCreate(.cfRange, &cf),
               AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, value) == .success
         else { return nil }
         AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString)
         try? await Task.sleep(for: Self.settle)
+        // Calendar's new-event field was only seen to take a whole value. Empty before, so nothing can be lost.
+        if expected.isEmpty, !Task.isCancelled, MacControlAXNode(element: element).value.isEmpty {
+            AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, text as CFString)
+            try? await Task.sleep(for: Self.settle)
+        }
         return MacControlAXNode.value(element, kAXValueAttribute) as? String
     }
 
@@ -212,7 +237,7 @@ actor MacControlAccessibility: MacControlAccessing {
     func focusBody(_ id: Int, atEnd: Bool) async -> Bool {
         guard let body = elements[id] else { return false }
         AXUIElementSetAttributeValue(body, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        try? await Task.sleep(for: Self.settle)
+        guard (try? await Task.sleep(for: Self.settle)) != nil else { return false }
         // Best effort: move the cursor with WebKit's text markers, so no key is pressed. The read-back decides.
         var marker: CFTypeRef?
         let edge = atEnd ? "AXEndTextMarker" : "AXStartTextMarker"
@@ -228,7 +253,7 @@ actor MacControlAccessibility: MacControlAccessing {
         return (MacControlAXNode.value(body, kAXSelectedTextAttribute) as? String ?? "").isEmpty
     }
 
-    func bodyHasFocus(_ id: Int, of pid: pid_t) async -> Bool {
+    private func bodyHasFocus(_ id: Int, of pid: pid_t) -> Bool {
         guard let body = elements[id],
               var current = MacControlAXNode.elementValue(application(pid), kAXFocusedUIElementAttribute)
         else { return false }
@@ -241,17 +266,18 @@ actor MacControlAccessibility: MacControlAccessing {
     }
 
     /// To Mail's process alone, never a global post, with no modifier and no key code that means anything.
-    func type(_ chunk: String, to pid: pid_t) async -> Bool {
-        guard NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == MacControlCore.mail else { return false }
+    func type(_ chunk: String, into id: Int, of pid: pid_t) async -> MacControlTyping {
+        guard NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == MacControlCore.mail else { return .failed }
+        guard bodyHasFocus(id, of: pid), !Task.isCancelled else { return .cursorElsewhere }
         let units = Array(chunk.utf16)
         for isDown in [true, false] {
-            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: isDown) else { return false }
+            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: isDown) else { return .failed }
             event.flags = []
             event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
             event.postToPid(pid)
         }
         try? await Task.sleep(for: .milliseconds(30))
-        return true
+        return .typed
     }
 
     func reset() async {

@@ -226,9 +226,9 @@ final class VoiceKeyMonitor {
     }
 
     /// Since the last ordinary key, click or scroll (⌘ and scroll zooms). A system shortcut (⌘Space) may reach no monitor, but it counts here.
-    static func secondsSinceOtherInput() -> TimeInterval {
+    static func secondsSinceOtherInput(_ state: CGEventSourceStateID = .combinedSessionState) -> TimeInterval {
         [CGEventType.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
-            .map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }
+            .map { CGEventSource.secondsSinceLastEventType(state, eventType: $0) }
             .min() ?? .infinity
     }
 }

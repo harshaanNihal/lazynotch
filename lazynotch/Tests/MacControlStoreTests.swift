@@ -16,6 +16,7 @@ private final class FakeAccess: MacControlAccessing, @unchecked Sendable {
     var focused: Int?
     var ignoresWrites = false
     var bodyFocused = true
+    var onReplace: () -> Void = {}
     var bodySelects = true
     var onPress: (Int) -> Void = { _ in }
     var onType: (String) -> Void = { _ in }
@@ -42,7 +43,9 @@ private final class FakeAccess: MacControlAccessing, @unchecked Sendable {
         onPress(id)
         return true
     }
-    func replace(_ range: NSRange, with text: String, in id: Int) async -> String? {
+    func replace(_ range: NSRange, of expected: String, with text: String, in id: Int) async -> String? {
+        onReplace()
+        guard value(id) == expected else { return nil }
         done.append("write \(id) \(range.location),\(range.length) \(text)")
         guard let index = index(id) else { return nil }
         if !ignoresWrites {
@@ -61,13 +64,13 @@ private final class FakeAccess: MacControlAccessing, @unchecked Sendable {
         done.append("cursor \(atEnd ? "end" : "top")")
         return bodySelects
     }
-    func bodyHasFocus(_ id: Int, of pid: pid_t) async -> Bool { bodyFocused }
-    func type(_ chunk: String, to pid: pid_t) async -> Bool {
+    func type(_ chunk: String, into id: Int, of pid: pid_t) async -> MacControlTyping {
+        guard bodyFocused else { return .cursorElsewhere }
         typedChunks.append(chunk)
         typedTo.insert(pid)
         if let body = elements.firstIndex(where: \.isWebArea) { elements[body].value = land(elements[body].value, chunk) }
         onType(chunk)
-        return true
+        return .typed
     }
     func reset() async {}
 }
@@ -654,6 +657,76 @@ final class MacControlStoreTests: XCTestCase {
         XCTAssertNotNil(rig.card)
         XCTAssertEqual(rig.access.done, ["press 1"])
         rig.store.refuse()
+    }
+
+    // MARK: - After the review
+
+    func testAutoSendAsksWhenTheCardCanNotShowEverythingAndEveryone() async {
+        let breaks: [(Rig) -> Void] = [
+            { $0.access.elements.removeAll(where: \.isWebArea) },
+            { $0.access.hitLimit = true },
+            { $0.access.elements.append(field(5, "Cc", "\u{FFFC}", identifier: "Mail.ccField")) },
+        ]
+        for (index, spoil) in breaks.enumerated() {
+            let rig = Rig()
+            rig.defaults.set("auto", forKey: MacControlStore.modeKey)
+            rig.compose(body: "Hi")
+            spoil(rig)
+            rig.reply = steps(press(1, "Send"))
+            await rig.run()
+            XCTAssertNotNil(rig.card, "\(index)")
+            XCTAssertNil(rig.card?.sendsAt, "\(index)")
+            if index == 2 {
+                XCTAssertTrue(rig.card?.rows.contains { $0.label == "Cc" && !$0.text.contains("\u{FFFC}") } == true)
+            }
+            rig.store.refuse()
+        }
+    }
+
+    func testTypingWhileMailsBodyIsWrittenStopsIt() async {
+        let rig = Rig()
+        write(rig, then: press(1, "Send"))
+        rig.time.addTimeInterval(1)
+        rig.access.onType = { _ in
+            rig.time.addTimeInterval(1)
+            rig.sinceInput = 0
+        }
+        await rig.run()
+        XCTAssertEqual(rig.access.typedChunks.count, 1)
+        XCTAssertEqual(rig.message, MacControlProblem.userActed.message)
+        XCTAssertFalse(rig.access.done.contains("press 1"))
+    }
+
+    func testTextTypedRightBeforeTheWriteIsKept() async {
+        let rig = Rig()
+        note(rig)
+        rig.access.onReplace = { rig.access.elements[0].value = "xMeet at 3pm" }
+        await rig.run()
+        XCTAssertEqual(rig.access.value(1), "xMeet at 3pm")
+        XCTAssertEqual(rig.message, MacControlProblem.notTaken.message)
+    }
+
+    func testAJobThatStopsHalfwayCanStillBeUndone() async {
+        let rig = Rig()
+        rig.access.elements = [field(1, "Note", "Meet at 3pm"), button(2, "Bold")]
+        rig.reply = steps(#"{"name":"Note","replace":"e1","old":"3pm","new":"4pm"}"#, press(2, "Bold"))
+        rig.access.onReplace = { rig.access.elements[1].name = "Italic" }
+        await rig.run()
+        XCTAssertEqual(rig.store.state, .done(MacControlProblem.changed.message, canUndo: true))
+        XCTAssertEqual(rig.access.value(1), "Meet at 4pm")
+        rig.store.undo()
+        await rig.wait { rig.message == rig.text("Undone") }
+        XCTAssertEqual(rig.access.value(1), "Meet at 3pm")
+    }
+
+    func testAnAddressThatBecameATokenIsNotAFailedWrite() async {
+        let rig = Rig()
+        rig.compose(to: "")
+        rig.access.elements.append(button(6, "Bold"))
+        rig.reply = steps(#"{"name":"To","fill":"e2","text":"Sam"}"#, press(6, "Bold"))
+        rig.access.onPress = { _ in rig.access.elements[1].value = "\u{FFFC}" }
+        await rig.run()
+        XCTAssertEqual(rig.message, rig.text("Done"))
     }
 
     // MARK: - Mail's body

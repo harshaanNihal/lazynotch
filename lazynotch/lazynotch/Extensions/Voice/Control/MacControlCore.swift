@@ -340,7 +340,9 @@ nonisolated enum MacControlCore {
         let breaks = CharacterSet.controlCharacters.union(.newlines)
         // A joiner inside an emoji is a "control character" too, and stays.
         return String(String.UnicodeScalarView(text.replacingOccurrences(of: "\r\n", with: " ").unicodeScalars.map {
-            $0.properties.generalCategory != .format && breaks.contains($0) ? " " : $0
+            // AppKit's arrow and delete keys are private-use characters.
+            let isKey = $0.properties.generalCategory == .privateUse
+            return isKey || ($0.properties.generalCategory != .format && breaks.contains($0)) ? " " : $0
         }))
     }
 

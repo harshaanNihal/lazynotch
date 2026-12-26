@@ -25,6 +25,10 @@ nonisolated enum MacControlTree {
         var nodes: [Int: Node] = [:]
     }
 
+    static func isDialog(role: String, subrole: String) -> Bool {
+        role == "AXSheet" || ["AXDialog", "AXSystemDialog"].contains(subrole)
+    }
+
     static func read<Node: MacControlNode>(_ window: Node, isMail: Bool = false, now: () -> Date = Date.init) -> Reading<Node> {
         var reading = Reading<Node>()
         reading.snapshot.title = window.name
@@ -46,7 +50,7 @@ nonisolated enum MacControlTree {
             found.append((path, element, node))
         }
 
-        enqueue(window, path: [], inDialog: ["AXDialog", "AXSystemDialog"].contains(window.subrole))
+        enqueue(window, path: [], inDialog: isDialog(role: window.role, subrole: window.subrole))
         var next = 0
         while next < queue.count {
             if seen >= MacControlCore.maximumElements || characters >= MacControlCore.maximumCharacters
@@ -59,7 +63,7 @@ nonisolated enum MacControlTree {
             seen += 1
             let role = node.role
             guard node.subrole != "AXSecureTextField" else { continue }
-            let inDialog = parentIsDialog || role == "AXSheet"
+            let inDialog = parentIsDialog || isDialog(role: role, subrole: node.subrole)
             if role == "AXWebArea" {
                 add(MacControlElement(id: 0, role: role, name: "Message", inDialog: inDialog), node, path)
                 continue

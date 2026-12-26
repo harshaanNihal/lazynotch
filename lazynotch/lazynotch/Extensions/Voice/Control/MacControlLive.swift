@@ -22,7 +22,8 @@ extension MacControlStore.Environment {
                 UserDefaults(suiteName: bundle)?.stringArray(forKey: "AppleLanguages")?.first
                     ?? Locale.preferredLanguages.first ?? ""
             },
-            secondsSinceOtherInput: VoiceKeyMonitor.secondsSinceOtherInput,
+            // Hardware only, so the characters typed into Mail's body never count as the user's.
+            secondsSinceOtherInput: { VoiceKeyMonitor.secondsSinceOtherInput(.hidSystemState) },
             isChordDown: { VoiceKeyMonitor.isDown(.option) && VoiceKeyMonitor.isDown(.command) },
             defaults: .standard,
             now: { Date() },

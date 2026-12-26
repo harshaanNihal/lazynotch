@@ -196,6 +196,7 @@ final class MacControlCoreTests: XCTestCase {
 
     func testNewlinesNeverBecomeKeys() {
         XCTAssertEqual(MacControlCore.typed("a\nb\r\nc\td\u{1b}e\u{2028}f\u{3}g"), "a b c d e f g")
+        XCTAssertEqual(MacControlCore.typed("a\u{F700}b\u{F728}c"), "a b c", "AppKit's arrow and delete keys")
         XCTAssertEqual(MacControlCore.typed("👨‍👩‍👧"), "👨‍👩‍👧")
     }
 
@@ -259,6 +260,7 @@ final class MacControlCoreTests: XCTestCase {
     func testRiskyNamesInTheFiveLanguagesAndTheExtraWords() {
         let names = [
             "Send", "Delete Note", "Discard", "Don't Save", "Don’t Save", "Reply All", "Sign Out", "Move to Bin",
+            "Uninstall", "Resend", "取消",
             "削除", "メールを送信", "보내기", "삭제", "Xóa", "Gửi", "删除", "发送", "刪除", "傳送",
         ]
         for name in names {

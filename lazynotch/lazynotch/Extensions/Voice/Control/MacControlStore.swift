@@ -115,6 +115,8 @@ final class MacControlStore {
         var changes: [(id: Int, before: String, after: String)] = []
         /// Text went into a Mail body that already had some, which code can't prove was only a signature.
         var sendMustAsk = false
+        /// Mail's body can't be put back, so a job that typed into it offers no Undo.
+        var typedBody = false
     }
 
     private struct Stopped: Error {}
@@ -147,6 +149,7 @@ final class MacControlStore {
         guard let app, MacControlCore.apps[app.bundle] != nil else { return }
         let access = environment.access
         job.window = Task {
+            guard !Task.isCancelled else { return nil }
             await access.reset()
             return await access.focusedWindow(of: app.pid)
         }
@@ -169,9 +172,10 @@ final class MacControlStore {
     /// Esc.
     func stop() {
         let wasRunning = isRunning
+        let ended = job
         reset()
         if wasRunning {
-            show(String(localized: "Stopped"))
+            end(String(localized: "Stopped"), ended)
         } else if state != .idle {
             state = .idle
         }
@@ -191,6 +195,7 @@ final class MacControlStore {
         holdTimer?.cancel()
         tasks.forEach { $0.cancel() }
         tasks = []
+        job.window?.cancel()
         job = Job()
         environment.setEscape(false)
         unframe()
@@ -218,11 +223,13 @@ final class MacControlStore {
     /// The same two keys, pressed after the card appeared and held.
     func keys(down: Bool) {
         holdTimer?.cancel()
-        guard down, isAsking else { return }
+        guard down, isAsking, answer != nil else { return }
         let session = session
         holdTimer = Task { [weak self, environment] in
             guard (try? await environment.sleep(Self.approveHold)) != nil, !Task.isCancelled, let self,
                   session == self.session, isAsking, environment.isChordDown() else { return }
+            // Scrolling the card first was for the card, as with a click on its button.
+            job.inputSince = environment.now()
             answer?.yield(true)
         }
     }
@@ -230,7 +237,7 @@ final class MacControlStore {
     /// The switch on the card. Off stops a countdown at once; on counts from the next job.
     func setAutoSend(_ isOn: Bool) {
         environment.defaults.set((isOn ? MacControlRisk.Mode.auto : .ask).rawValue, forKey: Self.modeKey)
-        guard case .asking(var card) = state else { return }
+        guard case .asking(var card) = state, answer != nil else { return }
         job.inputSince = environment.now()
         card.isAutoSendOn = isOn
         if !isOn, card.sendsAt != nil {
@@ -362,7 +369,9 @@ final class MacControlStore {
             let now = await access.element(id, in: job.id)
             try alive(session)
             if let now {
-                guard MacControlCore.isSame(now.value, value) else { throw MacControlProblem.notTaken }
+                // Mail turns a finished address into a token, which reads as a placeholder.
+                let isToken = app.bundle == MacControlCore.mail && !now.isWebArea && now.value.contains(Self.token)
+                guard isToken || MacControlCore.isSame(now.value, value) else { throw MacControlProblem.notTaken }
             } else if pressed == nil {
                 throw MacControlProblem.changed
             }
@@ -377,7 +386,7 @@ final class MacControlStore {
         } else {
             String(localized: "Done")
         }
-        finished(message, canUndo: !wasSent && !job.changes.isEmpty)
+        finished(message, canUndo: !wasSent && !job.changes.isEmpty && !job.typedBody)
     }
 
     private func alive(_ session: Int) throws {
@@ -451,15 +460,20 @@ final class MacControlStore {
         let edit = try MacControlCore.edit(step, to: expected)
         let wanted = MacControlCore.applying(edit, to: expected)
         try await check(session)
-        let read = await environment.access.replace(edit.range, with: edit.text, in: id)
-        try alive(session)
-        guard let read, MacControlCore.isSame(read, wanted) else { throw MacControlProblem.notTaken }
-        job.values[id] = wanted
+        // Noted before the write, so a stop in the middle of it can still be undone.
+        let earlier = job.changes
         if let index = job.changes.firstIndex(where: { $0.id == id }) {
             job.changes[index].after = wanted
         } else {
             job.changes.append((id, expected, wanted))
         }
+        let read = await environment.access.replace(edit.range, of: expected, with: edit.text, in: id)
+        try alive(session)
+        guard let read, MacControlCore.isSame(read, wanted) else {
+            job.changes = earlier
+            throw MacControlProblem.notTaken
+        }
+        job.values[id] = wanted
     }
 
     /// Mail's compose body takes no Accessibility write, so it is typed into, in Mail's process only, with the
@@ -479,16 +493,15 @@ final class MacControlStore {
         try await check(session)
         guard await access.focusBody(listed.id, atEnd: isAppend) else { throw MacControlProblem.notTaken }
         for chunk in chunks {
-            // shortcut: keys and clicks aren't counted between chunks, since our own characters may count; the
-            // read-back catches text typed into the body meanwhile. Count them once that is checked in real Mail.
-            try await checkTarget(session)
-            guard await access.bodyHasFocus(listed.id, of: app.pid) else { throw MacControlProblem.moved }
-            try alive(session)
-            guard !environment.isSecureInput(), environment.frontApp()?.pid == app.pid else { throw MacControlProblem.moved }
-            guard await access.type(chunk, to: app.pid) else { throw MacControlProblem.notTaken }
+            try await check(session)
+            job.typedBody = true
+            switch await access.type(chunk, into: listed.id, of: app.pid) {
+            case .typed: break
+            case .cursorElsewhere: throw MacControlProblem.moved
+            case .failed: throw MacControlProblem.notTaken
+            }
         }
-        try alive(session)
-        job.inputSince = environment.now()
+        try await check(session)
         try await environment.sleep(Self.settle)
         let read = await access.element(listed.id, in: job.id)
         try alive(session)
@@ -515,7 +528,7 @@ final class MacControlStore {
         guard let now = await access.focusedElement(of: app.pid, in: job.id), now.id == field.id, now.value.isEmpty
         else { throw MacControlProblem.changed }
         try await check(session)
-        let read = await access.replace(NSRange(location: 0, length: 0), with: text, in: field.id)
+        let read = await access.replace(NSRange(location: 0, length: 0), of: "", with: text, in: field.id)
         try alive(session)
         guard let read, MacControlCore.isSame(read, text) else { throw MacControlProblem.notTaken }
         guard confirm else {
@@ -542,6 +555,7 @@ final class MacControlStore {
         var card = MacControlCard(app: app.name, rows: await rows(element, app: app), button: button, isSend: isSend)
         try alive(session)
         card.isAutoSendOn = mode == .auto
+        try await frame(element.id, session: session)
         let (answers, continuation) = AsyncStream.makeStream(of: Bool.self)
         answer = continuation
         if countsDown, card.isAutoSendOn {
@@ -550,7 +564,6 @@ final class MacControlStore {
         } else {
             expire(after: Self.cardExpires, saying: false)
         }
-        try await frame(element.id, session: session)
         state = .asking(card)
         var isYes = false
         for await reply in answers {
@@ -569,8 +582,9 @@ final class MacControlStore {
 
     /// "No", or nobody answered.
     private func stopBefore(_ button: String, isSend: Bool) throws {
+        let ended = job
         reset()
-        show(isSend ? String(localized: "Not sent") : String(localized: "Stopped before “\(button)”"))
+        end(isSend ? String(localized: "Not sent") : String(localized: "Stopped before “\(button)”"), ended)
         throw Stopped()
     }
 
@@ -591,7 +605,7 @@ final class MacControlStore {
             if listed.isWebArea {
                 let text = now.value.isEmpty ? String(localized: "(empty)") : now.value
                 add(String(localized: "Message"), now.isCut ? text + " " + String(localized: "(too long to show all of it)") : text)
-            } else if listed.identifier == MacControlCore.mailTo, !Self.isReadable(now.value) {
+            } else if isMail, now.value.contains(Self.token) || (listed.identifier == MacControlCore.mailTo && !Self.isReadable(now.value)) {
                 add(now.name, String(localized: "Can't be read here. Look in Mail."))
             } else if !now.value.isEmpty {
                 add(now.name, now.value)
@@ -600,19 +614,23 @@ final class MacControlStore {
         return rows
     }
 
+    private static let token = "\u{FFFC}"
+
     /// An address Mail has turned into a token reads as a placeholder character.
     private static func isReadable(_ recipient: String) -> Bool {
-        !recipient.trimmingCharacters(in: .whitespaces).isEmpty && !recipient.contains("\u{FFFC}")
+        !recipient.trimmingCharacters(in: .whitespaces).isEmpty && !recipient.contains(token)
     }
 
-    /// Whether a Send's card would show who and what, so it may go by itself.
+    /// Whether a Send's card would show everyone it goes to and all it says, so it may go by itself.
     private func canSendAlone(_ app: MacControlApp) async -> Bool {
-        guard app.bundle == MacControlCore.mail, !job.sendMustAsk,
+        guard app.bundle == MacControlCore.mail, !job.sendMustAsk, !job.snapshot.hitLimit,
+              job.snapshot.elements.contains(where: \.isWebArea),
               let to = job.snapshot.elements.first(where: { $0.identifier == MacControlCore.mailTo }),
               let now = await environment.access.element(to.id, in: job.id), Self.isReadable(now.value)
         else { return false }
-        for body in job.snapshot.elements where body.isWebArea {
-            if await environment.access.element(body.id, in: job.id)?.isCut != false { return false }
+        for listed in job.snapshot.elements where listed.isWebArea || (listed.isTextField && !listed.isSearch) {
+            guard let now = await environment.access.element(listed.id, in: job.id), !now.isCut,
+                  listed.isWebArea || !now.value.contains(Self.token) else { return false }
         }
         return true
     }
@@ -626,6 +644,8 @@ final class MacControlStore {
         job.changes = []
         tasks.forEach { $0.cancel() }
         tasks = []
+        // A timer of the finished job may already be on its way.
+        session += 1
         job.deadline = environment.now().addingTimeInterval(Self.timeLimit / .seconds(1))
         job.inputSince = environment.now()
         state = .working(request: String(localized: "Undo"), lines: [])
@@ -636,11 +656,13 @@ final class MacControlStore {
                 for change in changes {
                     try await store.check(session)
                     let access = store.environment.access
-                    guard app == store.job.app, let now = await access.element(change.id, in: store.job.id),
-                          MacControlCore.isSame(now.value, change.after)
+                    guard app == store.job.app, let now = await access.element(change.id, in: store.job.id)
                     else { throw MacControlProblem.changed }
+                    // The job was stopped before this one was written.
+                    if MacControlCore.isSame(now.value, change.before) { continue }
+                    guard MacControlCore.isSame(now.value, change.after) else { throw MacControlProblem.changed }
                     let edit = MacControlCore.reverting(change.after, to: change.before)
-                    let read = await access.replace(edit.range, with: edit.text, in: change.id)
+                    let read = await access.replace(edit.range, of: now.value, with: edit.text, in: change.id)
                     try store.alive(session)
                     guard let read, MacControlCore.isSame(read, change.before) else { throw MacControlProblem.notTaken }
                 }
@@ -661,13 +683,21 @@ final class MacControlStore {
     }
 
     private func fail(_ problem: MacControlProblem) {
+        let ended = job
         reset()
-        show(problem.message)
+        end(problem.message, ended)
     }
 
-    private func show(_ message: String) {
-        state = .message(message)
-        close(after: Self.messageLingers)
+    /// A job that stopped early. Text it had already changed can still be put back.
+    private func end(_ message: String, _ ended: Job) {
+        guard !ended.changes.isEmpty, !ended.typedBody else {
+            state = .message(message)
+            return close(after: Self.messageLingers)
+        }
+        job.app = ended.app
+        job.id = ended.id
+        job.changes = ended.changes
+        finished(message, canUndo: true)
     }
 
     private func close(after delay: Duration) {

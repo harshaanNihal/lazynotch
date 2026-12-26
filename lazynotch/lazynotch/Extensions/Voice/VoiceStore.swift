@@ -521,7 +521,7 @@ extension VoiceStore.Environment {
             chooseAgent: { VoiceAgents.live.choose() },
             checkAgent: { VoiceAgents.live.check(key: $0) },
             send: { await VoiceSender.live.send($0, to: $1, stillThere: $2) },
-            secondsSinceOtherInput: VoiceKeyMonitor.secondsSinceOtherInput,
+            secondsSinceOtherInput: { VoiceKeyMonitor.secondsSinceOtherInput() },
             now: { Date() },
             setEscape: { VoiceEscapeKey.shared.set($0) },
             sleep: { try await Task.sleep(for: $0) },
