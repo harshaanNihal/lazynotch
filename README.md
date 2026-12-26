@@ -12,7 +12,7 @@
 
 lazyNotch watches Claude Code, Codex and Devin. Each session gets a small creature, and it turns amber when that agent needs you. Click the notch to see every session and answer Claude Code's permission requests without going to the terminal.
 
-It is free and open source. There is no download, so you build it yourself with one script.
+It is free and open source.
 
 ## What it looks like
 
@@ -24,29 +24,26 @@ Sample data, with several extensions switched on. A new install shows only the F
 
 ## Install
 
-You need:
+```sh
+curl -fsSL https://harshaannihal.github.io/lazynotch/install.sh | bash
+```
 
-- macOS 26.6 or later and Xcode 27.3 or later to build it. The built app runs on macOS 15 or later.
-- Claude Code, Codex or Devin.
+You need macOS 15 or later, Apple silicon, Apple's Command Line Tools and Claude Code, Codex or Devin. Apple has not checked the app, and a zip downloaded in a browser is blocked by macOS. The [5-minute start](https://harshaannihal.github.io/lazynotch/docs/start.html) walks you through it.
+
+To [build from source](https://harshaannihal.github.io/lazynotch/docs/install.html#build) instead, you need macOS 26.6 and Xcode 27.3: clone the repo and run `scripts/build-local.sh --install`.
 
 A notch is not required. On other screens, lazyNotch draws a small black bar at the top centre.
 
-```sh
-git clone https://github.com/harshaanNihal/lazynotch.git
-cd lazynotch
-scripts/build-local.sh --install
-```
+lazyNotch opens. Then:
 
-This builds the app, puts it in `/Applications` and opens it. Then:
-
-1. Setup opens. Choose your agents, click **Show changes** to see the exact edits to their config files, then click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
+1. Setup opens. Choose your agents, click **Customize** then **Show changes** to see the exact edits to their config files, then click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
 2. For Codex, run `/hooks` in Codex and approve the lazyNotch hook under all three events. Codex ignores it until you do.
-3. Click **Send a test** to check the Claude Code or Devin hook. With only Codex connected, there is no test step.
+3. The Claude Code or Devin hook is tested by itself. Click **Done**. With only Codex connected, there is no test.
 4. Send a prompt in any agent. Its creature appears in the notch.
 
 There is no Dock icon: click the notch to open the panel.
 
-To update, run `git pull` and the script again. macOS then asks for permissions such as Calendar again, unless you [sign your builds](https://harshaannihal.github.io/lazynotch/docs/install.html#signing). [Install and first run](https://harshaannihal.github.io/lazynotch/docs/install.html) has the details, and [Troubleshooting](https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html) helps when something is off.
+To update, run the same command again. [Install and first run](https://harshaannihal.github.io/lazynotch/docs/install.html) has the details, and [Troubleshooting](https://harshaannihal.github.io/lazynotch/docs/troubleshooting.html) helps when something is off.
 
 ## Extensions and themes
 
@@ -71,7 +68,7 @@ There are 17 [themes](https://harshaannihal.github.io/lazynotch/docs/themes.html
 
 ## Privacy
 
-Most of what lazyNotch shows is read on your Mac and stays there. It has no account, no analytics and no update check. A new install contacts only GitHub, through your own `gh` CLI, to show the pull request of a session's branch. Everything else that uses the network is off until you switch it on. [What lazyNotch reads and sends](https://harshaannihal.github.io/lazynotch/docs/privacy.html) lists what it reads and every host it contacts.
+Most of what lazyNotch shows is read on your Mac and stays there. It has no account, no analytics and no update check unless you switch it on. A new install contacts only GitHub, through your own `gh` CLI, to show the pull request of a session's branch. Everything else that uses the network is off until you switch it on. [What lazyNotch reads and sends](https://harshaannihal.github.io/lazynotch/docs/privacy.html) lists what it reads and every host it contacts.
 
 ## Build your own
 
