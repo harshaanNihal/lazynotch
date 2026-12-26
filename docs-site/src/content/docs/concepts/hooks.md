@@ -34,7 +34,7 @@ The script sends a short JSON message to the app. For Claude Code it can hold:
 
 Codex sends the session id, folder, transcript path, event, permission mode, your prompt and whether it has attachments, its process, and the terminal. Devin sends the session id, folder, event, your prompt, the tool and its input, the last reply at the end of a turn, and the terminal.
 
-Cursor sends the conversation id, folder, event, your prompt and whether it has file attachments, and the tool name and input. Long text in the input is cut at 2,000 characters, except the command. Cursor also gives the script your email address, which is not passed on.
+Cursor sends the conversation id, folder, event, your prompt and whether it has file attachments, and the tool name, tool id and input. Long text in the input is cut at 2,000 characters, except the command. Cursor also gives the script your email address, which is not passed on.
 
 Cursor also runs hooks made for Claude Code. lazyNotch’s Claude Code hook ignores events that come from Cursor, so a Cursor chat does not appear as a Claude agent.
 

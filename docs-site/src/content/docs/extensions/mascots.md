@@ -34,7 +34,7 @@ Mascots is off on a new install; upgrades from builds before extensions keep it 
 
 ## What you see {#what-you-see}
 
-Each slot — **Claude**, **Codex**, **Devin**, **Cursor**, and **Antigravity** (matching `agy`, `antigravity`, and `gemini` processes and Herdr panes) — displays its chosen character in the **Fleet** flock strip, needs-you pop, session list, and (when **Use in the notch** is on) the closed-notch ear.
+Each slot (**Claude**, **Codex**, **Devin**, **Cursor**, and **Antigravity** (matching `agy`, `antigravity`, and `gemini` processes and Herdr panes) displays its chosen character in the **Fleet** flock strip, needs-you pop, session list, and (when **Use in the notch** is on) the closed-notch ear.
 
 - **Claude / Codex / Devin mascot:** Animated pixel sprites with bobbing and an amber `!` waiting state.
 - **Go gopher, pixel / 2-bit:** Blinks while idle.

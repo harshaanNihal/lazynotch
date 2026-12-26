@@ -62,7 +62,7 @@ Voice never answers these:
 - A card that takes no answer of your own.
 - A question that is no longer waiting, or that you must answer in the terminal.
 
-The notch says why. If the question is answered somewhere else while you speak or wait, your words are not sent.
+The notch says why. If the question is answered somewhere else while you speak or wait, your words are not sent. They are copied to the clipboard.
 
 :::caution[Check where the words will go]
 If no question is in front of you, your words are a message to an agent, as described in [Talk to agents](#talk-to-agents). This also applies when the panel is open on a page with no card.

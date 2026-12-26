@@ -48,8 +48,8 @@ While the panel is covered, [talking to agents](/lazynotch/docs/extensions/voice
 
 - **Screen sharing without a call is not detected.** Use **Quiet now**.
 - **A call app that is not on the list is missed.**
-- **It can take up to 5 seconds** to notice a call.
-- **It ends about 10 seconds** after the microphone stops. A call app that lets go of the microphone when you mute can end quiet in the middle of a call.
+- **It can take about 5 seconds** to notice a call.
+- **It ends 10 to 15 seconds** after the microphone stops. A call app that lets go of the microphone when you mute can end quiet in the middle of a call.
 
 ## Turn sounds off {#sounds}
 

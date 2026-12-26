@@ -118,6 +118,7 @@ The **Panel keys** list in Settings reads “Go back a level in Settings or usag
 | Click a signal pill | Opens its link, if it has one. Its cross dismisses it. |
 | Click the diff badge | Shows the repository in Finder. |
 | Drag or click a scrubber | Seeks in the track. |
+| Drag a file to the closed notch | With [Shelf](/lazynotch/docs/extensions/shelf.html) on, shows places to drop it. |
 | Drag a file over the **Fleet** tab from another tab | After 400 ms, switches to Fleet. |
 | Open lazyNotch from Spotlight, Finder or the menu bar item | Opens the panel. There is no Dock icon. |
 

@@ -65,6 +65,14 @@ lazyNotch can no longer find the file. It was deleted, it is in the Trash, or it
 
 For files in Desktop, Documents, Downloads, iCloud Drive, other cloud folders or external disks, you see these messages only after you click a button on the file. Opening the tab does not look at them.
 
+## Settings {#settings}
+
+Shelf has no settings screen. Its only control is its switch in **Settings › Extensions**.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Shelf | Off | Opens places at the notch for a dragged file, and adds the Shelf tab. |
+
 ## Permissions and network {#permissions}
 
 While Shelf is on, lazyNotch notices mouse drags so it can show the places. It reads the file’s path only. The Shelf itself makes no network request. AirDrop is macOS’s own, and a path given to an agent goes to that agent’s provider like anything typed there.
