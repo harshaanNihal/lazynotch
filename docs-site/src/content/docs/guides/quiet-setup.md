@@ -14,7 +14,7 @@ You keep seeing what your agents do, with fewer interruptions. Every switch here
 
 ## Quiet during calls {#calls}
 
-While a call is on, lazyNotch hides names and messages and turns its sounds off, so a shared screen gives nothing away. It is on by default. The switch is **Quiet during calls** in **Settings › Alerts**.
+While a call is on, lazyNotch hides names and messages and turns its sounds off, for when you share your screen. It is on by default. The switch is **Quiet during calls** in **Settings › Alerts**.
 
 ### What counts as a call
 
