@@ -27,7 +27,7 @@ An agent-first notch: hooked directly into the user's agent CLIs and Claude prof
 - Sections must be **customizable**: each can be enabled or disabled in Settings; disabled sections disappear from the panel.
 - Bundle identifier: `com.lazynotch.app` (preferences, the Keychain service and hook scoping depend on it).
 - Profiles marked "Never touch" never get hooks, Rewrite or Dispatch. (On the maintainer's machine, `~/.claude` is one; this is a setting, not a hard-coded rule.)
-- Shipping requires Developer ID signing and notarization, and GPL-3.0 compliance (the upstream license).
+- The public download is signed with a self-signed certificate and is not notarized (there is no paid Apple account), so it is installed with `site/install.sh`, and shipping it requires GPL-3.0 compliance (the upstream license).
 - No auto-update: Sparkle is removed (it carried the original project's signing key). Shipping needs its own feed and key, or a store; no App Store yet.
 
 ## Brand Commitments
