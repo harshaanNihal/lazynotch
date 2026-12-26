@@ -87,6 +87,8 @@ final class VoiceStore {
         /// Off: the words wait for Return instead of the countdown.
         var sendsByItself: () -> Bool = { true }
         var setReturn: (Bool) -> Void = { _ in }
+        /// Names are hidden for a call: the band would show the agent and its question on a shared screen.
+        var namesAreHidden: () -> Bool = { false }
         var chooseQuestion: () -> VoiceQuestionChoice = { .none }
         var isStillAsked: (VoiceQuestion) -> Bool = { _ in false }
         var answer: (VoiceQuestion, String) -> Bool = { _, _ in false }
@@ -245,6 +247,7 @@ final class VoiceStore {
         var chosen: VoiceAgent?
         var asked: VoiceQuestion?
         if key == .command, !forControl {
+            guard !environment.namesAreHidden() else { return show(String(localized: "Names are hidden. Open the panel and click Show.")) }
             switch environment.chooseQuestion() {
             case .question(let found): asked = found
             case .refused(let why): return show(why)
@@ -646,6 +649,7 @@ extension VoiceStore.Environment {
             control: .live,
             sendsByItself: { UserDefaults.standard.object(forKey: VoiceStore.autoSendKey) as? Bool ?? true },
             setReturn: { VoiceEscapeKey.returnKey.set($0) },
+            namesAreHidden: { CallQuiet.shared.isHidden },
             chooseQuestion: { VoiceQuestions.live.choose() },
             isStillAsked: { VoiceQuestions.live.isStillAsked($0) },
             answer: {

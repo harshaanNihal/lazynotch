@@ -181,14 +181,26 @@ final class NotchPanel: NSPanel {
 
     // Cmd-modified keys reach the window as key equivalents, before (and often instead of) keyDown.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if isKeyWindow, ExtensionID.rewrite.isOn(),
+        // Swallowed, not passed on: these act on an agent the quiet panel is not showing.
+        if event.type == .keyDown,
+           Self.isBlockedWhileQuiet(keyCode: event.keyCode, modifiers: event.modifierFlags),
+           Self.canHandlePanelShortcut(
+               isExpanded: NotchPanelManager.shared.isExpanded,
+               isKeyWindow: isKeyWindow,
+               firstResponder: firstResponder
+           ),
+           CallQuiet.shared.isHidden {
+            return true
+        }
+
+        if isKeyWindow, !CallQuiet.shared.isHidden, ExtensionID.rewrite.isOn(),
            let index = Self.clipboardHistoryIndex(for: event),
            AskStore.shared.loadHistoryEntry(at: index) {
             return true
         }
 
         // Works while the instruction field has focus, which is where Rewrite leaves it.
-        if isKeyWindow, event.type == .keyDown,
+        if isKeyWindow, !CallQuiet.shared.isHidden, event.type == .keyDown,
            event.modifierFlags.intersection([.command, .control, .option, .shift]) == [.command, .shift],
            event.keyCode == UInt16(kVK_ANSI_C),
            ExtensionID.rewrite.isOn(),
@@ -273,6 +285,16 @@ final class NotchPanel: NSPanel {
         !isRepeat
             && modifiers.intersection([.command, .control, .option, .shift]) == [.command, .shift]
             && (keyCode == UInt16(kVK_Return) || keyCode == UInt16(kVK_ANSI_KeypadEnter))
+    }
+
+    /// Approve, approve all, deny, jump to the terminal and reply.
+    nonisolated static func isBlockedWhileQuiet(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+        let returns = [UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter)]
+        switch modifiers.intersection([.command, .control, .option, .shift]) {
+        case [.command, .shift]: return returns.contains(keyCode)
+        case [.command]: return (returns + [UInt16(kVK_Delete), UInt16(kVK_ANSI_J), UInt16(kVK_ANSI_R)]).contains(keyCode)
+        default: return false
+        }
     }
 
     /// Cmd+1…9 as a zero-based clipboard history index.

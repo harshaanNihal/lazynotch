@@ -116,7 +116,7 @@ final class ShelfDropController {
             agents: model.agents.map { member in
                 (member.id, member.title, sessions.first { $0.id == member.id }?.lastActivity ?? .distantPast)
             },
-            fileCount: fileCount
+            fileCount: fileCount, namesAreHidden: CallQuiet.shared.isHidden
         )
         model.hovered = nil
         model.message = nil

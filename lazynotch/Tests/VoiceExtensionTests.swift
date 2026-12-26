@@ -93,6 +93,7 @@ final class VoiceRig {
     var sinceOtherInput: TimeInterval = .infinity
     var time = Date(timeIntervalSince1970: 1_000_000)
     var asked = VoiceQuestionChoice.none
+    var namesHidden = false
     /// The real chooser and store, in place of the fakes above.
     var chooser: (() -> VoiceQuestionChoice)?
     var answerer: ((VoiceQuestion, String) -> Bool)?
@@ -163,6 +164,7 @@ final class VoiceRig {
             ),
             sendsByItself: { [self] in sendsByItself },
             setReturn: { [self] in returnHeld = $0 },
+            namesAreHidden: { [self] in namesHidden },
             chooseQuestion: { [self] in chooser?() ?? asked },
             isStillAsked: { [self] _ in stillAsked },
             answer: { [self] question, text in

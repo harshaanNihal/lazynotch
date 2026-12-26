@@ -190,6 +190,18 @@ final class VoiceAnswerStoreTests: XCTestCase {
         return rig
     }
 
+    func testWhileNamesAreHiddenRightCommandNeverListensButDictationDoes() async {
+        let rig = rig(open: await card(.askUserQuestion))
+        rig.namesHidden = true
+        rig.store.hold(.command)
+        XCTAssertTrue(rig.listeners.isEmpty)
+        XCTAssertNil(rig.store.question)
+        XCTAssertNil(rig.store.agent)
+        XCTAssertEqual(rig.agentLookups, 0)
+        rig.store.hold(.option)
+        XCTAssertEqual(rig.listeners.count, 1)
+    }
+
     func testHoldingRightCommandOnAPermissionCardNeverListens() async {
         let permission = await card(.permissionRequest, tool: "Bash")
         for words in ["1", "yes", "allow"] {

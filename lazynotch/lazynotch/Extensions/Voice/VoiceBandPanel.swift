@@ -71,13 +71,15 @@ final class VoiceBandPanel {
         case .sending(_, let until):
             let store = VoiceStore.shared
             guard let name = store.question?.name ?? store.agent?.name else { return }
-            let message = if until == nil {
-                String(localized: "Press Return to send to \(name), or Escape to stop.")
-            } else {
-                String(localized: "Sending to \(name). Press Escape to stop.")
+            let message = switch (until == nil, CallQuiet.shared.isQuiet) {
+            case (true, false): String(localized: "Press Return to send to \(name), or Escape to stop.")
+            case (true, true): String(localized: "Press Return to send, or Escape to stop.")
+            case (false, false): String(localized: "Sending to \(name). Press Escape to stop.")
+            case (false, true): String(localized: "Sending. Press Escape to stop.")
             }
             AccessibilityNotification.Announcement(message).post()
-        case .sent(let name): AccessibilityNotification.Announcement(String(localized: "Sent to \(name)")).post()
+        case .sent(let name):
+            AccessibilityNotification.Announcement(CallQuiet.shared.isQuiet ? String(localized: "Sent") : String(localized: "Sent to \(name)")).post()
         default: return announced = nil
         }
         announced = state

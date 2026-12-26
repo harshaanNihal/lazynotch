@@ -317,7 +317,8 @@ final class DispatchStore {
         isSending = false
         statusIsError = isError
         status = message
-        AccessibilityNotification.Announcement(message).post()
+        // The message can name a project's worktree.
+        if !CallQuiet.shared.isQuiet { AccessibilityNotification.Announcement(message).post() }
     }
 
     private func remember(_ url: URL) {

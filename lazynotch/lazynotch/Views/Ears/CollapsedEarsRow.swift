@@ -48,6 +48,8 @@ struct EarRowLayout {
     var isCompactIdle: Bool
     /// The island ears are drawn over the whole band and the slots step aside.
     var showsIslandEars: Bool
+    /// A creature on the left and the needs-you count on the right: no names or words.
+    var isQuiet = false
     var compactContentWidth: CGFloat
     /// How much narrower an empty side's slot is drawn (`NotchPanelManager.emptyEarShrink`); zero when it shows something.
     var leftShrink: CGFloat = 0
@@ -136,7 +138,13 @@ struct CollapsedEarsRow: View {
 
     @ViewBuilder
     private func slotView(_ content: NotchSlotContent, side: Side) -> some View {
-        if side == .left && ears.leftIsTemporary {
+        if layout.isQuiet && side == .right {
+            quietCount
+        } else if layout.isQuiet && ears.left == nil {
+            spriteSlot(content: NotchContentView.HeaderSpriteContent(state: .idle), side: side)
+        } else if layout.isQuiet {
+            creatureSlot(side: side)
+        } else if side == .left && ears.leftIsTemporary {
             // D1: neither slot shows an agent, so the waiting one stands in on the left until it is answered.
             creatureSlot(side: side)
         } else if side == .left && ears.showsSetupPlaceholder {
@@ -172,6 +180,20 @@ struct CollapsedEarsRow: View {
         }
     }
 
+    private var quietCount: some View {
+        ZStack {
+            Color.clear
+            if ears.needsYouCount > 0 {
+                EarCountLabel(count: ears.needsYouCount).offset(x: ringOffsetX(side: .right))
+            }
+        }
+        .frame(width: sideWidth)
+        .opacity(layout.isExpanded ? 0 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ears.needsYouCount == 1 ? String(localized: "1 agent needs you") : String(localized: "\(ears.needsYouCount) agents need you"))
+        .accessibilityHidden(ears.needsYouCount == 0)
+    }
+
     private func creatureSlot(side: Side) -> some View {
         spriteSlot(content: sprite(side: side), side: side)
             .simultaneousGesture(collapsedSpriteGesture(side: side))
@@ -188,14 +210,14 @@ struct CollapsedEarsRow: View {
     /// The first ear that holds a creature carries the broken-hook signal, wherever the creature sits.
     private var brokenHookSide: Side { layout.left.isSprite ? .left : .right }
 
-    private func spriteAccessibilityLabel(side: Side) -> String {
+    func spriteAccessibilityLabel(side: Side) -> String {
         guard let sprite = sprite(side: side) else { return String(localized: "lazyNotch") }
         let mood = PetMood(task: sprite.state.task, isProcessing: sprite.isProcessing)
-        var parts = [[sprite.label, mood.label, sprite.unseen.map(UnseenMark.accessibilityLabel)].compactMap { $0 }.joined(separator: ", ")]
+        var parts = [[layout.isQuiet ? nil : sprite.label, mood.label, sprite.unseen.map(UnseenMark.accessibilityLabel)].compactMap { $0 }.joined(separator: ", ")]
         if ears.needsYouCount > 1 {
             parts.append(String(localized: "\(ears.needsYouCount) agents need you"))
         }
-        if side == rollCallSide, let others = NotchContentView.fleetSummary(ears.rollCallMoods) {
+        if !layout.isQuiet, side == rollCallSide, let others = NotchContentView.fleetSummary(ears.rollCallMoods) {
             parts.append(others)
         }
         if side == brokenHookSide, ears.needsYouCount == 0, HookHealthService.shared.hasBrokenProvider {
@@ -254,18 +276,18 @@ struct CollapsedEarsRow: View {
             GlowPet(
                 mood: PetMood(task: content.state.task, isProcessing: content.isProcessing),
                 size: 15,
-                needsYouCount: side == countSide ? 1 : ears.needsYouCount,
+                needsYouCount: side == countSide || layout.isQuiet ? 1 : ears.needsYouCount,
                 glowSpread: 0.22,
                 onBand: true,
-                label: content.label,
-                labelNumber: content.labelNumber,
+                label: layout.isQuiet ? nil : content.label,
+                labelNumber: layout.isQuiet ? nil : content.labelNumber,
                 waitingSince: content.waitingSince,
                 mascotSlot: content.provider.map(MascotSlot.init),
                 emotion: content.emotion,
                 compacting: content.state.task == .compacting
             )
             .background {
-                if side == rollCallSide {
+                if side == rollCallSide && !layout.isQuiet {
                     RollCallDots(
                         moods: ears.rollCallMoods,
                         unseen: ears.rollCallUnseen,
@@ -304,14 +326,14 @@ struct CollapsedEarsRow: View {
 
     /// With a count beside it, the mascot steps outward and the count takes the spot it left.
     private func countShift(side: Side) -> CGFloat {
-        guard side == countSide else { return 0 }
+        guard side == countSide, !layout.isQuiet else { return 0 }
         let shift = EarLayout.countShift(ears.needsYouCount)
         return side == .left ? -shift : shift
     }
 
     @ViewBuilder
     private func countLabel(side: Side) -> some View {
-        if side == countSide {
+        if side == countSide && !layout.isQuiet {
             let distance = 7.5 + EarLayout.labelGap + EarLayout.labelWidth(String(ears.needsYouCount), size: EarLayout.countSize) / 2
             EarCountLabel(count: ears.needsYouCount).offset(x: side == .left ? distance : -distance)
         }

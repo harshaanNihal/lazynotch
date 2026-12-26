@@ -9,10 +9,13 @@ nonisolated enum ClosedNotchMode: Equatable {
         var showNowPlaying = true
         var showFocus = true
 
-        static func current(in defaults: UserDefaults = .standard) -> Settings {
-            Settings(
-                showNowPlaying: AppSettings.showNowPlayingInNotch(in: defaults),
-                showFocus: AppSettings.showFocusInNotch(in: defaults)
+        /// While quiet there is no song and no countdown.
+        @MainActor
+        static func current(in defaults: UserDefaults = .standard, isQuiet: Bool? = nil) -> Settings {
+            let isQuiet = isQuiet ?? CallQuiet.shared.isQuiet
+            return Settings(
+                showNowPlaying: !isQuiet && AppSettings.showNowPlayingInNotch(in: defaults),
+                showFocus: !isQuiet && AppSettings.showFocusInNotch(in: defaults)
             )
         }
     }

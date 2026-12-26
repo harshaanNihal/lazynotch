@@ -248,6 +248,7 @@ final class ShelfDragTests: XCTestCase {
         let agents = (1...4).map { (id: "\($0)", name: "a\($0)", lastActive: Date(timeIntervalSince1970: Double($0))) }
         XCTAssertEqual(ShelfPlace.offered(agents: agents, fileCount: 1).map(\.id), ["keep", "airdrop", "agent-4", "agent-3", "agent-2"])
         XCTAssertEqual(ShelfPlace.offered(agents: agents, fileCount: 2), [.keep, .airDrop])
+        XCTAssertEqual(ShelfPlace.offered(agents: agents, fileCount: 1, namesAreHidden: true), [.keep, .airDrop])
     }
 
     func testOnlyFilesCount() throws {

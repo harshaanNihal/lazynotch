@@ -15,9 +15,10 @@ enum ShelfPlace: Equatable, Identifiable {
 
     static let agentLimit = 3
 
-    /// Keep, AirDrop and the most recently active agents. An agent takes one path, so several files get none.
-    static func offered(agents: [(id: String, name: String, lastActive: Date)], fileCount: Int) -> [ShelfPlace] {
-        guard fileCount == 1 else { return [.keep, .airDrop] }
+    /// Keep, AirDrop and the most recently active agents. An agent takes one path, so several files get none;
+    /// nor does a call, where a shared screen would show the names.
+    static func offered(agents: [(id: String, name: String, lastActive: Date)], fileCount: Int, namesAreHidden: Bool = false) -> [ShelfPlace] {
+        guard fileCount == 1, !namesAreHidden else { return [.keep, .airDrop] }
         let recent = agents.sorted { $0.lastActive > $1.lastActive }.prefix(agentLimit)
         return [.keep, .airDrop] + recent.map { .agent(id: $0.id, name: $0.name) }
     }

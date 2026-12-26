@@ -112,6 +112,7 @@ struct PrivacySettingsView: View {
             microphoneRow
             frontWindowRow
             calendarRow
+            callWatchRow
             processDiscoveryRow
             readReceipt(showHooklessAgents, String(localized: "\(hooklessFoundCount) found"))
             hooklessAgentActivityRow
@@ -284,6 +285,10 @@ struct PrivacySettingsView: View {
 
     private var calendarRow: some View {
         extensionRead(.day, icon: "calendar", title: "Calendar · Day", hint: "Reads Calendar and Reminders.", receipt: String(localized: "\(PlannerStore.shared.events.count + PlannerStore.shared.tasks.count) in memory"))
+    }
+
+    private var callWatchRow: some View {
+        SettingsHint("Quiet during calls: reads which apps are using the microphone. Nothing is listened to or recorded.")
     }
 
     private var processDiscoveryRow: some View {
