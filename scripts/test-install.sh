@@ -139,11 +139,15 @@ if [ "$have_cert" = 1 ]; then
   fails "version inside the app differs" wrongver "different version"
   fails "copy to the app folder fails" good "could not copy" \
     'ditto() { case "$*" in *lazyNotch-new-*) mkdir "${!#}"; return 1 ;; esac; command ditto "$@"; }'
-  # Old app already moved aside, new one not yet in place.
-  fails "Ctrl-C halfway" good "previous lazyNotch is back" \
-    'mv() { case "$1" in *lazyNotch-new-*) kill -INT $$; return 1 ;; esac; command mv "$@"; }'
-  fails "terminated halfway" good "previous lazyNotch is back" \
-    'mv() { case "$1" in *lazyNotch-new-*) kill -TERM $$; return 1 ;; esac; command mv "$@"; }'
+  # The signal lands after the old app has been moved aside (that mv succeeds) and before the new one is renamed in.
+  for signal in INT TERM; do
+    new_case old
+    run "$T/rel/good/install.sh" "mv() { command mv \"\$@\" || return; case \"\$2\" in *lazyNotch-old-*) echo aside >'$T/aside'; kill -$signal \$\$ ;; esac; }"
+    status=$?
+    if [ "$status" = 130 ] && [ -f "$T/aside" ] && grep -q "previous lazyNotch is back" "$T/out" && same "$old" && clean
+    then ok "SIG$signal between the two renames"; else bad "SIG$signal between the two renames (exit $status)"; fi
+    rm -f "$T/aside"
+  done
   fails "rename of the new app fails" good "could not put the new app" \
     'mv() { case "$1" in *lazyNotch-new-*) return 1 ;; esac; command mv "$@"; }'
   fails "running app does not quit" good "did not quit" \
@@ -182,6 +186,24 @@ is_running() { ! grep -q quit "$TRIPWIRE"; }
 mv() { case "$1" in *lazyNotch-new-*) return 1 ;; esac; command mv "$@"; }' && same "$old" && clean &&
     grep -q "^open -a $dir/lazyNotch.app" "$TRIPWIRE"
   then ok "failure after quitting reopens the old app"; else bad "reopen after failure"; fi
+
+  # The real is_running against stand-in processes: only one started from the target folder counts.
+  for where in elsewhere target; do
+    new_case old
+    path="$dir/lazyNotch.app/Contents/MacOS/lazynotch"
+    [ "$where" = target ] || path="$T/c/$n/build/lazynotch.app/Contents/MacOS/lazynotch"
+    (exec -a "$path" sleep 30) &
+    decoy=$!
+    disown "$decoy"
+    sleep 0.3
+    run "$T/rel/good/install.sh" "unset -f pgrep; is_real_install() { true; }; ask_quit() { echo quit >>\"\$TRIPWIRE\"; kill $decoy; }"
+    status=$?
+    kill "$decoy" 2>/dev/null
+    asked=elsewhere
+    grep -q '^quit' "$TRIPWIRE" && asked=target
+    if [ "$status" = 0 ] && [ "$asked" = "$where" ] && same "$good"
+    then ok "running copy in $where folder: quit asked only for the target"; else bad "running copy, $where"; fi
+  done
 else
   for label in "fresh install" "update" "already current" "download path" "version inside the app" "interrupted halfway" "quit cases"; do
     skip "$label"

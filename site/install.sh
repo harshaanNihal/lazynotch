@@ -18,7 +18,8 @@ fail() { printf 'lazyNotch was not installed: %s\n' "$*" >&2; exit 1; }
 
 is_real_install() { [ -z "${LAZYNOTCH_INSTALL_DIR:-}" ]; }
 has_python() { xcode-select -p >/dev/null 2>&1 && /usr/bin/python3 -c pass >/dev/null 2>&1; }
-is_running() { pgrep -x -U "$(id -u)" lazynotch >/dev/null 2>&1; }
+# Only the copy being replaced counts, not a test build running from another folder.
+is_running() { pgrep -f -U "$(id -u)" "^$target/Contents/MacOS/" >/dev/null 2>&1; }
 ask_quit() {
   osascript -e 'ignoring application responses' -e 'tell application id "com.lazynotch.app" to quit' \
     -e 'end ignoring' >/dev/null 2>&1
