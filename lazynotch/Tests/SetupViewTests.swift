@@ -52,4 +52,54 @@ final class SetupViewTests: XCTestCase {
         defaults.set(GlobalShortcut(keyCode: 49, modifiers: 0x100).rawValue, forKey: AppSettings.nextBlockedShortcutKey)
         XCTAssertFalse(SetupView.showsNoShortcutHint(in: defaults))
     }
+
+    private func choice(_ id: String, primary: Bool = true, excluded: Bool = false, on: Bool = true) -> SetupChoice {
+        SetupChoice(id: id, provider: .claude, name: id, files: [], isPrimary: primary, isExcluded: excluded, isOn: on)
+    }
+
+    func testMainViewListsEveryAccountConnectWouldChangeAndNamesTheRest() {
+        let choices = [choice("default"), choice("off", primary: false, on: false), choice("on", primary: false),
+                       choice("never", primary: false, excluded: true, on: false)]
+        XCTAssertEqual(SetupView.mainChoices(choices, pinned: []).map(\.id), ["default", "on"])
+        XCTAssertEqual(SetupView.mainChoices(choices, pinned: ["off"]).map(\.id), ["default", "off", "on"])
+        XCTAssertEqual(SetupView.hiddenNote(choices, pinned: []),
+                       "1 more Claude account is off. 1 Claude account is set to Never touch. See Customize.")
+        XCTAssertNil(SetupView.hiddenNote([choice("default")], pinned: []))
+        XCTAssertEqual(SetupView.mainChoices([choice("default", excluded: true, on: false)], pinned: []).count, 1)
+    }
+
+    func testConnectSaysWhyItIsOff() {
+        XCTAssertNil(SetupView.blockedReason([choice("a")]))
+        XCTAssertEqual(SetupView.blockedReason([choice("a", on: false)]), "Turn on at least one agent to connect.")
+        XCTAssertEqual(SetupView.blockedReason([choice("a", excluded: true, on: false)]), "Every account found is set to Never touch.")
+    }
+
+    func testOnlyARerunDisconnectsWhatIsSwitchedOff() {
+        XCTAssertTrue(SetupView.disconnects(isRerun: true, isConnected: true, isOn: false))
+        XCTAssertFalse(SetupView.disconnects(isRerun: false, isConnected: true, isOn: false))
+        XCTAssertFalse(SetupView.disconnects(isRerun: true, isConnected: false, isOn: false))
+        XCTAssertFalse(SetupView.disconnects(isRerun: true, isConnected: true, isOn: true))
+    }
+
+    func testCodexWaitsUntilApprovedOrHeard() {
+        for readiness in [CodexHookReadiness.needsApproval, .disabled, .notRegistered, .unverified, nil] {
+            XCTAssertTrue(SetupView.waitsForCodex(connected: true, readiness: readiness, heard: false))
+            XCTAssertFalse(SetupView.waitsForCodex(connected: true, readiness: readiness, heard: true))
+        }
+        XCTAssertFalse(SetupView.waitsForCodex(connected: true, readiness: .approved, heard: false))
+        XCTAssertFalse(SetupView.waitsForCodex(connected: false, readiness: nil, heard: false))
+    }
+
+    func testDoneBecomesMainOnlyWhenNothingIsLeft() {
+        func main(_ connected: [AgentProvider], awake: Set<AgentProvider> = [], codex: Bool = false, tested: Bool = false) -> Bool {
+            SetupView.isDoneMain(connected: connected, awake: awake, waitsForCodex: codex, testCompleted: tested)
+        }
+        XCTAssertFalse(main([.claude]))
+        XCTAssertTrue(main([.claude], tested: true))
+        XCTAssertTrue(main([.claude, .devin], awake: [.claude], tested: true))
+        XCTAssertFalse(main([.claude, .codex], awake: [.claude], codex: true, tested: true))
+        XCTAssertTrue(main([.codex]))
+        XCTAssertTrue(main([.codex], awake: [.codex]))
+        XCTAssertTrue(main([]))
+    }
 }

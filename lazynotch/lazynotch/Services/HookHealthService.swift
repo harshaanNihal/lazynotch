@@ -124,6 +124,13 @@ final class HookHealthService {
         }
     }
 
+    /// The python3 probe's answer, waiting for one if needed; nil when nothing was probed.
+    func pythonAvailable(force: Bool = false) async -> Bool? {
+        recheckPythonIfNeeded(force: force)
+        await pythonProbeTask?.value
+        return pythonOK
+    }
+
     func refresh(probingPython: Bool = true) {
         // Capture mode probes no hook files and spawns no python3 or xcode-select: no hook health rows at all.
         if CaptureMode.isOn { statuses = []; return }
