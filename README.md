@@ -39,9 +39,9 @@ scripts/build-local.sh --install
 
 This builds the app, puts it in `/Applications` and opens it. Then:
 
-1. Setup opens. Choose your agents, click **Show changes** to see the exact edits to their config files, then click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
+1. Setup opens with a switch for each agent and the files it will change. **Customize** has **Show changes**, the exact edits. Click **Connect**. Nothing is edited before that, and **Settings › What lazyNotch touches** can remove it all again.
 2. For Codex, run `/hooks` in Codex and approve the lazyNotch hook under all three events. Codex ignores it until you do.
-3. Click **Send a test** to check the Claude Code or Devin hook. With only Codex connected, there is no test step.
+3. The Claude Code or Devin hook is then tested by itself (**Send again** if it fails). With only Codex connected, there is no test. **Check my setup**, also under **Settings › Providers**, shows what still needs you.
 4. Send a prompt in any agent. Its creature appears in the notch.
 
 There is no Dock icon: click the notch to open the panel.
