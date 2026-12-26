@@ -239,7 +239,7 @@ One screen that shows what works and what needs you.
 
 **Cause.** In a clone, the script reads the commit count from git, so git must work. A ZIP download has no history and builds with build number 0.
 
-**Fix.** Use `git clone https://github.com/harshaanNihal/lazynotch.git`. On failure the script prints up to 20 `error:` lines and writes `build.log`.
+**Fix.** Use `git clone https://github.com/harshaanNihal/lazynotch.git`. If it says git is missing, run `xcode-select --install`. On failure the script prints up to 20 `error:` lines and writes `build.log`.
 
 ### lazyNotch can't find my Claude folder
 

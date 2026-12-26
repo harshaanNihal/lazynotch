@@ -29,12 +29,12 @@ The command downloads the app, checks its checksum and signature, and puts it in
 
 1. lazyNotch opens, and about two seconds later the panel shows **Watch your agents from the notch**, with a switch for each agent it found.
 2. Click **Connect**. It adds hooks, small scripts that report to the app, to your agents' config files: [which files](/lazynotch/docs/concepts/hooks.html#added). You see a creature for each connected agent, and lazyNotch tests the connection by itself. A line that starts with **Event received** means the test passed.
-3. <span class="tag">Codex only</span> Under **Approve Codex hooks**, click **Open in Terminal**. In Codex, run `/hooks` and approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**. Click **Check again**, then send a message in a new Codex chat. The automatic test does not cover Codex.
+3. <span class="tag">Codex only</span> Under **Approve Codex hooks**, click **Open in Terminal**. In the Codex command-line tool, run `/hooks` and approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**. Click **Check again**, then send a message in a new Codex chat. Chats that were already open may need to be reopened. The automatic test does not cover Codex.
 4. Click **Done**. Setup closes. To open Settings later, click the notch, then the gear.
 
 ## Check it worked {#check}
 
-1. Start a new agent session in a terminal, for example in `~/my-project`. A session that was already running may not report.
+1. Start a new agent session in a terminal, for example in `~/my-project`.
 2. Send a prompt, such as `List the files here`. A creature appears in the left side of the notch and moves while the agent works.
 3. Click the notch. The panel opens on **Fleet**, its first tab, and lists your session with your prompt.
 

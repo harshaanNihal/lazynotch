@@ -132,7 +132,7 @@ For a Claude Code permission request in an interactive session, the hook itself 
 - **Allow or deny.** Click an option, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> to allow once and <span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span> to deny. With **Show key hints on permission requests** on, the keys show on the card, except the allow key on a Danger request. Holding a key down answers once only.
 - **Always allow.** Where the card offers it, the choice remembers the rule. The card then says **Allowed N times from the notch**.
 - **Deny with a reason.** Type in **Reason for the agent**, then deny. The agent receives your note.
-- **Danger requests.** A one-click allow is blocked. Press and hold the allow button until it fills, and it allows when it completes. Let go early and nothing happens. With Reduce Motion, a Still theme, VoiceOver, or from the keyboard, click or press twice instead. The button then reads **Press again to allow**. Deny is always one press.
+- **Danger requests.** A one-click allow is blocked. Press and hold **Yes** until it fills, and it allows when it completes. Let go early and nothing happens. With Reduce Motion, a Still theme, VoiceOver, or from the keyboard, click or press twice instead. The button then reads **Press again to allow**. Deny is always one press.
 - **Approve read-only.** When two or more permission requests are waiting and at least one is read-only, a button reads **Approve N read-only**. Click it, or press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span>, to allow all the read-only ones at once. Requests rated Review or Danger stay waiting. Requests from Claude accounts you excluded are skipped. One read-only request on its own has no batch button and the shortcut does nothing.
 - **Questions.** Click an option, or press its number <kbd>1</kbd> to <kbd>9</kbd>. Numbers do not answer permission cards, do not answer when the panel opened by hover, and ignore key repeat.
 - **Answer in the terminal.** Choose **Answer in Claude**, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>, to answer where the agent runs.
@@ -146,7 +146,7 @@ If the answer cannot reach the agent, the card says **Couldn’t send. Answer in
 <details class="more">
 <summary>Details: timings and limits</summary>
 
-- The danger allow button fills over 0.6 seconds. In the double-press fallback, press twice within 3 seconds.
+- On a Danger request, **Yes** fills over 0.6 seconds. In the double-press fallback, press twice within 3 seconds.
 - Approval history keeps the 50 most recent decisions.
 
 </details>

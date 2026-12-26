@@ -248,3 +248,5 @@ docs/files-and-events.html
 docs/whats-new.html
 docs/install.html#command
 docs/troubleshooting.html#check-my-setup
+docs/install.html#read-script
+docs/concepts/hooks.html#added

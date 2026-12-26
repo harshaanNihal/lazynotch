@@ -44,7 +44,7 @@ Do not use it when:
 - [Install and first run](/lazynotch/docs/install.html)<br>What the install command checks, building from source, Setup.
 - [The notch](/lazynotch/docs/notch.html)<br>What the closed notch and the panel show.
 - [Extensions overview](/lazynotch/docs/extensions/index.html)<br>Day, Music, Screens and the rest, and how to switch them on.
-- [Themes](/lazynotch/docs/themes.html)<br>Seventeen looks (Night, Daylight and fifteen from theme extensions), and how to pick one.
+- [Themes](/lazynotch/docs/themes.html)<br>Seventeen looks (Night, Daylight and fifteen from the eleven theme extensions), and how to pick one.
 - [Build on lazyNotch](/lazynotch/docs/develop/index.html)<br>How it is put together, and how to add an extension or theme.
 
 ## Core and extensions {#core-and-extensions}
