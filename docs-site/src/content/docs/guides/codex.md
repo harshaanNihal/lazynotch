@@ -21,7 +21,7 @@ Codex ignores the hooks until you approve them. There is no test button for Code
 - The permission mode, and when Codex compacts its context.
 - A jump to the Codex desktop app, for sessions that run there.
 
-Codex permission requests do not appear in the notch. Answer them in Codex.
+Some Codex requests show as **needs you**. You cannot answer them in the notch: answer in Codex.
 
 ## Usage {#usage}
 

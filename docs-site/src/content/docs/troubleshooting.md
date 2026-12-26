@@ -237,7 +237,7 @@ One screen that shows what works and what needs you.
 
 ### The build fails, or fails on the commit count
 
-**Cause.** The script reads the commit count from git, so a ZIP download does not build.
+**Cause.** In a clone, the script reads the commit count from git, so git must work. A ZIP download has no history and builds with build number 0.
 
 **Fix.** Use `git clone https://github.com/harshaanNihal/lazynotch.git`. On failure the script prints up to 20 `error:` lines and writes `build.log`.
 
@@ -249,4 +249,4 @@ One screen that shows what works and what needs you.
 
 ## Still stuck {#more}
 
-Open **Settings › Providers** and click **Copy diagnostics**, then report the problem in the issue tracker of the repository you cloned.
+Open **Settings › Providers** and click **Copy diagnostics**, then report the problem in the [issue tracker](https://github.com/harshaanNihal/lazynotch/issues/new/choose).

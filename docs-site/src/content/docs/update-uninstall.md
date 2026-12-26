@@ -40,7 +40,7 @@ See [Build from source](/lazynotch/docs/install.html#build). The install command
 ## Remove only the hooks {#remove-hooks}
 
 1. Open **Settings › What lazyNotch touches**.
-2. Click **Remove all hooks** and confirm. lazyNotch removes its hooks from your Claude Code, Codex and Devin config. Your agents stop reporting. Your other settings stay.
+2. Click **Remove all hooks** and confirm. lazyNotch removes its hooks from your Claude Code, Codex and Devin config. If you connected Antigravity, it also restores its status line and deletes that backup. Your agents stop reporting. Your other settings stay.
 
 ## Remove everything {#remove-all}
 
@@ -53,7 +53,7 @@ See [Build from source](/lazynotch/docs/install.html#build). The install command
 Step 4 removes:
 
 - lazyNotch's hooks and hook scripts for Claude Code, Codex and Devin
-- the Antigravity link, if you connected it
+- the Antigravity link, if you connected it: the status line change that lets lazyNotch read Antigravity usage
 - `~/Library/Application Support/lazyNotch/` and `~/Library/Application Support/NotchDeck/`
 - `~/Library/Caches/CostUsage/`
 - `~/.lazynotch/` and `~/.notchdeck/`, if they exist
@@ -63,7 +63,8 @@ Step 4 removes:
 
 | What stays | Where | What to do |
 | --- | --- | --- |
-| A copy of each config file as it was before lazyNotch first changed it | Beside the file, ending in `.lazynotch-bak`, such as `~/.claude/settings.json.lazynotch-bak` | Keep it, or delete it. Check `~/.claude`, other Claude folders, `~/.codex` and `~/.config/devin`. |
+| A copy of each config file, made the first time lazyNotch wrote over an existing one. If lazyNotch created the file, the copy is made when the hooks are removed and still lists them | Beside the file, ending in `.lazynotch-bak`, such as `~/.claude/settings.json.lazynotch-bak` | Read it before you restore it. Keep it, or delete it. Check `~/.claude`, other Claude folders, `~/.codex` and `~/.config/devin`. |
+| `hooks = true` for Codex | `~/.codex/config.toml` | It stays, unless lazyNotch added it and no other hooks are left in `hooks.json`. Remove the line if you do not use Codex hooks. |
 | The media helper link, if you used Music | `~/Library/Caches/Notchfly/` | Delete the folder. |
 | The MCP server, if you added it for Agent tools | Your Claude Code config | Run the **Remove** command from **Settings › Extensions › Agent tools settings** before you uninstall. |
 | A working folder, if you used Rewrite | `lazynotch-ask`, in the macOS temporary folder | Nothing. It is a temporary folder. |

@@ -17,7 +17,7 @@ Nothing is added until you click **Connect** in Setup, or switch a provider on i
 | Codex | `~/.codex/hooks.json`, and `hooks = true` under `[features]` in `~/.codex/config.toml` | `~/.codex/hooks/lazynotch-codex-hook.sh` | `SessionStart`, `UserPromptSubmit`, `Stop` |
 | Devin | `~/.config/devin/config.json` | `~/.config/devin/hooks/lazynotch-devin-hook.sh` | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` |
 
-lazyNotch keeps your own hooks and settings. Before it first changes a file, it keeps a copy beside it, ending in `.lazynotch-bak`. If it cannot read a file safely, it leaves the file as it is.
+lazyNotch keeps your own hooks and settings. The first time it writes over an existing file, it keeps a copy beside it, ending in `.lazynotch-bak`. If it cannot read a file safely, it leaves the file as it is.
 
 ## What an event contains {#event}
 

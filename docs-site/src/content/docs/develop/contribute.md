@@ -7,7 +7,7 @@ Pick the right route for your change, build lazyNotch locally, follow the reposi
 
 <dl class="glance">
 <div><dt>Branch</dt><dd>Branch from <code>planner</code> and target <code>planner</code> on GitHub.</dd></div>
-<div><dt>Needs</dt><dd>macOS 26.6 or later, Xcode 27.3 or later, and git. A ZIP download does not build.</dd></div>
+<div><dt>Needs</dt><dd>macOS 26.6 or later, Xcode 27.3 or later, and git.</dd></div>
 <div><dt>Tests</dt><dd><code>CI=1 scripts/test.sh all</code></dd></div>
 <div><dt>Licence</dt><dd>GPL-3.0-only</dd></div>
 </dl>
@@ -25,7 +25,7 @@ Choose the route that fits what you want to change or connect.
 
 ## Get it running {#setup}
 
-You need macOS 26.6 or later, Xcode 27.3 or later, and git. Fork the repository on GitHub and clone your fork with git. A ZIP download does not build because the build script reads the commit count from git.
+You need macOS 26.6 or later, Xcode 27.3 or later, and git. Fork the repository on GitHub and clone your fork with git. The build script uses the commit count as the build number.
 
 ```sh title="Terminal"
 git clone https://github.com/<your-username>/lazynotch.git

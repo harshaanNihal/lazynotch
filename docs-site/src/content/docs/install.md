@@ -60,7 +60,7 @@ A notch is not required. On a screen without one, lazyNotch draws a notch-shaped
 
 ## Build from source {#build}
 
-Building has its own requirements: macOS 26.6 or later, Xcode 27.3 or later, and git. Xcode 26.3 cannot compile it. The build script reads the commit count from git, so a ZIP download does not build. The built app runs on macOS 15 or later.
+Building has its own requirements: macOS 26.6 or later, Xcode 27.3 or later. A clone also needs git. Xcode 26.3 cannot compile it. A ZIP download builds too, with build number 0. The built app runs on macOS 15 or later.
 
 ```sh title="Terminal"
 git clone https://github.com/harshaanNihal/lazynotch.git
@@ -95,7 +95,7 @@ Setup opens by itself about two seconds after launch on a new install. It does n
 
 1. Read **Watch your agents from the notch**. Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on.
 2. <span class="tag">Optional</span> Click **Customize**. You see every Claude account, **Show changes** to preview the edit to each file, and switches for **Day**, **Music**, **Screens**, **Rewrite** and **Dispatch** (only with Herdr or tmux), with the [presets](#presets). The extensions start off. A Claude account marked **Never touch** cannot be selected.
-3. Click **Connect**. lazyNotch adds its hooks for the agents you chose, and only then. If Setup finds no supported agent, the button reads **Continue**, and you connect later in **Settings › Providers**.
+3. Click **Connect**. lazyNotch adds its hooks for the agents you chose, and only then. When you run Setup again, switching a connected agent off and clicking **Connect** removes its hooks. If Setup finds no supported agent, the button reads **Continue**, and you connect later in **Settings › Providers**.
 4. <span class="tag">Codex only</span> Follow **Approve Codex hooks**: in Codex run `/hooks` and approve `lazynotch-codex-hook.sh` under **SessionStart**, **UserPromptSubmit** and **Stop**, then send a message in a new Codex chat.
 5. Watch **Check the connection**. The test runs by itself and waits for up to five seconds. A pass shows a line that starts with **Event received**. If it fails, fix what the line says and click **Send again**. The test uses one connected agent that is not Codex, because Codex cannot be tested from here.
 6. Click **Done**, or **Check my setup** to see [each part](/lazynotch/docs/troubleshooting.html#check-my-setup). Then start an agent session and send a prompt. A creature appears in the notch.

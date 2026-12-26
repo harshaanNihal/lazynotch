@@ -128,7 +128,7 @@ Short version: everything is compiled in, and outside programs use local surface
 
 ## Build, test and capture {#build-test}
 
-You need macOS 26.6 or later, Xcode 27.3 or later, and git. Clone the repository, because the build number is the git commit count and a ZIP cannot supply it.
+You need macOS 26.6 or later, Xcode 27.3 or later, and git. Clone the repository: the build number is the git commit count. A ZIP download builds too, with build number 0.
 
 ```sh title="Terminal"
 git clone https://github.com/harshaanNihal/lazynotch.git

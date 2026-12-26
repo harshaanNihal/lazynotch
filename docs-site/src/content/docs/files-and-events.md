@@ -68,7 +68,7 @@ The first change to an existing file keeps a copy beside it, ending in `.lazynot
 
 | Event | Claude Code | Codex | Devin | What lazyNotch does |
 | --- | --- | --- | --- | --- |
-| `SessionStart` | Yes | Yes | Yes | Adds the session |
+| `SessionStart` | Yes | Yes | Yes | Notes the session. It shows with its first prompt or tool call |
 | `UserPromptSubmit` | Yes | Yes | Yes | Shows your prompt and marks it working |
 | `PreToolUse` | Yes | | Yes | Adds a tool line. A Claude question brings **needs you**. |
 | `PostToolUse` | Yes | | Yes | Ends the tool line |

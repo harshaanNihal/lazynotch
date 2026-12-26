@@ -175,7 +175,7 @@ Set these in **Settings › Alerts**. The bell in the panel header mutes and unm
 | Agent | What lazyNotch gets |
 | --- | --- |
 | Claude Code | The full set: states, permission and question cards, helpers, transcripts, and one badge per Claude account when you use several config folders (colours Orange, Blue, Green, Purple, Pink, Teal). |
-| Codex | States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Permission requests do not appear in the notch. Answer them in Codex. |
+| Codex | States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Some permission requests show as **needs you**. Answer them in Codex. |
 | Devin | States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in **Settings › Providers**. No permission cards. Cloud polling talks to `api.devin.ai` and the key is kept in your Keychain. |
 | Hookless agents | Agents without hooks that lazyNotch finds running on this Mac: `claude`, `codex`, `gemini`, `opencode`, `aider`, `cursor-agent`, `amp`, `goose` and `qwen`. |
 | Antigravity | No hooks. Its usage and quota arrive through a local statusline file. |

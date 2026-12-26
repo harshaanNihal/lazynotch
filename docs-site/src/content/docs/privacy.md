@@ -144,7 +144,7 @@ Open **Settings › What lazyNotch touches**. It lists, in order:
 - **Adds hooks to**: the config files that hold lazyNotch hooks, or **None**.
 - **Reads**: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots and Calendar appear only while Rewrite, Screens or Day is on.
 - **Runs**: the commands lazyNotch runs, including how many URLs Local services checks.
-- **Writes and network**: the folders above and every host lazyNotch sends data to. Beside each host, a receipt shows when it last reached that host since launch, so you can see that a host you never use was never contacted.
+- **Writes and network**: the folders above and every host lazyNotch sends data to. Beside most hosts, a receipt shows when lazyNotch last reached that host since launch. **Rewrite**, **Git PR** and **Spotify artwork** have no receipt.
 
 ## Turn things off or remove them {#control}
 

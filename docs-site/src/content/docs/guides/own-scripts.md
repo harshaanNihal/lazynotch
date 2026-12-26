@@ -12,11 +12,14 @@ Your scripts can talk to lazyNotch: show a note in Fleet when a long job ends, o
 
    ```sh title="notify.sh"
    #!/bin/sh
-   if "$@"; then title="Job finished"; level="info"
+   "$@"
+   status=$?
+   if [ "$status" -eq 0 ]; then title="Job finished"; level="info"
    else title="Job failed"; level="alert"
    fi
    printf '{"signal":{"title":"%s","level":"%s"}}' "$title" "$level" \
      | nc -U "$HOME/Library/Application Support/lazyNotch/lazynotch.sock"
+   exit "$status"
    ```
 
 3. Run it:
