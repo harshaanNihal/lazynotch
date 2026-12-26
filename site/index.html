@@ -155,7 +155,7 @@ h2 { font-size: clamp(1.9rem, 3.4vw, 2.75rem); line-height: 1.08; font-weight: 7
   margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   background: var(--black); border-radius: 12px; padding: 10px 10px 10px 16px; max-width: 520px;
 }
-.cmd code { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow-x: auto; color: var(--lime); font-size: 13px; }
+.cmd code { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--lime); font-size: 13px; }
 .copy {
   font: 600 13px/1 var(--font); color: var(--moon); background: var(--well); border: 0;
   border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 32px;
@@ -418,7 +418,7 @@ footer p + p { margin-top: 4px; }
           <ul class="ledger">
             <li><b>Profiles you mark Never touch</b><span>They get no hooks, no Rewrite and no Dispatch.</span></li>
             <li><b>Your agent logins</b><span>It reads a login only for live quota and never changes it. Uninstall deletes only lazyNotch's own Keychain items.</span></li>
-            <li><b>Config files, without showing you</b><span>Setup shows each change before it adds a hook. Privacy lists every file it changed, with Remove all hooks.</span></li>
+            <li><b>Config files, without showing you</b><span>Setup names each file before it adds a hook; Customize › Show changes shows the exact edit. Privacy lists every file it changed, with Remove all hooks.</span></li>
             <li><b>Analytics or crash reporting</b><span>No analytics or crash-reporting SDK, and no third-party Swift packages. Music uses one bundled open source helper. It connects only to the places below.</span></li>
             <li><b>Your agenda, from other programs</b><span>Agent tools, which let agents add reminders and read today's agenda, are an extension that is off until you turn it on.</span></li>
           </ul>
@@ -438,7 +438,7 @@ footer p + p { margin-top: 4px; }
             <li><b>Claude account name</b><span>To <code>api.anthropic.com</code>, when you turn on Show Claude account.</span><span class="when">Off by default.</span></li>
             <li><b>Local services you add</b><span>The URLs you list in Local Services, to check they're up.</span></li>
           </ul>
-          <p class="fine">Apart from reminders you add yourself, it writes only to its own folders in Application Support and Caches (and, if you connect Antigravity, <code>~/.notchdeck</code> and one key in its settings file), plus the hooks you approved. Uninstall, in Settings › What lazyNotch touches, removes all of it.</p>
+          <p class="fine">Apart from reminders you add yourself, it writes only to its own folders in Application Support and Caches (and, if you connect Antigravity, <code>~/.notchdeck</code> and one key in its settings file), plus the hooks you approved. Uninstall, in Settings › What lazyNotch touches, removes it, except the backup copies and other items listed in <a href="docs/update-uninstall.html#left">Update and uninstall</a>.</p>
         </div>
       </div>
     </div>
