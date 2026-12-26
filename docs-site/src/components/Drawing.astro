@@ -33,7 +33,7 @@ const link = (to: string) => {
   <ol class="plain">
     {PARTS.map((p, i) => (
       <li id={`part-${i + 1}`}>
-        <b>{p.title}</b>
+        <h3>{p.title}</h3>
         <div class="part-text"><PartText i={i} /></div>
         <span>{partLinks(i + 1).map((to) => <a href={link(to).href}>{link(to).label}</a>)}</span>
       </li>
@@ -90,7 +90,12 @@ const link = (to: string) => {
     const clean = location.pathname + location.search;
     if (n && open) history.replaceState(history.state, '', `#part-${n}`);
     else if (n) history.pushState({ part: true }, '', `#part-${n}`);
-    else if (history.state?.part) history.back();
+    else if (history.state?.part) {
+      // Going back restores the old scroll position a frame later: stay where the reader is.
+      const y = scrollY;
+      addEventListener('popstate', () => requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' })), { once: true });
+      history.back();
+    }
     else history.replaceState(null, '', clean);
     draw(n);
     if (n) board.scrollIntoView({ block: 'nearest' });
@@ -136,6 +141,7 @@ const link = (to: string) => {
   };
   addEventListener('popstate', fromAddress);
   addEventListener('hashchange', fromAddress);
+  wide.addEventListener('change', fromAddress);
   // After load, so it wins over the browser's own jump to the list item.
   if (document.readyState === 'complete') fromAddress();
   else addEventListener('load', () => setTimeout(fromAddress));

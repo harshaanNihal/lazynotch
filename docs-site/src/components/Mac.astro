@@ -87,7 +87,9 @@ Downloading lazyNotch…
       if (!go) return;
       show(box.querySelector<HTMLElement>('.mac')!, go.dataset.go!);
       box.querySelector('.mac-status')!.textContent = said[go.dataset.go!];
-      // The clicked button is usually gone now: move to the next one that shows, else to the group.
+      // A mouse click keeps the page scrolling and the scenes following it; only a key press moves focus.
+      if (e.detail) return;
+      // The pressed button is usually gone now: move to the next one that shows, else to the group.
       const next = [...box.querySelectorAll('button')].find((b) => getComputedStyle(b).visibility === 'visible' && b.getClientRects().length);
       box.tabIndex = -1;
       (next ?? box).focus({ preventScroll: true });

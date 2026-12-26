@@ -206,10 +206,10 @@ footer .meta { margin-top: 2rem; }
 .docs-frame[data-kind='walk'] .sl-container > :not(.walk) { max-width: calc(440px + var(--edge)); padding-left: var(--edge); }
 .stage { position: sticky; top: 44px; align-self: start; height: calc(100vh - 44px); display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 0 34px; }
 .mac-try { min-width: 0; }
-.mac-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin: 10px 0 0; text-align: center; font-weight: 600; font-size: 15px; }
-.again { padding: 4px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.mac-foot { display: flex; flex-direction: column; align-items: center; gap: 6px 14px; margin: 10px 0 0; text-align: center; font-weight: 600; font-size: 15px; }
+.again { padding: 4px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .mac:not([data-s='done'], [data-s='refused']) ~ .mac-foot .again { visibility: hidden; }
-@media (min-width: 56.25rem) {
+@media (min-width: 75rem) {
   /* An empty first column balances the button, so the caption is centred while the button is hidden. */
   .mac-foot { display: grid; grid-template-columns: 1fr auto 1fr; }
   .mac-foot span { grid-column: 2; }
@@ -335,7 +335,8 @@ a.part:focus-visible .num circle { stroke: #dcec8f; stroke-width: 5; }
 ol.plain { list-style: none; margin: 1.2rem 0 0; padding: 0; counter-reset: part; }
 ol.plain li { counter-increment: part; padding: 10px 0; border-bottom: 1px solid var(--sl-color-gray-5); }
 ol.plain li:target { background: var(--lin2); }
-ol.plain li > b::before { content: counter(part) '. '; }
+ol.plain li > h3 { margin: 0; font: inherit; font-weight: 600; letter-spacing: normal; }
+ol.plain li > h3::before { content: counter(part) '. '; }
 ol.plain li > span { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; }
 .part-text h4 { margin: 10px 0 0; font-size: 1rem; font-weight: 600; }
 .part-text p { margin: 6px 0 0; }
