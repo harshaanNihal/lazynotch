@@ -22,6 +22,9 @@ final class CallQuiet {
             } else {
                 stopWatching()
                 endCall()
+                callUsers = []
+                dismissed = []
+                unusedSince = nil
             }
         }
     }
@@ -30,32 +33,78 @@ final class CallQuiet {
     /// "Show" was pressed; lasts until the panel closes.
     var revealed = false
     private(set) var inCall = false
-    /// "Not in a call", until this call's microphone use ends.
-    private(set) var dismissed = false
 
-    var isQuiet: Bool { quietNow || (duringCalls && inCall && !dismissed) }
+    var isQuiet: Bool { quietNow || (duringCalls && inCall) }
     /// The panel's content is replaced.
     var isHidden: Bool { isQuiet && !revealed }
 
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let micUsers: () -> [MicUser]
+    @ObservationIgnored private let micUsers: @Sendable () -> [MicUser]
+    /// The call processes in the last reading.
+    @ObservationIgnored private var callUsers: Set<MicUser> = []
+    /// Those the user said were "Not in a call": ignored until no call app has used the microphone for `endDelay`.
+    @ObservationIgnored private var dismissed: Set<MicUser> = []
+    /// Since when no call that counts, and no call app at all, has used the microphone.
     @ObservationIgnored private var silentSince: Date?
+    @ObservationIgnored private var unusedSince: Date?
+    /// The reading under way; there is never more than one.
+    @ObservationIgnored private var reading: Task<Void, Never>?
+    @ObservationIgnored private var readAgain = false
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var listened: Set<AudioObjectID> = []
 
-    init(defaults: UserDefaults = .standard, micUsers: @escaping () -> [MicUser] = MicUse.users) {
+    init(defaults: UserDefaults = .standard, micUsers: @escaping @Sendable () -> [MicUser] = { MicUse.users() }) {
         self.defaults = defaults
         self.micUsers = micUsers
         duringCalls = defaults.object(forKey: AppSettings.quietDuringCallsKey) as? Bool ?? true
     }
 
-    func notInACall() { dismissed = true }
+    /// Applies to the processes using the microphone now; a new call process starts quiet again.
+    func notInACall() {
+        dismissed = callUsers
+        inCall = false
+        silentSince = nil
+    }
 
-    /// One reading of the microphone. Quiet starts at once and ends `endDelay` after the last call app lets go.
-    func refresh(now: Date = Date()) {
-        if pollTask != nil { listen(to: Set(MicUse.processes())) }
-        guard duringCalls else { return }
-        if CallApps.isCall(micUsers(), ownPID: ProcessInfo.processInfo.processIdentifier) {
+    /// One reading of the microphone, taken off the main thread: CoreAudio takes tens of milliseconds to answer.
+    /// A request made while one is under way reads once more after it, so no change is missed.
+    @discardableResult
+    func refresh(now: Date? = nil) -> Task<Void, Never> {
+        if let reading {
+            readAgain = true
+            return reading
+        }
+        let task = Task {
+            repeat {
+                readAgain = false
+                guard duringCalls else { break }
+                let isWatching = pollTask != nil
+                let read = micUsers
+                let (processes, users) = await Task.detached(priority: .utility) {
+                    (isWatching ? MicUse.processes() : [], read())
+                }.value
+                // A result that arrives after the switch went off changes nothing.
+                guard duringCalls else { break }
+                if isWatching, pollTask != nil { listen(to: Set(processes)) }
+                apply(users, now: now ?? Date())
+            } while readAgain
+            reading = nil
+        }
+        reading = task
+        return task
+    }
+
+    /// Quiet starts at once and ends `endDelay` after the last call that counts lets go.
+    private func apply(_ users: [MicUser], now: Date) {
+        callUsers = Set(CallApps.callUsers(users, ownPID: ProcessInfo.processInfo.processIdentifier))
+        if callUsers.isEmpty {
+            let since = unusedSince ?? now
+            unusedSince = since
+            if now.timeIntervalSince(since) >= Self.endDelay { dismissed = [] }
+        } else {
+            unusedSince = nil
+        }
+        if !callUsers.isSubset(of: dismissed) {
             silentSince = nil
             if !inCall {
                 revealed = false
@@ -71,7 +120,6 @@ final class CallQuiet {
     private func endCall() {
         silentSince = nil
         inCall = false
-        dismissed = false
         if !quietNow { revealed = false }
     }
 
