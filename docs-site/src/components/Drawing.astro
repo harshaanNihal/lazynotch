@@ -42,12 +42,10 @@ const link = (to: string) => {
 </div>
 
 <script>
-  import { VIEW } from '../look/drawing';
-
   const board = document.querySelector<HTMLElement>('.board')!;
   const sheet = board.querySelector('svg')!;
   const links = [...sheet.querySelectorAll<SVGAElement>('.part')];
-  const full = VIEW.split(' ').map(Number);
+  const full = sheet.getAttribute('viewBox')!.split(' ').map(Number);
   // What the drawing zooms to for each part.
   const views = [[400, 96, 480, 300], [330, 230, 250, 260], [420, 220, 440, 330], [430, 440, 420, 220], [250, 330, 330, 300], [50, 430, 360, 330], [890, 150, 350, 300], [880, 560, 370, 230]];
   const wide = matchMedia('(min-width: 900px)');
@@ -105,8 +103,9 @@ const link = (to: string) => {
   });
   board.addEventListener('keydown', (e) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    // The panel scrolls with up and down.
-    if (!step || !wide.matches || (e.key.length > 7 && e.key !== 'ArrowRight' && (e.target as Element).closest('article'))) return;
+    // Up and down scroll the open panel.
+    const scrolls = (e.key === 'ArrowUp' || e.key === 'ArrowDown') && (e.target as Element).closest('article');
+    if (!step || scrolls || !wide.matches) return;
     const at = open || links.indexOf(document.activeElement as unknown as SVGAElement) + 1;
     if (!at) return;
     e.preventDefault();

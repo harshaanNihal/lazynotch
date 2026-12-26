@@ -36,7 +36,7 @@ body { font-size: 17px; line-height: 1.65; }
 .band button[data-open-modal] kbd kbd { font: inherit; }
 .band button[data-open-modal]:hover { color: #fff; }
 .drop { position: fixed; left: 50%; top: 0; translate: -50% 0; z-index: 10; width: 340px; background: #000; border-radius: 0 0 20px 20px; transition: width .42s cubic-bezier(.2, .9, .25, 1); }
-.drop[open] { width: min(1040px, 96vw); box-shadow: 0 30px 80px #0009; }
+.drop[open] { width: min(1000px, 96vw); box-shadow: 0 30px 80px #0009; }
 .drop summary { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; cursor: pointer; list-style: none; white-space: nowrap; }
 .drop summary::-webkit-details-marker { display: none; }
 .drop summary:focus-visible { outline-offset: -4px; }
@@ -195,13 +195,14 @@ footer .meta { margin-top: 2rem; }
 .frame[data-kind='walk'] > main { display: block; }
 .frame[data-kind='walk'] main > .content-panel:first-child { display: none; }
 .frame[data-kind='walk'] main > .content-panel + .content-panel { padding: 0 0 60px; }
-.walk, .frame[data-kind='walk'] footer { --edge: max(40px, calc(50vw - 600px)); }
+.frame[data-kind='walk'] { --edge: max(40px, calc(50vw - 600px)); }
 .walk { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 56px; padding-left: var(--edge); }
 .walk-text { padding: 60px 0 30vh; min-width: 0; }
 .walk-text h1 { margin: 0; font-size: 3.2rem; line-height: 1.06; font-weight: 600; text-wrap: balance; }
 .walk-text .lede { margin: 16px 0 28px; color: var(--mut); font-size: 1.12rem; }
 .walk-text .sl-markdown-content > .sl-heading-wrapper.level-h2 { margin-top: 22vh; }
-.frame[data-kind='walk'] footer { max-width: calc(440px + var(--edge)); padding-left: var(--edge); }
+/* Edit link, previous/next and the licence line, under the text column. */
+.frame[data-kind='walk'] .sl-container > :not(.walk) { max-width: calc(440px + var(--edge)); padding-left: var(--edge); }
 .stage { position: sticky; top: 44px; align-self: start; height: calc(100vh - 44px); display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 0 34px; }
 .stage > p { margin: 0; text-align: center; font-weight: 600; font-size: 15px; }
 @media (max-width: 56.24rem) {
@@ -213,7 +214,7 @@ footer .meta { margin-top: 2rem; }
   .walk-text { padding: 26px 18px 30vh; }
   .walk-text h1 { font-size: 2.4rem; }
   .walk-text .sl-markdown-content > .sl-heading-wrapper.level-h2 { margin-top: 12vh; }
-  .frame[data-kind='walk'] footer { max-width: none; padding: 0 18px; }
+  .frame[data-kind='walk'] .sl-container > :not(.walk) { max-width: none; padding: 0 18px; }
 }
 @media (max-width: 56.24rem) and (max-height: 640px) {
   .walk-text :is(h2, li, a, button) { scroll-margin-top: 0; }
@@ -307,8 +308,7 @@ a.part:focus-visible .num circle { stroke: #dcec8f; stroke-width: 5; }
 .board > svg { display: block; transition: width .7s cubic-bezier(.3, 0, .15, 1); }
 .board[data-zoom] { min-height: min(640px, calc(100vh - 60px)); }
 .board[data-zoom] > svg { position: absolute; inset: 0 auto 0 0; width: 54%; height: 100%; }
-.board article { position: absolute; inset: 0 0 0 54%; overflow: auto; padding: 28px 34px; background: var(--lin); color: var(--ink); font-size: 16px; line-height: 1.55; }
-.board article::before { content: ''; position: absolute; inset: 12px auto 12px 12px; border-left: 2px dashed var(--hem); }
+.board article { position: absolute; inset: 0 0 0 54%; overflow: auto; padding: 28px 34px; background: var(--lin); color: var(--ink); font-size: 16px; line-height: 1.55; --focus: var(--acc); }
 .board article[hidden] { display: none; }
 .board article:not([hidden]) { animation: slide .5s cubic-bezier(.3, 0, .15, 1); }
 @keyframes slide { from { translate: 100% 0; } }
@@ -318,7 +318,7 @@ a.part:focus-visible .num circle { stroke: #dcec8f; stroke-width: 5; }
 .board article ul { list-style: none; margin: 4px 0 0; padding: 0; }
 .board article li a { display: block; padding: 7px 0; border-top: 1px solid var(--sl-color-gray-5); color: var(--ink); text-decoration: none; }
 .board article li a:hover { color: var(--acc); text-decoration: underline; text-underline-offset: 4px; }
-.board article button { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; color: var(--acc); font-weight: 600; --focus: var(--acc); }
+.board article button { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; color: var(--acc); font-weight: 600; }
 .board article .turn { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; }
 .parts ol.plain a { color: var(--acc); }
 ol.plain { list-style: none; margin: 1.2rem 0 0; padding: 0; counter-reset: part; }
