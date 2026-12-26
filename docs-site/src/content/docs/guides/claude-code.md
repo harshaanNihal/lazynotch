@@ -9,7 +9,7 @@ You connect Claude Code and use everything lazyNotch can do with it. Claude Code
 
 1. Open **Settings › Providers**. You see a row for each Claude account that lazyNotch found.
 2. Switch the row on. The badge reads **Installed**.
-3. Start a new session with `claude`. A creature appears in the notch within half a minute, or at your first prompt.
+3. Start a new session with `claude`. A creature appears in the notch, with your first prompt at the latest.
 
 [Hooks](/lazynotch/docs/concepts/hooks.html#added) lists what is changed in `settings.json`.
 

@@ -7,7 +7,7 @@ You follow one real session and learn what the notch tells you at each point. Yo
 
 ## 1. A creature appears {#appear}
 
-1. In a terminal, go to a test project and start Claude Code. A creature, a small glowing character, appears in the left side of the notch. It stands for this session. It can take up to half a minute, or until your first prompt.
+1. In a terminal, go to a test project and start Claude Code. A creature, a small glowing character, appears in the left side of the notch. It stands for this session. It appears with your first prompt at the latest.
 
    ```sh title="Terminal"
    cd ~/my-project
