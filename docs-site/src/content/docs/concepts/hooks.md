@@ -20,7 +20,7 @@ Nothing is added until you click **Connect** in Setup, or switch a provider on i
 
 lazyNotch keeps your own hooks and settings. The first time it writes over an existing file, it keeps a copy beside it, ending in `.lazynotch-bak`. If it cannot read a file safely, it leaves the file as it is. A Cursor `hooks.json` that lazyNotch made itself is not copied, and disconnecting removes it if nothing else is in it.
 
-Connecting Antigravity adds no hook. It changes the `statusLine` key of `~/.gemini/antigravity-cli/settings.json`, after copying the file to `settings.json.notchdeck-backup`.
+Connecting Antigravity adds no hook. When `~/.gemini/antigravity-cli` exists, switching it on in **Settings › Providers** copies `~/.gemini/antigravity-cli/settings.json` to `settings.json.notchdeck-backup`, writes a relay script to `~/.notchdeck/`, and changes the `statusLine` command in `settings.json` to run that relay. Turning it off restores the old `statusLine` value (or removes `statusLine` if there was none).
 
 ## What an event contains {#event}
 
@@ -50,7 +50,7 @@ Only Claude Code requests can be answered in the notch.
 2. The script sends the request and waits, for up to 290 seconds.
 3. The notch shows a card. It takes your answer for 285 seconds.
 4. Your answer goes back through the script. Claude Code continues, or is refused.
-5. With no answer in time, the card says to answer in the terminal.
+5. With no answer in time, [the card can no longer answer](/lazynotch/docs/fleet.html#when-the-card-can-no-longer-answer).
 
 <figure class="not-content">
 <svg role="img" viewBox="0 0 320 414" width="320" style="max-width:100%;height:auto;display:block;margin:0 auto" font-family="inherit">

@@ -68,7 +68,7 @@ Uninstall also turns both live quota switches off.
 | --- | --- | --- |
 | A copy of each config file, made the first time lazyNotch wrote over an existing one. If lazyNotch created the file, the copy is made when the hooks are removed and still lists them | Beside the file, ending in `.lazynotch-bak`, such as `~/.claude/settings.json.lazynotch-bak` | Read it before you restore it. Keep it, or delete it. Check `~/.claude`, other Claude folders, `~/.codex` and `~/.config/devin`. The Cursor copy is different: **Uninstall** deletes it, and **Remove all hooks** keeps it. |
 | `hooks = true` for Codex | `~/.codex/config.toml` | It stays, unless lazyNotch added it and no other hooks are left in `hooks.json`. Remove the line if you do not use Codex hooks. |
-| The MCP server, if you added it for Agent tools | Your Claude Code config | Run the **Remove** command from **Settings › Extensions › Agent tools settings** before you uninstall. |
+| The MCP server (Model Context Protocol, how Claude Code calls outside tools), if you added it for Agent tools | Your Claude Code config | Run the **Remove** command from **Settings › Extensions › Agent tools settings** before you uninstall. |
 | A working folder, if you used Rewrite | `lazynotch-ask`, in the macOS temporary folder | Nothing. It is a temporary folder. |
 | The speech model, if you used Voice typing | Managed by macOS | Nothing. |
 | Files you kept on the Shelf | Where you left them | They are yours. Only the list is removed. |

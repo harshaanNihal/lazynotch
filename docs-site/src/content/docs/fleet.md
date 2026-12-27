@@ -9,7 +9,7 @@ See every agent session, answer permission requests and questions, and read your
 <div><dt>What it is</dt><dd>The first panel tab. Every agent session, your answers to permission requests, and your usage.</dd></div>
 <div><dt>Where it lives</dt><dd>Click the notch. Fleet is always the first tab.</dd></div>
 <div><dt>Defaults</dt><dd>Sleeping sessions retire after 5 hours. Live quota is off. Hookless agents are listed.</dd></div>
-<div><dt>Needs</dt><dd>Hooks for Claude Code, Codex, Devin and, if you switch it on, Cursor. Command Line Tools for the hook script.</dd></div>
+<div><dt>Needs</dt><dd><a href="/lazynotch/docs/concepts/hooks.html">Hooks</a> (scripts agents run on each event) for Claude Code, Codex, Devin and, if you switch it on, Cursor. Apple’s Command Line Tools (developer tools including <code>python3</code>) for the hook script.</dd></div>
 </dl>
 
 ## Creatures and their states {#creatures}
@@ -56,13 +56,13 @@ Point at a row and a **✕** button appears. The bar and token count slide left,
 
 The feed reads as a chat. Your messages and your answers sit on the right in bubbles. The agent’s replies are plain text on the left, and each tool call takes one quiet line.
 
-Above the conversation, one header line shows the session’s name, the provider and how long it has run, a small context ring (point at it for the numbers) and the mode, where it has one: **Plan Mode**, **Accept Edits**, **Auto**, **Don’t Ask**, **Bypass**, **Read Only**, **Default** or **Full Access**. Under it, as they apply:
+Above the conversation, one header line shows the session’s name, the provider and how long it has run, a small context ring (showing how full the session’s context window is; point at it for the numbers) and the mode, where it has one: **Plan Mode**, **Accept Edits**, **Auto**, **Don’t Ask**, **Bypass**, **Read Only**, **Default** or **Full Access**. Under it, as they apply:
 
 - A **Finished** line with the time and a file or failure count.
 - The Git branch and pull request badge, when **Show Git branch &amp; PR** is on.
 - The number of running helpers.
 - The uncommitted changes as lines added and removed. Point at it for the file count, or click it to show the repository in Finder.
-- A **Cache cools in m:ss** countdown for an idle Claude session, in the last minute of its prompt cache.
+- A **Cache cools in m:ss** countdown for an idle Claude session, in the last minute of its prompt cache (what Claude keeps ready for about 5 minutes, so the next message costs less).
 
 The conversation itself holds:
 
@@ -76,7 +76,7 @@ When two agents edit the same file, a collision banner appears with **More optio
 
 ### Reply and jump
 
-Type in **Reply to this agent…** and press the arrow button (**Send to agent**), or press <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> to focus the field. Replies reach a session running in Herdr, tmux or WezTerm. While a request card is showing, the field says **Answer the request above first**. If an agent is waiting and lazyNotch has no card for it, **Answer in the terminal** appears beside the waiting line, and it jumps there. If delivery fails you see **Couldn’t send. Open the terminal (⌘J).** Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> to jump to the agent’s terminal tab or pane.
+Type in **Reply to this agent…** and press the arrow button (**Send to agent**), or press <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> to focus the field. Replies reach a session running in Herdr (an agent terminal tool), tmux (a terminal multiplexer) or WezTerm (a terminal with panes). While a request card is showing, the field says **Answer the request above first**. If an agent is waiting and lazyNotch has no card for it, **Answer in the terminal** appears beside the waiting line, and it jumps there. If delivery fails you see **Couldn’t send. Open the terminal (⌘J).** Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> to jump to the agent’s terminal tab or pane.
 
 <details class="more">
 <summary>Details: row and feed limits</summary>
@@ -150,7 +150,7 @@ What lazyNotch gets from each agent, and how helpers and delegates show, is on [
 
 ## Connecting hooks {#hooks}
 
-lazyNotch sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket on your Mac, owned by your user. It exits without output when the socket is missing or not owned by you, so an agent never waits on lazyNotch while the app is closed. Setup adds the hooks on first run: choose agents and click **Connect**. To add or remove them later, use **Settings › Providers**.
+lazyNotch sees hooked agents through a small script that the agent runs on each event. The script talks only to a local socket (a file programs on this Mac use to talk), owned by your user. It exits without output when the socket is missing or not owned by you, so an agent never waits on lazyNotch while the app is closed. Setup adds the hooks on first run: choose agents and click **Connect**. To add or remove them later, use **Settings › Providers**.
 
 Each provider row shows a state: **Installed**, **Install**, **Not found**, **Error**, **Off**, **Needs approval** and so on, with a health line (**Last event** and a time, or **No events yet**) and **Reconnect** and **Copy diagnostics** actions. Codex needs a second approval inside Codex. lazyNotch turns on the `hooks` feature in the Codex config and will not write to a `hooks.json` it cannot parse. A Claude account marked **Never touch** is skipped.
 
@@ -177,7 +177,7 @@ Click the bar or the closed-notch ring to open the usage detail. The ring follow
 If a refresh fails, the last numbers stay visible, dimmed, until their window resets.
 
 :::tip[Privacy]
-Live quota is opt-in. **Claude live quota** reads your Claude Code login from the Keychain and asks `api.anthropic.com`. **Codex live quota** reads `~/.codex/auth.json` and asks `chatgpt.com`. Both are off on a fresh install and carry a use-at-your-own-risk notice in the app. Token and cost charts from local files work without either. See [Live Claude quota](/lazynotch/docs/settings.html#quota).
+Live quota is opt-in. It uses your Claude or Codex login, at your own risk. Token and cost charts from local files work without it. See [What goes over the network](/lazynotch/docs/privacy.html#network).
 :::
 
 <details class="more">

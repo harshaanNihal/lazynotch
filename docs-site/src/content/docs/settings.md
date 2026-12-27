@@ -8,8 +8,8 @@ Every screen in Settings, with each row and its default.
 <dl class="glance">
 <div><dt>What it is</dt><dd>One reference for every Settings screen, with each row and its default</dd></div>
 <div><dt>Where it lives</dt><dd>The gear in the panel header, or <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span></dd></div>
-<div><dt>Defaults</dt><dd>Hooks and extensions off until Setup; sounds and key hints on</dd></div>
-<div><dt>Needs</dt><dd>Accessibility for the double-tap, Keychain for live quota</dd></div>
+<div><dt>Defaults</dt><dd><a href="/lazynotch/docs/concepts/hooks.html">Hooks</a> (scripts agents run on each event) and extensions off until Setup; sounds and key hints on</dd></div>
+<div><dt>Needs</dt><dd>Accessibility for the double-tap, Keychain (macOS password store) for live quota</dd></div>
 </dl>
 
 ## Open Settings {#open}
@@ -22,7 +22,7 @@ The root list has three groups.
 - **Connections**: **Providers** and **Live Claude quota**.
 - **Agents &amp; data**: **Approval history** and **What lazyNotch touches**.
 
-The footer shows **lazyNotch &lt;version&gt;** and a quiet **Quit lazyNotch** button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.
+The footer shows lazyNotch and its version number, and a quiet **Quit lazyNotch** button. Screens slide in from the right unless Reduce Motion is on or the theme motion is Still, in which case they crossfade or do not animate.
 
 <figure>
 <img loading="lazy" src="/lazynotch/docs/img/settings-general.png" width="808" height="880" alt="The General settings screen with keyboard shortcut, panel and system rows.">
@@ -42,7 +42,7 @@ There is no language setting here. The interface follows your system language, a
 | Toggle panel | Not set | Opens or closes the panel from anywhere. |
 | Next agent waiting | Not set | Opens the next agent that needs you. |
 
-Every global shortcut is off until you record one. Click the button, then press the keys. <kbd>Esc</kbd> cancels, and a bare <kbd>Delete</kbd> clears the shortcut. A shortcut needs at least one of <kbd>Cmd</kbd>, <kbd>Opt</kbd> or <kbd>Ctrl</kbd>. <kbd>Shift</kbd> alone is not enough, and a modifier key alone is rejected. A key already used by another action beeps and shows **That shortcut is already used by another action.** A third shortcut, **Rewrite**, lives with the [Rewrite extension](/lazynotch/docs/extensions/rewrite.html).
+Every global shortcut starts off until you record one: see [Record a shortcut](/lazynotch/docs/keyboard.html#record-a-shortcut).
 
 ### Panel
 
@@ -52,7 +52,7 @@ Every global shortcut is off until you record one. Click the button, then press 
 | Show key hints on permission requests | On | Shows the key caps, such as <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span>, on request cards. |
 | Haptic feedback | On | A light tap on the trackpad when you toggle, select or press things in the panel. |
 | Open with a double-tap | Off | Double-tap a modifier key to open the next waiting agent, or the panel. A chooser sets <kbd>Ctrl</kbd> (default) or <kbd>Opt</kbd>. Turning it on asks macOS for Accessibility access. The row then reads **Accessibility is on.**, or offers **Needs Accessibility — Open System Settings**. |
-| Keyboard focus when the panel opens | When I open it | **When I open it**: a click, shortcut or double-tap open takes your typing, a hover open does not. **Never**: the panel never takes your typing on its own, so click a text field to type. **Always**: takes your typing whenever the panel opens, even on hover. A panel opened automatically, such as by first-run Setup, never takes focus. |
+| Keyboard focus when the panel opens | When I open it | Controls whether opening the panel takes your typing: see [Keyboard focus modes](/lazynotch/docs/keyboard.html#focus-modes). |
 | Screen | Automatic | Which display holds the notch. **Automatic** picks the built-in or main display. **Follow active display** uses the display under the pointer. Each connected display is also listed. |
 | Expand on hover | Off | Resting the pointer on the middle of the notch for 300 ms opens the panel. Leaving the open panel closes it after 500 ms, unless it is pinned. While music plays, hovering the closed band opens the compact player instead. Hover does nothing while the notch is hidden for a fullscreen app. |
 | Show agents without hooks | On | Lists agents lazyNotch finds running that it is not connected to. |
@@ -148,7 +148,7 @@ The bell button in the panel header mutes and unmutes sounds. With Day on, **Hol
 
 ## Extensions {#extensions}
 
-The screen opens with the **Minimal** and **Everything** presets (see [Install options](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. Each feature's settings are on its own page.
+The screen opens with the **Minimal** and **Everything** presets (see [Install options](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. A feature with settings of its own has a page for them.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -181,7 +181,7 @@ One row per Claude account, then Codex, Devin and Cursor. A **Devin Cloud** row 
 
 A Claude row's chevron opens the account screen with **Name**, **Colour** (Orange, Blue, Green, Purple, Pink or Teal), **Folder** and **Never touch** (default off). With **Never touch** on, lazyNotch adds no hooks to that account and runs no Rewrite with it.
 
-Under each provider, a health row shows **Last event &lt;time&gt;** or **No events yet**, a red reason when broken, and a **Reconnect** button. **Copy diagnostics** copies a report. **Check my setup** shows [what works](/lazynotch/docs/troubleshooting.html#check-my-setup). **Run setup again** reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See [Troubleshooting](/lazynotch/docs/troubleshooting.html).
+Under each provider, a health row shows **Last event &lt;time&gt;** or **No events yet**. When something is broken it shows the reason in red, with **Reconnect** where that can fix it. Devin Cloud and Antigravity have no health row, because they use no hooks. **Copy diagnostics** copies a report. **Check my setup** shows [what works](/lazynotch/docs/troubleshooting.html#check-my-setup). **Run setup again** reopens Setup. The Codex approval helper appears while Codex hooks are installed but not approved. See [Troubleshooting](/lazynotch/docs/troubleshooting.html).
 
 <details class="more">
 <summary>Details: Devin Cloud polling</summary>
@@ -211,12 +211,12 @@ Lists the config files lazyNotch adds hooks to, what it reads, what it runs, wha
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Claude live quota | Off | Reads your Claude Code login from the Keychain and asks Anthropic's usage endpoint. A confirmation card warns that Anthropic restricts third-party use of subscription logins. Cost and token totals from local logs work without it. |
+| Claude live quota | Off | Opt-in live usage from your Claude Code login; Anthropic restricts third-party use of subscription logins, so use it at your own risk. See [What goes over the network](/lazynotch/docs/privacy.html#network). |
 | Show Claude account | Off | Asks Anthropic's profile endpoint who is signed in, only while on. |
-| Codex live quota | Off on a new install, on after an upgrade that already had preferences | Reads your Codex login and asks ChatGPT's usage endpoint. |
+| Codex live quota | Off on a new install, on after an upgrade that already had preferences | Opt-in live usage from your Codex login, used at your own risk. See [What goes over the network](/lazynotch/docs/privacy.html#network). |
 | Show agents without hooks | On | Lists running agent processes on this Mac (names and folders only), with a count. |
 | Agent activity | Off | Shows what agents without hooks are doing, from their last prompt and reply in session files on this Mac. |
-| Terminal tabs | On | Controls iTerm2 and Terminal tabs with AppleScript, to jump to the exact tab. Asks for Automation permission once. |
+| Terminal tabs | On | Controls iTerm2 and Terminal tabs with AppleScript (macOS app scripting), to jump to the exact tab. Asks for Automation permission once. |
 
 The screen also has **Remove all hooks**, which appears only when hooks are installed, and **Uninstall lazyNotch…**. See [Update and uninstall](/lazynotch/docs/update-uninstall.html#remove-all).
 

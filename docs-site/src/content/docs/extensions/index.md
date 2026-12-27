@@ -56,7 +56,7 @@ While a feature is on and has its own settings, a quiet link such as **Day setti
 
 **Dispatch** needs Herdr or tmux. If neither is installed, its row is greyed out and the hint reads **Needs Herdr or tmux**.
 
-Under **Customize**, first-run Setup offers **Day**, **Music**, **Screens**, **Shelf** and **Rewrite**, and **Dispatch** when Herdr or tmux is installed, all off by default. It offers no theme switches. Everything else is reached from this screen later.
+First-run Setup also offers a few feature switches under **Customize**: see [Setup, choice by choice](/lazynotch/docs/install.html#first-run).
 
 ## Presets {#presets}
 
@@ -74,7 +74,7 @@ lazyNotch raises permission prompts only when you use the feature, not when you 
 
 Night and Daylight are core. The other 15 themes come as 11 theme extensions under **Themes**, and a dark and light pair is one switch, for example **Velvet &amp; Linen**. A theme extension that is off is missing from the gallery in **Settings › Theme**, which also has a **More themes in Extensions** link.
 
-If you switch off the extension that owns the theme you are using, lazyNotch saves your tweaks as saved themes and moves you to Night, or to Daylight if the theme was light. Switching an unrelated theme extension off leaves your theme alone. Switching it back on brings its saved themes back. [Themes](/lazynotch/docs/themes.html) covers the gallery and how to customise one.
+Switching off the extension for the theme you are using moves you to Night or Daylight while keeping your tweaks: see [When the theme in use is switched off](/lazynotch/docs/themes.html#switched-off).
 
 ## Related {#related}
 
