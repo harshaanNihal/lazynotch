@@ -110,3 +110,7 @@ h2.big,.steps h2{font:500 var(--t6)/1.1 var(--serif);letter-spacing:-.022em}
 @media (min-width:1111px) and (max-width:1220px) and (min-height:801px){.hero{padding-top:calc(var(--band) + 56px)}}
 /* these sections keep their colour in both themes, so the focus ring has to follow them, not the theme */
 .sec,.foot{color-scheme:dark}.sec.paper{color-scheme:light}
+/* no script: nothing that only a script can work */
+:root:not(.js) :is(.notch,.ext .stage,[data-copy],[data-answer],.last .acts.open,.pick legend,.pick input){display:none}
+:root:not(.js) .shell-cmd{padding-right:24px}:root:not(.js) .last .shut.acts{display:flex}
+:root:not(.js) .ext .two{grid-template-columns:minmax(0,1fr)}:root:not(.js) .pick{grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));column-gap:48px}:root:not(.js) .pick label{cursor:auto;background:none}
