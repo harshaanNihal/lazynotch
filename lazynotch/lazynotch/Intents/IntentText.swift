@@ -34,14 +34,16 @@ nonisolated enum IntentText {
         tasks: [PlannerTask],
         now: Date = Date(),
         locale: Locale = .current,
-        timeZone: TimeZone = .current
+        timeZone: TimeZone = .current,
+        isQuiet: Bool = false
     ) -> String {
         todaySummary(
             events: events,
             openTaskCount: openDueTaskCount(from: tasks),
             now: now,
             locale: locale,
-            timeZone: timeZone
+            timeZone: timeZone,
+            isQuiet: isQuiet
         )
     }
 
@@ -50,8 +52,14 @@ nonisolated enum IntentText {
         openTaskCount: Int,
         now: Date = Date(),
         locale: Locale = .current,
-        timeZone: TimeZone = .current
+        timeZone: TimeZone = .current,
+        isQuiet: Bool = false
     ) -> String {
+        // While quiet, Siri and Shortcuts get counts only: no meeting title is spoken or shown.
+        if isQuiet {
+            let events = upcomingEvents(from: events, now: now, limit: .max).count
+            return String(localized: "Upcoming events: \(events). Open tasks due today or overdue: \(max(0, openTaskCount)).")
+        }
         let upcoming = upcomingEvents(from: events, now: now)
         let eventsPart: String
         if upcoming.isEmpty {
@@ -85,14 +93,15 @@ nonisolated enum IntentText {
         return "\(eventsPart) \(tasksPart)"
     }
 
-    static func agentsNeedingYou(titles: [String]) -> String {
-        switch titles.count {
+    static func agentsNeedingYou(titles: [String], isQuiet: Bool = false) -> String {
+        if isQuiet { return String(localized: "Agents that need you: \(titles.count)") }
+        return switch titles.count {
         case 0:
-            return "No agent needs you."
+            "No agent needs you."
         case 1:
-            return "1 agent needs you: \(titles[0])"
+            "1 agent needs you: \(titles[0])"
         default:
-            return "\(titles.count) agents need you: \(titles.joined(separator: ", "))"
+            "\(titles.count) agents need you: \(titles.joined(separator: ", "))"
         }
     }
 

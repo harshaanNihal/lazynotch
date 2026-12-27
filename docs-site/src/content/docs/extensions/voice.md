@@ -36,7 +36,7 @@ To check the words first, switch off **Send by itself after a moment**. See [Sen
 
 - **Which agent.** With the panel open, the agent you selected, and no other. With it closed, the first Claude Code agent that can take a message. Finished ones you have not seen come first.
 - **Only a resting agent.** An agent that is working or waiting for you is not typed into, because Return could approve a permission request. After lazyNotch restarts, type to an agent in its terminal once before you speak to it. Codex, Devin, Cursor and agents without hooks can’t be sent to.
-- **Where it works.** [Herdr](/lazynotch/docs/glossary.html), tmux and WezTerm. For iTerm2 also switch on **Type into iTerm2** (off by default). **Terminal tabs** in **Settings › Agents & data** must be on too, as it is by default. macOS asks for Automation when you switch it on.
+- **Where it works.** [Herdr](/lazynotch/docs/glossary.html), tmux and WezTerm. For iTerm2 also switch on **Type into iTerm2** (off by default). **Terminal tabs**, in **Settings › Agents & data › What lazyNotch touches**, must be on too, as it is by default. macOS asks for Automation when you switch it on.
 - **Stopping it.** <kbd>Esc</kbd> during the countdown sends nothing. Holding right Command or right Option again drops the message and starts over. Once it is being typed it can’t be stopped.
 - **If it can’t be sent**, the words are left on the clipboard. It is never retried. If the message says to check the agent, part of it may have arrived.
 - Another key, a click or scrolling while you hold cancels, so right Command shortcuts keep working. Tidy with Claude is not used.
@@ -70,11 +70,13 @@ If no question is in front of you, your words are a message to an agent, as desc
 
 During [quiet](/lazynotch/docs/guides/quiet-setup.html#calls), right Command is refused until you open the panel and click **Show**.
 
+If quiet starts while you speak or wait, nothing is sent. The words are copied to the clipboard, and the notch shows your words only, with no agent name or question.
+
 ## Send with Return {#send-with-return}
 
 **Send by itself after a moment** is in the Voice typing settings, under **Talk to agents**. It is on by default, and it covers both messages and answers.
 
-Switch it off and there is no countdown. The words wait for <kbd>Return</kbd> or <kbd>Enter</kbd>. <kbd>Esc</kbd> stops them. After 20 seconds lazyNotch gives up and copies the words to the clipboard.
+Switch it off and there is no countdown. The words wait for <kbd>Return</kbd> or <kbd>Enter</kbd>. <kbd>Esc</kbd> stops them. After 20 seconds lazyNotch gives up and copies the words to the clipboard. It gives up at once, and gives Return back, if quiet starts or you switch **Talk to agents** off.
 
 While words wait, lazyNotch takes <kbd>Return</kbd> from every app. A Return you press in another app sends the words.
 

@@ -45,7 +45,7 @@ Look up where lazyNotch keeps its files, and what it does with each event.
 | Cursor, only if connected | `~/.cursor/hooks.json`, `~/.cursor/hooks/lazynotch-cursor-hook.sh` |
 | Antigravity, only if connected | `~/.gemini/antigravity-cli/settings.json`, with a copy in `settings.json.notchdeck-backup` |
 
-The first change to an existing file keeps a copy beside it, ending in `.lazynotch-bak`.
+The first change to an existing file keeps a copy beside it, ending in `.lazynotch-bak`. A Cursor `hooks.json` that lazyNotch made itself is not copied, and disconnecting removes it if nothing else is in it.
 
 ### Its own files {#own}
 
@@ -59,6 +59,7 @@ The first change to an existing file keeps a copy beside it, ending in `.lazynot
 | `~/Library/Application Support/lazyNotch/rewrite-actions.json` | Your Rewrite actions |
 | `~/Library/Application Support/lazyNotch/Sounds/` | Sounds you added |
 | `~/Library/Application Support/lazyNotch/shelf.json` | Where your [Shelf](/lazynotch/docs/extensions/shelf.html) files are, once you keep one |
+| `~/Library/Application Support/lazyNotch/shelf.json.damaged` | A Shelf list that could not be read whole, kept aside. Only after that happens |
 | `~/Library/Application Support/NotchDeck/CostLedger/` | Cost history for Spend |
 | `~/Library/Caches/CostUsage/` | Cost cache and price lists |
 | `~/Library/Caches/Notchfly/` | A link to the media helper, for Music |

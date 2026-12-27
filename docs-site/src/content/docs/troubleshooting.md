@@ -257,6 +257,18 @@ One screen that shows what works and what needs you.
 
 **Fix.** Read the line under the notch. See [Talk to agents](/lazynotch/docs/extensions/voice.html#talk-to-agents) and [Answer by voice](/lazynotch/docs/extensions/voice.html#answer-by-voice).
 
+### The Shelf offers no agent
+
+**Cause.** Only resting agents can take a file. An agent that is working, has a helper running, waits on you, or has not been heard from since lazyNotch started is left out.
+
+**Fix.** Wait for it to finish, or type to it in its terminal once. See [Shelf](/lazynotch/docs/extensions/shelf.html#drop).
+
+### The Shelf says it couldn’t read all of the saved list
+
+**Cause.** <code>shelf.json</code> is damaged.
+
+**Fix.** The files themselves are untouched. Add the missing ones again. The old list is kept as <code>shelf.json.damaged</code> once the Shelf saves. See [Shelf](/lazynotch/docs/extensions/shelf.html#remembers).
+
 ### A Shelf file says “File is gone”
 
 **Cause.** It was deleted, it is in the Trash, or its disk is not connected.

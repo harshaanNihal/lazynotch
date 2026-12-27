@@ -66,8 +66,14 @@ struct CursorHookInstaller {
         let existingData = try? Data(contentsOf: config)
         // Only a file that holds our hooks is rewritten, so a user's own hooks.json is never reformatted.
         if HookConfigJSON.containsManagedHook(in: existingData, isManaged: isManagedCommand) {
-            guard let data = removeManagedHooks(from: existingData),
-                  write(data, to: config, replacing: existingData) else { return }
+            guard let data = removeManagedHooks(from: existingData) else { return }
+            if isLazyNotchsOwnFile(config, emptied: data) {
+                // Read again: a file changed since it was read is left alone.
+                guard (try? Data(contentsOf: config)) == existingData,
+                      (try? FileManager.default.removeItem(at: config)) != nil else { return }
+            } else {
+                guard write(data, to: config, replacing: existingData) else { return }
+            }
         }
         try? FileManager.default.removeItem(at: scriptURL(in: directoryURL))
     }
@@ -84,11 +90,21 @@ struct CursorHookInstaller {
             )
     }
 
-    /// The copy `HookFile` kept of the user's hooks.json. Nil while hooks.json is unreadable, when that copy
-    /// may be all the user has.
+    /// True when lazyNotch made the file and nothing else is in it. A file the user already had was copied
+    /// before its first write, and a link is the user's own arrangement.
+    nonisolated private static func isLazyNotchsOwnFile(_ config: URL, emptied: Data) -> Bool {
+        let empty: NSDictionary = ["version": 1, "hooks": [String: Any]()]
+        return HookConfigJSON.editableObject(from: emptied).map { empty.isEqual(to: $0) } == true
+            && (try? FileManager.default.destinationOfSymbolicLink(atPath: config.path)) == nil
+            && !FileManager.default.fileExists(atPath: config.path + HookFile.backupSuffix)
+    }
+
+    /// The copy `HookFile` kept of the user's hooks.json. Nil while hooks.json is missing or unreadable, when
+    /// that copy may be all the user has.
     nonisolated static func removableBackupURL(in directoryURL: URL = cursorDirectoryURL) -> URL? {
         let config = configURL(in: directoryURL)
-        guard HookConfigJSON.editableObject(from: try? Data(contentsOf: config)) != nil else { return nil }
+        guard let data = try? Data(contentsOf: config),
+              HookConfigJSON.editableObject(from: data) != nil else { return nil }
         let backup = URL(fileURLWithPath: config.resolvingSymlinksInPath().path + HookFile.backupSuffix)
         return FileManager.default.fileExists(atPath: backup.path) ? backup : nil
     }
@@ -135,7 +151,9 @@ struct CursorHookInstaller {
     nonisolated private static func write(_ data: Data, to url: URL, replacing original: Data?) -> Bool {
         guard data != original else { return true }
         do {
-            try HookFile.writeConfig(data, to: url, expecting: original)
+            // A file that already holds our entries is not the user's original: no copy of it is made.
+            let isOriginal = !HookConfigJSON.containsManagedHook(in: original, isManaged: isManagedCommand)
+            try HookFile.writeConfig(data, to: url, expecting: original, keepingBackup: isOriginal)
             return true
         } catch {
             cursorHookLogger.error("Failed to write Cursor hooks.json: \(error.localizedDescription)")

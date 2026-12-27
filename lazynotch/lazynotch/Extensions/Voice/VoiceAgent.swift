@@ -68,8 +68,7 @@ struct VoiceAgents {
         guard !lifecycle.isWaitingOnUser else {
             return .none(String(localized: "\(name) is waiting for an answer first"))
         }
-        // A background helper can raise a permission prompt while its parent looks idle.
-        guard !session.isProcessing, session.task == .idle || session.task == .sleeping, lifecycle.helpers.isEmpty else {
+        guard !session.isWorking else {
             return .none(String(localized: "\(name) is still working"))
         }
         guard !lifecycle.isUnconfirmed else {

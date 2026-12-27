@@ -40,7 +40,7 @@ The <code>cursor-agent</code> command-line tool is different. These hooks come f
 | --- | --- |
 | <code>~/.cursor/hooks.json</code> | lazyNotch adds its entries. Your own hooks stay, but the file is written again, so key order and spacing change. |
 | <code>~/.cursor/hooks/lazynotch-cursor-hook.sh</code> | The hook script. |
-| <code>~/.cursor/hooks.json.lazynotch-bak</code> | A copy of <code>hooks.json</code>, made the first time lazyNotch writes over an existing file. |
+| <code>~/.cursor/hooks.json.lazynotch-bak</code> | A copy of your own <code>hooks.json</code>, made before lazyNotch first writes over it. There is none if you had no file. |
 
 If lazyNotch cannot safely read <code>hooks.json</code>, it leaves the file as it is. See [Hooks](/lazynotch/docs/concepts/hooks.html#added).
 
@@ -50,6 +50,6 @@ Events go to a local socket on your Mac. Cursor sends your email address with ea
 
 ## Disconnect {#disconnect}
 
-Open **Settings › Providers** and switch off the **Cursor** row. lazyNotch removes its entries and its script. The backup copy stays.
+Open **Settings › Providers** and switch off the **Cursor** row. lazyNotch removes its entries and its script. If you had no <code>hooks.json</code> before, and nothing else has been added to it since, the file is removed too. A backup copy stays.
 
-**Remove all hooks** does the same for every agent. **Uninstall lazyNotch…** also deletes the backup copy, if <code>hooks.json</code> can be read.
+**Remove all hooks** does the same for every agent. **Uninstall lazyNotch…** also deletes the backup copy, if <code>hooks.json</code> is there and can be read.

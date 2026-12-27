@@ -2,10 +2,19 @@ import XCTest
 import SwiftUI
 @testable import lazynotch
 
+/// The microphone users a test sets; read off the main thread while the test waits.
+private nonisolated final class Mic: @unchecked Sendable {
+    var users: [MicUser] = []
+}
+
 final class CallQuietTests: XCTestCase {
     private var suite = ""
     private var defaults: UserDefaults!
-    private var users: [MicUser] = []
+    private let mic = Mic()
+    private var users: [MicUser] {
+        get { mic.users }
+        set { mic.users = newValue }
+    }
     private let start = Date(timeIntervalSinceReferenceDate: 1_000)
     private let chrome = MicUser(pid: 10, bundleID: "com.google.Chrome")
 
@@ -23,13 +32,13 @@ final class CallQuietTests: XCTestCase {
     }
 
     private func makeQuiet() -> CallQuiet {
-        CallQuiet(defaults: defaults, micUsers: { [unowned self] in users })
+        CallQuiet(defaults: defaults, micUsers: { [mic] in mic.users })
     }
 
-    private func inACall() -> CallQuiet {
+    private func inACall() async -> CallQuiet {
         let quiet = makeQuiet()
         users = [chrome]
-        quiet.refresh(now: start)
+        await quiet.refresh(now: start).value
         return quiet
     }
 
@@ -59,49 +68,131 @@ final class CallQuietTests: XCTestCase {
         XCTAssertNil(CallApps.outerApp(ofExecutable: "/usr/libexec/avconferenced"))
     }
 
+    // MARK: Which apps
+
+    func testMoreCallAppsAndBrowsersCount() {
+        for id in ["com.operasoftware.Opera", "com.operasoftware.OperaNext", "com.operasoftware.OperaDeveloper",
+                   "company.thebrowser.dia", "net.whatsapp.WhatsApp", "ru.keepcoder.Telegram",
+                   "com.google.Chrome.canary", "com.google.Chrome.beta", "com.google.Chrome.app.fmgjjmmmlfnkbppncabfkddbjimcfncm",
+                   "com.microsoft.edgemac.Dev", "com.brave.Browser.nightly", "com.vivaldi.Vivaldi",
+                   "com.apple.SafariTechnologyPreview", "org.mozilla.firefoxdeveloperedition", "org.mozilla.nightly",
+                   "org.whispersystems.signal-desktop", "com.tencent.xinWeChat", "com.tencent.meeting",
+                   "com.alibaba.DingTalkMac", "com.electron.lark", "com.larksuite.larkApp", "jp.naver.line.mac",
+                   "com.kakao.KakaoTalkMac", "com.vng.zalo"] {
+            XCTAssertTrue(CallApps.isCallApp(id), id)
+        }
+        for id in ["com.google.Chromeish", "com.apple.SafariViewService", "org.mozilla.thunderbird", "com.electron.wispr-flow",
+                   "com.anthropic.claudefordesktop", "xyz.neosapien.desktop", "com.operasoftware.OperaUpdater"] {
+            XCTAssertFalse(CallApps.isCallApp(id), id)
+        }
+    }
+
+    // MARK: "Not in a call"
+
+    func testNotInACallCoversOnlyTheProcessesOfThatMoment() async {
+        let quiet = await inACall()
+        quiet.notInACall()
+        users = [chrome, MicUser(pid: 11, bundleID: "us.zoom.xos")]
+        await quiet.refresh(now: start + 3600).value
+        XCTAssertTrue(quiet.isQuiet, "a new call while the dismissed app still holds the microphone")
+        users = [chrome]
+        await quiet.refresh(now: start + 3601).value
+        XCTAssertTrue(quiet.isQuiet, "a short mute does not end it")
+        await quiet.refresh(now: start + 3611).value
+        XCTAssertFalse(quiet.isQuiet, "only the dismissed app is left")
+    }
+
+    func testAReusedProcessNumberIsANewCall() async {
+        let quiet = await inACall()
+        quiet.notInACall()
+        users = [MicUser(pid: chrome.pid, started: 99, bundleID: chrome.bundleID)]
+        await quiet.refresh(now: start + 1).value
+        XCTAssertTrue(quiet.isQuiet)
+    }
+
+    // MARK: Reading off the main thread
+
+    func testTheMicrophoneIsReadOffTheMainThreadOneReadingAtATime() async {
+        let probe = ReadProbe()
+        let quiet = CallQuiet(defaults: defaults, micUsers: { probe.read() })
+        let first = quiet.refresh(now: start)
+        for _ in 0..<5 { quiet.refresh(now: start) }
+        await first.value
+        XCTAssertEqual(probe.onMain, 0)
+        XCTAssertEqual(probe.most, 1, "never two at once")
+        XCTAssertEqual(probe.count, 1, "requests before the read began are one reading")
+    }
+
+    func testARequestDuringAReadingReadsOnceMore() async {
+        let probe = ReadProbe()
+        let quiet = CallQuiet(defaults: defaults, micUsers: { probe.read() })
+        probe.hold()
+        let first = quiet.refresh(now: start)
+        await probe.started()
+        quiet.refresh(now: start)
+        quiet.refresh(now: start)
+        probe.release()
+        await first.value
+        XCTAssertEqual(probe.count, 2)
+        XCTAssertEqual(probe.most, 1)
+    }
+
+    func testAResultThatArrivesAfterTheSwitchWentOffIsIgnored() async {
+        let probe = ReadProbe()
+        probe.users = [chrome]
+        let quiet = CallQuiet(defaults: defaults, micUsers: { probe.read() })
+        probe.hold()
+        let reading = quiet.refresh(now: start)
+        await probe.started()
+        quiet.duringCalls = false
+        probe.release()
+        await reading.value
+        XCTAssertFalse(quiet.inCall)
+    }
+
     // MARK: Start and end
 
-    func testSettingIsOnByDefaultAndQuietStartsAtOnce() {
-        let quiet = inACall()
+    func testSettingIsOnByDefaultAndQuietStartsAtOnce() async {
+        let quiet = await inACall()
         XCTAssertTrue(quiet.duringCalls)
         XCTAssertTrue(quiet.isQuiet)
     }
 
-    func testQuietEndsTenSecondsAfterTheMicrophoneStops() {
-        let quiet = inACall()
+    func testQuietEndsTenSecondsAfterTheMicrophoneStops() async {
+        let quiet = await inACall()
         users = []
-        quiet.refresh(now: start + 20)
-        quiet.refresh(now: start + 29)
+        await quiet.refresh(now: start + 20).value
+        await quiet.refresh(now: start + 29).value
         XCTAssertTrue(quiet.isQuiet, "a short mute does not end it")
-        quiet.refresh(now: start + 30)
+        await quiet.refresh(now: start + 30).value
         XCTAssertFalse(quiet.isQuiet)
     }
 
-    func testAMicrophoneThatComesBackRestartsTheWait() {
-        let quiet = inACall()
+    func testAMicrophoneThatComesBackRestartsTheWait() async {
+        let quiet = await inACall()
         users = []
-        quiet.refresh(now: start + 1)
+        await quiet.refresh(now: start + 1).value
         users = [chrome]
-        quiet.refresh(now: start + 8)
+        await quiet.refresh(now: start + 8).value
         users = []
-        quiet.refresh(now: start + 12)
+        await quiet.refresh(now: start + 12).value
         XCTAssertTrue(quiet.isQuiet)
     }
 
-    func testADictationAppDoesNotStartQuiet() {
+    func testADictationAppDoesNotStartQuiet() async {
         let quiet = makeQuiet()
         users = [MicUser(pid: 10, bundleID: "com.electron.wispr-flow")]
-        quiet.refresh(now: start)
+        await quiet.refresh(now: start).value
         XCTAssertFalse(quiet.isQuiet)
     }
 
     // MARK: Switches
 
-    func testTheSettingOffMeansACallIsNotQuietButQuietNowIs() {
-        let quiet = inACall()
+    func testTheSettingOffMeansACallIsNotQuietButQuietNowIs() async {
+        let quiet = await inACall()
         quiet.duringCalls = false
         XCTAssertFalse(quiet.isQuiet)
-        quiet.refresh(now: start + 1)
+        await quiet.refresh(now: start + 1).value
         XCTAssertFalse(quiet.isQuiet)
         quiet.quietNow = true
         XCTAssertTrue(quiet.isQuiet)
@@ -115,30 +206,30 @@ final class CallQuietTests: XCTestCase {
         XCTAssertFalse(makeQuiet().quietNow)
     }
 
-    func testNotInACallEndsQuietUntilTheNextCall() {
-        let quiet = inACall()
+    func testNotInACallEndsQuietUntilTheNextCall() async {
+        let quiet = await inACall()
         quiet.notInACall()
         XCTAssertFalse(quiet.isQuiet)
-        quiet.refresh(now: start + 5)
+        await quiet.refresh(now: start + 5).value
         XCTAssertFalse(quiet.isQuiet, "the same call")
         users = []
-        quiet.refresh(now: start + 10)
-        quiet.refresh(now: start + 20)
+        await quiet.refresh(now: start + 10).value
+        await quiet.refresh(now: start + 20).value
         users = [chrome]
-        quiet.refresh(now: start + 30)
+        await quiet.refresh(now: start + 30).value
         XCTAssertTrue(quiet.isQuiet)
     }
 
-    func testShowDoesNotCarryIntoTheNextCallOrSurviveQuietNow() {
-        let quiet = inACall()
+    func testShowDoesNotCarryIntoTheNextCallOrSurviveQuietNow() async {
+        let quiet = await inACall()
         quiet.revealed = true
         XCTAssertTrue(quiet.isQuiet)
         XCTAssertFalse(quiet.isHidden)
         users = []
-        quiet.refresh(now: start + 1)
-        quiet.refresh(now: start + 11)
+        await quiet.refresh(now: start + 1).value
+        await quiet.refresh(now: start + 11).value
         users = [chrome]
-        quiet.refresh(now: start + 12)
+        await quiet.refresh(now: start + 12).value
         XCTAssertTrue(quiet.isHidden)
         quiet.revealed = true
         quiet.quietNow = true
@@ -237,6 +328,11 @@ final class CallQuietTests: XCTestCase {
         XCTAssertFalse(settings.showFocus)
     }
 
+    func testNoSongCoverInTheAppearancePreviewWhileQuiet() {
+        XCTAssertFalse(ClosedNotchPreview.islandSettings(showNowPlaying: true, showFocus: true, isQuiet: true).showNowPlaying)
+        XCTAssertTrue(ClosedNotchPreview.islandSettings(showNowPlaying: true, showFocus: true, isQuiet: false).showNowPlaying)
+    }
+
     func testSettingsPagesWithNamesStayCovered() {
         XCTAssertFalse(SettingsScreen.approvals.isNamelessWhileQuiet)
         XCTAssertTrue(SettingsScreen.alerts.isNamelessWhileQuiet)
@@ -283,5 +379,40 @@ final class CallQuietTests: XCTestCase {
         quiet.quietNow = false
         try await approve()
         XCTAssertEqual(answered, 1, "the harness does answer a card that is shown")
+    }
+}
+
+/// Counts readings, and can hold one until the test lets it go.
+private nonisolated final class ReadProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private let gate = DispatchSemaphore(value: 0)
+    private var held = false
+    private var running = 0
+    private(set) var count = 0
+    private(set) var most = 0
+    private(set) var onMain = 0
+    var users: [MicUser] = []
+
+    func hold() { held = true }
+    func release() {
+        held = false
+        gate.signal()
+    }
+
+    func started() async {
+        while lock.withLock({ count }) == 0 { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    func read() -> [MicUser] {
+        let wait = lock.withLock {
+            running += 1
+            count += 1
+            most = max(most, running)
+            if Thread.isMainThread { onMain += 1 }
+            return held && count == 1
+        }
+        if wait { gate.wait() }
+        lock.withLock { running -= 1 }
+        return users
     }
 }

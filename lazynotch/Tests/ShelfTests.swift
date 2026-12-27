@@ -40,6 +40,48 @@ final class ShelfStoreTests: XCTestCase {
         XCTAssertFalse(saved.contains(Data("a.txt".utf8).base64EncodedString()), "the file's contents are not stored")
     }
 
+    private var aside: URL { list.deletingLastPathComponent().appendingPathComponent("shelf.json.damaged") }
+
+    func testAnUnreadableListIsMovedAsideNeverOverwritten() throws {
+        let a = try file("a.txt")
+        try FileManager.default.createDirectory(at: list.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("older".utf8).write(to: aside)
+        let damaged = Data("[{\"name\":".utf8)
+        try damaged.write(to: list)
+
+        let store = ShelfStore(file: list)
+        XCTAssertTrue(store.couldNotReadList)
+        XCTAssertEqual(try Data(contentsOf: list), damaged, "nothing moves until something is saved")
+        store.add([a])
+        XCTAssertEqual(try Data(contentsOf: aside), damaged, "the older copy is replaced")
+        store.add([try file("b.txt")])
+        XCTAssertEqual(try Data(contentsOf: aside), damaged, "our own list is not moved aside")
+        XCTAssertEqual(ShelfStore(file: list).items.count, 2)
+    }
+
+    func testOneBadEntryKeepsTheGoodOnesAndTheOriginal() throws {
+        ShelfStore(file: list).add([try file("a.txt")])
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: list)) as? [Any])
+        entries.append(["name": "no bookmark"])
+        let mixed = try JSONSerialization.data(withJSONObject: entries)
+        try mixed.write(to: list)
+
+        let store = ShelfStore(file: list)
+        XCTAssertEqual(store.items.map(\.name), ["a.txt"])
+        XCTAssertTrue(store.couldNotReadList)
+        store.clear()
+        XCTAssertEqual(try Data(contentsOf: aside), mixed)
+    }
+
+    func testAMissingOrGoodListIsNotDamaged() throws {
+        XCTAssertFalse(ShelfStore(file: list).couldNotReadList)
+        ShelfStore(file: list).add([try file("a.txt")])
+        let again = ShelfStore(file: list)
+        again.clear()
+        XCTAssertFalse(again.couldNotReadList)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: aside.path))
+    }
+
     func testRemoveAndClearNeverTouchTheFile() throws {
         let a = try file("a.txt"), b = try file("b.txt")
         let store = ShelfStore(file: list)
@@ -103,6 +145,13 @@ final class ShelfStoreTests: XCTestCase {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         let removed = try XCTUnwrap(Uninstaller.validatedApplicationSupportLazyNotchURL(in: support))
         XCTAssertEqual(ShelfStore.defaultFile.deletingLastPathComponent().standardizedFileURL, removed.standardizedFileURL)
+    }
+
+    /// The plain "Remove" reads 削除, "delete", in Japanese; the Shelf only takes a file off its list.
+    func testTheRemoveTooltipDoesNotSayDeleteInJapanese() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "ja", ofType: "lproj"))
+        let japanese = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(japanese.localizedString(forKey: "Remove from the Shelf", value: nil, table: nil), "シェルフから取り除く")
     }
 
     func testOffByDefaultAndTurningItOffBuildsNothing() {
@@ -251,6 +300,13 @@ final class ShelfDragTests: XCTestCase {
         XCTAssertEqual(ShelfPlace.offered(agents: agents, fileCount: 1, namesAreHidden: true), [.keep, .airDrop])
     }
 
+    func testABandThatNamesAnAgentClosesOnceNamesAreHidden() {
+        let named: [ShelfPlace] = [.keep, .airDrop, .agent(id: "a", name: "secret-project")]
+        XCTAssertTrue(ShelfPlace.mustClose(named, namesAreHidden: true))
+        XCTAssertFalse(ShelfPlace.mustClose(named, namesAreHidden: false))
+        XCTAssertFalse(ShelfPlace.mustClose([.keep, .airDrop], namesAreHidden: true), "Keep and AirDrop stay during a call")
+    }
+
     func testOnlyFilesCount() throws {
         let pasteboard = NSPasteboard(name: NSPasteboard.Name("shelf-test-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
@@ -301,5 +357,51 @@ final class ShelfGiveTests: XCTestCase {
         let ready = await give([member(.working)])
         XCTAssertTrue(ready)
         XCTAssertEqual(sent, ["/tmp/a file.txt"])
+    }
+
+    func testTheShelfOffersOnlyRestingAgents() {
+        let herdr = [member(.idle), member(.asleep), member(.working), member(.needsYou)]
+        XCTAssertEqual(ShelfActions.resting(herdr, sessions: []).map(\.mood), [.idle, .asleep])
+
+        func offered(_ change: (inout SessionLifecycle) -> Void) -> Int {
+            var lifecycle = SessionLifecycle(cwd: "/tmp/p", lastActivity: Date())
+            change(&lifecycle)
+            let session = SessionData(
+                sessionKey: ProviderSessionKey(provider: .claude, rawSessionId: "s"), cwd: "/tmp/p", lifecycle: lifecycle
+            )
+            // The creature still looks idle: the session's own state decides.
+            let creature = FlockMember(id: session.id, title: "p", mood: .idle, startedAt: nil)
+            return ShelfActions.resting([creature], sessions: [session]).count
+        }
+        XCTAssertEqual(offered { _ in }, 1)
+        XCTAssertEqual(offered { $0.helpers["h"] = Subagent(id: "h", now: Date()) }, 0, "a helper can raise a prompt")
+        XCTAssertEqual(offered { $0.isProcessing = true }, 0)
+        XCTAssertEqual(offered { $0.task = .working }, 0)
+        XCTAssertEqual(offered { $0.isUnconfirmed = true }, 0)
+        XCTAssertEqual(offered { $0.pendingQuestions = [PendingQuestion(question: "?", header: nil, options: [])] }, 0)
+    }
+
+    func testTheDropIsRefusedOnceTheAgentStartsWorkingAndNamesNobodyWhileHidden() async {
+        var sent: [String] = []
+        var mood = PetMood.working
+        var hidden = false
+        func give() async -> String {
+            await ShelfActions.give(
+                file, toAgent: "a", name: "secret-project",
+                targets: { ShelfActions.resting([self.member(mood)], sessions: []) },
+                resolve: { _ in self.tmux },
+                send: { _, text in sent.append(text); return true },
+                namesAreHidden: { hidden }
+            )
+        }
+        let refused = await give()
+        XCTAssertEqual(refused, "Couldn't send")
+        XCTAssertEqual(sent, [])
+        mood = .idle
+        let shown = await give()
+        XCTAssertEqual(shown, "Given to secret-project")
+        hidden = true
+        let nameless = await give()
+        XCTAssertEqual(nameless, "Sent")
     }
 }

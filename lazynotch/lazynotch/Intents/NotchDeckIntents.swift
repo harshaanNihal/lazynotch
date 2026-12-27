@@ -93,7 +93,8 @@ nonisolated struct TodaySummaryIntent: AppIntent {
         let summary = IntentText.todaySummary(
             events: store.events,
             tasks: store.tasks,
-            now: Date()
+            now: Date(),
+            isQuiet: CallQuiet.shared.isQuiet
         )
         return .result(value: summary, dialog: IntentDialog(stringLiteral: summary))
     }
@@ -109,7 +110,7 @@ nonisolated struct AgentsNeedingYouIntent: AppIntent {
         let titles = IntentText.waitingAgentTitles(from: store.sortedSessions) {
             store.displaySessionLabel(for: $0)
         }
-        let message = IntentText.agentsNeedingYou(titles: titles)
+        let message = IntentText.agentsNeedingYou(titles: titles, isQuiet: CallQuiet.shared.isQuiet)
         return .result(value: message, dialog: IntentDialog(stringLiteral: message))
     }
 }

@@ -349,6 +349,82 @@ final class VoiceExtensionTests: XCTestCase {
         }
     }
 
+    func testWordsAreNotSentOnceNamesAreHidden() async {
+        for answers in [true, false] {
+            let rig = VoiceRig()
+            if answers { await answering("yes", rig) } else { await countDown(rig, "yes") }
+            await rig.wait { rig.clock.isWaiting(VoiceStore.countdown) }
+            rig.namesHidden = true
+            rig.clock.fire(VoiceStore.countdown)
+            await rig.wait { if case .message = rig.store.state { true } else { false } }
+            XCTAssertEqual(rig.pasted, "yes")
+            XCTAssertEqual(rig.answers, [])
+            XCTAssertEqual(rig.sends, [])
+            XCTAssertFalse(rig.escapeHeld)
+        }
+    }
+
+    func testTheBandNamesNobodyWhileNamesAreHidden() async {
+        let rig = VoiceRig()
+        await answering("yes", rig)
+        XCTAssertEqual(rig.store.shownQuestion, Self.question)
+        rig.namesHidden = true
+        XCTAssertNil(rig.store.shownQuestion)
+        XCTAssertNil(rig.store.shownAgent)
+
+        let other = VoiceRig()
+        await countDown(other)
+        XCTAssertEqual(other.store.shownAgent, VoiceRig.claude)
+        other.namesHidden = true
+        XCTAssertNil(other.store.shownAgent)
+    }
+
+    /// Hidden names, or "Talk to agents" switched off: Return goes back without waiting for a press or the limit.
+    func testReturnIsReleasedAtOnceWhenTheWordsCanNoLongerBeSent() async {
+        for switchOff in [true, false] {
+            let rig = VoiceRig()
+            rig.sendsByItself = false
+            await answering("yes", rig)
+            XCTAssertTrue(rig.returnHeld)
+            if switchOff { rig.talkOn = false } else { rig.namesHidden = true }
+            await rig.wait {
+                if case .message = rig.store.state { return true }
+                rig.clock.fire(VoiceStore.keyPoll)
+                return false
+            }
+            XCTAssertFalse(rig.returnHeld)
+            XCTAssertEqual(rig.pasted, "yes")
+            rig.store.confirm()
+            XCTAssertEqual(rig.answers, [])
+        }
+    }
+
+    func testReturnIsNeverTakenWhileNamesAreHidden() async {
+        let rig = VoiceRig()
+        rig.sendsByItself = false
+        rig.asked = .question(Self.question)
+        rig.next.final = "yes"
+        rig.store.hold(.command)
+        await rig.wait { rig.isListening }
+        rig.namesHidden = true
+        rig.store.release()
+        await rig.wait { if case .message = rig.store.state { true } else { false } }
+        XCTAssertFalse(rig.returnHeld)
+        XCTAssertEqual(rig.pasted, "yes")
+    }
+
+    func testAnUncertainSendNamesNoAgentWhileHidden() async {
+        let rig = VoiceRig()
+        rig.sendHangs = true
+        rig.sendResult = .uncertain
+        await countDown(rig)
+        rig.clock.fire(VoiceStore.countdown)
+        await rig.wait { rig.sends.count == 1 }
+        rig.namesHidden = true
+        rig.sendHangs = false
+        await rig.wait { rig.store.state == .message("Check the agent. Copied.") }
+    }
+
     // MARK: - Control the Mac
 
     private func controlled(_ rig: VoiceRig) -> [String] { rig.control.filter { !["drop", "down", "up"].contains($0) } }

@@ -32,9 +32,9 @@ First-run Setup also offers it under **Customize**, as **Shelf · files**.
 | **AirDrop** | macOS opens its AirDrop sheet. |
 | An agent | The file’s path is typed into that agent’s prompt and sent as a message straight away. There is no countdown and no undo. The notch says **Given to** and its name, or **Couldn’t send**. |
 
-Up to three agents are offered, the most recently active ones. Agents waiting on you are not offered. An agent must run in a Herdr, tmux or WezTerm pane that no other session shares. A working agent can be offered, and the path goes into its prompt.
+Up to three agents are offered, the most recently active ones. Only resting agents are offered: not one that is working, has a helper running or is waiting on you, because Return could approve a permission request. After lazyNotch restarts, an agent is offered once it has been heard from again. The agent is checked once more when you let go. An agent must run in a Herdr, tmux or WezTerm pane that no other session shares.
 
-With several files, only **Keep** and **AirDrop** are offered. The same applies during [quiet](/lazynotch/docs/guides/quiet-setup.html#calls), so no names show.
+With several files, only **Keep** and **AirDrop** are offered. The same applies during [quiet](/lazynotch/docs/guides/quiet-setup.html#calls), so no names show. If quiet starts while agents are showing, the places close.
 
 The places do not open while the panel is open, or while the notch is hidden for a fullscreen app. Images and links dragged from a web page do not open them.
 
@@ -44,7 +44,7 @@ The tab lists kept files, newest first. The headline says how many, or **Nothing
 
 - **Add files…** chooses files or folders to keep. You can also drop them on the tab.
 - **Clear** empties the list at once. There is no undo.
-- Each file has buttons for **AirDrop**, **Give to an agent**, **Copy** and **Remove**. With no agent able to take it, the menu reads **No agent can take it now**.
+- Each file has buttons for **AirDrop**, **Give to an agent**, **Copy** and **Remove**. **Give to an agent** lists resting agents only. With no agent able to take it, the menu reads **No agent can take it now**.
 - Drag a file out to use it in another app.
 
 **Copy** puts the file on the clipboard. **Remove** takes it off the list only.
@@ -56,6 +56,8 @@ The Shelf remembers where a file is. It never copies, moves or deletes the file.
 It holds at most 50 files. Keeping one more drops the oldest from the list. Keeping a file that is already listed moves it to the front.
 
 The list is saved in <code>~/Library/Application Support/lazyNotch/shelf.json</code>.
+
+If lazyNotch cannot read all of that file, the tab says **Couldn’t read all of the saved list. The old file is kept.** The entries it can read are listed. Before it saves the list again, it renames the old file to <code>shelf.json.damaged</code>, replacing an older one.
 
 ### “File is gone”
 

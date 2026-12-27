@@ -7,6 +7,15 @@ final class IntentTextTests: XCTestCase {
     private let enUS = Locale(identifier: "en_US_POSIX")
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
+    func testWhileQuietShortcutsGetCountsAndNoNames() {
+        let events = (1...5).map {
+            makeEvent(id: "\($0)", title: "Acme layoffs", start: now.addingTimeInterval(Double($0) * 600), end: now.addingTimeInterval(9000))
+        }
+        let summary = IntentText.todaySummary(events: events, openTaskCount: 2, now: now, locale: enUS, timeZone: utc, isQuiet: true)
+        XCTAssertEqual(summary, "Upcoming events: 5. Open tasks due today or overdue: 2.")
+        XCTAssertEqual(IntentText.agentsNeedingYou(titles: ["secret-project", "other"], isQuiet: true), "Agents that need you: 2")
+    }
+
     func testTodaySummaryWithZeroEventsAndZeroTasks() {
         let summary = IntentText.todaySummary(
             events: [],

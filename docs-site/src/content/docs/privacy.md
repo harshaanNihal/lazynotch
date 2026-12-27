@@ -133,7 +133,7 @@ The install command is not part of the app: it downloads the app from GitHub whe
 
 Folders it writes in your home folder, and commands it may run.
 
-- `~/Library/Application Support/lazyNotch/`: notes, the approvals log, the socket, Rewrite chips, your custom sounds and the Shelf list.
+- `~/Library/Application Support/lazyNotch/`: notes, the approvals log, the socket, Rewrite chips, your custom sounds and the Shelf list (with a copy named `shelf.json.damaged` if the list ever cannot be read).
 - `~/Library/Application Support/NotchDeck/`: per-provider cost ledgers.
 - `~/Library/Caches/CostUsage/`: the cost cache and price snapshots.
 - `~/.notchdeck/`: the Antigravity relay and token log, only if you connect Antigravity. Connecting also changes the `statusLine` key of `~/.gemini/antigravity-cli/settings.json`, after a backup.
@@ -146,7 +146,7 @@ Hooks are added to your agents' config files only after you connect them. These 
 - Claude Code: `settings.json` and `hooks/lazynotch-hook.sh` in each connected account's folder, such as `~/.claude`, plus the shared script `~/Library/Application Support/lazyNotch/hooks/lazynotch-hook.sh`.
 - Codex: `hooks.json`, `config.toml` and `hooks/lazynotch-codex-hook.sh` in `~/.codex`.
 - Devin: `config.json` and `hooks/lazynotch-devin-hook.sh` in `~/.config/devin`.
-- Cursor, only if you connect it: `hooks.json`, its backup and `hooks/lazynotch-cursor-hook.sh` in `~/.cursor`. Cursor sends your email address with each event, and lazyNotch’s script does not pass it on.
+- Cursor, only if you connect it: `hooks.json`, a backup if you already had that file, and `hooks/lazynotch-cursor-hook.sh` in `~/.cursor`. Cursor sends your email address with each event, and lazyNotch’s script does not pass it on.
 
 lazyNotch can also run Herdr commands, when Herdr is available, to find and control panes.
 

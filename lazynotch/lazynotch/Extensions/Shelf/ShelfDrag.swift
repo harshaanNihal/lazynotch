@@ -15,6 +15,11 @@ enum ShelfPlace: Equatable, Identifiable {
 
     static let agentLimit = 3
 
+    /// An open band that names an agent closes once names are hidden.
+    static func mustClose(_ places: [ShelfPlace], namesAreHidden: Bool) -> Bool {
+        namesAreHidden && places.contains { if case .agent = $0 { true } else { false } }
+    }
+
     /// Keep, AirDrop and the most recently active agents. An agent takes one path, so several files get none;
     /// nor does a call, where a shared screen would show the names.
     static func offered(agents: [(id: String, name: String, lastActive: Date)], fileCount: Int, namesAreHidden: Bool = false) -> [ShelfPlace] {
