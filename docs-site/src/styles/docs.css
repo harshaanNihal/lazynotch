@@ -27,6 +27,8 @@ body { background: var(--page); color: var(--ink); }
 .tod { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; cursor: pointer; }
 .tod:hover { color: #fff; }
 .tod .ic1 { width: 16px; height: 16px; }
+/* The icon shows what a click brings. data-theme is set in the head, so it is right at first paint. */
+:root[data-theme='dark'] .tod .moon, :root:not([data-theme='dark']) .tod .sun { display: none; }
 @media (scripting: none) { .tod, .band site-search { display: none; } .band a.gh { margin-left: auto; } }
 
 /* Search: Starlight's dialog, inside the band but not dressed like it. */
