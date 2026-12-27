@@ -149,18 +149,6 @@ An install from before extensions existed kept every theme on, once. A theme ext
 
 ## Settings {#settings}
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| Match system appearance | Off | Follows macOS light and dark using the picked theme’s twin. |
-| Theme gallery | Night | Picks the theme. |
-| Avatar | Default (theme) | Character for each agent. |
-| Accent | Default (theme) | Colour for creatures, meters and the notch ring. |
-| Font | Default (theme) | Body, kicker and headline type. |
-| Corners | Default (theme) | Round, Soft or Square. |
-| Motion | Default (theme) | Lively, Calm or Still. |
-| Glow | Default (theme) | Off, Soft or Bright. |
-| Colours | No overrides | Per-role colours. |
-| Series colours | Brand | Brand, Moon &amp; teal or Custom. Chart colours only. |
-| Theme extensions (Settings › Extensions) | Off on a new install | One switch per theme extension. |
+The theme rows and their defaults are in the Settings reference under [Theme](/lazynotch/docs/settings.html#theme). The theme extension switches are under [Extensions](/lazynotch/docs/settings.html#extensions).
 
 To build your own theme, see [Build a theme](/lazynotch/docs/develop/theme.html).

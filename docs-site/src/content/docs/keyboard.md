@@ -137,16 +137,4 @@ A panel that opens by itself, such as first-run Setup, never takes the keyboard 
 
 ## Settings {#settings}
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| Toggle panel | Not set | Global shortcut to open or close the panel. |
-| Next agent waiting | Not set | Global shortcut to open the next waiting agent. |
-| Open with a double-tap | Off | Double-tap <kbd>Ctrl</kbd> or <kbd>Opt</kbd> to open. Needs Accessibility. |
-| Keyboard focus when the panel opens | When I open it | When I open it, Never or Always. |
-| Expand on hover | Off | Open the panel when the pointer rests on the notch. |
-| Show key hints on permission requests | On | Show the key caps on request cards. |
-| After answering, go to the next waiting agent | On | Only when **Next agent waiting** opened the panel. |
-| Haptic feedback | On | A light trackpad tap in the panel. |
-| Show in the menu bar | Off | Adds a menu bar item with **Open lazyNotch**, **Settings…** and **Quit lazyNotch**. |
-
-Shortcuts are stored on your Mac and send nothing anywhere. Every setting is in the [Settings reference](/lazynotch/docs/settings.html).
+The rows for these are under [General](/lazynotch/docs/settings.html#general) in the Settings reference. Shortcuts are stored on your Mac and send nothing anywhere.

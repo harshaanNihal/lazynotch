@@ -89,7 +89,7 @@ A live preview of the closed notch sits above **Notch left** and **Notch right**
 
 ### Usage ring {#usage-ring}
 
-Reached from **Appearance › Usage ring**. A preview of the closed notch shows the ring as it reads now, and a line under it says what you are looking at, for example **Claude weekly, 62%**. Choose one row under **Show**.
+Reached from **Appearance › Usage ring**. With one provider chosen, the ring, its tooltip and the usage view it opens follow that provider alone. If it is off, signed out or has no figure, the ring is hidden. A preview of the closed notch shows the ring as it reads now, and a line under it says what you are looking at, for example **Claude weekly, 62%**. Choose one row under **Show**.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -155,15 +155,15 @@ The screen opens with the **Minimal** and **Everything** presets (see [Install o
 | Day | Off | Calendar, reminders, notes and a focus timer. See [Day](/lazynotch/docs/extensions/day.html). |
 | Music | Off | Now playing in the panel and the closed notch. See [Music](/lazynotch/docs/extensions/music.html). |
 | Screens | Off | Your latest screenshots, one tap away. See [Screens](/lazynotch/docs/extensions/screens.html). |
-| Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
 | Rewrite | Off | Rewrite what you copied, with a shortcut. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
 | Dispatch | Off | Start an agent in Herdr or tmux from the panel. With both installed, Dispatch settings chooses which. The row is disabled and reads **Needs Herdr or tmux** when neither is installed. See [Dispatch](/lazynotch/docs/extensions/dispatch.html). |
 | Spend | Off | What your agents cost, by day and by model. See [Spend](/lazynotch/docs/extensions/spend.html). |
 | Mascots | Off | Give each agent its own character. See [Mascots](/lazynotch/docs/extensions/mascots.html). |
-| Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
 | Edge glow | Off | A soft glow at the screen edge when an agent needs you. See [Edge glow](/lazynotch/docs/extensions/edge-glow.html). |
 | Agent tools | Off | Let agents add reminders and show you a note. See [Agent tools](/lazynotch/docs/extensions/agent-tools.html). |
 | Local services | Off | Lights for the dev servers you run. See [Local services](/lazynotch/docs/extensions/local-services.html). |
+| Voice typing | Off | Hold right Option, speak, and your words are typed at the cursor. Needs macOS 26. See [Voice typing](/lazynotch/docs/extensions/voice.html). |
+| Shelf | Off | Keep files at the notch, to AirDrop or give to an agent. See [Shelf](/lazynotch/docs/extensions/shelf.html). |
 | Theme extensions | Off | Eleven switches: Minimal Mono, Neo Mirai, Lab, Fern, Velvet &amp; Linen, Phosphor, Constellation, Sticker, Volt Brutal &amp; Volt Paper, Swiss Signal &amp; Swiss Carbon, Prism &amp; Quartz. See [Themes](/lazynotch/docs/themes.html). Switching off the theme in use moves you to Night, or Daylight for a light theme, and keeps your changes as a saved theme. |
 
 ## Providers {#providers}
@@ -222,28 +222,4 @@ The screen also has **Remove all hooks**, which appears only when hooks are inst
 
 ## Panel keys {#panel-keys}
 
-The **Panel keys** row under **General › System** expands to this list.
-
-| Keys | What they do |
-| --- | --- |
-| <span class="keys"><kbd>Up</kbd> <kbd>Down</kbd></span> | Move between agents |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> | Approve a permission request |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>Delete</kbd></span> | Deny a permission request |
-| <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span> | Approve every read-only request |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> | Jump to the agent's terminal |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> | Reply to the agent |
-| <span class="keys"><kbd>1</kbd> to <kbd>9</kbd></span> | Answer a question with option 1 to 9 |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>9</kbd></span> | Load a clipboard entry in Rewrite |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>1</kbd> to <kbd>3</kbd></span> | Switch between Day sections |
-| <span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd></span> | Jump to Fleet, Day, Music, Screens or Rewrite |
-| <span class="keys"><kbd>Left</kbd> <kbd>Right</kbd></span> | Move along the page tabs while they have focus |
-| <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>C</kbd></span> | Copy the latest Rewrite reply |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span> in Notes | Turn the current line into a task |
-| <kbd>Space</kbd> | Play or pause on Music; start or pause on Focus |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>\[</kbd></span> | Go back one screen |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span> | Open Settings |
-| <kbd>Return</kbd> | Open Fleet from the compact player |
-| <kbd>Esc</kbd> | Go back a level in Settings or usage, otherwise close the panel |
-| <span class="keys"><kbd>Cmd</kbd>+<kbd>W</kbd></span> | Close the panel |
-
-See [Keyboard and mouse](/lazynotch/docs/keyboard.html) for how these fit together.
+The **Panel keys** row under **General › System** expands to the list of keys that work in the panel: [Panel keys](/lazynotch/docs/keyboard.html#panel-keys).
