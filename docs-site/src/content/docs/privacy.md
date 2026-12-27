@@ -58,7 +58,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `api.anthropic.com`, usage and Messages | **Claude live quota** is on (default off) | Your Claude Code login asks the usage endpoint. A fallback sends a one-token request to the Messages API. |
 | `api.anthropic.com`, profile | **Show Claude account** is on (default off) | Once per login, to show who is signed in. |
 | `chatgpt.com` | **Codex live quota** is on (default off on a new install, on after an upgrade that already had preferences) | Your Codex login asks the ChatGPT usage endpoint. |
-| `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | The key, which lazyNotch keeps in your Keychain, and your Devin Cloud sessions' titles, pull requests, messages and spend. |
+| `api.devin.ai` | You connect **Devin Cloud** with an API key (default off) | Your key, which lazyNotch keeps in your Keychain, and which sessions to list. It gets back their titles, pull requests, messages and spend. |
 | Anthropic, through your `claude` CLI | You run a rewrite | The text you rewrite. |
 | `api.anthropic.com`, Messages | **Control the Mac** is on in Voice typing (default off) and you give it a job | What you asked, and the front window’s title and text, with your own Claude API key, which lazyNotch keeps in your Keychain. Opening or closing an app sends nothing. |
 | Apple | You switch Voice typing on or change its language (and at launch, if the model is missing) | A download of the speech model, handled by macOS. No audio or text. |
@@ -67,7 +67,7 @@ With [Agent tools](/lazynotch/docs/extensions/agent-tools.html) on, any program 
 | `api.github.com` | **Tell me about new versions** is on (default off, in **Settings › General**) | A request for this project's latest release, at most once a day. It carries no cookies and nothing that identifies you or your Mac beyond what any web request shows. |
 
 :::caution[Warning]
-The live quota switches use your subscription logins. Anthropic restricts third-party use of subscription logins, so use **Claude live quota** at your own risk. Cost and token totals from local logs work without it.
+The live quota switches use your subscription logins, and a confirmation card in the app warns before you turn either on. Anthropic restricts third-party use of subscription logins, so use **Claude live quota** at your own risk; **Codex live quota** also carries a use-at-your-own-risk notice. Cost and token totals from local logs work without either.
 :::
 
 <details class="more">

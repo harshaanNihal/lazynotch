@@ -43,7 +43,7 @@ The files lazyNotch changes for each agent are on [Hooks](/lazynotch/docs/concep
 
 | Path | What it holds |
 | --- | --- |
-| `~/Library/Application Support/lazyNotch/lazynotch.sock` | The local socket. It exists while the app runs. |
+| `~/Library/Application Support/lazyNotch/lazynotch.sock` | The local socket (a file programs on this Mac use to talk to lazyNotch). It exists while the app runs. |
 | `~/Library/Application Support/lazyNotch/hooks/lazynotch-hook.sh` | The Claude Code hook script |
 | `~/Library/Application Support/lazyNotch/sessions.json` | Sessions, so they return after a restart |
 | `~/Library/Application Support/lazyNotch/approvals.jsonl` | Your recent permission decisions |

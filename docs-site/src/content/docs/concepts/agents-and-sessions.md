@@ -23,11 +23,11 @@ A **hooked** session comes from Claude Code, Codex, Devin or Cursor with lazyNot
 | Agent | What lazyNotch gets |
 | --- | --- |
 | Claude Code | The full set: states, permission and question cards, helpers, transcripts, and one badge per Claude account when you use several config folders (colours Orange, Blue, Green, Purple, Pink, Teal). |
-| Codex | States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Some permission requests show as **needs you**. Answer them in Codex. |
+| Codex | States, transcripts, permission mode, compaction (shortening the conversation to free up context), and the jump to Codex Desktop. Some permission requests show as **needs you**. Answer them in Codex. |
 | Devin | States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in **Settings › Providers**. No permission cards. Cloud polling talks to `api.devin.ai` and the key is kept in your Keychain. |
 | Cursor | Off until you switch it on. Prompts and tool calls from the Cursor app. No permission cards, and it cannot show Cursor waiting. See [Cursor](/lazynotch/docs/guides/cursor.html). |
 | Hookless agents | Agents without hooks that lazyNotch finds running on this Mac: `claude`, `codex`, `gemini`, `opencode`, `aider`, `cursor-agent`, `amp`, `goose` and `qwen`. |
-| Antigravity | No hooks. Its usage and quota arrive through a local statusline file. |
+| Antigravity | No hooks. Its usage and quota arrive through a local file, written by its status line. |
 | Herdr panes | lazyNotch runs `herdr agent list`, only when Herdr is installed, and shows an agent in a pane as working, needs you or idle. A Claude Code, Codex or Devin pane with no hooked session does not show as a pane. The exception is a Claude pane whose activity **Agent activity** can read. |
 
 A hookless agent has no permission cards and cannot be answered from the notch. Click it to see its folder and mood. If **Agent activity** is on, you also see the last prompt and reply, for Claude only, read from its session files on this Mac. That setting is off by default. **Show agents without hooks** is on by default. A process or Herdr pane that belongs to a hooked session is listed once, under the hooked session.
@@ -43,11 +43,11 @@ lazyNotch reads the process list every 10 seconds, slowing to every 30 while it 
 
 ### Antigravity {#antigravity}
 
-Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link, which **Settings › Providers** shows when the folder `~/.gemini/antigravity-cli` exists. Turning the link on copies `settings.json` to a backup, changes the `statusLine` command in `~/.gemini/antigravity-cli/settings.json`, and writes a relay script to `~/.notchdeck/`. Turning it off restores the old value.
+Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link in **Settings › Providers**. The link shows when `~/.gemini/antigravity-cli` exists. It changes one Antigravity setting, after a backup: see [What is added](/lazynotch/docs/concepts/hooks.html#added).
 
 ### T3 Code delegates {#t3}
 
-In T3 Code, a chat’s delegates run as Claude sessions of their own. lazyNotch shows each delegate as a row in the feed of the chat that started it. A delegate that needs you also gets its own creature. The chat’s finish is announced only once it hands back its final result. If lazyNotch missed the start of a delegation, it looks the delegate up once in T3 Code’s local database `~/.t3/userdata/statev2.sqlite`.
+In T3 Code (an app that runs Claude chats), a chat’s delegates run as Claude sessions of their own. lazyNotch shows each delegate as a row in the feed of the chat that started it. A delegate that needs you also gets its own creature. The chat’s finish is announced only once it hands back its final result. If lazyNotch missed the start of a delegation, it looks the delegate up once in T3 Code’s local database `~/.t3/userdata/statev2.sqlite`.
 
 ## Helpers {#helpers}
 

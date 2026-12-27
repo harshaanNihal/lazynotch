@@ -20,7 +20,7 @@ Global shortcuts work from any app. All of them are unset by default, so nothing
 | --- | --- | --- |
 | Toggle panel | Not set | Opens or closes the panel. |
 | Next agent waiting | Not set | Opens the panel on the next agent that needs you. |
-| Rewrite (**Settings › Extensions › Rewrite**) | Not set | Opens Rewrite with the copied text loaded. It does nothing unless the Rewrite extension is on. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
+| Rewrite | Not set | Opens Rewrite with the copied text loaded (**Settings › Extensions › Rewrite**). It does nothing unless the Rewrite extension is on. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
 
 ### Keys you hold to speak {#hold-to-speak}
 
@@ -35,7 +35,7 @@ These are fixed keys. They work from any app while [Voice typing](/lazynotch/doc
 
 ### Record a shortcut
 
-1. Open **Settings › General**. The two shortcuts are under **Keyboard shortcuts**.
+1. Open **Settings › General**. Two of the shortcuts are under **Keyboard shortcuts** (the third, **Rewrite**, is under **Settings › Extensions › Rewrite settings**).
 2. Click the button that reads **Not set**. It changes to **Press keys**.
 3. Press the keys. Include at least one of <kbd>Cmd</kbd>, <kbd>Opt</kbd> or <kbd>Ctrl</kbd>. <kbd>Shift</kbd> alone is not enough, and a modifier on its own is rejected.
 
@@ -60,7 +60,7 @@ These keys are fixed and work while the panel is open and has the keyboard. Most
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> | Jump to the agent’s terminal. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> | Reply to the agent. Focuses the reply field. |
 | <span class="keys"><kbd>1</kbd> to <kbd>9</kbd></span> | Answer a question with that option. |
-| <span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd></span> | Jump to Fleet, Day, Music, Screens or Rewrite. The numbers are fixed positions, so <span class="keys"><kbd>Ctrl</kbd>+<kbd>3</kbd></span> is always Music even if Day is off. |
+| <span class="keys"><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd></span> | Jump to Fleet, Day, Music, Screens or Rewrite (Dispatch, when only that is on). The numbers are fixed positions, so <span class="keys"><kbd>Ctrl</kbd>+<kbd>3</kbd></span> is always Music even if Day is off. |
 | <span class="keys"><kbd>Left</kbd> / <kbd>Right</kbd></span> | Move along the page tabs while they have focus. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>\[</kbd></span> | Go back one screen. |
 | <span class="keys"><kbd>Cmd</kbd>+<kbd>,</kbd></span> | Open Settings. |
@@ -104,7 +104,7 @@ The **Panel keys** list in Settings reads “Go back a level in Settings or usag
 | Click the closed notch or an ear | Opens the panel, or closes it if open. With music showing, opens the compact player. See [The notch](/lazynotch/docs/notch.html#hover-click). |
 | Rest the pointer on the middle of the notch | Opens the panel after 300 ms, if **Expand on hover** is on. |
 | Rest the pointer on a music band | Opens the compact player after 300 ms, if Expand on hover is on, wherever the pointer is on the band. |
-| Move the pointer away from a hover-opened panel | Closes it after 500 ms, or 1 second for the compact player. It stays open if pinned. |
+| With **Expand on hover** on, move the pointer out of the panel | Closes it after 500 ms, or 1 second for the compact player. It stays open if pinned. |
 | Click the pin in the header | Keeps the panel open when you click elsewhere or move away. |
 | Click the float button beside the pin | Detaches a pinned panel from the notch. Drag its header to move it; the dock button returns it. See [Floating the panel](/lazynotch/docs/notch.html#floating). |
 | Click outside the panel | Closes it, unless it is pinned. |

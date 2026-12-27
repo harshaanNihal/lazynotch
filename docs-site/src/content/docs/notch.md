@@ -113,7 +113,7 @@ Music and Focus take over both ears as an island, in place of your ear slots. Wh
 - **Click** the closed notch or any ear to open the panel. Click again to close it. With music showing, a click opens the compact player instead. With Focus showing, it opens the full panel.
 - **Expand on hover** is off by default. When on, resting the pointer on the middle of the notch, the part over the hardware notch, opens the panel. The ears, ring and creature are buttons and do not trigger it.
 - Over a [music island](/lazynotch/docs/extensions/music.html#closed-notch-and-compact-player), the whole band, ears included, opens the compact player. It needs **Expand on hover** on. Hover does nothing while the notch is hidden for fullscreen.
-- A hover-opened panel closes when the pointer leaves it. It stays open if the panel is pinned, you are typing in a field, a mouse button is held, or a system sheet is open.
+- With **Expand on hover** on, the panel closes when the pointer leaves it, also if you opened it with a click. It stays open if the panel is pinned, you are typing in a field, a mouse button is held, or a system sheet is open.
 
 The **gear** in the panel header opens [Settings](/lazynotch/docs/settings.html#open). Use the **Pin panel** button in the panel header to keep the panel open when you click elsewhere or move the pointer away. You can also open lazyNotch again from Spotlight or Finder, or turn on **Show in the menu bar**. Other ways in are in [Keyboard and mouse](/lazynotch/docs/keyboard.html).
 

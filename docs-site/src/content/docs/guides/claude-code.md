@@ -26,7 +26,7 @@ The panel shows the session's mode where it has one, such as **Plan Mode** or **
 | --- | --- | --- |
 | Your usage limit in the notch | **Claude live quota** in **Settings › What lazyNotch touches** | Reads your Claude Code login. The app warns that Anthropic restricts third-party use of subscription logins: use it at your own risk. |
 | Cost by day and model | [Spend](/lazynotch/docs/extensions/spend.html) | Reads local session logs. |
-| Claude to add reminders or post a note | [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Uses an MCP server. |
+| Claude to add reminders or post a note | [Agent tools](/lazynotch/docs/extensions/agent-tools.html) | Uses an MCP server (Model Context Protocol, how Claude Code calls outside tools). |
 | Start Claude from the panel | [Dispatch](/lazynotch/docs/extensions/dispatch.html) | Needs Herdr or tmux. |
 
 ## More than one account {#accounts}

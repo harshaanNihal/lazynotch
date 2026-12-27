@@ -16,7 +16,7 @@ The [install command](/lazynotch/docs/start.html#install) works through these st
    - A copy not signed by the release certificate: it says **Replacing a copy of lazyNotch from another source** and goes on.
    - A second run at the same time stops with **another install is running**.
 3. Downloads one zip from this project's GitHub releases.
-4. Checks that the zip matches the SHA-256 written in the script, and that the app carries lazyNotch's signature and the expected version.
+4. Checks that the zip matches the SHA-256 (a file checksum) written in the script, and that the app carries lazyNotch's signature and the expected version.
 5. Quits lazyNotch if it is running, puts the new app in `/Applications`, and opens it. If the swap fails, your old app comes back.
 
 The script sends nothing about you.
@@ -33,7 +33,7 @@ bash lazynotch-install.sh
 
 ## What this does not protect you from {#limit}
 
-lazyNotch has no paid Apple developer account, so the app is signed but not notarized: Apple has not checked it. A zip that you download in a browser is **blocked** by macOS, not only warned about. The script's download is not quarantined, so macOS opens it without that check.
+lazyNotch has no paid Apple developer account, so the app is signed but not notarized: Apple has not checked it. A zip that you download in a browser is **blocked** by macOS, not only warned about. The script's download is not quarantined (marked by macOS as a browser download), so macOS opens it without that check.
 
 The script and its checks come from this project's GitHub. Someone who controlled that account could replace both. If that is not enough for you, [build from source](#build). [SECURITY.md](https://github.com/harshaanNihal/lazynotch/blob/planner/SECURITY.md) has the details.
 
@@ -44,7 +44,7 @@ Setup opens by itself about two seconds after launch on a new install. It does n
 | Choice | What it does |
 | --- | --- |
 | Agent switches | Each agent that lazyNotch found has a switch, with the files that **Connect** will change below its name. The default Claude account, Codex and Devin start on. [Cursor](/lazynotch/docs/guides/cursor.html) is listed if it is on this Mac, and starts off. |
-| **Customize** <span class="tag">Optional</span> | Shows every Claude account, the [presets](#presets), and switches for **Day**, **Music**, **Screens**, **Shelf**, **Rewrite** and **Dispatch** (only with Herdr or tmux). They start off. |
+| **Customize** <span class="tag">Optional</span> | Shows every Claude account, the [presets](#presets), and switches for **Day**, **Music**, **Screens**, **Shelf**, **Rewrite** and **Dispatch** (only with Herdr or tmux). They start off, and there are no theme switches. |
 | **Show changes** | In **Customize**. Previews the edit to each file before anything is written. |
 | **Never touch** | A Claude account marked this way cannot be selected in **Customize**. lazyNotch stays out of it. |
 | **Connect** | Adds hooks for the agents you chose, and only then. If Setup finds no supported agent, the button reads **Continue**, and you connect later in **Settings › Providers**. |
