@@ -20,7 +20,7 @@ Global shortcuts work from any app. All of them are unset by default, so nothing
 | --- | --- | --- |
 | Toggle panel | Not set | Opens or closes the panel. |
 | Next agent waiting | Not set | Opens the panel on the next agent that needs you. |
-| Rewrite | Not set | Opens Rewrite with the copied text loaded (**Settings › Extensions › Rewrite**). It does nothing unless the Rewrite extension is on. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
+| Rewrite | Not set | Opens Rewrite with the copied text loaded (**Settings › Extensions › Rewrite settings**). It does nothing unless the Rewrite extension is on. See [Rewrite](/lazynotch/docs/extensions/rewrite.html). |
 
 ### Keys you hold to speak {#hold-to-speak}
 
@@ -104,7 +104,7 @@ The **Panel keys** list in Settings reads “Go back a level in Settings or usag
 | Click the closed notch or an ear | Opens the panel, or closes it if open. With music showing, opens the compact player. See [The notch](/lazynotch/docs/notch.html#hover-click). |
 | Rest the pointer on the middle of the notch | Opens the panel after 300 ms, if **Expand on hover** is on. |
 | Rest the pointer on a music band | Opens the compact player after 300 ms, if Expand on hover is on, wherever the pointer is on the band. |
-| With **Expand on hover** on, move the pointer out of the panel | Closes it after 500 ms, or 1 second for the compact player. It stays open if pinned. |
+| Move the pointer out of the panel | With **Expand on hover** on, the panel closes after 500 ms. The compact player closes after 1 second either way. A pinned panel stays open. |
 | Click the pin in the header | Keeps the panel open when you click elsewhere or move away. |
 | Click the float button beside the pin | Detaches a pinned panel from the notch. Drag its header to move it; the dock button returns it. See [Floating the panel](/lazynotch/docs/notch.html#floating). |
 | Click outside the panel | Closes it, unless it is pinned. |

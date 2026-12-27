@@ -76,7 +76,7 @@ When two agents edit the same file, a collision banner appears with **More optio
 
 ### Reply and jump
 
-Type in **Reply to this agent…** and press the arrow button (**Send to agent**), or press <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> to focus the field. Replies reach a session running in Herdr (an agent terminal tool), tmux (a terminal multiplexer) or WezTerm (a terminal with panes). While a request card is showing, the field says **Answer the request above first**. If an agent is waiting and lazyNotch has no card for it, **Answer in the terminal** appears beside the waiting line, and it jumps there. If delivery fails you see **Couldn’t send. Open the terminal (⌘J).** Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> to jump to the agent’s terminal tab or pane.
+Type in **Reply to this agent…** and press the arrow button (**Send to agent**), or press <span class="keys"><kbd>Cmd</kbd>+<kbd>R</kbd></span> to focus the field. Replies reach a session running in Herdr (an agent terminal tool), tmux (it keeps terminal sessions in panes) or WezTerm (a terminal with panes). While a request card is showing, the field says **Answer the request above first**. If an agent is waiting and lazyNotch has no card for it, **Answer in the terminal** appears beside the waiting line, and it jumps there. If delivery fails you see **Couldn’t send. Open the terminal (⌘J).** Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span> to jump to the agent’s terminal tab or pane.
 
 <details class="more">
 <summary>Details: row and feed limits</summary>

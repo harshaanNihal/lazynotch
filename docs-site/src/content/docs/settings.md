@@ -148,7 +148,7 @@ The bell button in the panel header mutes and unmutes sounds. With Day on, **Hol
 
 ## Extensions {#extensions}
 
-The screen opens with the **Minimal** and **Everything** presets (see [Install options](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. A feature with settings of its own has a page for them.
+The screen opens with the **Minimal** and **Everything** presets (see [Install options](/lazynotch/docs/install.html#presets)), then a **Features** list and a **Themes** list. Every switch starts off on a new install. A feature with settings of its own has a settings screen for them.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

@@ -128,7 +128,7 @@ Once the panel is pinned, **Float panel** appears to the right of the pin. It de
 <details class="more">
 <summary>Details: hover timings</summary>
 
-Hover opens the panel or the compact player after 300 ms of rest. A hover-opened panel closes 500 ms after the pointer leaves it.
+Hover opens the panel or the compact player after 300 ms of rest. With **Expand on hover** on, an open panel closes 500 ms after the pointer leaves it.
 
 </details>
 

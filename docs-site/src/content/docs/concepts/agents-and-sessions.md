@@ -43,7 +43,7 @@ lazyNotch reads the process list every 10 seconds, slowing to every 30 while it 
 
 ### Antigravity {#antigravity}
 
-Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link in **Settings › Providers**. The link shows when `~/.gemini/antigravity-cli` exists. It changes one Antigravity setting, after a backup: see [What is added](/lazynotch/docs/concepts/hooks.html#added).
+Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on the Antigravity row in **Settings › Providers**. The row shows when `~/.gemini/antigravity-cli` exists. It changes one Antigravity setting, after a backup: see [What is added](/lazynotch/docs/concepts/hooks.html#added).
 
 ### T3 Code delegates {#t3}
 
