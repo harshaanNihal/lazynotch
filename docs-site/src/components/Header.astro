@@ -1,0 +1,28 @@
+---
+// The black band, the same one the home page has.
+import Search from 'virtual:starlight/components/Search';
+import { pages } from '../look/site';
+
+const overview = pages(Astro.locals.starlightRoute.sidebar)[0].href;
+---
+
+<div class="band">
+  <div class="in">
+    <a class="brand" href="/lazynotch/"><span class="pet work"></span>lazyNotch</a>
+    <a class="docs" href={overview}>Docs</a>
+    <Search />
+    <a class="gh" href="https://github.com/harshaanNihal/lazynotch">GitHub</a>
+    <button type="button" class="tod" aria-label="Switch between day and night">
+      <svg class="ic1" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A6 6 0 1 1 6.2 2.5a4.8 4.8 0 0 0 7.3 7.3Z" /></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  // Starlight's own theme value and storage key, so its provider restores the choice before the first paint.
+  document.querySelector('.tod')!.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('starlight-theme', next); } catch {}
+  });
+</script>

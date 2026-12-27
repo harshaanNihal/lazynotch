@@ -1,0 +1,40 @@
+---
+// The cover, three ways in, and every page by section. The list is Starlight's own sidebar.
+import { getCollection } from 'astro:content';
+import { pages, slugOf } from '../look/site';
+
+const { sidebar } = Astro.locals.starlightRoute;
+const lede = new Map((await getCollection('docs')).map((e) => [e.id, e.data.description]));
+const href = (slug: string) => pages(sidebar).find((l) => slugOf(l.href) === slug)!.href;
+const ways = [
+  ['start', 'Get it running', 'You are new here and want to see it work.', 'Start here'],
+  ['concepts/how-it-works', 'Understand it', 'What happens on your Mac, before or after you trust it.', 'How it works'],
+  ['troubleshooting', 'Fix something', 'Nothing shows, or something looks wrong.', 'Troubleshooting'],
+];
+---
+
+<div class="overview not-content">
+  <div class="cover" role="img" aria-label="A sewn picture of a mountain lake in the evening"></div>
+  <ul class="ways">
+    {ways.map(([slug, title, text, action]) => (
+      <li>
+        <h2>{title}</h2>
+        <p>{text}</p>
+        <a href={href(slug)}>{action}<svg class="ic1" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></a>
+      </li>
+    ))}
+  </ul>
+  <nav aria-labelledby="pages" data-pagefind-ignore>
+    <h2 id="pages">All pages</h2>
+    {sidebar.map((group) => group.type === 'group' && (
+      <section class="chap">
+        <h3>{group.label}</h3>
+        <ul>
+          {group.entries.map((l) => l.type === 'link' && l.href.startsWith('/') && slugOf(l.href) !== 'index' && (
+            <li><a href={l.href}>{l.label}</a><span>{lede.get(slugOf(l.href))}</span></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </nav>
+</div>

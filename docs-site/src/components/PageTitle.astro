@@ -1,43 +1,14 @@
 ---
-// The top of a page: a cloth header, or on the front page the opening and the overview of all pages.
-import { drawing, CROPS } from '../look/drawing';
-import { PARTS, partOf } from '../look/parts';
-import { currentSlug, pages, slugOf } from '../look/site';
-import Mac from './Mac.astro';
-
 const { sidebar, entry } = Astro.locals.starlightRoute;
-const slug = currentSlug(sidebar);
-const { title, description } = entry.data;
-const part = slug === 'concepts/how-it-works' ? undefined : partOf(slug);
-const how = pages(sidebar).find((l) => slugOf(l.href) === 'concepts/how-it-works')!.href;
-const start = pages(sidebar).find((l) => slugOf(l.href) === 'start')!.href;
+const group = sidebar.find((g) => g.type === 'group' && g.entries.some((e) => e.type === 'link' && e.isCurrent));
+const first = sidebar[0].type === 'group' ? sidebar[0].entries[0] : sidebar[0];
 ---
 
-{slug === 'index' ? (
-  <>
-    <div class="opening cloth">
-      <div class="opening-in">
-        <div>
-          <h1 id="_top">lazyNotch</h1>
-          <p>{description}</p>
-          <p class="ways"><a class="go" href={start}>Start in 5 minutes</a><a href={how}>How it works</a></p>
-        </div>
-        <Mac scene="needs" caption="Click Yes or No to try it." />
-      </div>
-    </div>
-  </>
-) : slug !== 'start' && (
-  <div class="cloth-head cloth">
-    <div class="head-in">
-      <div>
-        <h1 id="_top">{title}</h1>
-        {description && <p>{description}</p>}
-      </div>
-      {part && (
-        <a class="mini" href={`${how}#part-${part}`} aria-label={`${PARTS[part - 1].title} in the drawing of lazyNotch`}>
-          <svg class="sheet" viewBox={CROPS[part - 1].join(' ')} aria-hidden="true" set:html={drawing(part)} />
-        </a>
-      )}
-    </div>
-  </div>
-)}
+<div class="top">
+  <p class="crumb" data-pagefind-ignore>
+    <a href={first.type === 'link' ? first.href : undefined}>Docs</a>
+    {group && <svg class="ic1" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg><span>{group.label}</span>}
+  </p>
+  <h1 id="_top">{entry.data.title}</h1>
+  {entry.data.description && <p class="lede">{entry.data.description}</p>}
+</div>

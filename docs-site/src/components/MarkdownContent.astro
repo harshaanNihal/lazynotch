@@ -1,72 +1,18 @@
 ---
-// Puts the working Mac beside the 5-minute start, and the drawing inside How it works.
+// Puts the cover and page list on the Overview, and the drawing inside How it works.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 import { currentSlug } from '../look/site';
-import AllPages from './AllPages.astro';
 import Drawing from './Drawing.astro';
-import Mac from './Mac.astro';
+import Overview from './Overview.astro';
 
-const { sidebar, entry, toc } = Astro.locals.starlightRoute;
-const slug = currentSlug(sidebar);
+const slug = currentSlug(Astro.locals.starlightRoute.sidebar);
 const marker = /<div data-drawing(?:="")?><\/div>/;
 const [before, after] = slug === 'concepts/how-it-works' ? (await Astro.slots.render('default')).split(marker) : [];
 if (slug === 'concepts/how-it-works' && after === undefined) throw new Error(`${slug} lost its drawing marker`);
-// The first item is the page's own top.
-const contents = slug && slug !== 'index' && slug !== 'start' ? (toc?.items.slice(1) ?? []) : [];
 ---
 
-{contents.length > 1 && (
-  <details class="contents not-content" data-pagefind-ignore>
-    <summary>On this page</summary>
-    <ul>
-      {contents.map((h) => (
-        <li>
-          <a href={`#${h.slug}`}>{h.text}</a>
-          {h.children.length > 0 && <ul>{h.children.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}</ul>}
-        </li>
-      ))}
-    </ul>
-  </details>
-)}
-{slug === 'start' ? (
-  <div class="walk">
-    <div class="walk-text">
-      <h1 id="_top">{entry.data.title}</h1>
-      <p class="lede">{entry.data.description}</p>
-      <Default><slot /></Default>
-    </div>
-    <div class="stage cloth">
-      <Mac scene="term" caption="Click Connect, Done, Yes and No to try it." />
-    </div>
-  </div>
-) : after !== undefined ? (
+{after !== undefined ? (
   <Default><Fragment set:html={before} /><Drawing /><Fragment set:html={after} /></Default>
 ) : (
-  <Default><slot /></Default>
+  <Default>{slug === 'index' && <Overview />}<slot /></Default>
 )}
-{(slug === 'index' || !slug) && <AllPages />}
-
-<script>
-  import { show } from '../look/mac';
-
-  const walk = document.querySelector('.walk');
-  if (walk) {
-    // Which scene each heading of the page stands for.
-    const scenes: Record<string, string> = { connect: 'setup', check: 'working', 'what-happened': 'wire', next: 'needs' };
-    const mac = walk.querySelector<HTMLElement>('.mac')!;
-    const heads = [...walk.querySelectorAll<HTMLElement>('.walk-text h2[id]')];
-    let at = '';
-    const pick = () => {
-      // Someone tabbing through the Mac keeps their scene, even when the page scrolls to show the button.
-      if (mac.parentElement!.querySelector(':focus-visible')) return;
-      const line = innerHeight * (innerWidth < 1152 ? 0.75 : 0.5);
-      const id = heads.filter((h) => h.getBoundingClientRect().top < line).at(-1)?.id ?? '';
-      if (id === at) return;
-      at = id;
-      show(mac, scenes[id] ?? 'term');
-    };
-    addEventListener('scroll', pick, { passive: true });
-    addEventListener('resize', pick);
-    pick();
-  }
-</script>
