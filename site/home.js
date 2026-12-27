@@ -26,7 +26,7 @@
     if (chapter === 's2') return leadNeeds() ? 'closed-needs' : shutScene();
     if (chapter === 's3') return leadNeeds() ? 'ask' : answeredYes ? 'done' : 'refused';
     if (chapter === 'ext') { const e = ext.dataset.ext; return e === 'shelf' || e === 'voice' ? shutScene() : e; }
-    if (chapter === 'hero' && waiting() && !intro && innerWidth > 1000) return 'fleet';   // the product shows itself
+    if (chapter === 'hero' && waiting() && !intro && innerWidth > 1110) return 'fleet';   // the product shows itself
     return shutScene();
   }
   function enter(c) {
