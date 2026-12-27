@@ -125,7 +125,7 @@ The compact player opens under the notch with art, title, artist (or the lyric l
 <details class="more">
 <summary>Details: closing the player and keyboard focus</summary>
 
-A click on a hover-opened player keeps it open, and a second click on the notch closes it. Otherwise it closes when the pointer has been off it for a moment, when you press <kbd>Esc</kbd>, or when an agent starts needing you. Keyboard shortcuts and automatic opens never open it. Without music, a click or hover opens the full panel.
+A click on a hover-opened player keeps it open, and a second click on the notch closes it. Otherwise it closes when the pointer has been off it for a moment (unless the panel is pinned), when you click outside it or press <kbd>Esc</kbd>, or when an agent starts needing you. Keyboard shortcuts and automatic opens never open it. Without music, a click or hover opens the full panel. <kbd>Space</kbd> plays or pauses while the player has the keyboard.
 
 A click-opened player takes the keyboard under the default **Keyboard focus when the panel opens** setting, **When I open it**. A hover-opened one takes it only with **Always**.
 

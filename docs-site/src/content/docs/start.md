@@ -1,51 +1,77 @@
 ---
 title: "5-minute start"
-description: "Install lazyNotch with one command, connect an agent, and see it in the notch."
+description: "Do it once, from nothing to answering your agent from the notch."
 ---
 
-In about five minutes lazyNotch shows your first agent session. It lives in the notch, the black cut-out at the top of the screen. Each session gets a creature, a small glowing character. Click the notch to open the panel, the window below it. There is no Dock icon.
+## You need {#need}
 
-## What you need {#need}
+- macOS 15 or later on a Mac with Apple silicon
+- Apple's Command Line Tools (the hooks use their `python3`)
+- Claude Code, Codex or Devin
 
-- macOS 15 or later, on a Mac with Apple silicon. Intel Macs are not supported.
-- Apple's Command Line Tools. The hooks use their `python3`.
-- Claude Code, Codex or Devin.
-
-A notch is not required. See [No notch, or several screens](/lazynotch/docs/guides/no-notch-or-several-screens.html).
+A notch is not required: [No notch, or several screens](/lazynotch/docs/guides/no-notch-or-several-screens.html).
 
 ## Install {#install}
 
-The command downloads the app, checks its checksum and signature, and puts it in `/Applications`. Apple has not checked this app, so you can [read the script first](/lazynotch/docs/install.html#read-script).
+Open Terminal and run this command. You see **Downloading lazyNotch** with a version number, then **Installed lazyNotch**.
 
-1. Open Terminal and run this command. You see **Downloading lazyNotch** with a version number, then **Installed lazyNotch**.
+```sh title="Terminal"
+curl -fsSL https://harshaannihal.github.io/lazynotch/install.sh | bash
+```
+
+If it says the Command Line Tools are missing, run `xcode-select --install`, wait for it to finish, and run the command again.
+
+Apple has not checked this app. [What that means](/lazynotch/docs/install.html#limit), and how to [read the script first](/lazynotch/docs/install.html#read-script).
+
+## Connect {#connect}
+
+1. About two seconds after lazyNotch opens, its panel, the window below the notch, shows **Watch your agents from the notch**. Each agent it found has a switch.
+2. Click **Connect**. lazyNotch adds a hook to each agent's config: a small script that tells the app what the agent is doing. [Which files it changes](/lazynotch/docs/concepts/hooks.html#added).
+3. You see a creature for each connected agent, asleep until its first event. lazyNotch tests the connection by itself. A line that starts with **Event received** means it works.
+4. Click **Done** to close Setup, or **Check my setup** to see each part.
+
+<details class="more">
+<summary>Codex needs one more step</summary>
+
+Do this before you click **Done**. The automatic test does not cover Codex.
+
+1. Under **Approve Codex hooks**, click **Open in Terminal**.
+2. In the Codex command-line tool, run `/hooks`. Approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**.
+3. Click **Check again**, then send a message in a new Codex chat. Chats that were already open may need to be reopened.
+
+</details>
+
+## See it work {#check}
+
+1. Start your first session. In a terminal, go to a test project and start Claude Code. If you use Codex or Devin, start that instead.
 
    ```sh title="Terminal"
-   curl -fsSL https://harshaannihal.github.io/lazynotch/install.sh | bash
+   cd ~/my-project
+   claude
    ```
 
-2. If it stops and says the Command Line Tools are missing, run `xcode-select --install`, wait for it to finish, and run step 1 again.
+2. A creature, a small glowing character, appears in the left side of the notch. It stands for this session. It comes with your first prompt at the latest.
+3. Type a prompt that needs a command, such as `Run the tests`. The creature becomes lively: the agent is **working**.
+4. Click the notch. The panel opens on **Fleet**, its first tab, with your session in the list. Click the notch again to close it.
 
-## Connect your agent {#connect}
+Nothing there? Open **Settings › Providers** and click [Check my setup](/lazynotch/docs/troubleshooting.html#check-my-setup).
 
-1. lazyNotch opens, and about two seconds later the panel shows **Watch your agents from the notch**, with a switch for each agent it found.
-2. Click **Connect**. It adds hooks, small scripts that report to the app, to your agents' config files: [which files](/lazynotch/docs/concepts/hooks.html#added). You see a creature for each connected agent, and lazyNotch tests the connection by itself. A line that starts with **Event received** means the test passed.
-3. <span class="tag">Codex only</span> Under **Approve Codex hooks**, click **Open in Terminal**. In the Codex command-line tool, run `/hooks` and approve the lazyNotch hook under **SessionStart**, **UserPromptSubmit** and **Stop**. Click **Check again**, then send a message in a new Codex chat. Chats that were already open may need to be reopened. The automatic test does not cover Codex.
-4. Click **Done**. Setup closes. To open Settings later, click the notch, then the gear.
+<span id="what-happened">What ran just now:</span> [How it works](/lazynotch/docs/concepts/how-it-works.html).
 
-## Check it worked {#check}
+## Answer it {#answer}
 
-1. Start a new agent session in a terminal, for example in `~/my-project`.
-2. Send a prompt, such as `List the files here`. A creature appears in the left side of the notch and moves while the agent works.
-3. Click the notch. The panel opens on **Fleet**, its first tab, and lists your session with your prompt.
+This part needs Claude Code. Codex and Devin show activity, but you answer them where they run.
 
-If nothing appears, open **Settings › Providers** and click **Check my setup**. See [Check my setup](/lazynotch/docs/troubleshooting.html#check-my-setup).
+1. Claude Code asks before some commands. Which ones depends on its permission mode and your rules.
+2. The creature turns amber. The agent **needs you**.
+3. Click the notch. A card shows the command, with **Yes** and **No**.
+4. Read the command, then click **Yes**, or press <span class="keys"><kbd>Cmd</kbd>+<kbd>Return</kbd></span>. The card goes, and the agent carries on. If you click **No**, the agent is told that you refused.
+5. If the card says **Danger**, one click is not enough. Hold **Yes** until it fills. lazyNotch does this for risky commands, such as one that runs `sudo`.
 
-## What just happened {#what-happened}
+Your terminal still works as before. You can always answer there.
 
-Your agent ran a small script that lazyNotch added to its config, called a hook. The script told the app over a local connection on your Mac. [How it works](/lazynotch/docs/concepts/how-it-works.html) shows the whole path.
+## You answered an agent from the notch {#next}
 
-## Next steps {#next}
+Next: [How it works](/lazynotch/docs/concepts/how-it-works.html).
 
-- [Your first session](/lazynotch/docs/first-session.html): answer a permission request from the notch.
-- [Make it quiet](/lazynotch/docs/guides/quiet-setup.html): sounds and alerts.
-- [Extensions overview](/lazynotch/docs/extensions/index.html): Day, Music and more, all off until you switch them on.
+When you want more: [Make it quiet](/lazynotch/docs/guides/quiet-setup.html) or [Extensions overview](/lazynotch/docs/extensions/index.html).

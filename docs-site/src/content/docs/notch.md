@@ -14,7 +14,7 @@ What the closed notch shows, what each state means, and how to open it.
 
 ## What the closed notch shows {#closed-states}
 
-The closed notch is a dark band around the hardware notch, with an ear on each side. The ears tell you what your agents are doing without opening anything.
+The closed notch is a dark band around the hardware notch (the black cut-out at the top of the screen), with an ear on each side. The ears tell you what your agents are doing without opening anything.
 
 <figure>
 <img loading="lazy" src="/lazynotch/docs/img/notch-working.png" alt="The closed notch with three agents working: a creature in the left ear and a usage ring in the right ear.">
@@ -27,8 +27,7 @@ The closed notch is a dark band around the hardware notch, with an ear on each s
 | A smaller, tighter band with nothing in the ears | Compact idle. No agent is running and there is nothing for the ears to show, because **Show ears when no agent is running** is off or no usage figure exists. The band shrinks slightly. |
 | A creature that is alive and moving | That agent is working. |
 | A glowing amber creature, the project name in amber in the left ear and a count with the ring on the right | An agent needs you. Open the panel and answer. In the Night theme an amber glow also leaks along the notch edge. |
-| A dim creature | The agent is resting. It is idle. |
-| A dark creature | The agent is asleep. It has been quiet for 5 minutes. |
+| A dim or dark creature | Resting or asleep: see [the five states](/lazynotch/docs/concepts/agents-and-sessions.html#states). |
 | The ears widen and a word appears, such as **done** or **failed** | A Live Ears readout. See [Live Ears readouts](#live-ears). |
 | A small red dot on the band | A hook is broken. Open **Fleet** for the banner that says which agent stopped reporting. |
 | Album art on the left and moving bars on the right | Music is playing. See [Music and Focus in the notch](#islands). |
@@ -39,7 +38,7 @@ The closed notch is a dark band around the hardware notch, with an ear on each s
 <figcaption>One agent needs you. Notice the amber creature and its alert badge. Sample data.</figcaption>
 </figure>
 
-A creature’s colour is its mood: amber and glowing for needs you, alive for busy, dim for resting, dark for asleep. The same four moods are used on the [Fleet](/lazynotch/docs/fleet.html) tab.
+A creature’s colour is its mood, here and on the [Fleet](/lazynotch/docs/fleet.html) tab.
 
 ## Quiet {#quiet}
 
@@ -101,39 +100,22 @@ Hover the pointer over the closed notch to hold a readout in place until you lea
 
 The ring and line show while at least one provider has usage on: **Claude live quota** or **Codex live quota** in **Settings › What lazyNotch touches**, or Devin, which reads local data. By default, the **Usage ring** shows the fullest limit across your enabled Claude accounts, Codex, Devin and Antigravity. It turns red at 90% or more. At that point the ring grows and shows the percentage inside it. Beside the ring it can also show a percentage, or a time-to-exhaustion such as **25m** or **1h** when you are on pace to run out before the limit resets.
 
-To follow one provider only, open **Settings › Appearance › Usage ring** and choose it under **Show**. **Automatic** is the default. With a provider chosen, the ring, its tooltip and the usage view it opens follow that provider alone. If it is off, signed out or has no figure, the ring is hidden. The panel’s usage footer still warns about the other providers. See [Settings reference](/lazynotch/docs/settings.html#usage-ring).
+To follow one provider only, choose it in [Settings › Appearance › Usage ring](/lazynotch/docs/settings.html#usage-ring).
 
 The **Usage line** is the same figure drawn as a 2 pt coloured line along the notch edge. Click the ring to open the usage view. [Fleet and agents](/lazynotch/docs/fleet.html#usage-footer) says where the figures come from.
 
-If a refresh fails after earlier success, the old figures stay visible dimmed until their window resets.
-
-<figure>
-<img loading="lazy" src="/lazynotch/docs/img/usage.png" alt="The usage view on Claude, with the percentage used, the time until reset and daily spend bars.">
-<figcaption>The usage view, opened by clicking the ring. Notice the percentage and the reset time. Sample data.</figcaption>
-</figure>
-
 ## Music and Focus in the notch {#islands}
 
-Music and Focus take over both ears as an island, in place of your ear slots.
-
-- **Focus:** the creature in the left ear and the remaining time as `M:SS` in the right ear, with a line along the band that drains as the run goes. A paused session shows a dimmed clock and a sleeping creature. Clicking the ears opens the full panel. It needs the [Day](/lazynotch/docs/extensions/day.html) extension and **Show Focus in the notch**, which is on by default.
-- **Music:** album art in the left ear (16 pt), five animated bars in the right ear, and a thin progress line along the band in the art’s colour. It shows only while a track plays, and needs the [Music](/lazynotch/docs/extensions/music.html) extension and **Show Now Playing in the notch**, which is on by default.
-
-A Focus island stays up while the timer is paused. A music island leaves as soon as playback pauses, and the slots return.
-
-<figure>
-<img loading="lazy" src="/lazynotch/docs/img/island.png" alt="The compact music player under the closed notch.">
-<figcaption>The compact player that opens from the music island. Sample data.</figcaption>
-</figure>
+Music and Focus take over both ears as an island, in place of your ear slots. What each shows, and its switch, is on its own page: [Music in the closed notch](/lazynotch/docs/extensions/music.html#closed-notch-and-compact-player) and [Focus in the closed notch](/lazynotch/docs/extensions/day.html#in-the-closed-notch).
 
 ## Hover and click {#hover-click}
 
 - **Click** the closed notch or any ear to open the panel. Click again to close it. With music showing, a click opens the compact player instead. With Focus showing, it opens the full panel.
 - **Expand on hover** is off by default. When on, resting the pointer on the middle of the notch, the part over the hardware notch, opens the panel. The ears, ring and creature are buttons and do not trigger it.
-- Over a [music island](#compact-player), the whole band, ears included, opens the compact player. It needs **Expand on hover** on. Hover does nothing while the notch is hidden for fullscreen.
+- Over a [music island](/lazynotch/docs/extensions/music.html#closed-notch-and-compact-player), the whole band, ears included, opens the compact player. It needs **Expand on hover** on. Hover does nothing while the notch is hidden for fullscreen.
 - A hover-opened panel closes when the pointer leaves it. It stays open if the panel is pinned, you are typing in a field, a mouse button is held, or a system sheet is open.
 
-Use the **Pin panel** button in the panel header to keep the panel open when you click elsewhere or move the pointer away. You can also open lazyNotch again from Spotlight or Finder, or turn on **Show in the menu bar**. Other ways in are in [Keyboard and mouse](/lazynotch/docs/keyboard.html).
+The **gear** in the panel header opens [Settings](/lazynotch/docs/settings.html#open). Use the **Pin panel** button in the panel header to keep the panel open when you click elsewhere or move the pointer away. You can also open lazyNotch again from Spotlight or Finder, or turn on **Show in the menu bar**. Other ways in are in [Keyboard and mouse](/lazynotch/docs/keyboard.html).
 
 ## Floating the panel {#floating}
 
@@ -152,21 +134,7 @@ Hover opens the panel or the compact player after 300 ms of rest. A hover-opened
 
 ## The compact music player {#compact-player}
 
-A small player that drops from the notch: art, the title, the artist (or the lyric line), a scrubber with times, previous, play or pause and next buttons, and two links to the full panel: **Open Fleet** and **Open Music** (the Music tab).
-
-- It opens when you click the notch while music shows, or when you rest the pointer on the music band.
-- The player closes when the pointer leaves it, unless the panel is pinned. A click on the notch, a click outside, or <kbd>Esc</kbd> closes it.
-- It closes by itself when an agent starts needing you, so the needs-you ears show.
-- Shortcuts and automatic opens never open it. <kbd>Space</kbd> plays or pauses while it has the keyboard.
-
-See [Music](/lazynotch/docs/extensions/music.html) for the full player, lyrics and sources.
-
-<details class="more">
-<summary>Details: sizes and timing</summary>
-
-The player is 360 pt wide with 48 pt art. It closes 1 second after the pointer leaves it.
-
-</details>
+A small player drops from the notch while music shows: [Closed notch and compact player](/lazynotch/docs/extensions/music.html#closed-notch-and-compact-player).
 
 ## Fullscreen apps {#fullscreen}
 
@@ -174,51 +142,12 @@ With **Hide in fullscreen apps** on (off by default), the closed notch and its h
 
 ## Screens without a notch {#screens}
 
-On a display with no hardware notch, lazyNotch draws its own. **On screens without a notch** chooses the shape:
-
-- **Notch** (default): a notch-shaped band attached to the top edge, as tall as the menu bar.
-- **Pill**: a floating capsule a few points below the menu bar.
-
-Everything else on this page works the same on both.
-
-<details class="more">
-<summary>Details: size of the drawn notch</summary>
-
-The drawn notch is about 224 pt wide.
-
-</details>
+On a display with no hardware notch, lazyNotch draws its own, as a band or a pill: [Choose the shape](/lazynotch/docs/guides/no-notch-or-several-screens.html#shape). Everything else on this page works the same on both.
 
 ## Multiple displays {#displays}
 
-The notch lives on one display at a time. Choose which in **Settings › General** under **Screen**:
-
-- **Automatic** (default): the built-in display, or the main display if there is none.
-- **Follow active display**: the display under the pointer. It never moves while the panel is open or pinned.
-- A named display, tagged **Built-in** or **Main** where that applies.
-
-<details class="more">
-<summary>Details: follow delay</summary>
-
-Follow active display waits 1.5 seconds before it moves.
-
-</details>
+The notch lives on one display at a time: [Choose the display](/lazynotch/docs/guides/no-notch-or-several-screens.html#display).
 
 ## Settings {#settings}
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| Notch left (**Settings › Appearance**) | Latest agent | Content of the left ear. |
-| Notch right (**Settings › Appearance**) | Usage ring | Content of the right ear. |
-| Show ears when no agent is running | On | Keeps the ears visible while nothing runs. Off gives compact idle. |
-| On screens without a notch | Notch | Notch band or Pill on displays with no hardware notch. |
-| Hide in fullscreen apps | Off | Hides the closed notch over fullscreen windows. |
-| Usage ring (**Settings › Appearance**) | Automatic | Whose limit the ring and line show: the fullest of every provider, or one provider. |
-| Main usage bar | Session | Which window the usage bar uses. Choose Session or Weekly. |
-| Live ears (**Settings › Alerts**) | On | Shows agent name and status beside the notch. |
-| Mark a working agent quiet after | 5 min | Off, 5, 10 or 15 minutes. Shows a word like **quiet 5m** in the ears and flock. No sound. |
-| Expand on hover (**Settings › General**) | Off | Opens the panel when the pointer rests on the middle of the notch. |
-| Screen (**Settings › General**) | Automatic | Which display carries the notch. |
-| Show Now Playing in the notch (**Settings › Extensions › Music**) | On | Music island. |
-| Show Focus in the notch (**Settings › Extensions › Day**) | On | Focus island. |
-
-All of these are stored on your Mac. None makes a network request. Every other setting is in the [Settings reference](/lazynotch/docs/settings.html).
+The notch rows are in the Settings reference under [Appearance](/lazynotch/docs/settings.html#appearance), [Alerts](/lazynotch/docs/settings.html#alerts) and [General](/lazynotch/docs/settings.html#general). **Show Now Playing in the notch** is in [Music](/lazynotch/docs/extensions/music.html#settings) and **Show Focus in the notch** in [Day](/lazynotch/docs/extensions/day.html#settings). All of these are stored on your Mac. None makes a network request.

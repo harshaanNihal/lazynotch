@@ -131,22 +131,7 @@ The install command is not part of the app: it downloads the app from GitHub whe
 
 ## What it writes and runs {#writes}
 
-Folders it writes in your home folder, and commands it may run.
-
-- `~/Library/Application Support/lazyNotch/`: notes, the approvals log, the socket, Rewrite chips, your custom sounds and the Shelf list (with a copy named `shelf.json.damaged` if the list ever cannot be read).
-- `~/Library/Application Support/NotchDeck/`: per-provider cost ledgers.
-- `~/Library/Caches/CostUsage/`: the cost cache and price snapshots.
-- `~/.notchdeck/`: the Antigravity relay and token log, only if you connect Antigravity. Connecting also changes the `statusLine` key of `~/.gemini/antigravity-cli/settings.json`, after a backup.
-- `~/Library/Caches/Notchfly/`: a link to the bundled media helper, while Music is on.
-
-NotchDeck and Notchfly are older names of the app, and some folders keep them.
-
-Hooks are added to your agents' config files only after you connect them. These files change:
-
-- Claude Code: `settings.json` and `hooks/lazynotch-hook.sh` in each connected account's folder, such as `~/.claude`, plus the shared script `~/Library/Application Support/lazyNotch/hooks/lazynotch-hook.sh`.
-- Codex: `hooks.json`, `config.toml` and `hooks/lazynotch-codex-hook.sh` in `~/.codex`.
-- Devin: `config.json` and `hooks/lazynotch-devin-hook.sh` in `~/.config/devin`.
-- Cursor, only if you connect it: `hooks.json`, a backup if you already had that file, and `hooks/lazynotch-cursor-hook.sh` in `~/.cursor`. Cursor sends your email address with each event, and lazyNotch’s script does not pass it on.
+lazyNotch writes its own folders under `~/Library/Application Support`, `~/Library/Caches` and your home folder: [each path and what it holds](/lazynotch/docs/files-and-events.html#own). Hooks are added to your agents' config files only after you connect them: [which files change](/lazynotch/docs/concepts/hooks.html#added).
 
 lazyNotch can also run Herdr commands, when Herdr is available, to find and control panes.
 
@@ -157,8 +142,8 @@ Open **Settings › What lazyNotch touches**. It lists, in order:
 - **Adds hooks to**: the config files that hold lazyNotch hooks, or **None**.
 - **Reads**: the switches above, with counts such as the number of agents found. Lines for Clipboard, Screenshots, dragged files, Microphone, Front window and Calendar appear only while Rewrite, Screens, Shelf, Voice typing or Day is on.
 - **Runs**: the commands lazyNotch runs, including how many URLs Local services checks.
-- **Writes and network**: the folders above and every host lazyNotch sends data to. Beside most hosts, a receipt shows when lazyNotch last reached that host since launch. **Rewrite**, **Git PR** and **Spotify artwork** have no receipt.
+- **Writes and network**: the folders it writes and every host lazyNotch sends data to. Beside most hosts, a receipt shows when lazyNotch last reached that host since launch. **Rewrite**, **Git PR** and **Spotify artwork** have no receipt.
 
 ## Turn things off or remove them {#control}
 
-Switch the opt-ins off on the same screen, or switch an extension off in **Settings › Extensions**, which stops what it runs. **Remove all hooks** takes lazyNotch's hooks out of your agents' config files. **Uninstall lazyNotch…** removes the hooks, lazyNotch's Keychain entries, its folders, its cost cache and its preferences, and turns both live quota switches off. [Update and uninstall](/lazynotch/docs/update-uninstall.html#left) lists what stays.
+Switch the opt-ins off on the same screen, or switch an extension off in **Settings › Extensions**, which stops what it runs. **Remove all hooks** takes lazyNotch's hooks out of your agents' config files. **Uninstall lazyNotch…** removes [everything it added](/lazynotch/docs/update-uninstall.html#remove-all). [What stays](/lazynotch/docs/update-uninstall.html#left) is listed there too.

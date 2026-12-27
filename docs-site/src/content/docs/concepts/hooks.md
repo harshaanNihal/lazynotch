@@ -18,7 +18,9 @@ Nothing is added until you click **Connect** in Setup, or switch a provider on i
 | Devin | `~/.config/devin/config.json` | `~/.config/devin/hooks/lazynotch-devin-hook.sh` | `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` |
 | Cursor, off until you switch it on | `~/.cursor/hooks.json` | `~/.cursor/hooks/lazynotch-cursor-hook.sh` | `sessionStart`, `sessionEnd`, `beforeSubmitPrompt`, `postToolUse`, `postToolUseFailure`, `subagentStop`, `stop` |
 
-lazyNotch keeps your own hooks and settings. The first time it writes over an existing file, it keeps a copy beside it, ending in `.lazynotch-bak`. If it cannot read a file safely, it leaves the file as it is.
+lazyNotch keeps your own hooks and settings. The first time it writes over an existing file, it keeps a copy beside it, ending in `.lazynotch-bak`. If it cannot read a file safely, it leaves the file as it is. A Cursor `hooks.json` that lazyNotch made itself is not copied, and disconnecting removes it if nothing else is in it.
+
+Connecting Antigravity adds no hook. It changes the `statusLine` key of `~/.gemini/antigravity-cli/settings.json`, after copying the file to `settings.json.notchdeck-backup`.
 
 ## What an event contains {#event}
 

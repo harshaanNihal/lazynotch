@@ -18,17 +18,26 @@ This is off until you add a key.
 
 1. Open **Settings › Providers** and click **Devin Cloud**.
 2. Click **Get an API key**, make a personal access token, and paste it on the lazyNotch screen. The badge reads **Connected**.
-3. A running cloud session appears with a **cloud** caption. Click it to open it in Devin's Mac app.
+3. A running cloud session appears.
 
-lazyNotch keeps the key in your Keychain and asks `api.devin.ai` every 10 to 60 seconds. A key for a service user can see the whole organization, so use a personal token.
+- A cloud session’s creature carries a **cloud** caption.
+- Its feed shows the last prompt and Devin’s replies, and its child sessions show as helpers.
+- Clicking it opens the session in Devin’s Mac app.
+- With [Spend](/lazynotch/docs/extensions/spend.html), what each cloud session spends beyond your plan, as Devin reports it, is added to the Devin cost history by day and agent mode.
+- Cloud sessions are not saved across relaunches. The next poll brings back the live ones.
+
+lazyNotch keeps the key in your Keychain. It asks Devin's API (`api.devin.ai`) every 10 seconds while a session works, every 30 while they only wait on you, and every minute otherwise. If Devin limits the rate, it waits five minutes. A key for a service user can see the whole organization, so use a personal token.
 
 To stop, click **Disconnect** on the same screen.
 
+## Helpers {#helpers}
+
+A Devin session's helpers show as rows in its feed. While a helper call is in flight, lazyNotch reads Devin’s local database `~/.local/share/devin/cli/sessions.db` about once a second. With [Spend](/lazynotch/docs/extensions/spend.html) on, it also reads that database for Devin’s tokens and cost.
+
 ## Usage {#usage}
 
-The usage ring can show Devin's quota. lazyNotch reads it from the Devin app's local data, so it needs no key. See [Usage ring and line](/lazynotch/docs/notch.html#usage).
+The usage ring can show Devin's quota. lazyNotch reads it from the Devin app's local data, so it needs no key. Devin’s quota comes from the Devin app’s own file, `~/Library/Application Support/Devin/User/globalStorage/state.vscdb`. See [Usage ring and line](/lazynotch/docs/notch.html#usage).
 
 ## Limits {#limits}
 
 - No permission cards. lazyNotch does not see when Devin waits for you.
-- Cloud sessions are not saved when lazyNotch restarts. The next check brings the live ones back.

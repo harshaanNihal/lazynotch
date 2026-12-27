@@ -1,6 +1,7 @@
 ---
 title: "What's new"
 description: "The changes you can see in each version of lazyNotch, newest first."
+next: false
 ---
 
 The changes you can see, newest first.

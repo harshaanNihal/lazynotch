@@ -15,10 +15,7 @@ You connect Claude Code and use everything lazyNotch can do with it. Claude Code
 
 ## Daily use {#use}
 
-- **Answer a request.** Click the notch, read the card, click **Yes** or **No**. See [How to answer](/lazynotch/docs/fleet.html#answering).
-- **Answer a question.** Click an option, or press <kbd>1</kbd> to <kbd>9</kbd>.
-- **Approve several read-only requests.** Press <span class="keys"><kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Return</kbd></span>.
-- **Jump to the terminal.** Press <span class="keys"><kbd>Cmd</kbd>+<kbd>J</kbd></span>.
+- **Answer requests and questions** in the notch, or jump to the terminal: [How to answer](/lazynotch/docs/fleet.html#answering).
 - **Reply without switching.** This works in Herdr, tmux and WezTerm, tools that split a terminal into panes: [tmux and Herdr](/lazynotch/docs/guides/tmux-and-herdr.html).
 
 The panel shows the session's mode where it has one, such as **Plan Mode** or **Accept Edits**.

@@ -26,7 +26,7 @@ The [hook](/lazynotch/docs/glossary.html), the script that reports to lazyNotch,
 
 The agent’s replies, helpers, context size, cost and quota are not shown. The usage ring has no Cursor choice.
 
-The <code>cursor-agent</code> command-line tool is different. These hooks come from the Cursor app, so <code>cursor-agent</code> shows as an [agent without hooks](/lazynotch/docs/fleet.html#agents).
+The <code>cursor-agent</code> command-line tool is different. These hooks come from the Cursor app, so <code>cursor-agent</code> shows as an [agent without hooks](/lazynotch/docs/concepts/agents-and-sessions.html#agents).
 
 ## Limits {#limits}
 

@@ -48,7 +48,7 @@ An extension is one feature with one switch in **Settings › Extensions**. Ther
 
 ## Why it works this way {#why}
 
-An extension that is off costs nothing. It starts no timers or helper processes, holds nothing in memory, makes no requests and asks macOS for no permission. So a feature you do not use cannot slow you down or read anything.
+An extension that is off costs nothing. It starts no timers, watchers or helper processes, holds nothing in memory, makes no requests and asks macOS for no permission. So a feature you do not use cannot slow you down or read anything.
 
 Extensions are built into the app. You do not download them, and lazyNotch loads no outside code.
 

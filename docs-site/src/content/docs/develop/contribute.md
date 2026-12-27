@@ -37,14 +37,7 @@ Pass `--install` to replace `/Applications/lazyNotch.app` and launch it. See [Bu
 
 ## Your first theme, step by step {#theme-in-steps}
 
-This path takes a new dark theme named Ember from scaffolding to a pull request. Every step is detailed in [Build a theme](/lazynotch/docs/develop/theme.html).
-
-1. **Scaffold the pack.** Run `scripts/new-theme.sh ember "Ember" dark` (use `--dry-run` first to preview). The script creates `lazynotch/lazynotch/Extensions/Themes/ThemePack+Ember.swift`, adds `.ember,` to `ThemePack.allPacks` in `Theme/ThemePacks.swift` and adds a `ThemeExtension` entry to `ThemeExtension.all` in `Extensions/Host/ThemeExtension.swift`. See [Scaffold the pack](/lazynotch/docs/develop/theme.html#scaffold).
-2. **Fill in the pack.** Replace the placeholder palette hexes and comment in `ThemePack+Ember.swift`, then set typography, avatar, corners, motion, glow and any optional backdrop, creature or framing. Keep the alive colour at least 25 degrees clear of amber, provider tones and fault, keep text inks at 4.5:1 on ground and well, and keep `slateDeep` and `bandSlateDeep` at 3:1 on ground and black. If you add a custom creature, set `avatar: .dot`. See [Fill in the pack](/lazynotch/docs/develop/theme.html#fields) and [Contrast rules](/lazynotch/docs/develop/theme.html#contrast).
-3. <span class="tag">Optional</span> **Pair a light and dark twin.** Scaffold the second half, set `twinId` on each pack, set `colorScheme: .light` on the light pack and merge both pack ids into one `ThemeExtension` entry. See [Twins](/lazynotch/docs/develop/theme.html#twins).
-4. **Add strings, fonts and pack lists.** Add `momentsLabel` (plus `accentLabel` if new, and the creature label if you enabled one) to `lazynotch/lazynotch/Localizable.xcstrings` in `ja`, `ko`, `vi`, `zh-Hans` and `zh-Hant`. Drop any custom `.ttf` font and its licence file into `Resources/Fonts/`. Update `DESIGN.md`, `PRODUCT.md` and `README.md` with the new pack. See [Strings and fonts](/lazynotch/docs/develop/theme.html#strings-fonts).
-5. **Run tests and render previews.** Run `CI=1 scripts/test.sh all`, then run `scripts/theme-previews.sh ember-a /tmp/ember-a` and `scripts/theme-previews.sh ember-b /tmp/ember-b`. The two folders must match; a difference means something moves while it should be paused. Attach the images of your theme to the pull request. Optionally capture stills from a Debug build with `scripts/shots.sh --only ember`. See [Tests](/lazynotch/docs/develop/theme.html#tests) and [Capture stills](/lazynotch/docs/develop/theme.html#stills).
-6. **Open the pull request.** Commit on a branch from `planner` and open a pull request targeting `planner`.
+Adding a theme is a short path: scaffold it with `scripts/new-theme.sh`, fill in the pack, add its strings, run the tests and open a pull request against `planner`. Each step, with a checklist, is in [Build a theme](/lazynotch/docs/develop/theme.html#path).
 
 ## Rules every change follows {#rules}
 
