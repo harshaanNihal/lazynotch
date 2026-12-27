@@ -17,7 +17,8 @@ const split = (code, inCell) => {
     const parts = t.value.split(BREAKS).filter(Boolean);
     return parts.flatMap((part, i) => {
       if (/^\s+$/.test(part)) return [{ type: 'text', value: part }];
-      const seg = el('span', { className: ['seg'] }, [{ type: 'text', value: part }]);
+      // In a sentence, the break points alone: nowrap parts under the page's text-wrap: pretty crash Chrome.
+      const seg = inCell ? el('span', { className: ['seg'] }, [{ type: 'text', value: part }]) : { type: 'text', value: part };
       return part.endsWith('/') && i < parts.length - 1 ? [seg, el('wbr', {})] : [seg];
     });
   });
