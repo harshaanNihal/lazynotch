@@ -61,6 +61,7 @@ export default defineConfig({
           items: [
             page('The notch', 'notch'),
             page('Fleet and agents', 'fleet'),
+            page('Alerts and sounds', 'alerts'),
             page('Keyboard and mouse', 'keyboard'),
             page('Settings reference', 'settings'),
             page('Themes', 'themes'),

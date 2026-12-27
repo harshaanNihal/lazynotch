@@ -16,7 +16,44 @@ You learn the words lazyNotch uses, and what each state tells you to do.
 
 ## Hooked and hookless {#hooked}
 
-A **hooked** session comes from Claude Code, Codex, Devin or Cursor with lazyNotch connected. It reports its own events. A **hookless** agent is one that lazyNotch only finds running, such as `gemini` or `aider`. It has no permission cards, and you cannot answer it from the notch. [Agents lazyNotch sees](/lazynotch/docs/fleet.html#agents) lists what you get from each.
+A **hooked** session comes from Claude Code, Codex, Devin or Cursor with lazyNotch connected. It reports its own events. A **hookless** agent is one that lazyNotch only finds running, such as `gemini` or `aider`. It has no permission cards, and you cannot answer it from the notch. [Agents lazyNotch sees](#agents) lists what you get from each.
+
+## Agents lazyNotch sees {#agents}
+
+| Agent | What lazyNotch gets |
+| --- | --- |
+| Claude Code | The full set: states, permission and question cards, helpers, transcripts, and one badge per Claude account when you use several config folders (colours Orange, Blue, Green, Purple, Pink, Teal). |
+| Codex | States, transcripts, permission mode, compaction, and the jump to Codex Desktop. Some permission requests show as **needs you**. Answer them in Codex. |
+| Devin | States and tool activity from the Devin CLI, and Devin Cloud sessions if you connect a key in **Settings › Providers**. No permission cards. Cloud polling talks to `api.devin.ai` and the key is kept in your Keychain. |
+| Cursor | Off until you switch it on. Prompts and tool calls from the Cursor app. No permission cards, and it cannot show Cursor waiting. See [Cursor](/lazynotch/docs/guides/cursor.html). |
+| Hookless agents | Agents without hooks that lazyNotch finds running on this Mac: `claude`, `codex`, `gemini`, `opencode`, `aider`, `cursor-agent`, `amp`, `goose` and `qwen`. |
+| Antigravity | No hooks. Its usage and quota arrive through a local statusline file. |
+| Herdr panes | lazyNotch runs `herdr agent list`, only when Herdr is installed, and shows an agent in a pane as working, needs you or idle. A Claude Code, Codex or Devin pane with no hooked session does not show as a pane. The exception is a Claude pane whose activity **Agent activity** can read. |
+
+A hookless agent has no permission cards and cannot be answered from the notch. Click it to see its folder and mood. If **Agent activity** is on, you also see the last prompt and reply, for Claude only, read from its session files on this Mac. That setting is off by default. **Show agents without hooks** is on by default. A process or Herdr pane that belongs to a hooked session is listed once, under the hooked session.
+
+Jumping works with 22 terminal and editor apps, and reaches the exact pane in Herdr, tmux, WezTerm and Kitty. **Terminal tabs** (on by default) lets lazyNotch pick the exact iTerm2 or Terminal tab, and macOS asks for Automation permission once.
+
+<details class="more">
+<summary>Details: how hookless agents are found</summary>
+
+lazyNotch reads the process list every 10 seconds, slowing to every 30 while it finds nothing. A process using more than 2% CPU counts as working, otherwise idle.
+
+</details>
+
+### Antigravity {#antigravity}
+
+Antigravity has no hooks. An Antigravity agent appears when Herdr reports it. Its usage numbers appear only after you turn on its link, which **Settings › Providers** shows when the folder `~/.gemini/antigravity-cli` exists. Turning the link on copies `settings.json` to a backup, changes the `statusLine` command in `~/.gemini/antigravity-cli/settings.json`, and writes a relay script to `~/.notchdeck/`. Turning it off restores the old value.
+
+### T3 Code delegates {#t3}
+
+In T3 Code, a chat’s delegates run as Claude sessions of their own. lazyNotch shows each delegate as a row in the feed of the chat that started it. A delegate that needs you also gets its own creature. The chat’s finish is announced only once it hands back its final result. If lazyNotch missed the start of a delegation, it looks the delegate up once in T3 Code’s local database `~/.t3/userdata/statev2.sqlite`.
+
+## Helpers {#helpers}
+
+A session’s helpers (subagents) show as rows in that session’s feed, not as sessions of their own. Claude Code reports them through its hooks. For Codex, lazyNotch follows each helper’s own session file in the same `~/.codex/sessions` folder. For how Devin's helpers are read, see the [Devin guide](/lazynotch/docs/guides/devin.html#helpers).
+
+On a creature, up to three small dots, then **+N**, are a roll call of its running helpers.
 
 ## The five states {#states}
 
@@ -85,4 +122,4 @@ The moves between them:
 
 ## When a session goes away {#retire}
 
-A sleeping session leaves Fleet after **Retire sleeping sessions**, 5 hours by default. It returns when it sends its next event. The **✕** button on a row removes it from the list and does not stop the agent.
+A sleeping session leaves the flock after **Retire sleeping sessions**, 5 hours by default. It returns when it sends its next event. The **✕** button on a row removes it from the list and does not stop the agent.
