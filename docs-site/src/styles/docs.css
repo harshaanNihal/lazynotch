@@ -310,7 +310,7 @@ ol.plain li > span { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 
 .part-text h4 { margin: 10px 0 0; font-size: 1rem; font-weight: 600; }
 .part-text p { margin: 6px 0 0; }
 /* The same width the drawing's script zooms from: there the text is beside the drawing. */
-@media (min-width: 900px) { html.js .part-text { display: none; } }
+@media (min-width: 900px) and (scripting: enabled) { .part-text { display: none; } }
 /* Up to where the script starts to zoom: from 800px the menu takes part of the width. */
 @media (max-width: 899.98px) {
   /* A phone draws the sheet at under a third of its size: shapes and numbers only, the list below says the rest. */
