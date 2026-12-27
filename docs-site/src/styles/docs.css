@@ -113,7 +113,7 @@ mobile-starlight-toc { display: none; }
 .sl-markdown-content h2 { margin-top: 56px; font-size: var(--t5); line-height: 1.25; letter-spacing: -.012em; }
 .sl-markdown-content h3 { margin-top: 36px; font-size: var(--t4); line-height: 1.35; }
 .sl-markdown-content h4 { margin-top: 24px; font-size: var(--t3); }
-.sl-markdown-content :is(p, ul, ol, dl, figure, details, aside, table, .expressive-code, .parts):not(:where(.not-content *)) { margin-top: 16px; }
+.sl-markdown-content :is(p, ul, ol, dl, figure, details, aside, .tablewrap, .expressive-code, .parts):not(:where(.not-content *)) { margin-top: 16px; }
 .sl-markdown-content :is(h2, h3, h4) + * { margin-top: 12px; }
 .sl-markdown-content > :first-child { margin-top: 0; }
 .sl-markdown-content a:not(:where(.not-content *)) { color: var(--link); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
@@ -130,8 +130,9 @@ mobile-starlight-toc { display: none; }
 .sl-markdown-content :not(pre) > code:not(:where(.not-content *)) { padding: .12em .28em; border-radius: 4px; background: var(--page-2); font: 400 .88em/1.4 var(--mono); overflow-wrap: anywhere; }
 .sl-markdown-content code.short:not(:where(.not-content *)) { white-space: nowrap; }
 .sl-markdown-content kbd, .keys kbd { padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--page-2); font: var(--t1) var(--sans); }
-.sl-markdown-content table:not(:where(.not-content *)) { font-size: var(--t2); line-height: 1.5; }
-@media (min-width: 48rem) { .sl-markdown-content table:not(:where(.not-content *)) { display: table; width: 100%; } .sl-markdown-content td:first-child { min-width: 10rem; } }
+.sl-markdown-content .tablewrap { overflow-x: auto; scrollbar-width: thin; }
+.sl-markdown-content table:not(:where(.not-content *)) { display: table; width: 100%; margin: 0; font-size: var(--t2); line-height: 1.5; }
+@media (min-width: 48rem) { .sl-markdown-content td:first-child { min-width: 10rem; } }
 .sl-markdown-content :is(th, td):not(:where(.not-content *)) { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); background: none; vertical-align: top; }
 .sl-markdown-content th { color: var(--ink-2); font-weight: 600; }
 .sl-markdown-content img:not(:where(.not-content *)) { margin-inline: auto; width: auto; max-height: 460px; border-radius: var(--r2); }

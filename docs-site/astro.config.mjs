@@ -2,6 +2,7 @@ import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import ids from './ids.mjs';
+import tables from './src/look/tables.mjs';
 
 const page = (label, slug) => ({ label, slug });
 
@@ -11,7 +12,7 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   // Smartypants off: the pages' quotes and apostrophes are published as written.
-  markdown: { processor: unified({ rehypePlugins: [ids], smartypants: false }) },
+  markdown: { processor: unified({ rehypePlugins: [ids, tables], smartypants: false }) },
   integrations: [
     starlight({
       title: 'lazyNotch docs',
